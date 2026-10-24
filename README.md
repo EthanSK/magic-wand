@@ -244,7 +244,7 @@ Three.js keeps its MIT licence and the fonts their SIL Open Font License, in `do
 The original wand is [Prototype V1](prototypes/README.md), preserved at
 [`prototype-v1.0.0`](https://github.com/EthanSK/magic-wand/tree/prototype-v1.0.0).
 New hardware prototypes get separate profiles so the V1 controls remain recoverable.
-[Control Stones](prototypes/control-stones/README.md) contains the separate Sense hand-controller prototype and live sensor debug window.
+[Control Stones](control-stones/README.md) contains the Sense hand-controller component and live sensor debug window.
 
 ## How-to videos
 
