@@ -346,7 +346,7 @@ for free under these terms. Sales and paid fabrication require a separate
 written licence. See [scope and exclusions](../LICENSING.md)
 for contributor rights, Control Stones and third-party material.
 
-Three.js keeps its MIT licence and the fonts their SIL Open Font License, in `docs/lib/` and `docs/fonts/`. Agentic Mouse’s HUD labels and colours come from its MIT-licensed public website. Puck.js and Espruino are products of Pur3 Ltd; this project isn’t affiliated with them.
+Three.js keeps its MIT licence and the fonts their SIL Open Font License, in `docs/lib/` and `docs/fonts/`. Agentic Mouse’s HUD labels and colours were imported under MIT; [SOURCES.md](SOURCES.md) records that provenance. Puck.js and Espruino are products of Pur3 Ltd; this project isn’t affiliated with them.
 
 ## Hardware prototypes
 
