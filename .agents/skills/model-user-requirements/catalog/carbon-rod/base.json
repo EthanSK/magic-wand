@@ -66,5 +66,10 @@
     "id": "r78-hinge-release-result",
     "status": "evidence",
     "text": "The right pin-hole wall on the fixed four-key carrier split when the R78 base was removed. The printed fracture surface was not shown. Reduce the force transmitted to the bearing during release and retain reliable bed adhesion."
+  },
+  {
+    "id": "r80-hinge-release-result",
+    "status": "evidence",
+    "text": "On the completed R80 full fixed key holder, removing its sacrificial base tore away a large part of the functional hinge and made the holder unusable. Provide much thinner, individually releasable support connections while retaining hinge strength and dimensions. The fracture location and force were not measured."
   }
 ]

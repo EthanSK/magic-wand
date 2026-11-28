@@ -44,7 +44,7 @@ def profiles(folder, points=None):
             for side, x in [('left', -b.HOLE_X), ('right', b.HOLE_X)]}
 
 
-def audit(folder, part_rows=parts, route_windows=None):
+def audit(folder, part_rows=parts, route_windows=None, verify_bases=v.verify):
     layout, archive = folder / 'layout.3mf', folder / v.ARCHIVE
     frame = v.read(folder / 'layout.frame.json')
     names = {p['name'] for p in part_rows()}
@@ -55,7 +55,7 @@ def audit(folder, part_rows=parts, route_windows=None):
         assert frame['parts'][row['name']]['source_sha256'] == v.digest(row['source'])
     v.audit(archive, layout, folder / 'separation-and-machine.json', names)
     bases = v.bases(archive)
-    v.verify(bases, minimum_base_mm2={k: a for k, a in audit61.MINIMA.items() if k in names})
+    verify_bases(bases, minimum_base_mm2={k: a for k, a in audit61.MINIMA.items() if k in names})
     layers = v.inspect(archive)
     assert set(layers['parts']) == names and layers['native_support_moves'] == 0
     assert all(not row['completely_unsupported_starts'] for row in layers['parts'].values())

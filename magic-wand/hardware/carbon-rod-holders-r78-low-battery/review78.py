@@ -7,7 +7,7 @@ import plate77
 import release61
 
 
-def inspect(folder, *, baseline=None, part_baselines=None):
+def inspect(folder, *, baseline=None, part_baselines=None, refine_contact=None):
     baseline = baseline or plate77.OUT / 'print-mechanisms'
     before = release61.read(baseline / 'layers.json')['parts']
     after = release61.read(folder / 'layers.json')
@@ -47,6 +47,8 @@ def inspect(folder, *, baseline=None, part_baselines=None):
             if layer not in paths:
                 paths[layer] = beads.paths_at_layer(lines, marks, layer)
             contact = beads.bead_contacts(paths[layer], span)
+            if refine_contact and span['two_anchors'] and contact['longest_free_mm'] > 1.5:
+                contact = refine_contact(name, span, contact)
             # Short two-ended returns can bridge between adjacent printed lines.
             # Anything longer or one-sided requires its own local evidence.
             if not span['two_anchors'] or contact['longest_free_mm'] > 1.5:

@@ -1,0 +1,176 @@
+{
+  "archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841",
+  "shoulder_layer_three": {
+    "left shoulder": {
+      "samples": 2261,
+      "sample_step_mm": 0.01,
+      "longest_free_mm": 1.488,
+      "spans": [
+        {
+          "length_mm": 1.103,
+          "bounded_by_laid_beads": true,
+          "lines": [
+            19208,
+            19250
+          ]
+        },
+        {
+          "length_mm": 0.524,
+          "bounded_by_laid_beads": true,
+          "lines": [
+            20395,
+            20403
+          ]
+        },
+        {
+          "length_mm": 1.488,
+          "bounded_by_laid_beads": true,
+          "lines": [
+            20471,
+            20475
+          ]
+        }
+      ]
+    },
+    "right shoulder": {
+      "samples": 2157,
+      "sample_step_mm": 0.01,
+      "longest_free_mm": 1.478,
+      "spans": [
+        {
+          "length_mm": 1.103,
+          "bounded_by_laid_beads": true,
+          "lines": [
+            20001,
+            20042
+          ]
+        },
+        {
+          "length_mm": 1.478,
+          "bounded_by_laid_beads": true,
+          "lines": [
+            20189,
+            20193
+          ]
+        },
+        {
+          "length_mm": 0.51,
+          "bounded_by_laid_beads": true,
+          "lines": [
+            20257,
+            20267
+          ]
+        }
+      ]
+    }
+  },
+  "r80_reference_archive_sha256": "822659d073fd2056ca8c955adf5c0adc0eb26c4382595df2deb92bb6f71d023d",
+  "new_anchored_spans": [
+    {
+      "part": "Key_Carrier",
+      "local_xyz_mm": [
+        16.972,
+        35.95,
+        10.278
+      ],
+      "span": {
+        "layer": 3,
+        "mm": 1.803,
+        "two_anchors": true,
+        "bend_mm": 0.542,
+        "midpoint_machine_xy": [
+          67.857,
+          160.194
+        ],
+        "extent_machine_xy": [
+          67.206,
+          160.078,
+          67.941,
+          161.236
+        ],
+        "gcode_lines": [
+          20189,
+          20193
+        ]
+      },
+      "bead": {
+        "bead_width_mm": 0.34,
+        "longest_free_mm": 1.478,
+        "max_speed_mm_s": 13.86,
+        "min_fan_fraction": 0.0,
+        "coarse_longest_free_mm": 1.513,
+        "sample_step_mm": 0.01
+      }
+    },
+    {
+      "part": "Key_Carrier",
+      "local_xyz_mm": [
+        -16.982,
+        35.95,
+        10.393
+      ],
+      "span": {
+        "layer": 3,
+        "mm": 2.036,
+        "two_anchors": true,
+        "bend_mm": 0.564,
+        "midpoint_machine_xy": [
+          33.903,
+          160.309
+        ],
+        "extent_machine_xy": [
+          33.809,
+          160.078,
+          34.564,
+          161.467
+        ],
+        "gcode_lines": [
+          20471,
+          20475
+        ]
+      },
+      "bead": {
+        "bead_width_mm": 0.34,
+        "longest_free_mm": 1.488,
+        "max_speed_mm_s": 13.86,
+        "min_fan_fraction": 0.0,
+        "coarse_longest_free_mm": 1.513,
+        "sample_step_mm": 0.01
+      }
+    },
+    {
+      "part": "Key_Carrier",
+      "local_xyz_mm": [
+        -12.072,
+        -8.85,
+        9.934
+      ],
+      "span": {
+        "layer": 227,
+        "mm": 1.435,
+        "two_anchors": true,
+        "bend_mm": 0.673,
+        "midpoint_machine_xy": [
+          38.813,
+          159.85
+        ],
+        "extent_machine_xy": [
+          38.092,
+          159.568,
+          38.813,
+          159.985
+        ],
+        "gcode_lines": [
+          444753,
+          444778
+        ]
+      },
+      "bead": {
+        "bead_width_mm": 0.34,
+        "longest_free_mm": 1.449,
+        "max_speed_mm_s": 10.0,
+        "min_fan_fraction": 1.0
+      }
+    }
+  ]
+}
