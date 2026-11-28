@@ -8,6 +8,8 @@ The R79 board could rock on its two posts. Fine loose strands inside the printed
 
 The repair plate contains a two-post bar, the slide-in OP1 retainer and two separate flat board clips. Reuse the fixed key holder, moving touchpad, hinge pin and pin clip. The flat board clips are the same easy-to-fit parts used in R79.
 
+If the fixed holder also needs replacing, use the [full key-holder replacement plate](exports/full-key-holder/R80-Full-Key-Holder-A1-mini-PETG-print-only.3mf). It contains eight separate functional parts: the unchanged R79 fixed holder, both R80 repair fittings, both flat board clips, one hinge pin, its retaining clip and a spare retaining clip. Reuse the compatible moving touchpad. This plate does not change the fitted R80 assembly geometry.
+
 - **Board fit.** Lift the touch board off. Push the two-post bar up through the underside of the loose paddle until it seats. Each post has two wider bearing surfaces and a small spring that yields as it enters the hole. Lower the board onto both posts with the white connector underneath. Slide the flat clips onto the narrow necks. The head height and post spacing match R79.
 - **Click travel.** Hold the assembled paddle down and slide the new retainer along both rails. Each lower hook now has an opening beneath it and more room fore and aft. The side walls carry the load around the openings. The hinge, switch contact and upper catch retain the fitted travel.
 - **Cleanup.** Free the four parts from their disposable pads and lift out any loose strands before assembly. Check for a smooth click and return at the centre and both lower corners. If a clean assembly still sticks, compare the same press with the retainer withdrawn while keeping the OP1 board seated.

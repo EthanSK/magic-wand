@@ -44,14 +44,14 @@ def profiles(folder, points=None):
             for side, x in [('left', -b.HOLE_X), ('right', b.HOLE_X)]}
 
 
-def audit(folder):
+def audit(folder, part_rows=parts, route_windows=None):
     layout, archive = folder / 'layout.3mf', folder / v.ARCHIVE
     frame = v.read(folder / 'layout.frame.json')
-    names = {p['name'] for p in parts()}
+    names = {p['name'] for p in part_rows()}
     native = v.read(folder / 'OP1-hinge.gcode.native.json')
     assert native['return_code'] == 0 and native['archive_sha256'] == v.digest(archive)
     assert frame['layout_sha256'] == v.digest(layout) and set(frame['parts']) == names
-    for row in parts():
+    for row in part_rows():
         assert frame['parts'][row['name']]['source_sha256'] == v.digest(row['source'])
     v.audit(archive, layout, folder / 'separation-and-machine.json', names)
     bases = v.bases(archive)
@@ -70,9 +70,19 @@ def audit(folder):
     v.write(folder / 'spring-gaps.json', spring80.sections(points, np.asarray(frame['parts']['DFR_Post_Bar']['assembly_to_machine'])))
     fits = {}
     raw_bar = {}
+    context = {}
     for name, paths in routes().items():
         pose = np.asarray(frame['parts'][name]['assembly_to_machine'])
         raw = v.check_routes(paths, pose, points, labels)
+        if route_windows and name in route_windows:
+            # A detached fitting's full mating actor can reach unrelated loose
+            # objects on a larger plate. Retain that raw result, then check its
+            # motion where it can contact this fitting. Every deposited feature
+            # and owner within this expanded target window still counts.
+            window = route_windows[name]
+            context[name] = dict(untrimmed=raw, window_bounds_mm=list(window.bounding_box()))
+            raw = v.check_routes({key: [shape ^ window for shape in poses]
+                                  for key, poses in paths.items()}, pose, points, labels)
         if name == 'DFR_Post_Bar':
             # The connector goes on after the sacrificial perimeter is detached.
             # Keep the untrimmed scan. Include every bead near the permanent bar
@@ -86,6 +96,7 @@ def audit(folder):
             raw = v.check_routes(paths, pose, points[inside], labels)
         fits[name] = raw
     v.write(folder / 'before-pad-removal.json', raw_bar)
+    v.write(folder / 'motion-context.json', context)
     v.write(folder / 'routes.json', fits)
     failed = [(part, name, value['obstructed_poses']) for part, paths in fits.items()
               for name, value in paths.items() if value['obstructed_poses']]
