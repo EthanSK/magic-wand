@@ -1,0 +1,250 @@
+{
+  "revision": "R81",
+  "layout_sha256": "4e076ed24b97d9f409b381b3c184625c6f8f764b8a5c27e7be3cc271513c0812",
+  "slices": {
+    "primary": {
+      "archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841",
+      "new_anchored_spans": [
+        {
+          "part": "Key_Carrier",
+          "local_xyz_mm": [
+            16.972,
+            35.95,
+            10.278
+          ],
+          "span": {
+            "layer": 3,
+            "mm": 1.803,
+            "two_anchors": true,
+            "bend_mm": 0.542,
+            "midpoint_machine_xy": [
+              67.857,
+              160.194
+            ],
+            "extent_machine_xy": [
+              67.206,
+              160.078,
+              67.941,
+              161.236
+            ],
+            "gcode_lines": [
+              20189,
+              20193
+            ]
+          },
+          "bead": {
+            "bead_width_mm": 0.34,
+            "longest_free_mm": 1.478,
+            "max_speed_mm_s": 13.86,
+            "min_fan_fraction": 0.0,
+            "coarse_longest_free_mm": 1.513,
+            "sample_step_mm": 0.01
+          }
+        },
+        {
+          "part": "Key_Carrier",
+          "local_xyz_mm": [
+            -16.982,
+            35.95,
+            10.393
+          ],
+          "span": {
+            "layer": 3,
+            "mm": 2.036,
+            "two_anchors": true,
+            "bend_mm": 0.564,
+            "midpoint_machine_xy": [
+              33.903,
+              160.309
+            ],
+            "extent_machine_xy": [
+              33.809,
+              160.078,
+              34.564,
+              161.467
+            ],
+            "gcode_lines": [
+              20471,
+              20475
+            ]
+          },
+          "bead": {
+            "bead_width_mm": 0.34,
+            "longest_free_mm": 1.488,
+            "max_speed_mm_s": 13.86,
+            "min_fan_fraction": 0.0,
+            "coarse_longest_free_mm": 1.513,
+            "sample_step_mm": 0.01
+          }
+        },
+        {
+          "part": "Key_Carrier",
+          "local_xyz_mm": [
+            -12.072,
+            -8.85,
+            9.934
+          ],
+          "span": {
+            "layer": 227,
+            "mm": 1.435,
+            "two_anchors": true,
+            "bend_mm": 0.673,
+            "midpoint_machine_xy": [
+              38.813,
+              159.85
+            ],
+            "extent_machine_xy": [
+              38.092,
+              159.568,
+              38.813,
+              159.985
+            ],
+            "gcode_lines": [
+              444753,
+              444778
+            ]
+          },
+          "bead": {
+            "bead_width_mm": 0.34,
+            "longest_free_mm": 1.449,
+            "max_speed_mm_s": 10.0,
+            "min_fan_fraction": 1.0
+          }
+        }
+      ]
+    },
+    "reopened": {
+      "archive_sha256": "7aa5e28a6c5f94aebe1ec8ab5da27d1e40aa29cdffe2be3d9cce05de596dceb5",
+      "new_anchored_spans": [
+        {
+          "part": "Key_Carrier",
+          "local_xyz_mm": [
+            16.972,
+            35.95,
+            10.278
+          ],
+          "span": {
+            "layer": 3,
+            "mm": 1.803,
+            "two_anchors": true,
+            "bend_mm": 0.542,
+            "midpoint_machine_xy": [
+              67.857,
+              160.194
+            ],
+            "extent_machine_xy": [
+              67.206,
+              160.078,
+              67.941,
+              161.236
+            ],
+            "gcode_lines": [
+              20189,
+              20193
+            ]
+          },
+          "bead": {
+            "bead_width_mm": 0.34,
+            "longest_free_mm": 1.478,
+            "max_speed_mm_s": 13.86,
+            "min_fan_fraction": 0.0,
+            "coarse_longest_free_mm": 1.513,
+            "sample_step_mm": 0.01
+          }
+        },
+        {
+          "part": "Key_Carrier",
+          "local_xyz_mm": [
+            -16.982,
+            35.95,
+            10.393
+          ],
+          "span": {
+            "layer": 3,
+            "mm": 2.036,
+            "two_anchors": true,
+            "bend_mm": 0.564,
+            "midpoint_machine_xy": [
+              33.903,
+              160.309
+            ],
+            "extent_machine_xy": [
+              33.809,
+              160.078,
+              34.564,
+              161.467
+            ],
+            "gcode_lines": [
+              20471,
+              20475
+            ]
+          },
+          "bead": {
+            "bead_width_mm": 0.34,
+            "longest_free_mm": 1.488,
+            "max_speed_mm_s": 13.86,
+            "min_fan_fraction": 0.0,
+            "coarse_longest_free_mm": 1.513,
+            "sample_step_mm": 0.01
+          }
+        },
+        {
+          "part": "Key_Carrier",
+          "local_xyz_mm": [
+            -12.072,
+            -8.85,
+            9.934
+          ],
+          "span": {
+            "layer": 227,
+            "mm": 1.435,
+            "two_anchors": true,
+            "bend_mm": 0.673,
+            "midpoint_machine_xy": [
+              38.813,
+              159.85
+            ],
+            "extent_machine_xy": [
+              38.092,
+              159.568,
+              38.813,
+              159.985
+            ],
+            "gcode_lines": [
+              444704,
+              444729
+            ]
+          },
+          "bead": {
+            "bead_width_mm": 0.34,
+            "longest_free_mm": 1.449,
+            "max_speed_mm_s": 10.0,
+            "min_fan_fraction": 1.0
+          }
+        }
+      ]
+    }
+  },
+  "inventory": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ],
+  "assembly_guide_sha256": "0e62934c42b44f358962b63095a5068a55e5c7f13e2ae511f5d14d91b206a8cd",
+  "permanent_meshes_sha256": {
+    "Key_Carrier": "eddb105e09b4b98dcc0debe4a36cfcf9b0d2bc4ced842432bda41f55d219e3d8",
+    "OP1_Lid_Stop": "e07550746596ba1257ed7987150a3b871902c5bfa8fdda1a7240c55564f4eb55",
+    "Pin_Clip": "14bbd912cea138785848ccd29ee280e6db4dbaa1356f58f46b4eb1c0bdd7c1e1",
+    "Pin_Clip_Spare": "14bbd912cea138785848ccd29ee280e6db4dbaa1356f58f46b4eb1c0bdd7c1e1",
+    "DFR_Clip_Left": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+    "DFR_Clip_Right": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c",
+    "Hinge_Pin": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+    "DFR_Post_Bar": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb"
+  },
+  "physical_base_release_verified": false
+}

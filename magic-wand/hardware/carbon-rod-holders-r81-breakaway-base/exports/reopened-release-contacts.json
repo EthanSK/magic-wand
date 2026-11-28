@@ -1,0 +1,2944 @@
+{
+  "archive_sha256": "7aa5e28a6c5f94aebe1ec8ab5da27d1e40aa29cdffe2be3d9cce05de596dceb5",
+  "control_archive_sha256": "822659d073fd2056ca8c955adf5c0adc0eb26c4382595df2deb92bb6f71d023d",
+  "holder_sha256": "eddb105e09b4b98dcc0debe4a36cfcf9b0d2bc4ced842432bda41f55d219e3d8",
+  "release_section_mm2": {
+    "r80": 22.857,
+    "r81": 8.971
+  },
+  "stations": [
+    {
+      "station": "left shoulder",
+      "petal": 1,
+      "r80_area_mm2": 1.557,
+      "r80_occupied_layers": 9,
+      "r81": {
+        "start_xy_mm": [
+          -18.15,
+          11.292
+        ],
+        "end_xy_mm": [
+          -15.25,
+          11.292
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 2,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.05,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.05,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 8,
+            "width_mm": 0.48,
+            "bands": 16,
+            "maximum_distance_from_centre_mm": 0.383
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.145,
+        "occupied_layers": 6
+      },
+      "tool_gauges": [
+        {
+          "xy_mm": [
+            -18.25,
+            12.001999999999999
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 7,
+          "occupied_cells": 0
+        },
+        {
+          "xy_mm": [
+            -15.149999999999999,
+            12.001999999999999
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 7,
+          "occupied_cells": 0
+        }
+      ],
+      "cutter_closing_line": {
+        "start_xy_mm": [
+          -18.25,
+          11.402
+        ],
+        "end_xy_mm": [
+          -15.149999999999999,
+          11.402
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 2,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.065,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.533
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.066,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.533
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.055,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.527
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.277,
+        "occupied_layers": 6
+      },
+      "common_offsets_mm": [
+        0.05,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35,
+        1.45
+      ],
+      "r80_plane_areas_mm2": [
+        1.72,
+        1.561,
+        1.555,
+        1.542,
+        1.597,
+        2.95,
+        3.054,
+        3.055,
+        3.058,
+        3.057,
+        3.057,
+        3.058,
+        3.057,
+        3.199,
+        3.3
+      ],
+      "r81_plane_areas_mm2": [
+        1.988,
+        1.034,
+        1.221,
+        1.277,
+        1.299,
+        1.318,
+        1.338,
+        1.689,
+        1.759,
+        1.797,
+        1.833,
+        1.87,
+        1.885,
+        1.913,
+        1.942
+      ],
+      "narrowest_sampled_area_mm2": {
+        "r80": 1.542,
+        "r81": 1.034
+      },
+      "shoulder_tongue": [
+        {
+          "layer": 1,
+          "tongue_to_printed_holder_gap_mm": 0.98,
+          "release_plane_width_mm": 0.0,
+          "cutting_plane_width_mm": 0.0
+        },
+        {
+          "layer": 2,
+          "tongue_to_printed_holder_gap_mm": 0.93,
+          "release_plane_width_mm": 0.0,
+          "cutting_plane_width_mm": 0.0
+        }
+      ],
+      "layers_backed_into_holder_and_petal": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "station": "right shoulder",
+      "petal": 2,
+      "r80_area_mm2": 1.557,
+      "r80_occupied_layers": 9,
+      "r81": {
+        "start_xy_mm": [
+          15.25,
+          11.292
+        ],
+        "end_xy_mm": [
+          18.15,
+          11.292
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 2,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.05,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.526
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.05,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 8,
+            "width_mm": 0.48,
+            "bands": 16,
+            "maximum_distance_from_centre_mm": 0.383
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.145,
+        "occupied_layers": 6
+      },
+      "tool_gauges": [
+        {
+          "xy_mm": [
+            15.149999999999999,
+            12.001999999999999
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 7,
+          "occupied_cells": 0
+        },
+        {
+          "xy_mm": [
+            18.25,
+            12.001999999999999
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 7,
+          "occupied_cells": 0
+        }
+      ],
+      "cutter_closing_line": {
+        "start_xy_mm": [
+          15.149999999999999,
+          11.402
+        ],
+        "end_xy_mm": [
+          18.25,
+          11.402
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 2,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.066,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.533
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.055,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.527
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.278,
+        "occupied_layers": 6
+      },
+      "common_offsets_mm": [
+        0.05,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35,
+        1.45
+      ],
+      "r80_plane_areas_mm2": [
+        1.698,
+        1.561,
+        1.555,
+        1.542,
+        1.597,
+        2.95,
+        3.054,
+        3.054,
+        3.057,
+        3.057,
+        3.059,
+        3.062,
+        3.065,
+        3.228,
+        3.31
+      ],
+      "r81_plane_areas_mm2": [
+        2.596,
+        1.035,
+        1.222,
+        1.278,
+        1.3,
+        1.319,
+        1.338,
+        1.689,
+        1.76,
+        1.798,
+        1.835,
+        1.872,
+        1.886,
+        1.915,
+        1.982
+      ],
+      "narrowest_sampled_area_mm2": {
+        "r80": 1.542,
+        "r81": 1.035
+      },
+      "shoulder_tongue": [
+        {
+          "layer": 1,
+          "tongue_to_printed_holder_gap_mm": 1.02,
+          "release_plane_width_mm": 0.0,
+          "cutting_plane_width_mm": 0.0
+        },
+        {
+          "layer": 2,
+          "tongue_to_printed_holder_gap_mm": 0.9,
+          "release_plane_width_mm": 0.0,
+          "cutting_plane_width_mm": 0.0
+        }
+      ],
+      "layers_backed_into_holder_and_petal": [
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    {
+      "station": "left end",
+      "petal": 3,
+      "r80_area_mm2": 1.522,
+      "r80_occupied_layers": 9,
+      "r81": {
+        "start_xy_mm": [
+          -20.45,
+          -0.92
+        ],
+        "end_xy_mm": [
+          -17.55,
+          -0.92
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.004,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.504
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.611,
+        "occupied_layers": 8
+      },
+      "tool_gauges": [
+        {
+          "xy_mm": [
+            -20.55,
+            -1.63
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        },
+        {
+          "xy_mm": [
+            -17.45,
+            -1.63
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        }
+      ],
+      "cutter_closing_line": {
+        "start_xy_mm": [
+          -20.55,
+          -1.03
+        ],
+        "end_xy_mm": [
+          -17.45,
+          -1.03
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.007,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.645,
+        "occupied_layers": 8
+      },
+      "common_offsets_mm": [
+        0.05,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35,
+        1.45
+      ],
+      "r80_plane_areas_mm2": [
+        1.59,
+        1.52,
+        1.525,
+        1.53,
+        1.615,
+        2.952,
+        3.054,
+        3.056,
+        3.058,
+        3.057,
+        3.057,
+        3.057,
+        3.056,
+        3.055,
+        3.072
+      ],
+      "r81_plane_areas_mm2": [
+        1.549,
+        1.583,
+        1.615,
+        1.645,
+        1.846,
+        1.914,
+        1.95,
+        1.982,
+        2.014,
+        2.046,
+        2.076,
+        2.108,
+        2.138,
+        2.17,
+        2.203
+      ],
+      "narrowest_sampled_area_mm2": {
+        "r80": 1.52,
+        "r81": 1.549
+      },
+      "layers_backed_into_holder_and_petal": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "station": "left rail",
+      "petal": 4,
+      "r80_area_mm2": 6.077,
+      "r80_occupied_layers": 24,
+      "r81": {
+        "start_xy_mm": [
+          -9.45,
+          -0.92
+        ],
+        "end_xy_mm": [
+          -6.55,
+          -0.92
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.004,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.504
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.611,
+        "occupied_layers": 8
+      },
+      "tool_gauges": [
+        {
+          "xy_mm": [
+            -9.55,
+            -1.63
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        },
+        {
+          "xy_mm": [
+            -6.45,
+            -1.63
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        }
+      ],
+      "cutter_closing_line": {
+        "start_xy_mm": [
+          -9.55,
+          -1.03
+        ],
+        "end_xy_mm": [
+          -6.45,
+          -1.03
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.007,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.645,
+        "occupied_layers": 8
+      },
+      "common_offsets_mm": [
+        0.05,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35,
+        1.45
+      ],
+      "r80_plane_areas_mm2": [
+        6.104,
+        6.095,
+        6.082,
+        6.073,
+        6.056,
+        7.9,
+        8.016,
+        8.153,
+        8.152,
+        8.152,
+        8.154,
+        8.156,
+        8.16,
+        8.165,
+        8.171
+      ],
+      "r81_plane_areas_mm2": [
+        1.549,
+        1.583,
+        1.615,
+        1.645,
+        1.846,
+        1.914,
+        1.95,
+        1.982,
+        2.014,
+        2.046,
+        2.077,
+        2.108,
+        2.139,
+        2.17,
+        2.202
+      ],
+      "narrowest_sampled_area_mm2": {
+        "r80": 6.056,
+        "r81": 1.549
+      },
+      "layers_backed_into_holder_and_petal": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "station": "right rim, inner",
+      "petal": 5,
+      "r80_area_mm2": 6.073,
+      "r80_occupied_layers": 24,
+      "r81": {
+        "start_xy_mm": [
+          11.25,
+          7.029999999999999
+        ],
+        "end_xy_mm": [
+          14.149999999999999,
+          7.029999999999999
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.007,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.504
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.008,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.505
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.007,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.503
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.611,
+        "occupied_layers": 8
+      },
+      "tool_gauges": [
+        {
+          "xy_mm": [
+            11.149999999999999,
+            6.319999999999999
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        },
+        {
+          "xy_mm": [
+            14.25,
+            6.319999999999999
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        }
+      ],
+      "cutter_closing_line": {
+        "start_xy_mm": [
+          11.149999999999999,
+          6.92
+        ],
+        "end_xy_mm": [
+          14.25,
+          6.92
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.008,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.031,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.516
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.645,
+        "occupied_layers": 8
+      },
+      "common_offsets_mm": [
+        0.05,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35,
+        1.45
+      ],
+      "r80_plane_areas_mm2": [
+        6.053,
+        6.063,
+        6.073,
+        6.092,
+        6.102,
+        7.9,
+        8.027,
+        8.155,
+        8.154,
+        8.154,
+        8.154,
+        8.155,
+        8.156,
+        8.157,
+        8.16
+      ],
+      "r81_plane_areas_mm2": [
+        1.55,
+        1.583,
+        1.616,
+        1.645,
+        1.846,
+        1.915,
+        1.95,
+        1.982,
+        2.014,
+        2.046,
+        2.076,
+        2.108,
+        2.139,
+        2.171,
+        2.245
+      ],
+      "narrowest_sampled_area_mm2": {
+        "r80": 6.053,
+        "r81": 1.55
+      },
+      "layers_backed_into_holder_and_petal": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "station": "right rim, outer",
+      "petal": 5,
+      "r80_area_mm2": 6.071,
+      "r80_occupied_layers": 24,
+      "r81": {
+        "start_xy_mm": [
+          14.850000000000001,
+          7.117999999999999
+        ],
+        "end_xy_mm": [
+          17.75,
+          7.117999999999999
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.094,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.547
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.05,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.048,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.051,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.051,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.526
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.058,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.53
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.049,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.05,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.525
+          },
+          {
+            "layer": 9,
+            "width_mm": 0.788,
+            "bands": 2,
+            "maximum_distance_from_centre_mm": 0.396
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.848,
+        "occupied_layers": 9
+      },
+      "tool_gauges": [
+        {
+          "xy_mm": [
+            14.75,
+            6.4079999999999995
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        },
+        {
+          "xy_mm": [
+            17.85,
+            6.4079999999999995
+          ],
+          "size_xy_mm": [
+            1.0,
+            1.4
+          ],
+          "layers": 8,
+          "occupied_cells": 0
+        }
+      ],
+      "cutter_closing_line": {
+        "start_xy_mm": [
+          14.75,
+          7.008
+        ],
+        "end_xy_mm": [
+          17.85,
+          7.008
+        ],
+        "layers": [
+          {
+            "layer": 1,
+            "width_mm": 1.091,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.546
+          },
+          {
+            "layer": 2,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 3,
+            "width_mm": 1.066,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.533
+          },
+          {
+            "layer": 4,
+            "width_mm": 1.067,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 5,
+            "width_mm": 1.07,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.536
+          },
+          {
+            "layer": 6,
+            "width_mm": 1.075,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.539
+          },
+          {
+            "layer": 7,
+            "width_mm": 1.066,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.533
+          },
+          {
+            "layer": 8,
+            "width_mm": 1.066,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.534
+          },
+          {
+            "layer": 9,
+            "width_mm": 1.056,
+            "bands": 1,
+            "maximum_distance_from_centre_mm": 0.528
+          },
+          {
+            "layer": 10,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 11,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 12,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 13,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 14,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 15,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 16,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 17,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 18,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 19,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 20,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 21,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 22,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 23,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 24,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          },
+          {
+            "layer": 25,
+            "width_mm": 0.0,
+            "bands": 0,
+            "maximum_distance_from_centre_mm": 0.0
+          }
+        ],
+        "area_mm2": 1.925,
+        "occupied_layers": 9
+      },
+      "common_offsets_mm": [
+        0.05,
+        0.15,
+        0.25,
+        0.35,
+        0.45,
+        0.55,
+        0.65,
+        0.75,
+        0.85,
+        0.95,
+        1.05,
+        1.15,
+        1.25,
+        1.35,
+        1.45
+      ],
+      "r80_plane_areas_mm2": [
+        6.056,
+        6.062,
+        6.071,
+        6.089,
+        6.099,
+        7.9,
+        8.028,
+        8.155,
+        8.155,
+        8.155,
+        8.155,
+        8.155,
+        8.153,
+        8.153,
+        8.153
+      ],
+      "r81_plane_areas_mm2": [
+        9.792,
+        1.667,
+        1.865,
+        1.925,
+        1.953,
+        1.979,
+        2.006,
+        2.034,
+        2.063,
+        2.093,
+        2.123,
+        2.156,
+        2.185,
+        2.209,
+        2.24
+      ],
+      "narrowest_sampled_area_mm2": {
+        "r80": 6.056,
+        "r81": 1.667
+      },
+      "layers_backed_into_holder_and_petal": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ]
+    }
+  ],
+  "first_and_second_layer_petals": [
+    [
+      {
+        "petal": 1,
+        "stations": [
+          "left shoulder"
+        ],
+        "deposited_area_mm2": 560.35,
+        "previous_layer_or_bed_backing_mm2": 560.35,
+        "minimum_gap_to_other_petals_mm": 1.2
+      },
+      {
+        "petal": 2,
+        "stations": [
+          "right shoulder"
+        ],
+        "deposited_area_mm2": 533.46,
+        "previous_layer_or_bed_backing_mm2": 533.46,
+        "minimum_gap_to_other_petals_mm": 1.2
+      },
+      {
+        "petal": 3,
+        "stations": [
+          "left end"
+        ],
+        "deposited_area_mm2": 747.93,
+        "previous_layer_or_bed_backing_mm2": 747.93,
+        "minimum_gap_to_other_petals_mm": 1.1
+      },
+      {
+        "petal": 4,
+        "stations": [
+          "left rail"
+        ],
+        "deposited_area_mm2": 230.63,
+        "previous_layer_or_bed_backing_mm2": 230.63,
+        "minimum_gap_to_other_petals_mm": 1.1
+      },
+      {
+        "petal": 5,
+        "stations": [
+          "right rim, inner",
+          "right rim, outer"
+        ],
+        "deposited_area_mm2": 896.72,
+        "previous_layer_or_bed_backing_mm2": 896.72,
+        "minimum_gap_to_other_petals_mm": 1.2
+      }
+    ],
+    [
+      {
+        "petal": 1,
+        "stations": [
+          "left shoulder"
+        ],
+        "deposited_area_mm2": 559.67,
+        "previous_layer_or_bed_backing_mm2": 558.71,
+        "minimum_gap_to_other_petals_mm": 1.3
+      },
+      {
+        "petal": 2,
+        "stations": [
+          "right shoulder"
+        ],
+        "deposited_area_mm2": 532.26,
+        "previous_layer_or_bed_backing_mm2": 531.5,
+        "minimum_gap_to_other_petals_mm": 1.3
+      },
+      {
+        "petal": 3,
+        "stations": [
+          "left end"
+        ],
+        "deposited_area_mm2": 741.77,
+        "previous_layer_or_bed_backing_mm2": 740.34,
+        "minimum_gap_to_other_petals_mm": 1.1
+      },
+      {
+        "petal": 4,
+        "stations": [
+          "left rail"
+        ],
+        "deposited_area_mm2": 227.05,
+        "previous_layer_or_bed_backing_mm2": 226.27,
+        "minimum_gap_to_other_petals_mm": 1.1
+      },
+      {
+        "petal": 5,
+        "stations": [
+          "right rim, inner",
+          "right rim, outer"
+        ],
+        "deposited_area_mm2": 888.47,
+        "previous_layer_or_bed_backing_mm2": 887.38,
+        "minimum_gap_to_other_petals_mm": 1.3
+      }
+    ]
+  ],
+  "surface_contacts": {
+    "archive_sha256": "7aa5e28a6c5f94aebe1ec8ab5da27d1e40aa29cdffe2be3d9cce05de596dceb5",
+    "layers": [
+      {
+        "layer": 1,
+        "fused_length_mm": 7.18,
+        "left_mm": 4.42,
+        "right_mm": 2.23
+      },
+      {
+        "layer": 2,
+        "fused_length_mm": 6.1,
+        "left_mm": 3.53,
+        "right_mm": 1.99
+      },
+      {
+        "layer": 3,
+        "fused_length_mm": 8.18,
+        "left_mm": 4.91,
+        "right_mm": 2.72
+      },
+      {
+        "layer": 4,
+        "fused_length_mm": 8.1,
+        "left_mm": 4.53,
+        "right_mm": 2.97
+      },
+      {
+        "layer": 5,
+        "fused_length_mm": 8.54,
+        "left_mm": 4.92,
+        "right_mm": 3.03
+      },
+      {
+        "layer": 6,
+        "fused_length_mm": 7.94,
+        "left_mm": 4.67,
+        "right_mm": 2.69
+      },
+      {
+        "layer": 7,
+        "fused_length_mm": 8.61,
+        "left_mm": 5.35,
+        "right_mm": 2.65
+      },
+      {
+        "layer": 8,
+        "fused_length_mm": 17.4,
+        "left_mm": 10.06,
+        "right_mm": 6.74
+      },
+      {
+        "layer": 9,
+        "fused_length_mm": 14.13,
+        "left_mm": 8.56,
+        "right_mm": 4.94
+      },
+      {
+        "layer": 10,
+        "fused_length_mm": 14.95,
+        "left_mm": 9.27,
+        "right_mm": 5.0
+      },
+      {
+        "layer": 11,
+        "fused_length_mm": 12.32,
+        "left_mm": 6.8,
+        "right_mm": 4.89
+      },
+      {
+        "layer": 12,
+        "fused_length_mm": 13.12,
+        "left_mm": 7.89,
+        "right_mm": 4.6
+      },
+      {
+        "layer": 13,
+        "fused_length_mm": 11.46,
+        "left_mm": 6.75,
+        "right_mm": 4.07
+      },
+      {
+        "layer": 14,
+        "fused_length_mm": 10.43,
+        "left_mm": 5.96,
+        "right_mm": 3.77
+      },
+      {
+        "layer": 15,
+        "fused_length_mm": 8.03,
+        "left_mm": 4.26,
+        "right_mm": 3.15
+      },
+      {
+        "layer": 16,
+        "fused_length_mm": 7.58,
+        "left_mm": 3.7,
+        "right_mm": 3.26
+      },
+      {
+        "layer": 17,
+        "fused_length_mm": 7.6,
+        "left_mm": 3.68,
+        "right_mm": 3.29
+      },
+      {
+        "layer": 18,
+        "fused_length_mm": 7.8,
+        "left_mm": 3.84,
+        "right_mm": 3.25
+      },
+      {
+        "layer": 19,
+        "fused_length_mm": 8.01,
+        "left_mm": 4.09,
+        "right_mm": 3.24
+      },
+      {
+        "layer": 20,
+        "fused_length_mm": 8.47,
+        "left_mm": 4.73,
+        "right_mm": 3.25
+      },
+      {
+        "layer": 21,
+        "fused_length_mm": 8.61,
+        "left_mm": 4.72,
+        "right_mm": 3.35
+      },
+      {
+        "layer": 22,
+        "fused_length_mm": 9.41,
+        "left_mm": 5.53,
+        "right_mm": 3.37
+      },
+      {
+        "layer": 23,
+        "fused_length_mm": 13.68,
+        "left_mm": 9.77,
+        "right_mm": 3.27
+      },
+      {
+        "layer": 24,
+        "fused_length_mm": 7.39,
+        "left_mm": 3.53,
+        "right_mm": 3.26
+      },
+      {
+        "layer": 25,
+        "fused_length_mm": 8.09,
+        "left_mm": 4.24,
+        "right_mm": 3.24
+      }
+    ],
+    "vertical_joint_area_mm2": 48.63,
+    "regional_joint_area_mm2": {
+      "all_base_contacts": 7.42,
+      "hinge_bay": 0.0,
+      "left shoulder": 0.66,
+      "right shoulder": 0.78,
+      "left end": 1.56,
+      "left rail": 1.56,
+      "right rim, inner": 1.56,
+      "right rim, outer": 1.29
+    },
+    "regional_unclassified_grid_area_mm2": {
+      "all_base_contacts": 48.63,
+      "hinge_bay": 0.55,
+      "left shoulder": 0.66,
+      "right shoulder": 0.78,
+      "left end": 1.56,
+      "left rail": 1.56,
+      "right rim, inner": 1.56,
+      "right rim, outer": 1.29
+    }
+  },
+  "unclassified_helper_contact_mm2": 0.01,
+  "nominal_fold_sweep": [
+    {
+      "petal": 1,
+      "stations": [
+        "left shoulder"
+      ],
+      "poses": 18,
+      "folded_to_deg": 90,
+      "most_inside_the_holder_mm3": 0.0,
+      "nearest_to_the_holder_mm": 0.113,
+      "first_angle_inside_deg": null
+    },
+    {
+      "petal": 2,
+      "stations": [
+        "right shoulder"
+      ],
+      "poses": 18,
+      "folded_to_deg": 90,
+      "most_inside_the_holder_mm3": 0.0,
+      "nearest_to_the_holder_mm": 0.113,
+      "first_angle_inside_deg": null
+    },
+    {
+      "petal": 3,
+      "stations": [
+        "left end"
+      ],
+      "poses": 18,
+      "folded_to_deg": 90,
+      "most_inside_the_holder_mm3": 0.0,
+      "nearest_to_the_holder_mm": 0.53,
+      "first_angle_inside_deg": null
+    },
+    {
+      "petal": 4,
+      "stations": [
+        "left rail"
+      ],
+      "poses": 18,
+      "folded_to_deg": 90,
+      "most_inside_the_holder_mm3": 0.0,
+      "nearest_to_the_holder_mm": 0.7,
+      "first_angle_inside_deg": null
+    },
+    {
+      "petal": 5,
+      "stations": [
+        "right rim, inner",
+        "right rim, outer"
+      ],
+      "poses": 18,
+      "folded_to_deg": 90,
+      "most_inside_the_holder_mm3": 0.0,
+      "nearest_to_the_holder_mm": 0.7,
+      "first_angle_inside_deg": null
+    }
+  ],
+  "fold_with_remaining_petals": [
+    {
+      "petal": 1,
+      "remaining_petals": 4,
+      "poses": 31,
+      "maximum_overlap_mm3": 0.0
+    },
+    {
+      "petal": 2,
+      "remaining_petals": 3,
+      "poses": 31,
+      "maximum_overlap_mm3": 0.0
+    },
+    {
+      "petal": 3,
+      "remaining_petals": 2,
+      "poses": 31,
+      "maximum_overlap_mm3": 0.0
+    },
+    {
+      "petal": 4,
+      "remaining_petals": 1,
+      "poses": 31,
+      "maximum_overlap_mm3": 0.0
+    }
+  ],
+  "actual_cutter_fit_verified": false,
+  "physical_release_force_measured": false
+}

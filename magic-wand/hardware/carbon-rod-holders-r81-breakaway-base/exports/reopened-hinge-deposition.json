@@ -1,0 +1,873 @@
+{
+  "archive_sha256": "7aa5e28a6c5f94aebe1ec8ab5da27d1e40aa29cdffe2be3d9cce05de596dceb5",
+  "reference_archive_sha256": "822659d073fd2056ca8c955adf5c0adc0eb26c4382595df2deb92bb6f71d023d",
+  "grid_mm": 0.1,
+  "parts": {
+    "left_fixed_bearing_and_web": [
+      {
+        "layer": 1,
+        "r80_area_mm2": 36.19,
+        "r81_area_mm2": 36.19,
+        "r80_backed_mm2": null,
+        "r81_backed_mm2": null,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 2,
+        "r80_area_mm2": 37.26,
+        "r81_area_mm2": 37.26,
+        "r80_backed_mm2": 35.97,
+        "r81_backed_mm2": 35.97,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 3,
+        "r80_area_mm2": 38.02,
+        "r81_area_mm2": 38.02,
+        "r80_backed_mm2": 37.16,
+        "r81_backed_mm2": 37.16,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 4,
+        "r80_area_mm2": 38.89,
+        "r81_area_mm2": 38.89,
+        "r80_backed_mm2": 38.0,
+        "r81_backed_mm2": 38.0,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 5,
+        "r80_area_mm2": 39.6,
+        "r81_area_mm2": 39.6,
+        "r80_backed_mm2": 38.53,
+        "r81_backed_mm2": 38.53,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 6,
+        "r80_area_mm2": 34.1,
+        "r81_area_mm2": 34.1,
+        "r80_backed_mm2": 33.57,
+        "r81_backed_mm2": 33.57,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 7,
+        "r80_area_mm2": 33.08,
+        "r81_area_mm2": 33.08,
+        "r80_backed_mm2": 32.94,
+        "r81_backed_mm2": 32.94,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 8,
+        "r80_area_mm2": 29.19,
+        "r81_area_mm2": 29.19,
+        "r80_backed_mm2": 28.88,
+        "r81_backed_mm2": 28.88,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 9,
+        "r80_area_mm2": 28.5,
+        "r81_area_mm2": 28.5,
+        "r80_backed_mm2": 28.45,
+        "r81_backed_mm2": 28.45,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 10,
+        "r80_area_mm2": 26.93,
+        "r81_area_mm2": 26.93,
+        "r80_backed_mm2": 26.87,
+        "r81_backed_mm2": 26.87,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 11,
+        "r80_area_mm2": 25.72,
+        "r81_area_mm2": 25.72,
+        "r80_backed_mm2": 25.38,
+        "r81_backed_mm2": 25.38,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 12,
+        "r80_area_mm2": 21.35,
+        "r81_area_mm2": 21.35,
+        "r80_backed_mm2": 21.26,
+        "r81_backed_mm2": 21.26,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 13,
+        "r80_area_mm2": 19.77,
+        "r81_area_mm2": 19.77,
+        "r80_backed_mm2": 19.69,
+        "r81_backed_mm2": 19.69,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 14,
+        "r80_area_mm2": 17.96,
+        "r81_area_mm2": 17.96,
+        "r80_backed_mm2": 17.9,
+        "r81_backed_mm2": 17.9,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 15,
+        "r80_area_mm2": 16.41,
+        "r81_area_mm2": 16.4,
+        "r80_backed_mm2": 16.22,
+        "r81_backed_mm2": 16.21,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 16,
+        "r80_area_mm2": 15.52,
+        "r81_area_mm2": 15.52,
+        "r80_backed_mm2": 15.19,
+        "r81_backed_mm2": 15.19,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 17,
+        "r80_area_mm2": 14.79,
+        "r81_area_mm2": 14.78,
+        "r80_backed_mm2": 14.77,
+        "r81_backed_mm2": 14.76,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 18,
+        "r80_area_mm2": 14.56,
+        "r81_area_mm2": 14.55,
+        "r80_backed_mm2": 14.53,
+        "r81_backed_mm2": 14.52,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 19,
+        "r80_area_mm2": 14.44,
+        "r81_area_mm2": 14.43,
+        "r80_backed_mm2": 14.39,
+        "r81_backed_mm2": 14.38,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 20,
+        "r80_area_mm2": 14.31,
+        "r81_area_mm2": 14.3,
+        "r80_backed_mm2": 14.3,
+        "r81_backed_mm2": 14.29,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 21,
+        "r80_area_mm2": 14.31,
+        "r81_area_mm2": 14.3,
+        "r80_backed_mm2": 14.31,
+        "r81_backed_mm2": 14.3,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 22,
+        "r80_area_mm2": 14.31,
+        "r81_area_mm2": 14.3,
+        "r80_backed_mm2": 14.31,
+        "r81_backed_mm2": 14.3,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 23,
+        "r80_area_mm2": 14.31,
+        "r81_area_mm2": 14.3,
+        "r80_backed_mm2": 14.3,
+        "r81_backed_mm2": 14.29,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 24,
+        "r80_area_mm2": 14.43,
+        "r81_area_mm2": 14.42,
+        "r80_backed_mm2": 14.3,
+        "r81_backed_mm2": 14.29,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 25,
+        "r80_area_mm2": 14.8,
+        "r81_area_mm2": 14.79,
+        "r80_backed_mm2": 14.4,
+        "r81_backed_mm2": 14.39,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 26,
+        "r80_area_mm2": 15.59,
+        "r81_area_mm2": 15.59,
+        "r80_backed_mm2": 14.76,
+        "r81_backed_mm2": 14.75,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 27,
+        "r80_area_mm2": 16.83,
+        "r81_area_mm2": 16.83,
+        "r80_backed_mm2": 15.44,
+        "r81_backed_mm2": 15.44,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 28,
+        "r80_area_mm2": 18.68,
+        "r81_area_mm2": 18.69,
+        "r80_backed_mm2": 16.81,
+        "r81_backed_mm2": 16.82,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 29,
+        "r80_area_mm2": 20.1,
+        "r81_area_mm2": 20.1,
+        "r80_backed_mm2": 18.62,
+        "r81_backed_mm2": 18.63,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 30,
+        "r80_area_mm2": 21.74,
+        "r81_area_mm2": 21.74,
+        "r80_backed_mm2": 20.04,
+        "r81_backed_mm2": 20.04,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 31,
+        "r80_area_mm2": 22.41,
+        "r81_area_mm2": 22.41,
+        "r80_backed_mm2": 20.72,
+        "r81_backed_mm2": 20.72,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 32,
+        "r80_area_mm2": 24.63,
+        "r81_area_mm2": 24.63,
+        "r80_backed_mm2": 22.16,
+        "r81_backed_mm2": 22.16,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 33,
+        "r80_area_mm2": 27.02,
+        "r81_area_mm2": 27.02,
+        "r80_backed_mm2": 24.36,
+        "r81_backed_mm2": 24.36,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 34,
+        "r80_area_mm2": 27.82,
+        "r81_area_mm2": 27.82,
+        "r80_backed_mm2": 26.61,
+        "r81_backed_mm2": 26.61,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 35,
+        "r80_area_mm2": 28.35,
+        "r81_area_mm2": 28.35,
+        "r80_backed_mm2": 27.25,
+        "r81_backed_mm2": 27.25,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 36,
+        "r80_area_mm2": 28.79,
+        "r81_area_mm2": 28.79,
+        "r80_backed_mm2": 27.74,
+        "r81_backed_mm2": 27.74,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 37,
+        "r80_area_mm2": 29.19,
+        "r81_area_mm2": 29.19,
+        "r80_backed_mm2": 27.01,
+        "r81_backed_mm2": 27.01,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 38,
+        "r80_area_mm2": 35.37,
+        "r81_area_mm2": 35.37,
+        "r80_backed_mm2": 28.54,
+        "r81_backed_mm2": 28.54,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 39,
+        "r80_area_mm2": 34.36,
+        "r81_area_mm2": 34.36,
+        "r80_backed_mm2": 34.31,
+        "r81_backed_mm2": 34.31,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 40,
+        "r80_area_mm2": 35.52,
+        "r81_area_mm2": 35.52,
+        "r80_backed_mm2": 33.46,
+        "r81_backed_mm2": 33.46,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 41,
+        "r80_area_mm2": 34.75,
+        "r81_area_mm2": 34.75,
+        "r80_backed_mm2": 34.66,
+        "r81_backed_mm2": 34.66,
+        "coverage_distance_mm": 0.0
+      }
+    ],
+    "right_fixed_bearing_and_web": [
+      {
+        "layer": 1,
+        "r80_area_mm2": 36.4,
+        "r81_area_mm2": 36.44,
+        "r80_backed_mm2": null,
+        "r81_backed_mm2": null,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 2,
+        "r80_area_mm2": 37.47,
+        "r81_area_mm2": 37.42,
+        "r80_backed_mm2": 36.23,
+        "r81_backed_mm2": 36.22,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 3,
+        "r80_area_mm2": 38.24,
+        "r81_area_mm2": 38.21,
+        "r80_backed_mm2": 37.36,
+        "r81_backed_mm2": 37.3,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 4,
+        "r80_area_mm2": 39.2,
+        "r81_area_mm2": 39.2,
+        "r80_backed_mm2": 38.22,
+        "r81_backed_mm2": 38.21,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 5,
+        "r80_area_mm2": 39.98,
+        "r81_area_mm2": 39.97,
+        "r80_backed_mm2": 38.98,
+        "r81_backed_mm2": 38.99,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 6,
+        "r80_area_mm2": 34.36,
+        "r81_area_mm2": 34.34,
+        "r80_backed_mm2": 33.95,
+        "r81_backed_mm2": 33.92,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 7,
+        "r80_area_mm2": 33.42,
+        "r81_area_mm2": 33.39,
+        "r80_backed_mm2": 33.28,
+        "r81_backed_mm2": 33.24,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 8,
+        "r80_area_mm2": 29.21,
+        "r81_area_mm2": 29.41,
+        "r80_backed_mm2": 28.98,
+        "r81_backed_mm2": 29.15,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 9,
+        "r80_area_mm2": 28.63,
+        "r81_area_mm2": 28.74,
+        "r80_backed_mm2": 28.36,
+        "r81_backed_mm2": 28.66,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 10,
+        "r80_area_mm2": 27.2,
+        "r81_area_mm2": 27.2,
+        "r80_backed_mm2": 26.99,
+        "r81_backed_mm2": 27.14,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 11,
+        "r80_area_mm2": 25.82,
+        "r81_area_mm2": 25.87,
+        "r80_backed_mm2": 25.54,
+        "r81_backed_mm2": 25.57,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 12,
+        "r80_area_mm2": 21.57,
+        "r81_area_mm2": 21.58,
+        "r80_backed_mm2": 21.33,
+        "r81_backed_mm2": 21.38,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 13,
+        "r80_area_mm2": 20.03,
+        "r81_area_mm2": 20.04,
+        "r80_backed_mm2": 19.93,
+        "r81_backed_mm2": 19.92,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 14,
+        "r80_area_mm2": 18.15,
+        "r81_area_mm2": 18.13,
+        "r80_backed_mm2": 18.11,
+        "r81_backed_mm2": 18.07,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 15,
+        "r80_area_mm2": 16.65,
+        "r81_area_mm2": 16.64,
+        "r80_backed_mm2": 16.46,
+        "r81_backed_mm2": 16.44,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 16,
+        "r80_area_mm2": 15.5,
+        "r81_area_mm2": 15.7,
+        "r80_backed_mm2": 15.26,
+        "r81_backed_mm2": 15.37,
+        "coverage_distance_mm": 0.141
+      },
+      {
+        "layer": 17,
+        "r80_area_mm2": 14.98,
+        "r81_area_mm2": 15.01,
+        "r80_backed_mm2": 14.77,
+        "r81_backed_mm2": 14.97,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 18,
+        "r80_area_mm2": 14.75,
+        "r81_area_mm2": 14.74,
+        "r80_backed_mm2": 14.74,
+        "r81_backed_mm2": 14.73,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 19,
+        "r80_area_mm2": 14.62,
+        "r81_area_mm2": 14.62,
+        "r80_backed_mm2": 14.61,
+        "r81_backed_mm2": 14.59,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 20,
+        "r80_area_mm2": 14.63,
+        "r81_area_mm2": 14.49,
+        "r80_backed_mm2": 14.61,
+        "r81_backed_mm2": 14.47,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 21,
+        "r80_area_mm2": 14.58,
+        "r81_area_mm2": 14.44,
+        "r80_backed_mm2": 14.58,
+        "r81_backed_mm2": 14.44,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 22,
+        "r80_area_mm2": 14.63,
+        "r81_area_mm2": 14.49,
+        "r80_backed_mm2": 14.58,
+        "r81_backed_mm2": 14.44,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 23,
+        "r80_area_mm2": 14.63,
+        "r81_area_mm2": 14.49,
+        "r80_backed_mm2": 14.62,
+        "r81_backed_mm2": 14.48,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 24,
+        "r80_area_mm2": 14.62,
+        "r81_area_mm2": 14.62,
+        "r80_backed_mm2": 14.62,
+        "r81_backed_mm2": 14.48,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 25,
+        "r80_area_mm2": 14.99,
+        "r81_area_mm2": 14.99,
+        "r80_backed_mm2": 14.6,
+        "r81_backed_mm2": 14.6,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 26,
+        "r80_area_mm2": 15.77,
+        "r81_area_mm2": 15.77,
+        "r80_backed_mm2": 14.94,
+        "r81_backed_mm2": 14.93,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 27,
+        "r80_area_mm2": 17.06,
+        "r81_area_mm2": 17.06,
+        "r80_backed_mm2": 15.65,
+        "r81_backed_mm2": 15.65,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 28,
+        "r80_area_mm2": 18.91,
+        "r81_area_mm2": 18.9,
+        "r80_backed_mm2": 17.05,
+        "r81_backed_mm2": 17.04,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 29,
+        "r80_area_mm2": 20.31,
+        "r81_area_mm2": 20.32,
+        "r80_backed_mm2": 18.85,
+        "r81_backed_mm2": 18.84,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 30,
+        "r80_area_mm2": 22.04,
+        "r81_area_mm2": 22.04,
+        "r80_backed_mm2": 20.27,
+        "r81_backed_mm2": 20.28,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 31,
+        "r80_area_mm2": 23.21,
+        "r81_area_mm2": 23.22,
+        "r80_backed_mm2": 21.88,
+        "r81_backed_mm2": 21.88,
+        "coverage_distance_mm": 0.1
+      },
+      {
+        "layer": 32,
+        "r80_area_mm2": 22.93,
+        "r81_area_mm2": 22.93,
+        "r80_backed_mm2": 21.53,
+        "r81_backed_mm2": 21.54,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 33,
+        "r80_area_mm2": 25.22,
+        "r81_area_mm2": 25.22,
+        "r80_backed_mm2": 22.64,
+        "r81_backed_mm2": 22.64,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 34,
+        "r80_area_mm2": 26.03,
+        "r81_area_mm2": 26.03,
+        "r80_backed_mm2": 24.78,
+        "r81_backed_mm2": 24.78,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 35,
+        "r80_area_mm2": 28.44,
+        "r81_area_mm2": 28.44,
+        "r80_backed_mm2": 25.8,
+        "r81_backed_mm2": 25.8,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 36,
+        "r80_area_mm2": 29.1,
+        "r81_area_mm2": 29.1,
+        "r80_backed_mm2": 28.02,
+        "r81_backed_mm2": 28.02,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 37,
+        "r80_area_mm2": 29.29,
+        "r81_area_mm2": 29.29,
+        "r80_backed_mm2": 27.71,
+        "r81_backed_mm2": 27.71,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 38,
+        "r80_area_mm2": 36.76,
+        "r81_area_mm2": 36.76,
+        "r80_backed_mm2": 29.25,
+        "r81_backed_mm2": 29.25,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 39,
+        "r80_area_mm2": 36.69,
+        "r81_area_mm2": 36.69,
+        "r80_backed_mm2": 36.62,
+        "r81_backed_mm2": 36.62,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 40,
+        "r80_area_mm2": 35.85,
+        "r81_area_mm2": 35.85,
+        "r80_backed_mm2": 35.85,
+        "r81_backed_mm2": 35.85,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 41,
+        "r80_area_mm2": 35.16,
+        "r81_area_mm2": 35.16,
+        "r80_backed_mm2": 35.01,
+        "r81_backed_mm2": 35.01,
+        "coverage_distance_mm": 0.0
+      }
+    ],
+    "Hinge_Pin": [
+      {
+        "layer": 1,
+        "r80_area_mm2": 308.8,
+        "r81_area_mm2": 308.8,
+        "r80_backed_mm2": null,
+        "r81_backed_mm2": null,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 2,
+        "r80_area_mm2": 314.78,
+        "r81_area_mm2": 314.78,
+        "r80_backed_mm2": 302.74,
+        "r81_backed_mm2": 302.74,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 3,
+        "r80_area_mm2": 55.43,
+        "r81_area_mm2": 55.43,
+        "r80_backed_mm2": 50.31,
+        "r81_backed_mm2": 50.31,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 4,
+        "r80_area_mm2": 60.03,
+        "r81_area_mm2": 60.03,
+        "r80_backed_mm2": 55.39,
+        "r81_backed_mm2": 55.39,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 5,
+        "r80_area_mm2": 64.47,
+        "r81_area_mm2": 64.47,
+        "r80_backed_mm2": 60.01,
+        "r81_backed_mm2": 60.01,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 6,
+        "r80_area_mm2": 64.45,
+        "r81_area_mm2": 64.45,
+        "r80_backed_mm2": 64.43,
+        "r81_backed_mm2": 64.43,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 7,
+        "r80_area_mm2": 64.45,
+        "r81_area_mm2": 64.45,
+        "r80_backed_mm2": 64.42,
+        "r81_backed_mm2": 64.42,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 8,
+        "r80_area_mm2": 64.39,
+        "r81_area_mm2": 64.39,
+        "r80_backed_mm2": 64.35,
+        "r81_backed_mm2": 64.35,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 9,
+        "r80_area_mm2": 60.07,
+        "r81_area_mm2": 60.07,
+        "r80_backed_mm2": 59.97,
+        "r81_backed_mm2": 59.97,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 10,
+        "r80_area_mm2": 55.37,
+        "r81_area_mm2": 55.37,
+        "r80_backed_mm2": 55.33,
+        "r81_backed_mm2": 55.33,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 11,
+        "r80_area_mm2": 50.19,
+        "r81_area_mm2": 50.19,
+        "r80_backed_mm2": 50.19,
+        "r81_backed_mm2": 50.19,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 12,
+        "r80_area_mm2": 40.86,
+        "r81_area_mm2": 40.86,
+        "r80_backed_mm2": 40.78,
+        "r81_backed_mm2": 40.78,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 13,
+        "r80_area_mm2": 28.58,
+        "r81_area_mm2": 28.58,
+        "r80_backed_mm2": 28.54,
+        "r81_backed_mm2": 28.54,
+        "coverage_distance_mm": 0.0
+      }
+    ],
+    "Pin_Clip": [
+      {
+        "layer": 1,
+        "r80_area_mm2": 182.61,
+        "r81_area_mm2": 182.61,
+        "r80_backed_mm2": null,
+        "r81_backed_mm2": null,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 2,
+        "r80_area_mm2": 182.93,
+        "r81_area_mm2": 182.93,
+        "r80_backed_mm2": 177.73,
+        "r81_backed_mm2": 177.73,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 3,
+        "r80_area_mm2": 19.15,
+        "r81_area_mm2": 19.15,
+        "r80_backed_mm2": 19.15,
+        "r81_backed_mm2": 19.15,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 4,
+        "r80_area_mm2": 19.15,
+        "r81_area_mm2": 19.15,
+        "r80_backed_mm2": 19.15,
+        "r81_backed_mm2": 19.15,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 5,
+        "r80_area_mm2": 19.15,
+        "r81_area_mm2": 19.15,
+        "r80_backed_mm2": 19.15,
+        "r81_backed_mm2": 19.15,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 6,
+        "r80_area_mm2": 19.02,
+        "r81_area_mm2": 19.02,
+        "r80_backed_mm2": 19.01,
+        "r81_backed_mm2": 19.01,
+        "coverage_distance_mm": 0.0
+      }
+    ],
+    "Pin_Clip_Spare": [
+      {
+        "layer": 1,
+        "r80_area_mm2": 182.62,
+        "r81_area_mm2": 182.62,
+        "r80_backed_mm2": null,
+        "r81_backed_mm2": null,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 2,
+        "r80_area_mm2": 182.92,
+        "r81_area_mm2": 182.92,
+        "r80_backed_mm2": 177.72,
+        "r81_backed_mm2": 177.72,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 3,
+        "r80_area_mm2": 19.14,
+        "r81_area_mm2": 19.14,
+        "r80_backed_mm2": 19.14,
+        "r81_backed_mm2": 19.14,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 4,
+        "r80_area_mm2": 19.14,
+        "r81_area_mm2": 19.14,
+        "r80_backed_mm2": 19.14,
+        "r81_backed_mm2": 19.14,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 5,
+        "r80_area_mm2": 19.14,
+        "r81_area_mm2": 19.14,
+        "r80_backed_mm2": 19.14,
+        "r81_backed_mm2": 19.14,
+        "coverage_distance_mm": 0.0
+      },
+      {
+        "layer": 6,
+        "r80_area_mm2": 19.01,
+        "r81_area_mm2": 19.01,
+        "r80_backed_mm2": 19.0,
+        "r81_backed_mm2": 19.0,
+        "coverage_distance_mm": 0.0
+      }
+    ]
+  }
+}
