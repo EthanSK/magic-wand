@@ -1,0 +1,1034 @@
+{
+  "OP1_Lid_Stop": {
+    "untrimmed": {
+      "moving_paddle_during_retainer_installation": {
+        "poses": 25,
+        "nearby_samples": 330937,
+        "checked_in_combined_route": 291545,
+        "obstructed_poses": [
+          {
+            "pose": 0,
+            "bead_counts": {
+              "Inner wall": 11224,
+              "Outer wall": 4174,
+              "Internal solid infill": 5520,
+              "Top surface": 132,
+              "Gap infill": 13,
+              "Sparse infill": 615
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  3.2245,
+                  66.1787,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 1,
+            "bead_counts": {
+              "Inner wall": 13112,
+              "Outer wall": 4570,
+              "Bottom surface": 34,
+              "Internal solid infill": 5492,
+              "Top surface": 137,
+              "Gap infill": 9,
+              "Sparse infill": 630
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  3.2245,
+                  64.139,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 2,
+            "bead_counts": {
+              "Inner wall": 16826,
+              "Outer wall": 6593,
+              "Bottom surface": 42,
+              "Internal solid infill": 5374,
+              "Top surface": 147,
+              "Gap infill": 14,
+              "Sparse infill": 650
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  3.2245,
+                  62.9393,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 3,
+            "bead_counts": {
+              "Inner wall": 21318,
+              "Outer wall": 7306,
+              "Bottom surface": 21,
+              "Internal solid infill": 5124,
+              "Top surface": 138,
+              "Gap infill": 16,
+              "Sparse infill": 637
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  3.2245,
+                  62.9393,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 4,
+            "bead_counts": {
+              "Inner wall": 27816,
+              "Outer wall": 10423,
+              "Internal solid infill": 3400,
+              "Top surface": 69,
+              "Gap infill": 4,
+              "Sparse infill": 777,
+              "Overhang wall": 3
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  3.2515,
+                  61.7223,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 5,
+            "bead_counts": {
+              "Inner wall": 26303,
+              "Outer wall": 11466,
+              "Bottom surface": 24,
+              "Internal solid infill": 3276,
+              "Top surface": 50,
+              "Sparse infill": 830
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  12.6355,
+                  54.6232,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.4373,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 6,
+            "bead_counts": {
+              "Inner wall": 28894,
+              "Outer wall": 12660,
+              "Bottom surface": 23,
+              "Internal solid infill": 4144,
+              "Top surface": 82,
+              "Gap infill": 9,
+              "Sparse infill": 499
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  12.6355,
+                  54.6232,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.4373,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 7,
+            "bead_counts": {
+              "Inner wall": 23527,
+              "Outer wall": 12090,
+              "Internal solid infill": 4544,
+              "Top surface": 23,
+              "Gap infill": 3,
+              "Sparse infill": 290
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  13.0512,
+                  55.9579,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.4736,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 8,
+            "bead_counts": {
+              "Inner wall": 17402,
+              "Outer wall": 12256,
+              "Internal solid infill": 1178,
+              "Sparse infill": 16
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  12.6355,
+                  54.6232,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.4373,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 9,
+            "bead_counts": {
+              "Inner wall": 12033,
+              "Outer wall": 10374,
+              "Internal solid infill": 31
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  12.6355,
+                  54.6232,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.4373,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 10,
+            "bead_counts": {
+              "Inner wall": 8807,
+              "Outer wall": 11080,
+              "Top surface": 19
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  8.0705,
+                  47.8842,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 11,
+            "bead_counts": {
+              "Inner wall": 7190,
+              "Outer wall": 8521,
+              "Top surface": 109
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  7.4915,
+                  46.5941,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 12,
+            "bead_counts": {
+              "Inner wall": 8409,
+              "Outer wall": 6629,
+              "Bottom surface": 15,
+              "Top surface": 450,
+              "Gap infill": 20,
+              "Internal solid infill": 4
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  7.9838,
+                  45.2089,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 13,
+            "bead_counts": {
+              "Inner wall": 8204,
+              "Outer wall": 4822,
+              "Bottom surface": 189,
+              "Internal solid infill": 1430,
+              "Top surface": 556
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  12.6683,
+                  44.1409,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 14,
+            "bead_counts": {
+              "Inner wall": 4637,
+              "Outer wall": 3412,
+              "Bottom surface": 500,
+              "Internal solid infill": 1865,
+              "Top surface": 673
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  13.4727,
+                  42.9588,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 15,
+            "bead_counts": {
+              "Inner wall": 3394,
+              "Outer wall": 1918,
+              "Bottom surface": 614,
+              "Internal solid infill": 1687,
+              "Top surface": 795,
+              "Gap infill": 23
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  7.8153,
+                  45.3699,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 16,
+            "bead_counts": {
+              "Inner wall": 3817,
+              "Bottom surface": 768,
+              "Internal solid infill": 1961,
+              "Top surface": 1015,
+              "Gap infill": 2,
+              "Outer wall": 986
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  12.3025,
+                  44.3893,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 17,
+            "bead_counts": {
+              "Inner wall": 1872,
+              "Bottom surface": 1074,
+              "Internal solid infill": 2615,
+              "Top surface": 1092,
+              "Outer wall": 619
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  11.8085,
+                  44.2612,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 18,
+            "bead_counts": {
+              "Bottom surface": 1108,
+              "Inner wall": 1586,
+              "Internal solid infill": 2399,
+              "Top surface": 1122,
+              "Outer wall": 494,
+              "Gap infill": 8
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  11.5293,
+                  37.557,
+                  11.35
+                ],
+                "feature": "Bottom surface",
+                "line_width_mm": 0.5016,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 19,
+            "bead_counts": {
+              "Bottom surface": 1103,
+              "Inner wall": 2163,
+              "Internal solid infill": 1599,
+              "Top surface": 1139,
+              "Outer wall": 380
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  11.165,
+                  36.5444,
+                  11.35
+                ],
+                "feature": "Bottom surface",
+                "line_width_mm": 0.5016,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 20,
+            "bead_counts": {
+              "Bottom surface": 1103,
+              "Inner wall": 1145,
+              "Internal solid infill": 1005,
+              "Top surface": 1115,
+              "Outer wall": 565
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  10.2135,
+                  34.9442,
+                  11.35
+                ],
+                "feature": "Bottom surface",
+                "line_width_mm": 0.5016,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 21,
+            "bead_counts": {
+              "Inner wall": 909,
+              "Bottom surface": 846,
+              "Internal solid infill": 938,
+              "Top surface": 1182,
+              "Outer wall": 162
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -7.1801,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 22,
+            "bead_counts": {
+              "Inner wall": 1189,
+              "Outer wall": 407,
+              "Bottom surface": 553,
+              "Internal solid infill": 748,
+              "Top surface": 1039
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -7.1419,
+                  33.6763,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 23,
+            "bead_counts": {
+              "Outer wall": 635,
+              "Bottom surface": 549,
+              "Inner wall": 1005,
+              "Top surface": 663,
+              "Internal solid infill": 1
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -7.7002,
+                  32.3053,
+                  11.35
+                ],
+                "feature": "Outer wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 24,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          }
+        ]
+      },
+      "paddle_at_centre_press_and_return": {
+        "poses": 21,
+        "nearby_samples": 40081,
+        "checked_in_combined_route": 34414,
+        "obstructed_poses": [
+          {
+            "pose": 0,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 1,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 2,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 3,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 4,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 599,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 5,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 598,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 6,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 598,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 7,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 598,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 8,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 598,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 9,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 10,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 11,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 318,
+              "Top surface": 600,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 12,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 319,
+              "Top surface": 601,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 13,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 602,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 14,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 602,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 15,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 602,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 16,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 614,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 17,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 614,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 18,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 614,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 19,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 614,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          },
+          {
+            "pose": 20,
+            "bead_counts": {
+              "Inner wall": 253,
+              "Bottom surface": 320,
+              "Top surface": 615,
+              "Outer wall": 182
+            },
+            "examples": [
+              {
+                "assembly_xyz_mm": [
+                  -8.6189,
+                  34.1333,
+                  11.35
+                ],
+                "feature": "Inner wall",
+                "line_width_mm": 0.5,
+                "layer_height_mm": 0.2
+              }
+            ]
+          }
+        ]
+      },
+      "paddle_at_rolled_corner_press": {
+        "poses": 4,
+        "nearby_samples": 21215,
+        "checked_in_combined_route": 9866,
+        "obstructed_poses": []
+      }
+    },
+    "window_bounds_mm": [
+      -10.005616188049316,
+      -15.280742645263672,
+      10.149999618530273,
+      10.840636253356934,
+      15.591245651245117,
+      16.050107955932617
+    ]
+  }
+}

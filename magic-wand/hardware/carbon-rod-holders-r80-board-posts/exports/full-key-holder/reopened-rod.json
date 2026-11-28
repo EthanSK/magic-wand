@@ -1,0 +1,7 @@
+{
+  "archive_sha256": "c4613529a496e5a9c0a3e8b5b373440ec59a7c584cf2fc59b73d4a055128474d",
+  "checked_samples": 210300,
+  "min_radius_mm": 3.7879447459734945,
+  "working_rod_mm": 8.0,
+  "temporary_plastic_in_rod": 0
+}
