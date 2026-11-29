@@ -60,7 +60,7 @@
   {
     "id": "r57-pin-result",
     "status": "evidence",
-    "text": "R57\u2019s pin and centre clip held during handling, and the sliding retainer held down the board. The paddle could catch under a downward pull with the retainer in place."
+    "text": "R57’s pin and centre clip held during handling, and the sliding retainer held down the board. The paddle could catch under a downward pull with the retainer in place."
   },
   {
     "id": "r58-click-result",
@@ -84,7 +84,7 @@
   },
   {
     "id": "hinge-low-keeper",
-    "status": "active",
+    "status": "superseded",
     "text": "Lower the slide-in keeper arm so it retains the OP1 board without blocking paddle travel at the centre or far end. Check balanced retention on both sides, full click and return, and easy keeper insertion. Adjust the downward actuator only as needed for clearance."
   },
   {
@@ -111,5 +111,23 @@
     "id": "r79-stiff-click-result",
     "status": "evidence",
     "text": "The R79 touchpad initially felt hard to press. The user found loose filament inside, tried the click again and reported that it felt much better. Further testing found it was still a little hard to press. The user suspected either more strands at the side or the underside of the moving paddle coming too close to the base. The point of contact was not confirmed."
+  },
+  {
+    "id": "paddle-retention-with-free-click",
+    "status": "active",
+    "text": "Choose the arm and keeper dimensions for positive paddle retention and a free click through the full downstroke and return, including off-centre presses. The keeper must slide into place readily. The earlier direction about lowering the arm no longer fixes its height or length.",
+    "supersedes": [
+      "hinge-low-keeper"
+    ]
+  },
+  {
+    "id": "r81-retainer-click-result",
+    "status": "evidence",
+    "text": "On the assembled R81 the sliding OP1 retainer broke while it was being freed or handled. The user found insertion awkward and the paddle click felt better with the retainer removed. The broken section, material at the contact, print tolerances and effect of loose strands were not measured."
+  },
+  {
+    "id": "pin-clip-small-tightening",
+    "status": "active",
+    "text": "Increase the hinge pin clip’s retention only slightly. The fitted R81 clip could be pulled out too easily. Preserve deliberate removal and the existing pin fit."
   }
 ]

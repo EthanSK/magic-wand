@@ -1,0 +1,36 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "fd05a24da5072443841203b80749f9bcde0ba57aabfecd6acf577790589541a6",
+  "file": "R82-Click-Retainer-A1-mini-PETG-print-only.3mf",
+  "sha256": "693e632b14c68a8eba4f44b8a4b9a97923e483bc0749373425e8e8541889885f",
+  "gcode_sha256": "72758bd6007e2583b6e9510ada02fb45dc626be98d503a591ad81883ebc24c8f",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ],
+  "reviewed_reports_sha256": {
+    "layers.json": "2f129961bda1e5af0cf7a05319a8781f09e3a9069357a7959b3355505c36c377",
+    "bases.json": "575a3553a1d1662752853e7cc01643e5aac28e751f5c2e6a440c4fccaba21c7a",
+    "separation-and-machine.json": "f45fd2afb53beb924402b51920da48e176f117b99e4ceb60de04b3d12124d1e1",
+    "fit.json": "54d01e57a7bca3132a64a820d849fd8d99178f0f4b5e3ec4465855e0a1afe04b",
+    "breakaway.json": "b31f9a215a3092b66eef221c10abf7332f7a61c5ba4dc06bbb985a3960dcf8c1",
+    "load-sections.json": "e3f919528dfe6df8fa05253fd8551e91e277356e18982ef5c9853e5f874b139f",
+    "clip-sections.json": "c655b4ae36f54da01705a4a0458442dc378ea4c0f3013f43c0bc7c0a7b11587f",
+    "new-spans.json": "97af61bf9a81d529c00d8d722a48883e6bb3f41edfa7767b9a439db98770ced1",
+    "OP1-hinge.gcode.native.json": "a860c4c8c249cc4bc522276ba0acc1900802bef2e49a2dae18a310ffd49e4169",
+    "reopened-layers.json": "958c01c14068c46aca44ea19011212561441fd055fb16c41a9f447676d8d2780",
+    "reopened-bases.json": "4867f320c1ec8fd718fa85f376a40f91909a93c4cb9c4226b73678a3b33e9b4d",
+    "reopened-separation-and-machine.json": "0aba7bcc61f478c43164089d9b01742c8d99fc9abd19fe912fc86f288f2e4f05",
+    "reopened-fit.json": "decc3d6b380c589c0d1ad06a7f1e1bc4baaec4873aa1092fe0ddc71312c0a6e4",
+    "reopened-breakaway.json": "7509ecca54929f10216f32907bf2f6c133b2f4f888f4e5cbbf79163fcf3c0d3c",
+    "reopened-load-sections.json": "aa3310314b65eb5e79a2a12ca63f4353148314bd5d93d02fccc29cd4167f6ba5",
+    "reopened-clip-sections.json": "4600e67f10122afb9225085b885b7239565ac7c0be5ee9f901aaf031173e499a",
+    "reopened-new-spans.json": "24b459ab0e0ec36942c006ad3e8856dd34386a8011935bb7ede1febf28aa9a71",
+    "reopened-OP1-hinge.gcode.native.json": "812cc9cb103ce81e745cda5a19c9b9181c12b86b2ba9e4b9d4fdf547ca015d98",
+    "assembly-fit.json": "d189156f86d86062b60129157bdb38762e6014ab26e4e1f15af73e1ddfd5c8c7",
+    "retainer82.json": "a69cff099e2fd59a45ab3b52837b239bb7c1b0f4d3563e73cbeafbdf68ae982d",
+    "review.json": "07d1e376b175241a0b664b783e32c65bd141ca4bbb1dc68a343824da2edbbf4e"
+  }
+}

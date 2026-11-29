@@ -1,0 +1,136 @@
+{
+  "parts": {
+    "OP1_Lid_Stop": {
+      "source": "OP1_Lid_Stop-assembly.stl",
+      "source_sha256": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          30.58248996734619
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          101.44474849700927
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -11.149999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          29,
+          39
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 1.6,
+        "why": "one narrow tie on the front bridge, the widest solid part; none on the sides, where the pockets are",
+        "removal": "hold the retainer by its front bridge and peel the pad away from that edge; do not pull on the two posts"
+      }
+    },
+    "Pin_Clip": {
+      "source": "Pin_Clip-assembly.stl",
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          85.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          38.99000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6001760363578796
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          15,
+          15
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    },
+    "Pin_Clip_Spare": {
+      "source": "Pin_Clip-assembly.stl",
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          38.99000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6001760363578796
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          15,
+          15
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    }
+  },
+  "layout_sha256": "8ee9419c82e787e2dc5e933df2e1d8a975776b71af5e2aaf39e89ab165ab4534"
+}
