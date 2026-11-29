@@ -12,7 +12,7 @@
   {
     "id": "sense-cradle",
     "status": "active",
-    "text": "Locate the XIAO Sense board at its sides and retain it over the top or with a keeper. Leave clearance beside and underneath for hand-soldered joints and attached wires."
+    "text": "Locate the XIAO Sense board at its sides and retain it over the top or with a keeper. Leave clearance beside and underneath for hand-soldered joints and attached wires. The keeper must install and close on the fully wired assembly, including solder bulges and battery leads, without forcing the wires. Establish the connected wire count and routing from actual wiring evidence; distinguish a planned harness from verified physical wiring."
   },
   {
     "id": "sense-strength",
@@ -26,7 +26,12 @@
   },
   {
     "id": "usb-snug-opening",
-    "status": "candidate",
-    "text": "A narrower USB opening was considered for the older holder. The existing height fitted well and narrowing the opening was left undecided."
+    "status": "active",
+    "text": "Shape the XIAO USB opening closely around the actual USB connector and insertion route, with slightly rounded edges and corners and only justified printing and insertion clearance. Preserve full cable insertion and access; replace the unnecessarily oversized rectangular opening."
+  },
+  {
+    "id": "r42-wired-keeper-fit",
+    "status": "evidence",
+    "text": "The R42 XIAO kit, using the R25 holder and keeper, printed on 29 November 2026. The user could not close the keeper with the connected wires in place because the assembly bulged into the closing route. The physical wire count and bulge dimensions were not measured. Earlier nominal wired-board checks do not establish this physical fit."
   }
 ]
