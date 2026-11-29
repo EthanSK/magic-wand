@@ -1,0 +1,9 @@
+{
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+  "all_deposition_edge_lower_bounds_mm": {
+    "left": 2.49110746383667,
+    "front": 2.448207139968872,
+    "right": 23.94000244140625,
+    "back": 22.28399658203125
+  }
+}

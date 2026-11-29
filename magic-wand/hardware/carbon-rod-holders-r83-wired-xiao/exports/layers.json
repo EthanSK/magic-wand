@@ -1,0 +1,246 @@
+{
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+  "layer_mm": 0.2,
+  "grid_mm": 0.1,
+  "native_support_moves": 0,
+  "parts": {
+    "OP1_Lid_Stop": {
+      "layers": 20,
+      "samples": 56506,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    },
+    "Pin_Clip": {
+      "layers": 6,
+      "samples": 9932,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    },
+    "Pin_Clip_Spare": {
+      "layers": 6,
+      "samples": 9927,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    },
+    "XIAO_Rod_Holder": {
+      "layers": 142,
+      "samples": 218961,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": [
+        {
+          "layer": 3,
+          "mm": 13.2,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            127.6,
+            93.74
+          ],
+          "extent_machine_xy": [
+            121.0,
+            93.74,
+            134.2,
+            93.74
+          ],
+          "gcode_lines": [
+            14526,
+            14526
+          ]
+        },
+        {
+          "layer": 3,
+          "mm": 13.391,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            127.6,
+            94.528
+          ],
+          "extent_machine_xy": [
+            120.905,
+            94.528,
+            134.296,
+            94.528
+          ],
+          "gcode_lines": [
+            14554,
+            14565
+          ]
+        },
+        {
+          "layer": 3,
+          "mm": 12.96,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            127.6,
+            94.132
+          ],
+          "extent_machine_xy": [
+            121.12,
+            94.132,
+            134.08,
+            94.132
+          ],
+          "gcode_lines": [
+            14577,
+            14577
+          ]
+        },
+        {
+          "layer": 3,
+          "mm": 13.2,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            127.6,
+            94.92
+          ],
+          "extent_machine_xy": [
+            121.0,
+            94.92,
+            134.2,
+            94.92
+          ],
+          "gcode_lines": [
+            14941,
+            14941
+          ]
+        },
+        {
+          "layer": 117,
+          "mm": 1.55,
+          "two_anchors": true,
+          "bend_mm": 0.575,
+          "midpoint_machine_xy": [
+            125.76,
+            89.109
+          ],
+          "extent_machine_xy": [
+            125.76,
+            88.94,
+            126.591,
+            89.109
+          ],
+          "gcode_lines": [
+            77978,
+            77980
+          ]
+        }
+      ]
+    },
+    "XIAO_Near_Keeper": {
+      "layers": 16,
+      "samples": 35620,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": [
+        {
+          "layer": 9,
+          "mm": 12.6,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            132.0,
+            151.108
+          ],
+          "extent_machine_xy": [
+            125.7,
+            151.108,
+            138.3,
+            151.108
+          ],
+          "gcode_lines": [
+            27640,
+            27640
+          ]
+        },
+        {
+          "layer": 9,
+          "mm": 12.6,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            132.0,
+            150.092
+          ],
+          "extent_machine_xy": [
+            125.7,
+            150.092,
+            138.3,
+            150.092
+          ],
+          "gcode_lines": [
+            27661,
+            27661
+          ]
+        },
+        {
+          "layer": 9,
+          "mm": 12.362,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            132.0,
+            151.5
+          ],
+          "extent_machine_xy": [
+            125.819,
+            151.5,
+            138.181,
+            151.5
+          ],
+          "gcode_lines": [
+            27690,
+            27690
+          ]
+        },
+        {
+          "layer": 9,
+          "mm": 12.362,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            132.0,
+            149.7
+          ],
+          "extent_machine_xy": [
+            125.819,
+            149.7,
+            138.181,
+            149.7
+          ],
+          "gcode_lines": [
+            27711,
+            27711
+          ]
+        },
+        {
+          "layer": 9,
+          "mm": 12.456,
+          "two_anchors": true,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            132.0,
+            150.6
+          ],
+          "extent_machine_xy": [
+            125.772,
+            150.6,
+            138.228,
+            150.6
+          ],
+          "gcode_lines": [
+            27737,
+            27737
+          ]
+        }
+      ]
+    },
+    "Cable_Clip_12_Wire": {
+      "layers": 12,
+      "samples": 18786,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    }
+  }
+}

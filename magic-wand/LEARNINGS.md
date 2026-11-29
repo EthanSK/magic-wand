@@ -2633,6 +2633,17 @@ vertical face over a gradual root, with a crest long enough for two
 fully deposited layers, passed the delivered and reopened slice checks.
 The printed grip, fingernail access and spring wear still need a fit trial.
 
+The R83 wired-board trial separates socket clearance from full cable seating.
+The complete vendor USB shape cleared the first surround, but the reference
+plug body hit it at the board's rear stop. A keeper lead could also clear at
+rest and catch its leading band during insertion. Check these complete routes
+with board play and distinguish an example harness from measured wiring.
+Cutting the front recess removed two old print-pad contacts; moving those
+disposable feet onto surviving shoulders restored their connections. The
+actual early bridge roads also needed their speed and cooling checked, beyond
+the slicer's bridge labels. [R83's checked geometry and print recipe](hardware/carbon-rod-holders-r83-wired-xiao/README.md)
+preserve the measurements and remaining physical-fit, sag and release checks.
+
 The battery slides in from the end, then either battery door presses
 straight down into the two slots. The XIAO keeper slides along its holder.
 R23 reused the R22 meshes for both holders, both battery doors and the

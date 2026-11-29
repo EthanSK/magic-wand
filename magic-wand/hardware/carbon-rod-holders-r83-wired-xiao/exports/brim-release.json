@@ -1,0 +1,16 @@
+{
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+  "components": [
+    {
+      "partial_slit_brim_area_mm2": 2.3195,
+      "whole_connected_brim_area_mm2": 576.679,
+      "free_gap_to_permanent_near_slit_mm": 0.1499,
+      "component_box": [
+        113.34400177001953,
+        135.343994140625,
+        150.656005859375,
+        157.656005859375
+      ]
+    }
+  ]
+}

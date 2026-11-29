@@ -1,0 +1,85 @@
+{
+  "board_guide_poses": 30,
+  "wire_diameter_mm": 1.0,
+  "nominal_top_pad_branches": 9,
+  "nominal_battery_leads": 2,
+  "all_board_float_extremes": [
+    [
+      -0.31,
+      -0.424,
+      0.0
+    ],
+    [
+      -0.31,
+      -0.424,
+      0.3
+    ],
+    [
+      -0.31,
+      0.371,
+      0.0
+    ],
+    [
+      -0.31,
+      0.371,
+      0.3
+    ],
+    [
+      0.31,
+      -0.424,
+      0.0
+    ],
+    [
+      0.31,
+      -0.424,
+      0.3
+    ],
+    [
+      0.31,
+      0.371,
+      0.0
+    ],
+    [
+      0.31,
+      0.371,
+      0.3
+    ]
+  ],
+  "side_park_x_mm": 32.0,
+  "groups": {
+    "top_wiring": {
+      "board_loading_holder_overlap_mm3": 0.0,
+      "board_loading_holder_gap_mm": 0.1891,
+      "board_loading_parked_keeper_overlap_mm3": 0.0,
+      "keeper_poses": 212,
+      "all_keepers_overlap_mm3": 0.0,
+      "worst_pose": null,
+      "all_keepers_min_gap_mm": 0.1451,
+      "side_entry_min_gap_lower_bound_mm": 0.436
+    },
+    "battery_wiring": {
+      "board_loading_holder_overlap_mm3": 0.0,
+      "board_loading_holder_gap_mm": 0.3376,
+      "board_loading_parked_keeper_overlap_mm3": 0.0,
+      "keeper_poses": 212,
+      "all_keepers_overlap_mm3": 0.0,
+      "worst_pose": null,
+      "all_keepers_min_gap_mm": 0.2177,
+      "side_entry_min_gap_lower_bound_mm": 0.5716
+    }
+  },
+  "wire_to_wire_overlap_mm3": {},
+  "wire_to_components_max_overlap_mm3": {
+    "shield": 0.0,
+    "usb_c": 0.0,
+    "antenna": 0.0,
+    "pdm_microphone": 0.0,
+    "reset_button": 0.0,
+    "user_led": 0.0,
+    "charge_led": 0.0
+  },
+  "wire_to_rod_loading_overlap_mm3": {
+    "top_wiring": 0.0,
+    "battery_wiring": 0.0
+  }
+}

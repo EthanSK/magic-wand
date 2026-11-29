@@ -1,6 +1,12 @@
 {
-  "current": "r82",
+  "current": "r83",
   "versions": [
+    {
+      "id": "r83",
+      "label": "R83 \u00b7 Wired XIAO holder and keeper",
+      "guide": "../../carbon-rod-holders-r83-wired-xiao/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r82",
       "label": "R82 \u00b7 Sliding retainer and hinge pin clip",
