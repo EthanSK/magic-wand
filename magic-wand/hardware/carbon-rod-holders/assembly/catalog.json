@@ -1,6 +1,12 @@
 {
-  "current": "r80",
+  "current": "r82",
   "versions": [
+    {
+      "id": "r82",
+      "label": "R82 \u00b7 Sliding retainer and hinge pin clip",
+      "guide": "../../carbon-rod-holders-r82-click-retainer/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r80",
       "label": "R80 \u00b7 Touchpad board posts and paddle clearance",

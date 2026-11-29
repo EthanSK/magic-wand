@@ -1,0 +1,26 @@
+{
+  "archive_sha256": "07c18c0b412a93e8af77fcc6af058abd08658145466354f650e2aed76e2a8ba9",
+  "layer_mm": 0.2,
+  "grid_mm": 0.1,
+  "native_support_moves": 0,
+  "parts": {
+    "OP1_Lid_Stop": {
+      "layers": 20,
+      "samples": 56506,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    },
+    "Pin_Clip": {
+      "layers": 6,
+      "samples": 9932,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    },
+    "Pin_Clip_Spare": {
+      "layers": 6,
+      "samples": 9927,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": []
+    }
+  }
+}

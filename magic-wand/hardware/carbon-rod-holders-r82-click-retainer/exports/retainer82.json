@@ -1,0 +1,482 @@
+{
+  "revision": "R82",
+  "physical_fit_verified": false,
+  "sliced": false,
+  "written": {
+    "OP1_Lid_Stop-assembly.stl": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+    "Pin_Clip-assembly.stl": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02"
+  },
+  "replaces": {
+    "retainer": "e07550746596ba1257ed7987150a3b871902c5bfa8fdda1a7240c55564f4eb55",
+    "pin_clip": "14bbd912cea138785848ccd29ee280e6db4dbaa1356f58f46b4eb1c0bdd7c1e1"
+  },
+  "reused": {
+    "Touch_Paddle": {
+      "file": "carbon-rod-holders-r77-even-keys/exports/Touch_Paddle-assembly.stl",
+      "sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7"
+    },
+    "Key_Carrier": {
+      "file": "carbon-rod-holders-r79-hinge-release/exports/Key_Carrier-assembly.stl",
+      "sha256": "eddb105e09b4b98dcc0debe4a36cfcf9b0d2bc4ced842432bda41f55d219e3d8"
+    },
+    "DFR_Clip_Left": {
+      "file": "carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Left-assembly.stl",
+      "sha256": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9"
+    },
+    "DFR_Clip_Right": {
+      "file": "carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Right-assembly.stl",
+      "sha256": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c"
+    },
+    "DFR_Post_Bar": {
+      "file": "carbon-rod-holders-r80-board-posts/exports/DFR_Post_Bar-assembly.stl",
+      "sha256": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb"
+    },
+    "Hinge_Pin": {
+      "file": "carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+      "sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f"
+    }
+  },
+  "retainer": {
+    "tine_section": {
+      "r69": {
+        "left": {
+          "least_mm2": 4.266,
+          "at_station_mm": -3.7,
+          "beside_the_foot_mm2": 4.448
+        },
+        "right": {
+          "least_mm2": 4.266,
+          "at_station_mm": -3.35,
+          "beside_the_foot_mm2": 4.266
+        }
+      },
+      "r80": {
+        "left": {
+          "least_mm2": 4.266,
+          "at_station_mm": -4.4,
+          "beside_the_foot_mm2": 4.691
+        },
+        "right": {
+          "least_mm2": 4.266,
+          "at_station_mm": -4.05,
+          "beside_the_foot_mm2": 4.691
+        }
+      },
+      "r82": {
+        "left": {
+          "least_mm2": 4.32,
+          "at_station_mm": 1.95,
+          "beside_the_foot_mm2": 4.873
+        },
+        "right": {
+          "least_mm2": 4.32,
+          "at_station_mm": 1.6,
+          "beside_the_foot_mm2": 4.873
+        }
+      },
+      "keeper_rule_mm2": 4.104
+    },
+    "beside_each_foot_mm": {
+      "post_face": {
+        "r80": 0.55,
+        "r82": 1.0
+      },
+      "lip_edge_to_leg": {
+        "r80": 0.7,
+        "r82": 0.95
+      },
+      "lip_over_foot": {
+        "r80": 0.5,
+        "r82": 0.25
+      },
+      "lip_above_foot": {
+        "r80": 0.8,
+        "r82": 0.8
+      }
+    },
+    "hood": {
+      "post_face_u_mm": 6.75,
+      "outer_u_mm": 7.8,
+      "plate_edge_u_mm": 7.2,
+      "top_z_mm": 15.05,
+      "lip_edge_u_mm": 5.5,
+      "ledge_top_z_mm": 11.450000000000001,
+      "front_pillar_mm": 0.65,
+      "lip_entry": {
+        "plan_cut_back_mm": 0.5,
+        "underside_rises_mm": 0.5,
+        "over_mm": 1.0
+      }
+    },
+    "printed": {
+      "orientation": "plate down, as R69 to R80",
+      "supports": false,
+      "steepest_overhang_deg": 45,
+      "layers": 20,
+      "islands_starting_on_nothing": [],
+      "widest_step_over_the_layer_below_mm": 0.2
+    },
+    "box_mm": [
+      -7.8,
+      -9.0,
+      11.15,
+      7.8,
+      17.3,
+      15.05
+    ],
+    "r80_box_mm": [
+      -7.7,
+      -9.0,
+      11.15,
+      7.2,
+      17.3,
+      15.05
+    ],
+    "solids": 1
+  },
+  "click": {
+    "retainer_side_float_in_the_holder_mm": {
+      "toward_plus_u": 0.34,
+      "toward_minus_u": 0.2
+    },
+    "full_click_deg": 1.3078,
+    "paddle_side_play_used_mm": 0.16,
+    "r69": {
+      "cases": [
+        {
+          "retainer_shifted_mm": -0.2,
+          "lips_stop_the_lift_at_deg": 0.847,
+          "gap_mm": {
+            "rest": 0.35,
+            "half click": 0.349,
+            "full click": 0.35,
+            "quarter degree past": 0.351,
+            "half lift": 0.211,
+            "nine tenths of the lift": 0.041,
+            "full click, pressed on the right corner": 0.239,
+            "full click, pressed on the left corner": 0.461,
+            "past full click, leaning right, hinge end lifted": 0.245,
+            "past full click, leaning left, hinge end lifted": 0.363
+          },
+          "least_gap_through_the_press_mm": 0.239,
+          "into_the_retainer_mm3": 0.0
+        },
+        {
+          "retainer_shifted_mm": 0.0,
+          "lips_stop_the_lift_at_deg": 1.131,
+          "gap_mm": {
+            "rest": 0.55,
+            "half click": 0.467,
+            "full click": 0.445,
+            "quarter degree past": 0.357,
+            "half lift": 0.282,
+            "nine tenths of the lift": 0.055,
+            "full click, pressed on the right corner": 0.404,
+            "full click, pressed on the left corner": 0.439,
+            "past full click, leaning right, hinge end lifted": 0.245,
+            "past full click, leaning left, hinge end lifted": 0.363
+          },
+          "least_gap_through_the_press_mm": 0.245,
+          "into_the_retainer_mm3": 0.0
+        },
+        {
+          "retainer_shifted_mm": 0.34,
+          "lips_stop_the_lift_at_deg": 0.696,
+          "gap_mm": {
+            "rest": 0.21,
+            "half click": 0.21,
+            "full click": 0.208,
+            "quarter degree past": 0.207,
+            "half lift": 0.162,
+            "nine tenths of the lift": 0.031,
+            "full click, pressed on the right corner": 0.318,
+            "full click, pressed on the left corner": 0.099,
+            "past full click, leaning right, hinge end lifted": 0.245,
+            "past full click, leaning left, hinge end lifted": 0.074
+          },
+          "least_gap_through_the_press_mm": 0.074,
+          "into_the_retainer_mm3": 0.0
+        }
+      ],
+      "least_gap_through_the_press_mm": 0.074,
+      "least_gap_at_rest_and_plain_click_mm": 0.208,
+      "most_overlap_mm3": 0.0,
+      "lift_stop_range_deg": [
+        0.696,
+        1.131
+      ]
+    },
+    "r80": {
+      "cases": [
+        {
+          "retainer_shifted_mm": -0.2,
+          "lips_stop_the_lift_at_deg": 0.847,
+          "gap_mm": {
+            "rest": 0.35,
+            "half click": 0.349,
+            "full click": 0.35,
+            "quarter degree past": 0.351,
+            "half lift": 0.211,
+            "nine tenths of the lift": 0.041,
+            "full click, pressed on the right corner": 0.239,
+            "full click, pressed on the left corner": 0.461,
+            "past full click, leaning right, hinge end lifted": 0.253,
+            "past full click, leaning left, hinge end lifted": 0.485
+          },
+          "least_gap_through_the_press_mm": 0.239,
+          "into_the_retainer_mm3": 0.0
+        },
+        {
+          "retainer_shifted_mm": 0.0,
+          "lips_stop_the_lift_at_deg": 1.131,
+          "gap_mm": {
+            "rest": 0.55,
+            "half click": 0.549,
+            "full click": 0.548,
+            "quarter degree past": 0.547,
+            "half lift": 0.282,
+            "nine tenths of the lift": 0.055,
+            "full click, pressed on the right corner": 0.439,
+            "full click, pressed on the left corner": 0.439,
+            "past full click, leaning right, hinge end lifted": 0.453,
+            "past full click, leaning left, hinge end lifted": 0.414
+          },
+          "least_gap_through_the_press_mm": 0.414,
+          "into_the_retainer_mm3": 0.0
+        },
+        {
+          "retainer_shifted_mm": 0.34,
+          "lips_stop_the_lift_at_deg": 0.696,
+          "gap_mm": {
+            "rest": 0.21,
+            "half click": 0.21,
+            "full click": 0.208,
+            "quarter degree past": 0.207,
+            "half lift": 0.162,
+            "nine tenths of the lift": 0.031,
+            "full click, pressed on the right corner": 0.318,
+            "full click, pressed on the left corner": 0.099,
+            "past full click, leaning right, hinge end lifted": 0.301,
+            "past full click, leaning left, hinge end lifted": 0.074
+          },
+          "least_gap_through_the_press_mm": 0.074,
+          "into_the_retainer_mm3": 0.0
+        }
+      ],
+      "least_gap_through_the_press_mm": 0.074,
+      "least_gap_at_rest_and_plain_click_mm": 0.208,
+      "most_overlap_mm3": 0.0,
+      "lift_stop_range_deg": [
+        0.696,
+        1.131
+      ]
+    },
+    "r82": {
+      "cases": [
+        {
+          "retainer_shifted_mm": -0.2,
+          "lips_stop_the_lift_at_deg": 0.847,
+          "gap_mm": {
+            "rest": 0.424,
+            "half click": 0.662,
+            "full click": 0.624,
+            "quarter degree past": 0.488,
+            "half lift": 0.211,
+            "nine tenths of the lift": 0.041,
+            "full click, pressed on the right corner": 0.537,
+            "full click, pressed on the left corner": 0.686,
+            "past full click, leaning right, hinge end lifted": 0.345,
+            "past full click, leaning left, hinge end lifted": 0.602
+          },
+          "least_gap_through_the_press_mm": 0.345,
+          "into_the_retainer_mm3": 0.0
+        },
+        {
+          "retainer_shifted_mm": 0.0,
+          "lips_stop_the_lift_at_deg": 1.131,
+          "gap_mm": {
+            "rest": 0.566,
+            "half click": 0.662,
+            "full click": 0.645,
+            "quarter degree past": 0.622,
+            "half lift": 0.282,
+            "nine tenths of the lift": 0.055,
+            "full click, pressed on the right corner": 0.604,
+            "full click, pressed on the left corner": 0.686,
+            "past full click, leaning right, hinge end lifted": 0.514,
+            "past full click, leaning left, hinge end lifted": 0.539
+          },
+          "least_gap_through_the_press_mm": 0.514,
+          "into_the_retainer_mm3": 0.0
+        },
+        {
+          "retainer_shifted_mm": 0.34,
+          "lips_stop_the_lift_at_deg": 0.699,
+          "gap_mm": {
+            "rest": 0.325,
+            "half click": 0.566,
+            "full click": 0.571,
+            "quarter degree past": 0.485,
+            "half lift": 0.162,
+            "nine tenths of the lift": 0.031,
+            "full click, pressed on the right corner": 0.604,
+            "full click, pressed on the left corner": 0.449,
+            "past full click, leaning right, hinge end lifted": 0.538,
+            "past full click, leaning left, hinge end lifted": 0.352
+          },
+          "least_gap_through_the_press_mm": 0.325,
+          "into_the_retainer_mm3": 0.0
+        }
+      ],
+      "least_gap_through_the_press_mm": 0.325,
+      "least_gap_at_rest_and_plain_click_mm": 0.325,
+      "most_overlap_mm3": 0.0,
+      "lift_stop_range_deg": [
+        0.699,
+        1.131
+      ]
+    }
+  },
+  "slide": {
+    "poses": 50,
+    "side_offsets_mm": [
+      -0.3,
+      0.0,
+      0.3
+    ],
+    "added_mm3": 24.966,
+    "removed_mm3": 11.914,
+    "new_material_into_mm3": {
+      "holder": 0.0,
+      "paddle_at_rest": 0.0,
+      "op1_board": 0.0,
+      "switch": 0.0,
+      "other_op1_parts": 0.0
+    }
+  },
+  "pad": {
+    "size": [
+      29,
+      39
+    ],
+    "ties": [
+      [
+        0,
+        -1
+      ]
+    ],
+    "tie_width": 1.6,
+    "why": "one narrow tie on the front bridge, the widest solid part; none on the sides, where the pockets are",
+    "removal": "hold the retainer by its front bridge and peel the pad away from that edge; do not pull on the two posts"
+  },
+  "pin_clip": {
+    "waist_mm": 1.9,
+    "slot_mm": 1.95,
+    "mouth_mm": {
+      "r61": 1.7,
+      "r82": 1.6
+    },
+    "each_leg_springs_out_mm": {
+      "r61": 0.1,
+      "r82": 0.15
+    },
+    "waist_travel_before_the_mouth_holds_mm": {
+      "r61": 0.98,
+      "r82": 0.305
+    },
+    "paddle_fore_aft_play_on_the_pin_mm": 0.15,
+    "leg_bending_strain_at_the_snap": {
+      "r61": 0.0074,
+      "r82": 0.0111,
+      "printed": "flat, legs bend in the printed plane"
+    },
+    "added_mm3": 0.29,
+    "removed_mm3": 0.0766,
+    "outside_unchanged_box_mm": {
+      "r61": [
+        -0.6,
+        37.9,
+        13.62,
+        0.6,
+        43.6,
+        20.4
+      ],
+      "r82": [
+        -0.6,
+        37.9,
+        13.62,
+        0.6,
+        43.6,
+        20.4
+      ]
+    },
+    "seated": {
+      "into_the_pin_mm3": {
+        "r61": 0.0,
+        "r82": 0.0
+      },
+      "into_the_paddle_mm3": {
+        "r61": 0.0,
+        "r82": 0.0
+      },
+      "to_the_pin_mm": 0.025
+    },
+    "pull_out_estimate": "the closing face keeps its 27 degree slope, so the pull to free the clip grows about as the spring-out: half as much again",
+    "measured": false
+  },
+  "board_holes": {
+    "modelled_board_fixings_board_frame_boxes": [
+      [
+        -2.5,
+        -9.6,
+        7.0,
+        2.5,
+        -4.6,
+        11.85
+      ],
+      [
+        -2.5,
+        9.15,
+        7.0,
+        2.5,
+        14.15,
+        11.85
+      ]
+    ],
+    "modelled_switch_terminals_board_frame_boxes": [
+      [
+        -0.22,
+        -3.58,
+        7.5,
+        0.22,
+        -2.68,
+        11.01
+      ],
+      [
+        -0.22,
+        1.5,
+        7.5,
+        0.22,
+        2.4,
+        11.01
+      ],
+      [
+        -0.22,
+        6.58,
+        7.5,
+        0.22,
+        7.48,
+        11.01
+      ]
+    ],
+    "reading": "The fixings are the board's own; the terminals are the switch's electrical legs in its socket. Using either to hold the paddle would need a new part through the board into the holder.",
+    "adopted": false
+  },
+  "not_known": [
+    "which surface made the click mushy on the printed parts",
+    "where the R80 retainer broke",
+    "the force to free the clip",
+    "the real side float of the printed retainer"
+  ],
+  "passes": true
+}

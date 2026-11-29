@@ -1,0 +1,21 @@
+{
+  "revision": "R82",
+  "inventory": [
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ],
+  "slices": {
+    "primary": "fd05a24da5072443841203b80749f9bcde0ba57aabfecd6acf577790589541a6",
+    "reopened": "07c18c0b412a93e8af77fcc6af058abd08658145466354f650e2aed76e2a8ba9"
+  },
+  "native_gcode_sha256": "72758bd6007e2583b6e9510ada02fb45dc626be98d503a591ad81883ebc24c8f",
+  "key_and_corner_checks_sha256": "d189156f86d86062b60129157bdb38762e6014ab26e4e1f15af73e1ddfd5c8c7",
+  "source_meshes_sha256": {
+    "OP1_Lid_Stop": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+    "Pin_Clip": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+    "Pin_Clip_Spare": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02"
+  },
+  "assembly_guide_sha256": "e9475c504accbca6eeb9b1af0e36c826a38e7cb493d0774dc66e47c4999c43a6",
+  "physical_fit_verified": false
+}

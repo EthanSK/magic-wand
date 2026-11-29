@@ -1,0 +1,129 @@
+{
+  "assembly_guide_sha256": "e9475c504accbca6eeb9b1af0e36c826a38e7cb493d0774dc66e47c4999c43a6",
+  "fitted_keys_through_slide": {
+    "socket_0": {
+      "guaranteed_clearance_at_least_mm": 3.0475,
+      "evaluated_poses": 5
+    },
+    "switch_0": {
+      "guaranteed_clearance_at_least_mm": 0.2651,
+      "evaluated_poses": 5
+    },
+    "socket_2": {
+      "guaranteed_clearance_at_least_mm": 0.5697,
+      "evaluated_poses": 3
+    },
+    "switch_2": {
+      "guaranteed_clearance_at_least_mm": 2.1392,
+      "evaluated_poses": 5
+    },
+    "socket_3": {
+      "guaranteed_clearance_at_least_mm": 6.1632,
+      "evaluated_poses": 3
+    },
+    "switch_3": {
+      "guaranteed_clearance_at_least_mm": 2.3822,
+      "evaluated_poses": 3
+    },
+    "socket_4": {
+      "guaranteed_clearance_at_least_mm": 0.7893,
+      "evaluated_poses": 2
+    },
+    "switch_4": {
+      "guaranteed_clearance_at_least_mm": 1.4355,
+      "evaluated_poses": 3
+    },
+    "key_0_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 0.2425,
+      "evaluated_poses": 9
+    },
+    "key_2_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 0.7361,
+      "evaluated_poses": 6
+    },
+    "key_3_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 0.5395,
+      "evaluated_poses": 3
+    },
+    "key_4_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 3.828,
+      "evaluated_poses": 4
+    }
+  },
+  "anti_lift_at_extremes": [
+    {
+      "hinge_offset_mm": -0.2,
+      "paddle_roll_deg": -0.8,
+      "retainer_shift_mm": -0.2,
+      "stop_deg": 0.9622,
+      "engaged_feet": [
+        "right"
+      ]
+    },
+    {
+      "hinge_offset_mm": -0.2,
+      "paddle_roll_deg": -0.8,
+      "retainer_shift_mm": 0.34,
+      "stop_deg": 0.6037,
+      "engaged_feet": [
+        "left"
+      ]
+    },
+    {
+      "hinge_offset_mm": -0.2,
+      "paddle_roll_deg": 0.8,
+      "retainer_shift_mm": -0.2,
+      "stop_deg": 1.0538,
+      "engaged_feet": [
+        "left"
+      ]
+    },
+    {
+      "hinge_offset_mm": -0.2,
+      "paddle_roll_deg": 0.8,
+      "retainer_shift_mm": 0.34,
+      "stop_deg": 0.2142,
+      "engaged_feet": [
+        "left"
+      ]
+    },
+    {
+      "hinge_offset_mm": 0.2,
+      "paddle_roll_deg": -0.8,
+      "retainer_shift_mm": -0.2,
+      "stop_deg": 0.4198,
+      "engaged_feet": [
+        "right"
+      ]
+    },
+    {
+      "hinge_offset_mm": 0.2,
+      "paddle_roll_deg": -0.8,
+      "retainer_shift_mm": 0.34,
+      "stop_deg": 1.1892,
+      "engaged_feet": [
+        "left",
+        "right"
+      ]
+    },
+    {
+      "hinge_offset_mm": 0.2,
+      "paddle_roll_deg": 0.8,
+      "retainer_shift_mm": -0.2,
+      "stop_deg": 0.741,
+      "engaged_feet": [
+        "right"
+      ]
+    },
+    {
+      "hinge_offset_mm": 0.2,
+      "paddle_roll_deg": 0.8,
+      "retainer_shift_mm": 0.34,
+      "stop_deg": 0.7967,
+      "engaged_feet": [
+        "left"
+      ]
+    }
+  ],
+  "physical_fit_verified": false
+}

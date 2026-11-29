@@ -43,5 +43,10 @@
     "id": "r79-board-post-play",
     "status": "evidence",
     "text": "On the fitted R79 assembly the touch board still wobbled on the posts with the flat clips. The actual hole diameter and amount and direction of play have not been measured."
+  },
+  {
+    "id": "r81-board-post-fit",
+    "status": "evidence",
+    "text": "The user reports the R80 through-board post thickness on the assembled R81 fits well and the board wobbles less. Preserve that post geometry and both easy board clips."
   }
 ]
