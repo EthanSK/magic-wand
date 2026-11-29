@@ -12,7 +12,7 @@
   {
     "id": "sense-cradle",
     "status": "active",
-    "text": "Locate the XIAO Sense board at its sides and retain it over the top or with a keeper. Leave clearance beside and underneath for hand-soldered joints and attached wires. The keeper must install and close on the fully wired assembly, including solder bulges and battery leads, without forcing the wires. Establish the connected wire count and routing from actual wiring evidence; distinguish a planned harness from verified physical wiring."
+    "text": "Locate the XIAO Sense board at its sides and retain it over the top or with a keeper. Leave clearance beside and underneath for hand-soldered joints and attached wires. The keeper must install and close on the fully wired assembly, including solder bulges and battery leads, without forcing the wires. Provide a small increase in keeper clearance above the fitted wires; the user estimates a few millimetres, not a bulky redesign. Keep the board positively located. Establish the connected wire count and routing from actual wiring evidence; distinguish a planned harness from verified physical wiring."
   },
   {
     "id": "sense-strength",

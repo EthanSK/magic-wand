@@ -1,0 +1,1318 @@
+{
+  "holder": {
+    "top_wiring": {
+      "poses": 1,
+      "nearby_samples": 3536,
+      "checked_in_combined_route": 528,
+      "obstructed_poses": []
+    },
+    "battery_wiring": {
+      "poses": 1,
+      "nearby_samples": 4664,
+      "checked_in_combined_route": 384,
+      "obstructed_poses": []
+    },
+    "rod_8mm": {
+      "poses": 1,
+      "nearby_samples": 51254,
+      "checked_in_combined_route": 26697,
+      "obstructed_poses": []
+    },
+    "cable_reference_centred": {
+      "poses": 1,
+      "nearby_samples": 1865,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "cable_reference_trailing_float": {
+      "poses": 1,
+      "nearby_samples": 2907,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "cable_moulding_all_positions": {
+      "poses": 1,
+      "nearby_samples": 3325,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "clip_gap_near": {
+      "poses": 1,
+      "nearby_samples": 564,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "clip_gap_far": {
+      "poses": 1,
+      "nearby_samples": 776,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "board_underside_centre": {
+      "poses": 1,
+      "nearby_samples": 1140,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "component_antenna": {
+      "poses": 1,
+      "nearby_samples": 0,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "component_reset_button": {
+      "poses": 1,
+      "nearby_samples": 7,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row0_+1": {
+      "poses": 1,
+      "nearby_samples": 664,
+      "checked_in_combined_route": 122,
+      "obstructed_poses": []
+    },
+    "solder_underside_row0_-1": {
+      "poses": 1,
+      "nearby_samples": 664,
+      "checked_in_combined_route": 122,
+      "obstructed_poses": []
+    },
+    "solder_underside_row1_+1": {
+      "poses": 1,
+      "nearby_samples": 1565,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row1_-1": {
+      "poses": 1,
+      "nearby_samples": 1668,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row2_+1": {
+      "poses": 1,
+      "nearby_samples": 1524,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row2_-1": {
+      "poses": 1,
+      "nearby_samples": 1672,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row3_+1": {
+      "poses": 1,
+      "nearby_samples": 1015,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row3_-1": {
+      "poses": 1,
+      "nearby_samples": 1061,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row4_+1": {
+      "poses": 1,
+      "nearby_samples": 1509,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row4_-1": {
+      "poses": 1,
+      "nearby_samples": 1631,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row5_+1": {
+      "poses": 1,
+      "nearby_samples": 1513,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row5_-1": {
+      "poses": 1,
+      "nearby_samples": 1672,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row6_+1": {
+      "poses": 1,
+      "nearby_samples": 1135,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "solder_underside_row6_-1": {
+      "poses": 1,
+      "nearby_samples": 1166,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_00": {
+      "poses": 1,
+      "nearby_samples": 941,
+      "checked_in_combined_route": 77,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_00": {
+      "poses": 1,
+      "nearby_samples": 405,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_01": {
+      "poses": 1,
+      "nearby_samples": 933,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_01": {
+      "poses": 1,
+      "nearby_samples": 399,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_02": {
+      "poses": 1,
+      "nearby_samples": 1026,
+      "checked_in_combined_route": 77,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_02": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_03": {
+      "poses": 1,
+      "nearby_samples": 1028,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_03": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_04": {
+      "poses": 1,
+      "nearby_samples": 1026,
+      "checked_in_combined_route": 77,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_04": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_05": {
+      "poses": 1,
+      "nearby_samples": 1026,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_05": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_06": {
+      "poses": 1,
+      "nearby_samples": 1028,
+      "checked_in_combined_route": 77,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_06": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_07": {
+      "poses": 1,
+      "nearby_samples": 1026,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_07": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_08": {
+      "poses": 1,
+      "nearby_samples": 1020,
+      "checked_in_combined_route": 77,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_08": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_09": {
+      "poses": 1,
+      "nearby_samples": 1026,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_09": {
+      "poses": 1,
+      "nearby_samples": 486,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_10": {
+      "poses": 1,
+      "nearby_samples": 1064,
+      "checked_in_combined_route": 88,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_10": {
+      "poses": 1,
+      "nearby_samples": 513,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_11": {
+      "poses": 1,
+      "nearby_samples": 1083,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_11": {
+      "poses": 1,
+      "nearby_samples": 513,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_12": {
+      "poses": 1,
+      "nearby_samples": 1280,
+      "checked_in_combined_route": 77,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_12": {
+      "poses": 1,
+      "nearby_samples": 634,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_up_from_pad_13": {
+      "poses": 1,
+      "nearby_samples": 1282,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "wire_out_over_wall_13": {
+      "poses": 1,
+      "nearby_samples": 626,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    }
+  },
+  "keeper": {
+    "top_wiring": {
+      "poses": 1,
+      "nearby_samples": 27358,
+      "checked_in_combined_route": 19133,
+      "obstructed_poses": [
+        {
+          "pose": 0,
+          "bead_counts": {
+            "Brim": 499
+          },
+          "examples": [
+            {
+              "assembly_xyz_mm": [
+                3.3726,
+                -7.0757,
+                11.75
+              ],
+              "feature": "Brim",
+              "line_width_mm": 0.5,
+              "layer_height_mm": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    "battery_wiring": {
+      "poses": 1,
+      "nearby_samples": 2613,
+      "checked_in_combined_route": 496,
+      "obstructed_poses": []
+    }
+  },
+  "cable_clip": {
+    "rod_bore": {
+      "poses": 1,
+      "nearby_samples": 8822,
+      "checked_in_combined_route": 3930,
+      "obstructed_poses": []
+    },
+    "rod_slit": {
+      "poses": 1,
+      "nearby_samples": 435,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "cable_slit": {
+      "poses": 1,
+      "nearby_samples": 601,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_1": {
+      "poses": 1,
+      "nearby_samples": 431,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_2": {
+      "poses": 1,
+      "nearby_samples": 462,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_3": {
+      "poses": 1,
+      "nearby_samples": 569,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_4": {
+      "poses": 1,
+      "nearby_samples": 555,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_5": {
+      "poses": 1,
+      "nearby_samples": 556,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_6": {
+      "poses": 1,
+      "nearby_samples": 570,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_7": {
+      "poses": 1,
+      "nearby_samples": 544,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_8": {
+      "poses": 1,
+      "nearby_samples": 559,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_9": {
+      "poses": 1,
+      "nearby_samples": 471,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_10": {
+      "poses": 1,
+      "nearby_samples": 0,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_11": {
+      "poses": 1,
+      "nearby_samples": 0,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    },
+    "conductor_12": {
+      "poses": 1,
+      "nearby_samples": 0,
+      "checked_in_combined_route": 0,
+      "obstructed_poses": []
+    }
+  },
+  "holder_pad_cuts": {
+    "offset_mm": 0.35,
+    "contour_step_mm": 0.025,
+    "layers": [
+      {
+        "layer": 1,
+        "crossings": [
+          {
+            "width_mm": 1.025,
+            "midpoint_xy_mm": [
+              140.05,
+              87.91
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              139.95,
+              90.808
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              135.596,
+              95.48
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              119.594,
+              95.48
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              115.25,
+              90.798
+            ]
+          },
+          {
+            "width_mm": 1.025,
+            "midpoint_xy_mm": [
+              115.15,
+              87.924
+            ]
+          }
+        ],
+        "width_mm": 6.05
+      },
+      {
+        "layer": 2,
+        "crossings": [
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              140.05,
+              87.607
+            ]
+          },
+          {
+            "width_mm": 0.45,
+            "midpoint_xy_mm": [
+              139.95,
+              88.181
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              139.95,
+              90.506
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              139.95,
+              91.106
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              135.875,
+              95.48
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              135.3,
+              95.48
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              119.875,
+              95.48
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              119.3,
+              95.48
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              115.25,
+              91.08
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              115.25,
+              90.505
+            ]
+          },
+          {
+            "width_mm": 0.45,
+            "midpoint_xy_mm": [
+              115.237,
+              88.161
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              115.15,
+              87.607
+            ]
+          }
+        ],
+        "width_mm": 5.0
+      },
+      {
+        "layer": 3,
+        "crossings": [],
+        "width_mm": 0
+      },
+      {
+        "layer": 4,
+        "crossings": [],
+        "width_mm": 0
+      }
+    ],
+    "section_mm2": 2.21
+  },
+  "filament_clip_pad_cuts": {
+    "offset_mm": 0.35,
+    "contour_step_mm": 0.025,
+    "layers": [
+      {
+        "layer": 1,
+        "crossings": [
+          {
+            "width_mm": 1.2,
+            "midpoint_xy_mm": [
+              82.521,
+              57.974
+            ]
+          },
+          {
+            "width_mm": 1.2,
+            "midpoint_xy_mm": [
+              82.514,
+              64.143
+            ]
+          }
+        ],
+        "width_mm": 2.4
+      },
+      {
+        "layer": 2,
+        "crossings": [
+          {
+            "width_mm": 1.2,
+            "midpoint_xy_mm": [
+              82.521,
+              57.975
+            ]
+          },
+          {
+            "width_mm": 1.2,
+            "midpoint_xy_mm": [
+              82.512,
+              64.146
+            ]
+          }
+        ],
+        "width_mm": 2.4
+      },
+      {
+        "layer": 3,
+        "crossings": [],
+        "width_mm": 0
+      }
+    ],
+    "section_mm2": 0.96
+  },
+  "keeper_shoulder_welds": {
+    "-1": [
+      {
+        "layer": 8,
+        "area_mm2": 9.476,
+        "probe_mm2": 9.5
+      },
+      {
+        "layer": 9,
+        "area_mm2": 9.492,
+        "probe_mm2": 9.5
+      }
+    ],
+    "1": [
+      {
+        "layer": 8,
+        "area_mm2": 9.473,
+        "probe_mm2": 9.5
+      },
+      {
+        "layer": 9,
+        "area_mm2": 9.492,
+        "probe_mm2": 9.5
+      }
+    ]
+  },
+  "keeper_starting_spans": [
+    {
+      "layer": 9,
+      "mm": 12.6,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        132.0,
+        151.108
+      ],
+      "extent_machine_xy": [
+        125.7,
+        151.108,
+        138.3,
+        151.108
+      ],
+      "gcode_lines": [
+        27640,
+        27640
+      ]
+    },
+    {
+      "layer": 9,
+      "mm": 12.6,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        132.0,
+        150.092
+      ],
+      "extent_machine_xy": [
+        125.7,
+        150.092,
+        138.3,
+        150.092
+      ],
+      "gcode_lines": [
+        27661,
+        27661
+      ]
+    },
+    {
+      "layer": 9,
+      "mm": 12.362,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        132.0,
+        151.5
+      ],
+      "extent_machine_xy": [
+        125.819,
+        151.5,
+        138.181,
+        151.5
+      ],
+      "gcode_lines": [
+        27690,
+        27690
+      ]
+    },
+    {
+      "layer": 9,
+      "mm": 12.362,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        132.0,
+        149.7
+      ],
+      "extent_machine_xy": [
+        125.819,
+        149.7,
+        138.181,
+        149.7
+      ],
+      "gcode_lines": [
+        27711,
+        27711
+      ]
+    },
+    {
+      "layer": 9,
+      "mm": 12.456,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        132.0,
+        150.6
+      ],
+      "extent_machine_xy": [
+        125.772,
+        150.6,
+        138.228,
+        150.6
+      ],
+      "gcode_lines": [
+        27737,
+        27737
+      ]
+    }
+  ],
+  "holder_roof_spans": [
+    {
+      "layer": 3,
+      "mm": 13.2,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        127.6,
+        93.74
+      ],
+      "extent_machine_xy": [
+        121.0,
+        93.74,
+        134.2,
+        93.74
+      ],
+      "gcode_lines": [
+        14526,
+        14526
+      ]
+    },
+    {
+      "layer": 3,
+      "mm": 13.391,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        127.6,
+        94.528
+      ],
+      "extent_machine_xy": [
+        120.905,
+        94.528,
+        134.296,
+        94.528
+      ],
+      "gcode_lines": [
+        14554,
+        14565
+      ]
+    },
+    {
+      "layer": 3,
+      "mm": 12.96,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        127.6,
+        94.132
+      ],
+      "extent_machine_xy": [
+        121.12,
+        94.132,
+        134.08,
+        94.132
+      ],
+      "gcode_lines": [
+        14577,
+        14577
+      ]
+    },
+    {
+      "layer": 3,
+      "mm": 13.2,
+      "two_anchors": true,
+      "bend_mm": 0.0,
+      "midpoint_machine_xy": [
+        127.6,
+        94.92
+      ],
+      "extent_machine_xy": [
+        121.0,
+        94.92,
+        134.2,
+        94.92
+      ],
+      "gcode_lines": [
+        14941,
+        14941
+      ]
+    }
+  ],
+  "right_paw_neck": [
+    {
+      "assembly_y_mm": -4.9,
+      "deposited_section_mm2": 4.7416,
+      "per_layer_material_width_mm": [
+        2.9665,
+        2.9657,
+        2.9657,
+        2.9657,
+        2.9657,
+        2.9657,
+        2.9657,
+        2.9472
+      ]
+    },
+    {
+      "assembly_y_mm": -4.7,
+      "deposited_section_mm2": 6.885,
+      "per_layer_material_width_mm": [
+        4.3027,
+        4.3032,
+        4.3032,
+        4.3032,
+        4.3032,
+        4.3032,
+        4.3032,
+        4.3032
+      ]
+    },
+    {
+      "assembly_y_mm": -4.5,
+      "deposited_section_mm2": 9.0257,
+      "per_layer_material_width_mm": [
+        5.6449,
+        5.6405,
+        5.6405,
+        5.6405,
+        5.6405,
+        5.6405,
+        5.6405,
+        5.6405
+      ]
+    },
+    {
+      "assembly_y_mm": -4.3,
+      "deposited_section_mm2": 10.3476,
+      "per_layer_material_width_mm": [
+        6.4551,
+        6.469,
+        6.469,
+        6.469,
+        6.469,
+        6.469,
+        6.469,
+        6.469
+      ]
+    },
+    {
+      "assembly_y_mm": -4.1,
+      "deposited_section_mm2": 10.399,
+      "per_layer_material_width_mm": [
+        6.4999,
+        6.4993,
+        6.4993,
+        6.4993,
+        6.4993,
+        6.4993,
+        6.4993,
+        6.4993
+      ]
+    },
+    {
+      "assembly_y_mm": -3.9,
+      "deposited_section_mm2": 10.3732,
+      "per_layer_material_width_mm": [
+        6.4971,
+        6.466,
+        6.466,
+        6.4905,
+        6.4905,
+        6.466,
+        6.4905,
+        6.4992
+      ]
+    },
+    {
+      "assembly_y_mm": -3.7,
+      "deposited_section_mm2": 10.3319,
+      "per_layer_material_width_mm": [
+        6.4996,
+        6.4434,
+        6.4434,
+        6.4434,
+        6.4434,
+        6.4435,
+        6.4435,
+        6.4992
+      ]
+    },
+    {
+      "assembly_y_mm": -3.5,
+      "deposited_section_mm2": 10.358,
+      "per_layer_material_width_mm": [
+        6.2965,
+        6.4991,
+        6.4991,
+        6.4991,
+        6.4991,
+        6.4991,
+        6.4991,
+        6.4991
+      ]
+    },
+    {
+      "assembly_y_mm": -3.3,
+      "deposited_section_mm2": 10.3691,
+      "per_layer_material_width_mm": [
+        6.4991,
+        6.4778,
+        6.4778,
+        6.4778,
+        6.4778,
+        6.4778,
+        6.4778,
+        6.4797
+      ]
+    },
+    {
+      "assembly_y_mm": -3.1,
+      "deposited_section_mm2": 10.3129,
+      "per_layer_material_width_mm": [
+        6.0721,
+        6.4989,
+        6.4989,
+        6.4989,
+        6.4989,
+        6.4989,
+        6.4989,
+        6.4989
+      ]
+    },
+    {
+      "assembly_y_mm": -2.9,
+      "deposited_section_mm2": 10.3517,
+      "per_layer_material_width_mm": [
+        6.2678,
+        6.4987,
+        6.4987,
+        6.4987,
+        6.4987,
+        6.4987,
+        6.4987,
+        6.4987
+      ]
+    },
+    {
+      "assembly_y_mm": -2.7,
+      "deposited_section_mm2": 10.3329,
+      "per_layer_material_width_mm": [
+        6.4827,
+        6.4472,
+        6.4472,
+        6.4472,
+        6.4472,
+        6.4472,
+        6.4472,
+        6.4985
+      ]
+    }
+  ],
+  "bridge_feed_and_feature": {
+    "14526": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "14554": {
+      "feature": "Inner wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "14565": {
+      "feature": "Inner wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "14577": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "14941": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "27640": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "27661": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "27690": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "27711": {
+      "feature": "Overhang wall",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 255.0
+    },
+    "27737": {
+      "feature": "Gap infill",
+      "speed_mm_s": 16.0,
+      "part_fan_pwm": 153.0
+    }
+  },
+  "usb_surround_layers": [
+    {
+      "layer": 1,
+      "z_middle_mm": 0.1,
+      "new_material_area_mm2": 8.6425,
+      "rendered_new_material_mm2": 6.8723,
+      "attachment_band_mm2": 3.6678,
+      "printed_attachment_band_mm2": 3.2652,
+      "components": [
+        {
+          "area_mm2": 8.6425,
+          "bounds_xy_mm": [
+            120.25000047683716,
+            87.27962875366211,
+            134.9500002861023,
+            93.52962875366211
+          ],
+          "bead_coverage_fraction": 0.7952,
+          "attached_to_permanent_body_band_mm2": 3.2652
+        }
+      ],
+      "individual_side_strips": {
+        "-1": {
+          "nominal_width_mm": 0.55,
+          "design_area_mm2": 3.245,
+          "bead_coverage_fraction": 0.9889
+        },
+        "1": {
+          "nominal_width_mm": 0.55,
+          "design_area_mm2": 3.245,
+          "bead_coverage_fraction": 0.9889
+        }
+      }
+    },
+    {
+      "layer": 2,
+      "z_middle_mm": 0.3,
+      "new_material_area_mm2": 8.6425,
+      "rendered_new_material_mm2": 6.877,
+      "attachment_band_mm2": 3.6678,
+      "printed_attachment_band_mm2": 3.2688,
+      "components": [
+        {
+          "area_mm2": 8.6425,
+          "bounds_xy_mm": [
+            120.25000047683716,
+            87.27962875366211,
+            134.9500002861023,
+            93.52962875366211
+          ],
+          "bead_coverage_fraction": 0.7957,
+          "attached_to_permanent_body_band_mm2": 3.2688
+        }
+      ],
+      "individual_side_strips": {
+        "-1": {
+          "nominal_width_mm": 0.55,
+          "design_area_mm2": 3.245,
+          "bead_coverage_fraction": 0.9893
+        },
+        "1": {
+          "nominal_width_mm": 0.55,
+          "design_area_mm2": 3.245,
+          "bead_coverage_fraction": 0.9893
+        }
+      }
+    },
+    {
+      "layer": 3,
+      "z_middle_mm": 0.5,
+      "new_material_area_mm2": 8.6425,
+      "rendered_new_material_mm2": 6.7557,
+      "attachment_band_mm2": 3.6678,
+      "printed_attachment_band_mm2": 3.1483,
+      "components": [
+        {
+          "area_mm2": 8.6425,
+          "bounds_xy_mm": [
+            120.25000047683716,
+            87.27962875366211,
+            134.9500002861023,
+            93.52962875366211
+          ],
+          "bead_coverage_fraction": 0.7817,
+          "attached_to_permanent_body_band_mm2": 3.1483
+        }
+      ],
+      "individual_side_strips": {
+        "-1": {
+          "nominal_width_mm": 0.55,
+          "design_area_mm2": 3.245,
+          "bead_coverage_fraction": 0.9662
+        },
+        "1": {
+          "nominal_width_mm": 0.55,
+          "design_area_mm2": 3.245,
+          "bead_coverage_fraction": 0.9546
+        }
+      }
+    }
+  ],
+  "catch_sections": {
+    "stop": [
+      {
+        "z_mm": 23.8,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 24.0,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 24.2,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 24.4,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 24.6,
+        "design": 0.57574,
+        "deposited": 0.53218,
+        "after_brim_removal": 0.53218
+      },
+      {
+        "z_mm": 24.8,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      }
+    ],
+    "spring_slit": [
+      {
+        "z_mm": 0.2,
+        "design": 0.0,
+        "deposited": 0.99122,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 0.4,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 0.6,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 0.8,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 1.0,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      },
+      {
+        "z_mm": 1.2,
+        "design": 0.0,
+        "deposited": 0.0,
+        "after_brim_removal": 0.0
+      }
+    ],
+    "lift_root": [
+      {
+        "z_mm": 0.2,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 0.4,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 0.6,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 0.8,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 1.0,
+        "design": 1.0,
+        "deposited": 0.99902,
+        "after_brim_removal": 0.99902
+      }
+    ],
+    "lift_edge": [
+      {
+        "z_mm": 0.2,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 0.4,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      },
+      {
+        "z_mm": 0.6,
+        "design": 1.0,
+        "deposited": 1.0,
+        "after_brim_removal": 1.0
+      }
+    ]
+  },
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+}

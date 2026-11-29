@@ -1,0 +1,16 @@
+{
+  "error_string": "Success.",
+  "return_code": 0,
+  "layer_height": 0.20000000298023224,
+  "plates": [
+    {
+      "warning_message": "",
+      "total_predication": 3499.033447265625,
+      "total_filament": null,
+      "triangle_count": 17106
+    }
+  ],
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+  "slice_input_sha256": "c444b2abf8f6b6b58c8eedf5e9c0ceb4b51e168430bd5f87fec2610d7bf88e13",
+  "reopened_sliced_archive": false
+}

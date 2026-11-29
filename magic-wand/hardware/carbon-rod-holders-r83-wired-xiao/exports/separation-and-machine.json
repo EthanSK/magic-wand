@@ -1,0 +1,81 @@
+{
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+  "layout_sha256": "c444b2abf8f6b6b58c8eedf5e9c0ceb4b51e168430bd5f87fec2610d7bf88e13",
+  "parts": [
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "Cable_Clip_12_Wire"
+  ],
+  "minimum_separation_mm": 4.799,
+  "projected_part_separation_lower_bounds_mm": {
+    "OP1_Lid_Stop / Pin_Clip": 75.088,
+    "OP1_Lid_Stop / Pin_Clip_Spare": 94.605,
+    "OP1_Lid_Stop / XIAO_Rod_Holder": 53.5,
+    "OP1_Lid_Stop / XIAO_Near_Keeper": 75.901,
+    "OP1_Lid_Stop / Cable_Clip_12_Wire": 29.308,
+    "Pin_Clip / Pin_Clip_Spare": 4.799,
+    "Pin_Clip / XIAO_Rod_Holder": 11.318,
+    "Pin_Clip / XIAO_Near_Keeper": 77.299,
+    "Pin_Clip / Cable_Clip_12_Wire": 26.862,
+    "Pin_Clip_Spare / XIAO_Rod_Holder": 11.318,
+    "Pin_Clip_Spare / XIAO_Near_Keeper": 77.299,
+    "Pin_Clip_Spare / Cable_Clip_12_Wire": 46.862,
+    "XIAO_Rod_Holder / XIAO_Near_Keeper": 29.27,
+    "XIAO_Rod_Holder / Cable_Clip_12_Wire": 8.361,
+    "XIAO_Near_Keeper / Cable_Clip_12_Wire": 74.735
+  },
+  "machine": {
+    "passed": true,
+    "project_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "filament_retraction_mm": [
+    "1.2"
+  ],
+  "filament_retraction_speed_mm_s": [
+    "35"
+  ],
+  "timelapse_type": "1"
+}

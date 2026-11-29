@@ -1,0 +1,226 @@
+{
+  "parts": {
+    "OP1_Lid_Stop": {
+      "source": "../../carbon-rod-holders-r82-click-retainer/exports/OP1_Lid_Stop-assembly.stl",
+      "source_sha256": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          30.58248996734619
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          101.44474849700927
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -11.149999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          29,
+          39
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 1.6,
+        "why": "one narrow tie on the front bridge, the widest solid part; none on the sides, where the pockets are",
+        "removal": "hold the retainer by its front bridge and peel the pad away from that edge; do not pull on the two posts"
+      }
+    },
+    "Pin_Clip": {
+      "source": "../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          85.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          38.99000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6001760363578796
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          15,
+          15
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    },
+    "Pin_Clip_Spare": {
+      "source": "../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          38.99000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6001760363578796
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          15,
+          15
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    },
+    "XIAO_Rod_Holder": {
+      "source": "XIAO_Rod_Holder-assembly.stl",
+      "source_sha256": "a369228ffeabe38c85976177aff1e5e4c224b60a5d5083fe96a281d88108dd36",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          127.60000038146973
+        ],
+        [
+          0.0,
+          6.123233995736766e-17,
+          1.0,
+          79.82962894439697
+        ],
+        [
+          0.0,
+          -1.0,
+          6.123233995736766e-17,
+          23.399999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "XIAO_Near_Keeper": {
+      "source": "XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          132.0
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          144.0
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Cable_Clip_12_Wire": {
+      "source": "../../carbon-rod-holders-r22-integrated-guard/exports/Cable_Clip_12_Wire-assembly.stl",
+      "source_sha256": "aa5c140054e25616aded0fd2101d4a207fa4d69f3bc86a93150326cdd65f7881",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          77.79848384857178
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          61.053805351257324
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "layout_sha256": "c444b2abf8f6b6b58c8eedf5e9c0ceb4b51e168430bd5f87fec2610d7bf88e13"
+}

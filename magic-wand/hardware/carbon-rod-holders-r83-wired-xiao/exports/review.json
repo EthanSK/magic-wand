@@ -1,0 +1,25 @@
+{
+  "revision": "R83",
+  "physical_fit_verified": false,
+  "print_trial_qualified": true,
+  "inventory": [
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "Cable_Clip_12_Wire",
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ],
+  "layout_sha256": "c444b2abf8f6b6b58c8eedf5e9c0ceb4b51e168430bd5f87fec2610d7bf88e13",
+  "assembly_guide_sha256": "72b0eebab215deeac1d54363f4705cb7d35601c2fa7fa74ec25ebae17eb27c73",
+  "slices": {
+    "primary": {
+      "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+      "gcode_sha256": "52548c8e7287ff675890b6495ea15c2be01bf71c8c27c7475c1a4288cce25b7d"
+    },
+    "reopened": {
+      "archive_sha256": "d241c94b52485b50088e421a6c1d7be38e9021b4fc6f22d116bd0ec296861f8c",
+      "gcode_sha256": "aba0148683a351f1fdf180a75bce10d55af7916b0b3c84e4735c38cafbccbd30"
+    }
+  }
+}

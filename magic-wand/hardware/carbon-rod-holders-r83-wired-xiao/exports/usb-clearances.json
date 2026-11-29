@@ -1,0 +1,570 @@
+{
+  "step_sha256": "7aae140f838ec4ccf624e1902c56fb5ad1161d8dc3b0d759ba379d1a83d75890",
+  "technology": "OpenCASCADE STEP via Gmsh 4.15.2; all 24 solids, 100 edges per curvature turn, maximum edge 0.25 mm",
+  "poses": 21,
+  "floats": 18,
+  "metal_and_inserts": {
+    "1151": {
+      "faces": 128,
+      "assembly_bounds": [
+        2.1400041580200195,
+        15.8774995803833,
+        10.050000190734863,
+        2.740004062652588,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1152": {
+      "faces": 2764,
+      "assembly_bounds": [
+        -1.6599959135055542,
+        18.630403518676758,
+        11.279999732971191,
+        -1.35999596118927,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1153": {
+      "faces": 2790,
+      "assembly_bounds": [
+        -1.1599959135055542,
+        18.630403518676758,
+        11.279999732971191,
+        -0.85999596118927,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1154": {
+      "faces": 100,
+      "assembly_bounds": [
+        -1.4099959135055542,
+        15.8774995803833,
+        10.050000190734863,
+        -1.10999596118927,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1155": {
+      "faces": 128,
+      "assembly_bounds": [
+        -2.759995937347412,
+        15.8774995803833,
+        10.050000190734863,
+        -2.1599960327148438,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1156": {
+      "faces": 100,
+      "assembly_bounds": [
+        0.590004026889801,
+        15.8774995803833,
+        10.050000190734863,
+        0.89000403881073,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1157": {
+      "faces": 2784,
+      "assembly_bounds": [
+        0.840004026889801,
+        18.630403518676758,
+        11.279999732971191,
+        1.14000403881073,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1158": {
+      "faces": 100,
+      "assembly_bounds": [
+        1.5900040864944458,
+        15.8774995803833,
+        10.050000190734863,
+        1.89000403881073,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1159": {
+      "faces": 100,
+      "assembly_bounds": [
+        -0.909995973110199,
+        15.8774995803833,
+        10.050000190734863,
+        -0.60999596118927,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1160": {
+      "faces": 128,
+      "assembly_bounds": [
+        2.9400041103363037,
+        15.8774995803833,
+        10.050000190734863,
+        3.540004014968872,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1161": {
+      "faces": 3130,
+      "assembly_bounds": [
+        -3.3599958419799805,
+        18.47749900817871,
+        11.305000305175781,
+        3.3400039672851562,
+        23.077499389648438,
+        12.005000114440918
+      ],
+      "poses_near_bezel": 366,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1162": {
+      "faces": 100,
+      "assembly_bounds": [
+        -1.9099959135055542,
+        15.8774995803833,
+        10.050000190734863,
+        -1.60999596118927,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1163": {
+      "faces": 100,
+      "assembly_bounds": [
+        0.09000404924154282,
+        15.8774995803833,
+        10.050000190734863,
+        0.39000403881073,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1164": {
+      "faces": 2776,
+      "assembly_bounds": [
+        1.3400040864944458,
+        18.630403518676758,
+        11.279999732971191,
+        1.64000403881073,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1165": {
+      "faces": 2776,
+      "assembly_bounds": [
+        -0.1599959433078766,
+        18.630403518676758,
+        11.279999732971191,
+        0.14000405371189117,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1166": {
+      "faces": 100,
+      "assembly_bounds": [
+        1.0900040864944458,
+        15.8774995803833,
+        10.050000190734863,
+        1.39000403881073,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1167": {
+      "faces": 2786,
+      "assembly_bounds": [
+        1.8400040864944458,
+        18.630403518676758,
+        11.279999732971191,
+        2.1400041580200195,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1168": {
+      "faces": 128,
+      "assembly_bounds": [
+        -3.5599958896636963,
+        15.8774995803833,
+        10.050000190734863,
+        -2.959995985031128,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1169": {
+      "faces": 79240,
+      "assembly_bounds": [
+        -4.4799957275390625,
+        16.47749900817871,
+        9.0600004196167,
+        4.460003852844238,
+        23.77750015258789,
+        13.260000228881836
+      ],
+      "poses_near_bezel": 378,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1170": {
+      "faces": 100,
+      "assembly_bounds": [
+        -0.4099959433078766,
+        15.8774995803833,
+        10.050000190734863,
+        -0.10999594628810883,
+        16.877500534057617,
+        10.350000381469727
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1171": {
+      "faces": 2782,
+      "assembly_bounds": [
+        0.3400040566921234,
+        18.630403518676758,
+        11.279999732971191,
+        0.64000403881073,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1172": {
+      "faces": 2778,
+      "assembly_bounds": [
+        -0.659995973110199,
+        18.630403518676758,
+        11.279999732971191,
+        -0.35999596118927,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    },
+    "1173": {
+      "faces": 122146,
+      "assembly_bounds": [
+        -4.179996013641357,
+        16.47749900817871,
+        9.369999885559082,
+        4.160004138946533,
+        18.47749900817871,
+        12.960000038146973
+      ],
+      "poses_near_bezel": 0,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 3.0
+    },
+    "1174": {
+      "faces": 2762,
+      "assembly_bounds": [
+        -2.1599960327148438,
+        18.630403518676758,
+        11.279999732971191,
+        -1.85999596118927,
+        22.414833068847656,
+        12.029999732971191
+      ],
+      "poses_near_bezel": 324,
+      "complete_holder_end_overlap_mm3": 0.0,
+      "worst_overlap_mm3": 0,
+      "gap_mm_or_search_bound": 1.5
+    }
+  },
+  "min_gap_mm": 1.5,
+  "worst_overlap_mm3": 0,
+  "cable_moulding_12_6x6_7": [
+    {
+      "dx_dy_dz": [
+        -0.31,
+        -0.424,
+        0
+      ],
+      "old_overlap_mm3": 3.79764,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.126
+    },
+    {
+      "dx_dy_dz": [
+        -0.31,
+        -0.424,
+        0.3
+      ],
+      "old_overlap_mm3": 4.83335,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.126
+    },
+    {
+      "dx_dy_dz": [
+        -0.31,
+        0,
+        0
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.213
+    },
+    {
+      "dx_dy_dz": [
+        -0.31,
+        0,
+        0.3
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.242
+    },
+    {
+      "dx_dy_dz": [
+        -0.31,
+        0.371,
+        0
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.543
+    },
+    {
+      "dx_dy_dz": [
+        -0.31,
+        0.371,
+        0.3
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.555
+    },
+    {
+      "dx_dy_dz": [
+        0,
+        -0.424,
+        0
+      ],
+      "old_overlap_mm3": 3.79764,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.126
+    },
+    {
+      "dx_dy_dz": [
+        0,
+        -0.424,
+        0.3
+      ],
+      "old_overlap_mm3": 4.83335,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.126
+    },
+    {
+      "dx_dy_dz": [
+        0,
+        0,
+        0
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.443
+    },
+    {
+      "dx_dy_dz": [
+        0,
+        0,
+        0.3
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.522
+    },
+    {
+      "dx_dy_dz": [
+        0,
+        0.371,
+        0
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.667
+    },
+    {
+      "dx_dy_dz": [
+        0,
+        0.371,
+        0.3
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.722
+    },
+    {
+      "dx_dy_dz": [
+        0.31,
+        -0.424,
+        0
+      ],
+      "old_overlap_mm3": 3.79764,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.126
+    },
+    {
+      "dx_dy_dz": [
+        0.31,
+        -0.424,
+        0.3
+      ],
+      "old_overlap_mm3": 4.83335,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.126
+    },
+    {
+      "dx_dy_dz": [
+        0.31,
+        0,
+        0
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.213
+    },
+    {
+      "dx_dy_dz": [
+        0.31,
+        0,
+        0.3
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.242
+    },
+    {
+      "dx_dy_dz": [
+        0.31,
+        0.371,
+        0
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.543
+    },
+    {
+      "dx_dy_dz": [
+        0.31,
+        0.371,
+        0.3
+      ],
+      "old_overlap_mm3": 0.0,
+      "new_overlap_mm3": 0.0,
+      "added_overlap_mm3": 0.0,
+      "new_clearance_mm": 0.555
+    }
+  ]
+}

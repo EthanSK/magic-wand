@@ -1,0 +1,93 @@
+{
+  "archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421",
+  "parts": {
+    "OP1_Lid_Stop": {
+      "whole_paddle_during_click_and_return": {
+        "poses": 61,
+        "nearby_samples": 30514,
+        "checked_in_combined_route": 89732,
+        "obstructed_poses": []
+      },
+      "whole_paddle_during_retainer_fit_and_removal": {
+        "poses": 25,
+        "nearby_samples": 13470,
+        "checked_in_combined_route": 6311,
+        "obstructed_poses": []
+      },
+      "rolled_paddle_with_retainer_and_hinge_play": {
+        "poses": 117,
+        "nearby_samples": 30831,
+        "checked_in_combined_route": 177724,
+        "obstructed_poses": []
+      }
+    },
+    "Pin_Clip": {
+      "seated_pin_waist": {
+        "poses": 1,
+        "nearby_samples": 1363,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    },
+    "Pin_Clip_Spare": {
+      "seated_pin_waist": {
+        "poses": 1,
+        "nearby_samples": 1363,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    }
+  },
+  "centre_case_stop_deg": 1.30778,
+  "designed_upward_catch_deg": 1.14645,
+  "centre_corner_clearances": {
+    "centre": {
+      "clearance_mm": 0.5656023754860601,
+      "angle_deg": 0.0
+    },
+    "roll -0.8, hinge -0.20, slide -0.20": {
+      "clearance_mm": 0.4568467694072871,
+      "angle_deg": 0.0
+    },
+    "roll -0.8, hinge -0.20, slide +0.34": {
+      "clearance_mm": 0.263644616612317,
+      "angle_deg": 0.0
+    },
+    "roll -0.8, hinge +0.20, slide -0.20": {
+      "clearance_mm": 0.1923745363086923,
+      "angle_deg": 0.0
+    },
+    "roll -0.8, hinge +0.20, slide +0.34": {
+      "clearance_mm": 0.49314518155097975,
+      "angle_deg": 1.3078
+    },
+    "roll +0.8, hinge -0.20, slide -0.20": {
+      "clearance_mm": 0.4734256409991188,
+      "angle_deg": 0.0
+    },
+    "roll +0.8, hinge -0.20, slide +0.34": {
+      "clearance_mm": 0.09158799227316165,
+      "angle_deg": 0.0
+    },
+    "roll +0.8, hinge +0.20, slide -0.20": {
+      "clearance_mm": 0.34526884316664125,
+      "angle_deg": 1.3078
+    },
+    "roll +0.8, hinge +0.20, slide +0.34": {
+      "clearance_mm": 0.3565207891739609,
+      "angle_deg": 0.0
+    }
+  },
+  "retainer_u_float_limits_mm": [
+    -0.2,
+    0.34
+  ],
+  "total_corner_poses": 117,
+  "anti_lift_stop_deg_at_side_limits": {
+    "-0.2": 0.8578,
+    "0.34": 0.7095
+  },
+  "seated_board_overlap_mm3": 0.0,
+  "board_lifted_0_35_mm_overlap_with_keeper_mm3": 12.4405,
+  "physical_fit_verified": false
+}
