@@ -31,7 +31,11 @@ An intact **R80 retainer is the exact part supplied with R81**. Earlier retainer
 
 The reinforced lips grow outward above the plate. Their sloped entry rises 0.5 mm over 1 mm. The open floor, working board seat, spring latch and hole for the 1.9 mm pin waist are retained. The slider still prints flat. The 29 × 39 mm disposable pad gives the retainer an 854 mm² connected first-layer footprint. Its single attachment is at the broad bridge, away from the two load-bearing arms.
 
-In the CAD author's centred and edge-press checks, adding the slider's sideways play to the earlier checks reduced the R81 minimum clearance to 0.074 mm. R82 gave 0.325 mm on the same press cases. An independent check combined opposite hinge shifts and corner rolls even at rest. Its closest case left 0.092 mm. The switch-case stop stayed at 1.31°. At the extremes of play, one foot can be clear of its lip while the other still catches. All eight combined sideways and roll limits retained a foot in the lift check.
+In the CAD author's centred and edge-press examples, the smallest gap to the slider was 0.074 mm on R81 and 0.325 mm on R82. The switch-case stop stayed at 1.31°. On deliberate upward movement, either lip can catch its paddle foot. All eight combinations of sideways shift and roll retained at least one foot.
+
+A separate stress check combined a 0.8° roll at rest, a 0.20 mm leftward hinge shift and a 0.34 mm slider shift in the opposite direction. It left **0.092 mm between the sloped top of the left foot and the underside of its retaining lip**. This pose requires the paddle to pass 0.922 mm³ into the fixed holder and the slider to pass 0.074 mm³ into its seat. The hinge has 0.16 mm of axial clearance per side, and the rigid assembly cannot take that pose. At the same coordinates the old slider and foot overlap by 0.040 mm³. The check measures distances between CAD surfaces. Actual joint play and print variation have yet to be measured.
+
+Four press examples kept the paddle and slider clear of the fixed holder and hinge pin at all 13 sampled positions from rest to the switch-case stop. With the parts centred, the smallest gap was 0.566 mm. With opposite side shifts and a 0.45° roll, the closest example left 0.229 mm on R82 and 0.121 mm on R81. These examples cover specific poses. The native toolpath check allows boundary tolerances of 0.12 mm across a layer and 0.10 mm vertically. Actual printing error, click feel and return at each corner need a physical test. [Press examples](exports/press-examples.json)
 
 ## Qualification
 
@@ -44,5 +48,7 @@ The plate uses the A1 mini, 0.4 mm nozzle, PETG, textured PEI and the separate s
 ## Regeneration
 
 Use the repository's Magic Wand CAD environment, native A1 mini PETG slicer and serial geometry check runner. `design82.py` exports the two changed printable meshes and the CAD measurements. `guide82.py --current` builds and registers the assembly. `plate82.py layout DIRECTORY` builds the trial plate. Reopen the original native sliced archive and slice it once more with the same settings. Run `audit82.py DIRECTORY` against each native slice, then `assembly82.py`, `diagram82.py` and `plate82.py package PRIMARY REOPENED`. The primary and reopened audit directories contain the native archive, native completion receipt, original layout and printed placement records. The checked plate and reports are in `exports/`.
+
+After packaging, run `assembly82.py --press-examples` to reproduce the comparison of both sliders against the fitted carrier and pin.
 
 Claude Fable 5.2 authored the two changed mechanical parts. The slice measurements, assembly animation and independent checks are separate from the physical trial.
