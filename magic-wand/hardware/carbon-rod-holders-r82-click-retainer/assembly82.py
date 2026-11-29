@@ -72,10 +72,58 @@ def lifted_corners(paddle, keeper, limits):
     return rows
 
 
-def run():
+def check_press_examples(fitted):
+    """Separate a worst-case foot-to-lip stress test from rigidly possible click examples."""
+    import plate80
+    old = b.load(plate80.OUT/'OP1_Lid_Stop-assembly.stl')  # The slider fitted to R81.
+    paddle, slider, carrier = (fitted[name] for name in ('cap', 'lid', 'carrier'))
+    station = np.array([0., b.STATION[1], b.FREE_TOP-.8])
+    u = np.asarray(b.board_matrix())[:,0]
+    fit = v.read(OUT/'fit.json')
+
+    def overlap(a,b):
+        return round(abs(float((a^b).volume())),6)
+
+    def pose(press, roll, shift, slide):
+        moved = hinge.rotate(paddle,press).translate(-station).rotate((0.,roll,0.)).translate(station+[shift,0.,0.])
+        keeper = slider.translate(u*slide)
+        old_keeper = old.translate(u*slide)
+        return dict(press_deg=round(float(press),5),
+                    r82_gap_mm=round(float(moved.min_gap(keeper,3.)),6),
+                    r81_gap_mm=round(float(moved.min_gap(old_keeper,3.)),6),
+                    r81_paddle_into_slider_mm3=overlap(moved,old_keeper),
+                    paddle_into_carrier_mm3=overlap(moved,carrier),
+                    paddle_into_pin_mm3=overlap(moved,fitted['hinge_pin']),
+                    slider_into_carrier_mm3=overlap(keeper,carrier))
+
+    # These independent offsets reproduce the smallest gap in the toolpath audit.
+    stress = pose(0.,.8,-.20,.34)
+    audit_gap = min(row['clearance_mm'] for row in fit['centre_corner_clearances'].values())
+    assert abs(stress['r82_gap_mm']-audit_gap)<1e-5
+    assert stress['paddle_into_carrier_mm3']>.9 and stress['slider_into_carrier_mm3']>.07
+    examples = []
+    for roll, shift, slide in [(0.,0.,0.),(0.,-.16,.32),(.45,-.08,.32),(-.45,.08,-.18)]:
+        samples = [pose(angle,roll,shift,slide) for angle in np.linspace(0.,fit['centre_case_stop_deg'],13)]
+        feasible = [s for s in samples if max(s['paddle_into_carrier_mm3'],s['paddle_into_pin_mm3'],
+                                               s['slider_into_carrier_mm3'])<=.000001]
+        assert len(feasible)==len(samples), (roll,shift,slide,samples)
+        examples.append(dict(roll_deg=roll,hinge_shift_mm=shift,retainer_shift_mm=slide,
+                             tested=len(samples),clear_of_rigid_seats_and_pin=len(feasible),
+                             smallest_r82_gap_in_those_poses=min(feasible,key=lambda s:s['r82_gap_mm'])))
+    return dict(fit_report_sha256=v.digest(OUT/'fit.json'),physical_fit_verified=False,
+                independently_combined_rest_case=dict(roll_deg=.8,hinge_shift_mm=-.20,retainer_shift_mm=.34,
+                      facing_surfaces=['sloped top of left paddle foot','underside of left anti-lift lip'],**stress),
+                sampled_press_examples=examples)
+
+
+def run(press_examples=False):
     mesh,steps=populated_module(OUT)
     rest=steps['Press the lower half of the pad'][0]
     fitted=lambda name:mesh[name].transform(transform(rest,name)[:3])
+    if press_examples:
+        posed = {name:fitted(name) for name in ('cap','lid','carrier','hinge_pin')}
+        v.write(OUT/'press-examples.json',check_press_examples(posed))
+        return
     data=v.read(OUT/'retainer82.json')
     q=data['click']['retainer_side_float_in_the_holder_mm']
     report=dict(assembly_guide_sha256=v.digest(OUT/'assembly-guide.json'),
@@ -86,4 +134,7 @@ def run():
 
 
 if __name__=='__main__':
-    run()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--press-examples',action='store_true',help='compare constrained examples after packaging')
+    run(parser.parse_args().press_examples)

@@ -1,0 +1,86 @@
+{
+  "fit_report_sha256": "54d01e57a7bca3132a64a820d849fd8d99178f0f4b5e3ec4465855e0a1afe04b",
+  "physical_fit_verified": false,
+  "independently_combined_rest_case": {
+    "roll_deg": 0.8,
+    "hinge_shift_mm": -0.2,
+    "retainer_shift_mm": 0.34,
+    "facing_surfaces": [
+      "sloped top of left paddle foot",
+      "underside of left anti-lift lip"
+    ],
+    "press_deg": 0.0,
+    "r82_gap_mm": 0.091588,
+    "r81_gap_mm": 0.0,
+    "r81_paddle_into_slider_mm3": 0.04027,
+    "paddle_into_carrier_mm3": 0.921561,
+    "paddle_into_pin_mm3": 0.0,
+    "slider_into_carrier_mm3": 0.074082
+  },
+  "sampled_press_examples": [
+    {
+      "roll_deg": 0.0,
+      "hinge_shift_mm": 0.0,
+      "retainer_shift_mm": 0.0,
+      "tested": 13,
+      "clear_of_rigid_seats_and_pin": 13,
+      "smallest_r82_gap_in_those_poses": {
+        "press_deg": 0.0,
+        "r82_gap_mm": 0.565602,
+        "r81_gap_mm": 0.549981,
+        "r81_paddle_into_slider_mm3": 0.0,
+        "paddle_into_carrier_mm3": 0.0,
+        "paddle_into_pin_mm3": 0.0,
+        "slider_into_carrier_mm3": 0.0
+      }
+    },
+    {
+      "roll_deg": 0.0,
+      "hinge_shift_mm": -0.16,
+      "retainer_shift_mm": 0.32,
+      "tested": 13,
+      "clear_of_rigid_seats_and_pin": 13,
+      "smallest_r82_gap_in_those_poses": {
+        "press_deg": 0.0,
+        "r82_gap_mm": 0.233439,
+        "r81_gap_mm": 0.080113,
+        "r81_paddle_into_slider_mm3": 0.0,
+        "paddle_into_carrier_mm3": 0.0,
+        "paddle_into_pin_mm3": 0.0,
+        "slider_into_carrier_mm3": 0.0
+      }
+    },
+    {
+      "roll_deg": 0.45,
+      "hinge_shift_mm": -0.08,
+      "retainer_shift_mm": 0.32,
+      "tested": 13,
+      "clear_of_rigid_seats_and_pin": 13,
+      "smallest_r82_gap_in_those_poses": {
+        "press_deg": 0.0,
+        "r82_gap_mm": 0.229474,
+        "r81_gap_mm": 0.121001,
+        "r81_paddle_into_slider_mm3": 0.0,
+        "paddle_into_carrier_mm3": 0.0,
+        "paddle_into_pin_mm3": 0.0,
+        "slider_into_carrier_mm3": 0.0
+      }
+    },
+    {
+      "roll_deg": -0.45,
+      "hinge_shift_mm": 0.08,
+      "retainer_shift_mm": -0.18,
+      "tested": 13,
+      "clear_of_rigid_seats_and_pin": 13,
+      "smallest_r82_gap_in_those_poses": {
+        "press_deg": 0.0,
+        "r82_gap_mm": 0.329335,
+        "r81_gap_mm": 0.260995,
+        "r81_paddle_into_slider_mm3": 0.0,
+        "paddle_into_carrier_mm3": 0.0,
+        "paddle_into_pin_mm3": 0.0,
+        "slider_into_carrier_mm3": 0.0
+      }
+    }
+  ]
+}
