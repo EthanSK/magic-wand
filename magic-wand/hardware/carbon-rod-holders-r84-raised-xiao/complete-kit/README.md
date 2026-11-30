@@ -1,8 +1,10 @@
 # R84 complete wand holder kit
 
-[Print-ready A1 mini plate](exports/R84-Complete-Wand-Holder-Kit-A1-mini-PETG-print-only.3mf) · [Editable layout](exports/layout.3mf) · [Assembly guide](../exports/assembly-guide.json) · [Checks and file hashes](exports/review.json)
+[Original failed-trial print file](exports/R84-Complete-Wand-Holder-Kit-A1-mini-PETG-print-only.3mf) · [Editable layout](exports/layout.3mf) · [Assembly guide](../exports/assembly-guide.json) · [Checks and file hashes](exports/review.json)
 
-All 12 pieces fit on one textured PEI plate. Bambu Studio 2.9.1.70 estimates **3 h 17 min and 27.79 g of PETG**, including the separate Smooth timelapse tower. The native file has 276 layers at 0.2 mm, with a 0.4 mm nozzle, a 245 °C print temperature and a 60 °C bed. The print-ready file contains the checked instructions.
+**This physical trial failed.** The printer was stopped on layer 9 after loose red extrusion accumulated on the regular hinge-pin clip’s square pad. That pad was still visible, with material also hanging from the parked nozzle. The initiating cause remains unknown.
+
+All 12 pieces fit on one textured PEI plate. Bambu Studio 2.9.1.70 estimates **3 h 17 min and 27.79 g of PETG**, including the separate Smooth timelapse tower. The native file has 276 layers at 0.2 mm, with a 0.4 mm nozzle, a 245 °C print temperature and a 60 °C bed. The linked file preserves the exact instructions used for that trial.
 
 ![Sliced plate with all twelve pieces and the timelapse tower](exports/tray.png)
 
@@ -27,7 +29,7 @@ All 12 pieces fit on one textured PEI plate. Bambu Studio 2.9.1.70 estimates **3
 - The keeper's four exposed span walls run at **16 mm/s with 100% fan**. The centre fill runs at **16 mm/s with 50% fan** on this larger plate. Over the unsupported section it contacts two previously deposited parallel walls, overlapping each by **0.043 mm** in the toolpath. Inspect this span for sag before threading wires or latching the keeper.
 - With each component translated back to its donor position, the raised holder's deposited samples, widths and heights match the corresponding checked wide-base primary and reopened slices at 0.001 mm registration. The other parts' largest sample-and-radius difference was **0.076 mm** with sampling every 0.12 mm, including arcs. There were no new unresolved unsupported runs. [Primary comparison](exports/donor-deposition.json) · [Reopened holder comparison](exports/reopened-wide-holder-roundtrip.json)
 
-Plate adhesion, physical release, the owned USB plug, the actual wire bundle and click fit depend on the print and hardware. The prior wide-foot trial completed. This complete-kit package records the checks before printing.
+Plate adhesion, physical release, the owned USB plug, the actual wire bundle and click fit depend on the print and hardware. The earlier XIAO-only wide-foot trial completed. The layer-9 stop produced no usable complete kit. The [nine-piece key-holder trial](../key-kit/README.md) uses slower toolpaths on the two hinge-pin clips.
 
 ## Rebuilding
 

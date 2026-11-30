@@ -1,0 +1,877 @@
+{
+  "archive_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+  "parts": {
+    "Pin_Clip": {
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "bounds": [
+        123.1500015258789,
+        166.6100001335144,
+        0.0,
+        128.8499984741211,
+        173.3899998664856,
+        1.2002770900726318
+      ],
+      "rows": [
+        {
+          "layer": 1,
+          "cad_body_mm2": 19.1983,
+          "actual_body_mm2": 17.7836,
+          "connected_body_islands_mm2": [
+            17.7836
+          ],
+          "prior_backing_mm2": null,
+          "body_and_pad_islands_mm2": [
+            181.4043
+          ],
+          "features": {
+            "Outer wall": {
+              "feed_range_mm_s": [
+                20.0,
+                20.0
+              ],
+              "max_road_length_in_body_mm": 5.73,
+              "max_feed_road": 5659,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                500.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Bottom surface": {
+              "feed_range_mm_s": [
+                30.0,
+                30.0
+              ],
+              "max_road_length_in_body_mm": 0.596,
+              "max_feed_road": 6065,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                500.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                20.0,
+                20.0
+              ],
+              "max_road_length_in_body_mm": 1.884,
+              "max_feed_road": 6104,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                500.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 2,
+          "cad_body_mm2": 19.1983,
+          "actual_body_mm2": 18.9271,
+          "connected_body_islands_mm2": [
+            18.9271
+          ],
+          "prior_backing_mm2": 17.6907,
+          "body_and_pad_islands_mm2": [
+            18.9271,
+            162.6244
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.002,
+              "max_feed_road": 15338,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 15349,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 15418,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 3,
+          "cad_body_mm2": 19.1983,
+          "actual_body_mm2": 18.9272,
+          "connected_body_islands_mm2": [
+            18.9272
+          ],
+          "prior_backing_mm2": 18.9265,
+          "body_and_pad_islands_mm2": [
+            18.9272
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.002,
+              "max_feed_road": 23714,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 23725,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 23794,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 4,
+          "cad_body_mm2": 19.1984,
+          "actual_body_mm2": 18.9272,
+          "connected_body_islands_mm2": [
+            18.9272
+          ],
+          "prior_backing_mm2": 18.927,
+          "body_and_pad_islands_mm2": [
+            18.9272
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.002,
+              "max_feed_road": 30455,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 30466,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 30535,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 5,
+          "cad_body_mm2": 19.1984,
+          "actual_body_mm2": 18.9273,
+          "connected_body_islands_mm2": [
+            18.9273
+          ],
+          "prior_backing_mm2": 18.927,
+          "body_and_pad_islands_mm2": [
+            18.9273
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.001,
+              "max_feed_road": 36092,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 36103,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 36172,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 6,
+          "cad_body_mm2": 19.1984,
+          "actual_body_mm2": 18.7112,
+          "connected_body_islands_mm2": [
+            18.7112
+          ],
+          "prior_backing_mm2": 18.6977,
+          "body_and_pad_islands_mm2": [
+            18.7112
+          ],
+          "features": {
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 5.73,
+              "max_feed_road": 41773,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 41838,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Top surface": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.557,
+              "max_feed_road": 41820,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                2000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        }
+      ],
+      "six_layer_cut": {
+        "offset_mm": 0.35,
+        "contour_step_mm": 0.025,
+        "layers": [
+          {
+            "layer": 1,
+            "crossings": [
+              {
+                "width_mm": 2.748,
+                "midpoint_xy_mm": [
+                  128.4,
+                  173.74
+                ]
+              }
+            ],
+            "width_mm": 2.748
+          },
+          {
+            "layer": 2,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 3,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 4,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 5,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 6,
+            "crossings": [],
+            "width_mm": 0
+          }
+        ],
+        "section_mm2": 0.55
+      },
+      "owner_samples_layers_7_8_9": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Pin_Clip_Spare": {
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "bounds": [
+        143.1500015258789,
+        166.6100001335144,
+        0.0,
+        148.8499984741211,
+        173.3899998664856,
+        1.2002770900726318
+      ],
+      "rows": [
+        {
+          "layer": 1,
+          "cad_body_mm2": 19.1983,
+          "actual_body_mm2": 17.7836,
+          "connected_body_islands_mm2": [
+            17.7836
+          ],
+          "prior_backing_mm2": null,
+          "body_and_pad_islands_mm2": [
+            181.4043
+          ],
+          "features": {
+            "Outer wall": {
+              "feed_range_mm_s": [
+                20.0,
+                20.0
+              ],
+              "max_road_length_in_body_mm": 5.73,
+              "max_feed_road": 5017,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                500.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Bottom surface": {
+              "feed_range_mm_s": [
+                30.0,
+                30.0
+              ],
+              "max_road_length_in_body_mm": 0.596,
+              "max_feed_road": 5425,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                500.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                20.0,
+                20.0
+              ],
+              "max_road_length_in_body_mm": 1.884,
+              "max_feed_road": 5464,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                500.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 2,
+          "cad_body_mm2": 19.1983,
+          "actual_body_mm2": 18.9269,
+          "connected_body_islands_mm2": [
+            18.9269
+          ],
+          "prior_backing_mm2": 17.6891,
+          "body_and_pad_islands_mm2": [
+            18.9269,
+            162.6243
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.002,
+              "max_feed_road": 14873,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 14884,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 14953,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                0.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 3,
+          "cad_body_mm2": 19.1983,
+          "actual_body_mm2": 18.9269,
+          "connected_body_islands_mm2": [
+            18.9269
+          ],
+          "prior_backing_mm2": 18.9263,
+          "body_and_pad_islands_mm2": [
+            18.9269
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.002,
+              "max_feed_road": 23551,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 23562,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 23631,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                1000.0,
+                1000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 4,
+          "cad_body_mm2": 19.1984,
+          "actual_body_mm2": 18.9269,
+          "connected_body_islands_mm2": [
+            18.9269
+          ],
+          "prior_backing_mm2": 18.9267,
+          "body_and_pad_islands_mm2": [
+            18.9269
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.002,
+              "max_feed_road": 30292,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 30303,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 30372,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 5,
+          "cad_body_mm2": 19.1984,
+          "actual_body_mm2": 18.927,
+          "connected_body_islands_mm2": [
+            18.927
+          ],
+          "prior_backing_mm2": 18.9268,
+          "body_and_pad_islands_mm2": [
+            18.927
+          ],
+          "features": {
+            "Inner wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.001,
+              "max_feed_road": 35929,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 2.19,
+              "max_feed_road": 35940,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 36009,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        },
+        {
+          "layer": 6,
+          "cad_body_mm2": 19.1984,
+          "actual_body_mm2": 18.7108,
+          "connected_body_islands_mm2": [
+            18.7108
+          ],
+          "prior_backing_mm2": 18.6973,
+          "body_and_pad_islands_mm2": [
+            18.7108
+          ],
+          "features": {
+            "Outer wall": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 5.73,
+              "max_feed_road": 41592,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                5000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Gap infill": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 1.642,
+              "max_feed_road": 41657,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                6000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            },
+            "Top surface": {
+              "feed_range_mm_s": [
+                35.0,
+                35.0
+              ],
+              "max_road_length_in_body_mm": 0.557,
+              "max_feed_road": 41639,
+              "commanded_accel_and_axis_caps_mm_s2": [
+                2000.0,
+                20000.0,
+                20000.0
+              ],
+              "cooling_percent": [
+                50.0
+              ]
+            }
+          }
+        }
+      ],
+      "six_layer_cut": {
+        "offset_mm": 0.35,
+        "contour_step_mm": 0.025,
+        "layers": [
+          {
+            "layer": 1,
+            "crossings": [
+              {
+                "width_mm": 2.748,
+                "midpoint_xy_mm": [
+                  148.4,
+                  173.74
+                ]
+              }
+            ],
+            "width_mm": 2.748
+          },
+          {
+            "layer": 2,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 3,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 4,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 5,
+            "crossings": [],
+            "width_mm": 0
+          },
+          {
+            "layer": 6,
+            "crossings": [],
+            "width_mm": 0
+          }
+        ],
+        "section_mm2": 0.55
+      },
+      "owner_samples_layers_7_8_9": [
+        0,
+        0,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "archive_sha256": "b8f17a59b880af8c0f414bc2dea341725e21c25c29b4276734b32e4f15c0f441",
+  "donor_archive_sha256": "2e0af66bfbe328cd7cb7f4dd5c49823751827777cd6104b36b5b16f152b76630",
+  "parts": {
+    "Key_Carrier": {
+      "layers": 276,
+      "donor_samples": 1525454,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.06,
+      "differences": [
+        [
+          81,
+          0.052
+        ],
+        [
+          82,
+          0.058
+        ],
+        [
+          96,
+          0.056
+        ],
+        [
+          107,
+          0.06
+        ],
+        [
+          108,
+          0.06
+        ],
+        [
+          109,
+          0.06
+        ],
+        [
+          110,
+          0.06
+        ],
+        [
+          111,
+          0.06
+        ],
+        [
+          144,
+          0.0285
+        ],
+        [
+          148,
+          0.0285
+        ],
+        [
+          152,
+          0.048
+        ],
+        [
+          153,
+          0.06
+        ],
+        [
+          158,
+          0.0285
+        ],
+        [
+          160,
+          0.059
+        ],
+        [
+          169,
+          0.0565
+        ],
+        [
+          171,
+          0.049
+        ],
+        [
+          176,
+          0.0245
+        ],
+        [
+          177,
+          0.0245
+        ],
+        [
+          178,
+          0.0533
+        ],
+        [
+          179,
+          0.028
+        ],
+        [
+          180,
+          0.055
+        ],
+        [
+          181,
+          0.0245
+        ],
+        [
+          182,
+          0.0245
+        ],
+        [
+          183,
+          0.025
+        ],
+        [
+          184,
+          0.0245
+        ],
+        [
+          185,
+          0.0245
+        ],
+        [
+          186,
+          0.0245
+        ],
+        [
+          187,
+          0.0284
+        ],
+        [
+          188,
+          0.024
+        ],
+        [
+          189,
+          0.0533
+        ],
+        [
+          190,
+          0.0533
+        ],
+        [
+          191,
+          0.0245
+        ],
+        [
+          192,
+          0.025
+        ],
+        [
+          193,
+          0.0533
+        ],
+        [
+          194,
+          0.0533
+        ],
+        [
+          195,
+          0.025
+        ]
+      ]
+    },
+    "Touch_Paddle": {
+      "layers": 49,
+      "donor_samples": 307933,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "OP1_Lid_Stop": {
+      "layers": 20,
+      "donor_samples": 55231,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "Pin_Clip": {
+      "layers": 6,
+      "donor_samples": 9590,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.3532,
+      "differences": [
+        [
+          1,
+          0.3532
+        ]
+      ]
+    },
+    "Pin_Clip_Spare": {
+      "layers": 6,
+      "donor_samples": 9585,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.3532,
+      "differences": [
+        [
+          1,
+          0.3532
+        ]
+      ]
+    },
+    "DFR_Clip_Left": {
+      "layers": 7,
+      "donor_samples": 6099,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "DFR_Clip_Right": {
+      "layers": 7,
+      "donor_samples": 6200,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "Hinge_Pin": {
+      "layers": 13,
+      "donor_samples": 25389,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "DFR_Post_Bar": {
+      "layers": 40,
+      "donor_samples": 34002,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    }
+  }
+}

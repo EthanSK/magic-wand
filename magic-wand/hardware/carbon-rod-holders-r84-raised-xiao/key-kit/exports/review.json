@@ -1,0 +1,173 @@
+{
+  "assembly_revision": "R84",
+  "physical_trial_status_at_qualification": "prepared",
+  "physical_fit_verified": false,
+  "assembly_guide_sha256": "4271811096e43cae3416ed0c93fc1d409a8dd19c0447ce588a7f09840b9f1f5c",
+  "inventory": {
+    "Key_Carrier": {
+      "mesh": "../../../carbon-rod-holders-r79-hinge-release/exports/Key_Carrier-assembly.stl",
+      "mesh_sha256": "eddb105e09b4b98dcc0debe4a36cfcf9b0d2bc4ced842432bda41f55d219e3d8",
+      "guide_actor": [
+        "pin_hinge",
+        "carrier"
+      ]
+    },
+    "Touch_Paddle": {
+      "mesh": "../../../carbon-rod-holders-r77-even-keys/exports/Touch_Paddle-assembly.stl",
+      "mesh_sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "guide_actor": [
+        "pin_hinge",
+        "cap"
+      ]
+    },
+    "OP1_Lid_Stop": {
+      "mesh": "../../../carbon-rod-holders-r82-click-retainer/exports/OP1_Lid_Stop-assembly.stl",
+      "mesh_sha256": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+      "guide_actor": [
+        "pin_hinge",
+        "lid"
+      ]
+    },
+    "Pin_Clip": {
+      "mesh": "../../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "mesh_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "guide_actor": [
+        "pin_hinge",
+        "pin_clip"
+      ]
+    },
+    "Pin_Clip_Spare": {
+      "mesh": "../../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "mesh_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "guide_actor": [
+        "pin_hinge",
+        "pin_clip"
+      ]
+    },
+    "DFR_Clip_Left": {
+      "mesh": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Left-assembly.stl",
+      "mesh_sha256": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+      "guide_actor": [
+        "pin_hinge",
+        "clip_left"
+      ]
+    },
+    "DFR_Clip_Right": {
+      "mesh": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Right-assembly.stl",
+      "mesh_sha256": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c",
+      "guide_actor": [
+        "pin_hinge",
+        "clip_right"
+      ]
+    },
+    "Hinge_Pin": {
+      "mesh": "../../../carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+      "mesh_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+      "guide_actor": [
+        "pin_hinge",
+        "hinge_pin"
+      ]
+    },
+    "DFR_Post_Bar": {
+      "mesh": "../../../carbon-rod-holders-r80-board-posts/exports/DFR_Post_Bar-assembly.stl",
+      "mesh_sha256": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb",
+      "guide_actor": [
+        "pin_hinge",
+        "post_bar"
+      ]
+    }
+  },
+  "native": {
+    "primary": {
+      "owners": 9,
+      "clearance_route_families": 79,
+      "archive_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+      "gcode_sha256": "d961f2fc9555cd4ed0f34238483b0b191032829197d05d311914ccd5a7ffa658",
+      "minimum_base_separation_mm": 4.86,
+      "minimum_bed_edge_mm": 2.418900728225708,
+      "deposited_max_difference_by_owner_mm": {
+        "Key_Carrier": 0.06,
+        "Touch_Paddle": 0.0,
+        "OP1_Lid_Stop": 0.0,
+        "Pin_Clip": 0.3532,
+        "Pin_Clip_Spare": 0.3532,
+        "DFR_Clip_Left": 0.0,
+        "DFR_Clip_Right": 0.0,
+        "Hinge_Pin": 0.0,
+        "DFR_Post_Bar": 0.0
+      },
+      "header": "; model printing time: 2h 45m 7s; total estimated time: 2h 51m 22s",
+      "slicer": "; BambuStudio 02.09.02.62",
+      "layers": 276,
+      "material_g": 23.78,
+      "first_layer_minutes_from_display": 24,
+      "layer1_start_remaining_minutes": 165,
+      "layer2_start_remaining_minutes": 141
+    },
+    "reopened": {
+      "owners": 9,
+      "clearance_route_families": 79,
+      "archive_sha256": "b8f17a59b880af8c0f414bc2dea341725e21c25c29b4276734b32e4f15c0f441",
+      "gcode_sha256": "e08df9603ebe07b7cf8502c475af3f2159f0fb803c4d69fa19abb5f417349ec0",
+      "minimum_base_separation_mm": 4.86,
+      "minimum_bed_edge_mm": 2.418900728225708,
+      "deposited_max_difference_by_owner_mm": {
+        "Key_Carrier": 0.06,
+        "Touch_Paddle": 0.0,
+        "OP1_Lid_Stop": 0.0,
+        "Pin_Clip": 0.3532,
+        "Pin_Clip_Spare": 0.3532,
+        "DFR_Clip_Left": 0.0,
+        "DFR_Clip_Right": 0.0,
+        "Hinge_Pin": 0.0,
+        "DFR_Post_Bar": 0.0
+      },
+      "header": "; model printing time: 2h 45m 6s; total estimated time: 2h 51m 22s",
+      "slicer": "; BambuStudio 02.09.02.62",
+      "layers": 276,
+      "material_g": 23.78,
+      "first_layer_minutes_from_display": 24,
+      "layer1_start_remaining_minutes": 165,
+      "layer2_start_remaining_minutes": 141
+    }
+  },
+  "prior_failed_complete_file_sha256": "2bdc94691ee1f6d173d6554918899c1aa086e602fb74f0372e8f877a0c24b3c8",
+  "failed_plate_timing": {
+    "header": "; model printing time: 3h 11m 3s; total estimated time: 3h 17m 18s",
+    "slicer": "; BambuStudio 02.09.01.70",
+    "layers": 276,
+    "material_g": 27.79,
+    "first_layer_minutes_from_display": 29,
+    "layer1_start_remaining_minutes": 191,
+    "layer2_start_remaining_minutes": 162
+  },
+  "editable_layout_sha256": "b11fd821cb7cc8202bd8e48ba7cb4a3c2bf3539c48ed6e7991696b6d658dbcd9",
+  "print_only_file": "R84-Nine-Key-Holder-Parts-No-XIAO-A1-mini-PETG-print-only.3mf",
+  "print_only_sha256": "d74e2fa318bda664593926e855e521fe3a0583b6de7aa3e3ce9e9431ad28f684",
+  "report_sha256": {
+    "OP1-hinge.gcode.native.json": "8c623e9ab0010e57a68a57b1ab6b2da56065a4e92d756615f9b774e18e3f56e8",
+    "separation-and-machine.json": "045228aa02903771aa2294ad486cb247cc57059a99403c9f7c1412a04e48c197",
+    "bases.json": "ddea17606c044ee70d4c68840f430a1e8cf94714512c306fc278e47d432b3e2e",
+    "layers.json": "04aaa15064535c8c7aac43d78e12a07ac5bb939622d0ddde70b375518b35a6f1",
+    "key-support.json": "3e3772fdbc09b75975e9265a1b87cbc309aa06f01843003908ef69a3e9c13739",
+    "key-fit.json": "fc7bbd77c2d30a49db867b8ecf33976f1909542c0b2fc7448a88e951e4649eb6",
+    "key-deposition.json": "a8adcce343fe66a894ac7dc496cf7ffcd0c552991ae6f699eaa092bc9c522b1e",
+    "six-layer-clip.json": "c995383c7b17333c1c17199095bf4052bc37fe31ec8e3117f70c2b6437d441da",
+    "clip-floor.json": "2436000515b70b574ab975465ac5d56ff8a293e7dfc56d97daa42405072cc27b",
+    "reopened-OP1-hinge.gcode.native.json": "3b59435ebade729cc74b6fb0a3ba0e0e103b5c0e2d350eaca241a14e454c21e1",
+    "reopened-separation-and-machine.json": "dd6ab728050d572a38958d88b6261ab3dafa9d32cbb2806a80ee542add372340",
+    "reopened-bases.json": "1c25b756886231df1c57e104750dadc6285062e428ccbfd081016d8adbd2e30d",
+    "reopened-layers.json": "436cbb5624716b0e5dd8ad7bc6d70c044f60ea6777ef33148580d9bf3674f9d0",
+    "reopened-key-support.json": "55ca5017c8598fbbe620fda6d8f55bad9e9c35d0b2ca322c3d2dcc55bf80d727",
+    "reopened-key-fit.json": "107dae8cac71f6988e70f5a78adb18874396202f367b4160d750d6938974b710",
+    "reopened-key-deposition.json": "47a28006949c84f8cf980e36d1712f50c9bc89003d08981f556522e8b5bd58f0",
+    "reopened-six-layer-clip.json": "a5385b398f02a824c2574d4dfe7c14851efbf81e5dbf3b18bede0c1b3a520357",
+    "reopened-clip-floor.json": "73e5d0d715f4438747e7a2441e4dd7980ef676bf1a9b3f2dfecf3ecf32ee8dee"
+  },
+  "sources_sha256": {
+    "clipmeasure.py": "592f12bd51d665caabadcd1fed25cd2873cc29cfef0d6768caeab4fb17d08e98",
+    "keycheck84.py": "5ff0544c88241c575139a13b66521a128d406fddc7786a84057aec72bc324ca5",
+    "keyplate84.py": "518d177b306c29e442dd1888ef54b9602ffe426f9900aa20b9309e9eb3af2e14",
+    "releasekey84.py": "f800d975a391f24ea26d433f2aeca1977369aa06d7d61f2aad2e4239f2167fc1"
+  }
+}
