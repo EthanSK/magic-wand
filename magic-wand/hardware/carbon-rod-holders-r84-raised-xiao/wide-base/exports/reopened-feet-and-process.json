@@ -1,0 +1,179 @@
+{
+  "archive_sha256": "f56c2eb418bfe44cda4b1b7c41ead736d1eb21812cd6786d9469fd12dd8a25bd",
+  "original_project_settings_sha256": "207fdda287080cc50e342391ef3ab2449da60a56cf33dc7f3eeb15b28f5b52e0",
+  "only_changed_layer_option": "Concentric top surface on layer four",
+  "layers": [
+    {
+      "layer": 1,
+      "permanent": {
+        "cad_area_mm2": 301.193,
+        "deposited_mm2": 295.433,
+        "fraction": 0.9809,
+        "bounds_xy_mm": [
+          115.5,
+          75.03114499896765,
+          139.70000076293945,
+          98.42962837219238
+        ]
+      },
+      "individual_feet": [
+        {
+          "cad_area_mm2": 337.461,
+          "deposited_mm2": 335.764,
+          "fraction": 0.995,
+          "bounds_xy_mm": [
+            89.76000022888184,
+            84.85999870300293,
+            116.00000047683716,
+            100.43999671936035
+          ]
+        },
+        {
+          "cad_area_mm2": 265.531,
+          "deposited_mm2": 264.144,
+          "fraction": 0.9948,
+          "bounds_xy_mm": [
+            113.2600000500679,
+            98.02962875366211,
+            125.9399995803833,
+            124.26962661743164
+          ]
+        },
+        {
+          "cad_area_mm2": 265.524,
+          "deposited_mm2": 264.135,
+          "fraction": 0.9948,
+          "bounds_xy_mm": [
+            129.26000022888184,
+            98.02962875366211,
+            141.94000053405762,
+            124.26962661743164
+          ]
+        },
+        {
+          "cad_area_mm2": 337.462,
+          "deposited_mm2": 334.899,
+          "fraction": 0.9924,
+          "bounds_xy_mm": [
+            139.20000076293945,
+            84.85999870300293,
+            165.43999862670898,
+            100.43999671936035
+          ]
+        }
+      ],
+      "feed_ranges_mm_s": {
+        "Inner wall": [
+          20.0,
+          20.0
+        ],
+        "Outer wall": [
+          20.0,
+          20.0
+        ],
+        "Bottom surface": [
+          30.0,
+          30.0
+        ],
+        "Gap infill": [
+          20.0,
+          20.0
+        ]
+      },
+      "axis_acceleration_cap_mm_s2": 1000,
+      "fan_percent": 0,
+      "requested_acceleration_range_mm_s2": [
+        500,
+        500
+      ]
+    },
+    {
+      "layer": 2,
+      "permanent": {
+        "cad_area_mm2": 304.665,
+        "deposited_mm2": 299.417,
+        "fraction": 0.9828,
+        "bounds_xy_mm": [
+          115.5,
+          75.03114499896765,
+          139.70000076293945,
+          98.42962837219238
+        ]
+      },
+      "individual_feet": [
+        {
+          "cad_area_mm2": 337.461,
+          "deposited_mm2": 336.493,
+          "fraction": 0.9971,
+          "bounds_xy_mm": [
+            89.76000022888184,
+            84.85999870300293,
+            116.00000047683716,
+            100.43999671936035
+          ]
+        },
+        {
+          "cad_area_mm2": 265.531,
+          "deposited_mm2": 264.805,
+          "fraction": 0.9973,
+          "bounds_xy_mm": [
+            113.2600000500679,
+            98.02962875366211,
+            125.9399995803833,
+            124.26962661743164
+          ]
+        },
+        {
+          "cad_area_mm2": 265.524,
+          "deposited_mm2": 264.795,
+          "fraction": 0.9973,
+          "bounds_xy_mm": [
+            129.26000022888184,
+            98.02962875366211,
+            141.94000053405762,
+            124.26962661743164
+          ]
+        },
+        {
+          "cad_area_mm2": 337.462,
+          "deposited_mm2": 336.426,
+          "fraction": 0.9969,
+          "bounds_xy_mm": [
+            139.20000076293945,
+            84.85999870300293,
+            165.43999862670898,
+            100.43999671936035
+          ]
+        }
+      ],
+      "feed_ranges_mm_s": {
+        "Inner wall": [
+          50.0,
+          50.0
+        ],
+        "Outer wall": [
+          40.0,
+          50.0
+        ],
+        "Gap infill": [
+          40.0,
+          40.0
+        ],
+        "Top surface": [
+          40.0,
+          40.0
+        ],
+        "Internal solid infill": [
+          50.0,
+          50.0
+        ]
+      },
+      "axis_acceleration_cap_mm_s2": 1000,
+      "fan_percent": 0,
+      "requested_acceleration_range_mm_s2": [
+        2000,
+        6000
+      ]
+    }
+  ]
+}

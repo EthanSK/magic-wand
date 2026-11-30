@@ -1,0 +1,180 @@
+{
+  "archive_sha256": "a5ff20840ba364fca026b91a1d092cb9227ee07b18e987e6e3a3f08b1cecc856",
+  "inset_from_all_bed_edges_mm": [
+    2.491,
+    2.448,
+    14.5,
+    55.67
+  ],
+  "ties": {
+    "offset_mm": 0.35,
+    "contour_step_mm": 0.025,
+    "layers": [
+      {
+        "layer": 1,
+        "crossings": [
+          {
+            "width_mm": 1.025,
+            "midpoint_xy_mm": [
+              140.05,
+              91.205
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              139.95,
+              94.103
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              135.578,
+              98.78
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              119.582,
+              98.78
+            ]
+          },
+          {
+            "width_mm": 1.0,
+            "midpoint_xy_mm": [
+              115.25,
+              94.088
+            ]
+          },
+          {
+            "width_mm": 1.025,
+            "midpoint_xy_mm": [
+              115.15,
+              91.214
+            ]
+          }
+        ],
+        "width_mm": 6.05
+      },
+      {
+        "layer": 2,
+        "crossings": [
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              140.05,
+              90.907
+            ]
+          },
+          {
+            "width_mm": 0.45,
+            "midpoint_xy_mm": [
+              139.95,
+              91.481
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              139.95,
+              93.806
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              139.95,
+              94.406
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              135.874,
+              98.78
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              135.299,
+              98.78
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              119.876,
+              98.78
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              119.301,
+              98.78
+            ]
+          },
+          {
+            "width_mm": 0.4,
+            "midpoint_xy_mm": [
+              115.25,
+              94.381
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              115.25,
+              93.806
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              115.25,
+              91.481
+            ]
+          },
+          {
+            "width_mm": 0.425,
+            "midpoint_xy_mm": [
+              115.15,
+              90.907
+            ]
+          }
+        ],
+        "width_mm": 4.975
+      }
+    ],
+    "section_mm2": 2.205,
+    "second_layer_road_widths_per_first_layer_tie": {
+      "0": [
+        0.425,
+        0.45
+      ],
+      "1": [
+        0.425,
+        0.4
+      ],
+      "2": [
+        0.4,
+        0.4
+      ],
+      "3": [
+        0.4,
+        0.4
+      ],
+      "4": [
+        0.4,
+        0.425
+      ],
+      "5": [
+        0.425,
+        0.425
+      ]
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "archive_sha256": "f56c2eb418bfe44cda4b1b7c41ead736d1eb21812cd6786d9469fd12dd8a25bd",
+  "grid_mm": 0.1,
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "connected_base_mm2": 1503.68,
+      "first_layer_total_mm2": 1503.68,
+      "second_layer_on_connected_base_mm2": 1499.42,
+      "second_layer_total_mm2": 1518.79,
+      "bed_edge_mm": 14.53
+    },
+    "wipe_tower": {
+      "connected_base_mm2": 3540.44,
+      "first_layer_total_mm2": 3540.44,
+      "second_layer_on_connected_base_mm2": 384.29,
+      "second_layer_total_mm2": 385.75,
+      "bed_edge_mm": 2.53
+    }
+  },
+  "minimum_base_gap_mm": 39.1,
+  "convex_hull_gap_lower_bounds_mm": {
+    "XIAO_Rod_Holder / wipe_tower": 39.1
+  },
+  "tower": {
+    "root_joints": [
+      {
+        "upper_layer_top_mm": 0.4,
+        "contact_mm2": 384.29,
+        "continuous_to_bed_mm2": 384.29,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 0.6,
+        "contact_mm2": 318.26,
+        "continuous_to_bed_mm2": 316.94,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 0.8,
+        "contact_mm2": 254.81,
+        "continuous_to_bed_mm2": 252.26,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.0,
+        "contact_mm2": 194.31,
+        "continuous_to_bed_mm2": 190.51,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.2,
+        "contact_mm2": 135.47,
+        "continuous_to_bed_mm2": 130.37,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.4,
+        "contact_mm2": 78.71,
+        "continuous_to_bed_mm2": 72.41,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.6,
+        "contact_mm2": 77.9,
+        "continuous_to_bed_mm2": 70.48,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.8,
+        "contact_mm2": 77.8,
+        "continuous_to_bed_mm2": 69.37,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.0,
+        "contact_mm2": 77.36,
+        "continuous_to_bed_mm2": 68.43,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.2,
+        "contact_mm2": 77.08,
+        "continuous_to_bed_mm2": 67.83,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.4,
+        "contact_mm2": 76.66,
+        "continuous_to_bed_mm2": 67.21,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.6,
+        "contact_mm2": 76.38,
+        "continuous_to_bed_mm2": 66.74,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.8,
+        "contact_mm2": 75.88,
+        "continuous_to_bed_mm2": 66.24,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 3.0,
+        "contact_mm2": 75.79,
+        "continuous_to_bed_mm2": 65.83,
+        "unbacked_islands": []
+      }
+    ],
+    "archive_sha256": "f56c2eb418bfe44cda4b1b7c41ead736d1eb21812cd6786d9469fd12dd8a25bd",
+    "width_setting_mm": 19.6,
+    "tower_and_brim_bounds_mm": [
+      [
+        2.7309400000000004,
+        2.7309400000000004
+      ],
+      [
+        67.62775,
+        67.62775
+      ]
+    ],
+    "connected_bed_area_mm2": 3540.44,
+    "total_deposited_bed_area_mm2": 3540.44,
+    "second_layer_area_mm2": 385.75,
+    "second_layer_overlap_with_connected_base_mm2": 384.29,
+    "minimum_bed_edge_mm": 2.51,
+    "minimum_other_part_gap_first_two_layers_mm": 30.3
+  }
+}

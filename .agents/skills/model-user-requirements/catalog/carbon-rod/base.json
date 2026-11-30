@@ -71,5 +71,10 @@
     "id": "r80-hinge-release-result",
     "status": "evidence",
     "text": "On the completed R80 full fixed key holder, removing its sacrificial base tore away a large part of the functional hinge and made the holder unusable. Provide much thinner, individually releasable support connections while retaining hinge strength and dimensions. The fracture location and force were not measured."
+  },
+  {
+    "id": "r84-first-layer-result",
+    "status": "evidence",
+    "text": "The first R84 raised XIAO holder trial was cancelled on layer two after raised and bunched extrusion was already visible on layer one. The slice includes solid material across all four feet; their programmed first-layer coverage and speed match R83. The images do not establish whole-footprint release, broken ties, actual flow or the initiating cause. The cause and actual wired-board and USB fit remain untested; the separately prepared wider-base trial has not established a cure."
   }
 ]

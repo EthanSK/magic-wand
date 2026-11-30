@@ -1,0 +1,35 @@
+{
+  "variant": "R84 wide-base trial",
+  "physical_fit_verified": false,
+  "print_trial_qualified": true,
+  "inventory": [
+    "XIAO_Rod_Holder"
+  ],
+  "slices": {
+    "primary": {
+      "archive_sha256": "a5ff20840ba364fca026b91a1d092cb9227ee07b18e987e6e3a3f08b1cecc856",
+      "gcode_sha256": "db26794b8c80d0f634da422a786bd1cc71a783eea98f4169d956770a78a573ce",
+      "grams": 6.33,
+      "seconds": 3270.0126953125
+    },
+    "reopened": {
+      "archive_sha256": "f56c2eb418bfe44cda4b1b7c41ead736d1eb21812cd6786d9469fd12dd8a25bd",
+      "gcode_sha256": "dae152cec741d33328067ab888be0c7a5770da99ec81feb5db517c3f2e66bf34",
+      "grams": 6.33,
+      "seconds": 3270.001953125
+    }
+  },
+  "original_review_sha256": "c78b24dc12c73b5a4b2f5f06a49f078c3be2114ccc012cc77828be54a8f9ca43",
+  "original_fit_reports_sha256": {
+    "service.json": "9e2a9de70779dc10f21b65e930f348ecfb607c59ca677fd6861c72484483098a",
+    "usb.json": "5b0ebe41c1e45fa7c3aea0efbd484a4fe152acc92335234fd863d84704776ddc",
+    "yaw-legal.json": "274b1629b78027d42261a77fee3c0feccbb7aa855264c5bdb92b36038ba4990f"
+  },
+  "original_assembly_sha256": "4271811096e43cae3416ed0c93fc1d409a8dd19c0447ce588a7f09840b9f1f5c",
+  "permanent_source_sha256": "5c106d002108811bfc68653c94d0cac7465d6bd1b3c78051e56aa53bb86629ce",
+  "editable_layout_sha256": "40734b45a3ffeedc2584d6f516c730221c96be36f8f24bdd2b8f1be615a21bfe",
+  "package_sources_sha256": {
+    "retry84.py": "fed4148767d74a2d677b582bb12b534422e3b8948118b92db79bfb9d7a461428",
+    "qualify84.py": "917a4bd542b3280c80138d62d3b3fe9b81482ce847f70b05b7337bb5f384da21"
+  }
+}
