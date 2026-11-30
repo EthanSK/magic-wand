@@ -1,0 +1,178 @@
+{
+  "assembly_revision": "R84",
+  "physical_print_status_at_qualification": "prepared",
+  "physical_fit_verified": false,
+  "assembly_guide_sha256": "4271811096e43cae3416ed0c93fc1d409a8dd19c0447ce588a7f09840b9f1f5c",
+  "inventory": {
+    "Key_Carrier": {
+      "installed_mesh": "../../../carbon-rod-holders-r79-hinge-release/exports/Key_Carrier-assembly.stl",
+      "mesh_sha256": "eddb105e09b4b98dcc0debe4a36cfcf9b0d2bc4ced842432bda41f55d219e3d8",
+      "viewer_actor": [
+        "pin_hinge",
+        "carrier"
+      ],
+      "viewer_mesh_sha256": "eddb105e09b4b98dcc0debe4a36cfcf9b0d2bc4ced842432bda41f55d219e3d8",
+      "layout_donor": "keys"
+    },
+    "Touch_Paddle": {
+      "installed_mesh": "../../../carbon-rod-holders-r77-even-keys/exports/Touch_Paddle-assembly.stl",
+      "mesh_sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "viewer_actor": [
+        "pin_hinge",
+        "cap"
+      ],
+      "viewer_mesh_sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "layout_donor": "paddle"
+    },
+    "OP1_Lid_Stop": {
+      "installed_mesh": "../../../carbon-rod-holders-r82-click-retainer/exports/OP1_Lid_Stop-assembly.stl",
+      "mesh_sha256": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+      "viewer_actor": [
+        "pin_hinge",
+        "lid"
+      ],
+      "viewer_mesh_sha256": "8be792c2557f1990f56521649f80af068ef749f6e232692862f3a4b7ee18f1cf",
+      "layout_donor": "fittings"
+    },
+    "DFR_Clip_Left": {
+      "installed_mesh": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Left-assembly.stl",
+      "mesh_sha256": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+      "viewer_actor": [
+        "pin_hinge",
+        "clip_left"
+      ],
+      "viewer_mesh_sha256": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+      "layout_donor": "keys"
+    },
+    "DFR_Clip_Right": {
+      "installed_mesh": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Right-assembly.stl",
+      "mesh_sha256": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c",
+      "viewer_actor": [
+        "pin_hinge",
+        "clip_right"
+      ],
+      "viewer_mesh_sha256": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c",
+      "layout_donor": "keys"
+    },
+    "DFR_Post_Bar": {
+      "installed_mesh": "../../../carbon-rod-holders-r80-board-posts/exports/DFR_Post_Bar-assembly.stl",
+      "mesh_sha256": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb",
+      "viewer_actor": [
+        "pin_hinge",
+        "post_bar"
+      ],
+      "viewer_mesh_sha256": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb",
+      "layout_donor": "keys"
+    },
+    "Hinge_Pin": {
+      "installed_mesh": "../../../carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+      "mesh_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+      "viewer_actor": [
+        "pin_hinge",
+        "hinge_pin"
+      ],
+      "viewer_mesh_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+      "layout_donor": "keys"
+    },
+    "Pin_Clip": {
+      "installed_mesh": "../../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "mesh_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "viewer_actor": [
+        "pin_hinge",
+        "pin_clip"
+      ],
+      "viewer_mesh_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "layout_donor": "fittings"
+    },
+    "Pin_Clip_Spare": {
+      "installed_mesh": "../../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "mesh_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "viewer_actor": [
+        "pin_hinge",
+        "pin_clip"
+      ],
+      "viewer_mesh_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "layout_donor": "fittings"
+    },
+    "XIAO_Rod_Holder": {
+      "installed_mesh": "../../exports/XIAO_Rod_Holder-assembly.stl",
+      "mesh_sha256": "5c106d002108811bfc68653c94d0cac7465d6bd1b3c78051e56aa53bb86629ce",
+      "viewer_actor": [
+        "xiao",
+        "holder"
+      ],
+      "viewer_mesh_sha256": "5c106d002108811bfc68653c94d0cac7465d6bd1b3c78051e56aa53bb86629ce",
+      "layout_donor": "raised"
+    },
+    "XIAO_Near_Keeper": {
+      "installed_mesh": "../../../carbon-rod-holders-r83-wired-xiao/exports/XIAO_Near_Keeper-assembly.stl",
+      "mesh_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "viewer_actor": [
+        "xiao",
+        "keeper"
+      ],
+      "viewer_mesh_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "layout_donor": "fittings"
+    },
+    "Cable_Clip_12_Wire": {
+      "installed_mesh": "../../../carbon-rod-holders-r22-integrated-guard/exports/Cable_Clip_12_Wire-assembly.stl",
+      "mesh_sha256": "aa5c140054e25616aded0fd2101d4a207fa4d69f3bc86a93150326cdd65f7881",
+      "viewer_actor": [
+        "cable",
+        "clip"
+      ],
+      "viewer_mesh_sha256": "77b460e2ac4624481dbb06f5df428cb61c2275ddd0369632a004cc2d35f838fc",
+      "layout_donor": "fittings"
+    }
+  },
+  "native": {
+    "primary": {
+      "archive_sha256": "2e0af66bfbe328cd7cb7f4dd5c49823751827777cd6104b36b5b16f152b76630",
+      "gcode_sha256": "da9a943b2f9568ff639b85c0ec1412046471b6c0d0b0ed63ae56bab0cf650136",
+      "route_groups": 147,
+      "minimum_base_gap_mm": 4.76,
+      "minimum_bed_edge_mm": 2.418900728225708,
+      "largest_other_donor_sample_delta_mm": 0.0755,
+      "wide_holder_matched_donor_sample_delta_mm": 0.0
+    },
+    "reopened": {
+      "archive_sha256": "6b3cbb2708b21cd3ca12f9edd480aee0e808fc0e323982c0206cb5a14f62eb8a",
+      "gcode_sha256": "44fe42f962375ba41c47efc1d369ce86a644b8f9df5831f5506a7869da1a8b68",
+      "route_groups": 147,
+      "minimum_base_gap_mm": 4.76,
+      "minimum_bed_edge_mm": 2.418900728225708,
+      "largest_other_donor_sample_delta_mm": 0.0755,
+      "wide_holder_matched_donor_sample_delta_mm": 0.0
+    }
+  },
+  "editable_layout_sha256": "fd71985d0ad5c814c0f032442e301537a36cc2f4e18a546b609bd82dd8204cc8",
+  "print_only_file": "R84-Complete-Wand-Holder-Kit-A1-mini-PETG-print-only.3mf",
+  "print_only_sha256": "2bdc94691ee1f6d173d6554918899c1aa086e602fb74f0372e8f877a0c24b3c8",
+  "report_sha256": {
+    "OP1-hinge.gcode.native.json": "ab7be82c93a14dbcc62bdffd98c80b33d2859723f01a5bfdc3cc0e5da96b97d6",
+    "bases.json": "835bb7cebeae4c2e9d8069aa814e121f1db32c297603acade65c7a7adc313f92",
+    "layers.json": "00a87fb66a4223765701b90599130291ac1c1ade6b559d7a6143c69c73e33a68",
+    "separation-and-machine.json": "3c5804d77f8126d100d4feb469137bf3448009059416408da1211c77f99a0b36",
+    "fit-kit.json": "372a16546584ce39b8b5c47f35f0ef3d379b1065a61cd4404547563bcf777684",
+    "joint-kit.json": "3275c1576a741ec7caf1d3e0e353041e4a0ecdc30a3218a306680fb883c59840",
+    "structural-sections.json": "fa3583bae774ec4be4abdafe8b7733a4fb4ad1aee280504e7cedfa70dc24ecbd",
+    "donor-deposition.json": "764d9641b4d02c97409f3a0ae9674467d083b43f9b42957c7154cc36ea4604c1",
+    "reopened-wide-holder-roundtrip.json": "190e0be7cc19b7dd459f58c96d1030b2a5ea0677bb3106edd98fa828c01bf420",
+    "reopened-OP1-hinge.gcode.native.json": "820ca12ecafdbc72e2c6c7d02b80ccab4cbe387a3f417fcb028784344dde2f1b",
+    "reopened-bases.json": "4bf670c78165fc3fa3c8075672daab0d1aa0d010dee68b95296f5596a25e6d22",
+    "reopened-layers.json": "84c336f91304ef6e4a1e3cf4f750774b32dcf791fd1cc92badaccb78ef3b18b8",
+    "reopened-separation-and-machine.json": "e0c32d2eb327d7bcd03ae839d6136f302e78c2011a2d435cf92fd07a20762e67",
+    "reopened-fit-kit.json": "ff83ea0be6a6a0c43c25c3b368a548f457ca9b81aa52ef7058fd798bb390f599",
+    "reopened-joint-kit.json": "13c922e6baa991bf0bb54f70752747565a337b1c7648be93b4909e0c67cee019",
+    "reopened-structural-sections.json": "f7eb0df6c1efa4193bd55ab45a953dd8fd3f17d4c5260a9e506de48c2a1c4012",
+    "reopened-donor-deposition.json": "5abf020585039cf478cc8532e4fd8c7fcc491c5f51bad447d0169a1cfce73007"
+  },
+  "sources_sha256": {
+    "check84kit.py": "295e36f82d1a12e347ef31bd05a7687fd48436c2e157ebc390e4a9c9e9ecbd45",
+    "depositkit.py": "031b32a111f2076eb662767e4d1da9e258f08df9575f4fd8b8bf02e51df1e27e",
+    "fitkit.py": "120f8c3b2c52756890b02960755d78d5c64a8f98eef9e90e78e8028e6a3133c8",
+    "kit84.py": "38f33b19f9f3d1aa3553ceb2cce61348a3ecb926d878bacfa2d57f12d5187172",
+    "releasekit.py": "33cb3f1825386a877de11d4e8e0255aeae91d8fcb047ce9cb14ff302132d6967",
+    "sectionkit.py": "027ecdbdb9bd3bcda1fd22f616576367721cdc5895529f53b1d96b4a1789c95d"
+  }
+}

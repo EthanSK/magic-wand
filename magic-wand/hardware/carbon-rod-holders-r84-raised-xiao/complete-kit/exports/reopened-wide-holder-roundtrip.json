@@ -1,0 +1,12 @@
+{
+  "archive_sha256": "6b3cbb2708b21cd3ca12f9edd480aee0e808fc0e323982c0206cb5a14f62eb8a",
+  "donor_sha256": "f56c2eb418bfe44cda4b1b7c41ead736d1eb21812cd6786d9469fd12dd8a25bd",
+  "comparison": {
+    "layers": 142,
+    "donor_samples": 311178,
+    "machine_registered_grid_mm": 0.001,
+    "native_sample_step_mm": 0.12,
+    "maximum_directed_sample_and_radius_delta_mm": 0.0,
+    "differences": []
+  }
+}

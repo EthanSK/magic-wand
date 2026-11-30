@@ -1,0 +1,296 @@
+{
+  "archive_sha256": "6b3cbb2708b21cd3ca12f9edd480aee0e808fc0e323982c0206cb5a14f62eb8a",
+  "grid_mm": 0.1,
+  "parts": {
+    "Key_Carrier": {
+      "connected_base_mm2": 2072.43,
+      "first_layer_total_mm2": 3165.49,
+      "second_layer_on_connected_base_mm2": 2059.25,
+      "second_layer_total_mm2": 3162.05,
+      "bed_edge_mm": 2.53,
+      "outer_brim_mm2": 0.0
+    },
+    "Touch_Paddle": {
+      "connected_base_mm2": 3882.14,
+      "first_layer_total_mm2": 3882.14,
+      "second_layer_on_connected_base_mm2": 3874.93,
+      "second_layer_total_mm2": 3891.73,
+      "bed_edge_mm": 2.83,
+      "outer_brim_mm2": 0.0
+    },
+    "OP1_Lid_Stop": {
+      "connected_base_mm2": 854.17,
+      "first_layer_total_mm2": 854.17,
+      "second_layer_on_connected_base_mm2": 847.32,
+      "second_layer_total_mm2": 864.51,
+      "bed_edge_mm": 16.43,
+      "outer_brim_mm2": 0.0
+    },
+    "Pin_Clip": {
+      "connected_base_mm2": 180.16,
+      "first_layer_total_mm2": 180.16,
+      "second_layer_on_connected_base_mm2": 177.36,
+      "second_layer_total_mm2": 187.52,
+      "bed_edge_mm": 2.43,
+      "outer_brim_mm2": 0.0
+    },
+    "Pin_Clip_Spare": {
+      "connected_base_mm2": 179.6,
+      "first_layer_total_mm2": 179.6,
+      "second_layer_on_connected_base_mm2": 176.8,
+      "second_layer_total_mm2": 187.52,
+      "bed_edge_mm": 2.43,
+      "outer_brim_mm2": 0.0
+    },
+    "DFR_Clip_Left": {
+      "connected_base_mm2": 108.13,
+      "first_layer_total_mm2": 108.13,
+      "second_layer_on_connected_base_mm2": 104.78,
+      "second_layer_total_mm2": 106.97,
+      "bed_edge_mm": 7.93,
+      "outer_brim_mm2": 0.0
+    },
+    "DFR_Clip_Right": {
+      "connected_base_mm2": 107.94,
+      "first_layer_total_mm2": 107.94,
+      "second_layer_on_connected_base_mm2": 104.62,
+      "second_layer_total_mm2": 106.98,
+      "bed_edge_mm": 7.93,
+      "outer_brim_mm2": 0.0
+    },
+    "Hinge_Pin": {
+      "connected_base_mm2": 310.56,
+      "first_layer_total_mm2": 310.56,
+      "second_layer_on_connected_base_mm2": 306.83,
+      "second_layer_total_mm2": 318.8,
+      "bed_edge_mm": 50.43,
+      "outer_brim_mm2": 0.0
+    },
+    "DFR_Post_Bar": {
+      "connected_base_mm2": 516.99,
+      "first_layer_total_mm2": 516.99,
+      "second_layer_on_connected_base_mm2": 510.59,
+      "second_layer_total_mm2": 517.27,
+      "bed_edge_mm": 50.43,
+      "outer_brim_mm2": 0.0
+    },
+    "XIAO_Rod_Holder": {
+      "connected_base_mm2": 1503.68,
+      "first_layer_total_mm2": 1503.68,
+      "second_layer_on_connected_base_mm2": 1499.42,
+      "second_layer_total_mm2": 1518.79,
+      "bed_edge_mm": 14.53,
+      "outer_brim_mm2": 0.0
+    },
+    "XIAO_Near_Keeper": {
+      "connected_base_mm2": 710.71,
+      "first_layer_total_mm2": 710.71,
+      "second_layer_on_connected_base_mm2": 130.16,
+      "second_layer_total_mm2": 134.82,
+      "bed_edge_mm": 22.33,
+      "outer_brim_mm2": 580.15
+    },
+    "Cable_Clip_12_Wire": {
+      "connected_base_mm2": 118.97,
+      "first_layer_total_mm2": 118.97,
+      "second_layer_on_connected_base_mm2": 117.37,
+      "second_layer_total_mm2": 126.58,
+      "bed_edge_mm": 50.83,
+      "outer_brim_mm2": 0.0
+    },
+    "wipe_tower": {
+      "connected_base_mm2": 4021.15,
+      "first_layer_total_mm2": 4021.15,
+      "second_layer_on_connected_base_mm2": 456.67,
+      "second_layer_total_mm2": 458.16,
+      "bed_edge_mm": 2.43
+    }
+  },
+  "minimum_base_gap_mm": 4.76,
+  "convex_hull_gap_lower_bounds_mm": {
+    "Key_Carrier / Touch_Paddle": 64.69,
+    "Key_Carrier / OP1_Lid_Stop": 12.36,
+    "Key_Carrier / Pin_Clip": 19.96,
+    "Key_Carrier / Pin_Clip_Spare": 39.96,
+    "Key_Carrier / DFR_Clip_Left": 61.46,
+    "Key_Carrier / DFR_Clip_Right": 61.46,
+    "Key_Carrier / Hinge_Pin": 35.46,
+    "Key_Carrier / DFR_Post_Bar": 7.46,
+    "Key_Carrier / XIAO_Rod_Holder": 19.89,
+    "Key_Carrier / XIAO_Near_Keeper": 14.86,
+    "Key_Carrier / Cable_Clip_12_Wire": 62.26,
+    "Key_Carrier / wipe_tower": 59.86,
+    "Touch_Paddle / OP1_Lid_Stop": 58.49,
+    "Touch_Paddle / Pin_Clip": 93.36,
+    "Touch_Paddle / Pin_Clip_Spare": 93.36,
+    "Touch_Paddle / DFR_Clip_Left": 68.86,
+    "Touch_Paddle / DFR_Clip_Right": 86.46,
+    "Touch_Paddle / Hinge_Pin": 26.91,
+    "Touch_Paddle / DFR_Post_Bar": 44.42,
+    "Touch_Paddle / XIAO_Rod_Holder": 5.86,
+    "Touch_Paddle / XIAO_Near_Keeper": 66.26,
+    "Touch_Paddle / Cable_Clip_12_Wire": 5.56,
+    "Touch_Paddle / wipe_tower": 28.46,
+    "OP1_Lid_Stop / Pin_Clip": 84.75,
+    "OP1_Lid_Stop / Pin_Clip_Spare": 102.49,
+    "OP1_Lid_Stop / DFR_Clip_Left": 115.91,
+    "OP1_Lid_Stop / DFR_Clip_Right": 120.04,
+    "OP1_Lid_Stop / Hinge_Pin": 4.86,
+    "OP1_Lid_Stop / DFR_Post_Bar": 4.86,
+    "OP1_Lid_Stop / XIAO_Rod_Holder": 44.16,
+    "OP1_Lid_Stop / XIAO_Near_Keeper": 71.74,
+    "OP1_Lid_Stop / Cable_Clip_12_Wire": 38.21,
+    "OP1_Lid_Stop / wipe_tower": 8.38,
+    "Pin_Clip / Pin_Clip_Spare": 4.86,
+    "Pin_Clip / DFR_Clip_Left": 30.05,
+    "Pin_Clip / DFR_Clip_Right": 26.36,
+    "Pin_Clip / Hinge_Pin": 74.69,
+    "Pin_Clip / DFR_Post_Bar": 52.26,
+    "Pin_Clip / XIAO_Rod_Holder": 38.06,
+    "Pin_Clip / XIAO_Near_Keeper": 4.76,
+    "Pin_Clip / Cable_Clip_12_Wire": 95.56,
+    "Pin_Clip / wipe_tower": 108.7,
+    "Pin_Clip_Spare / DFR_Clip_Left": 14.92,
+    "Pin_Clip_Spare / DFR_Clip_Right": 6.36,
+    "Pin_Clip_Spare / Hinge_Pin": 86.39,
+    "Pin_Clip_Spare / DFR_Post_Bar": 67.75,
+    "Pin_Clip_Spare / XIAO_Rod_Holder": 38.12,
+    "Pin_Clip_Spare / XIAO_Near_Keeper": 4.76,
+    "Pin_Clip_Spare / Cable_Clip_12_Wire": 103.28,
+    "Pin_Clip_Spare / wipe_tower": 120.24,
+    "DFR_Clip_Left / DFR_Clip_Right": 5.46,
+    "DFR_Clip_Left / Hinge_Pin": 87.99,
+    "DFR_Clip_Left / DFR_Post_Bar": 78.65,
+    "DFR_Clip_Left / XIAO_Rod_Holder": 25.4,
+    "DFR_Clip_Left / XIAO_Near_Keeper": 9.26,
+    "DFR_Clip_Left / Cable_Clip_12_Wire": 96.53,
+    "DFR_Clip_Left / wipe_tower": 118.01,
+    "DFR_Clip_Right / Hinge_Pin": 97.5,
+    "DFR_Clip_Right / DFR_Post_Bar": 83.57,
+    "DFR_Clip_Right / XIAO_Rod_Holder": 38.55,
+    "DFR_Clip_Right / XIAO_Near_Keeper": 9.89,
+    "DFR_Clip_Right / Cable_Clip_12_Wire": 109.47,
+    "DFR_Clip_Right / wipe_tower": 129.7,
+    "Hinge_Pin / DFR_Post_Bar": 9.86,
+    "Hinge_Pin / XIAO_Rod_Holder": 7.16,
+    "Hinge_Pin / XIAO_Near_Keeper": 53.76,
+    "Hinge_Pin / Cable_Clip_12_Wire": 14.9,
+    "Hinge_Pin / wipe_tower": 12.26,
+    "DFR_Post_Bar / XIAO_Rod_Holder": 13.35,
+    "DFR_Post_Bar / XIAO_Near_Keeper": 35.74,
+    "DFR_Post_Bar / Cable_Clip_12_Wire": 36.75,
+    "DFR_Post_Bar / wipe_tower": 34.26,
+    "XIAO_Rod_Holder / XIAO_Near_Keeper": 10.96,
+    "XIAO_Rod_Holder / Cable_Clip_12_Wire": 14.72,
+    "XIAO_Rod_Holder / wipe_tower": 31.9,
+    "XIAO_Near_Keeper / Cable_Clip_12_Wire": 71.0,
+    "XIAO_Near_Keeper / wipe_tower": 87.49,
+    "Cable_Clip_12_Wire / wipe_tower": 5.97
+  },
+  "tower": {
+    "root_joints": [
+      {
+        "upper_layer_top_mm": 0.4,
+        "contact_mm2": 456.67,
+        "continuous_to_bed_mm2": 456.67,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 0.6,
+        "contact_mm2": 380.02,
+        "continuous_to_bed_mm2": 378.88,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 0.8,
+        "contact_mm2": 307.93,
+        "continuous_to_bed_mm2": 305.41,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.0,
+        "contact_mm2": 236.87,
+        "continuous_to_bed_mm2": 233.24,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.2,
+        "contact_mm2": 167.56,
+        "continuous_to_bed_mm2": 163.06,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.4,
+        "contact_mm2": 99.91,
+        "continuous_to_bed_mm2": 94.54,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.6,
+        "contact_mm2": 99.37,
+        "continuous_to_bed_mm2": 92.94,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 1.8,
+        "contact_mm2": 99.36,
+        "continuous_to_bed_mm2": 91.72,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.0,
+        "contact_mm2": 98.97,
+        "continuous_to_bed_mm2": 90.59,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.2,
+        "contact_mm2": 98.7,
+        "continuous_to_bed_mm2": 89.29,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.4,
+        "contact_mm2": 98.65,
+        "continuous_to_bed_mm2": 88.11,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.6,
+        "contact_mm2": 98.61,
+        "continuous_to_bed_mm2": 87.16,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 2.8,
+        "contact_mm2": 98.35,
+        "continuous_to_bed_mm2": 85.89,
+        "unbacked_islands": []
+      },
+      {
+        "upper_layer_top_mm": 3.0,
+        "contact_mm2": 98.22,
+        "continuous_to_bed_mm2": 84.87,
+        "unbacked_islands": []
+      }
+    ],
+    "archive_sha256": "6b3cbb2708b21cd3ca12f9edd480aee0e808fc0e323982c0206cb5a14f62eb8a",
+    "width_setting_mm": 19.6,
+    "tower_and_brim_bounds_mm": [
+      [
+        2.7309400000000004,
+        2.7247700000000004
+      ],
+      [
+        73.40859,
+        73.40242
+      ]
+    ],
+    "connected_bed_area_mm2": 4021.15,
+    "total_deposited_bed_area_mm2": 4021.15,
+    "second_layer_area_mm2": 458.16,
+    "second_layer_overlap_with_connected_base_mm2": 456.67,
+    "minimum_bed_edge_mm": 2.48,
+    "minimum_other_part_gap_first_two_layers_mm": 4.54
+  }
+}

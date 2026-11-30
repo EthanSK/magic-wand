@@ -1,0 +1,22 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "2e0af66bfbe328cd7cb7f4dd5c49823751827777cd6104b36b5b16f152b76630",
+  "file": "R84-Complete-Wand-Holder-Kit-A1-mini-PETG-print-only.3mf",
+  "sha256": "2bdc94691ee1f6d173d6554918899c1aa086e602fb74f0372e8f877a0c24b3c8",
+  "gcode_sha256": "da9a943b2f9568ff639b85c0ec1412046471b6c0d0b0ed63ae56bab0cf650136",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cable_Clip_12_Wire",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder"
+  ]
+}
