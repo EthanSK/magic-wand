@@ -1,0 +1,719 @@
+{
+  "archive_sha256": "2e0af66bfbe328cd7cb7f4dd5c49823751827777cd6104b36b5b16f152b76630",
+  "parts": {
+    "Touch_Paddle": {
+      "layers": 49,
+      "donor_samples": 307900,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0755,
+      "differences": [
+        [
+          1,
+          0.057
+        ],
+        [
+          2,
+          0.0755
+        ],
+        [
+          3,
+          0.048
+        ],
+        [
+          4,
+          0.048
+        ],
+        [
+          5,
+          0.048
+        ],
+        [
+          6,
+          0.048
+        ],
+        [
+          7,
+          0.048
+        ],
+        [
+          8,
+          0.0245
+        ],
+        [
+          9,
+          0.06
+        ],
+        [
+          10,
+          0.06
+        ],
+        [
+          11,
+          0.06
+        ],
+        [
+          12,
+          0.06
+        ],
+        [
+          13,
+          0.06
+        ],
+        [
+          14,
+          0.06
+        ],
+        [
+          15,
+          0.06
+        ],
+        [
+          16,
+          0.06
+        ],
+        [
+          17,
+          0.06
+        ],
+        [
+          18,
+          0.034
+        ],
+        [
+          19,
+          0.033
+        ],
+        [
+          20,
+          0.0335
+        ],
+        [
+          21,
+          0.06
+        ],
+        [
+          22,
+          0.034
+        ],
+        [
+          23,
+          0.03
+        ],
+        [
+          24,
+          0.031
+        ],
+        [
+          25,
+          0.055
+        ],
+        [
+          26,
+          0.06
+        ],
+        [
+          27,
+          0.06
+        ],
+        [
+          28,
+          0.001
+        ],
+        [
+          30,
+          0.001
+        ],
+        [
+          31,
+          0.001
+        ],
+        [
+          32,
+          0.001
+        ],
+        [
+          33,
+          0.06
+        ],
+        [
+          34,
+          0.001
+        ],
+        [
+          35,
+          0.001
+        ],
+        [
+          36,
+          0.001
+        ],
+        [
+          39,
+          0.0215
+        ],
+        [
+          40,
+          0.001
+        ],
+        [
+          41,
+          0.001
+        ],
+        [
+          45,
+          0.015
+        ],
+        [
+          48,
+          0.001
+        ]
+      ],
+      "donor_archive_sha256": "af4f6892c0038d35867934584924d7e4b2466a35dc7d3e7795af920da06e9f34"
+    },
+    "Key_Carrier": {
+      "layers": 276,
+      "donor_samples": 1525461,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.059,
+      "differences": [
+        [
+          144,
+          0.0285
+        ],
+        [
+          145,
+          0.033
+        ],
+        [
+          146,
+          0.029
+        ],
+        [
+          147,
+          0.0295
+        ],
+        [
+          148,
+          0.0285
+        ],
+        [
+          150,
+          0.0295
+        ],
+        [
+          151,
+          0.0295
+        ],
+        [
+          152,
+          0.048
+        ],
+        [
+          156,
+          0.0295
+        ],
+        [
+          158,
+          0.051
+        ],
+        [
+          160,
+          0.059
+        ],
+        [
+          166,
+          0.0275
+        ],
+        [
+          168,
+          0.0285
+        ],
+        [
+          171,
+          0.026
+        ],
+        [
+          172,
+          0.029
+        ],
+        [
+          173,
+          0.0245
+        ],
+        [
+          174,
+          0.0245
+        ],
+        [
+          176,
+          0.0245
+        ],
+        [
+          177,
+          0.0245
+        ],
+        [
+          178,
+          0.0245
+        ],
+        [
+          179,
+          0.028
+        ],
+        [
+          180,
+          0.055
+        ],
+        [
+          181,
+          0.0245
+        ],
+        [
+          182,
+          0.058
+        ],
+        [
+          183,
+          0.025
+        ],
+        [
+          184,
+          0.0414
+        ],
+        [
+          185,
+          0.0533
+        ],
+        [
+          186,
+          0.0533
+        ],
+        [
+          187,
+          0.0537
+        ],
+        [
+          188,
+          0.0537
+        ],
+        [
+          189,
+          0.0245
+        ],
+        [
+          190,
+          0.025
+        ],
+        [
+          191,
+          0.0245
+        ],
+        [
+          192,
+          0.025
+        ],
+        [
+          193,
+          0.024
+        ],
+        [
+          194,
+          0.0533
+        ],
+        [
+          195,
+          0.0533
+        ]
+      ],
+      "donor_archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841"
+    },
+    "DFR_Clip_Left": {
+      "layers": 7,
+      "donor_samples": 6099,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.023,
+      "differences": [
+        [
+          1,
+          0.023
+        ],
+        [
+          2,
+          0.001
+        ],
+        [
+          3,
+          0.001
+        ],
+        [
+          4,
+          0.001
+        ],
+        [
+          5,
+          0.001
+        ],
+        [
+          6,
+          0.001
+        ],
+        [
+          7,
+          0.001
+        ]
+      ],
+      "donor_archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841"
+    },
+    "DFR_Clip_Right": {
+      "layers": 7,
+      "donor_samples": 6201,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.023,
+      "differences": [
+        [
+          1,
+          0.023
+        ],
+        [
+          2,
+          0.0014
+        ],
+        [
+          3,
+          0.001
+        ],
+        [
+          4,
+          0.001
+        ],
+        [
+          5,
+          0.001
+        ],
+        [
+          6,
+          0.001
+        ],
+        [
+          7,
+          0.0014
+        ]
+      ],
+      "donor_archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841"
+    },
+    "Hinge_Pin": {
+      "layers": 13,
+      "donor_samples": 25388,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.053,
+      "differences": [
+        [
+          1,
+          0.001
+        ],
+        [
+          2,
+          0.0205
+        ],
+        [
+          3,
+          0.053
+        ],
+        [
+          4,
+          0.001
+        ],
+        [
+          5,
+          0.001
+        ],
+        [
+          6,
+          0.001
+        ],
+        [
+          7,
+          0.001
+        ],
+        [
+          8,
+          0.001
+        ],
+        [
+          9,
+          0.0014
+        ],
+        [
+          11,
+          0.001
+        ],
+        [
+          13,
+          0.001
+        ]
+      ],
+      "donor_archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841"
+    },
+    "DFR_Post_Bar": {
+      "layers": 40,
+      "donor_samples": 34001,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.056,
+      "differences": [
+        [
+          1,
+          0.053
+        ],
+        [
+          2,
+          0.056
+        ],
+        [
+          3,
+          0.022
+        ],
+        [
+          4,
+          0.018
+        ],
+        [
+          5,
+          0.022
+        ],
+        [
+          6,
+          0.022
+        ],
+        [
+          7,
+          0.022
+        ],
+        [
+          8,
+          0.022
+        ],
+        [
+          9,
+          0.0225
+        ],
+        [
+          10,
+          0.0014
+        ],
+        [
+          11,
+          0.0014
+        ],
+        [
+          12,
+          0.001
+        ],
+        [
+          13,
+          0.001
+        ],
+        [
+          14,
+          0.001
+        ],
+        [
+          15,
+          0.001
+        ],
+        [
+          16,
+          0.001
+        ],
+        [
+          17,
+          0.001
+        ],
+        [
+          19,
+          0.0075
+        ],
+        [
+          20,
+          0.0045
+        ],
+        [
+          22,
+          0.001
+        ],
+        [
+          23,
+          0.009
+        ],
+        [
+          24,
+          0.001
+        ],
+        [
+          26,
+          0.001
+        ],
+        [
+          28,
+          0.001
+        ],
+        [
+          30,
+          0.001
+        ],
+        [
+          31,
+          0.001
+        ],
+        [
+          34,
+          0.001
+        ],
+        [
+          35,
+          0.001
+        ],
+        [
+          36,
+          0.001
+        ],
+        [
+          37,
+          0.0014
+        ],
+        [
+          38,
+          0.021
+        ],
+        [
+          40,
+          0.001
+        ]
+      ],
+      "donor_archive_sha256": "e2f1685fa196918f53a1e795a5d1cc16a8f11e7a30dc35a1c718deb352731841"
+    },
+    "OP1_Lid_Stop": {
+      "layers": 20,
+      "donor_samples": 55231,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": [],
+      "donor_archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+    },
+    "Pin_Clip": {
+      "layers": 6,
+      "donor_samples": 9585,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.06,
+      "differences": [
+        [
+          1,
+          0.0235
+        ],
+        [
+          2,
+          0.06
+        ],
+        [
+          3,
+          0.06
+        ],
+        [
+          4,
+          0.06
+        ],
+        [
+          5,
+          0.06
+        ],
+        [
+          6,
+          0.06
+        ]
+      ],
+      "donor_archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+    },
+    "Pin_Clip_Spare": {
+      "layers": 6,
+      "donor_samples": 9580,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.06,
+      "differences": [
+        [
+          1,
+          0.0235
+        ],
+        [
+          2,
+          0.06
+        ],
+        [
+          3,
+          0.06
+        ],
+        [
+          4,
+          0.06
+        ],
+        [
+          5,
+          0.06
+        ],
+        [
+          6,
+          0.06
+        ]
+      ],
+      "donor_archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+    },
+    "XIAO_Near_Keeper": {
+      "layers": 16,
+      "donor_samples": 34305,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": [],
+      "donor_archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+    },
+    "Cable_Clip_12_Wire": {
+      "layers": 12,
+      "donor_samples": 18226,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": [],
+      "donor_archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+    },
+    "keeper_brim": {
+      "layers": 1,
+      "donor_samples": 11267,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.06,
+      "differences": [
+        [
+          1,
+          0.06
+        ]
+      ],
+      "donor_archive_sha256": "2a93bd7758b25c3e6f0afc42c9ab29b34bd33882383cadb378aec4cc0c5a6421"
+    },
+    "XIAO_Rod_Holder": {
+      "layers": 142,
+      "donor_samples": 311167,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": [],
+      "donor_archive_sha256": "a5ff20840ba364fca026b91a1d092cb9227ee07b18e987e6e3a3f08b1cecc856"
+    }
+  }
+}

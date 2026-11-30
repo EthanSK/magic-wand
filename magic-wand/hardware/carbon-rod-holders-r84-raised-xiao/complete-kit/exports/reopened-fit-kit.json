@@ -1,0 +1,998 @@
+{
+  "archive_sha256": "6b3cbb2708b21cd3ca12f9edd480aee0e808fc0e323982c0206cb5a14f62eb8a",
+  "parts": {
+    "Key_Carrier": {
+      "switch_from_above": {
+        "poses": 9,
+        "nearby_samples": 5398,
+        "checked_in_combined_route": 711,
+        "obstructed_poses": []
+      },
+      "seated_wire_outlet": {
+        "poses": 1,
+        "nearby_samples": 3803,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "lid_from_front": {
+        "poses": 33,
+        "nearby_samples": 81826,
+        "checked_in_combined_route": 21361,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_both_cheeks": {
+        "poses": 1,
+        "nearby_samples": 15552,
+        "checked_in_combined_route": 241,
+        "obstructed_poses": []
+      },
+      "barrel_between_cheeks_from_above": {
+        "poses": 13,
+        "nearby_samples": 38296,
+        "checked_in_combined_route": 4117,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_left_cheek": {
+        "poses": 1,
+        "nearby_samples": 7848,
+        "checked_in_combined_route": 117,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_right_cheek": {
+        "poses": 1,
+        "nearby_samples": 7704,
+        "checked_in_combined_route": 124,
+        "obstructed_poses": []
+      },
+      "key_0_switch": {
+        "poses": 1,
+        "nearby_samples": 99852,
+        "checked_in_combined_route": 57266,
+        "obstructed_poses": []
+      },
+      "key_0_socket": {
+        "poses": 1,
+        "nearby_samples": 29980,
+        "checked_in_combined_route": 17386,
+        "obstructed_poses": []
+      },
+      "key_0_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 33873,
+        "checked_in_combined_route": 18958,
+        "obstructed_poses": []
+      },
+      "key_0_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 529,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_0_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 18159,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_0_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 64446,
+        "checked_in_combined_route": 11268,
+        "obstructed_poses": []
+      },
+      "key_0_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 1379,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_2_switch": {
+        "poses": 1,
+        "nearby_samples": 98756,
+        "checked_in_combined_route": 57277,
+        "obstructed_poses": []
+      },
+      "key_2_socket": {
+        "poses": 1,
+        "nearby_samples": 28144,
+        "checked_in_combined_route": 17397,
+        "obstructed_poses": []
+      },
+      "key_2_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 30778,
+        "checked_in_combined_route": 18967,
+        "obstructed_poses": []
+      },
+      "key_2_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 28,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_2_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 17651,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_2_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 64636,
+        "checked_in_combined_route": 11396,
+        "obstructed_poses": []
+      },
+      "key_2_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 2046,
+        "checked_in_combined_route": 200,
+        "obstructed_poses": []
+      },
+      "key_3_switch": {
+        "poses": 1,
+        "nearby_samples": 106611,
+        "checked_in_combined_route": 61147,
+        "obstructed_poses": []
+      },
+      "key_3_socket": {
+        "poses": 1,
+        "nearby_samples": 32102,
+        "checked_in_combined_route": 18385,
+        "obstructed_poses": []
+      },
+      "key_3_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 33972,
+        "checked_in_combined_route": 19882,
+        "obstructed_poses": []
+      },
+      "key_3_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 33015,
+        "checked_in_combined_route": 18385,
+        "obstructed_poses": []
+      },
+      "key_3_maximum_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 34970,
+        "checked_in_combined_route": 19882,
+        "obstructed_poses": []
+      },
+      "key_3_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 27,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_3_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 17690,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_3_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 65474,
+        "checked_in_combined_route": 10828,
+        "obstructed_poses": []
+      },
+      "key_3_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 1342,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_4_switch": {
+        "poses": 1,
+        "nearby_samples": 92757,
+        "checked_in_combined_route": 54081,
+        "obstructed_poses": []
+      },
+      "key_4_socket": {
+        "poses": 1,
+        "nearby_samples": 28408,
+        "checked_in_combined_route": 18018,
+        "obstructed_poses": []
+      },
+      "key_4_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 30070,
+        "checked_in_combined_route": 18925,
+        "obstructed_poses": []
+      },
+      "key_4_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 28408,
+        "checked_in_combined_route": 18018,
+        "obstructed_poses": []
+      },
+      "key_4_maximum_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 30070,
+        "checked_in_combined_route": 18925,
+        "obstructed_poses": []
+      },
+      "key_4_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 29,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_4_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 16972,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_4_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 62449,
+        "checked_in_combined_route": 11226,
+        "obstructed_poses": []
+      },
+      "key_4_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 1227,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_0_soldered_socket_slide": {
+        "poses": 51,
+        "nearby_samples": 70435,
+        "checked_in_combined_route": 34429,
+        "obstructed_poses": []
+      },
+      "key_2_soldered_socket_slide": {
+        "poses": 51,
+        "nearby_samples": 41170,
+        "checked_in_combined_route": 20182,
+        "obstructed_poses": []
+      },
+      "key_3_soldered_socket_dogleg": {
+        "poses": 41,
+        "nearby_samples": 35698,
+        "checked_in_combined_route": 20558,
+        "obstructed_poses": []
+      },
+      "key_4_soldered_socket_dogleg": {
+        "poses": 41,
+        "nearby_samples": 30598,
+        "checked_in_combined_route": 19246,
+        "obstructed_poses": []
+      },
+      "backing_strip_Left": {
+        "poses": 27,
+        "nearby_samples": 1186,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "backing_strip_Right": {
+        "poses": 27,
+        "nearby_samples": 537,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wired_connector_lowering": {
+        "poses": 25,
+        "nearby_samples": 96,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_plug_rises_through_window": {
+        "poses": 55,
+        "nearby_samples": 213,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_lead_in_channel": {
+        "poses": 1,
+        "nearby_samples": 1124,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_board_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 183434,
+        "checked_in_combined_route": 94162,
+        "obstructed_poses": []
+      },
+      "op1_sockets_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 29291,
+        "checked_in_combined_route": 17203,
+        "obstructed_poses": []
+      },
+      "op1_housing_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 13936,
+        "checked_in_combined_route": 1582,
+        "obstructed_poses": []
+      },
+      "op1_plug_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 6994,
+        "checked_in_combined_route": 793,
+        "obstructed_poses": []
+      },
+      "op1_lead_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 694,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "rear_clip_from_behind": {
+        "poses": 23,
+        "nearby_samples": 2079,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "actual_retainer_insertion_and_removal": {
+        "poses": 50,
+        "nearby_samples": 82406,
+        "checked_in_combined_route": 21361,
+        "obstructed_poses": []
+      },
+      "battery_seated": {
+        "poses": 1,
+        "nearby_samples": 38694,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "battery_rear_insertion_and_removal": {
+        "poses": 61,
+        "nearby_samples": 38694,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "side_leaf_can_flex": {
+        "poses": 1,
+        "nearby_samples": 4110,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "leaf_is_free_of_floor": {
+        "poses": 1,
+        "nearby_samples": 4956,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "leaf_upper_window": {
+        "poses": 1,
+        "nearby_samples": 5177,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "leaf_free_tip": {
+        "poses": 1,
+        "nearby_samples": 809,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "new_fasteners_during_lift_and_click": {
+        "poses": 38,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      }
+    },
+    "Touch_Paddle": {
+      "switch_case_into_sleeve": {
+        "poses": 8,
+        "nearby_samples": 22473,
+        "checked_in_combined_route": 9454,
+        "obstructed_poses": []
+      },
+      "post_-1": {
+        "poses": 1,
+        "nearby_samples": 2201,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "post_1": {
+        "poses": 1,
+        "nearby_samples": 2197,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_barrel": {
+        "poses": 1,
+        "nearby_samples": 28147,
+        "checked_in_combined_route": 2033,
+        "obstructed_poses": []
+      },
+      "wired_connector_lowering": {
+        "poses": 25,
+        "nearby_samples": 24829,
+        "checked_in_combined_route": 15169,
+        "obstructed_poses": []
+      },
+      "rear_clip_from_behind": {
+        "poses": 23,
+        "nearby_samples": 3535,
+        "checked_in_combined_route": 349,
+        "obstructed_poses": []
+      },
+      "actual_retainer_insertion_and_removal": {
+        "poses": 50,
+        "nearby_samples": 12759,
+        "checked_in_combined_route": 3901,
+        "obstructed_poses": []
+      }
+    },
+    "DFR_Clip_Left": {
+      "open_throat_and_seated_neck": {
+        "poses": 1,
+        "nearby_samples": 2125,
+        "checked_in_combined_route": 54,
+        "obstructed_poses": []
+      }
+    },
+    "DFR_Clip_Right": {
+      "open_throat_and_seated_neck": {
+        "poses": 1,
+        "nearby_samples": 2175,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    },
+    "DFR_Post_Bar": {
+      "connector_as_board_is_lowered": {
+        "poses": 25,
+        "nearby_samples": 1647,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "gravity_plug_as_board_is_lowered": {
+        "poses": 25,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "sensor_lead_as_board_is_lowered": {
+        "poses": 25,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      }
+    },
+    "OP1_Lid_Stop": {
+      "whole_paddle_during_click_and_return": {
+        "poses": 61,
+        "nearby_samples": 30514,
+        "checked_in_combined_route": 89732,
+        "obstructed_poses": []
+      },
+      "whole_paddle_during_retainer_fit_and_removal": {
+        "poses": 25,
+        "nearby_samples": 13470,
+        "checked_in_combined_route": 6311,
+        "obstructed_poses": []
+      },
+      "rolled_paddle_with_retainer_and_hinge_play": {
+        "poses": 117,
+        "nearby_samples": 30831,
+        "checked_in_combined_route": 177724,
+        "obstructed_poses": []
+      }
+    },
+    "Pin_Clip": {
+      "seated_pin_waist": {
+        "poses": 1,
+        "nearby_samples": 1363,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    },
+    "Pin_Clip_Spare": {
+      "seated_pin_waist": {
+        "poses": 1,
+        "nearby_samples": 1363,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    },
+    "XIAO_Rod_Holder": {
+      "top_D6": {
+        "poses": 12,
+        "nearby_samples": 914,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D4": {
+        "poses": 12,
+        "nearby_samples": 914,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D1": {
+        "poses": 12,
+        "nearby_samples": 1019,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D0": {
+        "poses": 12,
+        "nearby_samples": 1587,
+        "checked_in_combined_route": 188,
+        "obstructed_poses": []
+      },
+      "top_D8": {
+        "poses": 12,
+        "nearby_samples": 936,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D9": {
+        "poses": 12,
+        "nearby_samples": 936,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D10": {
+        "poses": 12,
+        "nearby_samples": 1096,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_3V3": {
+        "poses": 12,
+        "nearby_samples": 1344,
+        "checked_in_combined_route": 188,
+        "obstructed_poses": []
+      },
+      "top_GND": {
+        "poses": 12,
+        "nearby_samples": 1574,
+        "checked_in_combined_route": 218,
+        "obstructed_poses": []
+      },
+      "insulated_BAT-": {
+        "poses": 12,
+        "nearby_samples": 41,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "insulated_BAT+": {
+        "poses": 12,
+        "nearby_samples": 290,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "intact_10_by_3_jacket": {
+        "poses": 6,
+        "nearby_samples": 21072,
+        "checked_in_combined_route": 8013,
+        "obstructed_poses": []
+      },
+      "board_guided_entry": {
+        "poses": 12,
+        "nearby_samples": 21353,
+        "checked_in_combined_route": 5832,
+        "obstructed_poses": []
+      },
+      "USB_source_shell_guided_entry": {
+        "poses": 36,
+        "nearby_samples": 5657,
+        "checked_in_combined_route": 3633,
+        "obstructed_poses": []
+      },
+      "USB_source_shell_all_play": {
+        "poses": 3,
+        "nearby_samples": 3293,
+        "checked_in_combined_route": 657,
+        "obstructed_poses": []
+      },
+      "plug_approach_bound": {
+        "poses": 1,
+        "nearby_samples": 7268,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "carbon_rod_8mm": {
+        "poses": 1,
+        "nearby_samples": 51524,
+        "checked_in_combined_route": 26826,
+        "obstructed_poses": []
+      },
+      "keeper_slide_and_release": {
+        "poses": 212,
+        "nearby_samples": 34776,
+        "checked_in_combined_route": 19814,
+        "obstructed_poses": []
+      },
+      "keeper_side_entry": {
+        "poses": 65,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "clip_gap_near": {
+        "poses": 1,
+        "nearby_samples": 561,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "clip_gap_far": {
+        "poses": 1,
+        "nearby_samples": 777,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "component_antenna": {
+        "poses": 1,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "component_reset_button": {
+        "poses": 1,
+        "nearby_samples": 46,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_00": {
+        "poses": 1,
+        "nearby_samples": 961,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_00": {
+        "poses": 1,
+        "nearby_samples": 405,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_01": {
+        "poses": 1,
+        "nearby_samples": 965,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_01": {
+        "poses": 1,
+        "nearby_samples": 405,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_02": {
+        "poses": 1,
+        "nearby_samples": 1045,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_02": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_03": {
+        "poses": 1,
+        "nearby_samples": 1065,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_03": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_04": {
+        "poses": 1,
+        "nearby_samples": 1044,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_04": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_05": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_05": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_06": {
+        "poses": 1,
+        "nearby_samples": 1044,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_06": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_07": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_07": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_08": {
+        "poses": 1,
+        "nearby_samples": 1044,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_08": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_09": {
+        "poses": 1,
+        "nearby_samples": 1054,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_09": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_10": {
+        "poses": 1,
+        "nearby_samples": 1102,
+        "checked_in_combined_route": 88,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_10": {
+        "poses": 1,
+        "nearby_samples": 513,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_11": {
+        "poses": 1,
+        "nearby_samples": 1102,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_11": {
+        "poses": 1,
+        "nearby_samples": 513,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_12": {
+        "poses": 1,
+        "nearby_samples": 1309,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_12": {
+        "poses": 1,
+        "nearby_samples": 637,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_13": {
+        "poses": 1,
+        "nearby_samples": 1302,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_13": {
+        "poses": 1,
+        "nearby_samples": 632,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      }
+    },
+    "XIAO_Near_Keeper": {
+      "top_wiring": {
+        "poses": 1,
+        "nearby_samples": 23767,
+        "checked_in_combined_route": 15700,
+        "obstructed_poses": []
+      },
+      "battery_wiring": {
+        "poses": 1,
+        "nearby_samples": 2613,
+        "checked_in_combined_route": 496,
+        "obstructed_poses": []
+      }
+    },
+    "Cable_Clip_12_Wire": {
+      "rod_bore": {
+        "poses": 1,
+        "nearby_samples": 8822,
+        "checked_in_combined_route": 3930,
+        "obstructed_poses": []
+      },
+      "rod_slit": {
+        "poses": 1,
+        "nearby_samples": 435,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "cable_slit": {
+        "poses": 1,
+        "nearby_samples": 601,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_1": {
+        "poses": 1,
+        "nearby_samples": 431,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_2": {
+        "poses": 1,
+        "nearby_samples": 462,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_3": {
+        "poses": 1,
+        "nearby_samples": 569,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_4": {
+        "poses": 1,
+        "nearby_samples": 555,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_5": {
+        "poses": 1,
+        "nearby_samples": 556,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_6": {
+        "poses": 1,
+        "nearby_samples": 570,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_7": {
+        "poses": 1,
+        "nearby_samples": 544,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_8": {
+        "poses": 1,
+        "nearby_samples": 559,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_9": {
+        "poses": 1,
+        "nearby_samples": 471,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_10": {
+        "poses": 1,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_11": {
+        "poses": 1,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "conductor_12": {
+        "poses": 1,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      }
+    }
+  },
+  "keeper_before_peeling_brim": {
+    "top_wiring": {
+      "poses": 1,
+      "nearby_samples": 27541,
+      "checked_in_combined_route": 19300,
+      "obstructed_poses": [
+        {
+          "pose": 0,
+          "bead_counts": {
+            "Brim": 506
+          },
+          "examples": [
+            {
+              "assembly_xyz_mm": [
+                3.3726,
+                -7.0757,
+                11.75
+              ],
+              "feature": "Brim",
+              "line_width_mm": 0.5,
+              "layer_height_mm": 0.2
+            }
+          ]
+        }
+      ]
+    },
+    "battery_wiring": {
+      "poses": 1,
+      "nearby_samples": 2613,
+      "checked_in_combined_route": 496,
+      "obstructed_poses": []
+    }
+  },
+  "click": {
+    "centre_case_stop_deg": 1.30778,
+    "designed_upward_catch_deg": 1.14645,
+    "centre_corner_clearances": {
+      "centre": {
+        "clearance_mm": 0.5656023754860601,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge -0.20, slide -0.20": {
+        "clearance_mm": 0.4568467694072871,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge -0.20, slide +0.34": {
+        "clearance_mm": 0.263644616612317,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge +0.20, slide -0.20": {
+        "clearance_mm": 0.1923745363086923,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge +0.20, slide +0.34": {
+        "clearance_mm": 0.49314518155097975,
+        "angle_deg": 1.3078
+      },
+      "roll +0.8, hinge -0.20, slide -0.20": {
+        "clearance_mm": 0.4734256409991188,
+        "angle_deg": 0.0
+      },
+      "roll +0.8, hinge -0.20, slide +0.34": {
+        "clearance_mm": 0.09158799227316165,
+        "angle_deg": 0.0
+      },
+      "roll +0.8, hinge +0.20, slide -0.20": {
+        "clearance_mm": 0.34526884316664125,
+        "angle_deg": 1.3078
+      },
+      "roll +0.8, hinge +0.20, slide +0.34": {
+        "clearance_mm": 0.3565207891739609,
+        "angle_deg": 0.0
+      }
+    },
+    "retainer_u_float_limits_mm": [
+      -0.2,
+      0.34
+    ],
+    "total_corner_poses": 117,
+    "anti_lift_stop_deg_at_side_limits": {
+      "-0.2": 0.8578,
+      "0.34": 0.7095
+    },
+    "seated_board_overlap_mm3": 0.0,
+    "board_lifted_0_35_mm_overlap_with_keeper_mm3": 12.4405,
+    "physical_fit_verified": false
+  },
+  "source_shell_sha256": "151e21639bbafdd5dc28b7d9c2d4f684b1cdd2dada1430d3089d2fab720a28d5",
+  "seated_pose_limits_sha256": "274b1629b78027d42261a77fee3c0feccbb7aa855264c5bdb92b36038ba4990f"
+}
