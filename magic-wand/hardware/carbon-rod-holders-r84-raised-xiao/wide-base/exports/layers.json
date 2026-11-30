@@ -1,0 +1,55 @@
+{
+  "archive_sha256": "a5ff20840ba364fca026b91a1d092cb9227ee07b18e987e6e3a3f08b1cecc856",
+  "layer_mm": 0.2,
+  "grid_mm": 0.1,
+  "native_support_moves": 0,
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "layers": 142,
+      "samples": 328608,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": [
+        {
+          "layer": 101,
+          "mm": 1.434,
+          "two_anchors": true,
+          "bend_mm": 0.515,
+          "midpoint_machine_xy": [
+            117.94,
+            86.753
+          ],
+          "extent_machine_xy": [
+            117.131,
+            86.69,
+            117.94,
+            86.815
+          ],
+          "gcode_lines": [
+            57691,
+            57697
+          ]
+        },
+        {
+          "layer": 117,
+          "mm": 1.354,
+          "two_anchors": true,
+          "bend_mm": 0.533,
+          "midpoint_machine_xy": [
+            126.508,
+            92.409
+          ],
+          "extent_machine_xy": [
+            126.508,
+            92.032,
+            127.329,
+            92.409
+          ],
+          "gcode_lines": [
+            70820,
+            70827
+          ]
+        }
+      ]
+    }
+  }
+}

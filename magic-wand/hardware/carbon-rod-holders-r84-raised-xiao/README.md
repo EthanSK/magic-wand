@@ -6,6 +6,10 @@ The board, its keeper slots and the USB socket sit **3.30 mm higher** above the 
 
 ![R83 and R84 end sections beside the same USB socket](exports/usb-end.png)
 
+## First print result
+
+The first R84 trial was cancelled on layer 2 after extrusion was visibly raised and bunched on layer 1. It produced no usable holder. The four-pad layout remained recognizable, and the moving bed prevents the camera view from establishing whole-base detachment or a broken tie. The actual first-layer paths include solid fill across the feet and match R83's speeds; the initiating cause is unconfirmed. Keep the failed plastic for inspection. Clear, wash, dry and reseat the cooled plate before a retry, then check actual continuous deposition. [Bambu Lab recommends warm water and detergent for plate cleaning](https://blog.bambulab.com/quality-assurance-and-operations-update/). The separately [checked wide-base trial](wide-base/README.md) adds 62% contact area while retaining the same holder and six ties; it does not prove a cure. [Recorded outcome](exports/first-print-result.json)
+
 ## Fit the holder
 
 1. Let the plate cool. Support the holder by its sides and cut the six narrow ties to the four flat feet. Peel each foot away from the outside and trim any remaining tabs flush. The separate timelapse tower is disposable.

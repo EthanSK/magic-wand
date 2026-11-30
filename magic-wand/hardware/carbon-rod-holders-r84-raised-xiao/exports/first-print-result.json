@@ -1,0 +1,49 @@
+{
+  "revision": "R84",
+  "first_trial_outcome": "cancelled_after_malformed_first_layer",
+  "stop_layer": 2,
+  "first_visible_defect_layer": 1,
+  "usable_holder": false,
+  "physical_fit_verified": false,
+  "printer_error": 0,
+  "hms": [],
+  "heater_targets_after_cancel_celsius": {
+    "nozzle": 0,
+    "bed": 0
+  },
+  "sent_archive_sha256": "40c1ec9ad3621e1f7987be1970b2f5f7de16db5df2d655098f6c6919c79382aa",
+  "observed": "Raised and bunched central extrusion and strands, while the four-pad arrangement remained recognizable.",
+  "initiating_cause": "unconfirmed",
+  "not_established": [
+    "whole-footprint detachment",
+    "a broken sacrificial tie",
+    "initial nozzle accumulation",
+    "actual continuous extrusion"
+  ],
+  "recovery": "Inspect what stayed attached during removal, clear and clean the cooled plate, dry and reseat it, then verify actual continuous first-layer deposition on a separately qualified retry. A wider disposable base is additional margin, not proof of the cause or a cure.",
+  "holder_slice_comparison": {
+    "first_layer_wall_mm_s": 20,
+    "first_layer_solid_fill_mm_s": 30,
+    "second_layer_roads_mm_s": [
+      40,
+      50
+    ],
+    "first_layer_acceleration_mm_s2": 500,
+    "first_three_layer_axis_limit_mm_s2": 1000,
+    "first_two_layer_fan_percent": 0,
+    "nozzle_celsius": 245,
+    "bed_celsius": 60,
+    "first_layer_pad_coverage_percent_range": [
+      98.93,
+      99.36
+    ]
+  },
+  "separate_retry": {
+    "directory": "../wide-base/",
+    "permanent_geometry_changed": false,
+    "connected_base_mm2": 1503.68,
+    "original_connected_base_mm2": 929.23,
+    "physical_result": "not_tested",
+    "purpose": "Additional bed-contact margin, not a proved cure."
+  }
+}
