@@ -2653,6 +2653,12 @@ route with its soldered branches attached and their lengths preserved.
 cover those routes; the actual cable, wire bends and printed fit remain
 separate physical checks.
 
+The [R84 wider-foot trial](hardware/carbon-rod-holders-r84-raised-xiao/wide-base/README.md)
+also changed the slicer's straight-fill phase on a small permanent board stop.
+Recheck deposited functional sections after changing disposable helpers, even
+when the permanent mesh is identical. A local concentric top-fill setting
+restored the centre roads without changing the stop's geometry.
+
 The battery slides in from the end, then either battery door presses
 straight down into the two slots. The XIAO keeper slides along its holder.
 R23 reused the R22 meshes for both holders, both battery doors and the
