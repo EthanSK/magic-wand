@@ -1,0 +1,153 @@
+{
+  "keys": [
+    [
+      -31,
+      2.15,
+      6,
+      -31
+    ],
+    [
+      -20,
+      2.15,
+      6,
+      -20
+    ],
+    [
+      -14,
+      1.25,
+      6,
+      -14
+    ],
+    [
+      -10,
+      0.7,
+      6,
+      -10
+    ],
+    [
+      -6,
+      0.35,
+      6,
+      -6
+    ],
+    [
+      -3,
+      0,
+      6,
+      -3
+    ],
+    [
+      -2,
+      0,
+      6,
+      -2
+    ],
+    [
+      0.215,
+      0,
+      6,
+      0.12
+    ],
+    [
+      0.245,
+      0,
+      4.5,
+      0.12
+    ],
+    [
+      0.27,
+      0,
+      3,
+      0.12
+    ],
+    [
+      0.29,
+      0,
+      1.5,
+      0.12
+    ],
+    [
+      0.312,
+      0,
+      0,
+      0.12
+    ],
+    [
+      0.12,
+      0,
+      0,
+      0.12
+    ]
+  ],
+  "poses": 213,
+  "passes": true,
+  "conflicts": [],
+  "worst": {
+    "board+hardware/holder": 2.7854073613872825e-07,
+    "board+hardware/rod": 0,
+    "board+hardware/parked keeper": 0,
+    "top wires/holder": 0,
+    "top wires/rod": 0,
+    "top wires/parked keeper": 0,
+    "intact jacket/holder": 0,
+    "intact jacket/rod": 0,
+    "intact jacket/parked keeper": 0,
+    "BAT-/holder": 0,
+    "BAT-/rod": 0,
+    "BAT-/parked keeper": 0,
+    "BAT+/holder": 0,
+    "BAT+/rod": 0,
+    "BAT+/parked keeper": 0
+  },
+  "minima": {
+    "board+hardware/holder": 0.0,
+    "board+hardware/rod": 2.0,
+    "board+hardware/parked keeper": 2.0,
+    "top wires/holder": 0.36974369009765734,
+    "top wires/rod": 2.0,
+    "top wires/parked keeper": 2.0,
+    "intact jacket/holder": 0.3499999880790714,
+    "intact jacket/rod": 2.0,
+    "intact jacket/parked keeper": 2.0,
+    "BAT-/holder": 0.7913860285804373,
+    "BAT-/rod": 2.0,
+    "BAT-/parked keeper": 2.0,
+    "BAT+/holder": 0.14726300897643502,
+    "BAT+/rod": 2.0,
+    "BAT+/parked keeper": 2.0
+  },
+  "jacket_join_min_mm3": 0.28358,
+  "branch_lengths_mm": [
+    [
+      11.6,
+      11.6
+    ],
+    [
+      10.0,
+      10.0
+    ]
+  ],
+  "keeper_slide": {
+    "insert": [
+      0.7175000000000002,
+      0.0
+    ],
+    "pull_to_stop": [
+      0.7175000000000002,
+      0.0
+    ],
+    "lift": [
+      0.8975000000000004,
+      0.0
+    ],
+    "remove": [
+      0.8975000000000004,
+      0.0
+    ],
+    "relax": [
+      1.720789318680272,
+      0.0
+    ]
+  },
+  "side_entry_lower_bound": 0.6695368596883865
+}

@@ -1,0 +1,60 @@
+{
+  "archive_sha256": "2bceb528d29b156ffe307db520952134af6a3a4644e4a3f817f6b75075ff3ca2",
+  "layout_sha256": "ce7c3483c65d08f3ccb94b3c4146272fc7bfb8a091919b3afb7fc38911709cb0",
+  "parts": [
+    "XIAO_Rod_Holder"
+  ],
+  "minimum_separation_mm": null,
+  "projected_part_separation_lower_bounds_mm": {},
+  "machine": {
+    "passed": true,
+    "project_sha256": "2bceb528d29b156ffe307db520952134af6a3a4644e4a3f817f6b75075ff3ca2",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "filament_retraction_mm": [
+    "1.2"
+  ],
+  "filament_retraction_speed_mm_s": [
+    "35"
+  ],
+  "timelapse_type": "1"
+}

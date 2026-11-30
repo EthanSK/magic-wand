@@ -2644,6 +2644,15 @@ actual early bridge roads also needed their speed and cooling checked, beyond
 the slicer's bridge labels. [R83's checked geometry and print recipe](hardware/carbon-rod-holders-r83-wired-xiao/README.md)
 preserve the measurements and remaining physical-fit, sag and release checks.
 
+R84's narrower USB surround required stops on the board's straight rear edge:
+corner-only stops could be bypassed by a small legal yaw. Check the stop's
+deposited contact at the actual layer planes, not just its CAD outline. A
+joined wire sleeve that clears when seated also needs a continuous loading
+route with its soldered branches attached and their lengths preserved.
+[R84's source and slice checks](hardware/carbon-rod-holders-r84-raised-xiao/README.md)
+cover those routes; the actual cable, wire bends and printed fit remain
+separate physical checks.
+
 The battery slides in from the end, then either battery door presses
 straight down into the two slots. The XIAO keeper slides along its holder.
 R23 reused the R22 meshes for both holders, both battery doors and the

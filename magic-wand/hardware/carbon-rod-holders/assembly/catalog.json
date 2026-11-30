@@ -1,6 +1,12 @@
 {
-  "current": "r83",
+  "current": "r84",
   "versions": [
+    {
+      "id": "r84",
+      "label": "R84 \u00b7 Raised XIAO holder",
+      "guide": "../../carbon-rod-holders-r84-raised-xiao/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r83",
       "label": "R83 \u00b7 Wired XIAO holder and keeper",

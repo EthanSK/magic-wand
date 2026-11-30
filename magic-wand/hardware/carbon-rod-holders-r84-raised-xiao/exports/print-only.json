@@ -1,0 +1,33 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "2bceb528d29b156ffe307db520952134af6a3a4644e4a3f817f6b75075ff3ca2",
+  "file": "R84-Raised-XIAO-Holder-A1-mini-PETG-print-only.3mf",
+  "sha256": "40c1ec9ad3621e1f7987be1970b2f5f7de16db5df2d655098f6c6919c79382aa",
+  "gcode_sha256": "9e2ec3fc0fea3b3b1ecb7c126599dbcc4b548f8b3873ae1130efefcb1d8407c3",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Rod_Holder"
+  ],
+  "reviewed_reports_sha256": {
+    "assembly-guide.json": "4271811096e43cae3416ed0c93fc1d409a8dd19c0447ce588a7f09840b9f1f5c",
+    "raised84.json": "9629eda950dbaaa78aa124262652b33dbd06b520b75eeb7b0b22472f81e88f09",
+    "OP1-hinge.gcode.native.json": "4eaad10bd665d54bd0ba68bd16e6742b8370dd367aff158b10f093fda66ae0fc",
+    "separation-and-machine.json": "0a4ca47d51fe96d6302e8e0bd4deea9d9c20758e8435f3b726988ff79f869a02",
+    "bases.json": "fcb8338e4270d8eca8b2cc6df4b4f71dff18b7e13a2b110e3d9bfd4826b502df",
+    "layers.json": "1ec465bbc55e6ec2ca567f94ccc408cfef7edb8dc39f3c82f8b3981688e04ed3",
+    "bed-and-ties.json": "b656570d586c343f8d07b44d07382ac997d3013f93b43c937374f5d4ac46b4ed",
+    "working-routes.json": "d26fe8053b41d31a2e362ab94092ab6adc1de13296ed20b94dbba81a9d3a3fea",
+    "structural-sections.json": "2f92c12baec6c1327af6a609b71be3f6463d84ca07a90120c378dc30cdcdacd0",
+    "reopened-OP1-hinge.gcode.native.json": "6aa29fb6ea12f75122b98372d8812bea175231034e6437350f54dabb65d86f98",
+    "reopened-separation-and-machine.json": "2c8b5bf86e1c8cc19c383ad68ab1469077ab754e4ce88ec9193c997684e5a25d",
+    "reopened-bases.json": "1908a0bb573de4c7380dc1f3b000955be7240a6bd89820b34622a305216fd1f7",
+    "reopened-layers.json": "f934f417ad9a9340faedc18e7ba975345049647cc0b1097af2bed6a4e1ac3d8a",
+    "reopened-bed-and-ties.json": "c527c5ce5ff8e3d026876973bc9937f6be3a33db5e20a176c236420fc2ca4969",
+    "reopened-working-routes.json": "21aaf393076c4956f09b9a1e792aa593bd78cfc8b9a189bf8c074ddf6ec416d7",
+    "reopened-structural-sections.json": "8e9cb746cc93ce94fb9c9e771eb096627a70167aca898faabbb2f5832ffce4e2",
+    "usb.json": "5b0ebe41c1e45fa7c3aea0efbd484a4fe152acc92335234fd863d84704776ddc",
+    "yaw-legal.json": "274b1629b78027d42261a77fee3c0feccbb7aa855264c5bdb92b36038ba4990f",
+    "service.json": "9e2a9de70779dc10f21b65e930f348ecfb607c59ca677fd6861c72484483098a",
+    "review.json": "c78b24dc12c73b5a4b2f5f06a49f078c3be2114ccc012cc77828be54a8f9ca43"
+  }
+}

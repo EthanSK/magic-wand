@@ -1,0 +1,753 @@
+{
+  "revision": "R84",
+  "physical_fit_verified": false,
+  "sliced": false,
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "bounds_mm": [
+        [
+          -14.600000381469727,
+          -5.0,
+          -4.829628944396973
+        ],
+        [
+          14.600000381469727,
+          23.399999618530273,
+          18.600000381469727
+        ]
+      ],
+      "volume_mm3": 2369.283342810432,
+      "solid_PETG_g": 3.0089898453692485,
+      "print_height_mm": 28.399999618530273,
+      "body_count": 1,
+      "watertight": true,
+      "export_drift_mm3": 0.00052,
+      "stl_sha256": "ee74c75f1508e050e32142f1933e31a3a1f44707879781fc540c470343695146",
+      "assembly_stl_sha256": "5c106d002108811bfc68653c94d0cac7465d6bd1b3c78051e56aa53bb86629ce",
+      "print_to_assembly": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          -14.600000381469727
+        ],
+        [
+          -0.0,
+          6.123233995736766e-17,
+          -1.0,
+          23.399999618530273
+        ],
+        [
+          0.0,
+          1.0,
+          6.123233995736766e-17,
+          -4.829628944396974
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "built_from": {
+    "r25_holder": "24cf0b4639c0963936af27d730aed54b8829489130458068c6db7b242c1c9225"
+  },
+  "holder": {
+    "solids": 1,
+    "box_mm": [
+      -14.6,
+      -5.0,
+      -4.83,
+      14.6,
+      23.4,
+      18.6
+    ],
+    "r25_box_mm": [
+      -14.6,
+      -5.0,
+      -4.83,
+      14.6,
+      23.4,
+      15.3
+    ],
+    "lift": {
+      "mm": 3.3,
+      "split_z_mm": 7.2,
+      "board_z_mm": [
+        12.100000000000001,
+        13.350000000000001
+      ],
+      "groove_floor_and_ceiling_z_mm": [
+        13.55,
+        15.45
+      ],
+      "paw_underside_z_mm": 13.65,
+      "taken_from_the_lifted_part_on_purpose_mm3": 14.226,
+      "lifted_part_changed_anywhere_else_mm3": 2e-05,
+      "rod_top_to_board_mm": 8.1,
+      "deck_to_board_mm": 6.3
+    },
+    "room_under_the_board": {
+      "between_the_rails_mm": 14.6,
+      "left_rail_to_the_latch_fin_mm": 8.0,
+      "sections": {
+        "y_-4": {
+          "free_mm2": {
+            "r84": 103.7,
+            "r25_and_r83": 55.5
+          },
+          "clear_height_mm": {
+            "at_x_0": 4.95,
+            "at_x_4": 8.1,
+            "at_x_6_5": 8.1
+          }
+        },
+        "y_-1": {
+          "free_mm2": {
+            "r84": 81.8,
+            "r25_and_r83": 37.3
+          },
+          "clear_height_mm": {
+            "at_x_0": 4.2,
+            "at_x_4": 6.79,
+            "at_x_6_5": 6.79
+          }
+        },
+        "y_2": {
+          "free_mm2": {
+            "r84": 94.3,
+            "r25_and_r83": 52.7
+          },
+          "clear_height_mm": {
+            "at_x_0": 5.15,
+            "at_x_4": 8.1,
+            "at_x_6_5": 8.1
+          }
+        },
+        "y_5": {
+          "free_mm2": {
+            "r84": 104.8,
+            "r25_and_r83": 59.0
+          },
+          "clear_height_mm": {
+            "at_x_0": 6.1,
+            "at_x_4": 8.1,
+            "at_x_6_5": 8.1
+          }
+        },
+        "y_8.5": {
+          "free_mm2": {
+            "r84": 99.2,
+            "r25_and_r83": 52.9
+          },
+          "clear_height_mm": {
+            "at_x_0": 6.1,
+            "at_x_4": 6.79,
+            "at_x_6_5": 8.1
+          }
+        },
+        "y_12": {
+          "free_mm2": {
+            "r84": 112.3,
+            "r25_and_r83": 64.1
+          },
+          "clear_height_mm": {
+            "at_x_0": 6.1,
+            "at_x_4": 8.1,
+            "at_x_6_5": 8.1
+          }
+        },
+        "y_16": {
+          "free_mm2": {
+            "r84": 102.5,
+            "r25_and_r83": 56.2
+          },
+          "clear_height_mm": {
+            "at_x_0": 6.1,
+            "at_x_4": 6.79,
+            "at_x_6_5": 8.1
+          }
+        }
+      },
+      "reading": "free area under the board between the rails, outside the 8 mm rod; a 10 mm round bundle does not fit under the board anywhere"
+    },
+    "board_travel": {
+      "back_mm": {
+        "r84": 0.102,
+        "lifted_r25": 0.428
+      },
+      "forward_mm": 0.346,
+      "pocket_mm": 21.403,
+      "board_mm": 20.955,
+      "reference_moulding_ahead_of_the_face_at_nominal_mm": 0.15,
+      "seated_into_the_holder_mm3": 0.0
+    },
+    "loading": {
+      "poses": 21,
+      "board_positions_per_offset": 6,
+      "by_forward_offset_mm": {
+        "0.06": {
+          "to_rear_stops": 0.16,
+          "to_front_pads_and_face": 0.1789,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        },
+        "0.09": {
+          "to_rear_stops": 0.19,
+          "to_front_pads_and_face": 0.1491,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        },
+        "0.12": {
+          "to_rear_stops": 0.22,
+          "to_front_pads_and_face": 0.1192,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        },
+        "0.15": {
+          "to_rear_stops": 0.25,
+          "to_front_pads_and_face": 0.0894,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        },
+        "0.18": {
+          "to_rear_stops": 0.28,
+          "to_front_pads_and_face": 0.0596,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        },
+        "0.21": {
+          "to_rear_stops": 0.31,
+          "to_front_pads_and_face": 0.0297,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        },
+        "0.24": {
+          "to_rear_stops": 0.34,
+          "to_front_pads_and_face": 0.0,
+          "socket_rim_to_face": 0.1373,
+          "into_new_material_mm3": 0.0
+        }
+      },
+      "best_offset_mm": 0.06,
+      "at_best": {
+        "to_rear_stops": 0.16,
+        "to_front_pads_and_face": 0.1789,
+        "socket_rim_to_face": 0.1373,
+        "into_new_material_mm3": 0.0
+      },
+      "reading": "on the rigid path the board passes between both sets of stops over this range of offsets; pushed against the front pads it needs none set by eye, see guided_entry"
+    },
+    "end_face": {
+      "y_mm": [
+        22.799999999999997,
+        23.4
+      ],
+      "thick_mm": 0.6,
+      "mouth_mm": [
+        10.14,
+        4.15
+      ],
+      "mouth_corner_radius_mm": 1.58,
+      "mouth_x_mm": [
+        -5.08,
+        5.06
+      ],
+      "mouth_z_mm": [
+        12.85,
+        17.0
+      ],
+      "socket_rim_mm": [
+        8.94,
+        3.21
+      ],
+      "r83_printed_opening_width_mm": 13.6,
+      "board_front_to_face_mm": {
+        "nominal": 0.545,
+        "board_fully_forward": 0.199
+      },
+      "socket_rim_to_the_face_seated_mm": 0.136
+    },
+    "cable": {
+      "reference_moulding_mm": {
+        "x": 6.3,
+        "z": [
+          8.1,
+          14.8
+        ],
+        "y": [
+          23.55,
+          45.0
+        ]
+      },
+      "board_positions": 18,
+      "moulding_into_the_holder_mm3": 0.0,
+      "moulding_to_the_holder_mm": 0.048,
+      "measured_cable": false
+    },
+    "keeper": {
+      "reused": "R83 XIAO_Near_Keeper, unchanged; not printed again",
+      "sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "assembly_offset_mm": [
+        0.0,
+        0.0,
+        3.3
+      ],
+      "path_overlap_mm3": {
+        "insert": 0.0,
+        "pull_to_stop": 0.0,
+        "lift": 0.0,
+        "remove": 0.0,
+        "relax": 0.0
+      },
+      "poses": {
+        "insert": 85,
+        "pull_to_stop": 9,
+        "lift": 21,
+        "remove": 81,
+        "relax": 21
+      },
+      "straight_pull_is_blocked_mm3": 0.1092,
+      "seated_into_the_holder_mm3": 0.0,
+      "seated_into_the_board_mm3": 0.0
+    },
+    "printed": {
+      "pose": "front face on the bed, as R25",
+      "layers": 142,
+      "islands_starting_on_nothing": [],
+      "printed_over_air": [
+        {
+          "print_z_mm": 20.8,
+          "size_mm": [
+            0.35,
+            0.85
+          ]
+        },
+        {
+          "print_z_mm": 20.8,
+          "size_mm": [
+            0.35,
+            0.85
+          ]
+        },
+        {
+          "print_z_mm": 22.2,
+          "size_mm": [
+            1.96,
+            0.83
+          ]
+        },
+        {
+          "print_z_mm": 22.2,
+          "size_mm": [
+            1.96,
+            0.83
+          ]
+        },
+        {
+          "print_z_mm": 23.2,
+          "size_mm": [
+            4.1,
+            0.59
+          ]
+        },
+        {
+          "print_z_mm": 24.0,
+          "size_mm": [
+            4.1,
+            0.09
+          ]
+        },
+        {
+          "print_z_mm": 26.0,
+          "size_mm": [
+            0.49,
+            0.8
+          ]
+        },
+        {
+          "print_z_mm": 26.0,
+          "size_mm": [
+            0.49,
+            0.8
+          ]
+        }
+      ]
+    }
+  },
+  "registration": {
+    "straight_rear_edge_ends_at_x_mm": 6.985,
+    "rear_stops_x_mm": [
+      5.985,
+      8.65
+    ],
+    "rear_stop_face_y_mm": 1.2,
+    "rear_stop_face_print_height_mm": 22.2,
+    "assumed_layer_mm": 0.2,
+    "poses_tried": 3250,
+    "legal_poses": 679,
+    "legal_yaw_deg": [
+      -1.75,
+      1.75
+    ],
+    "legal_dy_mm": [
+      -0.1,
+      0.34
+    ],
+    "reference_moulding_least_gap_mm": 0.05,
+    "at_yaw_dx_dy": [
+      0.0,
+      -0.31,
+      -0.1
+    ],
+    "socket_shell_least_gap_mm": 0.242,
+    "shell_at_yaw_dx_dy": [
+      1.0,
+      -0.155,
+      0.02
+    ],
+    "candidate_one_counterexample": {
+      "yaw_deg": -2.25,
+      "dx": -0.31,
+      "dy": 0.01644,
+      "board_into_the_holder_mm3": 0.0964,
+      "now": "not a pose the board can take"
+    },
+    "keeper_and_wires_not_included": "the holder alone decides what is legal here, which permits more than the assembled wand does"
+  },
+  "guided_entry": {
+    "pivot": "the board's front lower edge, Y 22.255, Z 8.80 before the lift",
+    "transform": "applied to the board as modelled before the lift; it includes the lift and the forward offset",
+    "centred": "no yaw, no side offset",
+    "rows": [
+      {
+        "tilt_deg": 6.0,
+        "touches_the_front_pads_at_dy_mm": 0.2401,
+        "held_at_dy_mm": 0.2201,
+        "board_into_the_holder_mm3": 0.0,
+        "socket_shell_into_the_holder_mm3": 0.0,
+        "board_to_the_rear_stops_mm": 1.1528,
+        "board_transform_3x4": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.994522,
+            0.104528,
+            -0.577835
+          ],
+          [
+            0.0,
+            -0.104528,
+            0.994522,
+            5.674488
+          ]
+        ]
+      },
+      {
+        "tilt_deg": 4.5,
+        "touches_the_front_pads_at_dy_mm": 0.2665,
+        "held_at_dy_mm": 0.2465,
+        "board_into_the_holder_mm3": 0.0,
+        "socket_shell_into_the_holder_mm3": 0.0,
+        "board_to_the_rear_stops_mm": 0.7197,
+        "board_transform_3x4": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.996917,
+            0.078459,
+            -0.37535
+          ],
+          [
+            0.0,
+            -0.078459,
+            0.996917,
+            5.073235
+          ]
+        ]
+      },
+      {
+        "tilt_deg": 3.0,
+        "touches_the_front_pads_at_dy_mm": 0.2927,
+        "held_at_dy_mm": 0.2727,
+        "board_into_the_holder_mm3": 0.0,
+        "socket_shell_into_the_holder_mm3": 0.0,
+        "board_to_the_rear_stops_mm": 0.4181,
+        "board_transform_3x4": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.99863,
+            0.052336,
+            -0.15732
+          ],
+          [
+            0.0,
+            -0.052336,
+            0.99863,
+            4.476797
+          ]
+        ]
+      },
+      {
+        "tilt_deg": 1.5,
+        "touches_the_front_pads_at_dy_mm": 0.3189,
+        "held_at_dy_mm": 0.2989,
+        "board_into_the_holder_mm3": 0.0,
+        "socket_shell_into_the_holder_mm3": 0.0,
+        "board_to_the_rear_stops_mm": 0.4061,
+        "board_transform_3x4": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.999657,
+            0.026177,
+            0.07619
+          ],
+          [
+            0.0,
+            -0.026177,
+            0.999657,
+            3.885584
+          ]
+        ]
+      },
+      {
+        "tilt_deg": 0.0,
+        "touches_the_front_pads_at_dy_mm": 0.345,
+        "held_at_dy_mm": 0.325,
+        "board_into_the_holder_mm3": 1e-06,
+        "socket_shell_into_the_holder_mm3": 0.0,
+        "board_to_the_rear_stops_mm": 0.425,
+        "board_transform_3x4": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            0.324971
+          ],
+          [
+            0.0,
+            -0.0,
+            1.0,
+            3.3
+          ]
+        ]
+      }
+    ]
+  },
+  "loom": {
+    "sleeve": "Astra's profile before the lift: x, y, z, width, thickness per station",
+    "profile": [
+      [
+        -4.45,
+        4.2,
+        7.87,
+        3.45,
+        1.2
+      ],
+      [
+        -4.55,
+        2.4,
+        7.61,
+        6.0,
+        2.2
+      ],
+      [
+        -4.65,
+        0.35,
+        7.06,
+        10.0,
+        3.0
+      ],
+      [
+        -4.95,
+        -1.85,
+        6.97,
+        10.0,
+        3.0
+      ],
+      [
+        -5.65,
+        -4.95,
+        6.93,
+        10.0,
+        3.0
+      ],
+      [
+        -6.2,
+        -8.05,
+        6.8,
+        10.0,
+        3.0
+      ],
+      [
+        -7.4,
+        -14.0,
+        6.5,
+        10.0,
+        3.0
+      ]
+    ],
+    "lowered_by_mm_per_station": [
+      0.0,
+      0.4,
+      0.8,
+      0.8,
+      0.8,
+      0.8,
+      0.8
+    ],
+    "seated_dy_mm": 0.12,
+    "descent_deg_station_to_station": {
+      "as_drawn": [
+        8.2,
+        15.0,
+        2.3,
+        0.7,
+        2.4,
+        2.9
+      ],
+      "lowered": [
+        20.1,
+        24.9,
+        2.3,
+        0.7,
+        2.4,
+        2.9
+      ]
+    },
+    "as_astra_drew_it": {
+      "into_the_holder_mm3": 1.4818,
+      "to_the_holder_mm": 0.0,
+      "to_the_rod_mm": 4.0,
+      "to_the_seated_keeper_mm": 0.334
+    },
+    "as_drawn_still_meets": [
+      {
+        "mm3": 0.178,
+        "box_mm": [
+          -10.59,
+          -5.0,
+          10.5,
+          -10.0,
+          -2.23,
+          10.98
+        ]
+      },
+      {
+        "mm3": 1.3037,
+        "box_mm": [
+          -9.06,
+          -0.7,
+          11.1,
+          -5.99,
+          2.31,
+          11.84
+        ]
+      }
+    ],
+    "lowered_route": {
+      "into_the_holder_mm3": 0.0,
+      "to_the_holder_mm": 0.247,
+      "to_the_rod_mm": 4.0,
+      "to_the_seated_keeper_mm": 1.133
+    },
+    "lowered_route_across_board_float": {
+      "dx -0.31, dy -0.100": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.127,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.124
+      },
+      "dx -0.31, dy +0.120": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.127,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.133
+      },
+      "dx -0.31, dy +0.345": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.127,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.143
+      },
+      "dx +0.00, dy -0.100": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.247,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.124
+      },
+      "dx +0.00, dy +0.120": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.247,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.133
+      },
+      "dx +0.00, dy +0.345": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.247,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.143
+      },
+      "dx +0.31, dy -0.100": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.04,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.124
+      },
+      "dx +0.31, dy +0.120": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.04,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.133
+      },
+      "dx +0.31, dy +0.345": {
+        "into_the_holder_mm3": 0.0,
+        "to_the_holder_mm": 0.04,
+        "to_the_rod_mm": 4.0,
+        "to_the_seated_keeper_mm": 1.143
+      }
+    },
+    "lowered_route_carried_rigidly_through_loading_mm3": 14.273,
+    "battery_leads_included": false,
+    "reading": "laid 0.4 mm lower at its second station and 0.8 mm from its third, the same sleeve runs clear in one piece; at the height drawn it still meets the underside of the board's rear-left seat and the shelf under the left rear stop beside it. The seat is kept because it is that corner's only support"
+  },
+  "not_known": [
+    "Ethan's cable and how far its moulding stands off the socket",
+    "the size, stiffness and lay of the real joined bundle",
+    "the length and edge finish of Ethan's board",
+    "printed fit of board, keeper and plug",
+    "where the slice puts the rear stops' first layer, and how flat it comes out"
+  ],
+  "passes": true
+}
