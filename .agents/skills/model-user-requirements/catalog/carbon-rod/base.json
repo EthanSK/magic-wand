@@ -21,8 +21,16 @@
   },
   {
     "id": "only-changes",
-    "status": "active",
+    "status": "superseded",
     "text": "For ordinary iteration plates, print changed or explicitly requested parts. Include requested keepers and fittings even when their geometry is unchanged."
+  },
+  {
+    "id": "complete-wand-kit",
+    "status": "active",
+    "text": "For Magic Wand carbon-rod iteration prints, print the complete current assembly kit, including the key carrier, hinged touch-board holder, XIAO holder and all required separate pins, clips, keepers and retainers. Do not omit unchanged required parts on the assumption that earlier prints will be reused. Split the complete kit across labelled plates if needed.",
+    "supersedes": [
+      "only-changes"
+    ]
   },
   {
     "id": "proportionate-bases",
