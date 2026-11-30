@@ -1,0 +1,75 @@
+{
+  "archive_sha256": "06857d04f1a559c257f1888f10f5c35984660d19e3235d3d6d4f241648b2ec1f",
+  "layer_mm": 0.2,
+  "grid_mm": 0.1,
+  "native_support_moves": 0,
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "layers": 142,
+      "samples": 304439,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": [
+        {
+          "layer": 7,
+          "mm": 1.129,
+          "two_anchors": false,
+          "bend_mm": 0.0,
+          "midpoint_machine_xy": [
+            134.72,
+            88.997
+          ],
+          "extent_machine_xy": [
+            134.164,
+            88.902,
+            135.277,
+            89.092
+          ],
+          "gcode_lines": [
+            10904,
+            10904
+          ]
+        },
+        {
+          "layer": 101,
+          "mm": 1.434,
+          "two_anchors": true,
+          "bend_mm": 0.515,
+          "midpoint_machine_xy": [
+            117.94,
+            86.753
+          ],
+          "extent_machine_xy": [
+            117.131,
+            86.69,
+            117.94,
+            86.815
+          ],
+          "gcode_lines": [
+            56669,
+            56675
+          ]
+        },
+        {
+          "layer": 117,
+          "mm": 1.354,
+          "two_anchors": true,
+          "bend_mm": 0.533,
+          "midpoint_machine_xy": [
+            126.508,
+            92.409
+          ],
+          "extent_machine_xy": [
+            126.508,
+            92.032,
+            127.329,
+            92.409
+          ],
+          "gcode_lines": [
+            69725,
+            69732
+          ]
+        }
+      ]
+    }
+  }
+}

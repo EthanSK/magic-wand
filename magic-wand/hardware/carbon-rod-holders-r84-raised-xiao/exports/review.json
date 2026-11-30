@@ -1,0 +1,35 @@
+{
+  "revision": "R84",
+  "physical_fit_verified": false,
+  "print_trial_qualified": true,
+  "inventory": [
+    "XIAO_Rod_Holder"
+  ],
+  "assembly_guide_sha256": "4271811096e43cae3416ed0c93fc1d409a8dd19c0447ce588a7f09840b9f1f5c",
+  "layout_sha256": "ce7c3483c65d08f3ccb94b3c4146272fc7bfb8a091919b3afb7fc38911709cb0",
+  "source_sha256": "5c106d002108811bfc68653c94d0cac7465d6bd1b3c78051e56aa53bb86629ce",
+  "unchanged_keeper_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+  "slices": {
+    "primary": {
+      "archive_sha256": "2bceb528d29b156ffe307db520952134af6a3a4644e4a3f817f6b75075ff3ca2",
+      "gcode_sha256": "9e2ec3fc0fea3b3b1ecb7c126599dbcc4b548f8b3873ae1130efefcb1d8407c3"
+    },
+    "reopened": {
+      "archive_sha256": "06857d04f1a559c257f1888f10f5c35984660d19e3235d3d6d4f241648b2ec1f",
+      "gcode_sha256": "ae574a213b5a70a8beaeeadc7446e2f52b9757912a7f1db4433bc84ab2d23ca2"
+    }
+  },
+  "check_sources_sha256": {
+    "design84.py": "540fc5f51b95e175c5ee1ebe93d6de9a891bc03716a553d92a08ca053c142262",
+    "endview84.py": "e04a03fd0cff0cf4c0ba6d22efee5a987a4b635c0af9524807f5b2053c24c3b3",
+    "fit84.py": "f545431dd5fecd3e1818a6ee76c74b1fe901f24fecb0038f6a89b5197ee4135c",
+    "guide84.py": "80796c10afaa43f6dcdcf198aee58a01af5e079ba2686e6824f29cdeaf6de65d",
+    "native84.py": "d51ce52699664ad86e7dbebd48a1ad2617d87153e5eb43349f8745df1c6f8f1c",
+    "plate84.py": "f0998bf115b3856903024ba2f89d7bbfc45ca27958b0114586c8ef6721982352",
+    "release84.py": "1dada2c5488e39fd9372e002a41a040166d2a7305d7ee16645b300919e49d3d3",
+    "routes84.py": "e20bad812916a4b61c1dd6d8e8208ba7deabd456af0a17c3a8014789d9ff7d0b",
+    "sections84.py": "568aca29794e45af4099bd0a185e46af64c649fe40aff4d2be10a1988bb6665f",
+    "service84.py": "c979f2668e51644c3c41ccfe0c30820a2ee326b29bea750619a5b5b50b31dc54",
+    "source84.py": "b254da60eba65c4d75a1ae71e9a4f27e144764af0bafdaa8685360f979e18f56"
+  }
+}

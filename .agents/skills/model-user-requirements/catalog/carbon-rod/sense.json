@@ -12,7 +12,7 @@
   {
     "id": "sense-cradle",
     "status": "active",
-    "text": "Locate the XIAO Sense board at its sides and retain it over the top or with a keeper. Leave clearance beside and underneath for hand-soldered joints and attached wires. The keeper must install and close on the fully wired assembly, including solder bulges and battery leads, without forcing the wires. Provide a small increase in keeper clearance above the fitted wires; the user estimates a few millimetres, not a bulky redesign. Keep the board positively located. Establish the connected wire count and routing from actual wiring evidence; distinguish a planned harness from verified physical wiring."
+    "text": "Locate the XIAO Sense board at its sides and retain it over the top or with a keeper. Leave clearance beside and underneath for the fully wired assembly, including solder joints, insulation, heat-shrink and battery leads, throughout insertion and closure without forcing the wires. For the current wired build, raise the retaining tracks and matching seats by several millimetres, tentatively about 3 to 3.5 mm, to allow for the user's roughly 10 mm occupied space under the sensor. These are approximate fit reports, not measured dimensions. Preserve positive board location and the serviceable latch, and explain any geometric conflict before choosing a different arrangement. Establish the connected wire count and routing from actual wiring evidence; distinguish a planned harness from verified physical wiring."
   },
   {
     "id": "sense-strength",
@@ -27,7 +27,17 @@
   {
     "id": "usb-snug-opening",
     "status": "active",
-    "text": "Shape the XIAO USB opening closely around the actual USB connector and insertion route, with slightly rounded edges and corners and only justified printing and insertion clearance. Preserve full cable insertion and access; replace the unnecessarily oversized rectangular opening."
+    "text": "Make the outer USB end-face opening only as large as practically needed for the actual USB plug to enter and seat fully and reliably, including ordinary printing and insertion allowance and slightly rounded edges. A close metal-socket outline alone is insufficient if the plug cannot seat. Resolve board location and wall clearance without retaining an unnecessarily large gap for an unmeasured hypothetical cable head. Keep the actual owned plug fit distinct from reference-gauge checks."
+  },
+  {
+    "id": "r83-usb-surround-result",
+    "status": "evidence",
+    "text": "After the R83 wired XIAO kit printed, the user reported that its outer USB end opening was still too large and clarified that the desired close surround is around the exposed metal socket. R83's sent CAD deliberately uses a 13.6 mm opening for an assumed 12.6 mm cable moulding. The actual printed opening and owned cable were not measured; this is an appearance requirement failure, not proof of a failed cable fit or printer shrinkage."
+  },
+  {
+    "id": "r83-underboard-wire-space",
+    "status": "evidence",
+    "text": "The user reports that the retaining slots in the printed wired XIAO holder remain too low. He first estimated about 5 mm rise, then corrected that to about a third of a centimetre, approximately 3 to 3.5 mm. He estimates that the wires emerging under the sensor occupy about 10 mm. The exact slot, installed wire envelope and solder/insulation thickness have not been measured; the earlier nominal 1 mm individual-lead example does not establish this physical bundle fit."
   },
   {
     "id": "r42-wired-keeper-fit",
