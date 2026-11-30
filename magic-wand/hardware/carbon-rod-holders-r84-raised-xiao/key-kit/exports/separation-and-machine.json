@@ -1,0 +1,105 @@
+{
+  "archive_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+  "layout_sha256": "b11fd821cb7cc8202bd8e48ba7cb4a3c2bf3539c48ed6e7991696b6d658dbcd9",
+  "parts": [
+    "Key_Carrier",
+    "Touch_Paddle",
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Hinge_Pin",
+    "DFR_Post_Bar"
+  ],
+  "minimum_separation_mm": 4.799,
+  "projected_part_separation_lower_bounds_mm": {
+    "Key_Carrier / Touch_Paddle": 64.389,
+    "Key_Carrier / OP1_Lid_Stop": 12.199,
+    "Key_Carrier / Pin_Clip": 19.799,
+    "Key_Carrier / Pin_Clip_Spare": 39.799,
+    "Key_Carrier / DFR_Clip_Left": 61.299,
+    "Key_Carrier / DFR_Clip_Right": 61.299,
+    "Key_Carrier / Hinge_Pin": 35.299,
+    "Key_Carrier / DFR_Post_Bar": 7.3,
+    "Touch_Paddle / OP1_Lid_Stop": 57.855,
+    "Touch_Paddle / Pin_Clip": 93.299,
+    "Touch_Paddle / Pin_Clip_Spare": 93.299,
+    "Touch_Paddle / DFR_Clip_Left": 68.799,
+    "Touch_Paddle / DFR_Clip_Right": 86.399,
+    "Touch_Paddle / Hinge_Pin": 25.661,
+    "Touch_Paddle / DFR_Post_Bar": 43.378,
+    "OP1_Lid_Stop / Pin_Clip": 83.648,
+    "OP1_Lid_Stop / Pin_Clip_Spare": 101.533,
+    "OP1_Lid_Stop / DFR_Clip_Left": 115.512,
+    "OP1_Lid_Stop / DFR_Clip_Right": 119.334,
+    "OP1_Lid_Stop / Hinge_Pin": 4.799,
+    "OP1_Lid_Stop / DFR_Post_Bar": 4.8,
+    "Pin_Clip / Pin_Clip_Spare": 4.799,
+    "Pin_Clip / DFR_Clip_Left": 29.033,
+    "Pin_Clip / DFR_Clip_Right": 26.299,
+    "Pin_Clip / Hinge_Pin": 73.593,
+    "Pin_Clip / DFR_Post_Bar": 50.983,
+    "Pin_Clip_Spare / DFR_Clip_Left": 13.819,
+    "Pin_Clip_Spare / DFR_Clip_Right": 6.299,
+    "Pin_Clip_Spare / Hinge_Pin": 85.134,
+    "Pin_Clip_Spare / DFR_Post_Bar": 66.568,
+    "DFR_Clip_Left / DFR_Clip_Right": 5.4,
+    "DFR_Clip_Left / Hinge_Pin": 86.943,
+    "DFR_Clip_Left / DFR_Post_Bar": 78.195,
+    "DFR_Clip_Right / Hinge_Pin": 96.28,
+    "DFR_Clip_Right / DFR_Post_Bar": 82.702,
+    "Hinge_Pin / DFR_Post_Bar": 9.799
+  },
+  "machine": {
+    "passed": true,
+    "project_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "filament_retraction_mm": [
+    "1.2"
+  ],
+  "filament_retraction_speed_mm_s": [
+    "35"
+  ],
+  "timelapse_type": "1"
+}

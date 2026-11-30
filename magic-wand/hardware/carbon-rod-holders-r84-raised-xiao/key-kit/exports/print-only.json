@@ -1,0 +1,19 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+  "file": "R84-Nine-Key-Holder-Parts-No-XIAO-A1-mini-PETG-print-only.3mf",
+  "sha256": "d74e2fa318bda664593926e855e521fe3a0583b6de7aa3e3ce9e9431ad28f684",
+  "gcode_sha256": "d961f2fc9555cd4ed0f34238483b0b191032829197d05d311914ccd5a7ffa658",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Lid_Stop",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ]
+}

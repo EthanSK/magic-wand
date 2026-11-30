@@ -1,0 +1,1615 @@
+{
+  "archive_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+  "parts": {
+    "Key_Carrier": {
+      "switch_from_above": {
+        "poses": 9,
+        "nearby_samples": 5399,
+        "checked_in_combined_route": 711,
+        "obstructed_poses": []
+      },
+      "seated_wire_outlet": {
+        "poses": 1,
+        "nearby_samples": 3803,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "lid_from_front": {
+        "poses": 33,
+        "nearby_samples": 81823,
+        "checked_in_combined_route": 21360,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_both_cheeks": {
+        "poses": 1,
+        "nearby_samples": 15552,
+        "checked_in_combined_route": 241,
+        "obstructed_poses": []
+      },
+      "barrel_between_cheeks_from_above": {
+        "poses": 13,
+        "nearby_samples": 38296,
+        "checked_in_combined_route": 4117,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_left_cheek": {
+        "poses": 1,
+        "nearby_samples": 7848,
+        "checked_in_combined_route": 117,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_right_cheek": {
+        "poses": 1,
+        "nearby_samples": 7704,
+        "checked_in_combined_route": 124,
+        "obstructed_poses": []
+      },
+      "key_0_switch": {
+        "poses": 1,
+        "nearby_samples": 99852,
+        "checked_in_combined_route": 57266,
+        "obstructed_poses": []
+      },
+      "key_0_socket": {
+        "poses": 1,
+        "nearby_samples": 29980,
+        "checked_in_combined_route": 17386,
+        "obstructed_poses": []
+      },
+      "key_0_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 33873,
+        "checked_in_combined_route": 18958,
+        "obstructed_poses": []
+      },
+      "key_0_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 529,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_0_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 18159,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_0_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 64446,
+        "checked_in_combined_route": 11268,
+        "obstructed_poses": []
+      },
+      "key_0_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 1379,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_2_switch": {
+        "poses": 1,
+        "nearby_samples": 98756,
+        "checked_in_combined_route": 57276,
+        "obstructed_poses": []
+      },
+      "key_2_socket": {
+        "poses": 1,
+        "nearby_samples": 28144,
+        "checked_in_combined_route": 17397,
+        "obstructed_poses": []
+      },
+      "key_2_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 30778,
+        "checked_in_combined_route": 18967,
+        "obstructed_poses": []
+      },
+      "key_2_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 28,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_2_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 17651,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_2_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 64636,
+        "checked_in_combined_route": 11396,
+        "obstructed_poses": []
+      },
+      "key_2_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 2047,
+        "checked_in_combined_route": 200,
+        "obstructed_poses": []
+      },
+      "key_3_switch": {
+        "poses": 1,
+        "nearby_samples": 106611,
+        "checked_in_combined_route": 61147,
+        "obstructed_poses": []
+      },
+      "key_3_socket": {
+        "poses": 1,
+        "nearby_samples": 32102,
+        "checked_in_combined_route": 18385,
+        "obstructed_poses": []
+      },
+      "key_3_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 33972,
+        "checked_in_combined_route": 19882,
+        "obstructed_poses": []
+      },
+      "key_3_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 33015,
+        "checked_in_combined_route": 18385,
+        "obstructed_poses": []
+      },
+      "key_3_maximum_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 34970,
+        "checked_in_combined_route": 19882,
+        "obstructed_poses": []
+      },
+      "key_3_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 27,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_3_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 17690,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_3_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 65474,
+        "checked_in_combined_route": 10828,
+        "obstructed_poses": []
+      },
+      "key_3_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 1342,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_4_switch": {
+        "poses": 1,
+        "nearby_samples": 92756,
+        "checked_in_combined_route": 54082,
+        "obstructed_poses": []
+      },
+      "key_4_socket": {
+        "poses": 1,
+        "nearby_samples": 28408,
+        "checked_in_combined_route": 18018,
+        "obstructed_poses": []
+      },
+      "key_4_maximum_socket": {
+        "poses": 1,
+        "nearby_samples": 30070,
+        "checked_in_combined_route": 18925,
+        "obstructed_poses": []
+      },
+      "key_4_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 28408,
+        "checked_in_combined_route": 18018,
+        "obstructed_poses": []
+      },
+      "key_4_maximum_socket_loading": {
+        "poses": 31,
+        "nearby_samples": 30070,
+        "checked_in_combined_route": 18925,
+        "obstructed_poses": []
+      },
+      "key_4_socket_tape_zone": {
+        "poses": 1,
+        "nearby_samples": 29,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_4_mount_opening": {
+        "poses": 1,
+        "nearby_samples": 16972,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_4_clip_relief": {
+        "poses": 1,
+        "nearby_samples": 62449,
+        "checked_in_combined_route": 11226,
+        "obstructed_poses": []
+      },
+      "key_4_cap_travel": {
+        "poses": 1,
+        "nearby_samples": 1227,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "key_0_soldered_socket_slide": {
+        "poses": 51,
+        "nearby_samples": 70435,
+        "checked_in_combined_route": 34429,
+        "obstructed_poses": []
+      },
+      "key_2_soldered_socket_slide": {
+        "poses": 51,
+        "nearby_samples": 41170,
+        "checked_in_combined_route": 20182,
+        "obstructed_poses": []
+      },
+      "key_3_soldered_socket_dogleg": {
+        "poses": 41,
+        "nearby_samples": 35698,
+        "checked_in_combined_route": 20558,
+        "obstructed_poses": []
+      },
+      "key_4_soldered_socket_dogleg": {
+        "poses": 41,
+        "nearby_samples": 30598,
+        "checked_in_combined_route": 19246,
+        "obstructed_poses": []
+      },
+      "backing_strip_Left": {
+        "poses": 27,
+        "nearby_samples": 1186,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "backing_strip_Right": {
+        "poses": 27,
+        "nearby_samples": 537,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wired_connector_lowering": {
+        "poses": 25,
+        "nearby_samples": 96,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_plug_rises_through_window": {
+        "poses": 55,
+        "nearby_samples": 213,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_lead_in_channel": {
+        "poses": 1,
+        "nearby_samples": 1124,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_board_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 183429,
+        "checked_in_combined_route": 94162,
+        "obstructed_poses": []
+      },
+      "op1_sockets_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 29292,
+        "checked_in_combined_route": 17203,
+        "obstructed_poses": []
+      },
+      "op1_housing_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 13936,
+        "checked_in_combined_route": 1582,
+        "obstructed_poses": []
+      },
+      "op1_plug_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 6994,
+        "checked_in_combined_route": 793,
+        "obstructed_poses": []
+      },
+      "op1_lead_lowered_onto_seat": {
+        "poses": 1,
+        "nearby_samples": 694,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "rear_clip_from_behind": {
+        "poses": 23,
+        "nearby_samples": 2079,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "actual_retainer_insertion_and_removal": {
+        "poses": 50,
+        "nearby_samples": 82403,
+        "checked_in_combined_route": 21360,
+        "obstructed_poses": []
+      },
+      "battery_seated": {
+        "poses": 1,
+        "nearby_samples": 38694,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "battery_rear_insertion_and_removal": {
+        "poses": 61,
+        "nearby_samples": 38694,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "side_leaf_can_flex": {
+        "poses": 1,
+        "nearby_samples": 4110,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "leaf_is_free_of_floor": {
+        "poses": 1,
+        "nearby_samples": 4956,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "leaf_upper_window": {
+        "poses": 1,
+        "nearby_samples": 5177,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "leaf_free_tip": {
+        "poses": 1,
+        "nearby_samples": 809,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "new_fasteners_during_lift_and_click": {
+        "poses": 38,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      }
+    },
+    "Touch_Paddle": {
+      "switch_case_into_sleeve": {
+        "poses": 8,
+        "nearby_samples": 22473,
+        "checked_in_combined_route": 9454,
+        "obstructed_poses": []
+      },
+      "post_-1": {
+        "poses": 1,
+        "nearby_samples": 2201,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "post_1": {
+        "poses": 1,
+        "nearby_samples": 2197,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "pin_go_gauge_through_barrel": {
+        "poses": 1,
+        "nearby_samples": 28147,
+        "checked_in_combined_route": 2033,
+        "obstructed_poses": []
+      },
+      "wired_connector_lowering": {
+        "poses": 25,
+        "nearby_samples": 24829,
+        "checked_in_combined_route": 15169,
+        "obstructed_poses": []
+      },
+      "rear_clip_from_behind": {
+        "poses": 23,
+        "nearby_samples": 3535,
+        "checked_in_combined_route": 349,
+        "obstructed_poses": []
+      },
+      "actual_retainer_insertion_and_removal": {
+        "poses": 50,
+        "nearby_samples": 12759,
+        "checked_in_combined_route": 3901,
+        "obstructed_poses": []
+      }
+    },
+    "DFR_Clip_Left": {
+      "open_throat_and_seated_neck": {
+        "poses": 1,
+        "nearby_samples": 2125,
+        "checked_in_combined_route": 54,
+        "obstructed_poses": []
+      }
+    },
+    "DFR_Clip_Right": {
+      "open_throat_and_seated_neck": {
+        "poses": 1,
+        "nearby_samples": 2175,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    },
+    "DFR_Post_Bar": {
+      "connector_as_board_is_lowered": {
+        "poses": 25,
+        "nearby_samples": 1647,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "gravity_plug_as_board_is_lowered": {
+        "poses": 25,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "sensor_lead_as_board_is_lowered": {
+        "poses": 25,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      }
+    },
+    "OP1_Lid_Stop": {
+      "whole_paddle_during_click_and_return": {
+        "poses": 61,
+        "nearby_samples": 30514,
+        "checked_in_combined_route": 89732,
+        "obstructed_poses": []
+      },
+      "whole_paddle_during_retainer_fit_and_removal": {
+        "poses": 25,
+        "nearby_samples": 13470,
+        "checked_in_combined_route": 6311,
+        "obstructed_poses": []
+      },
+      "rolled_paddle_with_retainer_and_hinge_play": {
+        "poses": 117,
+        "nearby_samples": 30831,
+        "checked_in_combined_route": 177724,
+        "obstructed_poses": []
+      }
+    },
+    "Pin_Clip": {
+      "seated_pin_waist": {
+        "poses": 1,
+        "nearby_samples": 1363,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    },
+    "Pin_Clip_Spare": {
+      "seated_pin_waist": {
+        "poses": 1,
+        "nearby_samples": 1363,
+        "checked_in_combined_route": 52,
+        "obstructed_poses": []
+      }
+    }
+  },
+  "click": {
+    "centre_case_stop_deg": 1.30778,
+    "designed_upward_catch_deg": 1.14645,
+    "centre_corner_clearances": {
+      "centre": {
+        "clearance_mm": 0.5656023754860601,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge -0.20, slide -0.20": {
+        "clearance_mm": 0.4568467694072871,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge -0.20, slide +0.34": {
+        "clearance_mm": 0.263644616612317,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge +0.20, slide -0.20": {
+        "clearance_mm": 0.1923745363086923,
+        "angle_deg": 0.0
+      },
+      "roll -0.8, hinge +0.20, slide +0.34": {
+        "clearance_mm": 0.49314518155097975,
+        "angle_deg": 1.3078
+      },
+      "roll +0.8, hinge -0.20, slide -0.20": {
+        "clearance_mm": 0.4734256409991188,
+        "angle_deg": 0.0
+      },
+      "roll +0.8, hinge -0.20, slide +0.34": {
+        "clearance_mm": 0.09158799227316165,
+        "angle_deg": 0.0
+      },
+      "roll +0.8, hinge +0.20, slide -0.20": {
+        "clearance_mm": 0.34526884316664125,
+        "angle_deg": 1.3078
+      },
+      "roll +0.8, hinge +0.20, slide +0.34": {
+        "clearance_mm": 0.3565207891739609,
+        "angle_deg": 0.0
+      }
+    },
+    "retainer_u_float_limits_mm": [
+      -0.2,
+      0.34
+    ],
+    "total_corner_poses": 117,
+    "anti_lift_stop_deg_at_side_limits": {
+      "-0.2": 0.8578,
+      "0.34": 0.7095
+    },
+    "seated_board_overlap_mm3": 0.0,
+    "board_lifted_0_35_mm_overlap_with_keeper_mm3": 12.4405,
+    "physical_fit_verified": false
+  },
+  "minimum_all_path_bed_edges_mm": [
+    2.4263193607330322,
+    2.418900728225708,
+    2.839569091796875,
+    2.4390106201171875
+  ],
+  "op1_sections": {
+    "left": {
+      "samples": [
+        {
+          "v_mm": -4.5,
+          "area_mm2": 10.2621
+        },
+        {
+          "v_mm": -4.45,
+          "area_mm2": 7.5982
+        },
+        {
+          "v_mm": -4.4,
+          "area_mm2": 5.861
+        },
+        {
+          "v_mm": -4.35,
+          "area_mm2": 5.8247
+        },
+        {
+          "v_mm": -4.3,
+          "area_mm2": 5.8313
+        },
+        {
+          "v_mm": -4.25,
+          "area_mm2": 5.8089
+        },
+        {
+          "v_mm": -4.2,
+          "area_mm2": 5.8476
+        },
+        {
+          "v_mm": -4.15,
+          "area_mm2": 5.8547
+        },
+        {
+          "v_mm": -4.1,
+          "area_mm2": 5.8381
+        },
+        {
+          "v_mm": -4.05,
+          "area_mm2": 5.8611
+        },
+        {
+          "v_mm": -4.0,
+          "area_mm2": 5.8317
+        },
+        {
+          "v_mm": -3.95,
+          "area_mm2": 5.8507
+        },
+        {
+          "v_mm": -3.9,
+          "area_mm2": 5.8337
+        },
+        {
+          "v_mm": -3.85,
+          "area_mm2": 5.8266
+        },
+        {
+          "v_mm": -3.8,
+          "area_mm2": 5.3856
+        },
+        {
+          "v_mm": -3.75,
+          "area_mm2": 5.2969
+        },
+        {
+          "v_mm": -3.7,
+          "area_mm2": 5.3196
+        },
+        {
+          "v_mm": -3.65,
+          "area_mm2": 5.2922
+        },
+        {
+          "v_mm": -3.6,
+          "area_mm2": 5.3081
+        },
+        {
+          "v_mm": -3.55,
+          "area_mm2": 5.3081
+        },
+        {
+          "v_mm": -3.5,
+          "area_mm2": 5.3026
+        },
+        {
+          "v_mm": -3.45,
+          "area_mm2": 5.3182
+        },
+        {
+          "v_mm": -3.4,
+          "area_mm2": 5.2985
+        },
+        {
+          "v_mm": -3.35,
+          "area_mm2": 5.3166
+        },
+        {
+          "v_mm": -3.3,
+          "area_mm2": 5.2947
+        },
+        {
+          "v_mm": -3.25,
+          "area_mm2": 5.3074
+        },
+        {
+          "v_mm": -3.2,
+          "area_mm2": 5.3117
+        },
+        {
+          "v_mm": -3.15,
+          "area_mm2": 5.3023
+        },
+        {
+          "v_mm": -3.1,
+          "area_mm2": 5.3179
+        },
+        {
+          "v_mm": -3.05,
+          "area_mm2": 5.2993
+        },
+        {
+          "v_mm": -3.0,
+          "area_mm2": 5.3118
+        },
+        {
+          "v_mm": -2.95,
+          "area_mm2": 5.2997
+        },
+        {
+          "v_mm": -2.9,
+          "area_mm2": 5.3047
+        },
+        {
+          "v_mm": -2.85,
+          "area_mm2": 5.3137
+        },
+        {
+          "v_mm": -2.8,
+          "area_mm2": 5.3039
+        },
+        {
+          "v_mm": -2.75,
+          "area_mm2": 5.316
+        },
+        {
+          "v_mm": -2.7,
+          "area_mm2": 5.3
+        },
+        {
+          "v_mm": -2.65,
+          "area_mm2": 5.307
+        },
+        {
+          "v_mm": -2.6,
+          "area_mm2": 5.3039
+        },
+        {
+          "v_mm": -2.55,
+          "area_mm2": 5.3056
+        },
+        {
+          "v_mm": -2.5,
+          "area_mm2": 5.3141
+        },
+        {
+          "v_mm": -2.45,
+          "area_mm2": 5.3052
+        },
+        {
+          "v_mm": -2.4,
+          "area_mm2": 5.3125
+        },
+        {
+          "v_mm": -2.35,
+          "area_mm2": 5.3021
+        },
+        {
+          "v_mm": -2.3,
+          "area_mm2": 5.3045
+        },
+        {
+          "v_mm": -2.25,
+          "area_mm2": 5.3071
+        },
+        {
+          "v_mm": -2.2,
+          "area_mm2": 5.308
+        },
+        {
+          "v_mm": -2.15,
+          "area_mm2": 5.313
+        },
+        {
+          "v_mm": -2.1,
+          "area_mm2": 5.3052
+        },
+        {
+          "v_mm": -2.05,
+          "area_mm2": 5.3069
+        },
+        {
+          "v_mm": -2.0,
+          "area_mm2": 5.3025
+        },
+        {
+          "v_mm": -1.95,
+          "area_mm2": 5.3064
+        },
+        {
+          "v_mm": -1.9,
+          "area_mm2": 5.3087
+        },
+        {
+          "v_mm": -1.85,
+          "area_mm2": 5.3101
+        },
+        {
+          "v_mm": -1.8,
+          "area_mm2": 5.3106
+        },
+        {
+          "v_mm": -1.75,
+          "area_mm2": 5.3061
+        },
+        {
+          "v_mm": -1.7,
+          "area_mm2": 5.3032
+        },
+        {
+          "v_mm": -1.65,
+          "area_mm2": 5.3014
+        },
+        {
+          "v_mm": -1.6,
+          "area_mm2": 5.3097
+        },
+        {
+          "v_mm": -1.55,
+          "area_mm2": 5.3087
+        },
+        {
+          "v_mm": -1.5,
+          "area_mm2": 5.3109
+        },
+        {
+          "v_mm": -1.45,
+          "area_mm2": 5.3045
+        },
+        {
+          "v_mm": -1.4,
+          "area_mm2": 5.3077
+        },
+        {
+          "v_mm": -1.35,
+          "area_mm2": 5.3052
+        },
+        {
+          "v_mm": -1.3,
+          "area_mm2": 5.3007
+        },
+        {
+          "v_mm": -1.25,
+          "area_mm2": 5.3129
+        },
+        {
+          "v_mm": -1.2,
+          "area_mm2": 5.3071
+        },
+        {
+          "v_mm": -1.15,
+          "area_mm2": 5.3104
+        },
+        {
+          "v_mm": -1.1,
+          "area_mm2": 5.3023
+        },
+        {
+          "v_mm": -1.05,
+          "area_mm2": 5.3078
+        },
+        {
+          "v_mm": -1.0,
+          "area_mm2": 5.3089
+        },
+        {
+          "v_mm": -0.95,
+          "area_mm2": 5.3019
+        },
+        {
+          "v_mm": -0.9,
+          "area_mm2": 5.3145
+        },
+        {
+          "v_mm": -0.85,
+          "area_mm2": 5.3033
+        },
+        {
+          "v_mm": -0.8,
+          "area_mm2": 5.3112
+        },
+        {
+          "v_mm": -0.75,
+          "area_mm2": 5.3022
+        },
+        {
+          "v_mm": -0.7,
+          "area_mm2": 5.3062
+        },
+        {
+          "v_mm": -0.65,
+          "area_mm2": 5.3134
+        },
+        {
+          "v_mm": -0.6,
+          "area_mm2": 5.3015
+        },
+        {
+          "v_mm": -0.55,
+          "area_mm2": 5.3149
+        },
+        {
+          "v_mm": -0.5,
+          "area_mm2": 5.3001
+        },
+        {
+          "v_mm": -0.45,
+          "area_mm2": 5.3121
+        },
+        {
+          "v_mm": -0.4,
+          "area_mm2": 5.3067
+        },
+        {
+          "v_mm": -0.35,
+          "area_mm2": 5.3032
+        },
+        {
+          "v_mm": -0.3,
+          "area_mm2": 5.3161
+        },
+        {
+          "v_mm": -0.25,
+          "area_mm2": 5.2996
+        },
+        {
+          "v_mm": -0.2,
+          "area_mm2": 5.314
+        },
+        {
+          "v_mm": -0.15,
+          "area_mm2": 5.2991
+        },
+        {
+          "v_mm": -0.1,
+          "area_mm2": 5.3113
+        },
+        {
+          "v_mm": -0.05,
+          "area_mm2": 5.3115
+        },
+        {
+          "v_mm": -0.0,
+          "area_mm2": 5.2992
+        },
+        {
+          "v_mm": 0.05,
+          "area_mm2": 5.3173
+        },
+        {
+          "v_mm": 0.1,
+          "area_mm2": 5.2959
+        },
+        {
+          "v_mm": 0.15,
+          "area_mm2": 5.315
+        },
+        {
+          "v_mm": 0.2,
+          "area_mm2": 5.3024
+        },
+        {
+          "v_mm": 0.25,
+          "area_mm2": 5.3093
+        },
+        {
+          "v_mm": 0.3,
+          "area_mm2": 5.3153
+        },
+        {
+          "v_mm": 0.35,
+          "area_mm2": 5.2935
+        },
+        {
+          "v_mm": 0.4,
+          "area_mm2": 5.3172
+        },
+        {
+          "v_mm": 0.45,
+          "area_mm2": 5.2959
+        },
+        {
+          "v_mm": 0.5,
+          "area_mm2": 5.3154
+        },
+        {
+          "v_mm": 0.55,
+          "area_mm2": 5.3081
+        },
+        {
+          "v_mm": 0.6,
+          "area_mm2": 5.2764
+        },
+        {
+          "v_mm": 0.65,
+          "area_mm2": 5.2535
+        },
+        {
+          "v_mm": 0.7,
+          "area_mm2": 5.1832
+        },
+        {
+          "v_mm": 0.75,
+          "area_mm2": 5.1771
+        },
+        {
+          "v_mm": 0.8,
+          "area_mm2": 5.1446
+        },
+        {
+          "v_mm": 0.85,
+          "area_mm2": 5.107
+        },
+        {
+          "v_mm": 0.9,
+          "area_mm2": 5.0675
+        },
+        {
+          "v_mm": 0.95,
+          "area_mm2": 4.9521
+        },
+        {
+          "v_mm": 1.0,
+          "area_mm2": 4.9487
+        },
+        {
+          "v_mm": 1.05,
+          "area_mm2": 4.8895
+        },
+        {
+          "v_mm": 1.1,
+          "area_mm2": 4.8424
+        },
+        {
+          "v_mm": 1.15,
+          "area_mm2": 4.8681
+        },
+        {
+          "v_mm": 1.2,
+          "area_mm2": 4.8019
+        },
+        {
+          "v_mm": 1.25,
+          "area_mm2": 4.7505
+        },
+        {
+          "v_mm": 1.3,
+          "area_mm2": 4.6543
+        },
+        {
+          "v_mm": 1.35,
+          "area_mm2": 4.6243
+        },
+        {
+          "v_mm": 1.4,
+          "area_mm2": 4.549
+        },
+        {
+          "v_mm": 1.45,
+          "area_mm2": 4.9219
+        },
+        {
+          "v_mm": 1.5,
+          "area_mm2": 4.7237
+        },
+        {
+          "v_mm": 1.55,
+          "area_mm2": 4.5694
+        },
+        {
+          "v_mm": 1.6,
+          "area_mm2": 4.245
+        },
+        {
+          "v_mm": 1.65,
+          "area_mm2": 4.2807
+        },
+        {
+          "v_mm": 1.7,
+          "area_mm2": 4.3094
+        },
+        {
+          "v_mm": 1.75,
+          "area_mm2": 4.3163
+        },
+        {
+          "v_mm": 1.8,
+          "area_mm2": 4.3119
+        },
+        {
+          "v_mm": 1.85,
+          "area_mm2": 4.3167
+        },
+        {
+          "v_mm": 1.9,
+          "area_mm2": 4.2724
+        },
+        {
+          "v_mm": 1.95,
+          "area_mm2": 4.3062
+        },
+        {
+          "v_mm": 2.0,
+          "area_mm2": 4.1978
+        }
+      ],
+      "minimum_area_mm2": 4.1978
+    },
+    "right": {
+      "samples": [
+        {
+          "v_mm": -4.5,
+          "area_mm2": 10.2589
+        },
+        {
+          "v_mm": -4.45,
+          "area_mm2": 7.2683
+        },
+        {
+          "v_mm": -4.4,
+          "area_mm2": 5.8471
+        },
+        {
+          "v_mm": -4.35,
+          "area_mm2": 5.843
+        },
+        {
+          "v_mm": -4.3,
+          "area_mm2": 5.8178
+        },
+        {
+          "v_mm": -4.25,
+          "area_mm2": 5.8139
+        },
+        {
+          "v_mm": -4.2,
+          "area_mm2": 5.8509
+        },
+        {
+          "v_mm": -4.15,
+          "area_mm2": 5.8449
+        },
+        {
+          "v_mm": -4.1,
+          "area_mm2": 5.8539
+        },
+        {
+          "v_mm": -4.05,
+          "area_mm2": 5.8455
+        },
+        {
+          "v_mm": -4.0,
+          "area_mm2": 5.8467
+        },
+        {
+          "v_mm": -3.95,
+          "area_mm2": 5.8418
+        },
+        {
+          "v_mm": -3.9,
+          "area_mm2": 5.8351
+        },
+        {
+          "v_mm": -3.85,
+          "area_mm2": 5.8342
+        },
+        {
+          "v_mm": -3.8,
+          "area_mm2": 5.3043
+        },
+        {
+          "v_mm": -3.75,
+          "area_mm2": 5.3132
+        },
+        {
+          "v_mm": -3.7,
+          "area_mm2": 5.3023
+        },
+        {
+          "v_mm": -3.65,
+          "area_mm2": 5.307
+        },
+        {
+          "v_mm": -3.6,
+          "area_mm2": 5.3066
+        },
+        {
+          "v_mm": -3.55,
+          "area_mm2": 5.3037
+        },
+        {
+          "v_mm": -3.5,
+          "area_mm2": 5.3149
+        },
+        {
+          "v_mm": -3.45,
+          "area_mm2": 5.3033
+        },
+        {
+          "v_mm": -3.4,
+          "area_mm2": 5.3117
+        },
+        {
+          "v_mm": -3.35,
+          "area_mm2": 5.3037
+        },
+        {
+          "v_mm": -3.3,
+          "area_mm2": 5.3068
+        },
+        {
+          "v_mm": -3.25,
+          "area_mm2": 5.3117
+        },
+        {
+          "v_mm": -3.2,
+          "area_mm2": 5.3022
+        },
+        {
+          "v_mm": -3.15,
+          "area_mm2": 5.3155
+        },
+        {
+          "v_mm": -3.1,
+          "area_mm2": 5.301
+        },
+        {
+          "v_mm": -3.05,
+          "area_mm2": 5.3107
+        },
+        {
+          "v_mm": -3.0,
+          "area_mm2": 5.3056
+        },
+        {
+          "v_mm": -2.95,
+          "area_mm2": 5.3062
+        },
+        {
+          "v_mm": -2.9,
+          "area_mm2": 5.3137
+        },
+        {
+          "v_mm": -2.85,
+          "area_mm2": 5.3003
+        },
+        {
+          "v_mm": -2.8,
+          "area_mm2": 5.3148
+        },
+        {
+          "v_mm": -2.75,
+          "area_mm2": 5.3021
+        },
+        {
+          "v_mm": -2.7,
+          "area_mm2": 5.3114
+        },
+        {
+          "v_mm": -2.65,
+          "area_mm2": 5.3085
+        },
+        {
+          "v_mm": -2.6,
+          "area_mm2": 5.3041
+        },
+        {
+          "v_mm": -2.55,
+          "area_mm2": 5.3154
+        },
+        {
+          "v_mm": -2.5,
+          "area_mm2": 5.2983
+        },
+        {
+          "v_mm": -2.45,
+          "area_mm2": 5.3128
+        },
+        {
+          "v_mm": -2.4,
+          "area_mm2": 5.303
+        },
+        {
+          "v_mm": -2.35,
+          "area_mm2": 5.3106
+        },
+        {
+          "v_mm": -2.3,
+          "area_mm2": 5.311
+        },
+        {
+          "v_mm": -2.25,
+          "area_mm2": 5.3012
+        },
+        {
+          "v_mm": -2.2,
+          "area_mm2": 5.3159
+        },
+        {
+          "v_mm": -2.15,
+          "area_mm2": 5.2998
+        },
+        {
+          "v_mm": -2.1,
+          "area_mm2": 5.3138
+        },
+        {
+          "v_mm": -2.05,
+          "area_mm2": 5.3047
+        },
+        {
+          "v_mm": -2.0,
+          "area_mm2": 5.3082
+        },
+        {
+          "v_mm": -1.95,
+          "area_mm2": 5.3132
+        },
+        {
+          "v_mm": -1.9,
+          "area_mm2": 5.2975
+        },
+        {
+          "v_mm": -1.85,
+          "area_mm2": 5.3148
+        },
+        {
+          "v_mm": -1.8,
+          "area_mm2": 5.3003
+        },
+        {
+          "v_mm": -1.75,
+          "area_mm2": 5.3143
+        },
+        {
+          "v_mm": -1.7,
+          "area_mm2": 5.308
+        },
+        {
+          "v_mm": -1.65,
+          "area_mm2": 5.3042
+        },
+        {
+          "v_mm": -1.6,
+          "area_mm2": 5.3147
+        },
+        {
+          "v_mm": -1.55,
+          "area_mm2": 5.2979
+        },
+        {
+          "v_mm": -1.5,
+          "area_mm2": 5.3139
+        },
+        {
+          "v_mm": -1.45,
+          "area_mm2": 5.2997
+        },
+        {
+          "v_mm": -1.4,
+          "area_mm2": 5.3131
+        },
+        {
+          "v_mm": -1.35,
+          "area_mm2": 5.3112
+        },
+        {
+          "v_mm": -1.3,
+          "area_mm2": 5.2997
+        },
+        {
+          "v_mm": -1.25,
+          "area_mm2": 5.3148
+        },
+        {
+          "v_mm": -1.2,
+          "area_mm2": 5.2983
+        },
+        {
+          "v_mm": -1.15,
+          "area_mm2": 5.3156
+        },
+        {
+          "v_mm": -1.1,
+          "area_mm2": 5.3033
+        },
+        {
+          "v_mm": -1.05,
+          "area_mm2": 5.3102
+        },
+        {
+          "v_mm": -1.0,
+          "area_mm2": 5.3134
+        },
+        {
+          "v_mm": -0.95,
+          "area_mm2": 5.2998
+        },
+        {
+          "v_mm": -0.9,
+          "area_mm2": 5.3137
+        },
+        {
+          "v_mm": -0.85,
+          "area_mm2": 5.2978
+        },
+        {
+          "v_mm": -0.8,
+          "area_mm2": 5.3156
+        },
+        {
+          "v_mm": -0.75,
+          "area_mm2": 5.3069
+        },
+        {
+          "v_mm": -0.7,
+          "area_mm2": 5.3058
+        },
+        {
+          "v_mm": -0.65,
+          "area_mm2": 5.314
+        },
+        {
+          "v_mm": -0.6,
+          "area_mm2": 5.299
+        },
+        {
+          "v_mm": -0.55,
+          "area_mm2": 5.3145
+        },
+        {
+          "v_mm": -0.5,
+          "area_mm2": 5.2991
+        },
+        {
+          "v_mm": -0.45,
+          "area_mm2": 5.3139
+        },
+        {
+          "v_mm": -0.4,
+          "area_mm2": 5.3103
+        },
+        {
+          "v_mm": -0.35,
+          "area_mm2": 5.3046
+        },
+        {
+          "v_mm": -0.3,
+          "area_mm2": 5.3133
+        },
+        {
+          "v_mm": -0.25,
+          "area_mm2": 5.2982
+        },
+        {
+          "v_mm": -0.2,
+          "area_mm2": 5.3157
+        },
+        {
+          "v_mm": -0.15,
+          "area_mm2": 5.3007
+        },
+        {
+          "v_mm": -0.1,
+          "area_mm2": 5.3107
+        },
+        {
+          "v_mm": -0.05,
+          "area_mm2": 5.3121
+        },
+        {
+          "v_mm": -0.0,
+          "area_mm2": 5.3028
+        },
+        {
+          "v_mm": 0.05,
+          "area_mm2": 5.312
+        },
+        {
+          "v_mm": 0.1,
+          "area_mm2": 5.2981
+        },
+        {
+          "v_mm": 0.15,
+          "area_mm2": 5.3153
+        },
+        {
+          "v_mm": 0.2,
+          "area_mm2": 5.3048
+        },
+        {
+          "v_mm": 0.25,
+          "area_mm2": 5.3104
+        },
+        {
+          "v_mm": 0.3,
+          "area_mm2": 5.3124
+        },
+        {
+          "v_mm": 0.35,
+          "area_mm2": 5.2997
+        },
+        {
+          "v_mm": 0.4,
+          "area_mm2": 5.3138
+        },
+        {
+          "v_mm": 0.45,
+          "area_mm2": 5.2993
+        },
+        {
+          "v_mm": 0.5,
+          "area_mm2": 5.3132
+        },
+        {
+          "v_mm": 0.55,
+          "area_mm2": 5.3078
+        },
+        {
+          "v_mm": 0.6,
+          "area_mm2": 5.2797
+        },
+        {
+          "v_mm": 0.65,
+          "area_mm2": 5.2481
+        },
+        {
+          "v_mm": 0.7,
+          "area_mm2": 5.1918
+        },
+        {
+          "v_mm": 0.75,
+          "area_mm2": 5.1757
+        },
+        {
+          "v_mm": 0.8,
+          "area_mm2": 5.1308
+        },
+        {
+          "v_mm": 0.85,
+          "area_mm2": 5.0695
+        },
+        {
+          "v_mm": 0.9,
+          "area_mm2": 5.0057
+        },
+        {
+          "v_mm": 0.95,
+          "area_mm2": 4.8754
+        },
+        {
+          "v_mm": 1.0,
+          "area_mm2": 4.839
+        },
+        {
+          "v_mm": 1.05,
+          "area_mm2": 4.7692
+        },
+        {
+          "v_mm": 1.1,
+          "area_mm2": 4.7008
+        },
+        {
+          "v_mm": 1.15,
+          "area_mm2": 4.8691
+        },
+        {
+          "v_mm": 1.2,
+          "area_mm2": 4.8039
+        },
+        {
+          "v_mm": 1.25,
+          "area_mm2": 4.7454
+        },
+        {
+          "v_mm": 1.3,
+          "area_mm2": 4.6628
+        },
+        {
+          "v_mm": 1.35,
+          "area_mm2": 4.619
+        },
+        {
+          "v_mm": 1.4,
+          "area_mm2": 4.579
+        },
+        {
+          "v_mm": 1.45,
+          "area_mm2": 4.9207
+        },
+        {
+          "v_mm": 1.5,
+          "area_mm2": 4.7219
+        },
+        {
+          "v_mm": 1.55,
+          "area_mm2": 4.475
+        },
+        {
+          "v_mm": 1.6,
+          "area_mm2": 4.2362
+        },
+        {
+          "v_mm": 1.65,
+          "area_mm2": 4.2875
+        },
+        {
+          "v_mm": 1.7,
+          "area_mm2": 4.3053
+        },
+        {
+          "v_mm": 1.75,
+          "area_mm2": 4.3174
+        },
+        {
+          "v_mm": 1.8,
+          "area_mm2": 4.3134
+        },
+        {
+          "v_mm": 1.85,
+          "area_mm2": 4.312
+        },
+        {
+          "v_mm": 1.9,
+          "area_mm2": 4.2798
+        },
+        {
+          "v_mm": 1.95,
+          "area_mm2": 4.299
+        },
+        {
+          "v_mm": 2.0,
+          "area_mm2": 4.2052
+        }
+      ],
+      "minimum_area_mm2": 4.2052
+    }
+  }
+}

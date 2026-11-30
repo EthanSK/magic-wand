@@ -1,0 +1,277 @@
+{
+  "archive_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+  "donor_archive_sha256": "2e0af66bfbe328cd7cb7f4dd5c49823751827777cd6104b36b5b16f152b76630",
+  "parts": {
+    "Key_Carrier": {
+      "layers": 276,
+      "donor_samples": 1525454,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.06,
+      "differences": [
+        [
+          81,
+          0.052
+        ],
+        [
+          82,
+          0.058
+        ],
+        [
+          107,
+          0.06
+        ],
+        [
+          108,
+          0.06
+        ],
+        [
+          109,
+          0.06
+        ],
+        [
+          110,
+          0.06
+        ],
+        [
+          111,
+          0.06
+        ],
+        [
+          144,
+          0.0285
+        ],
+        [
+          145,
+          0.033
+        ],
+        [
+          146,
+          0.029
+        ],
+        [
+          147,
+          0.0295
+        ],
+        [
+          148,
+          0.0285
+        ],
+        [
+          150,
+          0.0581
+        ],
+        [
+          151,
+          0.0295
+        ],
+        [
+          152,
+          0.048
+        ],
+        [
+          155,
+          0.0295
+        ],
+        [
+          156,
+          0.0295
+        ],
+        [
+          158,
+          0.051
+        ],
+        [
+          159,
+          0.058
+        ],
+        [
+          160,
+          0.059
+        ],
+        [
+          161,
+          0.0285
+        ],
+        [
+          166,
+          0.0275
+        ],
+        [
+          168,
+          0.0285
+        ],
+        [
+          171,
+          0.026
+        ],
+        [
+          172,
+          0.029
+        ],
+        [
+          173,
+          0.0245
+        ],
+        [
+          174,
+          0.0245
+        ],
+        [
+          176,
+          0.0245
+        ],
+        [
+          177,
+          0.0245
+        ],
+        [
+          178,
+          0.0533
+        ],
+        [
+          179,
+          0.028
+        ],
+        [
+          180,
+          0.055
+        ],
+        [
+          181,
+          0.0245
+        ],
+        [
+          182,
+          0.0245
+        ],
+        [
+          183,
+          0.025
+        ],
+        [
+          184,
+          0.0414
+        ],
+        [
+          185,
+          0.0245
+        ],
+        [
+          186,
+          0.0245
+        ],
+        [
+          187,
+          0.0537
+        ],
+        [
+          188,
+          0.0537
+        ],
+        [
+          189,
+          0.0533
+        ],
+        [
+          190,
+          0.0533
+        ],
+        [
+          191,
+          0.0245
+        ],
+        [
+          192,
+          0.025
+        ],
+        [
+          193,
+          0.0533
+        ],
+        [
+          194,
+          0.0533
+        ],
+        [
+          195,
+          0.025
+        ]
+      ]
+    },
+    "Touch_Paddle": {
+      "layers": 49,
+      "donor_samples": 307933,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "OP1_Lid_Stop": {
+      "layers": 20,
+      "donor_samples": 55231,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "Pin_Clip": {
+      "layers": 6,
+      "donor_samples": 9590,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.3532,
+      "differences": [
+        [
+          1,
+          0.3532
+        ]
+      ]
+    },
+    "Pin_Clip_Spare": {
+      "layers": 6,
+      "donor_samples": 9585,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.3532,
+      "differences": [
+        [
+          1,
+          0.3532
+        ]
+      ]
+    },
+    "DFR_Clip_Left": {
+      "layers": 7,
+      "donor_samples": 6099,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "DFR_Clip_Right": {
+      "layers": 7,
+      "donor_samples": 6200,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "Hinge_Pin": {
+      "layers": 13,
+      "donor_samples": 25389,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "DFR_Post_Bar": {
+      "layers": 40,
+      "donor_samples": 34002,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    }
+  }
+}

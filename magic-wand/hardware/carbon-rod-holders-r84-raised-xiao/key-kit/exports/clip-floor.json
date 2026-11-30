@@ -1,0 +1,34 @@
+{
+  "archive_sha256": "3a2bf42cf32f36147d74b27d80160ec983ef54f1eccffb74cbe044bd404367c8",
+  "donor_sha256": "2e0af66bfbe328cd7cb7f4dd5c49823751827777cd6104b36b5b16f152b76630",
+  "parts": {
+    "Pin_Clip": {
+      "previous_to_trial": {
+        "maximum_delta_mm": 0.2333,
+        "samples_above_0_12_mm": 2,
+        "nearest_outlying_sample_to_body_bounds_mm": 3.0245,
+        "maximum_delta_within_0_7_mm_of_body_bounds_mm": 0.022
+      },
+      "trial_to_previous": {
+        "maximum_delta_mm": 0.3532,
+        "samples_above_0_12_mm": 18,
+        "nearest_outlying_sample_to_body_bounds_mm": 3.1481,
+        "maximum_delta_within_0_7_mm_of_body_bounds_mm": 0.022
+      }
+    },
+    "Pin_Clip_Spare": {
+      "previous_to_trial": {
+        "maximum_delta_mm": 0.2333,
+        "samples_above_0_12_mm": 2,
+        "nearest_outlying_sample_to_body_bounds_mm": 3.0245,
+        "maximum_delta_within_0_7_mm_of_body_bounds_mm": 0.022
+      },
+      "trial_to_previous": {
+        "maximum_delta_mm": 0.3532,
+        "samples_above_0_12_mm": 18,
+        "nearest_outlying_sample_to_body_bounds_mm": 3.1481,
+        "maximum_delta_within_0_7_mm_of_body_bounds_mm": 0.022
+      }
+    }
+  }
+}
