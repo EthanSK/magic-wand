@@ -1,0 +1,11 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "1dfc17d61dfd2a049be48ce9d62fcd62e6206e1f8310367edc99653646600589",
+  "file": "R86-Sliderless-OP1-Key-Carrier-A1-mini-PETG-print-only.3mf",
+  "sha256": "98dc06517887599e2ab3dbae4d651d2258ce895903c6b79e983b9027c1fd028e",
+  "gcode_sha256": "8daf49a631a0a4a13edfe2673a23b6a6fefb454ccc785747a0d6a27f237ce988",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Key_Carrier"
+  ]
+}

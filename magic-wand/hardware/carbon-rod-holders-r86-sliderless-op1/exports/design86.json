@@ -1,0 +1,78 @@
+{
+  "source_sha256": "33e597235efa705cbcdd06cea81a54413aa133d27be2c73e4d67ada15801898d",
+  "carrier_sha256": "26b7c2280c3294655e045f40fd89f3e61031b8b9f5bf5a055b1a95fd4707b2af",
+  "reference": "board frame u across PCB, v longitudinal, z assembly up; board seat at 9.4, top 11.0; all measurements in mm",
+  "arms": [
+    {
+      "side": -1,
+      "tip_v": 5.1,
+      "head_length": 2.6,
+      "root_v": 17.5,
+      "root_length": 2.15,
+      "web_u": [
+        5.34,
+        6.72
+      ],
+      "web_z": [
+        8.75,
+        11.14
+      ],
+      "root_overlap_mm3": 9.809
+    },
+    {
+      "side": 1,
+      "tip_v": 3.9,
+      "head_length": 2.6,
+      "root_v": 16.3,
+      "root_length": 2.15,
+      "web_u": [
+        5.34,
+        6.72
+      ],
+      "web_z": [
+        8.75,
+        11.14
+      ],
+      "root_overlap_mm3": 5.533
+    }
+  ],
+  "catches": {
+    "tip_abs_u": 4.25,
+    "tip_z": [
+      11.58,
+      11.82
+    ],
+    "nominal_edge_overlap_mm": 0.75,
+    "nominal_insertion_travel_per_side_mm": 0.75,
+    "removal_face_start": [
+      5.34,
+      10.99
+    ],
+    "entry_face_end": [
+      5.65,
+      12.98
+    ],
+    "deflection_space_at_free_end_mm": 1.54,
+    "underside_slot_mm": 0.72
+  },
+  "hinge_opening_deg": 40,
+  "added_features_to_paddle_gap_mm": {
+    "1.56": 1.194,
+    "1.31": 1.31,
+    "0": 1.939,
+    "-2": 2.789,
+    "-5": 4.141,
+    "-10": 5.0,
+    "-20": 5.0,
+    "-30": 5.0,
+    "-40": 5.0
+  },
+  "procedure": [
+    "Lift the paddle clear; remove switch for board service. Thread the loose white plug upward from below and mate it to the board above the holder, as on R85.",
+    "Align the empty switch sockets with the three floor holes and press both long board edges downward together past the bevels.",
+    "To release, expose the front short edge at the nail scallop and lift the board while guiding the plug and lead without tension. The lower bevels let the spring noses open."
+  ],
+  "physical_unknowns": [
+    "PCB dimensions and electrical pad margins photo-derived; real PETG cam force, spring recovery, edge wear and fitted-board seating untested."
+  ]
+}

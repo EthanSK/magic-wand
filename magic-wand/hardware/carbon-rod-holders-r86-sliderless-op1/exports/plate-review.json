@@ -1,0 +1,137 @@
+{
+  "revision": "R86",
+  "printed_parts": [
+    "Key_Carrier"
+  ],
+  "carrier_sha256": "26b7c2280c3294655e045f40fd89f3e61031b8b9f5bf5a055b1a95fd4707b2af",
+  "layout_sha256": "fcc131520d3ba1f7ef409e5dbb42f5d709c2ff1e0b73e7ebdb1c0dc035aec9f5",
+  "native_sha256": "1dfc17d61dfd2a049be48ce9d62fcd62e6206e1f8310367edc99653646600589",
+  "reopened_sha256": "fb754d272e10460f57acc06aee41c14a28fcbb1226c93fb22da49340c7329e9d",
+  "deposition_comparison": {
+    "layers": 276,
+    "donor_samples": 1494550,
+    "machine_registered_grid_mm": 0.001,
+    "native_sample_step_mm": 0.12,
+    "maximum_directed_sample_and_radius_delta_mm": 0.06,
+    "differences": [
+      [
+        117,
+        0.0583
+      ],
+      [
+        145,
+        0.059
+      ],
+      [
+        150,
+        0.059
+      ],
+      [
+        153,
+        0.0546
+      ],
+      [
+        156,
+        0.06
+      ],
+      [
+        159,
+        0.06
+      ],
+      [
+        160,
+        0.06
+      ],
+      [
+        162,
+        0.058
+      ],
+      [
+        164,
+        0.06
+      ],
+      [
+        165,
+        0.059
+      ],
+      [
+        168,
+        0.06
+      ],
+      [
+        170,
+        0.06
+      ],
+      [
+        171,
+        0.058
+      ],
+      [
+        174,
+        0.059
+      ],
+      [
+        176,
+        0.06
+      ],
+      [
+        178,
+        0.059
+      ],
+      [
+        180,
+        0.059
+      ],
+      [
+        181,
+        0.058
+      ],
+      [
+        183,
+        0.06
+      ],
+      [
+        185,
+        0.06
+      ],
+      [
+        186,
+        0.059
+      ],
+      [
+        187,
+        0.058
+      ],
+      [
+        190,
+        0.059
+      ],
+      [
+        193,
+        0.06
+      ],
+      [
+        213,
+        0.025
+      ]
+    ]
+  },
+  "reports_sha256": {
+    "assembly-guide.json": "edf9cb28024a0f9472889f4618396ab137b495034c29a6cde26b60d9278bd625",
+    "design86.json": "35a41d728953a54991877e7e46d0554e8a3bd377f4b0f169e87e046a3ebf68d7",
+    "motion86.json": "73c1edaa1e07e76f5e51daf21baaaf5ed71d61898ecc52f625b678b240f4b9c5",
+    "board-fit86.json": "4e32ce01c7aca856654615a696178ac8cc47aed1cea18b8a94e9defc6ed1aa3e",
+    "OP1-hinge.gcode.native.json": "473ae3df0f0ba073e3fe962cc7ae735edf6f0ab45c5f9a9dfbb74f86301966bf",
+    "plate-structure.json": "557cb0f2aec7ecd60f8abcac74faff000ba859a877170984d156a3824a089632",
+    "separation-and-machine.json": "f2656a7a7fd9d7c89dbbb0bbf716e538d6a701f82cf20475991660d1ca0dd4f3",
+    "layers.json": "a9979032b2df0e459d86070a9fb9419ef52a1de27c45b9be6707362886c01973",
+    "reopened-OP1-hinge.gcode.native.json": "a1db47627bffcc60c18f848caef9f9953c223114829cddc1732dcd6c718710e4",
+    "reopened-plate-structure.json": "2cbe0b2f91e9dc92523269cb148234e78db5854104a537f4c126f9add77db889",
+    "reopened-separation-and-machine.json": "0c79a1159ca2406d45468f02f64fd132ebd9d79935dede3fa4413a56ddd731ca",
+    "reopened-layers.json": "550056c3b0a132e88a94cad3735711bde82ced4859178109bed0d5f3229f6f45"
+  },
+  "print_only": "R86-Sliderless-OP1-Key-Carrier-A1-mini-PETG-print-only.3mf",
+  "print_only_sha256": "98dc06517887599e2ab3dbae4d651d2258ce895903c6b79e983b9027c1fd028e",
+  "gcode_sha256": "8daf49a631a0a4a13edfe2673a23b6a6fefb454ccc785747a0d6a27f237ce988",
+  "physical_fit_verified": false
+}
