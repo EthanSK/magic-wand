@@ -1,0 +1,151 @@
+{
+  "parts": {
+    "Key_Carrier": {
+      "source": "models/key-carrier.stl",
+      "source_sha256": "26b7c2280c3294655e045f40fd89f3e61031b8b9f5bf5a055b1a95fd4707b2af",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          50.88486576080322
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          149.9156665802002
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          36.45017623901367
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          96,
+          44
+        ],
+        "keep_clear": [
+          [
+            3.9,
+            -2.5,
+            12.0,
+            7.3
+          ],
+          [
+            -15.0,
+            9.0,
+            16.0,
+            60.0
+          ],
+          [
+            -19.52,
+            0.12,
+            -6.140000000000001,
+            7.25
+          ]
+        ],
+        "fin_thickness": 1.7,
+        "holder_release": "R81",
+        "ties": [
+          {
+            "face": "+y",
+            "at": -16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "left shoulder"
+          },
+          {
+            "face": "+y",
+            "at": 16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "right shoulder"
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left end"
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left rail"
+          },
+          {
+            "face": "-y",
+            "at": 12.7,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, inner"
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, outer"
+          }
+        ],
+        "moat_ties": [
+          {
+            "face": "+y",
+            "at": -17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "+y",
+            "at": 17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 13.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 4.8,
+            "neck": 1.26
+          }
+        ]
+      }
+    }
+  },
+  "layout_sha256": "fcc131520d3ba1f7ef409e5dbb42f5d709c2ff1e0b73e7ebdb1c0dc035aec9f5"
+}

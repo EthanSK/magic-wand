@@ -1,0 +1,173 @@
+{
+  "carrier_sha256": "26b7c2280c3294655e045f40fd89f3e61031b8b9f5bf5a055b1a95fd4707b2af",
+  "settled_hardware_intersection_mm3": {
+    "housing": 0.0,
+    "plug": 0.0,
+    "lead": 0.0,
+    "board": 0.0,
+    "sockets": 0.0
+  },
+  "mated_16mm_drop_swept_hardware_against_new_catches_mm3": {
+    "sockets": 0.0,
+    "housing": 0.0,
+    "plug": 0.0,
+    "lead": 0.0
+  },
+  "loose_plug_thread_sweep_against_full_carrier_mm3": 0.0,
+  "board_support_mean_section_first_0_10_mm_below_seat_mm2": {
+    "r85": 156.506,
+    "r86": 155.804
+  },
+  "rigid_board_lift_into_relaxed_catches_mm3": {
+    "0.00": 0.0,
+    "0.10": 0.0,
+    "0.35": 0.24365,
+    "0.50": 0.80145,
+    "1.00": 3.14581
+  },
+  "fingernail_corridor": {
+    "width_mm": 1.96,
+    "height_mm": 0.59,
+    "reach_under_front_edge_mm": 0.17,
+    "intersection_mm3": 0.0
+  },
+  "journal_and_clip_relief": {
+    "journals": {
+      "-1": {
+        "axial_span_mm": [
+          -11.5,
+          -7.26
+        ],
+        "comparison_window_yz_mm": [
+          26.8,
+          37.3,
+          6.5,
+          17.0
+        ],
+        "old_stock_mm3": 245.909,
+        "removed_mm3": 1.655,
+        "removed_within_3mm_of_pin_axis_mm3": 0.0
+      },
+      "1": {
+        "axial_span_mm": [
+          7.26,
+          11.5
+        ],
+        "comparison_window_yz_mm": [
+          26.8,
+          37.3,
+          6.5,
+          17.0
+        ],
+        "old_stock_mm3": 234.46,
+        "removed_mm3": 1.655,
+        "removed_within_3mm_of_pin_axis_mm3": 0.0
+      }
+    },
+    "centre_clip_relief_removed_mm3": 12.58,
+    "centre_clip_relief_bounds_mm": [
+      -1.12,
+      31.921,
+      7.155,
+      1.12,
+      36.45,
+      8.95
+    ]
+  },
+  "nominal_stem_section_mm2": 3.298,
+  "thickness_and_width_sensitivity": [
+    {
+      "pcb_width_mm": 10.0,
+      "pcb_thickness_mm": 1.6,
+      "transverse_offset_mm": 0.0,
+      "sides": {
+        "-1": {
+          "nominal_edge_capture_mm": 0.75,
+          "seated_required_deflection_mm": 0.0,
+          "max_loaded_end_motion_mm": 0.744,
+          "max_free_tip_motion_mm": 1.04,
+          "remaining_outboard_room_mm": 0.5,
+          "ideal_uniform_beam_surface_strain_percent": 1.6
+        },
+        "1": {
+          "nominal_edge_capture_mm": 0.75,
+          "seated_required_deflection_mm": 0.0,
+          "max_loaded_end_motion_mm": 0.744,
+          "max_free_tip_motion_mm": 1.04,
+          "remaining_outboard_room_mm": 0.5,
+          "ideal_uniform_beam_surface_strain_percent": 1.6
+        }
+      }
+    },
+    {
+      "pcb_width_mm": 9.7,
+      "pcb_thickness_mm": 1.4,
+      "transverse_offset_mm": 0.1,
+      "sides": {
+        "-1": {
+          "nominal_edge_capture_mm": 0.5,
+          "seated_required_deflection_mm": 0.0,
+          "max_loaded_end_motion_mm": 0.493,
+          "max_free_tip_motion_mm": 0.689,
+          "remaining_outboard_room_mm": 0.851,
+          "ideal_uniform_beam_surface_strain_percent": 1.06
+        },
+        "1": {
+          "nominal_edge_capture_mm": 0.7,
+          "seated_required_deflection_mm": 0.0,
+          "max_loaded_end_motion_mm": 0.694,
+          "max_free_tip_motion_mm": 0.97,
+          "remaining_outboard_room_mm": 0.57,
+          "ideal_uniform_beam_surface_strain_percent": 1.5
+        }
+      }
+    },
+    {
+      "pcb_width_mm": 10.3,
+      "pcb_thickness_mm": 1.8,
+      "transverse_offset_mm": 0.1,
+      "sides": {
+        "-1": {
+          "nominal_edge_capture_mm": 0.8,
+          "seated_required_deflection_mm": 0.098,
+          "max_loaded_end_motion_mm": 0.794,
+          "max_free_tip_motion_mm": 1.11,
+          "remaining_outboard_room_mm": 0.43,
+          "ideal_uniform_beam_surface_strain_percent": 1.71
+        },
+        "1": {
+          "nominal_edge_capture_mm": 1.0,
+          "seated_required_deflection_mm": 0.376,
+          "max_loaded_end_motion_mm": 0.995,
+          "max_free_tip_motion_mm": 1.391,
+          "remaining_outboard_room_mm": 0.149,
+          "ideal_uniform_beam_surface_strain_percent": 2.14
+        }
+      }
+    },
+    {
+      "pcb_width_mm": 10.3,
+      "pcb_thickness_mm": 1.8,
+      "transverse_offset_mm": -0.1,
+      "sides": {
+        "-1": {
+          "nominal_edge_capture_mm": 1.0,
+          "seated_required_deflection_mm": 0.376,
+          "max_loaded_end_motion_mm": 0.995,
+          "max_free_tip_motion_mm": 1.391,
+          "remaining_outboard_room_mm": 0.149,
+          "ideal_uniform_beam_surface_strain_percent": 2.14
+        },
+        "1": {
+          "nominal_edge_capture_mm": 0.8,
+          "seated_required_deflection_mm": 0.098,
+          "max_loaded_end_motion_mm": 0.794,
+          "max_free_tip_motion_mm": 1.11,
+          "remaining_outboard_room_mm": 0.43,
+          "ideal_uniform_beam_surface_strain_percent": 1.71
+        }
+      }
+    }
+  ],
+  "interpretation": "A spring model with a rear-head point load estimates the space needed for the measured edge profiles. Thickness/width variations are sensitivity cases, not measured limits on the purchased board. Positive lift engagement and the open release route do not determine PETG release force, trace clearance on the real board, fatigue life, or printed fit."
+}

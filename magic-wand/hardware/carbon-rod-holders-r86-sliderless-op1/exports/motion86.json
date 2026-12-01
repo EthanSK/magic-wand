@@ -1,0 +1,75 @@
+{
+  "carrier_sha256": "26b7c2280c3294655e045f40fd89f3e61031b8b9f5bf5a055b1a95fd4707b2af",
+  "reference_guide_sha256": "05da4f41cf1dcdb94e07e4d609fb3b6965d953b6305dd31a11c0f56cc88f2cd0",
+  "press_stop_deg": 1.3077827036380767,
+  "press_poses_per_offset": 17,
+  "press": [
+    {
+      "roll_deg": 0.0,
+      "side_mm": 0.0,
+      "max_overlap_mm3": 0.0
+    },
+    {
+      "roll_deg": 0.0,
+      "side_mm": -0.16,
+      "max_overlap_mm3": 2.546600699643093e-08
+    },
+    {
+      "roll_deg": 0.0,
+      "side_mm": 0.16,
+      "max_overlap_mm3": 4.0838906696830893e-08
+    },
+    {
+      "roll_deg": 0.45,
+      "side_mm": -0.08,
+      "max_overlap_mm3": 0.0
+    },
+    {
+      "roll_deg": -0.45,
+      "side_mm": 0.08,
+      "max_overlap_mm3": 0.0
+    }
+  ],
+  "opening_poses_per_offset": 81,
+  "opening_deg": 40,
+  "opening": [
+    {
+      "side_mm": -0.16,
+      "worst_angle_deg": 8.5,
+      "max_overlap_mm3": 3.697440095272526e-08
+    },
+    {
+      "side_mm": 0.0,
+      "worst_angle_deg": 0.0,
+      "max_overlap_mm3": 0.0
+    },
+    {
+      "side_mm": 0.16,
+      "worst_angle_deg": 10.0,
+      "max_overlap_mm3": 5.3172096975001466e-08
+    }
+  ],
+  "clip_lag_deg": [
+    0,
+    4
+  ],
+  "clip_vs_fixed_mm3": 0.0,
+  "r85_lip_at_two_deg_mm3": 0.5433700850658659,
+  "r85_shoulders_at_15_deg_mm3": 0.09721005430187488,
+  "seated_board_overlap_mm3": 0.0,
+  "capture_at_lift_0_010_050_090mm_mm3": {
+    "-1": [
+      0.0,
+      0.0,
+      0.40075,
+      1.39013
+    ],
+    "1": [
+      0.0,
+      0.0,
+      0.40073,
+      1.3901
+    ]
+  },
+  "physical_fit_verified": false
+}

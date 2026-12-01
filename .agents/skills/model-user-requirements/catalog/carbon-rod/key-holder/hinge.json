@@ -20,7 +20,7 @@
   {
     "id": "guided-paddle",
     "status": "active",
-    "text": "Keep the DFRobot paddle snug in the hinge with minimal side, angular and fore-and-aft play. It must click and return with its keeper installed, including when pressed near the middle at an angle."
+    "text": "Keep the DFRobot paddle snug in the hinge with minimal side, angular and fore-and-aft play. It must click and return freely, including when pressed near the middle at an angle."
   },
   {
     "id": "hinge-board-seat",
@@ -105,7 +105,7 @@
   {
     "id": "hinge-small-friction-relief",
     "status": "active",
-    "text": "If a printed paddle feels stiff, first check inside the click mechanism for loose filament strands (“printer fluff”), clear any loose strands and try the click again. If it still feels stiff, distinguish pivot friction from an interfering stop or keeper before changing the fit. Give the lower paddle projection room on both the downstroke and the return, including an angled press. Preserve the intended click and lift stops, short travel and snug hinge retention."
+    "text": "If a printed paddle feels stiff, check for loose filament strands and try the click again. Distinguish pivot friction from contact with the carrier or another part. Allow room for an angled press and the return. Preserve the switch travel and snug pin fit; the paddle can swing open."
   },
   {
     "id": "r79-stiff-click-result",
@@ -114,7 +114,7 @@
   },
   {
     "id": "paddle-retention-with-free-click",
-    "status": "active",
+    "status": "superseded",
     "text": "Choose the arm and keeper dimensions for positive paddle retention and a free click through the full downstroke and return, including off-centre presses. The keeper must slide into place readily. The earlier direction about lowering the arm no longer fixes its height or length.",
     "supersedes": [
       "hinge-low-keeper"

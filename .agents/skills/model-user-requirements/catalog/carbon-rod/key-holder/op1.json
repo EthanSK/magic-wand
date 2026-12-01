@@ -25,7 +25,7 @@
   {
     "id": "op1-board-bearing",
     "status": "active",
-    "text": "Keep the three existing socket holes in the key carrier itself. Support the OP1 board on both sides and directly under the pressed switch. With the switch removed, leave a local opening for the white connector to pass from below beside the installed rod and inside the finger guard. Secure the board with the existing top retainer.",
+    "text": "Keep the three existing socket holes in the key carrier itself. Support the OP1 board on both sides and directly under the pressed switch. With the switch removed, leave a local opening for the white connector to pass from below beside the installed rod and inside the finger guard.",
     "supersedes": [
       "op1-entry-below"
     ]
@@ -47,12 +47,12 @@
   },
   {
     "id": "op1-retainer-strength",
-    "status": "active",
+    "status": "superseded",
     "text": "Check the complete slide-in OP1 retainer for weak sections and likely snap points during freeing, insertion, removal and normal handling. Strengthen the load-bearing transitions rather than leaving fragile thin necks, while preserving easy sliding, PCB retention and free paddle click and return."
   },
   {
     "id": "op1-slide-retainer",
-    "status": "active",
+    "status": "superseded",
     "text": "Secure the actual OP1 PCB with a readily fitted slide-in keeper over the board. Keep the installed keeper clear of the paddle throughout a complete click and release.",
     "supersedes": [
       "op1-snap-arms"
@@ -92,5 +92,20 @@
     "id": "r84-retainer-strength-result",
     "status": "evidence",
     "text": "On the R84 key-holder kit printed with the R82 sliding retainer, the user reports a very weak section that could snap easily. The exact section, fracture location and removal loading have not been photographed or measured; a successful print and the earlier nominal section checks do not establish handling strength."
+  },
+  {
+    "id": "op1-independent-retention",
+    "status": "active",
+    "text": "Secure the OP1 board directly to the fixed carrier, with an integral, removable-by-hand fit. The moving paddle may swing freely on its pin. Remove the sliding retainer and keep board retention clear of the paddle throughout pressing, release and opening.",
+    "supersedes": [
+      "op1-slide-retainer",
+      "op1-retainer-strength",
+      "paddle-retention-with-free-click"
+    ]
+  },
+  {
+    "id": "r85-slider-click-result",
+    "status": "evidence",
+    "text": "With the printed R85 slider installed the user reports unreliable clicking and rejects the sliding mechanism. The exact printed contact location is unknown."
   }
 ]
