@@ -1,0 +1,53 @@
+{
+  "assembly_guide_sha256": "05da4f41cf1dcdb94e07e4d609fb3b6965d953b6305dd31a11c0f56cc88f2cd0",
+  "slide_clear_of_keys": {
+    "socket_0": {
+      "guaranteed_clearance_at_least_mm": 3.0401,
+      "evaluated_poses": 5
+    },
+    "switch_0": {
+      "guaranteed_clearance_at_least_mm": 0.4326,
+      "evaluated_poses": 7
+    },
+    "socket_2": {
+      "guaranteed_clearance_at_least_mm": 0.4604,
+      "evaluated_poses": 3
+    },
+    "switch_2": {
+      "guaranteed_clearance_at_least_mm": 2.0679,
+      "evaluated_poses": 5
+    },
+    "socket_3": {
+      "guaranteed_clearance_at_least_mm": 6.1588,
+      "evaluated_poses": 3
+    },
+    "switch_3": {
+      "guaranteed_clearance_at_least_mm": 2.3705,
+      "evaluated_poses": 3
+    },
+    "socket_4": {
+      "guaranteed_clearance_at_least_mm": 0.6345,
+      "evaluated_poses": 2
+    },
+    "switch_4": {
+      "guaranteed_clearance_at_least_mm": 1.287,
+      "evaluated_poses": 3
+    },
+    "key_0_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 0.6062,
+      "evaluated_poses": 12
+    },
+    "key_2_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 0.6896,
+      "evaluated_poses": 6
+    },
+    "key_3_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 0.5377,
+      "evaluated_poses": 3
+    },
+    "key_4_cap_travel": {
+      "guaranteed_clearance_at_least_mm": 3.6934,
+      "evaluated_poses": 4
+    }
+  }
+}

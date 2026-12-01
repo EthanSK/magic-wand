@@ -48,7 +48,7 @@
   {
     "id": "op1-retainer-strength",
     "status": "active",
-    "text": "Check the complete OP1 retainer for weak sections. Reinforce the transition where the earlier triangular support snapped during handling."
+    "text": "Check the complete slide-in OP1 retainer for weak sections and likely snap points during freeing, insertion, removal and normal handling. Strengthen the load-bearing transitions rather than leaving fragile thin necks, while preserving easy sliding, PCB retention and free paddle click and return."
   },
   {
     "id": "op1-slide-retainer",
@@ -87,5 +87,10 @@
     "id": "r68-op1-entry-result",
     "status": "evidence",
     "text": "The printed R68 white plug could eventually pass from below, but only with excessive difficulty at the inward-curving finger guard. The prior nominal route check did not establish easy hand assembly."
+  },
+  {
+    "id": "r84-retainer-strength-result",
+    "status": "evidence",
+    "text": "On the R84 key-holder kit printed with the R82 sliding retainer, the user reports a very weak section that could snap easily. The exact section, fracture location and removal loading have not been photographed or measured; a successful print and the earlier nominal section checks do not establish handling strength."
   }
 ]
