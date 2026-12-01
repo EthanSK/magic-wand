@@ -1,0 +1,202 @@
+{
+  "archive_sha256": "936bd990c9209802dc26b7141685dca5a576664abfb362a491fc9da23ea90fcf",
+  "setup": {
+    "native_gcode_sha256": "07707c432acdf1a07278cd631a23237dd5e16720e6b6adb40b710ca424467c50",
+    "first_layer_targets_c": {
+      "nozzle": 245.0,
+      "bed": 60.0
+    },
+    "ending_targets_c": {
+      "nozzle": 0.0,
+      "bed": 0.0
+    },
+    "global_options": {
+      "printer_model": "Bambu Lab A1 mini",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "curr_bed_type": "Textured PEI Plate",
+      "filament_type": [
+        "PETG"
+      ],
+      "filament_settings_id": [
+        "Generic PETG @BBL A1M"
+      ],
+      "layer_height": "0.2",
+      "initial_layer_print_height": "0.2",
+      "nozzle_temperature": [
+        "245"
+      ],
+      "nozzle_temperature_initial_layer": [
+        "245"
+      ],
+      "textured_plate_temp": [
+        "60"
+      ],
+      "textured_plate_temp_initial_layer": [
+        "60"
+      ],
+      "filament_flow_ratio": [
+        "0.95"
+      ],
+      "filament_max_volumetric_speed": [
+        "8"
+      ],
+      "filament_retraction_length": [
+        "1.2"
+      ],
+      "filament_retraction_speed": [
+        "35"
+      ],
+      "z_hop": [
+        "0.6"
+      ],
+      "z_hop_types": [
+        "Normal Lift"
+      ],
+      "timelapse_type": "1",
+      "enable_prime_tower": "1",
+      "enable_support": "0",
+      "brim_type": "no_brim",
+      "close_fan_the_first_x_layers": [
+        "2"
+      ],
+      "overhang_fan_speed": [
+        "100"
+      ],
+      "prime_tower_width": "35",
+      "prime_tower_brim_width": "19.6",
+      "prime_tower_enable_framework": "1",
+      "prime_tower_rib_width": "14",
+      "prime_tower_extra_rib_length": "22",
+      "prime_tower_rib_wall": "1",
+      "prime_tower_max_speed": "30",
+      "wipe_tower_x": [
+        "22.4"
+      ],
+      "wipe_tower_y": [
+        "22.4"
+      ]
+    },
+    "objects": {
+      "Touch_Paddle": {
+        "effective_options": {
+          "wall_loops": "4",
+          "brim_type": "no_brim",
+          "brim_width": "0",
+          "brim_object_gap": "0",
+          "enable_support": "0",
+          "sparse_infill_density": "20%",
+          "initial_layer_speed": [
+            "20"
+          ],
+          "outer_wall_speed": "35",
+          "inner_wall_speed": "35",
+          "outer_wall_acceleration": "500",
+          "bridge_speed": "16",
+          "wall_generator": "classic",
+          "min_bead_width": "85%"
+        },
+        "layer_ranges": [
+          [
+            "0.20000000000000001",
+            "9.8000000000000007",
+            {
+              "gap_infill_speed": "35",
+              "inner_wall_speed": "35",
+              "internal_solid_infill_speed": "35",
+              "layer_height": "0.2",
+              "overhang_2_4_speed": "35",
+              "sparse_infill_speed": "35",
+              "top_surface_speed": "35"
+            }
+          ]
+        ]
+      },
+      "OP1_Lid_Stop": {
+        "effective_options": {
+          "wall_loops": "4",
+          "brim_type": "no_brim",
+          "brim_width": "0",
+          "brim_object_gap": "0",
+          "enable_support": "0",
+          "sparse_infill_density": "20%",
+          "initial_layer_speed": [
+            "20"
+          ],
+          "outer_wall_speed": "35",
+          "inner_wall_speed": "55",
+          "outer_wall_acceleration": "500",
+          "bridge_speed": "16",
+          "wall_generator": "classic",
+          "min_bead_width": "85%"
+        },
+        "layer_ranges": []
+      },
+      "Key_Carrier": {
+        "effective_options": {
+          "wall_loops": "5",
+          "brim_type": "no_brim",
+          "brim_width": "0",
+          "brim_object_gap": "0",
+          "enable_support": "0",
+          "sparse_infill_density": "20%",
+          "initial_layer_speed": [
+            "20"
+          ],
+          "outer_wall_speed": "35",
+          "inner_wall_speed": "55",
+          "outer_wall_acceleration": "1000",
+          "bridge_speed": "16",
+          "wall_generator": "arachne",
+          "min_bead_width": "60%"
+        },
+        "layer_ranges": []
+      }
+    }
+  },
+  "header": [
+    "; HEADER_BLOCK_START",
+    "; BambuStudio 02.09.02.62",
+    "; model printing time: 2h 41m 47s; total estimated time: 2h 48m 3s",
+    "; total layer number: 276",
+    "; total filament length [mm] : 7469.56",
+    "; total filament volume [cm^3] : 17966.40",
+    "; total filament weight [g] : 22.82",
+    "; model label id: 2,4,6",
+    "; object max height: 10.00,4.00,55.20",
+    "; filament_density: 1.27",
+    "; filament_diameter: 1.75",
+    "; max_z_height: 55.20",
+    "; filament: 1",
+    "; support_material_on_wipe_tower: 0",
+    "; Legal and Compliance Notice"
+  ],
+  "paddle_feed_max_mm_s": {
+    "Outer wall": 35.0,
+    "Top surface": 35.0,
+    "Gap infill": 35.0,
+    "Inner wall": 35.0,
+    "Internal solid infill": 35.0,
+    "Overhang wall": 16.0,
+    "Bridge": 16.0
+  },
+  "prior_paddle_feed_max_mm_s": {
+    "Outer wall": 50.0,
+    "Top surface": 106.08,
+    "Gap infill": 250.0,
+    "Inner wall": 55.0,
+    "Internal solid infill": 133.23,
+    "Overhang wall": 16.0,
+    "Bridge": 16.0
+  },
+  "new_supported_spans": [],
+  "carrier_release_tabs_mm2": {
+    "left shoulder": 1.145,
+    "right shoulder": 1.145,
+    "left end": 1.611,
+    "left rail": 1.611,
+    "right rim, inner": 1.611,
+    "right rim, outer": 1.849
+  }
+}

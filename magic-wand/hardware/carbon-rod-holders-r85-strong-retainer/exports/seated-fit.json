@@ -1,0 +1,226 @@
+{
+  "assembly_guide_sha256": "05da4f41cf1dcdb94e07e4d609fb3b6965d953b6305dd31a11c0f56cc88f2cd0",
+  "back_to_latch_contact_mm": 0.2492474019527435,
+  "forward_to_tip_stop_mm": 0.12000204324722287,
+  "inward_stop_contacts_board_xyz": [
+    [
+      -6.312,
+      17.42,
+      11.548,
+      -5.6,
+      17.432,
+      12.35
+    ],
+    [
+      5.6,
+      8.72,
+      11.548,
+      6.312,
+      8.732,
+      12.35
+    ]
+  ],
+  "outward_latch_contacts_board_xyz": [
+    [
+      -7.586,
+      10.705,
+      11.15,
+      -7.53,
+      10.782,
+      12.35
+    ]
+  ],
+  "guide_seated_v_offset_mm": 0.0,
+  "guide_fully_inserted_v_offset_mm": 0.12,
+  "nearby_surfaces": {
+    "clearance_mm": 0.18788,
+    "nominal_latch_clearance_mm": 0.19,
+    "slide_pose": 24,
+    "slide_offset_board_mm": [
+      -0.2,
+      0.12,
+      0.0
+    ],
+    "located_moving_xyz_board_frame": [
+      [
+        -7.202,
+        3.239,
+        12.349
+      ],
+      [
+        -7.186,
+        3.26,
+        12.363
+      ]
+    ],
+    "located_world_board_frame": [
+      [
+        -7.402,
+        3.359,
+        12.349
+      ],
+      [
+        -7.386,
+        3.38,
+        12.363
+      ]
+    ]
+  },
+  "play_checks": [
+    {
+      "v_mm": -0.24915,
+      "centre_corner_gap_mm": 0.10031,
+      "upward_catches_deg": [
+        0.9984,
+        0.6242,
+        1.145,
+        0.2493,
+        0.4269,
+        1.2421,
+        0.7982,
+        0.8664
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.600054513171896,
+        4.155848867085429
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.225988229637416
+      ]
+    },
+    {
+      "v_mm": -0.18764,
+      "centre_corner_gap_mm": 0.10052,
+      "upward_catches_deg": [
+        0.9994,
+        0.6247,
+        1.1474,
+        0.2502,
+        0.4271,
+        1.2436,
+        0.7998,
+        0.8683
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.616056975364203,
+        4.192347853700814
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.30261382317574
+      ]
+    },
+    {
+      "v_mm": -0.12613,
+      "centre_corner_gap_mm": 0.10073,
+      "upward_catches_deg": [
+        1.0005,
+        0.6253,
+        1.1498,
+        0.2511,
+        0.4273,
+        1.245,
+        0.8015,
+        0.8702
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.630552960826742,
+        4.228846840625289
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.379826714365475
+      ]
+    },
+    {
+      "v_mm": -0.06462,
+      "centre_corner_gap_mm": 0.10094,
+      "upward_catches_deg": [
+        1.0015,
+        0.6258,
+        1.1522,
+        0.2521,
+        0.4275,
+        1.2465,
+        0.8031,
+        0.8722
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.643517678016069,
+        4.265345827847016
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.457781024132428
+      ]
+    },
+    {
+      "v_mm": -0.00311,
+      "centre_corner_gap_mm": 0.10115,
+      "upward_catches_deg": [
+        1.0026,
+        0.6264,
+        1.1546,
+        0.253,
+        0.4277,
+        1.248,
+        0.8048,
+        0.8741
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.66358903269831,
+        4.301844815354163
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.44271111024319
+      ]
+    },
+    {
+      "v_mm": 0.05839,
+      "centre_corner_gap_mm": 0.10136,
+      "upward_catches_deg": [
+        1.0037,
+        0.6269,
+        1.157,
+        0.2539,
+        0.4279,
+        1.2496,
+        0.8065,
+        0.876
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.7122475637816015,
+        4.338343803134852
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.399141143590755
+      ]
+    },
+    {
+      "v_mm": 0.1199,
+      "centre_corner_gap_mm": 0.10157,
+      "upward_catches_deg": [
+        1.0047,
+        0.6275,
+        1.1594,
+        0.2548,
+        0.4281,
+        1.2511,
+        0.8082,
+        0.878
+      ],
+      "rail_capture_at_0_30_lift_mm3": [
+        4.770541480874433,
+        4.3748427911771115
+      ],
+      "board_seat_and_lift_overlap_mm3": [
+        0.0,
+        12.356432791479577
+      ]
+    }
+  ],
+  "physical_fit_verified": false
+}

@@ -1,0 +1,66 @@
+{
+  "archive_sha256": "936bd990c9209802dc26b7141685dca5a576664abfb362a491fc9da23ea90fcf",
+  "layout_sha256": "20b92d2718a125207bca29947c18eedb06d76f319e40f552a5b93441532ca181",
+  "parts": [
+    "Touch_Paddle",
+    "OP1_Lid_Stop",
+    "Key_Carrier"
+  ],
+  "minimum_separation_mm": 12.199,
+  "projected_part_separation_lower_bounds_mm": {
+    "Touch_Paddle / OP1_Lid_Stop": 57.855,
+    "Touch_Paddle / Key_Carrier": 64.389,
+    "OP1_Lid_Stop / Key_Carrier": 12.199
+  },
+  "machine": {
+    "passed": true,
+    "project_sha256": "936bd990c9209802dc26b7141685dca5a576664abfb362a491fc9da23ea90fcf",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "filament_retraction_mm": [
+    "1.2"
+  ],
+  "filament_retraction_speed_mm_s": [
+    "35"
+  ],
+  "timelapse_type": "1"
+}

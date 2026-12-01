@@ -1,0 +1,69 @@
+{
+  "revision": "R85",
+  "inventory": {
+    "Touch_Paddle": {
+      "mesh": "../../carbon-rod-holders-r77-even-keys/exports/Touch_Paddle-assembly.stl",
+      "mesh_sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "actor": "cap"
+    },
+    "OP1_Lid_Stop": {
+      "mesh": "OP1_Lid_Stop-assembly.stl",
+      "mesh_sha256": "34e50b91e9d012bd4dc6d7ffd3548af10e4679dd40a9beae724fab192c3a43a8",
+      "actor": "lid"
+    },
+    "Key_Carrier": {
+      "mesh": "Key_Carrier-assembly.stl",
+      "mesh_sha256": "33e597235efa705cbcdd06cea81a54413aa133d27be2c73e4d67ada15801898d",
+      "actor": "carrier"
+    }
+  },
+  "print_trial_qualified": true,
+  "editable_layout_sha256": "20b92d2718a125207bca29947c18eedb06d76f319e40f552a5b93441532ca181",
+  "assembly_guide_sha256": "05da4f41cf1dcdb94e07e4d609fb3b6965d953b6305dd31a11c0f56cc88f2cd0",
+  "source_sha256": {
+    "check85.py": "b295392f5191149f33722e2a8195c8ae881ecf466da392799f81a1798ee36c18",
+    "design85.py": "2ca67175b0c1ada7a8f98f317d2fa224fcadac1575776c6127ca1feda3a5bdf3",
+    "feeds85.py": "c7d88291ca2c6a74765cacdb9e46f110d68155618fa54681307a640e9686b220",
+    "fit85.py": "b98ddedfab343dd7d73c95d21eee10a29bf809a9da1132bbf7664527771fe60e",
+    "guide85.py": "7d53f654c0742281dd5ab24111e05d1f34136f3fea128d57c534e07ef3d05452",
+    "nose85.py": "9129017c28d70f22aae271434933080cb3c9622ee5fa9dcc856393df11933998",
+    "plate85.py": "77c9ee7ea5ffb2328e0d6ba8923b99b81f95b9ef723b01bc4b14e0c6ecf6e4bd",
+    "release85.py": "92f0f491779dee49b9e2c3c7471e7fb2cbfe2b2329cc91a86474e4a6c6397a34",
+    "sections85.py": "c06116e9515fbe8653f30e3cf977536a6bd8716508d90c617930a29bdac0ac15"
+  },
+  "reports_sha256": {
+    "retainer85.json": "1bc6c6c6284552ba1d18b82186e91c30f99f7aad03a2b89c37ea4ddd793a3687",
+    "key-access.json": "a171a129555d5992698a8be3900894cc8ac30c5194d51e63fdb5ef963c518614",
+    "seated-fit.json": "4a9b231112557fce400f190de77266f797258c931147053a3c7f5386297fdafb",
+    "OP1-hinge.gcode.native.json": "9529cfb1c35e05ac7756b60e82b9f1aca4b5e3cf30641bb45016e2750880494d",
+    "separation-and-machine.json": "1659c254df02e22fcce136a1f083b0eb94b7f8e259e5ef8b4bcb87e43546e5d2",
+    "bases.json": "11a45fac3c27228da1e509a6aa4bd5761dba7f88c3b6e9ef8b153e06c53c46ac",
+    "layers.json": "78c3492720d35b66893772369fc0a5e8a154e08d6b157161f9a123c2a3ccc6e7",
+    "print-process.json": "2bf2272152b8b8b4deccbb68221f0f242c45e097bcfd53be7139d0b704151ac2",
+    "retainer-sections.json": "59ab8d847ee046c377e5f0fa4e5d519a06c1922392eb01a52584bc1df27ec01a",
+    "mechanism-fit.json": "2b8c3cb642b980979d1e9b8baddadcd0d76b02223d586323af3f54005253de75",
+    "rail-noses.json": "20eaa0b7f89e9427c893718eb79581505b0a9a02a3d91d4cabf59b413b1644af",
+    "reopened-OP1-hinge.gcode.native.json": "432f9589478f1e52410a7159f00c24a0fe47abe6e31637180592f7bd249cca1f",
+    "reopened-separation-and-machine.json": "9f071dd67b26090b330c186968f95e30b2bc35cc726115d0d90df0fa3a6672aa",
+    "reopened-bases.json": "cdbdbaa97cc19fb462f536ebdfe6404b4c817e21173cb6064779e5b8820a9469",
+    "reopened-layers.json": "7dbf28286cc6a11924fa0baa8ace943ec0d8a5fa9c88cd48edc0d41e8987f324",
+    "reopened-print-process.json": "7dd46f4736bbf260eaf79c09a1326a9185633778a45a2498dcd784d98aa466da",
+    "reopened-retainer-sections.json": "773773fedda7be49a3e2c5209921d0cd2f026a8290f2c3eb4a37ea9c0664aec6",
+    "reopened-mechanism-fit.json": "9688441ffcf48805d0d4debe2b79214e6390691b2e06dc1e006a9d99d7b9f398",
+    "reopened-rail-noses.json": "1f1b90d58f30a8d48e61b2e596b8dc49ca7ec8e1d1ab00ed018cbf24a0369046",
+    "reopen-deposition.json": "c87e0caba9d506f53b8549054dca9d7a096cc1864ebb8ea727105c329cad71c8"
+  },
+  "slices": {
+    "primary": {
+      "archive_sha256": "0ea611d8ba3b79bf321c152dbff76736498e247e3d80cb2935e6506276f57546",
+      "gcode_sha256": "0f6645a259032466a463db9ff329a1d15a35be2fc0ffbdfdd417fd6a802af20a"
+    },
+    "reopened": {
+      "archive_sha256": "936bd990c9209802dc26b7141685dca5a576664abfb362a491fc9da23ea90fcf",
+      "gcode_sha256": "07707c432acdf1a07278cd631a23237dd5e16720e6b6adb40b710ca424467c50"
+    }
+  },
+  "print_only": "R85-Matched-Key-Carrier-Retainer-and-Paddle-A1-mini-PETG-print-only.3mf",
+  "print_only_sha256": "46b16b15caf41dc6ccbaefbf6235de0cdfcac2d7aa819a4204a880aadf503c51",
+  "physical_fit_verified": false
+}

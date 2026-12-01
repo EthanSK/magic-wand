@@ -1,0 +1,133 @@
+{
+  "archives": [
+    "0ea611d8ba3b79bf321c152dbff76736498e247e3d80cb2935e6506276f57546",
+    "936bd990c9209802dc26b7141685dca5a576664abfb362a491fc9da23ea90fcf"
+  ],
+  "parts": {
+    "Key_Carrier": {
+      "layers": 276,
+      "donor_samples": 1523302,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.06,
+      "differences": [
+        [
+          138,
+          0.027
+        ],
+        [
+          149,
+          0.0536
+        ],
+        [
+          151,
+          0.0571
+        ],
+        [
+          152,
+          0.0529
+        ],
+        [
+          163,
+          0.0285
+        ],
+        [
+          169,
+          0.029
+        ],
+        [
+          170,
+          0.0275
+        ],
+        [
+          175,
+          0.06
+        ],
+        [
+          177,
+          0.0245
+        ],
+        [
+          178,
+          0.0245
+        ],
+        [
+          179,
+          0.027
+        ],
+        [
+          180,
+          0.0533
+        ],
+        [
+          181,
+          0.0245
+        ],
+        [
+          182,
+          0.025
+        ],
+        [
+          183,
+          0.0245
+        ],
+        [
+          184,
+          0.025
+        ],
+        [
+          185,
+          0.025
+        ],
+        [
+          186,
+          0.024
+        ],
+        [
+          187,
+          0.025
+        ],
+        [
+          188,
+          0.0487
+        ],
+        [
+          189,
+          0.025
+        ],
+        [
+          190,
+          0.025
+        ],
+        [
+          191,
+          0.0245
+        ],
+        [
+          194,
+          0.025
+        ],
+        [
+          195,
+          0.025
+        ]
+      ]
+    },
+    "OP1_Lid_Stop": {
+      "layers": 20,
+      "donor_samples": 60690,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    },
+    "Touch_Paddle": {
+      "layers": 49,
+      "donor_samples": 307895,
+      "machine_registered_grid_mm": 0.001,
+      "native_sample_step_mm": 0.12,
+      "maximum_directed_sample_and_radius_delta_mm": 0.0,
+      "differences": []
+    }
+  }
+}

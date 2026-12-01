@@ -1,0 +1,244 @@
+{
+  "parts": {
+    "Touch_Paddle": {
+      "source": "../../carbon-rod-holders-r77-even-keys/exports/Touch_Paddle-assembly.stl",
+      "source_sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          126.12500057220458
+        ],
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          38.99996900558472
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.30017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          75,
+          60
+        ],
+        "ties": [
+          [
+            -1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0,
+        "wire_exit": true
+      }
+    },
+    "OP1_Lid_Stop": {
+      "source": "OP1_Lid_Stop-assembly.stl",
+      "source_sha256": "34e50b91e9d012bd4dc6d7ffd3548af10e4679dd40a9beae724fab192c3a43a8",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          31.109472274780273
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          101.44474849700927
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -11.149999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          29,
+          39
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 1.6,
+        "why": "one narrow tie on the front bridge, the widest solid part; none on the sides, where the pockets are",
+        "removal": "hold the retainer by its front bridge and peel the pad away from that edge; do not pull on the two posts"
+      }
+    },
+    "Key_Carrier": {
+      "source": "Key_Carrier-assembly.stl",
+      "source_sha256": "33e597235efa705cbcdd06cea81a54413aa133d27be2c73e4d67ada15801898d",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          50.88486576080322
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          149.9156665802002
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          36.45017623901367
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          96,
+          44
+        ],
+        "keep_clear": [
+          [
+            3.9,
+            -2.5,
+            12.0,
+            7.3
+          ],
+          [
+            -15.0,
+            9.0,
+            16.0,
+            60.0
+          ],
+          [
+            -19.52,
+            0.12,
+            -6.140000000000001,
+            7.25
+          ]
+        ],
+        "fin_thickness": 1.7,
+        "holder_release": "R81",
+        "ties": [
+          {
+            "face": "+y",
+            "at": -16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "left shoulder"
+          },
+          {
+            "face": "+y",
+            "at": 16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "right shoulder"
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left end"
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left rail"
+          },
+          {
+            "face": "-y",
+            "at": 12.7,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, inner"
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, outer"
+          }
+        ],
+        "moat_ties": [
+          {
+            "face": "+y",
+            "at": -17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "+y",
+            "at": 17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 13.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 4.8,
+            "neck": 1.26
+          }
+        ]
+      }
+    }
+  },
+  "layout_sha256": "20b92d2718a125207bca29947c18eedb06d76f319e40f552a5b93441532ca181"
+}

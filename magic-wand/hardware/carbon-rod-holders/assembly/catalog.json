@@ -1,6 +1,12 @@
 {
-  "current": "r84",
+  "current": "r85",
   "versions": [
+    {
+      "id": "r85",
+      "label": "R85 \u00b7 Stronger OP1 retainer",
+      "guide": "../../carbon-rod-holders-r85-strong-retainer/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r84",
       "label": "R84 \u00b7 Raised XIAO holder",

@@ -48,5 +48,10 @@
     "id": "r81-board-post-fit",
     "status": "evidence",
     "text": "The user reports the R80 through-board post thickness on the assembled R81 fits well and the board wobbles less. Preserve that post geometry and both easy board clips."
+  },
+  {
+    "id": "r84-touch-holder-print-result",
+    "status": "evidence",
+    "text": "The user reports that the DFRobot-holding part from the R84 nine-piece kit printed malformed with disrupted strands. The exact damaged feature and initiating print cause remain unconfirmed. Terminal printer completion and occupied camera positions did not establish a usable fitted part."
   }
 ]

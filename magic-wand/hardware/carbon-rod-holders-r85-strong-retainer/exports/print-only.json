@@ -1,0 +1,13 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "0ea611d8ba3b79bf321c152dbff76736498e247e3d80cb2935e6506276f57546",
+  "file": "R85-Matched-Key-Carrier-Retainer-and-Paddle-A1-mini-PETG-print-only.3mf",
+  "sha256": "46b16b15caf41dc6ccbaefbf6235de0cdfcac2d7aa819a4204a880aadf503c51",
+  "gcode_sha256": "0f6645a259032466a463db9ff329a1d15a35be2fc0ffbdfdd417fd6a802af20a",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Key_Carrier",
+    "OP1_Lid_Stop",
+    "Touch_Paddle"
+  ]
+}
