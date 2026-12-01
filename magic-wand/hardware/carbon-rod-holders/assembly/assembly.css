@@ -35,19 +35,23 @@ body[data-layout="landscape"] .assembly-caption{min-height:4.5em}
 #view-divider::after{content:"";width:34px;height:3px;border-radius:3px;background:#77889f}
 #view-divider:hover,#view-divider:focus-visible,#view-divider[data-dragging]{background:#293747}
 #view-divider:focus-visible{outline:2px solid #7ee5e7;outline-offset:-2px}
-#assembly-playback{display:grid;grid-template-columns:minmax(210px,300px) minmax(0,1fr) max-content;align-items:center;gap:12px;padding:0 16px 8px;background:#1d232e}
-#assembly-playback .assembly-actions{margin:0}
-#assembly-playback .assembly-actions button{padding:5px}
-#assembly-playback .assembly-progress{margin:0;min-width:0}
-#assembly-playback .assembly-count{white-space:nowrap}
-@container (max-width: 420px){
-  #assembly-playback{grid-template-columns:minmax(0,1fr) max-content}
-  #assembly-playback .assembly-actions{grid-column:1/-1}
+/* Give the scrubber the full model width so small drags can select a precise pose. */
+#assembly-playback{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"actions count" "scrubber scrubber";
+  align-items:center;
+  gap:2px 12px;
+  padding:0 16px 6px;
+  background:#1d232e;
 }
-@container (max-width: 280px){
+#assembly-playback .assembly-actions{grid-area:actions;width:100%;max-width:300px;margin:0}
+#assembly-playback .assembly-actions button{padding:5px}
+#assembly-playback .assembly-progress{grid-area:scrubber;min-width:0;height:24px;margin:0}
+#assembly-playback .assembly-count{grid-area:count;white-space:nowrap;font-variant-numeric:tabular-nums}
+@container (max-width: 340px){
   #assembly-playback{padding-inline:8px}
-  #assembly-playback .assembly-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #assembly-playback .assembly-actions select{grid-column:1/-1}
+  #assembly-playback .assembly-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
 #startup-status{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:#b5c4d5;pointer-events:none}
