@@ -1,6 +1,12 @@
 {
-  "current": "r86",
+  "current": "r87",
   "versions": [
+    {
+      "id": "r87",
+      "label": "R87 \u00b7 Friction-fit OP1 board",
+      "guide": "../../carbon-rod-holders-r87-friction-op1/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r86",
       "label": "R86 \u00b7 Sliderless OP1 board catches",

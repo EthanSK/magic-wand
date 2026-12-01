@@ -1,0 +1,1568 @@
+{
+  "actual_bevel": {
+    "nominal_deflection_by_board_rise": [
+      {
+        "board_rise_mm": 0.0,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.025,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.05,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.075,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.1,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.125,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.15,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.175,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.2,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.225,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.25,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.275,
+        "minus_u_mm": 1.2
+      },
+      {
+        "board_rise_mm": 0.3,
+        "minus_u_mm": 1.16408
+      },
+      {
+        "board_rise_mm": 0.325,
+        "minus_u_mm": 1.12132
+      },
+      {
+        "board_rise_mm": 0.35,
+        "minus_u_mm": 1.07855
+      },
+      {
+        "board_rise_mm": 0.375,
+        "minus_u_mm": 1.03579
+      },
+      {
+        "board_rise_mm": 0.4,
+        "minus_u_mm": 0.99303
+      },
+      {
+        "board_rise_mm": 0.425,
+        "minus_u_mm": 0.95026
+      },
+      {
+        "board_rise_mm": 0.45,
+        "minus_u_mm": 0.9075
+      },
+      {
+        "board_rise_mm": 0.475,
+        "minus_u_mm": 0.86474
+      },
+      {
+        "board_rise_mm": 0.5,
+        "minus_u_mm": 0.80428
+      },
+      {
+        "board_rise_mm": 0.525,
+        "minus_u_mm": 0.72407
+      },
+      {
+        "board_rise_mm": 0.55,
+        "minus_u_mm": 0.64389
+      },
+      {
+        "board_rise_mm": 0.575,
+        "minus_u_mm": 0.56373
+      },
+      {
+        "board_rise_mm": 0.6,
+        "minus_u_mm": 0.48359
+      },
+      {
+        "board_rise_mm": 0.625,
+        "minus_u_mm": 0.40347
+      },
+      {
+        "board_rise_mm": 0.65,
+        "minus_u_mm": 0.32338
+      },
+      {
+        "board_rise_mm": 0.675,
+        "minus_u_mm": 0.2433
+      },
+      {
+        "board_rise_mm": 0.7,
+        "minus_u_mm": 0.16325
+      },
+      {
+        "board_rise_mm": 0.725,
+        "minus_u_mm": 0.08333
+      },
+      {
+        "board_rise_mm": 0.75,
+        "minus_u_mm": 0.00361
+      },
+      {
+        "board_rise_mm": 0.775,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.8,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.825,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.85,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.875,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.9,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.925,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.95,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 0.975,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.0,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.025,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.05,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.075,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.1,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.125,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.15,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.175,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.2,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.225,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.25,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.275,
+        "minus_u_mm": 0.0
+      },
+      {
+        "board_rise_mm": 1.29,
+        "minus_u_mm": 0.0
+      }
+    ],
+    "actual_top_z_mm": 11.49,
+    "actual_height_above_seat_mm": 1.29,
+    "closest_undeformed_tip_to_eye_margin_mm": 0.433,
+    "minimum_allowed_motion_interval_mm": 0.182,
+    "peak_motion_mm": 2.506,
+    "tested_scenarios": 32,
+    "section_spacing_mm": 0.025,
+    "apex_sample_depth_mm": 0.002,
+    "limiting_undeformed_entry": {
+      "eye_diameter_mm": 4.0,
+      "register_u_mm": 0.8,
+      "register_v_mm": -0.5,
+      "radial_print_growth_mm": 0.06,
+      "thickness_mm": 0.6,
+      "entry_margin_mm": 0.433,
+      "minimum_allowed_motion_interval_mm": 0.439,
+      "peak_motion_mm": 2.506
+    }
+  },
+  "unclipped_conservative_cam_model": true,
+  "edge_and_end_variations": [
+    {
+      "edge_error_left_mm": -0.4,
+      "edge_error_right_mm": -0.4,
+      "end_error_mm": -0.6,
+      "board_shift_to_datum_mm": 0.42,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": -0.4,
+      "edge_error_right_mm": -0.4,
+      "end_error_mm": 0.6,
+      "board_shift_to_datum_mm": 0.42,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": -0.4,
+      "edge_error_right_mm": 0.4,
+      "end_error_mm": -0.6,
+      "board_shift_to_datum_mm": -0.38,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": -0.4,
+      "edge_error_right_mm": 0.4,
+      "end_error_mm": 0.6,
+      "board_shift_to_datum_mm": -0.38,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": 0.4,
+      "edge_error_right_mm": -0.4,
+      "end_error_mm": -0.6,
+      "board_shift_to_datum_mm": 0.42,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": 0.4,
+      "edge_error_right_mm": -0.4,
+      "end_error_mm": 0.6,
+      "board_shift_to_datum_mm": 0.42,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": 0.4,
+      "edge_error_right_mm": 0.4,
+      "end_error_mm": -0.6,
+      "board_shift_to_datum_mm": -0.38,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    },
+    {
+      "edge_error_left_mm": 0.4,
+      "edge_error_right_mm": 0.4,
+      "end_error_mm": 0.6,
+      "board_shift_to_datum_mm": -0.38,
+      "seated_intersection_mm3": 0.0,
+      "drop_intersection_mm3": 0.0
+    }
+  ],
+  "positive_contacts": {
+    "-1.65": {
+      "geometry_gap_mm": 0.02,
+      "into_stop_after_0_14mm_lateral_motion_mm3": 0.113992
+    },
+    "6.85": {
+      "geometry_gap_mm": 0.02,
+      "into_stop_after_0_14mm_lateral_motion_mm3": 0.113992
+    }
+  },
+  "config": {
+    "outline": [
+      [
+        -3.2,
+        -8.5
+      ],
+      [
+        -3.1846,
+        -8.73495
+      ],
+      [
+        -3.13867,
+        -8.96587
+      ],
+      [
+        -3.06298,
+        -9.18883
+      ],
+      [
+        -2.95885,
+        -9.4
+      ],
+      [
+        -2.82804,
+        -9.59577
+      ],
+      [
+        -2.67279,
+        -9.77279
+      ],
+      [
+        -2.49577,
+        -9.92804
+      ],
+      [
+        -2.3,
+        -10.05885
+      ],
+      [
+        -2.08883,
+        -10.16298
+      ],
+      [
+        -1.86587,
+        -10.23867
+      ],
+      [
+        -1.63495,
+        -10.2846
+      ],
+      [
+        -1.4,
+        -10.3
+      ],
+      [
+        1.2,
+        -10.3
+      ],
+      [
+        1.43495,
+        -10.2846
+      ],
+      [
+        1.66587,
+        -10.23867
+      ],
+      [
+        1.88883,
+        -10.16298
+      ],
+      [
+        2.1,
+        -10.05885
+      ],
+      [
+        2.29577,
+        -9.92804
+      ],
+      [
+        2.47279,
+        -9.77279
+      ],
+      [
+        2.62804,
+        -9.59577
+      ],
+      [
+        2.75885,
+        -9.4
+      ],
+      [
+        2.86298,
+        -9.18883
+      ],
+      [
+        2.93867,
+        -8.96587
+      ],
+      [
+        2.9846,
+        -8.73495
+      ],
+      [
+        3.0,
+        -8.5
+      ],
+      [
+        3.0,
+        9.3
+      ],
+      [
+        3.8,
+        12.4
+      ],
+      [
+        3.8,
+        19.1
+      ],
+      [
+        3.79829,
+        19.12611
+      ],
+      [
+        3.79319,
+        19.15176
+      ],
+      [
+        3.78478,
+        19.17654
+      ],
+      [
+        3.77321,
+        19.2
+      ],
+      [
+        3.75867,
+        19.22175
+      ],
+      [
+        3.74142,
+        19.24142
+      ],
+      [
+        3.72175,
+        19.25867
+      ],
+      [
+        3.7,
+        19.27321
+      ],
+      [
+        3.67654,
+        19.28478
+      ],
+      [
+        3.65176,
+        19.29319
+      ],
+      [
+        3.62611,
+        19.29829
+      ],
+      [
+        3.6,
+        19.3
+      ],
+      [
+        -3.7,
+        19.3
+      ],
+      [
+        -3.72611,
+        19.29829
+      ],
+      [
+        -3.75176,
+        19.29319
+      ],
+      [
+        -3.77654,
+        19.28478
+      ],
+      [
+        -3.8,
+        19.27321
+      ],
+      [
+        -3.82175,
+        19.25867
+      ],
+      [
+        -3.84142,
+        19.24142
+      ],
+      [
+        -3.85867,
+        19.22175
+      ],
+      [
+        -3.87321,
+        19.2
+      ],
+      [
+        -3.88478,
+        19.17654
+      ],
+      [
+        -3.89319,
+        19.15176
+      ],
+      [
+        -3.89829,
+        19.12611
+      ],
+      [
+        -3.9,
+        19.1
+      ],
+      [
+        -3.9,
+        12.4
+      ],
+      [
+        -3.2,
+        9.3
+      ]
+    ],
+    "eye_uv": [
+      -0.15,
+      -6.9
+    ],
+    "socket_clearance_circles": [
+      [
+        0.0,
+        -3.13,
+        1.76
+      ],
+      [
+        0.0,
+        1.95,
+        1.76
+      ],
+      [
+        0.0,
+        7.03,
+        1.76
+      ]
+    ],
+    "underboard_clearance_sections": [
+      [
+        [
+          -4.18,
+          14.35
+        ],
+        [
+          4.18,
+          14.35
+        ],
+        [
+          4.18,
+          22.3
+        ],
+        [
+          -4.18,
+          22.3
+        ]
+      ]
+    ],
+    "hole_diameter_range_mm": [
+      4.0,
+      4.8
+    ],
+    "board_thickness_range_mm": [
+      0.6,
+      1.0
+    ],
+    "board_thickness": 0.8,
+    "seat_z": 10.2,
+    "switch_base_z": 11.0,
+    "positive_edge_stations": [
+      -1.65,
+      6.85
+    ],
+    "loose_guide_v": 3.75,
+    "nose_stop_u": -1.86,
+    "nail_u": 0.72,
+    "peg_diameter": 2.62,
+    "bias_u": 2.09,
+    "spring_lane_u": -4.85,
+    "beam_z": [
+      7.56,
+      9.13
+    ],
+    "spring_run": 19.0,
+    "web_width": 1.43,
+    "pocket_travel": 2.957,
+    "grip_band": 0.28,
+    "lead_height": 1.52,
+    "tip_inset_u": 1.84,
+    "tip_radius": 0.55,
+    "eye_to_edge_error_mm": 0.8,
+    "eye_error_v_mm": 0.5
+  },
+  "source": "Corrected EGG-SP-U1 perimeter and electronics from reference87.py",
+  "sensitivity": [
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.96,
+      "feasible_motion_interval_min_mm": 0.96,
+      "seated_spring_motion_mm": 0.54,
+      "peak_spring_motion_mm": 0.54,
+      "ideal_beam_strain_percent": 0.525
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.96,
+      "feasible_motion_interval_min_mm": 0.793,
+      "seated_spring_motion_mm": 0.54,
+      "peak_spring_motion_mm": 0.54,
+      "ideal_beam_strain_percent": 0.525
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.84,
+      "feasible_motion_interval_min_mm": 0.837,
+      "seated_spring_motion_mm": 0.66,
+      "peak_spring_motion_mm": 0.66,
+      "ideal_beam_strain_percent": 0.642
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.84,
+      "feasible_motion_interval_min_mm": 0.553,
+      "seated_spring_motion_mm": 0.66,
+      "peak_spring_motion_mm": 0.66,
+      "ideal_beam_strain_percent": 0.642
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.767,
+      "feasible_motion_interval_min_mm": 0.759,
+      "seated_spring_motion_mm": 0.731,
+      "peak_spring_motion_mm": 0.731,
+      "ideal_beam_strain_percent": 0.711
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.767,
+      "feasible_motion_interval_min_mm": 0.497,
+      "seated_spring_motion_mm": 0.731,
+      "peak_spring_motion_mm": 0.731,
+      "ideal_beam_strain_percent": 0.711
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.647,
+      "feasible_motion_interval_min_mm": 0.444,
+      "seated_spring_motion_mm": 0.907,
+      "peak_spring_motion_mm": 0.907,
+      "ideal_beam_strain_percent": 0.882
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.647,
+      "feasible_motion_interval_min_mm": 0.189,
+      "seated_spring_motion_mm": 0.907,
+      "peak_spring_motion_mm": 0.907,
+      "ideal_beam_strain_percent": 0.882
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.26,
+      "feasible_motion_interval_min_mm": 1.077,
+      "seated_spring_motion_mm": 1.34,
+      "peak_spring_motion_mm": 1.34,
+      "ideal_beam_strain_percent": 1.303
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.26,
+      "feasible_motion_interval_min_mm": 0.793,
+      "seated_spring_motion_mm": 1.34,
+      "peak_spring_motion_mm": 1.34,
+      "ideal_beam_strain_percent": 1.303
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.14,
+      "feasible_motion_interval_min_mm": 0.837,
+      "seated_spring_motion_mm": 1.46,
+      "peak_spring_motion_mm": 1.46,
+      "ideal_beam_strain_percent": 1.42
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.14,
+      "feasible_motion_interval_min_mm": 0.553,
+      "seated_spring_motion_mm": 1.46,
+      "peak_spring_motion_mm": 1.46,
+      "ideal_beam_strain_percent": 1.42
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.951,
+      "feasible_motion_interval_min_mm": 0.759,
+      "seated_spring_motion_mm": 1.531,
+      "peak_spring_motion_mm": 1.531,
+      "ideal_beam_strain_percent": 1.489
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.951,
+      "feasible_motion_interval_min_mm": 0.497,
+      "seated_spring_motion_mm": 1.531,
+      "peak_spring_motion_mm": 1.531,
+      "ideal_beam_strain_percent": 1.489
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.831,
+      "feasible_motion_interval_min_mm": 0.444,
+      "seated_spring_motion_mm": 1.707,
+      "peak_spring_motion_mm": 1.707,
+      "ideal_beam_strain_percent": 1.66
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.831,
+      "feasible_motion_interval_min_mm": 0.189,
+      "seated_spring_motion_mm": 1.707,
+      "peak_spring_motion_mm": 1.707,
+      "ideal_beam_strain_percent": 1.66
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.46,
+      "feasible_motion_interval_min_mm": 0.817,
+      "seated_spring_motion_mm": 2.14,
+      "peak_spring_motion_mm": 2.14,
+      "ideal_beam_strain_percent": 2.082
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.46,
+      "feasible_motion_interval_min_mm": 0.793,
+      "seated_spring_motion_mm": 2.14,
+      "peak_spring_motion_mm": 2.14,
+      "ideal_beam_strain_percent": 2.082
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.34,
+      "feasible_motion_interval_min_mm": 0.697,
+      "seated_spring_motion_mm": 2.26,
+      "peak_spring_motion_mm": 2.26,
+      "ideal_beam_strain_percent": 2.198
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.34,
+      "feasible_motion_interval_min_mm": 0.553,
+      "seated_spring_motion_mm": 2.26,
+      "peak_spring_motion_mm": 2.26,
+      "ideal_beam_strain_percent": 2.198
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.347,
+      "feasible_motion_interval_min_mm": 0.626,
+      "seated_spring_motion_mm": 2.331,
+      "peak_spring_motion_mm": 2.331,
+      "ideal_beam_strain_percent": 2.267
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.347,
+      "feasible_motion_interval_min_mm": 0.497,
+      "seated_spring_motion_mm": 2.331,
+      "peak_spring_motion_mm": 2.331,
+      "ideal_beam_strain_percent": 2.267
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.227,
+      "feasible_motion_interval_min_mm": 0.444,
+      "seated_spring_motion_mm": 2.507,
+      "peak_spring_motion_mm": 2.507,
+      "ideal_beam_strain_percent": 2.438
+    },
+    {
+      "hole_mm": 4.0,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.227,
+      "feasible_motion_interval_min_mm": 0.189,
+      "seated_spring_motion_mm": 2.507,
+      "peak_spring_motion_mm": 2.507,
+      "ideal_beam_strain_percent": 2.438
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.16,
+      "feasible_motion_interval_min_mm": 1.16,
+      "seated_spring_motion_mm": 0.34,
+      "peak_spring_motion_mm": 0.34,
+      "ideal_beam_strain_percent": 0.331
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.16,
+      "feasible_motion_interval_min_mm": 1.16,
+      "seated_spring_motion_mm": 0.34,
+      "peak_spring_motion_mm": 0.34,
+      "ideal_beam_strain_percent": 0.331
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.04,
+      "feasible_motion_interval_min_mm": 1.04,
+      "seated_spring_motion_mm": 0.46,
+      "peak_spring_motion_mm": 0.46,
+      "ideal_beam_strain_percent": 0.447
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.04,
+      "feasible_motion_interval_min_mm": 0.953,
+      "seated_spring_motion_mm": 0.46,
+      "peak_spring_motion_mm": 0.46,
+      "ideal_beam_strain_percent": 0.447
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.967,
+      "feasible_motion_interval_min_mm": 1.085,
+      "seated_spring_motion_mm": 0.482,
+      "peak_spring_motion_mm": 0.482,
+      "ideal_beam_strain_percent": 0.469
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.967,
+      "feasible_motion_interval_min_mm": 0.962,
+      "seated_spring_motion_mm": 0.482,
+      "peak_spring_motion_mm": 0.482,
+      "ideal_beam_strain_percent": 0.469
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.847,
+      "feasible_motion_interval_min_mm": 0.953,
+      "seated_spring_motion_mm": 0.628,
+      "peak_spring_motion_mm": 0.628,
+      "ideal_beam_strain_percent": 0.61
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.847,
+      "feasible_motion_interval_min_mm": 0.688,
+      "seated_spring_motion_mm": 0.628,
+      "peak_spring_motion_mm": 0.628,
+      "ideal_beam_strain_percent": 0.61
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.46,
+      "feasible_motion_interval_min_mm": 1.477,
+      "seated_spring_motion_mm": 1.14,
+      "peak_spring_motion_mm": 1.14,
+      "ideal_beam_strain_percent": 1.109
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.46,
+      "feasible_motion_interval_min_mm": 1.193,
+      "seated_spring_motion_mm": 1.14,
+      "peak_spring_motion_mm": 1.14,
+      "ideal_beam_strain_percent": 1.109
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.34,
+      "feasible_motion_interval_min_mm": 1.237,
+      "seated_spring_motion_mm": 1.26,
+      "peak_spring_motion_mm": 1.26,
+      "ideal_beam_strain_percent": 1.226
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.34,
+      "feasible_motion_interval_min_mm": 0.953,
+      "seated_spring_motion_mm": 1.26,
+      "peak_spring_motion_mm": 1.26,
+      "ideal_beam_strain_percent": 1.226
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.151,
+      "feasible_motion_interval_min_mm": 1.23,
+      "seated_spring_motion_mm": 1.282,
+      "peak_spring_motion_mm": 1.282,
+      "ideal_beam_strain_percent": 1.247
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.151,
+      "feasible_motion_interval_min_mm": 0.962,
+      "seated_spring_motion_mm": 1.282,
+      "peak_spring_motion_mm": 1.282,
+      "ideal_beam_strain_percent": 1.247
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.031,
+      "feasible_motion_interval_min_mm": 0.953,
+      "seated_spring_motion_mm": 1.428,
+      "peak_spring_motion_mm": 1.428,
+      "ideal_beam_strain_percent": 1.389
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.031,
+      "feasible_motion_interval_min_mm": 0.688,
+      "seated_spring_motion_mm": 1.428,
+      "peak_spring_motion_mm": 1.428,
+      "ideal_beam_strain_percent": 1.389
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.66,
+      "feasible_motion_interval_min_mm": 1.017,
+      "seated_spring_motion_mm": 1.94,
+      "peak_spring_motion_mm": 1.94,
+      "ideal_beam_strain_percent": 1.887
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.66,
+      "feasible_motion_interval_min_mm": 1.017,
+      "seated_spring_motion_mm": 1.94,
+      "peak_spring_motion_mm": 1.94,
+      "ideal_beam_strain_percent": 1.887
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.54,
+      "feasible_motion_interval_min_mm": 0.897,
+      "seated_spring_motion_mm": 2.06,
+      "peak_spring_motion_mm": 2.06,
+      "ideal_beam_strain_percent": 2.004
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.54,
+      "feasible_motion_interval_min_mm": 0.897,
+      "seated_spring_motion_mm": 2.06,
+      "peak_spring_motion_mm": 2.06,
+      "ideal_beam_strain_percent": 2.004
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.547,
+      "feasible_motion_interval_min_mm": 0.875,
+      "seated_spring_motion_mm": 2.082,
+      "peak_spring_motion_mm": 2.082,
+      "ideal_beam_strain_percent": 2.025
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.547,
+      "feasible_motion_interval_min_mm": 0.875,
+      "seated_spring_motion_mm": 2.082,
+      "peak_spring_motion_mm": 2.082,
+      "ideal_beam_strain_percent": 2.025
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.427,
+      "feasible_motion_interval_min_mm": 0.729,
+      "seated_spring_motion_mm": 2.228,
+      "peak_spring_motion_mm": 2.228,
+      "ideal_beam_strain_percent": 2.167
+    },
+    {
+      "hole_mm": 4.4,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.427,
+      "feasible_motion_interval_min_mm": 0.688,
+      "seated_spring_motion_mm": 2.228,
+      "peak_spring_motion_mm": 2.228,
+      "ideal_beam_strain_percent": 2.167
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.36,
+      "feasible_motion_interval_min_mm": 1.36,
+      "seated_spring_motion_mm": 0.14,
+      "peak_spring_motion_mm": 0.14,
+      "ideal_beam_strain_percent": 0.136
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.36,
+      "feasible_motion_interval_min_mm": 1.36,
+      "seated_spring_motion_mm": 0.14,
+      "peak_spring_motion_mm": 0.14,
+      "ideal_beam_strain_percent": 0.136
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.24,
+      "feasible_motion_interval_min_mm": 1.24,
+      "seated_spring_motion_mm": 0.26,
+      "peak_spring_motion_mm": 0.26,
+      "ideal_beam_strain_percent": 0.253
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.24,
+      "feasible_motion_interval_min_mm": 1.24,
+      "seated_spring_motion_mm": 0.26,
+      "peak_spring_motion_mm": 0.26,
+      "ideal_beam_strain_percent": 0.253
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.167,
+      "feasible_motion_interval_min_mm": 1.293,
+      "seated_spring_motion_mm": 0.254,
+      "peak_spring_motion_mm": 0.254,
+      "ideal_beam_strain_percent": 0.247
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.167,
+      "feasible_motion_interval_min_mm": 1.293,
+      "seated_spring_motion_mm": 0.254,
+      "peak_spring_motion_mm": 0.254,
+      "ideal_beam_strain_percent": 0.247
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.047,
+      "feasible_motion_interval_min_mm": 1.169,
+      "seated_spring_motion_mm": 0.39,
+      "peak_spring_motion_mm": 0.39,
+      "ideal_beam_strain_percent": 0.379
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": -0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.047,
+      "feasible_motion_interval_min_mm": 1.139,
+      "seated_spring_motion_mm": 0.39,
+      "peak_spring_motion_mm": 0.39,
+      "ideal_beam_strain_percent": 0.379
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.66,
+      "feasible_motion_interval_min_mm": 1.877,
+      "seated_spring_motion_mm": 0.94,
+      "peak_spring_motion_mm": 0.94,
+      "ideal_beam_strain_percent": 0.914
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.66,
+      "feasible_motion_interval_min_mm": 1.593,
+      "seated_spring_motion_mm": 0.94,
+      "peak_spring_motion_mm": 0.94,
+      "ideal_beam_strain_percent": 0.914
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.54,
+      "feasible_motion_interval_min_mm": 1.637,
+      "seated_spring_motion_mm": 1.06,
+      "peak_spring_motion_mm": 1.06,
+      "ideal_beam_strain_percent": 1.031
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.54,
+      "feasible_motion_interval_min_mm": 1.353,
+      "seated_spring_motion_mm": 1.06,
+      "peak_spring_motion_mm": 1.06,
+      "ideal_beam_strain_percent": 1.031
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.351,
+      "feasible_motion_interval_min_mm": 1.674,
+      "seated_spring_motion_mm": 1.054,
+      "peak_spring_motion_mm": 1.054,
+      "ideal_beam_strain_percent": 1.026
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.351,
+      "feasible_motion_interval_min_mm": 1.401,
+      "seated_spring_motion_mm": 1.054,
+      "peak_spring_motion_mm": 1.054,
+      "ideal_beam_strain_percent": 1.026
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 1.231,
+      "feasible_motion_interval_min_mm": 1.41,
+      "seated_spring_motion_mm": 1.19,
+      "peak_spring_motion_mm": 1.19,
+      "ideal_beam_strain_percent": 1.157
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.0,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 1.231,
+      "feasible_motion_interval_min_mm": 1.139,
+      "seated_spring_motion_mm": 1.19,
+      "peak_spring_motion_mm": 1.19,
+      "ideal_beam_strain_percent": 1.157
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.86,
+      "feasible_motion_interval_min_mm": 1.217,
+      "seated_spring_motion_mm": 1.74,
+      "peak_spring_motion_mm": 1.74,
+      "ideal_beam_strain_percent": 1.692
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.86,
+      "feasible_motion_interval_min_mm": 1.217,
+      "seated_spring_motion_mm": 1.74,
+      "peak_spring_motion_mm": 1.74,
+      "ideal_beam_strain_percent": 1.692
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.74,
+      "feasible_motion_interval_min_mm": 1.097,
+      "seated_spring_motion_mm": 1.86,
+      "peak_spring_motion_mm": 1.86,
+      "ideal_beam_strain_percent": 1.809
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.0,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.74,
+      "feasible_motion_interval_min_mm": 1.097,
+      "seated_spring_motion_mm": 1.86,
+      "peak_spring_motion_mm": 1.86,
+      "ideal_beam_strain_percent": 1.809
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.747,
+      "feasible_motion_interval_min_mm": 1.103,
+      "seated_spring_motion_mm": 1.854,
+      "peak_spring_motion_mm": 1.854,
+      "ideal_beam_strain_percent": 1.804
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": -0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.747,
+      "feasible_motion_interval_min_mm": 1.103,
+      "seated_spring_motion_mm": 1.854,
+      "peak_spring_motion_mm": 1.854,
+      "ideal_beam_strain_percent": 1.804
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 0.6,
+      "entry_margin_mm": 0.627,
+      "feasible_motion_interval_min_mm": 0.967,
+      "seated_spring_motion_mm": 1.99,
+      "peak_spring_motion_mm": 1.99,
+      "ideal_beam_strain_percent": 1.935
+    },
+    {
+      "hole_mm": 4.8,
+      "edge_to_eye_error_u_mm": 0.8,
+      "eye_error_v_mm": 0.5,
+      "pin_diameter_error_mm": 0.12,
+      "board_thickness_mm": 1.0,
+      "entry_margin_mm": 0.627,
+      "feasible_motion_interval_min_mm": 0.967,
+      "seated_spring_motion_mm": 1.99,
+      "peak_spring_motion_mm": 1.99,
+      "ideal_beam_strain_percent": 1.935
+    }
+  ],
+  "peak_motion_mm": 2.507,
+  "checked_motion_mm": 2.85,
+  "ideal_beam_strain_at_checked_motion_percent": 2.772,
+  "arm_band_z_mm": [
+    7.56,
+    9.13
+  ],
+  "fixed_root_overlap_mm3": 7.654409,
+  "accidental_weld_away_from_root_mm3": 0.0,
+  "unloaded_arm_movement": [
+    {
+      "motion_mm": 0.0,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 0.238,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 0.475,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 0.712,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 0.95,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 1.188,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 1.425,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 1.662,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 1.9,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 2.138,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 2.375,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 2.613,
+      "collision_with_fixed_plastic_mm3": 0.0
+    },
+    {
+      "motion_mm": 2.85,
+      "collision_with_fixed_plastic_mm3": 0.0
+    }
+  ],
+  "seated": {
+    "board_to_fixed_mm3": 0.0,
+    "board_to_deflected_peg_mm3": 0.0,
+    "board_to_undeformed_friction_peg_mm3": 1.327081,
+    "sockets_to_fixed_mm3": 0.0,
+    "underside_hardware_to_fixed_mm3": {
+      "housing": 0.0,
+      "plug": 0.0,
+      "lead": 0.0
+    }
+  },
+  "underboard_hardware_16mm_drop_sweep_intersection_mm3": {
+    "housing": 0.0,
+    "plug": 0.0,
+    "lead": 0.0
+  },
+  "fixed_wired_plug_route_mm3": 0.0,
+  "front_nail_probe_mm3": 0.0,
+  "bearing_mean_area_0_10mm_under_pcb": 70.045,
+  "actual_fit_verified": false,
+  "limits": "Photo calibration and printed peg growth are sensitivity estimates. Spring displacement and geometric fit are not a measured release force, elastic life, or physical click.",
+  "carrier_sha256": "f54f0e5e9640b1b9b80b73a8d901c748ff80125cbb55539fb7ec8d131313e498"
+}

@@ -107,5 +107,15 @@
     "id": "r85-slider-click-result",
     "status": "evidence",
     "text": "With the printed R85 slider installed the user reports unreliable clicking and rejects the sliding mechanism. The exact printed contact location is unknown."
+  },
+  {
+    "id": "op1-light-friction-seat",
+    "status": "active",
+    "text": "Model the actual universal switch PCB outline, thin edge, mounting holes and their distances from the ends. Retain it with light, distributed contact at a mounting hole and supported edges. It must seat down over the three socket openings, stay put during use and come out with a deliberate pull."
+  },
+  {
+    "id": "r86-catches-miss-board",
+    "status": "evidence",
+    "text": "On the printed R86 carrier, the user reports the catches miss the thin PCB. The mounting holes look larger and the upper hole closer to the end than in the viewer. The earlier photo-based board dimensions did not establish a fit."
   }
 ]
