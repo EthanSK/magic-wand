@@ -1,0 +1,11 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "d4db0cd4b3ae956709b0730eb76d88602d8f3cb6b3053e7637c35651833a9c12",
+  "file": "R87-Friction-OP1-Key-Carrier-A1-mini-PETG-print-only.3mf",
+  "sha256": "3f87fc812e60d7e190cbb8d0a97cf2897e10d56f7494059ea9a462a59d7b069e",
+  "gcode_sha256": "72b0b5ca7c59be6f5392feb6eaaeaef83e85092066cf24f8b8d6fe790fd77331",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Key_Carrier"
+  ]
+}

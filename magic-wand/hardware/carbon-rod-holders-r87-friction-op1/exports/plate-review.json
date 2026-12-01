@@ -1,0 +1,177 @@
+{
+  "revision": "R87",
+  "printed_parts": [
+    "Key_Carrier"
+  ],
+  "carrier_sha256": "f54f0e5e9640b1b9b80b73a8d901c748ff80125cbb55539fb7ec8d131313e498",
+  "layout_sha256": "9de0b04403106d446610418cade0919b0852a8406a3570a4614a2a599e508758",
+  "native_sha256": "d4db0cd4b3ae956709b0730eb76d88602d8f3cb6b3053e7637c35651833a9c12",
+  "reopened_sha256": "1ed61904820f8ddd78f74bd6d3592ff72c6f1b6c555f85bcf2250c9e4455844b",
+  "deposition_comparison": {
+    "layers": 276,
+    "donor_samples": 1500748,
+    "machine_registered_grid_mm": 0.001,
+    "native_sample_step_mm": 0.12,
+    "maximum_directed_sample_and_radius_delta_mm": 0.0592,
+    "differences": [
+      [
+        147,
+        0.0285
+      ],
+      [
+        149,
+        0.0285
+      ],
+      [
+        150,
+        0.03
+      ],
+      [
+        155,
+        0.054
+      ],
+      [
+        156,
+        0.0245
+      ],
+      [
+        158,
+        0.0562
+      ],
+      [
+        159,
+        0.024
+      ],
+      [
+        163,
+        0.0245
+      ],
+      [
+        164,
+        0.0245
+      ],
+      [
+        165,
+        0.0245
+      ],
+      [
+        170,
+        0.0245
+      ],
+      [
+        171,
+        0.0573
+      ],
+      [
+        172,
+        0.025
+      ],
+      [
+        173,
+        0.0245
+      ],
+      [
+        174,
+        0.0245
+      ],
+      [
+        175,
+        0.0245
+      ],
+      [
+        176,
+        0.0245
+      ],
+      [
+        177,
+        0.0245
+      ],
+      [
+        178,
+        0.0245
+      ],
+      [
+        179,
+        0.0245
+      ],
+      [
+        180,
+        0.025
+      ],
+      [
+        181,
+        0.0592
+      ],
+      [
+        182,
+        0.025
+      ],
+      [
+        183,
+        0.0245
+      ],
+      [
+        184,
+        0.025
+      ],
+      [
+        186,
+        0.025
+      ],
+      [
+        187,
+        0.024
+      ],
+      [
+        188,
+        0.024
+      ],
+      [
+        189,
+        0.025
+      ],
+      [
+        190,
+        0.024
+      ],
+      [
+        191,
+        0.0245
+      ],
+      [
+        192,
+        0.0245
+      ],
+      [
+        193,
+        0.0245
+      ],
+      [
+        194,
+        0.024
+      ],
+      [
+        195,
+        0.0585
+      ]
+    ]
+  },
+  "reports_sha256": {
+    "assembly-guide.json": "1440823ceb09b1d992058a4a1a38286742aa0e27849e7604198ce1977b6dab55",
+    "design87.json": "b38d52d9eb98077300cddd979ea9004a1db065dbcd31f0480be337e6d1ced35d",
+    "motion87.json": "944f745cabc5b837b2cdd01a6192ada0936f9e97a434e8589d456433e5749101",
+    "reference87.json": "8483d422a2211c6db50172b4fb9bfa557704b7ca2c108e746e1aa8525dd05a45",
+    "OP1-hinge.gcode.native.json": "b111f74bf7add7d0534e678cd88a4d4f5b9e90a57494dda00fec32f0ff1c94ec",
+    "plate-structure.json": "2580ec1598ce99ea735f8af19046d891b68c7f9b4869935de5d1ad19392fa6c3",
+    "separation-and-machine.json": "9202e592c7ce5074cfb157cc69a8affdd10782e7c10468bf9a360611e3c20c39",
+    "layers.json": "a3141afa1d5a44c25611d2f141a069bf24bfe94fccffc90f2313796dff9098a4",
+    "reopened-OP1-hinge.gcode.native.json": "e555ea5a2d3c96588863e8fd3869d9a018f1ad12c2eb6fd67e6289d8a09d47b8",
+    "reopened-plate-structure.json": "3b527384123b021020b24afe17877fdebd95c6b32a29a03bbc3667654610056e",
+    "reopened-separation-and-machine.json": "aeb1a2971d26118197d3b9a7d3714babc38f4bcd9d6fd987eeeca1174626aecc",
+    "reopened-layers.json": "7a717e1f379a543c02169250f3a4dc99182c92927d22f1ca1a48c1dafd641c89"
+  },
+  "print_only": "R87-Friction-OP1-Key-Carrier-A1-mini-PETG-print-only.3mf",
+  "print_only_sha256": "3f87fc812e60d7e190cbb8d0a97cf2897e10d56f7494059ea9a462a59d7b069e",
+  "gcode_sha256": "72b0b5ca7c59be6f5392feb6eaaeaef83e85092066cf24f8b8d6fe790fd77331",
+  "physical_fit_verified": false
+}

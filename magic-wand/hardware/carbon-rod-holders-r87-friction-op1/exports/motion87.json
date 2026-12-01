@@ -1,0 +1,136 @@
+{
+  "carrier_sha256": "f54f0e5e9640b1b9b80b73a8d901c748ff80125cbb55539fb7ec8d131313e498",
+  "guide_sha256": "1440823ceb09b1d992058a4a1a38286742aa0e27849e7604198ce1977b6dab55",
+  "board_sha256": "440e858c9dc452c0e662c82afc6733988c59d2addb6109e68b25a550ea8b7230",
+  "sockets_sha256": "820cc9ac5e527246a5a68df65f9f47d9aff86a09ecd0632b101a6a694405fb1b",
+  "physical_fit_verified": false,
+  "service": {
+    "Thread the white plug up from below": {
+      "plug": {
+        "poses": 33,
+        "worst_overlap_mm3": 0.0
+      }
+    },
+    "Turn the plug upright above the holder": {
+      "plug": {
+        "poses": 19,
+        "worst_overlap_mm3": 0.0
+      }
+    },
+    "Push the board onto the plug": {
+      "plug": {
+        "poses": 11,
+        "worst_overlap_mm3": 0.0
+      },
+      "housing": {
+        "poses": 11,
+        "worst_overlap_mm3": 0.0
+      },
+      "sockets": {
+        "poses": 11,
+        "worst_overlap_mm3": 0.0
+      }
+    },
+    "Press the OP1 board onto the peg": {
+      "plug": {
+        "poses": 257,
+        "worst_overlap_mm3": 0.0
+      },
+      "housing": {
+        "poses": 257,
+        "worst_overlap_mm3": 0.0
+      },
+      "sockets": {
+        "poses": 257,
+        "worst_overlap_mm3": 7.754738045806435e-11
+      }
+    },
+    "Lift the OP1 board off the peg": {
+      "plug": {
+        "poses": 257,
+        "worst_overlap_mm3": 0.0
+      },
+      "housing": {
+        "poses": 257,
+        "worst_overlap_mm3": 0.0
+      },
+      "sockets": {
+        "poses": 257,
+        "worst_overlap_mm3": 7.754738045806435e-11
+      }
+    },
+    "Pull the board off the plug": {
+      "plug": {
+        "poses": 11,
+        "worst_overlap_mm3": 0.0
+      },
+      "housing": {
+        "poses": 11,
+        "worst_overlap_mm3": 0.0
+      },
+      "sockets": {
+        "poses": 11,
+        "worst_overlap_mm3": 0.0
+      }
+    },
+    "Tip the plug so its lead hangs down": {
+      "plug": {
+        "poses": 19,
+        "worst_overlap_mm3": 0.0
+      }
+    },
+    "Lower the plug back through the opening": {
+      "plug": {
+        "poses": 33,
+        "worst_overlap_mm3": 0.0
+      }
+    }
+  },
+  "click": {
+    "press_stop_deg": 1.3077827036380767,
+    "switch_height_variation_stop_deg": {
+      "-0.2": 1.6298967063426972,
+      "0.2": 0.9670208513736726
+    },
+    "press": [
+      {
+        "roll_deg": 0.0,
+        "shift_mm": 0.0,
+        "worst_overlap_mm3": 0.0
+      },
+      {
+        "roll_deg": 0.0,
+        "shift_mm": -0.16,
+        "worst_overlap_mm3": 3.770233518571753e-08
+      },
+      {
+        "roll_deg": 0.0,
+        "shift_mm": 0.16,
+        "worst_overlap_mm3": 4.0773160387634684e-08
+      },
+      {
+        "roll_deg": 0.45,
+        "shift_mm": -0.08,
+        "worst_overlap_mm3": 0.0
+      },
+      {
+        "roll_deg": -0.45,
+        "shift_mm": 0.08,
+        "worst_overlap_mm3": 0.0
+      }
+    ],
+    "press_poses": 105,
+    "opening_degrees": 40.0,
+    "opening_samples": 81,
+    "lateral_offsets_mm": [
+      -0.16,
+      0.0,
+      0.16
+    ],
+    "pin_clip_lag_degrees": [
+      0.0,
+      4.0
+    ],
+    "opening_worst_mm3": 5.311751480462079e-08
+  }
+}
