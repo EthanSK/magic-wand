@@ -87,6 +87,11 @@ the compacted bridge from `device/generated/`, and ad-hoc signs `build.noindex/W
 Mac. It includes the original Magic Wand icon from `receiver/AppIcon.icns`;
 `scripts/make_images.py` regenerates it alongside the website artwork.
 
+This command does not install or replace an app. For the agent-maintained private Receiver
+installation, use the [private installer interface](../.agents/skills/magic-wand-dev/references/receiver-installation.md),
+which links the canonical shared staging policy and preserves the Receiver's runtime guards.
+Do not reuse old inline swap commands or retained rollback paths as installation starters.
+
 The bundle identifier is `com.ethansk.wand-receiver`. If you already run an installed copy, change
 `CFBundleIdentifier` in `receiver/Info.plist` and the `codesign` identifiers in the script for your
 build, so macOS doesn’t confuse the two apps or their permissions.

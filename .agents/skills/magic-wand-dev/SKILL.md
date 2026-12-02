@@ -30,7 +30,12 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
 
 3. Keep one Bluetooth owner: the installed receiver. Prefer diagnostics through its existing
    connection; opening a second connection can make a working device appear disconnected.
-   Prepare and check updates before the short swap, preserving calibration and rollback.
+   Prepare and check updates before the short swap, preserving calibration and transaction recovery.
+   For macOS Receiver replacement, follow the shared
+   [temporary staging policy](../../../../../.codex/skills/development-workflow/references/macos-app-artifacts.md#temporary-staging-for-installed-apps)
+   and the project [private installer interface](references/receiver-installation.md).
+   The repository build command only builds/signs; historical inline swap commands and
+   retained rollback paths are installation evidence, not reusable installation starters.
    Before any private installation, follow the Agent Flow recording/processing gate in the
    shared development-workflow local-installation reference. Do not restart while Ethan is
    using Agent Flow. Check its authoritative idle probe automatically; do not ask Ethan
