@@ -1,6 +1,11 @@
 {
-  "current": "r87",
+  "current": "r88",
   "versions": [
+    {
+      "id": "r88",
+      "label": "R88 \u00b7 OP1 board fit gauge",
+      "guide": "../../carbon-rod-holders-r88-op1-fit-trial/exports/assembly-guide.json"
+    },
     {
       "id": "r87",
       "label": "R87 \u00b7 Friction-fit OP1 board",
