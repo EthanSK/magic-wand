@@ -137,5 +137,10 @@
     "id": "r88-op1-preview-mismatch",
     "status": "evidence",
     "text": "The R88 fit-gauge preview reused the R87 board and metal actor. The user reported that the model still disagreed with the real board. The guide showed a bright green board, used one colour for distinct contacts, and kept the gauge visible. Physical hole dimensions remain unverified."
+  },
+  {
+    "id": "r89-op1-connector-end-photo",
+    "status": "evidence",
+    "text": "The user confirmed that the R89 OP1 board is the right type and pointed out its connector-end mounting hole sits too far from the end in the viewer. Two fitted-board photographs show a shorter hole-to-edge setback than the catalogue reconstruction. The fitted switch and fingers obscure the lower datum and prevent a complete dimensioned trace. Check hole-to-switch spacing separately from upper board length."
   }
 ]

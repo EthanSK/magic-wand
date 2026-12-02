@@ -119,14 +119,14 @@ def load_export(file):
                                np.asarray(mesh.faces, dtype=np.uint32)))
 
 
-def audit():
+def audit(directory=OUT, *, connector_end=footprint.CONNECTOR_END, minimum_header_inset=.45):
     # Audit the reopened, downloadable bytes, including the previous release's
     # exact gauge. No reslice or modified copy of the printed part is involved.
-    fixture = load_export(OUT / GAUGE_FILE)
+    fixture = load_export(directory / GAUGE_FILE)
     r88 = json.loads((R88 / "exports/seating-check.json").read_text())
-    gauge_hash = sha256((OUT / GAUGE_FILE).read_bytes()).hexdigest()
+    gauge_hash = sha256((directory / GAUGE_FILE).read_bytes()).hexdigest()
     assert gauge_hash == r88["mesh_sha256"]["op1-fit-gauge.stl"]
-    solids = {k: load_export(OUT / (k+".stl")) for k in PARTS}
+    solids = {k: load_export(directory / (k+".stl")) for k in PARTS}
     overlap = {f"{a}/{b}": (solids[a] ^ solids[b]).volume() for a, b in combinations(PARTS, 2)}
     assert max(overlap.values()) < 1e-4, overlap
     moving = pcb.join(list(solids.values()))
@@ -136,8 +136,8 @@ def audit():
     for v in footprint.SOCKET_V:
         assert (moving ^ pcb.tube(0, v, .56, -4, 4)).volume() < 1e-6
     header_bounds = np.array(solids["header"].bounding_box()).reshape(2, 3)
-    header_inset = footprint.CONNECTOR_END - header_bounds[1, 1]
-    assert header_inset > .45
+    header_inset = connector_end - header_bounds[1, 1]
+    assert header_inset > minimum_header_inset
     # Socket barrels hang below the bottom. The free air over the bed is
     # physical setup, and is not implied by the printer or the gauge's STL.
     above_pegs = gauge.SEAT + HIGH + moving.bounding_box()[2] - fixture.bounding_box()[5]
