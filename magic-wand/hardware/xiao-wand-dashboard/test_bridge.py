@@ -2,11 +2,31 @@ import unittest,json
 from types import SimpleNamespace
 from bridge import Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
 import calendar
-import os,tempfile
+import os,tempfile,socket,threading,subprocess,sys
 from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_second_dashboard_preserves_active_observer_socket(self):
+  with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:
+   path=Path(d)/'observer.sock';owner=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);owner.bind(str(path));inode=path.stat().st_ino
+   try:
+    with self.assertRaisesRegex(RuntimeError,'already running'):ReceiverObserver(path,Store(),threading.Event())
+    self.assertEqual(path.stat().st_ino,inode)
+    sender=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM)
+    try:sender.sendto(b'original owner',str(path));self.assertEqual(owner.recv(100),b'original owner')
+    finally:sender.close()
+   finally:owner.close()
+ def test_dead_observer_socket_is_reclaimed(self):
+  with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:
+   path=Path(d)/'observer.sock';old=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);old.bind(str(path));old.close()
+   halt=threading.Event();observer=ReceiverObserver(path,Store(),halt)
+   halt.set();observer.close();self.assertFalse(path.exists())
+ def test_app_observer_exits_when_owning_receiver_has_gone(self):
+  with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:
+   root=Path(d);path=root/'observer.sock'
+   result=subprocess.run([sys.executable,str(Path(__file__).with_name('bridge.py')),'--receiver','--no-record','--port','0','--parent-pid','-1','--receiver-socket',str(path),'--receiver-log',str(root/'receiver.log')],capture_output=True,text=True,timeout=5)
+   self.assertEqual(result.returncode,0,result.stderr);self.assertIn('Magic Wand live dashboard:',result.stdout);self.assertFalse(path.exists())
  def test_fresh_and_stale_are_distinct(self):
   now=[0.0];s=Store(lambda:now[0]);n=s.begin('USB');s.record(packet(),'USB',n);self.assertEqual(s.snapshot()['status'],'live');now[0]=1.5;self.assertEqual(s.snapshot()['status'],'stale')
  def test_usb_blocks_wireless_and_old_session(self):

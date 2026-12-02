@@ -257,6 +257,13 @@ class ReceiverObserver:
         self.path=path;self.store=store;self.halt=halt;self.sessions={}
         if path.exists() or path.is_symlink():
             if not path.is_socket() or path.is_symlink():raise RuntimeError('Refusing to replace a file that is not a socket')
+            # A browser dashboard may already own this observer socket. Probe
+            # without sending a datagram; only reclaim a dead socket. — GPT-6.1 Sol
+            probe=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM)
+            try:probe.connect(str(path))
+            except ConnectionRefusedError:pass
+            else:raise RuntimeError('Wand Receiver dashboard is already running')
+            finally:probe.close()
             path.unlink()
         self.sock=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);old=os.umask(0o177)
         try:self.sock.bind(str(path))
@@ -530,6 +537,10 @@ def main():
     parser.add_argument('--receiver-log',type=Path,default=RECEIVER_SUPPORT/'receiver.log',help=argparse.SUPPRESS)
     parser.add_argument('--record-dir',type=Path,default=RECEIVER_SUPPORT/'DebugReadings',help='Private rolling sensor recordings in receiver mode')
     parser.add_argument('--no-record',action='store_true',help='Disable automatic receiver-mode readings history')
+    # The normal Mac window owns this read-only observer. A receiver crash must
+    # release its socket/port too, rather than leaving a detached child behind.
+    # — GPT-6.1 Sol
+    parser.add_argument('--parent-pid',type=int,default=None,help=argparse.SUPPRESS)
     args=parser.parse_args()
     if args.hardware and args.receiver:parser.error('choose --hardware (diagnostic sketch) or --receiver (control firmware), not both')
     recorder=RollingReadings(args.record_dir) if args.receiver and not args.no_record else None
@@ -538,7 +549,7 @@ def main():
     threading.Thread(target=server.serve_forever,daemon=True).start();print(f'Magic Wand live dashboard: http://127.0.0.1:{args.port}/',flush=True)
     try:
         if args.receiver:
-            while True:time.sleep(1)
+            while args.parent_pid is None or os.getppid()==args.parent_pid:time.sleep(1)
         elif args.hardware:
             threading.Thread(target=usb_reader,args=(store,halt),daemon=True).start();asyncio.run(bluetooth_reader(store,halt))
         else:

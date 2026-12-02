@@ -25,6 +25,12 @@ cp "$ROOT/../docs/sim/espruino.js" "$APP/Contents/Resources/wand-espruino.js"
 cp "$ROOT/device/sense/wand-sense-host.js" "$APP/Contents/Resources/wand-sense-host.js"
 # Public original artwork, generated alongside the website icons by scripts/make_images.py.
 cp "$ROOT/receiver/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+# Reuse the existing dashboard verbatim inside the receiver's ordinary window.
+mkdir -p "$APP/Contents/Resources/magic-wand/hardware/xiao-wand-dashboard" "$APP/Contents/Resources/magic-wand/prototypes"
+for asset in bridge.py index.html styles.css app.mjs model.mjs transports.mjs; do
+  cp "$ROOT/hardware/xiao-wand-dashboard/$asset" "$APP/Contents/Resources/magic-wand/hardware/xiao-wand-dashboard/$asset"
+done
+cp "$ROOT/prototypes/sense-r58.json" "$APP/Contents/Resources/magic-wand/prototypes/sense-r58.json"
 codesign --force --sign - --identifier com.ethansk.wand-receiver -r='designated => identifier "com.ethansk.wand-receiver"' "$APP"
 codesign --verify --strict "$APP"
 echo "Built $APP"
