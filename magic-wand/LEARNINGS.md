@@ -16,6 +16,17 @@ one. Native open, close and reopen were checked with the same running receiver p
 2 December 2026. No wand was connected during that check, so live sensor acceptance remains
 separate.
 
+## Receiver replacement needs a maintained transaction, not a copied receipt
+
+Self-improved — 2026-12-02. The public Receiver command only builds/signs; prior private
+installations used inline renames and a retained recovery-app path. Those completed commands
+are historical evidence, not a maintained installer. The future private installation entry point is
+the `ReceiverReplacement` interface documented by the development skill. Its filesystem fixtures
+cover interrupted rename/cleanup boundaries, restoration, live ownership and foreign files;
+they do not establish installed-runtime acceptance. Shared staging policy stays in Development
+Workflow rather than being copied into this project. Keep notification, Agent Flow's authoritative
+idle gate, exact Receiver shutdown/startup and installed review with the private caller.
+
 ## A resting switch contact on a button pin blocks wireless updates
 
 Firmware 13 refused the R58 wireless update as busy before any transfer started. Its mouse

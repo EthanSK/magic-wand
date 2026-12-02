@@ -1,0 +1,76 @@
+# Private macOS Receiver replacement
+
+Read the shared [temporary staging policy](../../../../../../.codex/skills/development-workflow/references/macos-app-artifacts.md#temporary-staging-for-installed-apps)
+and [local installation safeguards](../../../../../../.codex/skills/development-workflow/references/local-installation.md)
+before an authorized installation. This reference owns only the Receiver-specific interface.
+
+## Producer and callers
+
+The root `npm run receiver` calls the component command, which calls
+`magic-wand/scripts/build_receiver.sh`. That script builds/signs
+`magic-wand/build.noindex/Wand Receiver.app`; it does not install or launch anything.
+There is no release updater in this repository. Website publication is separate.
+
+The private installation workflow must use
+[`ReceiverReplacement`](../../../../magic-wand/scripts/receiver_replacement.py)
+for filesystem replacement, rather than repeating the historical inline renames.
+Prepare the helper with the checked private source snapshot, recording its source commit
+and matching bytes. Run installation from that private workflow, never this checkout.
+Completed one-off commands/receipts and old recovery paths remain historical evidence;
+they are not future commands to copy or a reason to recreate a retained rollback folder.
+
+## Receiver-specific integration
+
+The helper performs no process control, device connection, input or notification.
+The private caller supplies the existing canonical installed app path and a private journal
+outside Applications. Keep bundle identity `com.ethansk.wand-receiver`, executable
+`WandReceiver`, the compatible designated signing requirement and the existing LaunchAgent
+with `--background`. Preserve all settings, calibration and the single hardware owner.
+
+Use the following interface inside the private caller, with its existing runtime checks:
+
+```python
+from receiver_replacement import ReceiverReplacement
+
+with ReceiverReplacement(installed_app, transaction_journal,
+                         receiver_stopped=exact_receiver_process_has_exited) as replacement:
+    replacement.prepare(checked_candidate)
+    # Existing advance notice; fresh authoritative Agent Flow idle acknowledgement;
+    # normal Receiver shutdown and verified exit. Leave Agent Flow running.
+    replacement.swap()
+    # Existing LaunchAgent bootstrap, same identity/settings checks and installed
+    # runtime review. Call complete only after these checks pass.
+    replacement.complete()
+```
+
+The comments above are required caller work, not executable checks. A new private caller
+must retain the real existing guard/shutdown/startup operations there. If startup or review
+fails, stop the exact candidate normally before leaving the context so its exception recovery
+can restore the outgoing app. If the stopped-receiver guard fails, the helper preserves the
+transaction for recovery instead of replacing a running receiver. Do not catch that failure
+and call `complete`. A normal context exit without `complete` deliberately leaves pending work.
+
+On re-entry, a live recorded owner or held journal lock prevents takeover. A dead owner's
+transaction is reconciled against its recorded bundle fingerprints and staging ownership;
+recovery that changes the installed path still requires the stopped-receiver guard. Unexpected
+files or changed installed/recovery copies are preserved for investigation. Reuse the same
+journal until that transaction is resolved; do not evade it with a new journal filename.
+
+Only `prepare`, `swap`, `complete` and guarded recovery are production operations. The injected
+directory/signature callbacks exist for disposable tests and must not replace the native
+provider/signature validation in the private installer. No CLI is provided to bypass its caller.
+
+## Non-installing verification
+
+From the repository root:
+
+```sh
+python3 magic-wand/tests/receiver_replacement_fixtures.py -v
+node --test magic-wand/tests/receiver-replacement.test.mjs
+python3 shared/checks/privacy.py
+```
+
+These fixtures use fake app contents and a test signature validator. They test filesystem
+transactions, not signing or installed-runtime behavior. One macOS fixture asks Foundation
+for a real empty replacement directory and checks its volume/location, then removes it.
+They never build, sign, start, stop or install a real app.
