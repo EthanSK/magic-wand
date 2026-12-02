@@ -1,6 +1,12 @@
 {
-  "current": "r90",
+  "current": "r91",
   "versions": [
+    {
+      "id": "r91",
+      "label": "R91 \u00b7 two OP1 locating bumps",
+      "guide": "../../carbon-rod-holders-r91-dual-op1/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r90",
       "label": "R90 \u00b7 OP1 fitted board and printed gauge",

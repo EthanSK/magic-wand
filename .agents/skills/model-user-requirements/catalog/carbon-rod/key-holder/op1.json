@@ -142,5 +142,20 @@
     "id": "r89-op1-connector-end-photo",
     "status": "evidence",
     "text": "The user confirmed that the R89 OP1 board is the right type and pointed out its connector-end mounting hole sits too far from the end in the viewer. Two fitted-board photographs show a shorter hole-to-edge setback than the catalogue reconstruction. The fitted switch and fingers obscure the lower datum and prevent a complete dimensioned trace. Check hole-to-switch spacing separately from upper board length."
+  },
+  {
+    "id": "r88-largest-peg-fits",
+    "status": "evidence",
+    "text": "The user reports that the largest peg on the printed R88 fit gauge fits the OP1 board nicely. Station four is nominally 4.70 mm across and 0.60 mm high. This is one hole on one gauge; the user did not measure the diameter or verify both holes together. The user reports that the R90 board outline looks closer to the specimen."
+  },
+  {
+    "id": "op1-two-matching-locators",
+    "status": "active",
+    "text": "Use the shallow round profile and 4.70 mm nominal diameter of the best-fitting R88 peg at both OP1 mounting holes on the fixed key holder. Check that the actual board can seat and lift out over both locators while the switch clicks freely and the white lead can still enter from below. Do not treat estimated hole spacing or the second hole as measured."
+  },
+  {
+    "id": "op1-small-friction-increments",
+    "status": "active",
+    "text": "Include three clearly identified fit tests with small increases above the winning 4.70 mm peg on the R91 complete key-holder print. Keep the test variants separate from the holder sizing until there is a physical result."
   }
 ]

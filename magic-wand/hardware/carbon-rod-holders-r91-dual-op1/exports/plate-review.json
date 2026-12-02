@@ -1,0 +1,78 @@
+{
+  "revision": "R91",
+  "printed_parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Friction_Comparator_5_6_7_Notches",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "functional_parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "comparator_diameters_mm": [
+    4.8,
+    4.9,
+    5.0
+  ],
+  "physical_fit_verified": false,
+  "estimate": {
+    "grams": 24.61,
+    "seconds": 10827
+  },
+  "assembly_guide_sha256": "fd03d009c6dc381792de4ecdd5c45e02f719491c367cf3379119f3fb52adc41b",
+  "cad_motion_report_sha256": "2ab721ab14a31d83434a89808ec4980c6495156b85127e0fdba7714730c08248",
+  "carrier_sha256": "b5e9fff6cc915a6efc8f3b4421aa11271de1e493f5203d22290d7447c8b4f423",
+  "layout_sha256": "810c5f0b5e39e8a6638540130ef313d4ea015dd710c2b3809d1a0b27e62e7b07",
+  "print_file": "R91-Complete-Key-Holder-and-OP1-Fit-Tests-A1-mini-PETG-print-only.3mf",
+  "print_file_sha256": "0f86f35395ef564ab09c8727985408efa564c6f44451acca9f137ab1f2ff9315",
+  "gcode_sha256": "34440308adeeed8ed80cb58e39064c3d0d1607a52d2f28b45dd2fa8c79169373",
+  "native_receipts": [
+    {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 10826.5068359375,
+          "total_filament": null,
+          "triangle_count": 336542
+        }
+      ],
+      "archive_sha256": "58c877ede4b6b5d84d2f29e622ff3b1520d15a40d5d73376d4b4cbf0d4308eb9",
+      "slice_input_sha256": "810c5f0b5e39e8a6638540130ef313d4ea015dd710c2b3809d1a0b27e62e7b07",
+      "reopened_sliced_archive": false
+    },
+    {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 10827.1455078125,
+          "total_filament": null,
+          "triangle_count": 336542
+        }
+      ],
+      "archive_sha256": "30e8c01960549c4a4de9c187d21ae98016aea22a96de8042a66044e568e07f8e",
+      "slice_input_sha256": "58c877ede4b6b5d84d2f29e622ff3b1520d15a40d5d73376d4b4cbf0d4308eb9",
+      "reopened_sliced_archive": true
+    }
+  ],
+  "reopened_gcode_byte_identical": false,
+  "primary_audit_sha256": "70e08f5c68cfcc6af9cd838d5dba253c3e942ba815744b945db1e18ab4199f60",
+  "reopened_audit_sha256": "c103748bcc7e7651851f7ab257fe47c63d16458cd23fd3953177ec7c35e8732b"
+}
