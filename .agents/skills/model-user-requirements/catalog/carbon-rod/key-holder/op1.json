@@ -127,5 +127,15 @@
     "id": "r87-board-will-not-seat",
     "status": "evidence",
     "text": "On R87 the fitted board would not slide into place and stood proud. The user reports the lower outline and hole sizes look broadly right, the upper hole is too far from the top edge in the viewer, and the printed locator is too small. The obstruction and true dimensions remain unmeasured."
+  },
+  {
+    "id": "op1-board-reference-appearance",
+    "status": "active",
+    "text": "Match the actual bought OP1 board in the viewer, including the mounting holes and the position and colour of the connector contacts and switch sockets. Verify against the correct variant and keep the bare-board view available without the printed fit gauge in the way."
+  },
+  {
+    "id": "r88-op1-preview-mismatch",
+    "status": "evidence",
+    "text": "The R88 fit-gauge preview reused the R87 board and metal actor. The user reported that the model still disagreed with the real board. The guide showed a bright green board, used one colour for distinct contacts, and kept the gauge visible. Physical hole dimensions remain unverified."
   }
 ]
