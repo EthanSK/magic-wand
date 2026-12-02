@@ -22,3 +22,5 @@ Pull-out force, accumulated print variation and click feel require a trial with 
 ## Print
 
 The A1 mini plate contains one fixed key carrier on its removable base. The sliced peg has at least 0.37 mm of clearance at first entry across the tested mounting-hole and position estimates. The slicer estimates 18.45 g of PETG and 2 hours 20 minutes. [Print file](exports/R87-Friction-OP1-Key-Carrier-A1-mini-PETG-print-only.3mf) · [Editable plate](exports/layout.3mf) · [Native slice review](exports/plate-review.json)
+
+[Physical fit result and replacement measurements](fit-feedback.md)
