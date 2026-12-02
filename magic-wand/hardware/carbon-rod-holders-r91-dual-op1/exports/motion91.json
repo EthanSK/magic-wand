@@ -1,0 +1,1005 @@
+{
+  "confirmed": "One R88 printed 4.70 mm nominal gauge peg fitted the physical board.",
+  "assumed": "The actual hole diameter, second eye, pitch, connector envelope, printed carrier geometry and pull-out force remain unmeasured.",
+  "cad_bounded_fit_scenarios": [
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.009,
+        0.009
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.7,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        0.01,
+        0.09
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.03,
+        0.059
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        0.041,
+        0.09
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.09,
+        0.09
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.09,
+        -0.041
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        -0.059,
+        0.03
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.09,
+        -0.01
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.76,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": null
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        0.082,
+        0.134
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.034,
+        0.134
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.052,
+        0.118
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        -0.018,
+        0.134
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.134,
+        0.134
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.134,
+        0.018
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        -0.118,
+        0.051
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.134,
+        0.034
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.8,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.134,
+        -0.082
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        -0.049,
+        0.15
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.055,
+        0.15
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": -0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.055,
+        0.15
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        -0.149,
+        0.15
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.15,
+        0.15
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": 0.0,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.15,
+        0.149
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": -0.05,
+      "feasible_position_mm": [
+        -0.15,
+        0.102
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.0,
+      "feasible_position_mm": [
+        -0.15,
+        0.095
+      ]
+    },
+    {
+      "hole_diameters_mm": 4.9,
+      "upper_pitch_error_mm": 0.1,
+      "upper_lateral_error_mm": 0.05,
+      "feasible_position_mm": [
+        -0.15,
+        0.049
+      ]
+    }
+  ],
+  "upper_cad_header_margin_mm": 0.155,
+  "bumps": [
+    {
+      "centre_uv": [
+        -0.15,
+        -6.9
+      ],
+      "backed_at_minus_010_percent": 97.916,
+      "sections": [
+        {
+          "height_mm": 0.02,
+          "diameters_mm": [
+            4.623,
+            4.4939
+          ]
+        },
+        {
+          "height_mm": 0.2,
+          "diameters_mm": [
+            4.623,
+            4.4939
+          ]
+        },
+        {
+          "height_mm": 0.395,
+          "diameters_mm": [
+            4.623,
+            4.4939
+          ]
+        },
+        {
+          "height_mm": 0.5,
+          "diameters_mm": [
+            4.463,
+            4.3339
+          ]
+        },
+        {
+          "height_mm": 0.59,
+          "diameters_mm": [
+            4.319,
+            4.1899
+          ]
+        }
+      ]
+    },
+    {
+      "centre_uv": [
+        -0.15,
+        11.25
+      ],
+      "backed_at_minus_010_percent": 98.853,
+      "sections": [
+        {
+          "height_mm": 0.02,
+          "diameters_mm": [
+            4.623,
+            4.367
+          ]
+        },
+        {
+          "height_mm": 0.2,
+          "diameters_mm": [
+            4.623,
+            4.367
+          ]
+        },
+        {
+          "height_mm": 0.395,
+          "diameters_mm": [
+            4.623,
+            4.367
+          ]
+        },
+        {
+          "height_mm": 0.5,
+          "diameters_mm": [
+            4.463,
+            4.287
+          ]
+        },
+        {
+          "height_mm": 0.59,
+          "diameters_mm": [
+            4.319,
+            4.1899
+          ]
+        }
+      ]
+    }
+  ],
+  "estimated_pitch_mm": 18.15,
+  "reference_bore_example_mm": 4.76,
+  "r90_header_lip_to_upper_eye_centre_mm": 2.275,
+  "uncompensated_perfect_circle_minimum_common_eye_for_r90_lip_mm": 4.85,
+  "example_tip_vs_board_upper_face_mm": 0.2,
+  "far_tip_of_board_and_plug_advance_mm": 0.6,
+  "final_descent_shift_mm": 0.0,
+  "uncompensated_perfect_circle_scenarios": [
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.0,
+        0.0
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.7,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        0.05,
+        0.05
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.05,
+        0.05
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.05,
+        -0.05
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.8,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.0,
+        0.1
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        0.0134,
+        0.1
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        0.075,
+        0.1
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.1,
+        0.1
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        0.075,
+        0.0866
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.0866,
+        0.0866
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        -0.025,
+        0.0
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.1,
+        0.0
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        -0.025,
+        -0.0134
+      ]
+    },
+    {
+      "eye_diameter_mm": 4.9,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.1,
+        -0.0134
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.0,
+        0.15
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": null
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": -0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.0,
+        0.15
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        0.075,
+        0.15
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.1,
+        0.15
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        0.075,
+        0.14142
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.0,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.1,
+        0.14142
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        -0.025,
+        0.05
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.0,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.15,
+        0.05
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.275,
+      "allowed_longitudinal_shift_mm": [
+        -0.025,
+        0.04142
+      ]
+    },
+    {
+      "eye_diameter_mm": 5.0,
+      "pitch_error_mm": 0.1,
+      "upper_transverse_error_mm": 0.05,
+      "eye_to_header_lip_mm": 2.45,
+      "allowed_longitudinal_shift_mm": [
+        -0.15,
+        0.04142
+      ]
+    }
+  ],
+  "catch_web_mm": [
+    1.42,
+    2.23
+  ],
+  "catch_anchor_overlap_mm3": 8.5637,
+  "free_span_weld_mm3": 0.0,
+  "catch_bend_free_length_mm": 12.0,
+  "catch_deflection_checks": [
+    {
+      "thickness_mm": 0.6,
+      "peak_catch_motion_mm": 0.318,
+      "seated_overlap_mm3": 0.0,
+      "captive_overlap_at_085_lift_mm3": 0.18937
+    },
+    {
+      "thickness_mm": 0.8,
+      "peak_catch_motion_mm": 0.318,
+      "seated_overlap_mm3": 0.0,
+      "captive_overlap_at_085_lift_mm3": 0.235
+    },
+    {
+      "thickness_mm": 1.0,
+      "peak_catch_motion_mm": 0.318,
+      "seated_overlap_mm3": 0.0,
+      "captive_overlap_at_085_lift_mm3": 0.23518
+    }
+  ],
+  "travel_checked_mm": 0.66,
+  "ideal_beam_strain_percent_at_max_checked": 0.976,
+  "directly_beneath_switch_seat_area_mm2": 41.324,
+  "two_edge_bearings_mm2": {
+    "-1": 16.375,
+    "1": 15.784
+  },
+  "carrier_sha256": "b5e9fff6cc915a6efc8f3b4421aa11271de1e493f5203d22290d7447c8b4f423",
+  "guide_sha256": "fd03d009c6dc381792de4ecdd5c45e02f719491c367cf3379119f3fb52adc41b",
+  "service": {
+    "Thread the white plug up from below": {
+      "samples": 33,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Turn the plug upright above the holder": {
+      "samples": 19,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Push the board onto the plug": {
+      "samples": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.0,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Seat the board on both bumps": {
+      "samples": 257,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.010068,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Press the lead into its channel": {
+      "samples": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.010068,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Free the lead from its channel": {
+      "samples": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.010068,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Lift the board off both bumps": {
+      "samples": 257,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.010068,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Pull the board off the plug": {
+      "samples": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.0,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Tip the plug so its lead hangs down": {
+      "samples": 19,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Lower the plug back through the opening": {
+      "samples": 33,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    }
+  },
+  "click": {
+    "press_stop_deg": 1.3077827036380767,
+    "switch_height_variation_stop_deg": {
+      "-0.2": 1.6298967063426972,
+      "0.2": 0.9670208513736726
+    },
+    "press": [
+      {
+        "roll_deg": 0.0,
+        "shift_mm": 0.0,
+        "worst_overlap_mm3": 0.0
+      },
+      {
+        "roll_deg": 0.0,
+        "shift_mm": -0.16,
+        "worst_overlap_mm3": 3.7702335161431404e-08
+      },
+      {
+        "roll_deg": 0.0,
+        "shift_mm": 0.16,
+        "worst_overlap_mm3": 4.077316038589996e-08
+      },
+      {
+        "roll_deg": 0.45,
+        "shift_mm": -0.08,
+        "worst_overlap_mm3": 0.0
+      },
+      {
+        "roll_deg": -0.45,
+        "shift_mm": 0.08,
+        "worst_overlap_mm3": 0.0
+      }
+    ],
+    "press_poses": 105,
+    "opening_degrees": 40.0,
+    "opening_samples": 81,
+    "lateral_offsets_mm": [
+      -0.16,
+      0.0,
+      0.16
+    ],
+    "pin_clip_lag_degrees": [
+      0.0,
+      4.0
+    ],
+    "opening_worst_mm3": 5.3117514808090234e-08
+  }
+}
