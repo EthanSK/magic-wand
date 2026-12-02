@@ -117,5 +117,15 @@
     "id": "r86-catches-miss-board",
     "status": "evidence",
     "text": "On the printed R86 carrier, the user reports the catches miss the thin PCB. The mounting holes look larger and the upper hole closer to the end than in the viewer. The earlier photo-based board dimensions did not establish a fit."
+  },
+  {
+    "id": "op1-shallow-round-locator",
+    "status": "active",
+    "text": "Use a broad, shallow round locating boss at the lower mounting hole toward the rod, with clearance for the printed fit. Check the opposite hole from the actual board edges and three socket centres. Add a second shallow locator only if the board can seat, release and click freely. A small fit trial can establish the dimensions before another full carrier."
+  },
+  {
+    "id": "r87-board-will-not-seat",
+    "status": "evidence",
+    "text": "On R87 the fitted board would not slide into place and stood proud. The user reports the lower outline and hole sizes look broadly right, the upper hole is too far from the top edge in the viewer, and the printed locator is too small. The obstruction and true dimensions remain unmeasured."
   }
 ]
