@@ -1,0 +1,36 @@
+{
+  "parts": {
+    "OP1_Four_Station_Fit_Gauge": {
+      "source": "op1-fit-gauge.stl",
+      "source_sha256": "f01ee7fc86e9e2d17601037ee6f0e0fa91e7f05b8d5de355b4b9a9d2d88484e6",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          87.89999961853027
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          97.30000019073486
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    }
+  },
+  "layout_sha256": "d4a9641f307b49d56a4108f4c4588fc9884ef584047ebc5b04756c50030c7e13"
+}

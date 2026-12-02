@@ -1,0 +1,44 @@
+{
+  "basis": "R87 reconstructed universal PCB, housing and mated plug. Physical specimen dimensions unknown.",
+  "sampling": "31 upright positions over 6 mm at each station, maximum solid intersection volume in mm3",
+  "peak_intersection_mm3": {
+    "board": {
+      "3.8": 3e-06,
+      "4.1": 3e-06,
+      "4.4": 0.005804,
+      "4.7": 1.06369
+    },
+    "sockets": {
+      "3.8": 0.0,
+      "4.1": 0.0,
+      "4.4": 0.0,
+      "4.7": 0.0
+    },
+    "housing": {
+      "3.8": 0.0,
+      "4.1": 0.0,
+      "4.4": 0.0,
+      "4.7": 0.0
+    },
+    "plug": {
+      "3.8": 0.0,
+      "4.1": 0.0,
+      "4.4": 0.0,
+      "4.7": 0.0
+    }
+  },
+  "upper_eye_witness_from_locator_mm": 18.15,
+  "end_marks_mm": [
+    23.7,
+    26.2
+  ],
+  "peg_height_above_seat_mm": 0.6,
+  "mesh_sha256": {
+    "op1-fit-gauge.stl": "f01ee7fc86e9e2d17601037ee6f0e0fa91e7f05b8d5de355b4b9a9d2d88484e6",
+    "../../carbon-rod-holders-r87-friction-op1/exports/board-local.stl": "440e858c9dc452c0e662c82afc6733988c59d2addb6109e68b25a550ea8b7230",
+    "../../carbon-rod-holders-r87-friction-op1/exports/sockets-local.stl": "820cc9ac5e527246a5a68df65f9f47d9aff86a09ecd0632b101a6a694405fb1b",
+    "../../carbon-rod-holders-r48-edge-click/exports/guide/op1-housing.stl": "1279ce6f9c265c7adc4226642899568788f049a4bcbe73b4d2fd8d1bfe43aa5c",
+    "../../carbon-rod-holders-r48-edge-click/exports/guide/op1-plug.stl": "0796b739b4ea4da6dcb99635c001fb7212cebd5ea62b2314836a429b5448e1e4"
+  },
+  "physical_fit_verified": false
+}

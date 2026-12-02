@@ -1,0 +1,403 @@
+{
+  "revision": "R88",
+  "source_stl_sha256": "f01ee7fc86e9e2d17601037ee6f0e0fa91e7f05b8d5de355b4b9a9d2d88484e6",
+  "layout_sha256": "d4a9641f307b49d56a4108f4c4588fc9884ef584047ebc5b04756c50030c7e13",
+  "print_file": "R88-OP1-Fit-Gauge-A1-mini-PETG-print-only.3mf",
+  "print_file_sha256": "a0101a299d0938ddfef6b2f7b8b03e67bf13ef7b2112dabb28fae82da723eb8a",
+  "gcode_sha256": "ec3d71a696a32d6dfc1cafbb9c4c692dd8c9b2521104159320c3de169c9822c5",
+  "native_receipts": [
+    {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 1422.552490234375,
+          "total_filament": null,
+          "triangle_count": 5384
+        }
+      ],
+      "archive_sha256": "f74ee7abecd0a2bd3c760b5f1a62d59028bc1689d84e2401e39c9c32c3f8daa7",
+      "slice_input_sha256": "d4a9641f307b49d56a4108f4c4588fc9884ef584047ebc5b04756c50030c7e13",
+      "reopened_sliced_archive": false
+    },
+    {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 1422.552490234375,
+          "total_filament": null,
+          "triangle_count": 5384
+        }
+      ],
+      "archive_sha256": "b1f456eae0fefa2c51f78c409fc875c43add9a3bd0e424bfff5ea9db1393ca8d",
+      "slice_input_sha256": "f74ee7abecd0a2bd3c760b5f1a62d59028bc1689d84e2401e39c9c32c3f8daa7",
+      "reopened_sliced_archive": true
+    }
+  ],
+  "reopened_gcode_byte_identical": true,
+  "physical_fit_verified": false,
+  "estimate_seconds": 1423,
+  "total_grams": 3.15,
+  "process": {
+    "native_gcode_sha256": "ec3d71a696a32d6dfc1cafbb9c4c692dd8c9b2521104159320c3de169c9822c5",
+    "first_layer_targets_c": {
+      "nozzle": 245.0,
+      "bed": 60.0
+    },
+    "ending_targets_c": {
+      "nozzle": 0.0,
+      "bed": 0.0
+    },
+    "global_options": {
+      "printer_model": "Bambu Lab A1 mini",
+      "nozzle_diameter": [
+        "0.4"
+      ],
+      "curr_bed_type": "Textured PEI Plate",
+      "filament_type": [
+        "PETG"
+      ],
+      "filament_settings_id": [
+        "Generic PETG @BBL A1M"
+      ],
+      "layer_height": "0.2",
+      "initial_layer_print_height": "0.2",
+      "nozzle_temperature": [
+        "245"
+      ],
+      "nozzle_temperature_initial_layer": [
+        "245"
+      ],
+      "textured_plate_temp": [
+        "60"
+      ],
+      "textured_plate_temp_initial_layer": [
+        "60"
+      ],
+      "filament_flow_ratio": [
+        "0.95"
+      ],
+      "filament_max_volumetric_speed": [
+        "8"
+      ],
+      "filament_retraction_length": [
+        "1.2"
+      ],
+      "filament_retraction_speed": [
+        "35"
+      ],
+      "z_hop": [
+        "0.6"
+      ],
+      "z_hop_types": [
+        "Normal Lift"
+      ],
+      "timelapse_type": "1",
+      "enable_prime_tower": "1",
+      "enable_support": "0",
+      "brim_type": "no_brim",
+      "close_fan_the_first_x_layers": [
+        "2"
+      ],
+      "overhang_fan_speed": [
+        "100"
+      ],
+      "prime_tower_width": "35",
+      "prime_tower_brim_width": "19.6",
+      "prime_tower_enable_framework": "1",
+      "prime_tower_rib_width": "14",
+      "prime_tower_extra_rib_length": "22",
+      "prime_tower_rib_wall": "1",
+      "prime_tower_max_speed": "30",
+      "wipe_tower_x": [
+        "22.4"
+      ],
+      "wipe_tower_y": [
+        "22.4"
+      ]
+    },
+    "objects": {
+      "OP1_Four_Station_Fit_Gauge": {
+        "effective_options": {
+          "wall_loops": "4",
+          "brim_type": "no_brim",
+          "brim_width": "0",
+          "brim_object_gap": "0",
+          "enable_support": "0",
+          "sparse_infill_density": "20%",
+          "initial_layer_speed": [
+            "20"
+          ],
+          "outer_wall_speed": "35",
+          "inner_wall_speed": "55",
+          "outer_wall_acceleration": "500",
+          "bridge_speed": "16",
+          "wall_generator": "classic",
+          "min_bead_width": "85%"
+        },
+        "layer_ranges": []
+      }
+    }
+  },
+  "machine": {
+    "passed": true,
+    "project_sha256": "f74ee7abecd0a2bd3c760b5f1a62d59028bc1689d84e2401e39c9c32c3f8daa7",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "layers": {
+    "layers": 11,
+    "samples": 193079,
+    "completely_unsupported_starts": [],
+    "runs_requiring_review": []
+  },
+  "connected_bases": {
+    "OP1_Four_Station_Fit_Gauge": {
+      "connected_base_mm2": 1062.42,
+      "first_layer_total_mm2": 1062.42,
+      "second_layer_on_connected_base_mm2": 1059.8,
+      "second_layer_total_mm2": 1090.9,
+      "bed_edge_mm": 37.33
+    },
+    "wipe_tower": {
+      "connected_base_mm2": 3044.79,
+      "first_layer_total_mm2": 3044.79,
+      "second_layer_on_connected_base_mm2": 283.43,
+      "second_layer_total_mm2": 291.8,
+      "bed_edge_mm": 2.43
+    }
+  },
+  "tower_separation_mm": 40.81,
+  "minimum_tower_joint_directly_backed_to_bed_mm2": 14.53,
+  "numbered_stations": [
+    {
+      "station": 1,
+      "nominal_diameter_mm": 3.8,
+      "boss_layers": [
+        {
+          "layer": 9,
+          "diameter_range_mm": [
+            3.795,
+            3.797
+          ],
+          "max_center_offset_mm": 0.006,
+          "deposited_area_mm2": 11.47,
+          "backed_area_mm2": 11.47
+        },
+        {
+          "layer": 10,
+          "diameter_range_mm": [
+            3.795,
+            3.796
+          ],
+          "max_center_offset_mm": 0.002,
+          "deposited_area_mm2": 11.42,
+          "backed_area_mm2": 11.42
+        },
+        {
+          "layer": 11,
+          "diameter_range_mm": [
+            3.636,
+            3.637
+          ],
+          "max_center_offset_mm": 0.009,
+          "deposited_area_mm2": 10.64,
+          "backed_area_mm2": 10.51
+        }
+      ],
+      "barrel_collar_clearance_lower_bounds_mm": [
+        0.14,
+        0.82,
+        0.82
+      ],
+      "open_connector_corridor_clearance_lower_bound_mm": 0.764,
+      "upper_target_top_mm": 0.6,
+      "upper_target_recess_mm": 1.0,
+      "readable_end_marks": 2,
+      "readable_scallops": 1
+    },
+    {
+      "station": 2,
+      "nominal_diameter_mm": 4.1,
+      "boss_layers": [
+        {
+          "layer": 9,
+          "diameter_range_mm": [
+            4.094,
+            4.095
+          ],
+          "max_center_offset_mm": 0.007,
+          "deposited_area_mm2": 13.36,
+          "backed_area_mm2": 13.23
+        },
+        {
+          "layer": 10,
+          "diameter_range_mm": [
+            4.095,
+            4.096
+          ],
+          "max_center_offset_mm": 0.002,
+          "deposited_area_mm2": 13.36,
+          "backed_area_mm2": 13.32
+        },
+        {
+          "layer": 11,
+          "diameter_range_mm": [
+            3.939,
+            3.941
+          ],
+          "max_center_offset_mm": 0.009,
+          "deposited_area_mm2": 12.44,
+          "backed_area_mm2": 12.44
+        }
+      ],
+      "barrel_collar_clearance_lower_bounds_mm": [
+        0.14,
+        0.82,
+        0.82
+      ],
+      "open_connector_corridor_clearance_lower_bound_mm": 0.764,
+      "upper_target_top_mm": 0.6,
+      "upper_target_recess_mm": 1.0,
+      "readable_end_marks": 2,
+      "readable_scallops": 2
+    },
+    {
+      "station": 3,
+      "nominal_diameter_mm": 4.4,
+      "boss_layers": [
+        {
+          "layer": 9,
+          "diameter_range_mm": [
+            4.394,
+            4.396
+          ],
+          "max_center_offset_mm": 0.008,
+          "deposited_area_mm2": 15.42,
+          "backed_area_mm2": 15.42
+        },
+        {
+          "layer": 10,
+          "diameter_range_mm": [
+            4.394,
+            4.396
+          ],
+          "max_center_offset_mm": 0.002,
+          "deposited_area_mm2": 15.55,
+          "backed_area_mm2": 15.4
+        },
+        {
+          "layer": 11,
+          "diameter_range_mm": [
+            4.239,
+            4.24
+          ],
+          "max_center_offset_mm": 0.011,
+          "deposited_area_mm2": 14.4,
+          "backed_area_mm2": 14.4
+        }
+      ],
+      "barrel_collar_clearance_lower_bounds_mm": [
+        0.14,
+        0.82,
+        0.82
+      ],
+      "open_connector_corridor_clearance_lower_bound_mm": 0.764,
+      "upper_target_top_mm": 0.6,
+      "upper_target_recess_mm": 1.0,
+      "readable_end_marks": 2,
+      "readable_scallops": 3
+    },
+    {
+      "station": 4,
+      "nominal_diameter_mm": 4.7,
+      "boss_layers": [
+        {
+          "layer": 9,
+          "diameter_range_mm": [
+            4.698,
+            4.7
+          ],
+          "max_center_offset_mm": 0.0,
+          "deposited_area_mm2": 17.61,
+          "backed_area_mm2": 17.59
+        },
+        {
+          "layer": 10,
+          "diameter_range_mm": [
+            4.694,
+            4.696
+          ],
+          "max_center_offset_mm": 0.002,
+          "deposited_area_mm2": 17.57,
+          "backed_area_mm2": 17.53
+        },
+        {
+          "layer": 11,
+          "diameter_range_mm": [
+            4.532,
+            4.538
+          ],
+          "max_center_offset_mm": 0.002,
+          "deposited_area_mm2": 16.44,
+          "backed_area_mm2": 16.44
+        }
+      ],
+      "barrel_collar_clearance_lower_bounds_mm": [
+        0.14,
+        0.82,
+        0.82
+      ],
+      "open_connector_corridor_clearance_lower_bound_mm": 0.764,
+      "upper_target_top_mm": 0.6,
+      "upper_target_recess_mm": 1.0,
+      "readable_end_marks": 2,
+      "readable_scallops": 4
+    }
+  ],
+  "deposit_sample_spacing_mm": 0.06,
+  "area_grid_mm": 0.1
+}
