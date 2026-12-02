@@ -81,8 +81,8 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         }
         let menu = NSMenu()
         let appItem = NSMenuItem(); menu.addItem(appItem)
-        let appMenu = NSMenu(title: "Wand Receiver"); appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "Quit Wand Receiver", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let appMenu = NSMenu(title: "Magic Wand"); appItem.submenu = appMenu
+        appMenu.addItem(withTitle: "Quit Magic Wand", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let windowItem = NSMenuItem(); menu.addItem(windowItem)
         let windowMenu = NSMenu(title: "Window"); windowItem.submenu = windowMenu
         let show = NSMenuItem(title: "Wand Receiver", action: #selector(showWindow), keyEquivalent: "0")
