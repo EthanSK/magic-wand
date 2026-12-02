@@ -1,0 +1,19 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "b8dc09a14589a99f84ea49eb5f38138d839cd1c3c0528bea8ee7b7c5b6f0dccf",
+  "file": "R91-Adhesion-Retry-Complete-Key-Holder-and-OP1-Fit-Tests-A1-mini-PETG-print-only.3mf",
+  "sha256": "32bd65d7e288f2c87ac9c4389061ca85a0ccf81131aed55d7c2f652d08d4b9df",
+  "gcode_sha256": "391bfd70f87818c2377ea9c3d8d16c6e2b4a50f136fc6b75014e60e450bdf606",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Friction_Comparator_5_6_7_Notches",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "archive_sha256": "b8dc09a14589a99f84ea49eb5f38138d839cd1c3c0528bea8ee7b7c5b6f0dccf",
+  "original_archive_sha256": "58c877ede4b6b5d84d2f29e622ff3b1520d15a40d5d73376d4b4cbf0d4308eb9",
+  "bead_cap_quadrant_segments": 32,
+  "original_first_layer_perimeters_identical": true,
+  "layers": {
+    "1": {
+      "tolerance_mm": 0.065,
+      "passed": true,
+      "released_area_mm2": 3865.44192,
+      "retry_area_mm2": 3865.48882,
+      "lost": {
+        "affected_area_mm2": 0.747968,
+        "area_beyond_tolerance_mm2": 0.0,
+        "area_off_stock_beyond_008_mm2": 0.0
+      },
+      "gained": {
+        "affected_area_mm2": 0.794871,
+        "area_beyond_tolerance_mm2": 0.0,
+        "area_off_stock_beyond_008_mm2": 0.0
+      }
+    },
+    "2": {
+      "tolerance_mm": 0.008,
+      "passed": true,
+      "released_area_mm2": 3866.42988,
+      "retry_area_mm2": 3866.42826,
+      "lost": {
+        "affected_area_mm2": 0.003975,
+        "area_beyond_tolerance_mm2": 0.0,
+        "area_off_stock_beyond_008_mm2": 0.0
+      },
+      "gained": {
+        "affected_area_mm2": 0.002356,
+        "area_beyond_tolerance_mm2": 0.0,
+        "area_off_stock_beyond_008_mm2": 0.0
+      }
+    },
+    "24": {
+      "tolerance_mm": 0.008,
+      "passed": true,
+      "released_area_mm2": 130.02122,
+      "retry_area_mm2": 130.02128,
+      "lost": {
+        "affected_area_mm2": 0.000263,
+        "area_beyond_tolerance_mm2": 0.0,
+        "area_off_stock_beyond_008_mm2": 0.0
+      },
+      "gained": {
+        "affected_area_mm2": 0.000325,
+        "area_beyond_tolerance_mm2": 0.0,
+        "area_off_stock_beyond_008_mm2": 0.0
+      }
+    }
+  },
+  "passed": true
+}

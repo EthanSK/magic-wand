@@ -1,0 +1,508 @@
+{
+  "parts": {
+    "Key_Carrier": {
+      "source": "../../exports/models/key-carrier.stl",
+      "source_sha256": "b5e9fff6cc915a6efc8f3b4421aa11271de1e493f5203d22290d7447c8b4f423",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          50.88486576080322
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          149.9156665802002
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          36.45017623901367
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          96,
+          44
+        ],
+        "keep_clear": [
+          [
+            3.9,
+            -2.5,
+            12.0,
+            7.3
+          ],
+          [
+            -15.0,
+            9.0,
+            16.0,
+            60.0
+          ],
+          [
+            -19.52,
+            0.12,
+            -6.140000000000001,
+            7.25
+          ]
+        ],
+        "fin_thickness": 1.7,
+        "holder_release": "R81",
+        "ties": [
+          {
+            "face": "+y",
+            "at": -16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "left shoulder"
+          },
+          {
+            "face": "+y",
+            "at": 16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "right shoulder"
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left end"
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left rail"
+          },
+          {
+            "face": "-y",
+            "at": 12.7,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, inner"
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, outer"
+          }
+        ],
+        "moat_ties": [
+          {
+            "face": "+y",
+            "at": -17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "+y",
+            "at": 17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 13.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 4.8,
+            "neck": 1.26
+          }
+        ]
+      }
+    },
+    "OP1_Friction_Comparator_5_6_7_Notches": {
+      "source": "../../exports/op1-fit-comparator.stl",
+      "source_sha256": "fd540577d7e40f9b64333c6276ef2660c454c72c1069c11d3713eeec6ce3fa90",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          106.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          97.99999980926513
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    },
+    "Touch_Paddle": {
+      "source": "../../../carbon-rod-holders-r77-even-keys/exports/Touch_Paddle-assembly.stl",
+      "source_sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          126.12500057220458
+        ],
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          38.99996900558472
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.30017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          75,
+          60
+        ],
+        "ties": [
+          [
+            -1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0,
+        "wire_exit": true
+      }
+    },
+    "DFR_Post_Bar": {
+      "source": "../../../carbon-rod-holders-r80-board-posts/exports/DFR_Post_Bar-assembly.stl",
+      "source_sha256": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          66.5
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          101.61114835739136
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -15.899999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          32,
+          18
+        ],
+        "ties": [
+          [
+            -1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    },
+    "DFR_Clip_Left": {
+      "source": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Left-assembly.stl",
+      "source_sha256": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          173.75
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          128.46949005126953
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -20.899999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          12,
+          12
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 3.0,
+        "clip_mouth": [
+          0,
+          1
+        ]
+      }
+    },
+    "DFR_Clip_Right": {
+      "source": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Right-assembly.stl",
+      "source_sha256": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          158.25
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          146.06949005126953
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -20.899999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          12,
+          12
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 3.0,
+        "clip_mouth": [
+          0,
+          1
+        ]
+      }
+    },
+    "Hinge_Pin": {
+      "source": "../../../carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+      "source_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          0.0,
+          66.5
+        ],
+        [
+          0.0,
+          1.0,
+          -0.0,
+          51.70000076293945
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -15.069999694824219
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          32,
+          12
+        ],
+        "ties": [
+          [
+            -1,
+            0
+          ],
+          [
+            1,
+            0
+          ]
+        ],
+        "tie_width": 1.6
+      }
+    },
+    "Pin_Clip": {
+      "source": "../../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          85.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          152.99000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6001760363578796
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          15,
+          15
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    },
+    "Pin_Clip_Spare": {
+      "source": "../../../carbon-rod-holders-r82-click-retainer/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.25
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          152.99000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6001760363578796
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          15,
+          15
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0
+      }
+    }
+  },
+  "layout_sha256": "adfbd20f169ed86b35219279ad979c557453e1844c3d49d28b964ebeda57f76c",
+  "donor_layout_sha256": {
+    "carbon-rod-holders-r85-strong-retainer": "20b92d2718a125207bca29947c18eedb06d76f319e40f552a5b93441532ca181",
+    "carbon-rod-holders-r84-raised-xiao": "b11fd821cb7cc8202bd8e48ba7cb4a3c2bf3539c48ed6e7991696b6d658dbcd9"
+  }
+}

@@ -43,7 +43,7 @@ from sections81 import carrier_layers, line_section
 from support51 import GRID, footprint
 
 
-def stock_routes(points, labels, poses, frame):
+def stock_routes(points, labels, poses, frame, source_root=OUT):
     carrier, paddle = route_groups()
     superseded = {
         "lid_from_front",
@@ -66,7 +66,7 @@ def stock_routes(points, labels, poses, frame):
     # around the removed post bar as R84; unrelated parts parked elsewhere on
     # the plate do not travel with it. Keep every bead type around that part.
     post_bar = "DFR_Post_Bar"
-    solid = body_tools.load(OUT / frame[post_bar]["source"]).transform(poses[post_bar][:3])
+    solid = body_tools.load(source_root / frame[post_bar]["source"]).transform(poses[post_bar][:3])
     low, high = np.asarray(solid.bounding_box()).reshape(2, 3)
     reach = .50 + points[:, 3:4] / 2
     near_post_bar = np.all((points[:, :3] >= low - reach) & (points[:, :3] <= high + reach), axis=1)
@@ -242,7 +242,16 @@ def review_carrier_spans(archive, frame, spans):
     return reviewed
 
 
-def inspect(folder):
+def check_released_process(process):
+    donors, carrier_options, global_options = reference_options()
+    for name, options in {**donors, CARRIER: carrier_options}.items():
+        assert process["objects"][name] == options, (name, process["objects"][name], options)
+    assert process["global_options"] == global_options
+
+
+def inspect(
+    folder, *, source_root=OUT, check_process=check_released_process, check_deposition=compare_donors
+):
     archive = folder / ARCHIVE
     layout = folder / "layout.3mf"
     frame_record = read(folder / "layout.frame.json")
@@ -250,7 +259,7 @@ def inspect(folder):
     assert frame_record["layout_sha256"] == digest(layout)
     assert frame.keys() == NAMES
     for row in frame.values():
-        assert digest(OUT / row["source"]) == row["source_sha256"]
+        assert digest(source_root / row["source"]) == row["source_sha256"]
     receipt = read(folder / "OP1-hinge.gcode.native.json")
     assert receipt["archive_sha256"] == digest(archive)
     assert receipt["return_code"] == 0 and len(receipt["plates"]) == 1
@@ -260,10 +269,7 @@ def inspect(folder):
     print("Machine profile and nine object owners verified", flush=True)
 
     process = extract(archive)
-    donors, carrier_options, global_options = reference_options()
-    for name, options in {**donors, CARRIER: carrier_options}.items():
-        assert process["objects"][name] == options, (name, process["objects"][name], options)
-    assert process["global_options"] == global_options
+    check_process(process)
     assert process["first_layer_targets_c"] == {"nozzle": 245.0, "bed": 60.0}
     assert process["ending_targets_c"] == {"nozzle": 0.0, "bed": 0.0}
     gauge_options = process["objects"][GAUGE]["effective_options"]
@@ -300,7 +306,7 @@ def inspect(folder):
     clips = {name: clip_opening(clip_layers[name], poses[name]) for name in clip_names}
     last_widths = read(R84 / "key-support.json")["pin_clip_openings_mm"]
     clip_measurements = inspect_clips(
-        archive, frame, (OUT / frame[clip_names[0]]["source"]).resolve()
+        archive, frame, (source_root / frame[clip_names[0]]["source"]).resolve()
     )
     for name, widths in clips.items():
         assert all(
@@ -332,11 +338,11 @@ def inspect(folder):
     print("OP1 boss size, header clearance and retaining catch verified", flush=True)
     rod = v.rod_bore(archive, poses[CARRIER])
     assert rod["min_radius_mm"] >= 3.75, rod
-    routes = stock_routes(points, labels, poses, frame)
+    routes = stock_routes(points, labels, poses, frame, source_root)
     print("Rod, keys, battery, hinge and DFRobot route witnesses verified", flush=True)
     del points
     comparator = audit_comparator(archive, poses[GAUGE])
-    matches = compare_donors(folder)
+    matches = check_deposition(folder)
     print(
         "Two OP1 bosses, three comparator stations and seven donor parts verified", flush=True
     )
@@ -365,7 +371,7 @@ def inspect(folder):
     )
 
 
-def release(primary, reopened):
+def release(primary, reopened, *, output_dir=OUT, print_name=PRINT):
     reports = []
     receipts = []
     codes = []
@@ -404,15 +410,15 @@ def release(primary, reopened):
             "grams": float(plate.find("filament").get("used_g")),
             "seconds": round(receipts[0]["plates"][0]["total_predication"]),
         }
-    package(first, primary / PRINT, NAMES)
-    with ZipFile(primary / PRINT) as z:
+    package(first, primary / print_name, NAMES)
+    with ZipFile(primary / print_name) as z:
         assert z.testzip() is None and z.read("Metadata/plate_1.gcode") == codes[0]
-        (OUT / "tray.png").write_bytes(z.read("Metadata/plate_1.png"))
+        (output_dir / "tray.png").write_bytes(z.read("Metadata/plate_1.png"))
     for path in (
         primary / "layout.3mf",
         primary / "layout.frame.json",
         first,
-        primary / PRINT,
+        primary / print_name,
         primary / "print-only.json",
         primary / "machine.json",
         primary / "bases.json",
@@ -420,11 +426,11 @@ def release(primary, reopened):
         primary / "first-layer.png",
         *reports[:1],
     ):
-        copyfile(path, OUT / path.name)
+        copyfile(path, output_dir / path.name)
     if len(reports) == 2:
-        copyfile(reports[1], OUT / "reopened-plate-audit.json")
+        copyfile(reports[1], output_dir / "reopened-plate-audit.json")
     write(
-        OUT / "plate-review.json",
+        output_dir / "plate-review.json",
         dict(
             revision="R91",
             printed_parts=sorted(NAMES),
@@ -435,9 +441,9 @@ def release(primary, reopened):
             assembly_guide_sha256=guide_hash,
             cad_motion_report_sha256=digest(motion_file),
             carrier_sha256=carrier_hash,
-            layout_sha256=digest(OUT / "layout.3mf"),
-            print_file=PRINT,
-            print_file_sha256=digest(OUT / PRINT),
+            layout_sha256=digest(output_dir / "layout.3mf"),
+            print_file=print_name,
+            print_file_sha256=digest(output_dir / print_name),
             gcode_sha256=sha256(codes[0]).hexdigest(),
             native_receipts=receipts,
             reopened_gcode_byte_identical=codes[0] == codes[1],
@@ -445,7 +451,7 @@ def release(primary, reopened):
             reopened_audit_sha256=digest(reports[1]) if len(reports) > 1 else None,
         ),
     )
-    print(PRINT, estimate, digest(OUT / PRINT), flush=True)
+    print(print_name, estimate, digest(output_dir / print_name), flush=True)
 
 
 if __name__ == "__main__":

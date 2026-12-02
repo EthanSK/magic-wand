@@ -84,5 +84,10 @@
     "id": "r84-first-layer-result",
     "status": "evidence",
     "text": "The first R84 raised XIAO holder trial was cancelled on layer two after raised and bunched extrusion was already visible on layer one. The slice includes solid material across all four feet; their programmed first-layer coverage and speed match R83. The images do not establish whole-footprint release, broken ties, actual flow or the initiating cause. The cause and actual wired-board and USB fit remain untested; the separately prepared wider-base trial has not established a cure."
+  },
+  {
+    "id": "r91-early-layer-detachment",
+    "status": "evidence",
+    "text": "The first R91 complete key-holder trial showed a raised filament loop on layer two, followed by a growing tangle and a displaced part on layer three. The user reported that the key holder came away from the build plate. The camera does not establish which connection failed first. The retry slows the earliest layers while retaining the functional shapes and release ties. Verify adhesion through the same early layers before treating the change as effective."
   }
 ]
