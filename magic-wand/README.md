@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.2.194 (199) labels the menu-bar dropdown's first row Magic Wand followed by the running app's bundle version, and uses Quit Magic Wand in the app menu. The bundle identity, header action, connection code and controls are unchanged.
 - Installed: receiver 1.2.193 (198) opens the existing Sense dashboard in an ordinary Mac window. Opening the app again or choosing Wand Receiver in its menu brings the monitor forward; closing it keeps reception running, and background login stays quiet. The dashboard observes the receiver's accepted feed without a second USB or Bluetooth connection or automatic sensor recording. Native open, close and reopen preserved the same receiver process, saved settings and bundled firmware/control resources. No wand was connected during this UI check; live sensor acceptance remains unverified.
 - Installed: Sense firmware 14 for the R58 key holder reads the mouse button from D6, the centre click's press contact, and reports the D0, D1, D4, D6 and D8 levels on input event lines. Firmware 13 read the click's resting contact on D8 as a held mouse button, so it refused the wireless update as busy and could not sleep. Firmware 14 was installed over USB with settings, calibration and the update key preserved. Both click contacts, the touch sensor on D4 and the fitted key on D1 were checked over USB. Bluetooth operation and a wireless update from firmware 14 are not yet verified; physical acceptance is pending.
 - Installed: receiver 196 preserves a positively identified draggable target when the quiet-hold timer runs before its next motion sample. Quiet scroll or unknown targets keep the existing hold-to-stop behavior; no new drag classification or pointer delay was added. The shared bridge uses the existing manual-click flag for held-button light state, removing redundant state while retaining the Puck storage reserve. Tap to click settings, 416 Hz, firmware 13 and current pointer tuning are preserved. Signed source, preserved checkbox/settings, live Bluetooth, 416 Hz and firmware 13 were verified. Thirteen focused drag, bridge and Puck checks passed; physical acceptance is pending.
@@ -307,7 +308,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.2.193 (198) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 2 December 2026.
+Receiver 1.2.194 (199) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 2 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

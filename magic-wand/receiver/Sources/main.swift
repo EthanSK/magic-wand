@@ -499,7 +499,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         item.button?.image?.isTemplate=true
         item.button?.toolTip="Magic Wand"
         let menu=NSMenu(title:"Magic Wand")
-        let title=NSMenuItem(title:"Wand Receiver",action:#selector(showReceiverWindow),keyEquivalent:"");title.target=self;menu.addItem(title)
+        let version=Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "unknown"
+        let title=NSMenuItem(title:"Magic Wand \(version)",action:#selector(showReceiverWindow),keyEquivalent:"");title.target=self;menu.addItem(title)
         let connection=NSMenuItem(title:"Connecting…",action:nil,keyEquivalent:"");connection.isEnabled=false;menu.addItem(connection);connectionMenuItem=connection
         menu.addItem(.separator())
         let guideItem=NSMenuItem(title:"Wand Guide",action:#selector(toggleGuide),keyEquivalent:"")

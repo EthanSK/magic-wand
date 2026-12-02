@@ -107,8 +107,9 @@ Use the name your Puck advertises (the Espruino Web IDE’s device list shows it
 
 1. Open `build.noindex/Wand Receiver.app` once. Its window shows the existing Sense dashboard:
    connection state, button activity, motion readings and received-packet statistics. Opening the
-   app again brings that window forward. The menu-bar item's **Wand Receiver** entry also opens it.
-   Closing the window leaves reception running; **Quit Wand Receiver** stops it.
+   app again brings that window forward. The menu-bar item's **Magic Wand** entry, followed by
+   the running app version, also opens it. Closing the window leaves reception running;
+   **Quit Magic Wand** stops it.
 2. Allow Bluetooth when asked, and turn on Accessibility for Wand Receiver in System Settings →
    Privacy & Security. Starting it with `--request-permissions` shows the Accessibility prompt.
    It only connects once Accessibility is on, because it posts pointer, click and wheel events.
