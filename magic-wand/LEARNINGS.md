@@ -4,6 +4,18 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## An app open must reach the running receiver
+
+Self-improved — 2026-12-02. The menu-bar receiver had no application delegate or reopen handler, so opening its installed
+bundle again could not reveal a monitor. Keep background login separate from an explicit app
+open: `--background` starts reception quietly, while ordinary open and reopen show the existing
+Sense dashboard in a native window. Closing that window must keep the receiver process and its
+hardware connection alive. The dashboard observes the receiver's feed instead of opening the
+board itself; a second observer must refuse to replace a live socket and may reclaim a stale
+one. Native open, close and reopen were checked with the same running receiver process on
+2 December 2026. No wand was connected during that check, so live sensor acceptance remains
+separate.
+
 ## A resting switch contact on a button pin blocks wireless updates
 
 Firmware 13 refused the R58 wireless update as busy before any transfer started. Its mouse

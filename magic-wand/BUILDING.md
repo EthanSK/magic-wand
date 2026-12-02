@@ -105,14 +105,23 @@ Use the name your Puck advertises (the Espruino Web IDE’s device list shows it
 
 ## 5. Run it
 
-1. Open `build.noindex/Wand Receiver.app` once. It has no window or Dock icon.
+1. Open `build.noindex/Wand Receiver.app` once. Its window shows the existing Sense dashboard:
+   connection state, button activity, motion readings and received-packet statistics. Opening the
+   app again brings that window forward. The menu-bar item's **Wand Receiver** entry also opens it.
+   Closing the window leaves reception running; **Quit Wand Receiver** stops it.
 2. Allow Bluetooth when asked, and turn on Accessibility for Wand Receiver in System Settings →
    Privacy & Security. Starting it with `--request-permissions` shows the Accessibility prompt.
    It only connects once Accessibility is on, because it posts pointer, click and wheel events.
 3. On each connection it compares the Puck’s runtime version with `wand-runtime-version.txt`.
    If they differ it uploads `wand-commands.json` (orange while updating), then sends the bridge
    one statement at a time.
-4. To start it at login, add it to Login Items or a LaunchAgent. Ethan’s install uses a LaunchAgent.
+4. To start it at login, add it to Login Items or a LaunchAgent. Pass `--background` in a LaunchAgent
+   to start reception without opening the window. Ethan’s install uses a LaunchAgent.
+
+The window bundles the existing dashboard and observes the receiver's accepted feed; it never
+opens a second USB or Bluetooth connection. It needs Python 3.10+ at one of the standard Homebrew
+or Apple developer-tools paths. It starts the local observer only when the window is first opened,
+without automatically saving sensor readings, and reuses an already running local dashboard.
 
 Logs and status are in `~/Library/Application Support/WandReceiver/` (`receiver.log`,
 `status.json`). Quitting with `SIGTERM` or `SIGINT` restores the Puck’s original Bluetooth mouse

@@ -499,7 +499,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         item.button?.image?.isTemplate=true
         item.button?.toolTip="Magic Wand"
         let menu=NSMenu(title:"Magic Wand")
-        let title=NSMenuItem(title:"Wand Receiver",action:nil,keyEquivalent:"");title.isEnabled=false;menu.addItem(title)
+        let title=NSMenuItem(title:"Wand Receiver",action:#selector(showReceiverWindow),keyEquivalent:"");title.target=self;menu.addItem(title)
         let connection=NSMenuItem(title:"Connecting…",action:nil,keyEquivalent:"");connection.isEnabled=false;menu.addItem(connection);connectionMenuItem=connection
         menu.addItem(.separator())
         let guideItem=NSMenuItem(title:"Wand Guide",action:#selector(toggleGuide),keyEquivalent:"")
@@ -528,6 +528,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let parent=NSMenuItem(title:"Options",action:nil,keyEquivalent:"");parent.submenu=settings;menu.addItem(parent)
         item.menu=menu;statusItem=item
     }
+    @objc func showReceiverWindow() { receiverApplication.showWindow() }
     func changeOption(_ key:String) {
         do {try options.set(key,!options.enabled(key));refreshFeatureFlags();status();log("OPTION_CHANGED",key,options.enabled(key))}
         catch {connectionMenuItem?.title="Couldn’t save option";log("OPTION_SAVE_FAILED",key,error)}
@@ -2375,6 +2376,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if senseUpdate.flow.busy {
             stopAfterSenseUpdate = true; log("STOP_DEFERRED_FOR_FIRMWARE_UPDATE"); return
         }
+        receiverApplication.stopDashboard()
         experimentTimer?.invalidate();experimentTimer=nil;experiment.stop()
         stopPointerObservation()
         navigationFeedback.dismiss()
@@ -2398,6 +2400,8 @@ guard instanceLock >= 0, flock(instanceLock, LOCK_EX | LOCK_NB) == 0 else { log(
 let application=NSApplication.shared
 application.setActivationPolicy(.accessory)
 let receiver = WandReceiver()
+let receiverApplication = WandReceiverApplication(receiver: receiver)
+application.delegate = receiverApplication
 signal(SIGINT, SIG_IGN); signal(SIGTERM, SIG_IGN); signal(SIGUSR1, SIG_IGN)
 let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
 let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
