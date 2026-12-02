@@ -1,0 +1,668 @@
+{
+  "archive_sha256": "cfc9a60b95249a75deb0f0e87907616ee8c43ff24ae84a56b9187c39636be607",
+  "exact_heater_command_sequence_matches": true,
+  "released_first_four": {
+    "heat_commands": [
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M140",
+        "S60"
+      ],
+      [
+        "M109",
+        "S100",
+        "H170"
+      ],
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M109",
+        "S245"
+      ],
+      [
+        "M104",
+        "S250"
+      ],
+      [
+        "M109",
+        "S250"
+      ],
+      [
+        "M104",
+        "S270"
+      ],
+      [
+        "M109",
+        "S225"
+      ],
+      [
+        "M104",
+        "S205"
+      ],
+      [
+        "M109",
+        "S205"
+      ],
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M109",
+        "S170"
+      ],
+      [
+        "M104",
+        "S140"
+      ],
+      [
+        "M104",
+        "S0"
+      ],
+      [
+        "M190",
+        "S60"
+      ],
+      [
+        "M109",
+        "S140"
+      ],
+      [
+        "M109",
+        "S245"
+      ],
+      [
+        "M104",
+        "S245"
+      ],
+      [
+        "M140",
+        "S0"
+      ],
+      [
+        "M104",
+        "S0"
+      ]
+    ],
+    "max_commanded_mm_s": {
+      "wipe_tower": {
+        "1": {
+          "Prime tower": 20.0
+        },
+        "2": {
+          "Prime tower": 30.0
+        },
+        "3": {
+          "Prime tower": 30.0
+        },
+        "4": {
+          "Prime tower": 30.0
+        }
+      },
+      "Touch_Paddle": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Bottom surface": 30.0,
+          "Gap infill": 20.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Top surface": 35.0,
+          "Gap infill": 35.0,
+          "Inner wall": 35.0,
+          "Internal solid infill": 35.0
+        },
+        "3": {
+          "Outer wall": 35.0,
+          "Inner wall": 35.0,
+          "Gap infill": 35.0,
+          "Internal solid infill": 35.0
+        },
+        "4": {
+          "Outer wall": 35.0,
+          "Inner wall": 35.0,
+          "Gap infill": 35.0,
+          "Internal solid infill": 35.0,
+          "Top surface": 35.0
+        }
+      },
+      "OP1_Friction_Comparator_5_6_7_Notches": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Gap infill": 20.0,
+          "Bottom surface": 30.0
+        },
+        "2": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Internal solid infill": 105.921
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Internal solid infill": 105.191
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Internal solid infill": 105.921
+        }
+      },
+      "DFR_Clip_Left": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Gap infill": 20.0,
+          "Bottom surface": 30.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Top surface": 106.078,
+          "Gap infill": 250.0
+        },
+        "3": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0
+        },
+        "4": {
+          "Outer wall": 35.0,
+          "Gap infill": 212.317
+        }
+      },
+      "DFR_Clip_Right": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Gap infill": 20.0,
+          "Bottom surface": 30.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Top surface": 106.078,
+          "Gap infill": 250.0
+        },
+        "3": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0
+        },
+        "4": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0
+        }
+      },
+      "Pin_Clip_Spare": {
+        "1": {
+          "Outer wall": 20.0,
+          "Inner wall": 20.0,
+          "Bottom surface": 30.0,
+          "Gap infill": 20.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Gap infill": 35.0,
+          "Top surface": 35.0,
+          "Inner wall": 35.0
+        },
+        "3": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        },
+        "4": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        }
+      },
+      "Pin_Clip": {
+        "1": {
+          "Outer wall": 20.0,
+          "Inner wall": 20.0,
+          "Bottom surface": 30.0,
+          "Gap infill": 20.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Gap infill": 35.0,
+          "Top surface": 35.0,
+          "Inner wall": 35.0
+        },
+        "3": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        },
+        "4": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        }
+      },
+      "Key_Carrier": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Bottom surface": 30.0
+        },
+        "2": {
+          "Inner wall": 55.0,
+          "Outer wall": 50.0,
+          "Internal solid infill": 134.648,
+          "Gap infill": 250.0,
+          "Top surface": 30.0
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Overhang wall": 10.0,
+          "Outer wall": 50.0,
+          "Internal solid infill": 134.648
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 50.0,
+          "Internal solid infill": 134.648
+        }
+      },
+      "DFR_Post_Bar": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Bottom surface": 30.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Top surface": 106.078,
+          "Inner wall": 55.0
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0
+        }
+      },
+      "Hinge_Pin": {
+        "1": {
+          "Inner wall": 20.0,
+          "Outer wall": 20.0,
+          "Gap infill": 20.0,
+          "Bottom surface": 30.0
+        },
+        "2": {
+          "Outer wall": 45.5,
+          "Gap infill": 250.0,
+          "Top surface": 106.078,
+          "Inner wall": 55.0,
+          "Overhang wall": 16.0
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Outer wall": 48.5,
+          "Gap infill": 176.087
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 44.0,
+          "Gap infill": 100.178
+        }
+      }
+    },
+    "remaining_minutes_at_layer_start": [
+      174,
+      150,
+      135,
+      131
+    ],
+    "layer_count": 276,
+    "filament_grams": 24.61
+  },
+  "retry_first_four": {
+    "heat_commands": [
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M140",
+        "S60"
+      ],
+      [
+        "M109",
+        "S100",
+        "H170"
+      ],
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M109",
+        "S245"
+      ],
+      [
+        "M104",
+        "S250"
+      ],
+      [
+        "M109",
+        "S250"
+      ],
+      [
+        "M104",
+        "S270"
+      ],
+      [
+        "M109",
+        "S225"
+      ],
+      [
+        "M104",
+        "S205"
+      ],
+      [
+        "M109",
+        "S205"
+      ],
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M104",
+        "S170"
+      ],
+      [
+        "M109",
+        "S170"
+      ],
+      [
+        "M104",
+        "S140"
+      ],
+      [
+        "M104",
+        "S0"
+      ],
+      [
+        "M190",
+        "S60"
+      ],
+      [
+        "M109",
+        "S140"
+      ],
+      [
+        "M109",
+        "S245"
+      ],
+      [
+        "M104",
+        "S245"
+      ],
+      [
+        "M140",
+        "S0"
+      ],
+      [
+        "M104",
+        "S0"
+      ]
+    ],
+    "max_commanded_mm_s": {
+      "wipe_tower": {
+        "1": {
+          "Prime tower": 15.0
+        },
+        "2": {
+          "Prime tower": 30.0
+        },
+        "3": {
+          "Prime tower": 30.0
+        },
+        "4": {
+          "Prime tower": 30.0
+        }
+      },
+      "Touch_Paddle": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Bottom surface": 20.0,
+          "Gap infill": 15.0
+        },
+        "2": {
+          "Outer wall": 25.0,
+          "Top surface": 25.0,
+          "Gap infill": 25.0,
+          "Inner wall": 25.0,
+          "Internal solid infill": 25.0
+        },
+        "3": {
+          "Outer wall": 25.0,
+          "Inner wall": 25.0,
+          "Gap infill": 25.0,
+          "Internal solid infill": 25.0
+        },
+        "4": {
+          "Outer wall": 35.0,
+          "Inner wall": 35.0,
+          "Gap infill": 35.0,
+          "Internal solid infill": 35.0,
+          "Top surface": 35.0
+        }
+      },
+      "OP1_Friction_Comparator_5_6_7_Notches": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Gap infill": 15.0,
+          "Bottom surface": 20.0
+        },
+        "2": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Internal solid infill": 105.921
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Internal solid infill": 105.191
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Internal solid infill": 105.921
+        }
+      },
+      "DFR_Clip_Left": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Gap infill": 15.0,
+          "Bottom surface": 20.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Top surface": 106.078,
+          "Gap infill": 250.0
+        },
+        "3": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0
+        },
+        "4": {
+          "Outer wall": 35.0,
+          "Gap infill": 212.317
+        }
+      },
+      "DFR_Clip_Right": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Gap infill": 15.0,
+          "Bottom surface": 20.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Top surface": 106.078,
+          "Gap infill": 250.0
+        },
+        "3": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0
+        },
+        "4": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0
+        }
+      },
+      "Pin_Clip_Spare": {
+        "1": {
+          "Outer wall": 15.0,
+          "Inner wall": 15.0,
+          "Bottom surface": 20.0,
+          "Gap infill": 15.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Gap infill": 35.0,
+          "Top surface": 35.0,
+          "Inner wall": 35.0
+        },
+        "3": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        },
+        "4": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        }
+      },
+      "Pin_Clip": {
+        "1": {
+          "Outer wall": 15.0,
+          "Inner wall": 15.0,
+          "Bottom surface": 20.0,
+          "Gap infill": 15.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Gap infill": 35.0,
+          "Top surface": 35.0,
+          "Inner wall": 35.0
+        },
+        "3": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        },
+        "4": {
+          "Inner wall": 35.0,
+          "Outer wall": 35.0,
+          "Gap infill": 35.0
+        }
+      },
+      "Key_Carrier": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Bottom surface": 20.0
+        },
+        "2": {
+          "Inner wall": 25.0,
+          "Outer wall": 25.0,
+          "Internal solid infill": 25.0,
+          "Gap infill": 25.0,
+          "Top surface": 25.0
+        },
+        "3": {
+          "Inner wall": 25.0,
+          "Overhang wall": 10.0,
+          "Outer wall": 25.0,
+          "Internal solid infill": 25.0
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 50.0,
+          "Internal solid infill": 134.648
+        }
+      },
+      "DFR_Post_Bar": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Bottom surface": 20.0
+        },
+        "2": {
+          "Outer wall": 35.0,
+          "Gap infill": 250.0,
+          "Top surface": 106.078,
+          "Inner wall": 55.0
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 35.0
+        }
+      },
+      "Hinge_Pin": {
+        "1": {
+          "Inner wall": 15.0,
+          "Outer wall": 15.0,
+          "Gap infill": 15.0,
+          "Bottom surface": 20.0
+        },
+        "2": {
+          "Outer wall": 45.5,
+          "Gap infill": 250.0,
+          "Top surface": 106.078,
+          "Inner wall": 55.0,
+          "Overhang wall": 16.0
+        },
+        "3": {
+          "Inner wall": 55.0,
+          "Outer wall": 48.5,
+          "Gap infill": 176.087
+        },
+        "4": {
+          "Inner wall": 55.0,
+          "Outer wall": 44.0,
+          "Gap infill": 100.178
+        }
+      }
+    },
+    "remaining_minutes_at_layer_start": [
+      186,
+      154,
+      136,
+      131
+    ],
+    "layer_count": 276,
+    "filament_grams": 24.61
+  }
+}

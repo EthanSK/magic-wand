@@ -1,0 +1,88 @@
+{
+  "revision": "R91",
+  "printed_parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Friction_Comparator_5_6_7_Notches",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "functional_parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "comparator_diameters_mm": [
+    4.8,
+    4.9,
+    5.0
+  ],
+  "physical_fit_verified": false,
+  "estimate": {
+    "grams": 24.61,
+    "seconds": 11515
+  },
+  "assembly_guide_sha256": "fd03d009c6dc381792de4ecdd5c45e02f719491c367cf3379119f3fb52adc41b",
+  "cad_motion_report_sha256": "2ab721ab14a31d83434a89808ec4980c6495156b85127e0fdba7714730c08248",
+  "carrier_sha256": "b5e9fff6cc915a6efc8f3b4421aa11271de1e493f5203d22290d7447c8b4f423",
+  "layout_sha256": "adfbd20f169ed86b35219279ad979c557453e1844c3d49d28b964ebeda57f76c",
+  "print_file": "R91-Adhesion-Retry-Complete-Key-Holder-and-OP1-Fit-Tests-A1-mini-PETG-print-only.3mf",
+  "print_file_sha256": "32bd65d7e288f2c87ac9c4389061ca85a0ccf81131aed55d7c2f652d08d4b9df",
+  "gcode_sha256": "391bfd70f87818c2377ea9c3d8d16c6e2b4a50f136fc6b75014e60e450bdf606",
+  "native_receipts": [
+    {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 11515.1865234375,
+          "total_filament": null,
+          "triangle_count": 336542
+        }
+      ],
+      "archive_sha256": "b8dc09a14589a99f84ea49eb5f38138d839cd1c3c0528bea8ee7b7c5b6f0dccf",
+      "slice_input_sha256": "adfbd20f169ed86b35219279ad979c557453e1844c3d49d28b964ebeda57f76c",
+      "reopened_sliced_archive": false
+    },
+    {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 11515.1552734375,
+          "total_filament": null,
+          "triangle_count": 336542
+        }
+      ],
+      "archive_sha256": "cfc9a60b95249a75deb0f0e87907616ee8c43ff24ae84a56b9187c39636be607",
+      "slice_input_sha256": "b8dc09a14589a99f84ea49eb5f38138d839cd1c3c0528bea8ee7b7c5b6f0dccf",
+      "reopened_sliced_archive": true
+    }
+  ],
+  "reopened_gcode_byte_identical": false,
+  "primary_audit_sha256": "c2ece7628999799017df5a91c8baf508858a299fddd99bd4e3481571bda76595",
+  "reopened_audit_sha256": "6b780a26aa84bdeb5bea1b02f70a938719d773144fcf9260353d32bc01bcbc91",
+  "trial": "R91 adhesion-only retry",
+  "physical_adhesion_verified": false,
+  "retry_reports_sha256": {
+    "primary-early-feeds.json": "385efc89e2dce365b338a12f98ab8ef4286e6b9aea686e8818c0fc9ebbab0653",
+    "primary-compatibility.json": "01c104968d25ab39c2f5e1ddd69c181b7b3f9637cd1512ce03653a1dbbbc268f",
+    "primary-paddle-occupied.json": "d1cbe535dd71346e3526cf1ccbb6240d6fbbe4cd53a9c1c3d051aad5c341d7fb",
+    "reopened-early-feeds.json": "6bdce6e5886895b1bb13bfc3d1f936b4c87212a1a74b43afdeb0942b521c2b31",
+    "reopened-compatibility.json": "3c9ca83a38f62e81fb3afa9d63e748f53147901052fa98a45fa11cf3715c96ef",
+    "reopened-paddle-occupied.json": "938ad380e3d8962d734c470512d01061177953acab1696beae504bd0710bf42d"
+  }
+}
