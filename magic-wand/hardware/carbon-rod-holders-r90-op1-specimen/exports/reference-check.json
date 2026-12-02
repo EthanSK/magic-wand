@@ -1,0 +1,29 @@
+{
+  "mesh_intersections_max_mm3": 0.0,
+  "peg_approach_max_intersection_mm3": {
+    "3.8": 0.0,
+    "4.1": 0.0,
+    "4.4": 1e-06,
+    "4.7": 1.055702
+  },
+  "peg_approach_samples_per_station": 36,
+  "lateral_travel_clearance_above_pegs_mm": 3.1,
+  "header_inside_connector_end_mm": 0.275,
+  "upper_eye_witness_from_peg_mm": 18.15,
+  "edge_marks_from_peg_mm": [
+    23.7,
+    26.2
+  ],
+  "mark_tip_lateral_clearance_to_reference_mm": 0.35,
+  "caveat": "4.4 mm is size-on-size. The real board and print determine free fit. The T and edge pointers are independent comparisons on a level, centred board.",
+  "gauge_sha256": "f01ee7fc86e9e2d17601037ee6f0e0fa91e7f05b8d5de355b4b9a9d2d88484e6",
+  "physical_fit_verified": false,
+  "connector_hole_to_end_mm": 5.7,
+  "header_pin_row_to_end_mm": 1.85,
+  "shell_face_to_full_hole_axial_gap_mm": 0.075,
+  "board_length_with_inherited_lower_end_mm": 27.25,
+  "connector_end_from_gauge_peg_mm": 23.85,
+  "leading_edge_vs_shorter_gauge_mark_mm": 0.15,
+  "lower_end_and_socket_datum": "Inherited nominal values. Hidden in the specimen photographs.",
+  "socket_pitch_mm": 5.08
+}

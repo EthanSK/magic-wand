@@ -53,14 +53,14 @@ def raised(section, bottom, top):
     return section.extrude(top-bottom).translate((0, 0, bottom))
 
 
-def board_sections():
-    section = mf.CrossSection([footprint.POLYGON])
+def board_sections(polygon=footprint.POLYGON, header_v=HEADER_V):
+    section = mf.CrossSection([polygon])
     for u, v in footprint.EYE_UV:
         section -= mf.CrossSection.circle(footprint.EYE_DIAMETER / 2, 96).translate((u, v))
     for v in footprint.SOCKET_V:
         section -= mf.CrossSection.circle(.79, SEGMENTS).translate((0, v))
     for u in TAIL_U:
-        section -= mf.CrossSection.circle(.225, SEGMENTS).translate((u, HEADER_V))
+        section -= mf.CrossSection.circle(.225, SEGMENTS).translate((u, header_v))
     # Silver rings are seated flush in their counterbores on the switch face.
     face = section
     for v in footprint.SOCKET_V:
@@ -74,13 +74,16 @@ def outline(u0, v0, u1, v1, width):
     return rectangle(u0, v0, u1, v1) - rectangle(u0+width, v0+width, u1-width, v1-width)
 
 
-def silkscreen(bottom, top):
+def silkscreen(bottom, top, connector_end=footprint.CONNECTOR_END, header_v=HEADER_V):
     # Silkscreen rectangles follow the actual component footprints on each face.
     front = outline(-3.10, -4.40, 2.66, 8.93, .16)
     for v in (-4.40, 8.85):
         front -= rectangle(-1.00, v-.24, 1.00, v+.32)
-    back = outline(-3.38, 13.55, 3.74, footprint.CONNECTOR_END, .15)
-    back += rectangle(-.02, 13.6, .13, HEADER_V - HEADER_LENGTH/2)
+    # The connector outline and centre tick move with the solder row, cropped
+    # against the new board where the fitted specimen has a shorter end.
+    shift = header_v - HEADER_V
+    back = outline(-3.38, 13.55 + shift, 3.74, connector_end, .15)
+    back += rectangle(-.02, 13.6 + shift, .13, header_v - HEADER_LENGTH/2)
     return raised(front ^ top, T, T+.012) + raised(back ^ bottom, -.012, 0)
 
 
@@ -101,12 +104,12 @@ def socket_parts():
     return join(rims), join(barrels)
 
 
-def connector():
+def connector(header_v=HEADER_V):
     # The purchased header mounts under the board and faces out of its plane.
     # The loose cable plug is removable. Its body and wires do not form part
     # of the bare PCB, nor should an old clearance block extend its silhouette.
     u0, u1 = HEADER_U-HEADER_WIDTH/2, HEADER_U+HEADER_WIDTH/2
-    v0, v1 = HEADER_V-HEADER_LENGTH/2, HEADER_V+HEADER_LENGTH/2
+    v0, v1 = header_v-HEADER_LENGTH/2, header_v+HEADER_LENGTH/2
     shell = raised(rectangle(u0, v0, u1, v1), -HEADER_HEIGHT, 0)
     shell -= raised(rectangle(u0+.38, v0+.37, u1-.38, v1-.37),
                     -HEADER_HEIGHT-.02, -.42)
@@ -114,26 +117,27 @@ def connector():
         shell -= raised(rectangle(u, v0, u+.22, v1), -HEADER_HEIGHT-.02, -HEADER_HEIGHT+.3)
     terminals = []
     for u in TAIL_U:
-        shell -= tube(u, HEADER_V, .224, -.45, .02)
-        wire = tube(u, HEADER_V, .215, -HEADER_HEIGHT+.62, T+TAIL_RISE-.12)
-        wire += tube(u, HEADER_V, .215, T+TAIL_RISE-.12, T+TAIL_RISE, .15)
+        shell -= tube(u, header_v, .224, -.45, .02)
+        wire = tube(u, header_v, .215, -HEADER_HEIGHT+.62, T+TAIL_RISE-.12)
+        wire += tube(u, header_v, .215, T+TAIL_RISE-.12, T+TAIL_RISE, .15)
         # Approximate the tapered solder at the root seen on the switch face.
-        wire += tube(u, HEADER_V, .46, T, T+.28, .31)
-        wire += tube(u, HEADER_V, .31, T+.28, T+.48, .215)
+        wire += tube(u, header_v, .46, T, T+.28, .31)
+        wire += tube(u, header_v, .31, T+.28, T+.48, .215)
         terminals.append(wire)
     return shell, join(terminals)
 
 
-def build():
-    core, mask, bottom, top = board_sections()
+def build(output=OUT, *, polygon=footprint.POLYGON, connector_end=footprint.CONNECTOR_END,
+          header_v=HEADER_V):
+    core, mask, bottom, top = board_sections(polygon, header_v)
     rims, barrels = socket_parts()
-    header, terminals = connector()
-    solids = dict(core=core, mask=mask, silk=silkscreen(bottom, top),
+    header, terminals = connector(header_v)
+    solids = dict(core=core, mask=mask, silk=silkscreen(bottom, top, connector_end, header_v),
                   rims=rims, barrels=barrels, terminals=terminals, header=header)
-    OUT.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
     for name, solid in solids.items():
         raw = solid.to_mesh()
-        path = OUT / (name + ".stl")
+        path = output / (name + ".stl")
         trimesh.Trimesh(raw.vert_properties[:, :3], raw.tri_verts, process=False).export(path)
         mesh = trimesh.load_mesh(path)
         expected = PARTS[name][2]
