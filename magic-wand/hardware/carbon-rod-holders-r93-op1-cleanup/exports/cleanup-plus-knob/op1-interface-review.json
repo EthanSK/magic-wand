@@ -1,0 +1,190 @@
+{
+  "primary": {
+    "archive_sha256": "b13cf3695ac7957312ead9f6da4847f68e4cacc16c528c90ef47686b87f51673",
+    "gcode_sha256": "b53de59575f3a9ae26b29d7410c4e101956e64ff025d1f0a48b9ffc22b0d0dc8",
+    "binding_source_sha256": "71801f092f60ecfb18e2c045939b0e0865ddd159dce4e59e02d5e88d90e7e1f9",
+    "minimum_bed_edges_mm": [
+      2.44000506401062,
+      8.939282417297363,
+      2.839569091796875,
+      2.44000244140625
+    ],
+    "checked_actor_sample_sets_against_r93": 8,
+    "routes": {
+      "plug_while_board_moves": {
+        "poses": 5,
+        "nearby_samples": 16166,
+        "checked_in_combined_route": 4443,
+        "obstructed_poses": []
+      },
+      "housing_while_board_moves": {
+        "poses": 5,
+        "nearby_samples": 6447,
+        "checked_in_combined_route": 1408,
+        "obstructed_poses": []
+      },
+      "op1_tails_while_board_moves": {
+        "poses": 15,
+        "nearby_samples": 482,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_barrels_while_board_moves": {
+        "poses": 15,
+        "nearby_samples": 43939,
+        "checked_in_combined_route": 26147,
+        "obstructed_poses": []
+      },
+      "sockets_while_board_moves": {
+        "poses": 15,
+        "nearby_samples": 6599,
+        "checked_in_combined_route": 131,
+        "obstructed_poses": []
+      },
+      "op1_wire_while_board_moves": {
+        "poses": 85,
+        "nearby_samples": 6836,
+        "checked_in_combined_route": 643,
+        "obstructed_poses": []
+      },
+      "white_plug_service": {
+        "poses": 51,
+        "nearby_samples": 39670,
+        "checked_in_combined_route": 20953,
+        "obstructed_poses": []
+      },
+      "switch_installation_removal": {
+        "poses": 25,
+        "nearby_samples": 12932,
+        "checked_in_combined_route": 290,
+        "obstructed_poses": []
+      },
+      "terminals_installation_removal": {
+        "poses": 25,
+        "nearby_samples": 25364,
+        "checked_in_combined_route": 13915,
+        "obstructed_poses": []
+      },
+      "OP1_Rounded_End_Post_keyed_button_passage": {
+        "poses": 1,
+        "nearby_samples": 10156,
+        "checked_in_combined_route": 1166,
+        "obstructed_poses": []
+      },
+      "OP1_Connector_End_Post_keyed_button_passage": {
+        "poses": 1,
+        "nearby_samples": 10287,
+        "checked_in_combined_route": 1389,
+        "obstructed_poses": []
+      }
+    },
+    "springs": {
+      "OP1_Rounded_End_Post": {
+        "minimum_deposited_finger_section_mm2": 1.235,
+        "witness_cross_sections": 40,
+        "outer_travel_probes": 136,
+        "obstructed_clearance_probes": 0
+      },
+      "OP1_Connector_End_Post": {
+        "minimum_deposited_finger_section_mm2": 1.235,
+        "witness_cross_sections": 40,
+        "outer_travel_probes": 136,
+        "obstructed_clearance_probes": 0
+      }
+    }
+  },
+  "reopened": {
+    "archive_sha256": "8843dc4a0c06568ca0d7043b444960c0e97ab975bde7b139973e5f29a1c1794e",
+    "gcode_sha256": "1cb01a0975d53146f4399ae4cbdb723301cce1647913396c2641e306322b322b",
+    "binding_source_sha256": "71801f092f60ecfb18e2c045939b0e0865ddd159dce4e59e02d5e88d90e7e1f9",
+    "minimum_bed_edges_mm": [
+      2.44000506401062,
+      8.939282417297363,
+      2.839569091796875,
+      2.44000244140625
+    ],
+    "checked_actor_sample_sets_against_r93": 8,
+    "routes": {
+      "plug_while_board_moves": {
+        "poses": 5,
+        "nearby_samples": 16166,
+        "checked_in_combined_route": 4443,
+        "obstructed_poses": []
+      },
+      "housing_while_board_moves": {
+        "poses": 5,
+        "nearby_samples": 6447,
+        "checked_in_combined_route": 1408,
+        "obstructed_poses": []
+      },
+      "op1_tails_while_board_moves": {
+        "poses": 15,
+        "nearby_samples": 482,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "op1_barrels_while_board_moves": {
+        "poses": 15,
+        "nearby_samples": 43936,
+        "checked_in_combined_route": 26147,
+        "obstructed_poses": []
+      },
+      "sockets_while_board_moves": {
+        "poses": 15,
+        "nearby_samples": 6599,
+        "checked_in_combined_route": 131,
+        "obstructed_poses": []
+      },
+      "op1_wire_while_board_moves": {
+        "poses": 85,
+        "nearby_samples": 6836,
+        "checked_in_combined_route": 643,
+        "obstructed_poses": []
+      },
+      "white_plug_service": {
+        "poses": 51,
+        "nearby_samples": 39670,
+        "checked_in_combined_route": 20953,
+        "obstructed_poses": []
+      },
+      "switch_installation_removal": {
+        "poses": 25,
+        "nearby_samples": 12930,
+        "checked_in_combined_route": 290,
+        "obstructed_poses": []
+      },
+      "terminals_installation_removal": {
+        "poses": 25,
+        "nearby_samples": 25364,
+        "checked_in_combined_route": 13915,
+        "obstructed_poses": []
+      },
+      "OP1_Rounded_End_Post_keyed_button_passage": {
+        "poses": 1,
+        "nearby_samples": 10156,
+        "checked_in_combined_route": 1166,
+        "obstructed_poses": []
+      },
+      "OP1_Connector_End_Post_keyed_button_passage": {
+        "poses": 1,
+        "nearby_samples": 10287,
+        "checked_in_combined_route": 1389,
+        "obstructed_poses": []
+      }
+    },
+    "springs": {
+      "OP1_Rounded_End_Post": {
+        "minimum_deposited_finger_section_mm2": 1.235,
+        "witness_cross_sections": 40,
+        "outer_travel_probes": 136,
+        "obstructed_clearance_probes": 0
+      },
+      "OP1_Connector_End_Post": {
+        "minimum_deposited_finger_section_mm2": 1.235,
+        "witness_cross_sections": 40,
+        "outer_travel_probes": 136,
+        "obstructed_clearance_probes": 0
+      }
+    }
+  }
+}
