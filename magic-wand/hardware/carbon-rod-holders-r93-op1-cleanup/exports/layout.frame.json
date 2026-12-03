@@ -1,0 +1,67 @@
+{
+  "parts": {
+    "OP1_Rounded_End_Post": {
+      "source": "OP1_Rounded_End_Post.stl",
+      "source_sha256": "eca012c335599ef04e6655ed3bcfdbc33e2ee35a2f7a8eb84da47172daa151ca",
+      "assembly_to_machine": [
+        [
+          0.9366721892483977,
+          -0.35020738125946743,
+          0.0,
+          110.43771743487164
+        ],
+        [
+          0.35020738125946743,
+          0.9366721892483976,
+          0.0,
+          112.6925270618621
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -4.55
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    },
+    "OP1_Connector_End_Post": {
+      "source": "OP1_Connector_End_Post.stl",
+      "source_sha256": "b28a70394ff0bccda277b363ebd41e1a46d35e7739e081d60e5a10643de3fe5d",
+      "assembly_to_machine": [
+        [
+          0.9366721892483977,
+          -0.35020738125946743,
+          0.0,
+          136.43771760081052
+        ],
+        [
+          0.35020738125946743,
+          0.9366721892483976,
+          0.0,
+          94.54252682567078
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -4.55
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    }
+  },
+  "layout_sha256": "497f3ed5ff4690b6a45377fc0e631879b62fd46daefb2b266bfedfb40aa9bf5e"
+}

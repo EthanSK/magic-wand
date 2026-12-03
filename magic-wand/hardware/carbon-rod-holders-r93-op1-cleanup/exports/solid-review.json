@@ -1,0 +1,92 @@
+{
+  "source_sha256": "6a02a62ff185ec7af0a7fa91c2dd2d58b39e29bae8a6bd346a9106b5a55837bb",
+  "exports": {
+    "old_short": {
+      "sha256": "b28a70394ff0bccda277b363ebd41e1a46d35e7739e081d60e5a10643de3fe5d",
+      "triangles": 2592,
+      "volume_mm3": 90.52285354271544
+    },
+    "old_long": {
+      "sha256": "6334364ef4ff88605469631a48353b6c8aad3546bef6d8b2d3d6493f67b1e9cf",
+      "triangles": 2730,
+      "volume_mm3": 150.20483538455287
+    },
+    "new_short": {
+      "sha256": "b28a70394ff0bccda277b363ebd41e1a46d35e7739e081d60e5a10643de3fe5d",
+      "triangles": 2592,
+      "volume_mm3": 90.52285354271544
+    },
+    "new_rounded": {
+      "sha256": "eca012c335599ef04e6655ed3bcfdbc33e2ee35a2f7a8eb84da47172daa151ca",
+      "triangles": 2592,
+      "volume_mm3": 90.52285331775492
+    },
+    "old_paddle": {
+      "sha256": "07c2e7786a6896a704fad534cdf4ec6f99a44ca58565a7fc2e16e0e8141d2da7",
+      "triangles": 14742,
+      "volume_mm3": 1526.4505489175717
+    },
+    "new_paddle": {
+      "sha256": "0fcc3ba1f0c2c0613ab84e3105bdf504112d0c07c50cbd714a01c2c3a518bd3c",
+      "triangles": 13240,
+      "volume_mm3": 1502.6044695702637
+    },
+    "old_carrier": {
+      "sha256": "ae079de134f95a1b83206717e1f66cb86e3d489d1a475ab71c53a22842ab51f1",
+      "triangles": 303640,
+      "volume_mm3": 9157.549499446295
+    },
+    "new_carrier": {
+      "sha256": "71801f092f60ecfb18e2c045939b0e0865ddd159dce4e59e02d5e88d90e7e1f9",
+      "triangles": 303660,
+      "volume_mm3": 9154.834556825486
+    },
+    "new_carrier_release": {
+      "sha256": "b557c1924d2dc2bf2478204f22d02e4cf268902429c373db05934473b452eac8",
+      "triangles": 303660,
+      "volume_mm3": 9155.50789608196
+    }
+  },
+  "geometry": {
+    "posts": {
+      "old_vs_new_connector_post_mm3": [
+        -2.220446049250313e-16,
+        -2.220446049250313e-16
+      ],
+      "old_short_translated_vs_new_rounded_mm3": [
+        5.343074232304099e-06,
+        5.725393041863477e-06
+      ],
+      "new_rounded_outside_old_tall_mm3": 1.7829972448793144e-08
+    },
+    "paddle": {
+      "protected": {
+        "paired_click_crowns": {
+          "original_mm3": 20.73148012837966,
+          "removed_mm3": 0.00032910843347695224,
+          "added_mm3": 2.3654114929634952e-05
+        },
+        "right_switch_guide": {
+          "original_mm3": 2.463628024285633,
+          "removed_mm3": -1.4283714632779072e-06,
+          "added_mm3": -1.4283682570426205e-06
+        },
+        "left_switch_guide": {
+          "original_mm3": 2.2454939672747143,
+          "removed_mm3": 1.1080158092305423e-13,
+          "added_mm3": 8.162927211952109e-08
+        }
+      },
+      "removed_within_scope_mm3": 23.842753032267137,
+      "added_within_scope_mm3": 4.398753133546231e-06,
+      "whole_part_reduction_mm3": 23.84607934730775,
+      "net_change_outside_scope_mm3": 0.0033307137937477194
+    },
+    "carrier": {
+      "removed_within_scope_mm3": 2.7149418229863205,
+      "added_within_scope_mm3": 6.627944003775209e-09,
+      "whole_part_reduction_mm3": 2.714942620812508,
+      "net_change_outside_scope_mm3": 8.044541313090292e-07
+    }
+  }
+}

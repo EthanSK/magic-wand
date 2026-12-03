@@ -1,0 +1,17 @@
+# R93 matching OP1 locating posts
+
+Both slot-through knobs use the working short R92 profile, **4.70 mm in diameter and 3.00 mm above the board seat**. Their recessed seam, snap button and shoulder mate with the existing R92 carrier. [Assembly guide](../carbon-rod-holders/assembly/?version=r93&component=keys&view=op1_clips)
+
+With the board out, aim the flat side of each knob towards the white connector. Press each knob in until its shoulder seats and the spring catches underneath. Thread the white plug up from below and connect it with the board above the holder. Lower the board evenly onto both posts, fit the switch and close the hinged paddle. Open the paddle, remove the switch and free the lead to lift the board again. The locating posts stay in the carrier.
+
+## Cleanup around the board
+
+The new paddle removes the two feet that caught on the retired slide-in retainer. The new carrier removes the remaining right-hand rail footprint beside the OP1 board. The click bump, guide surfaces, hinge and board retention stay in service. Both original pieces can be reused with the replacement knobs. The exact thin underside strand removed from the physical R92 print is unidentified. R92's slice had six deliberate breakaway ties on the carrier and zero generated support moves. Faint extrusion strings and remnants of modelled ties are both possible. [Editable source](design93.py)
+
+## Replacement plate
+
+The prepared plate is the two upright knobs, their compact brims and the disposable Smooth timelapse tower. The tower has **823 mm²** of connected bed contact, about **80% less** than the earlier R92 trial. Its layer-two root paths remain backed by the connected first layer. The Bambu Studio estimate is **15 min 43 sec**, using **1.12 g** of PETG including the tower.
+
+Both the primary and reopened slices were checked. The actual print archive contains the checked primary G-code. At each knob the toolpaths produce a **2.95 mm** rise with a maximum bearing diameter of **4.701 mm**. The amended solid fits the previous holder in CAD. Printed fit in both board holes, snap force and ease of tower release require physical confirmation.
+
+[Print file](exports/R93-Matched-OP1-Knobs-A1-mini-PETG-print-only.3mf) · [Editable plate](exports/layout.3mf) · [Slice checks](exports/knob-plate-review.json)

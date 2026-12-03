@@ -1,0 +1,2530 @@
+{
+  "parts": {
+    "OP1_Rounded_End_Post": {
+      "source": "OP1_Rounded_End_Post.stl",
+      "source_sha256": "eca012c335599ef04e6655ed3bcfdbc33e2ee35a2f7a8eb84da47172daa151ca",
+      "assembly_to_machine": [
+        [
+          0.9366721892483977,
+          -0.35020738125946743,
+          0.0,
+          110.43771743487164
+        ],
+        [
+          0.35020738125946743,
+          0.9366721892483976,
+          0.0,
+          112.6925270618621
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -4.55
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    },
+    "OP1_Connector_End_Post": {
+      "source": "OP1_Connector_End_Post.stl",
+      "source_sha256": "b28a70394ff0bccda277b363ebd41e1a46d35e7739e081d60e5a10643de3fe5d",
+      "assembly_to_machine": [
+        [
+          0.9366721892483977,
+          -0.35020738125946743,
+          0.0,
+          136.43771760081052
+        ],
+        [
+          0.35020738125946743,
+          0.9366721892483976,
+          0.0,
+          94.54252682567078
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -4.55
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    }
+  },
+  "primary_receipt": {
+    "error_string": "Success.",
+    "return_code": 0,
+    "layer_height": 0.20000000298023224,
+    "plates": [
+      {
+        "warning_message": "",
+        "total_predication": 943.3517456054688,
+        "total_filament": null,
+        "triangle_count": 5184
+      }
+    ],
+    "archive_sha256": "ae875c776fefddb404805f08c867294a0b3fb986013c62b8fc62b5e7f5b97e76"
+  },
+  "reopened_receipt": {
+    "error_string": "Success.",
+    "return_code": 0,
+    "layer_height": 0.20000000298023224,
+    "plates": [
+      {
+        "warning_message": "",
+        "total_predication": 943.3582763671875,
+        "total_filament": null,
+        "triangle_count": 5184
+      }
+    ],
+    "archive_sha256": "f7c58a785118b41c90812c55893df28dfa3d80929baffb3897c78c976b339a89"
+  },
+  "checked": {
+    "adhesion": {
+      "archive_sha256": "ae875c776fefddb404805f08c867294a0b3fb986013c62b8fc62b5e7f5b97e76",
+      "grid_mm": 0.1,
+      "parts": {
+        "OP1_Rounded_End_Post": {
+          "connected_base_mm2": 51.6,
+          "first_layer_total_mm2": 51.6,
+          "second_layer_on_connected_base_mm2": 6.48,
+          "second_layer_total_mm2": 6.76,
+          "bed_edge_mm": 63.93,
+          "outer_brim_mm2": 47.12
+        },
+        "OP1_Connector_End_Post": {
+          "connected_base_mm2": 51.55,
+          "first_layer_total_mm2": 51.55,
+          "second_layer_on_connected_base_mm2": 6.47,
+          "second_layer_total_mm2": 6.75,
+          "bed_edge_mm": 37.93,
+          "outer_brim_mm2": 47.06
+        },
+        "wipe_tower": {
+          "connected_base_mm2": 823.05,
+          "first_layer_total_mm2": 823.05,
+          "second_layer_on_connected_base_mm2": 330.83,
+          "second_layer_total_mm2": 333.85,
+          "bed_edge_mm": 16.23
+        }
+      },
+      "minimum_base_gap_mm": 17.86,
+      "convex_hull_gap_lower_bounds_mm": {
+        "OP1_Rounded_End_Post / OP1_Connector_End_Post": 17.86,
+        "OP1_Rounded_End_Post / wipe_tower": 79.76,
+        "OP1_Connector_End_Post / wipe_tower": 100.74
+      },
+      "tower": {
+        "root_joints": [
+          {
+            "upper_layer_top_mm": 0.4,
+            "contact_mm2": 330.83,
+            "continuous_to_bed_mm2": 330.83,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.6,
+            "contact_mm2": 271.24,
+            "continuous_to_bed_mm2": 268.51,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.8,
+            "contact_mm2": 214.01,
+            "continuous_to_bed_mm2": 208.96,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.0,
+            "contact_mm2": 159.61,
+            "continuous_to_bed_mm2": 152.09,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.2,
+            "contact_mm2": 106.4,
+            "continuous_to_bed_mm2": 98.09,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.4,
+            "contact_mm2": 58.68,
+            "continuous_to_bed_mm2": 54.48,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.6,
+            "contact_mm2": 57.35,
+            "continuous_to_bed_mm2": 52.94,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.8,
+            "contact_mm2": 56.46,
+            "continuous_to_bed_mm2": 51.75,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.0,
+            "contact_mm2": 55.26,
+            "continuous_to_bed_mm2": 50.5,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.2,
+            "contact_mm2": 54.48,
+            "continuous_to_bed_mm2": 49.45,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.4,
+            "contact_mm2": 52.96,
+            "continuous_to_bed_mm2": 48.19,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.6,
+            "contact_mm2": 51.85,
+            "continuous_to_bed_mm2": 46.74,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.8,
+            "contact_mm2": 50.98,
+            "continuous_to_bed_mm2": 45.69,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 3.0,
+            "contact_mm2": 49.9,
+            "continuous_to_bed_mm2": 44.4,
+            "unbacked_islands": []
+          }
+        ],
+        "archive_sha256": "ae875c776fefddb404805f08c867294a0b3fb986013c62b8fc62b5e7f5b97e76",
+        "width_setting_mm": 6.0,
+        "tower_and_brim_bounds_mm": [
+          [
+            16.45354,
+            16.45354
+          ],
+          [
+            49.979800000000004,
+            49.979800000000004
+          ]
+        ],
+        "connected_bed_area_mm2": 823.05,
+        "total_deposited_bed_area_mm2": 823.05,
+        "second_layer_area_mm2": 333.85,
+        "second_layer_overlap_with_connected_base_mm2": 330.83,
+        "minimum_bed_edge_mm": 16.21,
+        "minimum_other_part_gap_first_two_layers_mm": 79.64
+      }
+    },
+    "layers": {
+      "archive_sha256": "ae875c776fefddb404805f08c867294a0b3fb986013c62b8fc62b5e7f5b97e76",
+      "layer_mm": 0.2,
+      "grid_mm": 0.1,
+      "native_support_moves": 0,
+      "parts": {
+        "OP1_Rounded_End_Post": {
+          "layers": 43,
+          "samples": 10708,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "OP1_Connector_End_Post": {
+          "layers": 43,
+          "samples": 10746,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        }
+      }
+    },
+    "posts": {
+      "OP1_Rounded_End_Post": {
+        "nominal_diameter_mm": 4.7,
+        "nominal_height_mm": 3.0,
+        "sliced_height_from_nominal_seat_mm": 2.95,
+        "largest_round_eye_required_mm": 4.7008,
+        "maximum_band_across_u_mm": 4.6975,
+        "minimum_band_across_u_mm": 4.6901,
+        "passing_plug_clearance_to_bearing_mm": null,
+        "minimum_seam_edge_inside_circle_mm": 0.7586,
+        "seam_starts": [
+          {
+            "height_mm": 0.05,
+            "line": 10538,
+            "relative_uv_mm": [
+              0.133,
+              1.375
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7586
+          },
+          {
+            "height_mm": 0.25,
+            "line": 10908,
+            "relative_uv_mm": [
+              0.111,
+              1.367
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7685
+          },
+          {
+            "height_mm": 0.45,
+            "line": 11282,
+            "relative_uv_mm": [
+              0.089,
+              1.359
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7781
+          },
+          {
+            "height_mm": 0.65,
+            "line": 11632,
+            "relative_uv_mm": [
+              0.067,
+              1.351
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7873
+          },
+          {
+            "height_mm": 0.85,
+            "line": 11972,
+            "relative_uv_mm": [
+              0.046,
+              1.343
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7962
+          },
+          {
+            "height_mm": 1.05,
+            "line": 12300,
+            "relative_uv_mm": [
+              0.025,
+              1.336
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8038
+          },
+          {
+            "height_mm": 1.25,
+            "line": 12628,
+            "relative_uv_mm": [
+              0.004,
+              1.328
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.812
+          },
+          {
+            "height_mm": 1.45,
+            "line": 12944,
+            "relative_uv_mm": [
+              -0.021,
+              1.334
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8058
+          },
+          {
+            "height_mm": 1.65,
+            "line": 13254,
+            "relative_uv_mm": [
+              -0.045,
+              1.343
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7962
+          },
+          {
+            "height_mm": 1.85,
+            "line": 13564,
+            "relative_uv_mm": [
+              -0.068,
+              1.351
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7873
+          },
+          {
+            "height_mm": 2.05,
+            "line": 13880,
+            "relative_uv_mm": [
+              -0.089,
+              1.359
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7781
+          },
+          {
+            "height_mm": 2.25,
+            "line": 14199,
+            "relative_uv_mm": [
+              -0.109,
+              1.366
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7697
+          },
+          {
+            "height_mm": 2.45,
+            "line": 14520,
+            "relative_uv_mm": [
+              -0.127,
+              1.372
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7621
+          },
+          {
+            "height_mm": 2.65,
+            "line": 14838,
+            "relative_uv_mm": [
+              0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          },
+          {
+            "height_mm": 2.85,
+            "line": 15117,
+            "relative_uv_mm": [
+              0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          }
+        ],
+        "sections": [
+          {
+            "centre_height_above_seat_mm": -5.55,
+            "maximum_centred_radius_mm": 1.2961,
+            "across_u_mm": 2.5899,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 4.8486
+          },
+          {
+            "centre_height_above_seat_mm": -5.35,
+            "maximum_centred_radius_mm": 1.4892,
+            "across_u_mm": 2.9722,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 6.5099
+          },
+          {
+            "centre_height_above_seat_mm": -5.15,
+            "maximum_centred_radius_mm": 1.6823,
+            "across_u_mm": 3.3565,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.961
+          },
+          {
+            "centre_height_above_seat_mm": -4.95,
+            "maximum_centred_radius_mm": 1.7302,
+            "across_u_mm": 3.4572,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 8.3516
+          },
+          {
+            "centre_height_above_seat_mm": -4.75,
+            "maximum_centred_radius_mm": 1.3204,
+            "across_u_mm": 2.6363,
+            "connector_facing_extent_mm": 1.3166,
+            "deposited_area_mm2": 5.4412
+          },
+          {
+            "centre_height_above_seat_mm": -4.55,
+            "maximum_centred_radius_mm": 1.3242,
+            "across_u_mm": 2.6385,
+            "connector_facing_extent_mm": 1.3192,
+            "deposited_area_mm2": 5.4443
+          },
+          {
+            "centre_height_above_seat_mm": -4.35,
+            "maximum_centred_radius_mm": 1.3251,
+            "across_u_mm": 2.6384,
+            "connector_facing_extent_mm": 1.3194,
+            "deposited_area_mm2": 5.4441
+          },
+          {
+            "centre_height_above_seat_mm": -4.15,
+            "maximum_centred_radius_mm": 1.325,
+            "across_u_mm": 2.634,
+            "connector_facing_extent_mm": 1.3153,
+            "deposited_area_mm2": 5.4261
+          },
+          {
+            "centre_height_above_seat_mm": -3.95,
+            "maximum_centred_radius_mm": 1.3258,
+            "across_u_mm": 2.6366,
+            "connector_facing_extent_mm": 1.317,
+            "deposited_area_mm2": 5.4352
+          },
+          {
+            "centre_height_above_seat_mm": -3.75,
+            "maximum_centred_radius_mm": 1.3264,
+            "across_u_mm": 2.6404,
+            "connector_facing_extent_mm": 1.3193,
+            "deposited_area_mm2": 5.4519
+          },
+          {
+            "centre_height_above_seat_mm": -3.55,
+            "maximum_centred_radius_mm": 1.3207,
+            "across_u_mm": 2.6389,
+            "connector_facing_extent_mm": 1.3197,
+            "deposited_area_mm2": 5.4498
+          },
+          {
+            "centre_height_above_seat_mm": -3.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.795
+          },
+          {
+            "centre_height_above_seat_mm": -3.15,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3145,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7934
+          },
+          {
+            "centre_height_above_seat_mm": -2.95,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.314,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7918
+          },
+          {
+            "centre_height_above_seat_mm": -2.75,
+            "maximum_centred_radius_mm": 1.6597,
+            "across_u_mm": 3.3135,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7907
+          },
+          {
+            "centre_height_above_seat_mm": -2.55,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3142,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7931
+          },
+          {
+            "centre_height_above_seat_mm": -2.35,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3139,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7919
+          },
+          {
+            "centre_height_above_seat_mm": -2.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3161,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8003
+          },
+          {
+            "centre_height_above_seat_mm": -1.95,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3154,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7965
+          },
+          {
+            "centre_height_above_seat_mm": -1.75,
+            "maximum_centred_radius_mm": 1.6604,
+            "across_u_mm": 3.3164,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7999
+          },
+          {
+            "centre_height_above_seat_mm": -1.55,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3141,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7942
+          },
+          {
+            "centre_height_above_seat_mm": -1.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.794
+          },
+          {
+            "centre_height_above_seat_mm": -1.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.95,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.75,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.55,
+            "maximum_centred_radius_mm": 1.7479,
+            "across_u_mm": 3.4623,
+            "connector_facing_extent_mm": 1.695,
+            "deposited_area_mm2": 9.371
+          },
+          {
+            "centre_height_above_seat_mm": -0.35,
+            "maximum_centred_radius_mm": 2.5046,
+            "across_u_mm": 5.0058,
+            "connector_facing_extent_mm": 1.795,
+            "deposited_area_mm2": 17.7934
+          },
+          {
+            "centre_height_above_seat_mm": -0.15,
+            "maximum_centred_radius_mm": 2.49,
+            "across_u_mm": 4.9757,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 17.5971
+          },
+          {
+            "centre_height_above_seat_mm": 0.05,
+            "maximum_centred_radius_mm": 2.2032,
+            "across_u_mm": 4.4043,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 14.344
+          },
+          {
+            "centre_height_above_seat_mm": 0.25,
+            "maximum_centred_radius_mm": 2.2985,
+            "across_u_mm": 4.5885,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.385
+          },
+          {
+            "centre_height_above_seat_mm": 0.45,
+            "maximum_centred_radius_mm": 2.3503,
+            "across_u_mm": 4.6937,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9739
+          },
+          {
+            "centre_height_above_seat_mm": 0.65,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9602
+          },
+          {
+            "centre_height_above_seat_mm": 0.85,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6914,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9642
+          },
+          {
+            "centre_height_above_seat_mm": 1.05,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6907,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9618
+          },
+          {
+            "centre_height_above_seat_mm": 1.25,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6944,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9767
+          },
+          {
+            "centre_height_above_seat_mm": 1.45,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6975,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9903
+          },
+          {
+            "centre_height_above_seat_mm": 1.65,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6933,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9725
+          },
+          {
+            "centre_height_above_seat_mm": 1.85,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.05,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9617
+          },
+          {
+            "centre_height_above_seat_mm": 2.25,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.45,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9615
+          },
+          {
+            "centre_height_above_seat_mm": 2.65,
+            "maximum_centred_radius_mm": 2.2719,
+            "across_u_mm": 4.5423,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.1117
+          },
+          {
+            "centre_height_above_seat_mm": 2.85,
+            "maximum_centred_radius_mm": 2.1006,
+            "across_u_mm": 4.1926,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 13.1814
+          }
+        ]
+      },
+      "OP1_Connector_End_Post": {
+        "nominal_diameter_mm": 4.7,
+        "nominal_height_mm": 3.0,
+        "sliced_height_from_nominal_seat_mm": 2.95,
+        "largest_round_eye_required_mm": 4.7008,
+        "maximum_band_across_u_mm": 4.6975,
+        "minimum_band_across_u_mm": 4.6901,
+        "passing_plug_clearance_to_bearing_mm": 0.245,
+        "minimum_seam_edge_inside_circle_mm": 0.7598,
+        "seam_starts": [
+          {
+            "height_mm": 0.05,
+            "line": 10434,
+            "relative_uv_mm": [
+              0.131,
+              1.374
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7598
+          },
+          {
+            "height_mm": 0.25,
+            "line": 10780,
+            "relative_uv_mm": [
+              0.11,
+              1.366
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7696
+          },
+          {
+            "height_mm": 0.45,
+            "line": 11183,
+            "relative_uv_mm": [
+              0.088,
+              1.359
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7782
+          },
+          {
+            "height_mm": 0.65,
+            "line": 11542,
+            "relative_uv_mm": [
+              0.067,
+              1.351
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7873
+          },
+          {
+            "height_mm": 0.85,
+            "line": 11879,
+            "relative_uv_mm": [
+              0.045,
+              1.343
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7962
+          },
+          {
+            "height_mm": 1.05,
+            "line": 12209,
+            "relative_uv_mm": [
+              0.024,
+              1.336
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8038
+          },
+          {
+            "height_mm": 1.25,
+            "line": 12537,
+            "relative_uv_mm": [
+              0.004,
+              1.328
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.812
+          },
+          {
+            "height_mm": 1.45,
+            "line": 12857,
+            "relative_uv_mm": [
+              -0.02,
+              1.334
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8058
+          },
+          {
+            "height_mm": 1.65,
+            "line": 13167,
+            "relative_uv_mm": [
+              -0.043,
+              1.342
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7973
+          },
+          {
+            "height_mm": 1.85,
+            "line": 13476,
+            "relative_uv_mm": [
+              -0.065,
+              1.35
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7884
+          },
+          {
+            "height_mm": 2.05,
+            "line": 13791,
+            "relative_uv_mm": [
+              -0.086,
+              1.358
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7793
+          },
+          {
+            "height_mm": 2.25,
+            "line": 14110,
+            "relative_uv_mm": [
+              -0.105,
+              1.365
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.771
+          },
+          {
+            "height_mm": 2.45,
+            "line": 14429,
+            "relative_uv_mm": [
+              -0.123,
+              1.371
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7635
+          },
+          {
+            "height_mm": 2.65,
+            "line": 14750,
+            "relative_uv_mm": [
+              -0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          },
+          {
+            "height_mm": 2.85,
+            "line": 15038,
+            "relative_uv_mm": [
+              -0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          }
+        ],
+        "sections": [
+          {
+            "centre_height_above_seat_mm": -5.55,
+            "maximum_centred_radius_mm": 1.297,
+            "across_u_mm": 2.5871,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 4.8458
+          },
+          {
+            "centre_height_above_seat_mm": -5.35,
+            "maximum_centred_radius_mm": 1.4892,
+            "across_u_mm": 2.9747,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 6.5161
+          },
+          {
+            "centre_height_above_seat_mm": -5.15,
+            "maximum_centred_radius_mm": 1.6823,
+            "across_u_mm": 3.3565,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.961
+          },
+          {
+            "centre_height_above_seat_mm": -4.95,
+            "maximum_centred_radius_mm": 1.7302,
+            "across_u_mm": 3.4573,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 8.3523
+          },
+          {
+            "centre_height_above_seat_mm": -4.75,
+            "maximum_centred_radius_mm": 1.3208,
+            "across_u_mm": 2.6352,
+            "connector_facing_extent_mm": 1.3166,
+            "deposited_area_mm2": 5.4413
+          },
+          {
+            "centre_height_above_seat_mm": -4.55,
+            "maximum_centred_radius_mm": 1.3242,
+            "across_u_mm": 2.6387,
+            "connector_facing_extent_mm": 1.3194,
+            "deposited_area_mm2": 5.4431
+          },
+          {
+            "centre_height_above_seat_mm": -4.35,
+            "maximum_centred_radius_mm": 1.3242,
+            "across_u_mm": 2.6366,
+            "connector_facing_extent_mm": 1.3186,
+            "deposited_area_mm2": 5.4381
+          },
+          {
+            "centre_height_above_seat_mm": -4.15,
+            "maximum_centred_radius_mm": 1.3267,
+            "across_u_mm": 2.6383,
+            "connector_facing_extent_mm": 1.3196,
+            "deposited_area_mm2": 5.4415
+          },
+          {
+            "centre_height_above_seat_mm": -3.95,
+            "maximum_centred_radius_mm": 1.3248,
+            "across_u_mm": 2.6348,
+            "connector_facing_extent_mm": 1.3171,
+            "deposited_area_mm2": 5.43
+          },
+          {
+            "centre_height_above_seat_mm": -3.75,
+            "maximum_centred_radius_mm": 1.3264,
+            "across_u_mm": 2.6404,
+            "connector_facing_extent_mm": 1.3193,
+            "deposited_area_mm2": 5.4519
+          },
+          {
+            "centre_height_above_seat_mm": -3.55,
+            "maximum_centred_radius_mm": 1.3207,
+            "across_u_mm": 2.6389,
+            "connector_facing_extent_mm": 1.3197,
+            "deposited_area_mm2": 5.4498
+          },
+          {
+            "centre_height_above_seat_mm": -3.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.795
+          },
+          {
+            "centre_height_above_seat_mm": -3.15,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3145,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7934
+          },
+          {
+            "centre_height_above_seat_mm": -2.95,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.314,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7918
+          },
+          {
+            "centre_height_above_seat_mm": -2.75,
+            "maximum_centred_radius_mm": 1.6597,
+            "across_u_mm": 3.3146,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7941
+          },
+          {
+            "centre_height_above_seat_mm": -2.55,
+            "maximum_centred_radius_mm": 1.6594,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7929
+          },
+          {
+            "centre_height_above_seat_mm": -2.35,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7945
+          },
+          {
+            "centre_height_above_seat_mm": -2.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3161,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8003
+          },
+          {
+            "centre_height_above_seat_mm": -1.95,
+            "maximum_centred_radius_mm": 1.6603,
+            "across_u_mm": 3.3164,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7988
+          },
+          {
+            "centre_height_above_seat_mm": -1.75,
+            "maximum_centred_radius_mm": 1.6603,
+            "across_u_mm": 3.3159,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8006
+          },
+          {
+            "centre_height_above_seat_mm": -1.55,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3141,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7942
+          },
+          {
+            "centre_height_above_seat_mm": -1.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.794
+          },
+          {
+            "centre_height_above_seat_mm": -1.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.95,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.75,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.55,
+            "maximum_centred_radius_mm": 1.7479,
+            "across_u_mm": 3.4624,
+            "connector_facing_extent_mm": 1.695,
+            "deposited_area_mm2": 9.3709
+          },
+          {
+            "centre_height_above_seat_mm": -0.35,
+            "maximum_centred_radius_mm": 2.5046,
+            "across_u_mm": 5.0058,
+            "connector_facing_extent_mm": 1.795,
+            "deposited_area_mm2": 17.7932
+          },
+          {
+            "centre_height_above_seat_mm": -0.15,
+            "maximum_centred_radius_mm": 2.49,
+            "across_u_mm": 4.9757,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 17.5972
+          },
+          {
+            "centre_height_above_seat_mm": 0.05,
+            "maximum_centred_radius_mm": 2.2032,
+            "across_u_mm": 4.4053,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 14.3474
+          },
+          {
+            "centre_height_above_seat_mm": 0.25,
+            "maximum_centred_radius_mm": 2.2983,
+            "across_u_mm": 4.5873,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.3764
+          },
+          {
+            "centre_height_above_seat_mm": 0.45,
+            "maximum_centred_radius_mm": 2.3502,
+            "across_u_mm": 4.6943,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.98
+          },
+          {
+            "centre_height_above_seat_mm": 0.65,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9603
+          },
+          {
+            "centre_height_above_seat_mm": 0.85,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6914,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9639
+          },
+          {
+            "centre_height_above_seat_mm": 1.05,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6907,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9618
+          },
+          {
+            "centre_height_above_seat_mm": 1.25,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6944,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9767
+          },
+          {
+            "centre_height_above_seat_mm": 1.45,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6975,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9903
+          },
+          {
+            "centre_height_above_seat_mm": 1.65,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6933,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9726
+          },
+          {
+            "centre_height_above_seat_mm": 1.85,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.05,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9617
+          },
+          {
+            "centre_height_above_seat_mm": 2.25,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9618
+          },
+          {
+            "centre_height_above_seat_mm": 2.45,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.65,
+            "maximum_centred_radius_mm": 2.2719,
+            "across_u_mm": 4.5413,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.108
+          },
+          {
+            "centre_height_above_seat_mm": 2.85,
+            "maximum_centred_radius_mm": 2.1001,
+            "across_u_mm": 4.1917,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 13.1781
+          }
+        ]
+      }
+    },
+    "process": {
+      "native_gcode_sha256": "ca032c4bdba0d3371bc9c5e48c019290fc9fc5157e7d72394cde85a0bbf002ed",
+      "first_layer_targets_c": {
+        "nozzle": 245.0,
+        "bed": 60.0
+      },
+      "ending_targets_c": {
+        "nozzle": 0.0,
+        "bed": 0.0
+      },
+      "global_options": {
+        "printer_model": "Bambu Lab A1 mini",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "curr_bed_type": "Textured PEI Plate",
+        "filament_type": [
+          "PETG"
+        ],
+        "filament_settings_id": [
+          "Generic PETG @BBL A1M"
+        ],
+        "layer_height": "0.2",
+        "initial_layer_print_height": "0.2",
+        "nozzle_temperature": [
+          "245"
+        ],
+        "nozzle_temperature_initial_layer": [
+          "245"
+        ],
+        "textured_plate_temp": [
+          "60"
+        ],
+        "textured_plate_temp_initial_layer": [
+          "60"
+        ],
+        "filament_flow_ratio": [
+          "0.95"
+        ],
+        "filament_max_volumetric_speed": [
+          "8"
+        ],
+        "filament_retraction_length": [
+          "1.2"
+        ],
+        "filament_retraction_speed": [
+          "35"
+        ],
+        "z_hop": [
+          "0.6"
+        ],
+        "z_hop_types": [
+          "Normal Lift"
+        ],
+        "timelapse_type": "1",
+        "enable_prime_tower": "1",
+        "enable_support": "0",
+        "brim_type": "no_brim",
+        "close_fan_the_first_x_layers": [
+          "2"
+        ],
+        "overhang_fan_speed": [
+          "100"
+        ],
+        "prime_tower_width": "35",
+        "prime_tower_brim_width": "6",
+        "prime_tower_enable_framework": "1",
+        "prime_tower_rib_width": "14",
+        "prime_tower_extra_rib_length": "22",
+        "prime_tower_rib_wall": "1",
+        "prime_tower_max_speed": "30",
+        "wipe_tower_x": [
+          "22.4"
+        ],
+        "wipe_tower_y": [
+          "22.4"
+        ]
+      },
+      "objects": {
+        "OP1_Rounded_End_Post": {
+          "effective_options": {
+            "wall_loops": "4",
+            "brim_type": "outer_only",
+            "brim_width": "3.5",
+            "brim_object_gap": "0",
+            "enable_support": "0",
+            "sparse_infill_density": "20%",
+            "initial_layer_speed": [
+              "15"
+            ],
+            "outer_wall_speed": "22",
+            "inner_wall_speed": "28",
+            "outer_wall_acceleration": "500",
+            "bridge_speed": "16",
+            "wall_generator": "classic",
+            "min_bead_width": "85%"
+          },
+          "layer_ranges": []
+        },
+        "OP1_Connector_End_Post": {
+          "effective_options": {
+            "wall_loops": "4",
+            "brim_type": "outer_only",
+            "brim_width": "3.5",
+            "brim_object_gap": "0",
+            "enable_support": "0",
+            "sparse_infill_density": "20%",
+            "initial_layer_speed": [
+              "15"
+            ],
+            "outer_wall_speed": "22",
+            "inner_wall_speed": "28",
+            "outer_wall_acceleration": "500",
+            "bridge_speed": "16",
+            "wall_generator": "classic",
+            "min_bead_width": "85%"
+          },
+          "layer_ranges": []
+        }
+      }
+    }
+  },
+  "reopened_checked": {
+    "adhesion": {
+      "archive_sha256": "f7c58a785118b41c90812c55893df28dfa3d80929baffb3897c78c976b339a89",
+      "grid_mm": 0.1,
+      "parts": {
+        "OP1_Rounded_End_Post": {
+          "connected_base_mm2": 51.6,
+          "first_layer_total_mm2": 51.6,
+          "second_layer_on_connected_base_mm2": 6.48,
+          "second_layer_total_mm2": 6.76,
+          "bed_edge_mm": 63.93,
+          "outer_brim_mm2": 47.12
+        },
+        "OP1_Connector_End_Post": {
+          "connected_base_mm2": 51.55,
+          "first_layer_total_mm2": 51.55,
+          "second_layer_on_connected_base_mm2": 6.47,
+          "second_layer_total_mm2": 6.75,
+          "bed_edge_mm": 37.93,
+          "outer_brim_mm2": 47.06
+        },
+        "wipe_tower": {
+          "connected_base_mm2": 823.05,
+          "first_layer_total_mm2": 823.05,
+          "second_layer_on_connected_base_mm2": 330.83,
+          "second_layer_total_mm2": 333.85,
+          "bed_edge_mm": 16.23
+        }
+      },
+      "minimum_base_gap_mm": 17.86,
+      "convex_hull_gap_lower_bounds_mm": {
+        "OP1_Rounded_End_Post / OP1_Connector_End_Post": 17.86,
+        "OP1_Rounded_End_Post / wipe_tower": 79.76,
+        "OP1_Connector_End_Post / wipe_tower": 100.74
+      },
+      "tower": {
+        "root_joints": [
+          {
+            "upper_layer_top_mm": 0.4,
+            "contact_mm2": 330.83,
+            "continuous_to_bed_mm2": 330.83,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.6,
+            "contact_mm2": 271.24,
+            "continuous_to_bed_mm2": 268.51,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.8,
+            "contact_mm2": 214.01,
+            "continuous_to_bed_mm2": 208.96,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.0,
+            "contact_mm2": 159.61,
+            "continuous_to_bed_mm2": 152.09,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.2,
+            "contact_mm2": 106.4,
+            "continuous_to_bed_mm2": 98.09,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.4,
+            "contact_mm2": 58.68,
+            "continuous_to_bed_mm2": 54.48,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.6,
+            "contact_mm2": 57.35,
+            "continuous_to_bed_mm2": 52.94,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.8,
+            "contact_mm2": 56.46,
+            "continuous_to_bed_mm2": 51.75,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.0,
+            "contact_mm2": 55.26,
+            "continuous_to_bed_mm2": 50.5,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.2,
+            "contact_mm2": 54.48,
+            "continuous_to_bed_mm2": 49.45,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.4,
+            "contact_mm2": 52.96,
+            "continuous_to_bed_mm2": 48.19,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.6,
+            "contact_mm2": 51.85,
+            "continuous_to_bed_mm2": 46.74,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.8,
+            "contact_mm2": 50.98,
+            "continuous_to_bed_mm2": 45.69,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 3.0,
+            "contact_mm2": 49.9,
+            "continuous_to_bed_mm2": 44.4,
+            "unbacked_islands": []
+          }
+        ],
+        "archive_sha256": "f7c58a785118b41c90812c55893df28dfa3d80929baffb3897c78c976b339a89",
+        "width_setting_mm": 6.0,
+        "tower_and_brim_bounds_mm": [
+          [
+            16.45354,
+            16.45354
+          ],
+          [
+            49.979800000000004,
+            49.979800000000004
+          ]
+        ],
+        "connected_bed_area_mm2": 823.05,
+        "total_deposited_bed_area_mm2": 823.05,
+        "second_layer_area_mm2": 333.85,
+        "second_layer_overlap_with_connected_base_mm2": 330.83,
+        "minimum_bed_edge_mm": 16.21,
+        "minimum_other_part_gap_first_two_layers_mm": 79.64
+      }
+    },
+    "layers": {
+      "archive_sha256": "f7c58a785118b41c90812c55893df28dfa3d80929baffb3897c78c976b339a89",
+      "layer_mm": 0.2,
+      "grid_mm": 0.1,
+      "native_support_moves": 0,
+      "parts": {
+        "OP1_Rounded_End_Post": {
+          "layers": 43,
+          "samples": 10701,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "OP1_Connector_End_Post": {
+          "layers": 43,
+          "samples": 10746,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        }
+      }
+    },
+    "posts": {
+      "OP1_Rounded_End_Post": {
+        "nominal_diameter_mm": 4.7,
+        "nominal_height_mm": 3.0,
+        "sliced_height_from_nominal_seat_mm": 2.95,
+        "largest_round_eye_required_mm": 4.7008,
+        "maximum_band_across_u_mm": 4.6975,
+        "minimum_band_across_u_mm": 4.6901,
+        "passing_plug_clearance_to_bearing_mm": null,
+        "minimum_seam_edge_inside_circle_mm": 0.7586,
+        "seam_starts": [
+          {
+            "height_mm": 0.05,
+            "line": 10537,
+            "relative_uv_mm": [
+              0.133,
+              1.375
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7586
+          },
+          {
+            "height_mm": 0.25,
+            "line": 10907,
+            "relative_uv_mm": [
+              0.111,
+              1.367
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7685
+          },
+          {
+            "height_mm": 0.45,
+            "line": 11281,
+            "relative_uv_mm": [
+              0.089,
+              1.359
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7781
+          },
+          {
+            "height_mm": 0.65,
+            "line": 11631,
+            "relative_uv_mm": [
+              0.067,
+              1.351
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7873
+          },
+          {
+            "height_mm": 0.85,
+            "line": 11971,
+            "relative_uv_mm": [
+              0.046,
+              1.343
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7962
+          },
+          {
+            "height_mm": 1.05,
+            "line": 12299,
+            "relative_uv_mm": [
+              0.025,
+              1.336
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8038
+          },
+          {
+            "height_mm": 1.25,
+            "line": 12627,
+            "relative_uv_mm": [
+              0.004,
+              1.328
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.812
+          },
+          {
+            "height_mm": 1.45,
+            "line": 12943,
+            "relative_uv_mm": [
+              -0.021,
+              1.334
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8058
+          },
+          {
+            "height_mm": 1.65,
+            "line": 13253,
+            "relative_uv_mm": [
+              -0.045,
+              1.343
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7962
+          },
+          {
+            "height_mm": 1.85,
+            "line": 13566,
+            "relative_uv_mm": [
+              -0.068,
+              1.351
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7873
+          },
+          {
+            "height_mm": 2.05,
+            "line": 13882,
+            "relative_uv_mm": [
+              -0.089,
+              1.359
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7781
+          },
+          {
+            "height_mm": 2.25,
+            "line": 14204,
+            "relative_uv_mm": [
+              -0.109,
+              1.366
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7697
+          },
+          {
+            "height_mm": 2.45,
+            "line": 14525,
+            "relative_uv_mm": [
+              -0.127,
+              1.372
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7621
+          },
+          {
+            "height_mm": 2.65,
+            "line": 14843,
+            "relative_uv_mm": [
+              0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          },
+          {
+            "height_mm": 2.85,
+            "line": 15122,
+            "relative_uv_mm": [
+              0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          }
+        ],
+        "sections": [
+          {
+            "centre_height_above_seat_mm": -5.55,
+            "maximum_centred_radius_mm": 1.2961,
+            "across_u_mm": 2.5899,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 4.8486
+          },
+          {
+            "centre_height_above_seat_mm": -5.35,
+            "maximum_centred_radius_mm": 1.4892,
+            "across_u_mm": 2.9705,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 6.5058
+          },
+          {
+            "centre_height_above_seat_mm": -5.15,
+            "maximum_centred_radius_mm": 1.6823,
+            "across_u_mm": 3.3565,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.961
+          },
+          {
+            "centre_height_above_seat_mm": -4.95,
+            "maximum_centred_radius_mm": 1.7302,
+            "across_u_mm": 3.4572,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 8.3516
+          },
+          {
+            "centre_height_above_seat_mm": -4.75,
+            "maximum_centred_radius_mm": 1.3204,
+            "across_u_mm": 2.6363,
+            "connector_facing_extent_mm": 1.3166,
+            "deposited_area_mm2": 5.4413
+          },
+          {
+            "centre_height_above_seat_mm": -4.55,
+            "maximum_centred_radius_mm": 1.3242,
+            "across_u_mm": 2.6385,
+            "connector_facing_extent_mm": 1.3192,
+            "deposited_area_mm2": 5.4442
+          },
+          {
+            "centre_height_above_seat_mm": -4.35,
+            "maximum_centred_radius_mm": 1.3251,
+            "across_u_mm": 2.6384,
+            "connector_facing_extent_mm": 1.3204,
+            "deposited_area_mm2": 5.445
+          },
+          {
+            "centre_height_above_seat_mm": -4.15,
+            "maximum_centred_radius_mm": 1.3267,
+            "across_u_mm": 2.6372,
+            "connector_facing_extent_mm": 1.3196,
+            "deposited_area_mm2": 5.4388
+          },
+          {
+            "centre_height_above_seat_mm": -3.95,
+            "maximum_centred_radius_mm": 1.3258,
+            "across_u_mm": 2.6366,
+            "connector_facing_extent_mm": 1.317,
+            "deposited_area_mm2": 5.4353
+          },
+          {
+            "centre_height_above_seat_mm": -3.75,
+            "maximum_centred_radius_mm": 1.3264,
+            "across_u_mm": 2.6404,
+            "connector_facing_extent_mm": 1.3193,
+            "deposited_area_mm2": 5.4519
+          },
+          {
+            "centre_height_above_seat_mm": -3.55,
+            "maximum_centred_radius_mm": 1.3207,
+            "across_u_mm": 2.6389,
+            "connector_facing_extent_mm": 1.3197,
+            "deposited_area_mm2": 5.4498
+          },
+          {
+            "centre_height_above_seat_mm": -3.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.795
+          },
+          {
+            "centre_height_above_seat_mm": -3.15,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3145,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7934
+          },
+          {
+            "centre_height_above_seat_mm": -2.95,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.314,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7918
+          },
+          {
+            "centre_height_above_seat_mm": -2.75,
+            "maximum_centred_radius_mm": 1.6597,
+            "across_u_mm": 3.3146,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7941
+          },
+          {
+            "centre_height_above_seat_mm": -2.55,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3142,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7931
+          },
+          {
+            "centre_height_above_seat_mm": -2.35,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7945
+          },
+          {
+            "centre_height_above_seat_mm": -2.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3161,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8003
+          },
+          {
+            "centre_height_above_seat_mm": -1.95,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3154,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7965
+          },
+          {
+            "centre_height_above_seat_mm": -1.75,
+            "maximum_centred_radius_mm": 1.6604,
+            "across_u_mm": 3.3184,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8071
+          },
+          {
+            "centre_height_above_seat_mm": -1.55,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3141,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7942
+          },
+          {
+            "centre_height_above_seat_mm": -1.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3141,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7942
+          },
+          {
+            "centre_height_above_seat_mm": -1.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.95,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.75,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.55,
+            "maximum_centred_radius_mm": 1.7479,
+            "across_u_mm": 3.4623,
+            "connector_facing_extent_mm": 1.695,
+            "deposited_area_mm2": 9.371
+          },
+          {
+            "centre_height_above_seat_mm": -0.35,
+            "maximum_centred_radius_mm": 2.5046,
+            "across_u_mm": 5.0058,
+            "connector_facing_extent_mm": 1.795,
+            "deposited_area_mm2": 17.7933
+          },
+          {
+            "centre_height_above_seat_mm": -0.15,
+            "maximum_centred_radius_mm": 2.49,
+            "across_u_mm": 4.9757,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 17.5971
+          },
+          {
+            "centre_height_above_seat_mm": 0.05,
+            "maximum_centred_radius_mm": 2.2032,
+            "across_u_mm": 4.4043,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 14.344
+          },
+          {
+            "centre_height_above_seat_mm": 0.25,
+            "maximum_centred_radius_mm": 2.2985,
+            "across_u_mm": 4.5885,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.385
+          },
+          {
+            "centre_height_above_seat_mm": 0.45,
+            "maximum_centred_radius_mm": 2.3503,
+            "across_u_mm": 4.6937,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9739
+          },
+          {
+            "centre_height_above_seat_mm": 0.65,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9602
+          },
+          {
+            "centre_height_above_seat_mm": 0.85,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6914,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9642
+          },
+          {
+            "centre_height_above_seat_mm": 1.05,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6907,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9618
+          },
+          {
+            "centre_height_above_seat_mm": 1.25,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6944,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9767
+          },
+          {
+            "centre_height_above_seat_mm": 1.45,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6975,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9903
+          },
+          {
+            "centre_height_above_seat_mm": 1.65,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6933,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9725
+          },
+          {
+            "centre_height_above_seat_mm": 1.85,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.05,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9617
+          },
+          {
+            "centre_height_above_seat_mm": 2.25,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.45,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9615
+          },
+          {
+            "centre_height_above_seat_mm": 2.65,
+            "maximum_centred_radius_mm": 2.2719,
+            "across_u_mm": 4.5423,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.1117
+          },
+          {
+            "centre_height_above_seat_mm": 2.85,
+            "maximum_centred_radius_mm": 2.1006,
+            "across_u_mm": 4.1926,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 13.1814
+          }
+        ]
+      },
+      "OP1_Connector_End_Post": {
+        "nominal_diameter_mm": 4.7,
+        "nominal_height_mm": 3.0,
+        "sliced_height_from_nominal_seat_mm": 2.95,
+        "largest_round_eye_required_mm": 4.7008,
+        "maximum_band_across_u_mm": 4.6975,
+        "minimum_band_across_u_mm": 4.6901,
+        "passing_plug_clearance_to_bearing_mm": 0.245,
+        "minimum_seam_edge_inside_circle_mm": 0.7598,
+        "seam_starts": [
+          {
+            "height_mm": 0.05,
+            "line": 10433,
+            "relative_uv_mm": [
+              0.131,
+              1.374
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7598
+          },
+          {
+            "height_mm": 0.25,
+            "line": 10779,
+            "relative_uv_mm": [
+              0.11,
+              1.366
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7696
+          },
+          {
+            "height_mm": 0.45,
+            "line": 11182,
+            "relative_uv_mm": [
+              0.088,
+              1.359
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7782
+          },
+          {
+            "height_mm": 0.65,
+            "line": 11541,
+            "relative_uv_mm": [
+              0.067,
+              1.351
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7873
+          },
+          {
+            "height_mm": 0.85,
+            "line": 11878,
+            "relative_uv_mm": [
+              0.045,
+              1.343
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7962
+          },
+          {
+            "height_mm": 1.05,
+            "line": 12208,
+            "relative_uv_mm": [
+              0.024,
+              1.336
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8038
+          },
+          {
+            "height_mm": 1.25,
+            "line": 12536,
+            "relative_uv_mm": [
+              0.004,
+              1.328
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.812
+          },
+          {
+            "height_mm": 1.45,
+            "line": 12856,
+            "relative_uv_mm": [
+              -0.02,
+              1.334
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.8058
+          },
+          {
+            "height_mm": 1.65,
+            "line": 13166,
+            "relative_uv_mm": [
+              -0.043,
+              1.342
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7973
+          },
+          {
+            "height_mm": 1.85,
+            "line": 13478,
+            "relative_uv_mm": [
+              -0.065,
+              1.35
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7884
+          },
+          {
+            "height_mm": 2.05,
+            "line": 13793,
+            "relative_uv_mm": [
+              -0.086,
+              1.358
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7793
+          },
+          {
+            "height_mm": 2.25,
+            "line": 14115,
+            "relative_uv_mm": [
+              -0.105,
+              1.365
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.771
+          },
+          {
+            "height_mm": 2.45,
+            "line": 14434,
+            "relative_uv_mm": [
+              -0.123,
+              1.371
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.7635
+          },
+          {
+            "height_mm": 2.65,
+            "line": 14755,
+            "relative_uv_mm": [
+              -0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          },
+          {
+            "height_mm": 2.85,
+            "line": 15043,
+            "relative_uv_mm": [
+              -0.0,
+              1.327
+            ],
+            "bead_radius_mm": 0.21,
+            "outside_bead_to_working_circle_mm": 0.813
+          }
+        ],
+        "sections": [
+          {
+            "centre_height_above_seat_mm": -5.55,
+            "maximum_centred_radius_mm": 1.297,
+            "across_u_mm": 2.5871,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 4.8458
+          },
+          {
+            "centre_height_above_seat_mm": -5.35,
+            "maximum_centred_radius_mm": 1.4892,
+            "across_u_mm": 2.9747,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 6.5161
+          },
+          {
+            "centre_height_above_seat_mm": -5.15,
+            "maximum_centred_radius_mm": 1.6823,
+            "across_u_mm": 3.3565,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.961
+          },
+          {
+            "centre_height_above_seat_mm": -4.95,
+            "maximum_centred_radius_mm": 1.7302,
+            "across_u_mm": 3.4573,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 8.3523
+          },
+          {
+            "centre_height_above_seat_mm": -4.75,
+            "maximum_centred_radius_mm": 1.3208,
+            "across_u_mm": 2.6352,
+            "connector_facing_extent_mm": 1.3166,
+            "deposited_area_mm2": 5.4413
+          },
+          {
+            "centre_height_above_seat_mm": -4.55,
+            "maximum_centred_radius_mm": 1.3242,
+            "across_u_mm": 2.6387,
+            "connector_facing_extent_mm": 1.3194,
+            "deposited_area_mm2": 5.4431
+          },
+          {
+            "centre_height_above_seat_mm": -4.35,
+            "maximum_centred_radius_mm": 1.3242,
+            "across_u_mm": 2.6366,
+            "connector_facing_extent_mm": 1.3186,
+            "deposited_area_mm2": 5.4381
+          },
+          {
+            "centre_height_above_seat_mm": -4.15,
+            "maximum_centred_radius_mm": 1.3267,
+            "across_u_mm": 2.6383,
+            "connector_facing_extent_mm": 1.3196,
+            "deposited_area_mm2": 5.4415
+          },
+          {
+            "centre_height_above_seat_mm": -3.95,
+            "maximum_centred_radius_mm": 1.3248,
+            "across_u_mm": 2.6348,
+            "connector_facing_extent_mm": 1.3171,
+            "deposited_area_mm2": 5.43
+          },
+          {
+            "centre_height_above_seat_mm": -3.75,
+            "maximum_centred_radius_mm": 1.3264,
+            "across_u_mm": 2.6404,
+            "connector_facing_extent_mm": 1.3193,
+            "deposited_area_mm2": 5.4519
+          },
+          {
+            "centre_height_above_seat_mm": -3.55,
+            "maximum_centred_radius_mm": 1.3207,
+            "across_u_mm": 2.6389,
+            "connector_facing_extent_mm": 1.3197,
+            "deposited_area_mm2": 5.4498
+          },
+          {
+            "centre_height_above_seat_mm": -3.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.795
+          },
+          {
+            "centre_height_above_seat_mm": -3.15,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3145,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7934
+          },
+          {
+            "centre_height_above_seat_mm": -2.95,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.314,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7918
+          },
+          {
+            "centre_height_above_seat_mm": -2.75,
+            "maximum_centred_radius_mm": 1.6597,
+            "across_u_mm": 3.3146,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7941
+          },
+          {
+            "centre_height_above_seat_mm": -2.55,
+            "maximum_centred_radius_mm": 1.6594,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7929
+          },
+          {
+            "centre_height_above_seat_mm": -2.35,
+            "maximum_centred_radius_mm": 1.6595,
+            "across_u_mm": 3.3149,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7945
+          },
+          {
+            "centre_height_above_seat_mm": -2.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3161,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8003
+          },
+          {
+            "centre_height_above_seat_mm": -1.95,
+            "maximum_centred_radius_mm": 1.6603,
+            "across_u_mm": 3.3164,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7988
+          },
+          {
+            "centre_height_above_seat_mm": -1.75,
+            "maximum_centred_radius_mm": 1.6603,
+            "across_u_mm": 3.3159,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.8006
+          },
+          {
+            "centre_height_above_seat_mm": -1.55,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3141,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7942
+          },
+          {
+            "centre_height_above_seat_mm": -1.35,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.794
+          },
+          {
+            "centre_height_above_seat_mm": -1.15,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.95,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.75,
+            "maximum_centred_radius_mm": 1.6601,
+            "across_u_mm": 3.3143,
+            "connector_facing_extent_mm": 1.15,
+            "deposited_area_mm2": 7.7939
+          },
+          {
+            "centre_height_above_seat_mm": -0.55,
+            "maximum_centred_radius_mm": 1.7479,
+            "across_u_mm": 3.4624,
+            "connector_facing_extent_mm": 1.695,
+            "deposited_area_mm2": 9.3709
+          },
+          {
+            "centre_height_above_seat_mm": -0.35,
+            "maximum_centred_radius_mm": 2.5046,
+            "across_u_mm": 5.0058,
+            "connector_facing_extent_mm": 1.795,
+            "deposited_area_mm2": 17.7932
+          },
+          {
+            "centre_height_above_seat_mm": -0.15,
+            "maximum_centred_radius_mm": 2.49,
+            "across_u_mm": 4.9757,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 17.5972
+          },
+          {
+            "centre_height_above_seat_mm": 0.05,
+            "maximum_centred_radius_mm": 2.2032,
+            "across_u_mm": 4.4053,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 14.3474
+          },
+          {
+            "centre_height_above_seat_mm": 0.25,
+            "maximum_centred_radius_mm": 2.2983,
+            "across_u_mm": 4.5873,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.3764
+          },
+          {
+            "centre_height_above_seat_mm": 0.45,
+            "maximum_centred_radius_mm": 2.3502,
+            "across_u_mm": 4.6943,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.98
+          },
+          {
+            "centre_height_above_seat_mm": 0.65,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9603
+          },
+          {
+            "centre_height_above_seat_mm": 0.85,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6914,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9639
+          },
+          {
+            "centre_height_above_seat_mm": 1.05,
+            "maximum_centred_radius_mm": 2.3496,
+            "across_u_mm": 4.6907,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9618
+          },
+          {
+            "centre_height_above_seat_mm": 1.25,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6944,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9767
+          },
+          {
+            "centre_height_above_seat_mm": 1.45,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6975,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9903
+          },
+          {
+            "centre_height_above_seat_mm": 1.65,
+            "maximum_centred_radius_mm": 2.3495,
+            "across_u_mm": 4.6933,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9726
+          },
+          {
+            "centre_height_above_seat_mm": 1.85,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.05,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9617
+          },
+          {
+            "centre_height_above_seat_mm": 2.25,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9618
+          },
+          {
+            "centre_height_above_seat_mm": 2.45,
+            "maximum_centred_radius_mm": 2.3504,
+            "across_u_mm": 4.6901,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.9616
+          },
+          {
+            "centre_height_above_seat_mm": 2.65,
+            "maximum_centred_radius_mm": 2.2719,
+            "across_u_mm": 4.5413,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 15.108
+          },
+          {
+            "centre_height_above_seat_mm": 2.85,
+            "maximum_centred_radius_mm": 2.1001,
+            "across_u_mm": 4.1917,
+            "connector_facing_extent_mm": 1.78,
+            "deposited_area_mm2": 13.1781
+          }
+        ]
+      }
+    },
+    "process": {
+      "native_gcode_sha256": "1eacfe8d3ed17a04ac18f3592edc537e6651d8a643d5e02ac26297bc3831e6b2",
+      "first_layer_targets_c": {
+        "nozzle": 245.0,
+        "bed": 60.0
+      },
+      "ending_targets_c": {
+        "nozzle": 0.0,
+        "bed": 0.0
+      },
+      "global_options": {
+        "printer_model": "Bambu Lab A1 mini",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "curr_bed_type": "Textured PEI Plate",
+        "filament_type": [
+          "PETG"
+        ],
+        "filament_settings_id": [
+          "Generic PETG @BBL A1M"
+        ],
+        "layer_height": "0.2",
+        "initial_layer_print_height": "0.2",
+        "nozzle_temperature": [
+          "245"
+        ],
+        "nozzle_temperature_initial_layer": [
+          "245"
+        ],
+        "textured_plate_temp": [
+          "60"
+        ],
+        "textured_plate_temp_initial_layer": [
+          "60"
+        ],
+        "filament_flow_ratio": [
+          "0.95"
+        ],
+        "filament_max_volumetric_speed": [
+          "8"
+        ],
+        "filament_retraction_length": [
+          "1.2"
+        ],
+        "filament_retraction_speed": [
+          "35"
+        ],
+        "z_hop": [
+          "0.6"
+        ],
+        "z_hop_types": [
+          "Normal Lift"
+        ],
+        "timelapse_type": "1",
+        "enable_prime_tower": "1",
+        "enable_support": "0",
+        "brim_type": "no_brim",
+        "close_fan_the_first_x_layers": [
+          "2"
+        ],
+        "overhang_fan_speed": [
+          "100"
+        ],
+        "prime_tower_width": "35",
+        "prime_tower_brim_width": "6",
+        "prime_tower_enable_framework": "1",
+        "prime_tower_rib_width": "14",
+        "prime_tower_extra_rib_length": "22",
+        "prime_tower_rib_wall": "1",
+        "prime_tower_max_speed": "30",
+        "wipe_tower_x": [
+          "22.4"
+        ],
+        "wipe_tower_y": [
+          "22.4"
+        ]
+      },
+      "objects": {
+        "OP1_Rounded_End_Post": {
+          "effective_options": {
+            "wall_loops": "4",
+            "brim_type": "outer_only",
+            "brim_width": "3.5",
+            "brim_object_gap": "0",
+            "enable_support": "0",
+            "sparse_infill_density": "20%",
+            "initial_layer_speed": [
+              "15"
+            ],
+            "outer_wall_speed": "22",
+            "inner_wall_speed": "28",
+            "outer_wall_acceleration": "500",
+            "bridge_speed": "16",
+            "wall_generator": "classic",
+            "min_bead_width": "85%"
+          },
+          "layer_ranges": []
+        },
+        "OP1_Connector_End_Post": {
+          "effective_options": {
+            "wall_loops": "4",
+            "brim_type": "outer_only",
+            "brim_width": "3.5",
+            "brim_object_gap": "0",
+            "enable_support": "0",
+            "sparse_infill_density": "20%",
+            "initial_layer_speed": [
+              "15"
+            ],
+            "outer_wall_speed": "22",
+            "inner_wall_speed": "28",
+            "outer_wall_acceleration": "500",
+            "bridge_speed": "16",
+            "wall_generator": "classic",
+            "min_bead_width": "85%"
+          },
+          "layer_ranges": []
+        }
+      }
+    }
+  },
+  "gcode_sha256": "ca032c4bdba0d3371bc9c5e48c019290fc9fc5157e7d72394cde85a0bbf002ed",
+  "reopened_gcode_sha256": "1eacfe8d3ed17a04ac18f3592edc537e6651d8a643d5e02ac26297bc3831e6b2",
+  "reopened_gcode_byte_identical": false,
+  "physical_fit_verified": false
+}
