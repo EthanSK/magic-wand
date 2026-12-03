@@ -1,6 +1,12 @@
 {
-  "current": "r91",
+  "current": "r92",
   "versions": [
+    {
+      "id": "r92",
+      "label": "R92 \u00b7 tall OP1 locating posts",
+      "guide": "../../carbon-rod-holders-r92-tall-op1/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r91",
       "label": "R91 \u00b7 two OP1 locating bumps",

@@ -1,0 +1,19 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "a788ec8276c3af470a90d2d3ae9d62dbf38729d42af8c70991f60b54e6a37e23",
+  "file": "R92-Tall-OP1-Posts-and-Key-Holder-A1-mini-PETG-print-only.3mf",
+  "sha256": "0553782feec58f7e07420ddf90cb22a00fd93ec3f5afe20d6541cb48c77d0ca1",
+  "gcode_sha256": "8492d35442f978144fd3c31c931889df283116f29eb83f4775a60bad179b9db3",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ]
+}
