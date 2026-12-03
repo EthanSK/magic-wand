@@ -1,0 +1,199 @@
+{
+  "parts": {
+    "Key_Carrier": {
+      "source": "models/key-carrier.stl",
+      "source_sha256": "71801f092f60ecfb18e2c045939b0e0865ddd159dce4e59e02d5e88d90e7e1f9",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          50.88486576080322
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          149.9156665802002
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          36.45017623901367
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          96,
+          44
+        ],
+        "keep_clear": [
+          [
+            3.9,
+            -2.5,
+            12.0,
+            7.3
+          ],
+          [
+            -15.0,
+            9.0,
+            16.0,
+            60.0
+          ],
+          [
+            -19.52,
+            0.12,
+            -6.140000000000001,
+            7.25
+          ]
+        ],
+        "fin_thickness": 1.7,
+        "holder_release": "R81",
+        "ties": [
+          {
+            "face": "+y",
+            "at": -16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "left shoulder"
+          },
+          {
+            "face": "+y",
+            "at": 16.7,
+            "height": 1.0,
+            "bottom": 0.4,
+            "web": 0.84,
+            "key": "right shoulder"
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left end"
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "left rail"
+          },
+          {
+            "face": "-y",
+            "at": 12.7,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, inner"
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 1.6,
+            "bottom": 0.0,
+            "web": 0.84,
+            "key": "right rim, outer"
+          }
+        ],
+        "moat_ties": [
+          {
+            "face": "+y",
+            "at": -17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -19.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "+y",
+            "at": 17.0,
+            "height": 1.8,
+            "neck": 0.84
+          },
+          {
+            "face": "-y",
+            "at": -8.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 13.0,
+            "height": 4.8,
+            "neck": 1.26
+          },
+          {
+            "face": "-y",
+            "at": 16.3,
+            "height": 4.8,
+            "neck": 1.26
+          }
+        ]
+      }
+    },
+    "Touch_Paddle": {
+      "source": "models/Touch_Paddle-assembly.stl",
+      "source_sha256": "0fcc3ba1f0c2c0613ab84e3105bdf504112d0c07c50cbd714a01c2c3a518bd3c",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          126.12500057220458
+        ],
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          38.99996900558472
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.30017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          75,
+          60
+        ],
+        "ties": [
+          [
+            -1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 3.0,
+        "wire_exit": true
+      }
+    }
+  },
+  "layout_sha256": "f2d87022621136af120387427c6afe1ee6ad84c08548224dae10bebe64e6eff0"
+}
