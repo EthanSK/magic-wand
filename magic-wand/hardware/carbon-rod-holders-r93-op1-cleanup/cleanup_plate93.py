@@ -1,8 +1,9 @@
-"""Slice and qualify the two cleaned R93 bodies in their proven print poses."""
+"""Slice the two cleaned R93 bodies, with an optional replacement OP1 knob."""
 from copy import deepcopy
 from hashlib import sha256
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 from xml.etree import ElementTree as ET
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -13,29 +14,56 @@ import audit92
 import checkplate91 as checks
 import plate91 as prior
 import plate93 as native
+import plate92 as knob_layout
+import locators92
 from adhesion53 import bases
 from layers53 import inspect
 from release_accessories52 import package
 
-NAMES = {prior.CARRIER, prior.PADDLE}
+KNOB_INDEX = 1
+KNOB = native.reference.NAMES[KNOB_INDEX]
+BODIES = {prior.CARRIER, prior.PADDLE}
 TOWER_BRIM_MM = 12
-TITLE = "R93 cleaned key carrier and touch paddle"
-PRINT = "R93-Cleaned-Key-Carrier-and-Paddle-A1-mini-PETG-print-only.3mf"
+BODY_TITLE = "R93 cleaned key carrier and touch paddle"
+KNOB_TITLE = "R93 cleaned carrier and paddle with one replacement OP1 knob"
+BODY_PRINT = "R93-Cleaned-Key-Carrier-and-Paddle-A1-mini-PETG-print-only.3mf"
+KNOB_PRINT = "R93-Cleaned-Carrier-Paddle-and-Replacement-OP1-Knob-A1-mini-PETG-print-only.3mf"
 RETRY = prior.HERE / "adhesion-retry" / "exports"
 
 
-def build(out, models):
+def knob_row(models):
+    reference = native.reference
+    local = np.eye(4)
+    local[:3] = reference.b.board_matrix()
+    knob_pose = np.linalg.inv(local)
+    knob_pose[2, 3] -= reference.BUTTON_Z
+    return dict(name=KNOB, source=models / (KNOB + ".stl"),
+                mesh_reference="models/" + KNOB + ".stl",
+                assembly_to_print=knob_pose, bed_center=[124, 101.05],
+                # One brim lifted near the end. Keep the known round fit and
+                # widen its disposable PETG grip from 3.5 to 5.5 mm.
+                brim_mm=5.5, wall_settings={
+                    "seam_position": "aligned", "outer_wall_speed": "22",
+                    "inner_wall_speed": "28", "brim_object_gap": "0",
+                })
+
+
+def build(out, models, replacement=False):
     layout = out / "layout.3mf"
     carrier = dict(next(row for row in prior.plate85.plate81.parts() if row["name"] == prior.CARRIER))
     paddle = dict(next(row for row in prior.plate85.parts() if row["name"] == prior.PADDLE))
     for row, filename in ((carrier, "key-carrier.stl"), (paddle, "Touch_Paddle-assembly.stl")):
         row.update(source=models / filename, mesh_reference="models/" + filename)
+    rows = [carrier, paddle]
+    if replacement:
+        rows.append(knob_row(models))
     kit = prior.plate85.plate82.plate80.kit
     # Leave the large parts' proven pads and breakaway ties alone. The 55.2 mm
     # disposable tower needs more grip than the 8.6 mm knob tower.
     tower = dict(kit.kit64.kit63.plate.plate60.prior.p58.TOWER, brim_mm=TOWER_BRIM_MM)
     kit.printer.write_layout(
-        [carrier, paddle], layout, tower, TITLE, panel_builder=prior.plate85.design81.panel_builder
+        rows, layout, tower, KNOB_TITLE if replacement else BODY_TITLE,
+        panel_builder=prior.plate85.design81.panel_builder
     )
     frame_file = out / "layout.frame.json"
     frame = prior.read(frame_file)
@@ -54,7 +82,7 @@ def build(out, models):
     old_bands = ET.fromstring(old[prior.RANGES])
     bands = ET.fromstring(contents[prior.RANGES])
     bands.clear()
-    for name in sorted(NAMES):
+    for name in sorted(BODIES):
         actual = frame["parts"][name]["assembly_to_machine"]
         expected = ref["parts"][name]["assembly_to_machine"]
         assert np.allclose(actual, expected, atol=0.002), (name, actual, expected)
@@ -62,9 +90,19 @@ def build(out, models):
             copied = deepcopy(part)
             copied.set("id", str(new_pos[name]))
             bands.append(copied)
+    if replacement:
+        reference = native.reference
+        knob_layout.d = SimpleNamespace(
+            NAMES=(KNOB,), EYES=reference.EYES[KNOB_INDEX:],
+            SEAT=reference.SEAT, BUTTON_Z=reference.BUTTON_Z,
+            SEAM_FLATS=reference.SEAM_FLATS[KNOB_INDEX:],
+        )
+        knob_layout.paint_seams(model.find(prior.tag("resources")))
+        ET.register_namespace("", prior.tag("")[1:-1])
+        contents[prior.MODEL] = ET.tostring(model, encoding="utf-8", xml_declaration=True)
     process = json.loads(old[prior.PROFILE])
     process["prime_tower_brim_width"] = str(TOWER_BRIM_MM)
-    prior.value(options.find("plate"), "plater_name", TITLE)
+    prior.value(options.find("plate"), "plater_name", KNOB_TITLE if replacement else BODY_TITLE)
     contents[prior.PROFILE] = json.dumps(process, indent=2).encode()
     contents[prior.RANGES] = ET.tostring(bands, encoding="utf-8", xml_declaration=True)
     contents[prior.OPTIONS] = ET.tostring(options, encoding="utf-8", xml_declaration=True)
@@ -77,14 +115,16 @@ def build(out, models):
 
 
 def inspect_plate(archive, layout, frame, stock_routes):
-    checks.v.audit(archive, layout, archive.parent / "machine.json", NAMES)
+    names = set(frame)
+    checks.v.audit(archive, layout, archive.parent / "machine.json", names)
     adhesion = bases(archive)
     before = prior.read(RETRY / "bases.json")
-    assert set(adhesion["parts"]) == NAMES | {"wipe_tower"}
+    assert set(adhesion["parts"]) == names | {"wipe_tower"}
     assert adhesion["minimum_base_gap_mm"] >= 3, adhesion["minimum_base_gap_mm"]
     checks.verify_bases(adhesion, minimum_base_mm2={
         prior.CARRIER: 0.97 * before["parts"][prior.CARRIER]["first_layer_total_mm2"],
         prior.PADDLE: 0.97 * before["parts"][prior.PADDLE]["connected_base_mm2"],
+        **({KNOB: 100} if KNOB in names else {}),
         "wipe_tower": 1200,
     })
     tower = adhesion["tower"]
@@ -93,14 +133,29 @@ def inspect_plate(archive, layout, frame, stock_routes):
     assert tower["second_layer_overlap_with_connected_base_mm2"] >= 0.95 * tower["second_layer_area_mm2"]
     assert all(j["continuous_to_bed_mm2"] > 0 and not j["unbacked_islands"] for j in tower["root_joints"])
     layers = inspect(archive)
-    assert set(layers["parts"]) == NAMES and not layers["native_support_moves"]
+    assert set(layers["parts"]) == names and not layers["native_support_moves"]
     assert not any(part["completely_unsupported_starts"] for part in layers["parts"].values()), layers
+    knob = None
+    if KNOB in names:
+        assert not layers["parts"][KNOB]["runs_requiring_review"]
+        reference = native.reference
+        locators92.d = SimpleNamespace(
+            NAMES=(KNOB,), EYES=reference.EYES[KNOB_INDEX:],
+            SEAT=reference.SEAT, BUTTON_Z=reference.BUTTON_Z, R=reference.R,
+            b=reference.b, POST_LEAD=reference.POST_LEAD,
+            HEIGHTS=reference.HEIGHTS[KNOB_INDEX:], SEAM_FLATS=reference.SEAM_FLATS[KNOB_INDEX:],
+        )
+        knob = locators92.envelope(archive, frame)[KNOB]
+        assert knob["largest_round_eye_required_mm"] < 4.76
+        assert knob["minimum_band_across_u_mm"] > 4.65
+        assert abs(knob["sliced_height_from_nominal_seat_mm"] - 3) <= 0.11
+        assert knob["minimum_seam_edge_inside_circle_mm"] > 0.10
     spans = audit92.carrier_spans(archive, layers["parts"][prior.CARRIER]["runs_requiring_review"])
     original_paddle = prior.read(RETRY / "layers.json")["parts"][prior.PADDLE]["runs_requiring_review"]
     for span in layers["parts"][prior.PADDLE]["runs_requiring_review"]:
         assert any(checks.span_beads.previous.nearby(span, ref) for ref in original_paddle), span
     ties = checks.tie_sections(archive, frame[prior.CARRIER])
-    audit92.NAMES = NAMES
+    audit92.NAMES = names
     feeds = audit92.early_feeds(archive)
     for layer in (2, 3):
         assert max(feeds[prior.PADDLE][layer].values()) <= 25.01, feeds[prior.PADDLE][layer]
@@ -122,7 +177,7 @@ def inspect_plate(archive, layout, frame, stock_routes):
         prior.PADDLE: paddle,
     }, poses, points, labels)
     return dict(bases=adhesion, layers=layers, spans=spans, carrier_ties=ties, feeds=feeds,
-                process=process, rod=rod, routes=routes)
+                process=process, rod=rod, routes=routes, knob=knob)
 
 
 def read_slice(out):
@@ -135,7 +190,7 @@ def read_slice(out):
     return archive, receipt
 
 
-def main(out, models, reuse_slices=False):
+def main(out, models, reuse_slices=False, replacement=False):
     out.mkdir(parents=True, exist_ok=True)
     if reuse_slices:
         layout = out / "layout.3mf"
@@ -147,10 +202,11 @@ def main(out, models, reuse_slices=False):
         primary, receipt = read_slice(out)
         reopened, reopened_receipt = read_slice(out / "reopened")
     else:
-        layout, frame = build(out, models)
+        layout, frame = build(out, models, replacement)
         primary, receipt = native.slice_file(out, layout)
         reopened, reopened_receipt = native.slice_file(out / "reopened", primary)
 
+    assert set(frame) == (BODIES | {KNOB} if replacement else BODIES)
     # The historical route factory configures its older OP1 reference once
     # per process. Share the immutable shapes between the two slice audits.
     stock_routes = checks.route_groups()
@@ -162,8 +218,9 @@ def main(out, models, reuse_slices=False):
                             gcode_sha256=sha256(gcode).hexdigest(),
                             primary_checks=released, reopened_checks=check_reopened,
                             physical_fit_verified=False))
-    package(primary, out / PRINT, NAMES, (review,))
+    package(primary, out / (KNOB_PRINT if replacement else BODY_PRINT), set(frame), (review,))
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]), "--reuse-slices" in sys.argv)
+    main(Path(sys.argv[1]), Path(sys.argv[2]), "--reuse-slices" in sys.argv,
+         "--replacement-knob" in sys.argv)
