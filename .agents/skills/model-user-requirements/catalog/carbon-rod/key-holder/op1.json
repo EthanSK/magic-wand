@@ -165,8 +165,24 @@
   },
   {
     "id": "op1-tall-clear-locators",
-    "status": "active",
+    "status": "superseded",
     "supersedes": ["op1-shallow-round-locator", "op1-two-matching-locators"],
     "text": "Use the 4.70 mm diameter of the largest peg in the original R88 test at both OP1 mounting holes. Make the round locators as tall as practical with clearance to the DFRobot cradle through its full click and open travel. Check that a protruding line cannot block the board from seating, preserve the opening paddle, and verify board removal, free click and white lead entry. The second hole and centre spacing remain unmeasured. Do not reprint the earlier comparison gauge for this trial."
+  },
+  {
+    "id": "r92-slot-through-locators-work",
+    "status": "evidence",
+    "text": "The user reports the R92 slot-through mechanism works and prefers the appearance of the smaller knob. The tall rounded-end post was seen upright at layer 51 and sideways at layer 60, when its sliced deposition ended. The cause and dimensional completeness of that copy are unknown."
+  },
+  {
+    "id": "op1-match-short-locating-posts",
+    "status": "active",
+    "supersedes": ["op1-tall-clear-locators"],
+    "text": "Match both OP1 locating knobs to the smaller R92 knob. Keep the 4.70 mm nominal diameter, 3.00 mm exposed height, the working slot-through retention and compatible receiver geometry. Preserve the board insertion and removal route, white plug access and unobstructed click and hood travel. Print the replacement knobs by themselves if they fit the existing carrier."
+  },
+  {
+    "id": "op1-clean-adjacent-surfaces",
+    "status": "active",
+    "text": "Smooth away the protruding line on the touch cradle above the OP1 area, the stray line just right of the bottom-left key opening, and obsolete nearby ridges, seams or grooves. Check the source and assembled function of each feature first. Keep the active button contact, reinforcement, working slide and socket passages, connector clearance and fitted retention."
   }
 ]

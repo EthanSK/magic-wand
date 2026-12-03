@@ -1,0 +1,159 @@
+{
+  "gcode": {
+    "primary": "ca032c4bdba0d3371bc9c5e48c019290fc9fc5157e7d72394cde85a0bbf002ed",
+    "reopened": "1eacfe8d3ed17a04ac18f3592edc537e6651d8a643d5e02ac26297bc3831e6b2",
+    "send": "ca032c4bdba0d3371bc9c5e48c019290fc9fc5157e7d72394cde85a0bbf002ed"
+  },
+  "delta": {
+    "checked / OP1_Rounded_End_Post": {
+      "metrics": {
+        "foot/retaining button": {
+          "maximum_centred_radius_mm": 0.0009,
+          "across_u_mm": 0.0028,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0062
+        },
+        "retainer groove": {
+          "maximum_centred_radius_mm": 0.0017,
+          "across_u_mm": 0.0043,
+          "connector_facing_extent_mm": 0.0043,
+          "deposited_area_mm2": 0.0154
+        },
+        "journal/flange": {
+          "maximum_centred_radius_mm": 0.0008,
+          "across_u_mm": 0.0011,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0034
+        },
+        "board locating knob": {
+          "maximum_centred_radius_mm": 0.0005,
+          "across_u_mm": 0.0012,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0086
+        }
+      },
+      "height": 2.95,
+      "largest_working_diameter": 4.7008,
+      "seam_reserve": 0.7586
+    },
+    "checked / OP1_Connector_End_Post": {
+      "metrics": {
+        "foot/retaining button": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0
+        },
+        "retainer groove": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0
+        },
+        "journal/flange": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0002,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0002
+        },
+        "board locating knob": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0
+        }
+      },
+      "height": 2.95,
+      "largest_working_diameter": 4.7008,
+      "seam_reserve": 0.7598
+    },
+    "reopened_checked / OP1_Rounded_End_Post": {
+      "metrics": {
+        "foot/retaining button": {
+          "maximum_centred_radius_mm": 0.0009,
+          "across_u_mm": 0.0042,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0103
+        },
+        "retainer groove": {
+          "maximum_centred_radius_mm": 0.001,
+          "across_u_mm": 0.0018,
+          "connector_facing_extent_mm": 0.0018,
+          "deposited_area_mm2": 0.0069
+        },
+        "journal/flange": {
+          "maximum_centred_radius_mm": 0.0008,
+          "across_u_mm": 0.0025,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0065
+        },
+        "board locating knob": {
+          "maximum_centred_radius_mm": 0.0005,
+          "across_u_mm": 0.0012,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0086
+        }
+      },
+      "height": 2.95,
+      "largest_working_diameter": 4.7008,
+      "seam_reserve": 0.7586
+    },
+    "reopened_checked / OP1_Connector_End_Post": {
+      "metrics": {
+        "foot/retaining button": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0
+        },
+        "retainer groove": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0
+        },
+        "journal/flange": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0002,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0002
+        },
+        "board locating knob": {
+          "maximum_centred_radius_mm": 0.0,
+          "across_u_mm": 0.0,
+          "connector_facing_extent_mm": 0.0,
+          "deposited_area_mm2": 0.0
+        }
+      },
+      "height": 2.95,
+      "largest_working_diameter": 4.7008,
+      "seam_reserve": 0.7598
+    }
+  },
+  "supports": 0,
+  "bases": {
+    "OP1_Rounded_End_Post": {
+      "connected_base_mm2": 51.6,
+      "first_layer_total_mm2": 51.6,
+      "second_layer_on_connected_base_mm2": 6.48,
+      "second_layer_total_mm2": 6.76,
+      "bed_edge_mm": 63.93,
+      "outer_brim_mm2": 47.12
+    },
+    "OP1_Connector_End_Post": {
+      "connected_base_mm2": 51.55,
+      "first_layer_total_mm2": 51.55,
+      "second_layer_on_connected_base_mm2": 6.47,
+      "second_layer_total_mm2": 6.75,
+      "bed_edge_mm": 37.93,
+      "outer_brim_mm2": 47.06
+    },
+    "wipe_tower": {
+      "connected_base_mm2": 823.05,
+      "first_layer_total_mm2": 823.05,
+      "second_layer_on_connected_base_mm2": 330.83,
+      "second_layer_total_mm2": 333.85,
+      "bed_edge_mm": 16.23
+    }
+  }
+}
