@@ -15,3 +15,9 @@ The prepared plate is the two upright knobs, their compact brims and the disposa
 Both the primary and reopened slices were checked. The actual print archive contains the checked primary G-code. At each knob the toolpaths produce a **2.95 mm** rise with a maximum bearing diameter of **4.701 mm**. The amended solid fits the previous holder in CAD. Printed fit in both board holes, snap force and ease of tower release require physical confirmation.
 
 [Print file](exports/R93-Matched-OP1-Knobs-A1-mini-PETG-print-only.3mf) · [Editable plate](exports/layout.3mf) · [Slice checks](exports/knob-plate-review.json)
+
+## Cleaned carrier and paddle plate
+
+The separate follow-up replaces just the two bodies whose shapes changed. Fit the new knobs, and reuse the existing hinge pin, retaining clip, touch-board post bar and two touch-board clips. The tested original poses and functional-part adhesion pads are used with the slower R91 foundation layers. The taller disposable tower on this plate needs a larger brim than the knob tower. Its bed contact is **2,253 mm²**, about **44% less** than the previous full-size tower base. The sliced build time is **2 h 51 min 19 sec**, including the tower, at **21.60 g** of PETG.
+
+[Print file](exports/cleanup-plate/R93-Cleaned-Key-Carrier-and-Paddle-A1-mini-PETG-print-only.3mf) · [First-layer layout](exports/cleanup-plate/first-layer.png) · [Slice checks](exports/cleanup-plate/cleanup-plate-review.json) · [OP1 insertion and spring checks](exports/cleanup-plate/op1-interface-review.json)

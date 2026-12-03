@@ -40,10 +40,10 @@ def main(register=False, rebuild_morph=False):
     guide = json.loads(original.read_text())
     guide["revision"] = "R93"
     guide["physical_fit_verified"] = False
-    guide["print_components"]["keys"] = list(LOCATORS)
+    guide["print_components"]["keys"] = [*LOCATORS, "Key_Carrier", "Touch_Paddle"]
     guide["optional_components"]["note"] = (
-        "The replacement plate contains two matching OP1 posts. "
-        "The carrier, touch paddle and their fittings can be reused from the previous print."
+        "The first plate prints two matching OP1 posts. A separate plate prints the cleaned carrier "
+        "and paddle. Reuse the fitted hinge and touch-board hardware."
     )
     assets = set()
     for module in guide["modules"].values():
