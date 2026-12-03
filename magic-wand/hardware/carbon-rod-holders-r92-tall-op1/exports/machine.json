@@ -1,0 +1,105 @@
+{
+  "archive_sha256": "a788ec8276c3af470a90d2d3ae9d62dbf38729d42af8c70991f60b54e6a37e23",
+  "layout_sha256": "9c58b6adae89f2149893b1305832c689516b19d5dcdb6c7c7f929782a5bb3eb4",
+  "parts": [
+    "Key_Carrier",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "DFR_Post_Bar",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ],
+  "minimum_separation_mm": 4.799,
+  "projected_part_separation_lower_bounds_mm": {
+    "Key_Carrier / OP1_Rounded_End_Post": 31.885,
+    "Key_Carrier / OP1_Connector_End_Post": 40.337,
+    "Key_Carrier / DFR_Post_Bar": 7.3,
+    "Key_Carrier / DFR_Clip_Left": 61.299,
+    "Key_Carrier / DFR_Clip_Right": 61.299,
+    "Key_Carrier / Hinge_Pin": 35.299,
+    "Key_Carrier / Pin_Clip": 19.799,
+    "Key_Carrier / Pin_Clip_Spare": 39.799,
+    "OP1_Rounded_End_Post / OP1_Connector_End_Post": 10.797,
+    "OP1_Rounded_End_Post / DFR_Post_Bar": 27.175,
+    "OP1_Rounded_End_Post / DFR_Clip_Left": 56.941,
+    "OP1_Rounded_End_Post / DFR_Clip_Right": 69.04,
+    "OP1_Rounded_End_Post / Hinge_Pin": 26.804,
+    "OP1_Rounded_End_Post / Pin_Clip": 59.122,
+    "OP1_Rounded_End_Post / Pin_Clip_Spare": 63.619,
+    "OP1_Connector_End_Post / DFR_Post_Bar": 43.049,
+    "OP1_Connector_End_Post / DFR_Clip_Left": 45.376,
+    "OP1_Connector_End_Post / DFR_Clip_Right": 59.903,
+    "OP1_Connector_End_Post / Hinge_Pin": 42.801,
+    "OP1_Connector_End_Post / Pin_Clip": 59.15,
+    "OP1_Connector_End_Post / Pin_Clip_Spare": 59.662,
+    "DFR_Post_Bar / DFR_Clip_Left": 78.195,
+    "DFR_Post_Bar / DFR_Clip_Right": 82.702,
+    "DFR_Post_Bar / Hinge_Pin": 9.799,
+    "DFR_Post_Bar / Pin_Clip": 50.983,
+    "DFR_Post_Bar / Pin_Clip_Spare": 66.568,
+    "DFR_Clip_Left / DFR_Clip_Right": 5.4,
+    "DFR_Clip_Left / Hinge_Pin": 86.943,
+    "DFR_Clip_Left / Pin_Clip": 29.033,
+    "DFR_Clip_Left / Pin_Clip_Spare": 13.819,
+    "DFR_Clip_Right / Hinge_Pin": 96.28,
+    "DFR_Clip_Right / Pin_Clip": 26.299,
+    "DFR_Clip_Right / Pin_Clip_Spare": 6.299,
+    "Hinge_Pin / Pin_Clip": 73.593,
+    "Hinge_Pin / Pin_Clip_Spare": 85.134,
+    "Pin_Clip / Pin_Clip_Spare": 4.799
+  },
+  "machine": {
+    "passed": true,
+    "project_sha256": "a788ec8276c3af470a90d2d3ae9d62dbf38729d42af8c70991f60b54e6a37e23",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "filament_retraction_mm": [
+    "1.2"
+  ],
+  "filament_retraction_speed_mm_s": [
+    "35"
+  ],
+  "timelapse_type": "1"
+}

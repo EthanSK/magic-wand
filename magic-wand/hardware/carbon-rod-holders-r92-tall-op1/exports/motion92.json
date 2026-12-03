@@ -1,0 +1,344 @@
+{
+  "physical_fit_verified": false,
+  "carrier_sha256": "ae079de134f95a1b83206717e1f66cb86e3d489d1a475ab71c53a22842ab51f1",
+  "guide_sha256": "af2faf5c1a3c72fb1ef4bbc63d71ef972956deb18bff958621e1fdc2f372994c",
+  "posts_nominal_diameter_mm": 4.7,
+  "post_heights_mm": [
+    6.4,
+    3.0
+  ],
+  "provisional_hole_reference_mm": 4.76,
+  "unmeasured_eye_pitch_mm": 18.15,
+  "clearances": {
+    "click and return": {
+      "poses": 105,
+      "minimum_post_gaps_mm": [
+        0.693,
+        0.556
+      ],
+      "first_obstacle_height_mm": [
+        7.1007,
+        3.5712
+      ]
+    },
+    "corner variation": {
+      "poses": 65,
+      "minimum_post_gaps_mm": [
+        0.438,
+        0.477
+      ],
+      "first_obstacle_height_mm": [
+        6.846,
+        3.4974
+      ]
+    },
+    "opening": {
+      "poses": 243,
+      "minimum_post_gaps_mm": [
+        0.794,
+        1.399
+      ],
+      "first_obstacle_height_mm": [
+        8.3,
+        4.4
+      ]
+    }
+  },
+  "r91_ridge_comparison": {
+    "carrier_sha256": "b5e9fff6cc915a6efc8f3b4421aa11271de1e493f5203d22290d7447c8b4f423",
+    "mesh": [
+      {
+        "eye_uv_mm": [
+          -0.15,
+          -6.9
+        ],
+        "height_range_mm": [
+          0.005,
+          0.5949999999999999
+        ],
+        "section_count": 60,
+        "maximum_radius_on_connected_post_mm": 2.34657
+      },
+      {
+        "eye_uv_mm": [
+          -0.15,
+          11.25
+        ],
+        "height_range_mm": [
+          0.005,
+          0.5949999999999999
+        ],
+        "section_count": 60,
+        "maximum_radius_on_connected_post_mm": 2.34657
+      }
+    ]
+  },
+  "untested_variables": [
+    "actual second hole and spacing",
+    "PETG snap force",
+    "assembled float, wear and printed residue"
+  ],
+  "retention": [
+    {
+      "spring_into_fixed_stock_mm3": 8.6883,
+      "rooted_beam_overlap_mm3": 1.3978,
+      "seated_static_overlap_mm3": 0.0,
+      "blocked_down_010_mm3": 0.4992,
+      "blocked_up_042_mm3": 0.1237,
+      "maximum_rigid_insertion_overlap_mm3": 0.0,
+      "maximum_unyielded_finger_overlap_mm3": 0.1438,
+      "maximum_released_finger_overlap_mm3": 0.0,
+      "deflection_checked_mm": 0.48,
+      "free_beam_length_mm": 7.7,
+      "web_width_mm": 1.12,
+      "elastic_cantilever_strain_estimate_percent": 1.36,
+      "physical_snap_force_measured": false
+    },
+    {
+      "spring_into_fixed_stock_mm3": 14.6885,
+      "rooted_beam_overlap_mm3": 1.3978,
+      "seated_static_overlap_mm3": 0.0,
+      "blocked_down_010_mm3": 0.452,
+      "blocked_up_042_mm3": 0.1237,
+      "maximum_rigid_insertion_overlap_mm3": 0.0,
+      "maximum_unyielded_finger_overlap_mm3": 0.1438,
+      "maximum_released_finger_overlap_mm3": 0.0,
+      "deflection_checked_mm": 0.48,
+      "free_beam_length_mm": 7.7,
+      "web_width_mm": 1.12,
+      "elastic_cantilever_strain_estimate_percent": 1.36,
+      "physical_snap_force_measured": false
+    }
+  ],
+  "click": {
+    "inherited_report_sha256": "2ab721ab14a31d83434a89808ec4980c6495156b85127e0fdba7714730c08248",
+    "inherited_click": {
+      "press_stop_deg": 1.3077827036380767,
+      "switch_height_variation_stop_deg": {
+        "-0.2": 1.6298967063426972,
+        "0.2": 0.9670208513736726
+      },
+      "press": [
+        {
+          "roll_deg": 0.0,
+          "shift_mm": 0.0,
+          "worst_overlap_mm3": 0.0
+        },
+        {
+          "roll_deg": 0.0,
+          "shift_mm": -0.16,
+          "worst_overlap_mm3": 3.7702335161431404e-08
+        },
+        {
+          "roll_deg": 0.0,
+          "shift_mm": 0.16,
+          "worst_overlap_mm3": 4.077316038589996e-08
+        },
+        {
+          "roll_deg": 0.45,
+          "shift_mm": -0.08,
+          "worst_overlap_mm3": 0.0
+        },
+        {
+          "roll_deg": -0.45,
+          "shift_mm": 0.08,
+          "worst_overlap_mm3": 0.0
+        }
+      ],
+      "press_poses": 105,
+      "opening_degrees": 40.0,
+      "opening_samples": 81,
+      "lateral_offsets_mm": [
+        -0.16,
+        0.0,
+        0.16
+      ],
+      "pin_clip_lag_degrees": [
+        0.0,
+        4.0
+      ],
+      "opening_worst_mm3": 5.3117514808090234e-08
+    },
+    "new_post_clearance": {
+      "click and return": {
+        "poses": 105,
+        "minimum_post_gaps_mm": [
+          0.693,
+          0.556
+        ],
+        "first_obstacle_height_mm": [
+          7.1007,
+          3.5712
+        ]
+      },
+      "corner variation": {
+        "poses": 65,
+        "minimum_post_gaps_mm": [
+          0.438,
+          0.477
+        ],
+        "first_obstacle_height_mm": [
+          6.846,
+          3.4974
+        ]
+      },
+      "opening": {
+        "poses": 243,
+        "minimum_post_gaps_mm": [
+          0.794,
+          1.399
+        ],
+        "first_obstacle_height_mm": [
+          8.3,
+          4.4
+        ]
+      }
+    }
+  },
+  "service": {
+    "Thread the white plug up from below": {
+      "poses": 33,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Turn the plug upright above the holder": {
+      "poses": 19,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Push the board onto the plug": {
+      "poses": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.0,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Seat the board on both bumps": {
+      "poses": 257,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.007756,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Press the lead into its channel": {
+      "poses": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.007756,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Fit the mouse switch": {
+      "poses": 25,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.007756,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0,
+        "switch": 0.0,
+        "terminals": 0.0
+      }
+    },
+    "Lift out the mouse switch": {
+      "poses": 25,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.007756,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0,
+        "switch": 0.0,
+        "terminals": 0.0
+      }
+    },
+    "Free the lead from its channel": {
+      "poses": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.007756,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Lift the board off both bumps": {
+      "poses": 257,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.007756,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_wire": 0.0
+      }
+    },
+    "Pull the board off the plug": {
+      "poses": 11,
+      "maximum_overlap_by_actor_mm3": {
+        "board": 0.0,
+        "op1_mask": 0.0,
+        "op1_silk": 0.0,
+        "sockets": 0.0,
+        "op1_barrels": 0.0,
+        "op1_tails": 0.0,
+        "housing": 0.0,
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Tip the plug so its lead hangs down": {
+      "poses": 19,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    },
+    "Lower the plug back through the opening": {
+      "poses": 33,
+      "maximum_overlap_by_actor_mm3": {
+        "plug": 0.0,
+        "op1_lead": 0.0
+      }
+    }
+  }
+}

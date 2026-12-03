@@ -1,0 +1,52 @@
+{
+  "physical_access_verified": false,
+  "carrier_sha256": "ae079de134f95a1b83206717e1f66cb86e3d489d1a475ab71c53a22842ab51f1",
+  "guide_sha256": "af2faf5c1a3c72fb1ef4bbc63d71ef972956deb18bff958621e1fdc2f372994c",
+  "present": [
+    "rod",
+    "battery",
+    "four keypad switches and sockets",
+    "both locators"
+  ],
+  "removed": [
+    "OP1 board",
+    "mouse switch",
+    "loose OP1 lead"
+  ],
+  "probes": {
+    "OP1_Rounded_End_Post": {
+      "round_probe_diameter_mm": 0.703,
+      "angle_from_below_deg": 38.7,
+      "tip_uvz_mm": [
+        1.1798,
+        -9.0196,
+        5.87
+      ],
+      "release_travel_mm": 0.48,
+      "maximum_rigid_swept_overlap_mm3": 0.0,
+      "interference_without_finger_deflection_mm3": 0.121638,
+      "overlap_with_released_finger_mm3": 6e-06
+    },
+    "OP1_Connector_End_Post": {
+      "round_probe_diameter_mm": 0.9,
+      "angle_from_below_deg": 0.0,
+      "tip_uvz_mm": [
+        1.3133,
+        9.062,
+        5.87
+      ],
+      "release_travel_mm": 0.48,
+      "maximum_rigid_swept_overlap_mm3": 0.0,
+      "interference_without_finger_deflection_mm3": 0.047335,
+      "overlap_with_released_finger_mm3": 0.0
+    }
+  },
+  "new_fixed_stock_to_cradle": {
+    "positive_added_volume_mm3": 75.686,
+    "minimum_conservative_gaps_mm": {
+      "click and return": 0.744,
+      "corner variation": 0.536,
+      "opening": 1.496
+    }
+  }
+}
