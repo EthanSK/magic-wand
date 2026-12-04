@@ -184,5 +184,10 @@
     "id": "op1-clean-adjacent-surfaces",
     "status": "active",
     "text": "Smooth away the protruding line on the touch cradle above the OP1 area, the stray line just right of the bottom-left key opening, and obsolete nearby ridges, seams or grooves. Check the source and assembled function of each feature first. Keep the active button contact, reinforcement, working slide and socket passages, connector clearance and fitted retention."
+  },
+  {
+    "id": "op1-shift-mounting-group-down",
+    "status": "active",
+    "text": "Move all OP1 board holes and slots down together by a tiny amount so more material remains above the upper circular opening. Preserve registration with the board, its fit and connector access, and free click and hood travel."
   }
 ]
