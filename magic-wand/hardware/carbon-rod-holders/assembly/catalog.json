@@ -1,6 +1,12 @@
 {
-  "current": "r94",
+  "current": "r95",
   "versions": [
+    {
+      "id": "r95",
+      "label": "R95 \u00b7 simplified OP1 seat",
+      "guide": "../../carbon-rod-holders-r95-op1-seat/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r94",
       "label": "R94 \u00b7 lowered OP1 mounts",

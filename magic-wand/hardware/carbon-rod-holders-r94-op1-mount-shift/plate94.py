@@ -21,7 +21,7 @@ TITLE = "R94 key carrier with lowered OP1 mounts"
 PRINT = "R94-Key-Carrier-OP1-Mount-Shift-A1-mini-PETG-print-only.3mf"
 
 
-def build(out, models):
+def build(out, models, *, title=TITLE):
     layout = out / "layout.3mf"
     name = prior.CARRIER
     row = dict(next(part for part in prior.plate85.plate81.parts() if part["name"] == name))
@@ -30,7 +30,7 @@ def build(out, models):
     tower = dict(kit.kit64.kit63.plate.plate60.prior.p58.TOWER, brim_mm=previous.TOWER_BRIM_MM)
     # Ethan wants only the changed part. Keep the checked carrier pad, ties,
     # foundation speeds and the smaller separately removable timelapse base.
-    kit.printer.write_layout([row], layout, tower, TITLE, panel_builder=prior.plate85.design81.panel_builder)
+    kit.printer.write_layout([row], layout, tower, title, panel_builder=prior.plate85.design81.panel_builder)
     frame_file = out / "layout.frame.json"
     frame = prior.read(frame_file)
     ref = prior.read(previous.RETRY / frame_file.name)
@@ -52,7 +52,7 @@ def build(out, models):
     process = json.loads(old[prior.PROFILE])
     process["prime_tower_brim_width"] = str(previous.TOWER_BRIM_MM)
     options = ET.fromstring(contents[prior.OPTIONS])
-    prior.value(options.find("plate"), "plater_name", TITLE)
+    prior.value(options.find("plate"), "plater_name", title)
     contents[prior.PROFILE] = json.dumps(process, indent=2).encode()
     contents[prior.RANGES] = ET.tostring(bands, encoding="utf-8", xml_declaration=True)
     contents[prior.OPTIONS] = ET.tostring(options, encoding="utf-8", xml_declaration=True)
@@ -120,7 +120,7 @@ def tie_sections(archive, frame):
     return ties
 
 
-def main(out, models, reuse):
+def main(out, models, reuse, *, title=TITLE, print_name=PRINT):
     out.mkdir(parents=True, exist_ok=True)
     if reuse:
         layout = out / "layout.3mf"
@@ -131,7 +131,7 @@ def main(out, models, reuse):
         first, native_first = previous.read_slice(out)
         reopened, native_reopened = previous.read_slice(out / "reopened")
     else:
-        layout, frame = build(out, models)
+        layout, frame = build(out, models, title=title)
         first, native_first = native.slice_file(out, layout)
         reopened, native_reopened = native.slice_file(out / "reopened", first)
     primary = inspect_slice(first, layout, frame)
@@ -140,7 +140,7 @@ def main(out, models, reuse):
     prior.write(report, dict(parts=frame, primary=native_first, reopened=native_reopened,
                             primary_checks=primary, reopened_checks=reopened_checks,
                             physical_fit_verified=False))
-    previous.package(first, out / PRINT, {prior.CARRIER}, (report,))
+    previous.package(first, out / print_name, {prior.CARRIER}, (report,))
 
 
 if __name__ == "__main__":

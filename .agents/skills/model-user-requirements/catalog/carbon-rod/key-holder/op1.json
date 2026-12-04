@@ -187,7 +187,18 @@
   },
   {
     "id": "op1-shift-mounting-group-down",
-    "status": "active",
+    "status": "superseded",
     "text": "Move all OP1 board holes and slots down together by a tiny amount so more material remains above the upper circular opening. Preserve registration with the board, its fit and connector access, and free click and hood travel."
+  },
+  {
+    "id": "op1-visible-upper-rim",
+    "status": "active",
+    "supersedes": ["op1-shift-mounting-group-down"],
+    "text": "The thin edge in question is the visible connector-side rim of the upper circular opening. A cosmetic opening is acceptable when required for the white plug. Undo movement that worsens fit without materially improving that edge. Keep the holes registered with the board and the plug insertion route open."
+  },
+  {
+    "id": "op1-post-led-board-seat",
+    "status": "active",
+    "text": "Use the two matching through-hole posts as the main PCB locating features. Remove the surrounding raised board-retaining ridges. A small shallow seat is acceptable to locate the board. Preserve bearing under the click switch, the wire and plug path, and free paddle travel. Verify retention separately from digital fit."
   }
 ]

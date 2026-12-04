@@ -1,0 +1,14 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "bfd515ae41adec4585133a8ba711a0b6b561087fa04e2d43121515bfa9d7960e",
+  "file": "R95-Key-Carrier-OP1-Seat-A1-mini-PETG-print-only.3mf",
+  "sha256": "9270706d3b8c1ed664f69562bc2fdba036e4b6a400219583f23a7b2f9c5ecd7d",
+  "gcode_sha256": "225206048ba74f396674975dad89e1eab1f7a933c5183e0a33c04e0f36c84ac2",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Key_Carrier"
+  ],
+  "reviewed_reports_sha256": {
+    "carrier-plate-review.json": "5d7aab874da37e8c985cee7d9618754079b72b2346fdb0e8e467ea4784a034ed"
+  }
+}
