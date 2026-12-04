@@ -1,6 +1,12 @@
 {
-  "current": "r93",
+  "current": "r94",
   "versions": [
+    {
+      "id": "r94",
+      "label": "R94 \u00b7 lowered OP1 mounts",
+      "guide": "../../carbon-rod-holders-r94-op1-mount-shift/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r93",
       "label": "R93 \u00b7 matching OP1 posts",
