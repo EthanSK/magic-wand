@@ -60,6 +60,12 @@ Only `prepare`, `swap`, `complete` and guarded recovery are production operation
 directory/signature callbacks exist for disposable tests and must not replace the native
 provider/signature validation in the private installer. No CLI is provided to bypass its caller.
 
+## Agent Flow boundary
+
+The private Receiver installer checks the exact running Agent Flow process and build through Agent Flow's current authoritative idle probe before and after the restart warning, then rechecks before the Receiver swap. Busy or unknown capture blocks replacement. Leave Agent Flow running. An idle-only speech-admission probe does not establish that background transcription and delivery are finished. Check those states as well if the work could interrupt them. A recording status file alone is insufficient.
+
+Do not send real recording or stop shortcuts or stop notifications during tests, diagnostics or installation checks. Do not use table-rest detection or simulated input to stop dictation and make the probe pass.
+
 ## Non-installing verification
 
 From the repository root:
