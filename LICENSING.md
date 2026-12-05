@@ -3,7 +3,7 @@
 ## Magic Wand software
 
 Ethan Sarif-Kattan's original Magic Wand software and documentation are offered
-under [Ethan Source-Available No-Sale Terms 1.0](LICENSE).
+under [Ethan Source-Available No-Sale Terms 1.1](LICENSE).
 You may download, use and modify the covered software for yourself or internally
 within your organization, including at work, and share it without charge.
 Selling the covered software, modifications, hosted access or paid bundles
@@ -72,3 +72,13 @@ permissions already granted under an earlier licence. Existing third-party and
 contributor rights remain in force. The no-sale terms apply only to the rights
 Ethan can offer under them; they do not make the complete repository or its
 dependencies exclusively his to sell.
+
+The [previous Version 1.0 text](https://github.com/EthanSK/magic-wand/blob/7cf1f16e9c8732efcb116f70c8b5b054852dc69e/LICENSE) stays available for earlier grants.
+
+## Published terms and provenance
+
+The complete, public text for this project is checked in as [LICENSE](LICENSE).
+It is copied verbatim from the private canonical repository
+`EthanSK/ethan-source-available-no-sale-terms`, tag `v1.1`, commit
+`422f7918e373e93d2b8ee9231c019cebc168ed44`. The LICENSE SHA-256 is
+`8f97e9471627b528a3f2b9e1d959c375b87637fa5d352e9f91e9b945b0740bee`.

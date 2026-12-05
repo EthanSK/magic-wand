@@ -39,7 +39,7 @@ Shared rules are in `AGENTS.md`; component rules are in each component's `AGENTS
 
 ## Licence
 
-Original Magic Wand software uses [Ethan Source-Available No-Sale Terms 1.0](LICENSE).
+Original Magic Wand software uses [Ethan Source-Available No-Sale Terms 1.1](LICENSE).
 You may use and modify it for yourself and share it without charge; selling it
 requires Ethan's written commercial licence. Control Stones, shared code,
 contributed material and hardware keep their existing terms.
