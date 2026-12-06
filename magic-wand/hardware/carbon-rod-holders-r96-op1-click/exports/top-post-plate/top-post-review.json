@@ -1,0 +1,1363 @@
+{
+  "parts": {
+    "OP1_Connector_End_Post": {
+      "source": "../models/OP1_Connector_End_Post.stl",
+      "source_sha256": "78c80d1c347e50c5087f79f634d008fa9353c7fdaaee3f77225804f5c4ee6a8e",
+      "assembly_to_machine": [
+        [
+          0.9366721892483977,
+          -0.35020738125946743,
+          0.0,
+          110.43771760081053
+        ],
+        [
+          0.35020738125946743,
+          0.9366721892483976,
+          0.0,
+          94.54252684866488
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -4.55
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": null
+    }
+  },
+  "primary": {
+    "receipt": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 811.4391479492188,
+          "total_filament": null,
+          "triangle_count": 2590
+        }
+      ],
+      "archive_sha256": "6a4f19147ff9184af2cefefe993cdc7c8f7a15978ce99e6e008dd10074a55dfd"
+    },
+    "checks": {
+      "machine": {
+        "archive_sha256": "6a4f19147ff9184af2cefefe993cdc7c8f7a15978ce99e6e008dd10074a55dfd",
+        "layout_sha256": "e2409e13407f025060fc9f605c202c3c15552a9120d0a0dd5bb5b07c38bc448c",
+        "parts": [
+          "OP1_Connector_End_Post"
+        ],
+        "minimum_separation_mm": null,
+        "projected_part_separation_lower_bounds_mm": {},
+        "machine": {
+          "passed": true,
+          "project_sha256": "6a4f19147ff9184af2cefefe993cdc7c8f7a15978ce99e6e008dd10074a55dfd",
+          "official_machine_templates_match": [
+            "machine_start_gcode",
+            "machine_end_gcode",
+            "time_lapse_gcode",
+            "change_filament_gcode"
+          ],
+          "first_object_nozzle_target_c": 245.0,
+          "first_object_bed_target_c": 60.0,
+          "printing_temperature_wait_present": true,
+          "ending_heater_targets_c": [
+            0,
+            0
+          ],
+          "approved_layer_change_extension": "R37 early_acceleration_commands",
+          "machine_limits_unchanged": true,
+          "early_acceleration_events": [
+            {
+              "layer": 0,
+              "axes": {
+                "X": 20000.0,
+                "Y": 20000.0,
+                "Z": 1500.0,
+                "E": 5000.0
+              }
+            },
+            {
+              "layer": 1,
+              "axes": {
+                "X": 1000.0,
+                "Y": 1000.0
+              }
+            },
+            {
+              "layer": 4,
+              "axes": {
+                "X": 20000.0,
+                "Y": 20000.0
+              }
+            }
+          ]
+        },
+        "filament_retraction_mm": [
+          "1.2"
+        ],
+        "filament_retraction_speed_mm_s": [
+          "35"
+        ],
+        "timelapse_type": "1"
+      },
+      "profile": {
+        "printer_model": "Bambu Lab A1 mini",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PETG"
+        ],
+        "filament_colour": [
+          "#A72D32"
+        ],
+        "layer_height": "0.2",
+        "curr_bed_type": "Textured PEI Plate"
+      },
+      "bases": {
+        "archive_sha256": "6a4f19147ff9184af2cefefe993cdc7c8f7a15978ce99e6e008dd10074a55dfd",
+        "grid_mm": 0.1,
+        "parts": {
+          "OP1_Connector_End_Post": {
+            "connected_base_mm2": 145.15,
+            "first_layer_total_mm2": 145.15,
+            "second_layer_on_connected_base_mm2": 6.49,
+            "second_layer_total_mm2": 6.77,
+            "bed_edge_mm": 61.13,
+            "outer_brim_mm2": 140.66
+          },
+          "wipe_tower": {
+            "connected_base_mm2": 812.12,
+            "first_layer_total_mm2": 812.12,
+            "second_layer_on_connected_base_mm2": 324.85,
+            "second_layer_total_mm2": 328.27,
+            "bed_edge_mm": 16.23
+          }
+        },
+        "minimum_base_gap_mm": 77.48,
+        "convex_hull_gap_lower_bounds_mm": {
+          "OP1_Connector_End_Post / wipe_tower": 77.48
+        },
+        "tower": {
+          "root_joints": [
+            {
+              "upper_layer_top_mm": 0.4,
+              "contact_mm2": 324.85,
+              "continuous_to_bed_mm2": 324.85,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 0.6,
+              "contact_mm2": 263.13,
+              "continuous_to_bed_mm2": 259.76,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 0.8,
+              "contact_mm2": 208.69,
+              "continuous_to_bed_mm2": 203.07,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.0,
+              "contact_mm2": 153.56,
+              "continuous_to_bed_mm2": 144.88,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.2,
+              "contact_mm2": 102.76,
+              "continuous_to_bed_mm2": 94.65,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.4,
+              "contact_mm2": 55.67,
+              "continuous_to_bed_mm2": 52.02,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.6,
+              "contact_mm2": 54.27,
+              "continuous_to_bed_mm2": 50.42,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.8,
+              "contact_mm2": 53.07,
+              "continuous_to_bed_mm2": 48.83,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.0,
+              "contact_mm2": 51.5,
+              "continuous_to_bed_mm2": 47.32,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.2,
+              "contact_mm2": 50.43,
+              "continuous_to_bed_mm2": 45.83,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.4,
+              "contact_mm2": 49.61,
+              "continuous_to_bed_mm2": 44.47,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.6,
+              "contact_mm2": 48.17,
+              "continuous_to_bed_mm2": 43.23,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.8,
+              "contact_mm2": 47.02,
+              "continuous_to_bed_mm2": 42.06,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 3.0,
+              "contact_mm2": 45.74,
+              "continuous_to_bed_mm2": 40.71,
+              "unbacked_islands": []
+            }
+          ],
+          "archive_sha256": "6a4f19147ff9184af2cefefe993cdc7c8f7a15978ce99e6e008dd10074a55dfd",
+          "width_setting_mm": 6.0,
+          "tower_and_brim_bounds_mm": [
+            [
+              16.45354,
+              16.45354
+            ],
+            [
+              49.65386,
+              49.65386
+            ]
+          ],
+          "connected_bed_area_mm2": 812.12,
+          "total_deposited_bed_area_mm2": 812.12,
+          "second_layer_area_mm2": 328.27,
+          "second_layer_overlap_with_connected_base_mm2": 324.85,
+          "minimum_bed_edge_mm": 16.21,
+          "minimum_other_part_gap_first_two_layers_mm": 80.1
+        }
+      },
+      "layers": {
+        "archive_sha256": "6a4f19147ff9184af2cefefe993cdc7c8f7a15978ce99e6e008dd10074a55dfd",
+        "layer_mm": 0.2,
+        "grid_mm": 0.1,
+        "native_support_moves": 0,
+        "parts": {
+          "OP1_Connector_End_Post": {
+            "layers": 36,
+            "samples": 8144,
+            "completely_unsupported_starts": [],
+            "runs_requiring_review": []
+          }
+        }
+      },
+      "process": {
+        "native_gcode_sha256": "b2138cfa47d9770ac26ea66683e963501d36a7900f9d5bff066ed45274821f67",
+        "first_layer_targets_c": {
+          "nozzle": 245.0,
+          "bed": 60.0
+        },
+        "ending_targets_c": {
+          "nozzle": 0.0,
+          "bed": 0.0
+        },
+        "global_options": {
+          "printer_model": "Bambu Lab A1 mini",
+          "nozzle_diameter": [
+            "0.4"
+          ],
+          "curr_bed_type": "Textured PEI Plate",
+          "filament_type": [
+            "PETG"
+          ],
+          "filament_settings_id": [
+            "Generic PETG @BBL A1M"
+          ],
+          "layer_height": "0.2",
+          "initial_layer_print_height": "0.2",
+          "nozzle_temperature": [
+            "245"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "245"
+          ],
+          "textured_plate_temp": [
+            "60"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "60"
+          ],
+          "filament_flow_ratio": [
+            "0.95"
+          ],
+          "filament_max_volumetric_speed": [
+            "8"
+          ],
+          "filament_retraction_length": [
+            "1.2"
+          ],
+          "filament_retraction_speed": [
+            "35"
+          ],
+          "z_hop": [
+            "0.6"
+          ],
+          "z_hop_types": [
+            "Normal Lift"
+          ],
+          "timelapse_type": "1",
+          "enable_prime_tower": "1",
+          "enable_support": "0",
+          "brim_type": "no_brim",
+          "close_fan_the_first_x_layers": [
+            "2"
+          ],
+          "overhang_fan_speed": [
+            "100"
+          ],
+          "prime_tower_width": "35",
+          "prime_tower_brim_width": "6",
+          "prime_tower_enable_framework": "1",
+          "prime_tower_rib_width": "14",
+          "prime_tower_extra_rib_length": "22",
+          "prime_tower_rib_wall": "1",
+          "prime_tower_max_speed": "30",
+          "wipe_tower_x": [
+            "22.4"
+          ],
+          "wipe_tower_y": [
+            "22.4"
+          ]
+        },
+        "objects": {
+          "OP1_Connector_End_Post": {
+            "effective_options": {
+              "wall_loops": "4",
+              "brim_type": "outer_only",
+              "brim_width": "5.5",
+              "brim_object_gap": "0",
+              "enable_support": "0",
+              "sparse_infill_density": "20%",
+              "initial_layer_speed": [
+                "15"
+              ],
+              "outer_wall_speed": "22",
+              "inner_wall_speed": "28",
+              "outer_wall_acceleration": "500",
+              "bridge_speed": "16",
+              "wall_generator": "classic",
+              "min_bead_width": "85%"
+            },
+            "layer_ranges": []
+          }
+        }
+      },
+      "sha256": "b2138cfa47d9770ac26ea66683e963501d36a7900f9d5bff066ed45274821f67",
+      "post": {
+        "rise_mm": 1.55,
+        "passing_plug_gap_mm": 0.245,
+        "sections": [
+          {
+            "height_mm": -5.55,
+            "diameter_mm": 2.594,
+            "width_mm": 2.5871,
+            "area_mm2": 4.8458,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -5.35,
+            "diameter_mm": 2.9784,
+            "width_mm": 2.9747,
+            "area_mm2": 6.5162,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -5.15,
+            "diameter_mm": 3.3646,
+            "width_mm": 3.3565,
+            "area_mm2": 7.9612,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -4.95,
+            "diameter_mm": 3.4604,
+            "width_mm": 3.4573,
+            "area_mm2": 8.3523,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -4.75,
+            "diameter_mm": 2.6417,
+            "width_mm": 2.6352,
+            "area_mm2": 5.4412,
+            "connector_extent_mm": 1.3166
+          },
+          {
+            "height_mm": -4.55,
+            "diameter_mm": 2.6485,
+            "width_mm": 2.6387,
+            "area_mm2": 5.4431,
+            "connector_extent_mm": 1.3194
+          },
+          {
+            "height_mm": -4.35,
+            "diameter_mm": 2.6485,
+            "width_mm": 2.6366,
+            "area_mm2": 5.4379,
+            "connector_extent_mm": 1.3186
+          },
+          {
+            "height_mm": -4.15,
+            "diameter_mm": 2.6535,
+            "width_mm": 2.6386,
+            "area_mm2": 5.4437,
+            "connector_extent_mm": 1.3189
+          },
+          {
+            "height_mm": -3.95,
+            "diameter_mm": 2.6496,
+            "width_mm": 2.6348,
+            "area_mm2": 5.4299,
+            "connector_extent_mm": 1.3171
+          },
+          {
+            "height_mm": -3.75,
+            "diameter_mm": 2.6529,
+            "width_mm": 2.6404,
+            "area_mm2": 5.4518,
+            "connector_extent_mm": 1.3193
+          },
+          {
+            "height_mm": -3.55,
+            "diameter_mm": 2.6413,
+            "width_mm": 2.6389,
+            "area_mm2": 5.4497,
+            "connector_extent_mm": 1.3197
+          },
+          {
+            "height_mm": -3.35,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3149,
+            "area_mm2": 7.795,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -3.15,
+            "diameter_mm": 3.319,
+            "width_mm": 3.3145,
+            "area_mm2": 7.7934,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.95,
+            "diameter_mm": 3.3189,
+            "width_mm": 3.314,
+            "area_mm2": 7.7918,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.75,
+            "diameter_mm": 3.3194,
+            "width_mm": 3.3146,
+            "area_mm2": 7.7941,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.55,
+            "diameter_mm": 3.3187,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7929,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.35,
+            "diameter_mm": 3.3189,
+            "width_mm": 3.3149,
+            "area_mm2": 7.7945,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.15,
+            "diameter_mm": 3.3201,
+            "width_mm": 3.3161,
+            "area_mm2": 7.8003,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.95,
+            "diameter_mm": 3.3205,
+            "width_mm": 3.3164,
+            "area_mm2": 7.7988,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.75,
+            "diameter_mm": 3.3207,
+            "width_mm": 3.3159,
+            "area_mm2": 7.8006,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.55,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3141,
+            "area_mm2": 7.7942,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.35,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3141,
+            "area_mm2": 7.7942,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.15,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7939,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -0.95,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7939,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -0.75,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7939,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -0.55,
+            "diameter_mm": 3.4959,
+            "width_mm": 3.4624,
+            "area_mm2": 9.3709,
+            "connector_extent_mm": 1.695
+          },
+          {
+            "height_mm": -0.35,
+            "diameter_mm": 5.0093,
+            "width_mm": 5.0058,
+            "area_mm2": 17.7933,
+            "connector_extent_mm": 1.795
+          },
+          {
+            "height_mm": -0.15,
+            "diameter_mm": 4.9801,
+            "width_mm": 4.9757,
+            "area_mm2": 17.5972,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.05,
+            "diameter_mm": 4.4064,
+            "width_mm": 4.4053,
+            "area_mm2": 14.3475,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.25,
+            "diameter_mm": 4.5966,
+            "width_mm": 4.5873,
+            "area_mm2": 15.3761,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.45,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6937,
+            "area_mm2": 15.978,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.65,
+            "diameter_mm": 4.6991,
+            "width_mm": 4.6912,
+            "area_mm2": 15.9635,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.85,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.691,
+            "area_mm2": 15.9654,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.05,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6901,
+            "area_mm2": 15.9617,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.25,
+            "diameter_mm": 4.3726,
+            "width_mm": 4.3664,
+            "area_mm2": 14.1361,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.45,
+            "diameter_mm": 4.026,
+            "width_mm": 4.019,
+            "area_mm2": 12.2522,
+            "connector_extent_mm": 1.78
+          }
+        ],
+        "seams": [
+          [
+            8301,
+            0.7792793483818226
+          ],
+          [
+            8542,
+            0.7861888275014557
+          ],
+          [
+            8797,
+            0.7918773460077313
+          ],
+          [
+            9028,
+            0.7983731185682745
+          ],
+          [
+            9252,
+            0.8027271449741304
+          ],
+          [
+            9477,
+            0.807926170234665
+          ],
+          [
+            9698,
+            0.8129997410563001
+          ],
+          [
+            9912,
+            0.8129997410563001
+          ]
+        ],
+        "bands": [
+          {
+            "height_mm": 0.45,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6937,
+            "area_mm2": 15.978,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.65,
+            "diameter_mm": 4.6991,
+            "width_mm": 4.6912,
+            "area_mm2": 15.9635,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.85,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.691,
+            "area_mm2": 15.9654,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.05,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6901,
+            "area_mm2": 15.9617,
+            "connector_extent_mm": 1.78
+          }
+        ],
+        "lower_layers_compared": 28,
+        "maximum_lower_dimension_change_mm": 0.0007
+      }
+    }
+  },
+  "reopened": {
+    "receipt": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 811.4393310546875,
+          "total_filament": null,
+          "triangle_count": 2590
+        }
+      ],
+      "archive_sha256": "275e26997737ea0f10e9fd3d8ec82159263b40825a1224569fa35e485e1f86c5"
+    },
+    "checks": {
+      "machine": {
+        "archive_sha256": "275e26997737ea0f10e9fd3d8ec82159263b40825a1224569fa35e485e1f86c5",
+        "layout_sha256": "e2409e13407f025060fc9f605c202c3c15552a9120d0a0dd5bb5b07c38bc448c",
+        "parts": [
+          "OP1_Connector_End_Post"
+        ],
+        "minimum_separation_mm": null,
+        "projected_part_separation_lower_bounds_mm": {},
+        "machine": {
+          "passed": true,
+          "project_sha256": "275e26997737ea0f10e9fd3d8ec82159263b40825a1224569fa35e485e1f86c5",
+          "official_machine_templates_match": [
+            "machine_start_gcode",
+            "machine_end_gcode",
+            "time_lapse_gcode",
+            "change_filament_gcode"
+          ],
+          "first_object_nozzle_target_c": 245.0,
+          "first_object_bed_target_c": 60.0,
+          "printing_temperature_wait_present": true,
+          "ending_heater_targets_c": [
+            0,
+            0
+          ],
+          "approved_layer_change_extension": "R37 early_acceleration_commands",
+          "machine_limits_unchanged": true,
+          "early_acceleration_events": [
+            {
+              "layer": 0,
+              "axes": {
+                "X": 20000.0,
+                "Y": 20000.0,
+                "Z": 1500.0,
+                "E": 5000.0
+              }
+            },
+            {
+              "layer": 1,
+              "axes": {
+                "X": 1000.0,
+                "Y": 1000.0
+              }
+            },
+            {
+              "layer": 4,
+              "axes": {
+                "X": 20000.0,
+                "Y": 20000.0
+              }
+            }
+          ]
+        },
+        "filament_retraction_mm": [
+          "1.2"
+        ],
+        "filament_retraction_speed_mm_s": [
+          "35"
+        ],
+        "timelapse_type": "1"
+      },
+      "profile": {
+        "printer_model": "Bambu Lab A1 mini",
+        "nozzle_diameter": [
+          "0.4"
+        ],
+        "filament_type": [
+          "PETG"
+        ],
+        "filament_colour": [
+          "#A72D32"
+        ],
+        "layer_height": "0.2",
+        "curr_bed_type": "Textured PEI Plate"
+      },
+      "bases": {
+        "archive_sha256": "275e26997737ea0f10e9fd3d8ec82159263b40825a1224569fa35e485e1f86c5",
+        "grid_mm": 0.1,
+        "parts": {
+          "OP1_Connector_End_Post": {
+            "connected_base_mm2": 145.15,
+            "first_layer_total_mm2": 145.15,
+            "second_layer_on_connected_base_mm2": 6.49,
+            "second_layer_total_mm2": 6.77,
+            "bed_edge_mm": 61.13,
+            "outer_brim_mm2": 140.66
+          },
+          "wipe_tower": {
+            "connected_base_mm2": 812.12,
+            "first_layer_total_mm2": 812.12,
+            "second_layer_on_connected_base_mm2": 324.85,
+            "second_layer_total_mm2": 328.27,
+            "bed_edge_mm": 16.23
+          }
+        },
+        "minimum_base_gap_mm": 77.48,
+        "convex_hull_gap_lower_bounds_mm": {
+          "OP1_Connector_End_Post / wipe_tower": 77.48
+        },
+        "tower": {
+          "root_joints": [
+            {
+              "upper_layer_top_mm": 0.4,
+              "contact_mm2": 324.85,
+              "continuous_to_bed_mm2": 324.85,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 0.6,
+              "contact_mm2": 263.13,
+              "continuous_to_bed_mm2": 259.76,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 0.8,
+              "contact_mm2": 208.69,
+              "continuous_to_bed_mm2": 203.07,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.0,
+              "contact_mm2": 153.56,
+              "continuous_to_bed_mm2": 144.88,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.2,
+              "contact_mm2": 102.76,
+              "continuous_to_bed_mm2": 94.65,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.4,
+              "contact_mm2": 55.67,
+              "continuous_to_bed_mm2": 52.02,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.6,
+              "contact_mm2": 54.27,
+              "continuous_to_bed_mm2": 50.42,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 1.8,
+              "contact_mm2": 53.07,
+              "continuous_to_bed_mm2": 48.83,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.0,
+              "contact_mm2": 51.5,
+              "continuous_to_bed_mm2": 47.32,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.2,
+              "contact_mm2": 50.43,
+              "continuous_to_bed_mm2": 45.83,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.4,
+              "contact_mm2": 49.61,
+              "continuous_to_bed_mm2": 44.47,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.6,
+              "contact_mm2": 48.17,
+              "continuous_to_bed_mm2": 43.23,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 2.8,
+              "contact_mm2": 47.02,
+              "continuous_to_bed_mm2": 42.06,
+              "unbacked_islands": []
+            },
+            {
+              "upper_layer_top_mm": 3.0,
+              "contact_mm2": 45.74,
+              "continuous_to_bed_mm2": 40.71,
+              "unbacked_islands": []
+            }
+          ],
+          "archive_sha256": "275e26997737ea0f10e9fd3d8ec82159263b40825a1224569fa35e485e1f86c5",
+          "width_setting_mm": 6.0,
+          "tower_and_brim_bounds_mm": [
+            [
+              16.45354,
+              16.45354
+            ],
+            [
+              49.65386,
+              49.65386
+            ]
+          ],
+          "connected_bed_area_mm2": 812.12,
+          "total_deposited_bed_area_mm2": 812.12,
+          "second_layer_area_mm2": 328.27,
+          "second_layer_overlap_with_connected_base_mm2": 324.85,
+          "minimum_bed_edge_mm": 16.21,
+          "minimum_other_part_gap_first_two_layers_mm": 80.1
+        }
+      },
+      "layers": {
+        "archive_sha256": "275e26997737ea0f10e9fd3d8ec82159263b40825a1224569fa35e485e1f86c5",
+        "layer_mm": 0.2,
+        "grid_mm": 0.1,
+        "native_support_moves": 0,
+        "parts": {
+          "OP1_Connector_End_Post": {
+            "layers": 36,
+            "samples": 8144,
+            "completely_unsupported_starts": [],
+            "runs_requiring_review": []
+          }
+        }
+      },
+      "process": {
+        "native_gcode_sha256": "1aadf30aa0f0aef5fef1b26be466d124a4bfe0ce895b2cdb234fb293f82daba1",
+        "first_layer_targets_c": {
+          "nozzle": 245.0,
+          "bed": 60.0
+        },
+        "ending_targets_c": {
+          "nozzle": 0.0,
+          "bed": 0.0
+        },
+        "global_options": {
+          "printer_model": "Bambu Lab A1 mini",
+          "nozzle_diameter": [
+            "0.4"
+          ],
+          "curr_bed_type": "Textured PEI Plate",
+          "filament_type": [
+            "PETG"
+          ],
+          "filament_settings_id": [
+            "Generic PETG @BBL A1M"
+          ],
+          "layer_height": "0.2",
+          "initial_layer_print_height": "0.2",
+          "nozzle_temperature": [
+            "245"
+          ],
+          "nozzle_temperature_initial_layer": [
+            "245"
+          ],
+          "textured_plate_temp": [
+            "60"
+          ],
+          "textured_plate_temp_initial_layer": [
+            "60"
+          ],
+          "filament_flow_ratio": [
+            "0.95"
+          ],
+          "filament_max_volumetric_speed": [
+            "8"
+          ],
+          "filament_retraction_length": [
+            "1.2"
+          ],
+          "filament_retraction_speed": [
+            "35"
+          ],
+          "z_hop": [
+            "0.6"
+          ],
+          "z_hop_types": [
+            "Normal Lift"
+          ],
+          "timelapse_type": "1",
+          "enable_prime_tower": "1",
+          "enable_support": "0",
+          "brim_type": "no_brim",
+          "close_fan_the_first_x_layers": [
+            "2"
+          ],
+          "overhang_fan_speed": [
+            "100"
+          ],
+          "prime_tower_width": "35",
+          "prime_tower_brim_width": "6",
+          "prime_tower_enable_framework": "1",
+          "prime_tower_rib_width": "14",
+          "prime_tower_extra_rib_length": "22",
+          "prime_tower_rib_wall": "1",
+          "prime_tower_max_speed": "30",
+          "wipe_tower_x": [
+            "22.4"
+          ],
+          "wipe_tower_y": [
+            "22.4"
+          ]
+        },
+        "objects": {
+          "OP1_Connector_End_Post": {
+            "effective_options": {
+              "wall_loops": "4",
+              "brim_type": "outer_only",
+              "brim_width": "5.5",
+              "brim_object_gap": "0",
+              "enable_support": "0",
+              "sparse_infill_density": "20%",
+              "initial_layer_speed": [
+                "15"
+              ],
+              "outer_wall_speed": "22",
+              "inner_wall_speed": "28",
+              "outer_wall_acceleration": "500",
+              "bridge_speed": "16",
+              "wall_generator": "classic",
+              "min_bead_width": "85%"
+            },
+            "layer_ranges": []
+          }
+        }
+      },
+      "sha256": "1aadf30aa0f0aef5fef1b26be466d124a4bfe0ce895b2cdb234fb293f82daba1",
+      "post": {
+        "rise_mm": 1.55,
+        "passing_plug_gap_mm": 0.245,
+        "sections": [
+          {
+            "height_mm": -5.55,
+            "diameter_mm": 2.594,
+            "width_mm": 2.5871,
+            "area_mm2": 4.8458,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -5.35,
+            "diameter_mm": 2.9784,
+            "width_mm": 2.9747,
+            "area_mm2": 6.5162,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -5.15,
+            "diameter_mm": 3.3646,
+            "width_mm": 3.3565,
+            "area_mm2": 7.9612,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -4.95,
+            "diameter_mm": 3.4604,
+            "width_mm": 3.4573,
+            "area_mm2": 8.3524,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -4.75,
+            "diameter_mm": 2.6417,
+            "width_mm": 2.6352,
+            "area_mm2": 5.4412,
+            "connector_extent_mm": 1.3166
+          },
+          {
+            "height_mm": -4.55,
+            "diameter_mm": 2.6485,
+            "width_mm": 2.6387,
+            "area_mm2": 5.4431,
+            "connector_extent_mm": 1.3194
+          },
+          {
+            "height_mm": -4.35,
+            "diameter_mm": 2.6485,
+            "width_mm": 2.6366,
+            "area_mm2": 5.4379,
+            "connector_extent_mm": 1.3186
+          },
+          {
+            "height_mm": -4.15,
+            "diameter_mm": 2.6535,
+            "width_mm": 2.6386,
+            "area_mm2": 5.4437,
+            "connector_extent_mm": 1.3189
+          },
+          {
+            "height_mm": -3.95,
+            "diameter_mm": 2.6496,
+            "width_mm": 2.6348,
+            "area_mm2": 5.4299,
+            "connector_extent_mm": 1.3171
+          },
+          {
+            "height_mm": -3.75,
+            "diameter_mm": 2.6529,
+            "width_mm": 2.6404,
+            "area_mm2": 5.4518,
+            "connector_extent_mm": 1.3193
+          },
+          {
+            "height_mm": -3.55,
+            "diameter_mm": 2.6413,
+            "width_mm": 2.6389,
+            "area_mm2": 5.4497,
+            "connector_extent_mm": 1.3197
+          },
+          {
+            "height_mm": -3.35,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3149,
+            "area_mm2": 7.795,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -3.15,
+            "diameter_mm": 3.319,
+            "width_mm": 3.3145,
+            "area_mm2": 7.7934,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.95,
+            "diameter_mm": 3.3189,
+            "width_mm": 3.314,
+            "area_mm2": 7.7918,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.75,
+            "diameter_mm": 3.3194,
+            "width_mm": 3.3146,
+            "area_mm2": 7.7941,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.55,
+            "diameter_mm": 3.3187,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7929,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.35,
+            "diameter_mm": 3.3189,
+            "width_mm": 3.3149,
+            "area_mm2": 7.7945,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -2.15,
+            "diameter_mm": 3.3201,
+            "width_mm": 3.3161,
+            "area_mm2": 7.8003,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.95,
+            "diameter_mm": 3.3205,
+            "width_mm": 3.3164,
+            "area_mm2": 7.7988,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.75,
+            "diameter_mm": 3.3207,
+            "width_mm": 3.3159,
+            "area_mm2": 7.8006,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.55,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3141,
+            "area_mm2": 7.7942,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.35,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3141,
+            "area_mm2": 7.7942,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -1.15,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7939,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -0.95,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7939,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -0.75,
+            "diameter_mm": 3.3202,
+            "width_mm": 3.3143,
+            "area_mm2": 7.7939,
+            "connector_extent_mm": 1.15
+          },
+          {
+            "height_mm": -0.55,
+            "diameter_mm": 3.4959,
+            "width_mm": 3.4624,
+            "area_mm2": 9.3709,
+            "connector_extent_mm": 1.695
+          },
+          {
+            "height_mm": -0.35,
+            "diameter_mm": 5.0093,
+            "width_mm": 5.0058,
+            "area_mm2": 17.7933,
+            "connector_extent_mm": 1.795
+          },
+          {
+            "height_mm": -0.15,
+            "diameter_mm": 4.9801,
+            "width_mm": 4.9757,
+            "area_mm2": 17.5972,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.05,
+            "diameter_mm": 4.4064,
+            "width_mm": 4.4053,
+            "area_mm2": 14.3475,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.25,
+            "diameter_mm": 4.5966,
+            "width_mm": 4.5873,
+            "area_mm2": 15.3761,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.45,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6937,
+            "area_mm2": 15.978,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.65,
+            "diameter_mm": 4.6991,
+            "width_mm": 4.6912,
+            "area_mm2": 15.9635,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.85,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.691,
+            "area_mm2": 15.9654,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.05,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6901,
+            "area_mm2": 15.9617,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.25,
+            "diameter_mm": 4.3726,
+            "width_mm": 4.3664,
+            "area_mm2": 14.1361,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.45,
+            "diameter_mm": 4.026,
+            "width_mm": 4.019,
+            "area_mm2": 12.2522,
+            "connector_extent_mm": 1.78
+          }
+        ],
+        "seams": [
+          [
+            8301,
+            0.7792793483818226
+          ],
+          [
+            8542,
+            0.7861888275014557
+          ],
+          [
+            8797,
+            0.7918773460077313
+          ],
+          [
+            9028,
+            0.7983731185682745
+          ],
+          [
+            9252,
+            0.8027271449741304
+          ],
+          [
+            9477,
+            0.807926170234665
+          ],
+          [
+            9698,
+            0.8129997410563001
+          ],
+          [
+            9912,
+            0.8129997410563001
+          ]
+        ],
+        "bands": [
+          {
+            "height_mm": 0.45,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6937,
+            "area_mm2": 15.978,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.65,
+            "diameter_mm": 4.6991,
+            "width_mm": 4.6912,
+            "area_mm2": 15.9635,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 0.85,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.691,
+            "area_mm2": 15.9654,
+            "connector_extent_mm": 1.78
+          },
+          {
+            "height_mm": 1.05,
+            "diameter_mm": 4.7008,
+            "width_mm": 4.6901,
+            "area_mm2": 15.9617,
+            "connector_extent_mm": 1.78
+          }
+        ],
+        "lower_layers_compared": 28,
+        "maximum_lower_dimension_change_mm": 0.0007
+      }
+    }
+  },
+  "physical_fit_verified": false,
+  "gcode_identical": false
+}

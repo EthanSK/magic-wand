@@ -1,0 +1,144 @@
+{
+  "part_mesh_sha256": "78c80d1c347e50c5087f79f634d008fa9353c7fdaaee3f77225804f5c4ee6a8e",
+  "height_above_seat_mm": 1.5,
+  "remaining_projection_above_pcb_range_mm": [
+    0.5,
+    0.9
+  ],
+  "receiver_side_difference_mm3": 7.18e-06,
+  "locating_material_removed_through_upper_laminate_bound_mm3": 4.7e-07,
+  "new_material_vs_previous_post_mm3": 4.07e-06,
+  "top_post_snap": {
+    "spring_into_fixed_stock_mm3": 14.6885,
+    "rooted_beam_overlap_mm3": 1.3978,
+    "seated_static_overlap_mm3": 0.0,
+    "blocked_down_010_mm3": 0.452,
+    "blocked_up_042_mm3": 0.1237,
+    "maximum_rigid_insertion_overlap_mm3": 0.0,
+    "maximum_unyielded_finger_overlap_mm3": 0.1438,
+    "maximum_released_finger_overlap_mm3": 0.0,
+    "deflection_checked_mm": 0.48,
+    "free_beam_length_mm": 7.7,
+    "web_width_mm": 1.12,
+    "elastic_cantilever_strain_estimate_percent": 1.36,
+    "physical_snap_force_measured": false
+  },
+  "before_nominal_enclosing_clearance": {
+    "click and return": {
+      "poses": 105,
+      "minimum_post_gaps_mm": [
+        0.77,
+        0.556
+      ],
+      "first_obstacle_height_mm": [
+        7.1007,
+        3.5712
+      ]
+    },
+    "corner variation": {
+      "poses": 65,
+      "minimum_post_gaps_mm": [
+        0.7,
+        0.477
+      ],
+      "first_obstacle_height_mm": [
+        6.846,
+        3.4974
+      ]
+    },
+    "opening": {
+      "poses": 243,
+      "minimum_post_gaps_mm": [
+        1.399,
+        1.399
+      ],
+      "first_obstacle_height_mm": [
+        8.3,
+        4.4
+      ]
+    }
+  },
+  "after_nominal_enclosing_clearance": {
+    "click and return": {
+      "poses": 105,
+      "minimum_post_gaps_mm": [
+        0.77,
+        1.999
+      ],
+      "first_obstacle_height_mm": [
+        7.1007,
+        3.5712
+      ]
+    },
+    "corner variation": {
+      "poses": 65,
+      "minimum_post_gaps_mm": [
+        0.7,
+        1.917
+      ],
+      "first_obstacle_height_mm": [
+        6.846,
+        3.4974
+      ]
+    },
+    "opening": {
+      "poses": 243,
+      "minimum_post_gaps_mm": [
+        1.399,
+        1.999
+      ],
+      "first_obstacle_height_mm": [
+        8.3,
+        4.4
+      ]
+    }
+  },
+  "switch_travel": {
+    "press_stop_deg": 1.3077831506729125,
+    "switch_height_variation_stop_deg": {
+      "-0.2": 1.6299164414405825,
+      "0.2": 0.9670240759849549
+    },
+    "press": [
+      {
+        "roll_deg": 0.0,
+        "shift_mm": 0.0,
+        "worst_overlap_mm3": 0.0
+      },
+      {
+        "roll_deg": 0.0,
+        "shift_mm": -0.16,
+        "worst_overlap_mm3": 3.7702247741719506e-08
+      },
+      {
+        "roll_deg": 0.0,
+        "shift_mm": 0.16,
+        "worst_overlap_mm3": 4.077314726570268e-08
+      },
+      {
+        "roll_deg": 0.45,
+        "shift_mm": -0.08,
+        "worst_overlap_mm3": 0.0
+      },
+      {
+        "roll_deg": -0.45,
+        "shift_mm": 0.08,
+        "worst_overlap_mm3": 0.0
+      }
+    ],
+    "press_poses": 105,
+    "opening_degrees": 40.0,
+    "opening_samples": 81,
+    "lateral_offsets_mm": [
+      -0.16,
+      0.0,
+      0.16
+    ],
+    "pin_clip_lag_degrees": [
+      0.0,
+      4.0
+    ],
+    "opening_worst_mm3": 5.3117514695476264e-08
+  },
+  "physical_fit_verified": false
+}
