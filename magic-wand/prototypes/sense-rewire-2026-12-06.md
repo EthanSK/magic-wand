@@ -36,6 +36,10 @@ Before ending Voice, Ethan reported connecting the battery, initially seeing no 
 
 Record this as a user-observed sensor light after battery connection, not confirmation of the complete wiring, battery polarity, regulator or charging safety, motion sensors, four keys, or normal Wand firmware. The last verified installed program remains the temporary USB-only GPIO diagnostic. Ethan ended the session and intends to continue the remaining checks next session; no further physical test or firmware change was performed for this record.
 
+## Continuation preparation
+
+On resuming later on 6 December, no XIAO USB connection was present. A separate USB-only motion diagnostic was prepared and compiled for the original Sense, and its application-only upload package was checked. It uses the built-in sensor's internal I²C bus, leaving the external D4 touch connection alone. It has not been installed or physically tested; the GPIO diagnostic remains the last verified installed program. The bounded serial reader was also checked to preserve captured data when USB disconnects. Four-key mapping, motion readings and battery checks remain unfinished.
+
 ## Keep the old evidence separate
 
 The [R58 firmware-14 wiring and bench record](../device/sense/README.md#r58-key-holder-inputs-firmware-14) and [89-press receiver evidence](../hardware/xiao-wand-dashboard/LEARNINGS.md#compare-the-two-op1-contacts-from-one-source) describe the old D6/D8 centre-click arrangement. They do not validate this D6/D0 arrangement, the new key wiring or the OP1 wire colours. Preserve that historical record unchanged.
