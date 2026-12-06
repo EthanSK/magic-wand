@@ -4,6 +4,15 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## The OP1 connector-end post can block the paddle before it clicks
+
+On the printed R95 key holder, the moving DFRobot cover hit the upper OP1 through-board
+post before the switch clicked. Removing that post alone restored a clean click with the
+rest of the assembly fitted. The nominal CAD sweep of the original parts showed clearance
+and missed the real interference. Keep that physical comparison as the diagnosis. Check
+the revised post through the whole press using the same carrier and paddle, then confirm
+the shorter post seats and the click still works on the printed assembly.
+
 ## An app open must reach the running receiver
 
 Self-improved — 2026-12-02. The menu-bar receiver had no application delegate or reopen handler, so opening its installed

@@ -176,7 +176,7 @@
   },
   {
     "id": "op1-match-short-locating-posts",
-    "status": "active",
+    "status": "superseded",
     "supersedes": ["op1-tall-clear-locators"],
     "text": "Match both OP1 locating knobs to the smaller R92 knob. Keep the 4.70 mm nominal diameter, 3.00 mm exposed height, the working slot-through retention and compatible receiver geometry. Preserve the board insertion and removal route, white plug access and unobstructed click and hood travel. Print the replacement knobs by themselves if they fit the existing carrier."
   },
@@ -199,6 +199,24 @@
   {
     "id": "op1-post-led-board-seat",
     "status": "active",
-    "text": "Use the two matching through-hole posts as the main PCB locating features. Remove the surrounding raised board-retaining ridges. A small shallow seat is acceptable to locate the board. Preserve bearing under the click switch, the wire and plug path, and free paddle travel. Verify retention separately from digital fit."
+    "text": "Use the two through-hole posts as the main PCB locating features. Remove the surrounding raised board-retaining ridges. A small shallow seat is acceptable to locate the board. Preserve bearing under the click switch, the wire and plug path, and free paddle travel. Verify retention separately from digital fit."
+  },
+  {
+    "id": "op1-shorten-connector-post",
+    "status": "active",
+    "supersedes": [
+      "op1-match-short-locating-posts"
+    ],
+    "text": "Shorten only the removable upper connector-end OP1 through-board post, starting at about half the previous rise. Slim only the interfering portion if needed. Keep enough engagement with the PCB, the proven mating snap below the seat, the lower post and the existing click actuator. Check the whole DFRobot paddle press, return and opening with the switch fitted. Qualify a top-post-only replacement for the existing assembly."
+  },
+  {
+    "id": "r95-op1-top-post-blocks-click",
+    "status": "evidence",
+    "text": "The user saw the upper through-board post hit the edge of the DFRobot cover before the switch clicked. Removing only that top post made the click feel perfect with the rest fitted. Exact contact position, fitted heights and clearances were not measured."
+  },
+  {
+    "id": "op1-square-slip-guides",
+    "status": "candidate",
+    "text": "On hold at the user’s direction. If revisited, check the matching insert against the intended keyed slot. Provide parallel guides on both sides with clearance for square placement and deliberate removal, without making the board ride up or tilt. Use only the local guide material needed, preserve the through-hole retention, connector and wire path, and full paddle travel. Keep the carrier or guide changes off the top-post-only reprint."
   }
 ]
