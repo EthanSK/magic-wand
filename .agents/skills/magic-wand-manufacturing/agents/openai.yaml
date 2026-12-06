@@ -1,0 +1,4 @@
+interface:
+  display_name: "Magic Wand Manufacturing"
+  short_description: "Plan repeat builds, pilot batches and production handoff"
+  default_prompt: "Use $magic-wand-manufacturing to prepare the next manufacturing stage from the current checked prototype."

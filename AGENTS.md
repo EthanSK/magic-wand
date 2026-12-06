@@ -24,6 +24,8 @@
 
 ## Project skills
 
+- For Magic Wand manufacturing, materials/colour/finish choices, repeat builds, pilot planning, assembly QA or production handoff, use [magic-wand-manufacturing](.agents/skills/magic-wand-manufacturing/SKILL.md). Keep provisional product choices in the existing private plan and preserve the CAD, printing and wiring owners. User-requested — 2026-12-06.
+
 - For Magic Wand wiring, soldering, OP1 leads or a replacement XIAO, use [Magic Wand Wiring and Soldering](.agents/skills/magic-wand-wiring/SKILL.md). Look up the earlier working setup before proposing connections. User-requested — 2026-12-05.
 
 - Before changing any Magic Wand printable model, coupon, plate or mechanical viewer, and whenever new model requirements or fitted feedback arrive, use [model-user-requirements](.agents/skills/model-user-requirements/SKILL.md). Capture corrections when received and reconcile the staged change before committing. As you change CAD, leave comments beside the geometry with Ethan’s intentions: how it should feel, where it should meet the body, and what needs room to slide in.

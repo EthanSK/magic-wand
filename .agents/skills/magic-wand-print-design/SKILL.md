@@ -7,6 +7,8 @@ description: Revise Magic Wand printable hardware, CAD, assembly previews and Ba
 
 Read this skill before any wand CAD, print-layout or mechanical preview change. Follow the repository's magic-wand-dev skill and hardware lessons. Mechanical print versions are separate from firmware control versions.
 
+For product material, colour or finish choices and moving a fitted prototype toward repeat builds or production, use [magic-wand-manufacturing](../magic-wand-manufacturing/SKILL.md). Consult its canonical private preference route before settling appearance; keep CAD authoring and the slice audit with their existing owners. User-requested — 2026-12-06.
+
 Before changing any part, invoke [model-user-requirements](../model-user-requirements/SKILL.md). Look back at earlier requests and hands-on results, including the last fitted version that felt right. Capture new direction and use the still-applicable requirements in the design, assembly, print inventory and checks.
 
 Before running CAD, exporters or geometry probes, follow the printability audit's [allocation-efficient geometry workflow](../printability-audit/references/geometry-budget.md). Use complete batched queries and serial owned jobs; fix excessive allocation rather than imposing hard RAM limits or a host-pressure gate. This applies to implementation and reviewers alike. User-corrected — 2026-11-06.
