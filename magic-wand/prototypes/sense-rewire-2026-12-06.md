@@ -4,7 +4,7 @@
 
 Ethan reported that he was done with the soldering on 6 December 2026. The subsequent USB bench test identified the original XIAO nRF52840 Sense through its application and bootloader descriptors, installed a temporary USB-only input test, and observed the touch and OP1 signals. This is still a partial bench record: individual joints, battery polarity, shorts and the four physical key assignments have not been verified.
 
-USB and the battery were reported disconnected during soldering. The preliminary input test used USB, with instructions to leave the battery disconnected. Battery-only operation and charging have not been tested. The temporary test reports inputs only; normal Wand controls have not been configured for this new loom.
+USB and the battery were reported disconnected during soldering. The preliminary input test used USB, with instructions to leave the battery disconnected. A later user-reported battery observation is recorded below; battery-only operation and charging have not been independently verified. The temporary test reports inputs only; normal Wand controls have not been configured for this new loom.
 
 ## Reported plan at assembly completion
 
@@ -25,9 +25,16 @@ The blue DFRobot signal extension supersedes the earlier proposed green extensio
 - **Touch:** the XIAO reported D4 changing between low and high while Ethan reported repeated touches and the sensor LED lighting. The MCU readings, rather than the LED alone, establish that the signal reaches the board. This is a preliminary functional check, not a battery or solder-joint test.
 - **OP1:** Ethan sent several clicks, held while counting one, two, then released. The recorded held state was D0 low / D6 high; released was D0 high / D6 low. Two sustained held intervals lasted about 2.6 and 2.3 seconds. Both inputs register and have opposite settled states. This identifies D0 as the press contact and D6 as the resting contact for this loom; it does not identify cable colours or verify macOS click behaviour.
 - **Four keys:** no individual physical key test has been attributed. D7 read low at the initial baseline; D8 and D9 later changed in the broader session. Those readings do not establish which key is on which pin or that the four key circuits are isolated correctly.
-- **Battery:** no meter-confirmed polarity, connector routing, short check, battery-only run or charging result has been recorded. Working USB inputs do not verify the BAT circuit. The temporary firmware provides USB readings only, so it does not establish wireless operation on battery power.
+- **Motion sensors:** the installed test reads GPIO only. It does not initialise or read the gyroscope or accelerometer, and no motion readings were recorded. Neither sensor has been verified in this replacement-board session.
+- **Battery:** no meter-confirmed polarity, connector routing, short check, independently verified battery-only run or charging result has been recorded. Working USB inputs do not verify the BAT circuit. The temporary firmware provides USB readings only, so it does not establish wireless operation on battery power.
 
 The temporary input firmware has no mouse, keyboard or Bluetooth control actions. A rebuild of the older firmware-14 source was retained as a recovery option; it is not a backup of the replacement board's previously unidentified program, and its old pin map must not be applied automatically to the new loom. Private source, builds and raw captures remain outside this public repository.
+
+## End-of-session battery observation
+
+Before ending Voice, Ethan reported connecting the battery, initially seeing no XIAO light, then seeing a light on the DFRobot sensor. He inferred that battery power and the soldering were good. He had earlier reported unplugging USB, but no independent connection-state readback was available for this observation.
+
+Record this as a user-observed sensor light after battery connection, not confirmation of the complete wiring, battery polarity, regulator or charging safety, motion sensors, four keys, or normal Wand firmware. The last verified installed program remains the temporary USB-only GPIO diagnostic. Ethan ended the session and intends to continue the remaining checks next session; no further physical test or firmware change was performed for this record.
 
 ## Keep the old evidence separate
 
