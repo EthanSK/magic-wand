@@ -27,6 +27,7 @@ Ethan asked for a wiring/soldering skill that collects the material spread acros
 
 | Question | Editable source | How to use it |
 | --- | --- | --- |
+| What was reported for the replacement XIAO? | [6 December 2026 rewiring record](../../../magic-wand/prototypes/sense-rewire-2026-12-06.md) | User-reported soldering completion, provisional contact/key assignments, unverified common and the next unpowered check. This is not the tested R58 map. |
 | What was connected on the R58 build? | [R58 inputs and physical checks](../../../magic-wand/device/sense/README.md#r58-key-holder-inputs-firmware-14) | Exact historical firmware-14 map and which inputs were actually fitted/tested. |
 | What are the versioned observations? | [Sense R58 profile](../../../magic-wand/prototypes/sense-r58.json) | Read `baselineBeforeR58`, `r58.pins`, `physicalChecks` and `switchModel` together. |
 | Did the old OP1 setup reach Wand Receiver? | [Compare the two OP1 contacts from one source](../../../magic-wand/hardware/xiao-wand-dashboard/LEARNINGS.md#compare-the-two-op1-contacts-from-one-source) | Receiver-log provenance for the 89 observed presses; precise contact timing and macOS click acceptance remain separate. |

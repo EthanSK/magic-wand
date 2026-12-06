@@ -2,6 +2,10 @@
 
 Prototype names preserve a complete interaction setup, not just the circuit.
 
+## Replacement XIAO assembly in progress
+
+[6 December 2026 rewiring record](sense-rewire-2026-12-06.md): soldering reported complete; electrical checks, contact/key assignments and replacement firmware remain unverified. Keep this new arrangement separate from the previously tested R58 profile.
+
 ## Prototype V1
 
 The original three-button Puck.js wand is **Prototype V1**. The immutable baseline
