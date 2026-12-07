@@ -1,12 +1,12 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
-import {BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, R58_INPUTS, R58_TRACE_ORDER, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, rawGPIO, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
 const demoHeld={thumb:false,index:false,middle:false}, demoCounts={thumb:0,index:0,middle:0};
 let eventKey='';
 const localMode=document.documentElement.dataset.localBridge==='1';
-let localCursor=-1,localSession=null,localMeta=null,inputCursor=-1;
+let localCursor=-1,localSession=null,localMeta=null,inputCursor=0;
 function notice(text,kind=''){if($('notice').textContent!==text)$('notice').textContent=text;$('notice').className=`notice ${kind}`;}
 function support() {
   const missing=[];if(!navigator.serial)missing.push('USB');if(!navigator.bluetooth)missing.push('Bluetooth');
@@ -15,7 +15,7 @@ function support() {
   $('demo').disabled=busy;$('stop').disabled=!state.connected&&!busy;
   $('pause').hidden=state.source!=='Demo'||!state.connected;
   for(const b of document.querySelectorAll('[data-hold]'))b.hidden=state.source!=='Demo'||!state.connected;
-  if(localMode){$('count-note').hidden=false;$('usb').disabled=true;$('ble').disabled=true;$('usb').classList.add('managed');$('ble').classList.add('managed');$('usb').textContent=(localMeta?.usb_present||localMeta?.transport==='USB')?'USB primary':'USB waiting';$('ble').textContent=(localMeta?.usb_present||localMeta?.transport==='USB')?'Bluetooth standby':'Bluetooth fallback';$('demo').hidden=true;$('stop').hidden=true;$('capabilities').textContent='One local reader owns the board. USB takes priority; Bluetooth is used when USB is absent. No device picker is needed.';}
+  if(localMode){$('usb').disabled=true;$('ble').disabled=true;$('usb').classList.add('managed');$('ble').classList.add('managed');$('usb').textContent=(localMeta?.usb_present||localMeta?.transport==='USB')?'USB primary':'USB waiting';$('ble').textContent=(localMeta?.usb_present||localMeta?.transport==='USB')?'Bluetooth standby':'Bluetooth fallback';$('demo').hidden=true;$('stop').hidden=true;$('capabilities').textContent='One local reader owns the board. USB takes priority; Bluetooth is used when USB is absent. No device picker is needed.';}
 }
 async function closeCurrent(){if(demoTimer!==null){clearInterval(demoTimer);demoTimer=null;}for(const b of BUTTONS)demoHeld[b.key]=false;const old=owner;owner=null;await old?.close();}
 async function stop(){++generation;state.disconnect();busy=false;support();notice('Disconnected. Button states are unknown until fresh readings arrive.');await closeCurrent();}
@@ -76,8 +76,41 @@ function plot(id,keys,now,fresh){
 const R58_TEXT={click:['Closed','Open'],touch:['Touched','Not touched'],key:['Pressed','Released']};
 const WIRING_THREE='Wiring, left to right: 1 \u2192 D10 (10), 2 \u2192 D8 (8), 3 \u2192 D9 (9). Each switch\u2019s other contact \u2192 GND. No 3V3 connection.';
 const WIRING_R58='R58 wiring: keys D0, D1, D9, D10 and press contact D6 \u2192 GND. Resting contact D8 is closed at rest. Touch output \u2192 D4; sensor powered from 3V3.';
+let renderedProfile=null,keyPositions=null;
+async function loadKeyPositions(){
+  try{const response=await fetch('./replacement-keys.json',{cache:'no-store'});if(response.ok)keyPositions=validateKeyPositions(await response.json());}catch{keyPositions=null;}
+}
+loadKeyPositions();
+function configureInputs(firmware){
+  const replacement=firmware>=15,profile=replacement?15:14;
+  if(renderedProfile===profile)return;
+  renderedProfile=profile;
+  $('r58').dataset.profile=String(profile);
+  document.querySelector('main').insertBefore($('r58'),document.querySelector(replacement?'.toolbar':'.motion-grid'));
+  $('r58').setAttribute('aria-label',replacement?'Replacement XIAO inputs':'R58 key holder');
+  $('input-heading').textContent=replacement?'Replacement XIAO inputs':'R58 key holder';
+  $('input-note').textContent=`Firmware ${firmware} pin reports. Times are when the Mac received each report, not when the input changed.`;
+  $('key-layout').hidden=!replacement;
+  $('key-heading').textContent=replacement?'Key signal wires · positions unverified':'Keys';
+  $('keys-live').classList.toggle('unmapped',replacement);
+  $('raw-gpio').hidden=!replacement; $('key-inputs').hidden=replacement;
+  for(const group of ['click','touch','key']){
+    const container=$(group+'-inputs');container.replaceChildren();
+    for(const input of inputsForFirmware(firmware).filter(i=>i.group===group)){
+      const row=document.createElement('div');row.className='r58-row'+(group==='key'?' key':group==='touch'?' big':'');row.dataset.input=input.pin;
+      const led=document.createElement('span');led.className='led';
+      const label=document.createElement('span');label.textContent=input.name===input.pin?input.pin:`${input.name} · ${input.pin}`;
+      if(input.fitted===false){const small=document.createElement('small');small.textContent='Not fitted';label.append(small);}
+      const value=document.createElement('b');value.dataset.state='';value.textContent='Unknown';
+      row.append(led,label,value);container.append(row);
+    }
+  }
+  $('contact-note').textContent=replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
+  $('aim-state').textContent='Early aim: not installed. Logical click uses the press contact; wand action status is shown separately.';
+}
 function r58Active(input,now){
   if(input.source==='wire')return state.fresh(now)?state.latest.buttons[input.key]:null;
+  if(localMode&&!state.fresh(now))return null;
   const level=pins.level(input.pin,now);return level===null?null:level===input.active;
 }
 function drawTimeline(now){
@@ -86,11 +119,11 @@ function drawTimeline(now){
   if(!box.width||!box.height)return;
   const W=Math.round(box.width*dpr),H=Math.round(box.height*dpr);if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const c=canvas.getContext('2d'),w=box.width,h=box.height;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
-  const left=86,right=w-8,top=6,bottom=h-22,rowH=(bottom-top)/R58_TRACE_ORDER.length,x=t=>right-(now-t)/TIMELINE_MS*(right-left);
+  const inputs=inputsForFirmware(pins.firmware),left=86,right=w-8,top=6,bottom=h-22,rowH=(bottom-top)/inputs.length,x=t=>right-(now-t)/TIMELINE_MS*(right-left);
   c.font='12px system-ui';c.textBaseline='middle';c.lineWidth=1;
   for(let s=0;s<=TIMELINE_MS/1000;s++){const gx=right-s*1000/TIMELINE_MS*(right-left);c.strokeStyle=s%5?'#1f2a31':'#2e3c45';c.beginPath();c.moveTo(gx,top);c.lineTo(gx,bottom);c.stroke();if(s%5===0){c.fillStyle='#9baeb9';c.textAlign=s?(s===10?'left':'center'):'right';c.fillText(s?`\u2212${s} s`:'now',gx,h-10);}}
-  R58_TRACE_ORDER.forEach((pin,i)=>{
-    const input=R58_INPUTS.find(v=>v.pin===pin),y0=top+i*rowH,hi=y0+5,lo=y0+rowH-5,mid=(hi+lo)/2;
+  inputs.forEach((input,i)=>{
+    const pin=input.pin,y0=top+i*rowH,hi=y0+5,lo=y0+rowH-5,mid=(hi+lo)/2;
     c.textAlign='left';c.fillStyle='#cad6dc';c.fillText(input.trace,4,mid);
     // A dashed line marks unknown time; known levels are drawn over it.
     c.setLineDash([3,4]);c.strokeStyle='#3a4852';c.beginPath();c.moveTo(left,mid);c.lineTo(right,mid);c.stroke();c.setLineDash([]);
@@ -107,24 +140,45 @@ function drawTimeline(now){
 function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;
-  $('wiring-note').textContent=show?WIRING_R58:WIRING_THREE;
+  $('wiring-note').textContent=firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions and individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   if(!show)return;
-  const fresh=pins.fresh(now);
-  $('r58-freshness').textContent=fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:pins.latest?'No pin report for over 12 seconds':'Waiting for firmware 14 pin reports';
+  configureInputs(firmware);
+  const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
+  $('r58-freshness').textContent=fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':'Waiting for firmware 14 pin reports';
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
-  for(const input of R58_INPUTS){
+  for(const input of inputsForFirmware(firmware)){
     const row=document.querySelector(`.r58-row[data-input="${input.pin}"]`),on=r58Active(input,now);
     row.style.setProperty('--input-colour',input.colour);row.classList.toggle('on',on===true);row.classList.toggle('unknown',on===null);
-    row.querySelector('[data-state]').textContent=on===null?'Unknown':R58_TEXT[input.group][on?0:1];
+    const reading=pins.latest?.[input.pin];
+    row.querySelector('[data-state]').textContent=on===null?'Unknown':(firmware>=15&&input.group==='key'?(on?'Closed':'Open'):R58_TEXT[input.group][on?0:1])+(firmware>=15&&input.group==='key'?` · ${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`:'');
     const fitted=row.querySelector('[data-fitted]');if(fitted)fitted.textContent=input.fitted===false?'Not fitted':'';
   }
-  const click=clickState(pins.level('D6',now),pins.level('D8',now));$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
+  if(firmware>=15){
+    for(const [position,entry] of Object.entries(keyPositions??{})){
+      const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh?pins.level(entry.pin,now):null;
+      tile.querySelector('small').textContent=(entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified');
+      tile.querySelector('[data-key-level]').textContent=entry.pin?(level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
+      tile.classList.toggle('on',level===0);
+    }
+    const table=$('raw-gpio-rows');table.replaceChildren();
+    for(const reading of rawGPIO(pins.latest,firmware,fresh)){
+      const row=document.createElement('tr');row.classList.toggle('active',reading.active===true);
+      for(const text of [reading.pin,reading.level,reading.changes,reading.meaning]){const cell=document.createElement('td');cell.textContent=text;row.append(cell);}
+      table.append(row);
+    }
+  }
+  const contacts=contactsForFirmware(firmware),click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now)):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
+  const list=$('contact-history');list.replaceChildren();
+  for(const event of pins.contactHistory){const li=document.createElement('li');li.textContent=`${event.state} · ${contacts.rest} ${event.rest?'open':'closed'} / ${contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`;list.append(li);}
+  if(!pins.contactHistory.length){const li=document.createElement('li');li.textContent='Waiting for both contact readings';list.append(li);}
   drawTimeline(now);
 }
 function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
-  $('pin-summary').textContent=`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`;
+  $('pin-summary').textContent=firmware>=15?'XIAO nRF52840 Sense · four keys, OP1 and Touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`;
+  document.querySelector('h1').textContent=firmware>=15?'Sense inputs':'Sense & three switches';
+  document.querySelector('.buttons').hidden=firmware>=15;$('count-note').hidden=firmware>=15||!localMode;
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
 
@@ -135,9 +189,9 @@ function render(){
   for(const [id,keys] of [['gyro-values',['gx','gy','gz']],['accel-values',['ax','ay','az']]])document.querySelectorAll(`#${id} b`).forEach((el,i)=>el.textContent=(id==='gyro-values'?state.latestGyro:state.latestAccel)?.imu[keys[i]]?.toFixed(3)??'—');
   if(fresh){const [x,y,z]=state.orientation;$('wand').style.transform=`rotateX(${x}deg) rotateY(${y}deg) rotateZ(${-z}deg)`;$('angles').textContent=`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`;}else{$('angles').textContent='X —° · Y —° · Z —°';}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
-  $('gyro-note').textContent=hasSensorAxis(state.latest??{},'gx')?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data';
+  $('gyro-note').textContent=fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data';
   $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;$('export').disabled=!state.frames.length;
-  const key=JSON.stringify(state.events);if(key!==eventKey){eventKey=key;const list=$('events');list.replaceChildren();if(!state.events.length){const li=document.createElement('li');li.textContent='No button changes received.';list.append(li);}for(const e of state.events){const li=document.createElement('li'),text=document.createElement('span'),time=document.createElement('time');text.textContent=e.text;time.textContent=`${(e.now/1000).toFixed(1)} s`;li.append(text,time);list.append(li);}}
+  const key=JSON.stringify(state.events);if(key!==eventKey){eventKey=key;const list=$('events');list.replaceChildren();if(!state.events.length){const li=document.createElement('li');li.textContent='No button changes received.';list.append(li);}for(const e of state.events){const li=document.createElement('li'),text=document.createElement('span'),time=document.createElement('time');text.textContent=e.text;time.textContent=new Date(performance.timeOrigin+e.now).toLocaleTimeString([],{hour12:false});li.append(text,time);list.append(li);}}
 }
 support();render();setInterval(render,100);
 
@@ -149,10 +203,11 @@ async function pollLocal(){
     const meta=await response.json();if(meta.bridge!=='wand-local-v1')throw Error('Unexpected reader');
     localMeta=meta;const now=performance.now();
     // A restarted reader can reuse a session number but resets its cursor.
-    if(meta.cursor<localCursor)localSession=null;
-    if(meta.transport && (meta.session!==localSession || state.source!==meta.transport)){state.connect(meta.transport);localSession=meta.session;}
+    if(meta.cursor<localCursor){localSession=null;inputCursor=0;pins.reset();}
+    if(meta.transport && (meta.session!==localSession || state.source!==meta.transport)){state.connect(meta.transport);localSession=meta.session;pins.reset();inputCursor=0;}
     for(const row of meta.packets){if(row.session===meta.session)state.accept(row.packet,now-row.age_ms);}
     localCursor=meta.cursor;
+    pins.setFirmware(state.latest?firmwareNumber(state.latest):null);
     // Firmware 14 pin reports have their own cursor. A restarted bridge starts
     // again from 0; ask for its latest report instead of waiting for new ids.
     const inputs=meta.inputs;

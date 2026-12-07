@@ -26,3 +26,10 @@ On firmware 14 the mouse button (D6) arrives twice: in wand-v1 packets (several 
 ## Battery charge, charger flag and runtime are different facts
 
 The Sense sends `V<millivolts>,<charging>` every 10 seconds. Wand Receiver keeps the latest charging bit in `senseFirmwareUpdate.charging`, but samples the voltage into `battery` (with `measuredAt`) at most once a minute through the canonical program. A live "Charging" can therefore be up to a minute newer than the voltage beside it; a stale reading's charging bit is shown as unknown. The percentage is the receiver's generic 3.30–4.15 V straight line, not calibrated for the R58 pack, and it reads high while charging. Pack capacity alone gives no runtime: keep **Runtime: Not measured** until a representative unplugged run is logged (23 November 2026).
+
+
+## Keep replacement wiring separate from R58 labels
+
+The December replacement loom runs a different pin map from firmware 14. Derive the dashboard profile from received firmware identity and use the [canonical replacement record](../../prototypes/sense-rewire-2026-12-06.md) for observed roles. Do not reuse historical physical key positions for new signal wires. A multi-key demonstration with fewer distinguishable edge groups than named positions is ambiguous; isolated, labelled presses are needed before assigning positions. A constant LOW with zero changes is a raw electrical state, not proof that a key is pressed.
+
+Show raw level changes separately from logical press totals. The former count both contact directions; both reset on a board restart. Preserve an Unknown state on stale data, and mark unreported/reserved pins Not sampled without adding GPIO reads. Both OP1 contacts must be compared from the same pin-report source; coalesced receive rows still do not measure the physical edge gap.

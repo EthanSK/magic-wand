@@ -11,3 +11,16 @@
 .r58-row.on .led{background:var(--input-colour);border-color:var(--input-colour);box-shadow:0 0 12px color-mix(in srgb,var(--input-colour) 45%,transparent)}.r58-row.on b,.r58-row.on .r58-state{color:var(--input-colour)}.r58-row.unknown b,.r58-row.unknown .r58-state,.r58-state.unknown{color:var(--muted)}
 .timeline-head{margin-top:16px}#r58-timeline{height:236px}
 @media(max-width:900px){.r58-grid{grid-template-columns:1fr 1fr}.r58-card[data-group="key"]{grid-column:1/-1}}@media(max-width:600px){.r58-grid,.key-grid{grid-template-columns:1fr}}
+
+/* Positions remain unbound until an isolated physical key trial identifies each wire. */
+.holder-layout{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#10181e;border-radius:8px;padding:10px}
+.holder-layout>div{border:1px dashed #55616b;border-radius:7px;padding:9px;text-align:center;font-size:13px}
+.holder-layout small{display:block;color:var(--muted);font-size:11px}.holder-layout .holder-centre{grid-column:1/-1;border-style:solid;color:#c9a7f5}
+.unmapped .key-grid{grid-template-columns:1fr}.contact-history{margin-top:16px}.contact-history ol{max-height:220px;overflow:auto;margin:0;padding:0;list-style:none}.contact-history li{padding:6px 0;border-top:1px solid #33414a;font:12px/1.5 ui-monospace,monospace}
+.r58-row [data-state]{white-space:nowrap}
+
+.r58[data-profile="15"] .r58-card[data-group="key"]{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px 24px}.r58[data-profile="15"] .r58-card[data-group="key"] h3{grid-column:1/-1;margin:0}.r58[data-profile="15"] .r58-grid{grid-template-columns:1fr 1fr}@media(max-width:600px){.r58[data-profile="15"] .r58-card[data-group="key"]{grid-template-columns:1fr}.r58[data-profile="15"] .r58-grid{grid-template-columns:1fr}}
+
+#raw-gpio table{width:100%;border-collapse:collapse;font-size:12px}#raw-gpio th{text-align:left;color:var(--muted);font-weight:500}#raw-gpio td,#raw-gpio th{padding:6px 8px 6px 0;border-bottom:1px solid #33414a;vertical-align:top}#raw-gpio td:nth-child(2){white-space:nowrap;font-family:ui-monospace,monospace}#raw-gpio .active td:nth-child(2){color:#9bd7b8;font-weight:650}#raw-gpio h3{margin-bottom:8px}
+
+.holder-layout [data-key-level]{display:block;font-size:12px;margin-top:5px}.holder-layout .on{border-style:solid;border-color:#9bd7b8;background:#1e3931}

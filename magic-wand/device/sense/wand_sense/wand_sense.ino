@@ -31,10 +31,15 @@
 //   reported on "Ein" event lines (below), so each soldered input can be checked
 //   over Bluetooth without changing the receiver.
 //
+// Replacement loom (firmware 15, 6 December 2026): D0 is OP1 press, D6
+// resting diagnostic, D4 touch, four keys D7/D8/D9/D10. D9/D10 keep existing
+// speech/HUD channels; D7/D8 are reported without new actions until mapped.
+// Earlier R58 wiring above is historical, not this firmware's pin assignment.
+//
 // Protocol "wand-sense-1" over USB serial and Nordic UART, newline framed:
 //   board: I{identity}  S seq,us,buttons,pD8,pD9,pD10,imuFlags,ax,ay,az,gx,gy,gz,count,firstUs
 //          V millivolts,charging   E event
-//          Ein D0=l:n D1=l:n D4=l:n D6=l:n D8=l:n   (firmware 14) raw debounced pin level
+//          Ein D0=l:n D4=l:n D6=l:n D7=l:n D8=l:n D9=l:n D10=l:n (firmware 15)
 //            l (1 = HIGH, 0 = LOW) and n level changes since boot, per pin. Sent on
 //            a change and with the 10 s link report. The installed receiver logs E
 //            lines as SENSE_EVENT and needs no change. The S frame is unchanged:
@@ -73,13 +78,13 @@ using namespace Adafruit_LittleFS_Namespace;
 
 // Numeric firmware versions from 6 on; earlier images used dated letters
 // (the previous one was wand-sense-20261029e). Wireless updates only move up.
-// 14: R58 inputs (D6 mouse button; D0, D1, D4, D6, D8 reported on Ein lines).
-static const char FIRMWARE[] = "wand-sense-14";
-static const uint32_t FIRMWARE_NUMBER = 14;
+// 15: replacement loom, D0 mouse; D0/D4/D6/D7/D8/D9/D10 raw reports.
+static const char FIRMWARE[] = "wand-sense-15";
+static const uint32_t FIRMWARE_NUMBER = 15;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;14";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;15";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -161,25 +166,20 @@ struct Button {
   bool down() const { return pressed && !masked; }
 };
 // Wire channel order (mouse, speech, HUD; legacy names D8, D9, D10) is unchanged.
-// R58: the mouse button is the D6 centre click (see the header).
-static const uint8_t MOUSE_BUTTON_PIN = D6; // Earlier Sense wiring: D8 (firmware 13).
+// Replacement loom: the mouse button is the D0 OP1 press contact.
+static const uint8_t MOUSE_BUTTON_PIN = D0; // Replacement loom press contact; D6 is closed at rest.
 static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {D9}, {D10}};
 
-// ---------- R58 input report (firmware 14, diagnostic only) ----------
-// Each soldered R58 input, read on its own pin so a bench test can tell them
-// apart: D0 and D1 (keys with no control action yet), D4 (touch module output),
-// D6 (also the mouse button above) and D8 (the former mouse-button pad, read
-// for diagnosis only). Reports the raw
-// debounced level, never "pressed": the touch module drives D4 itself and its
-// active level is checked at the bench, not assumed. Deliberately outside
-// buttons[]: these never wake the board, hold off sleep, refuse an update as
-// busy, clear queued motion or show the light acknowledgement, so an
-// unverified or stuck lead cannot change the existing controls. (D6 does all
-// of those through the mouse button, as the ordinary click must.) In standby
-// the report-only pins are disconnected, so a lead stuck to GND (as D8 was)
-// draws no pull-up current while the board is off.
+// ---------- Replacement loom input report (firmware 15, diagnostic only) ----------
+// Ethan's 6 December replacement loom: OP1 press D0 and resting D6 were
+// observed at the USB bench. Four key signals are D7-D10; physical positions
+// remain unassigned. D4 is the driven DFRobot touch output. Report all seven
+// raw levels without assigning new control actions to D7/D8 or the touch.
+// D9/D10 retain speech/HUD control channels until a physical key map is checked.
+// The closed-at-rest D6 contact must never act as a control, hold off sleep or
+// refuse an update. Report-only pins are disconnected in standby. — GPT-6.1 Sol
 struct InputProbe {
-  uint8_t pin; char label; bool level, raw; uint32_t changedAt, changes;
+  uint8_t pin; const char* label; bool level, raw; uint32_t changedAt, changes;
   void begin(uint32_t now) { raw = level = digitalRead(pin) == HIGH; changedAt = now; changes = 0; }
   bool update(uint32_t now) {
     const bool v = digitalRead(pin) == HIGH;
@@ -188,16 +188,16 @@ struct InputProbe {
     level = raw; ++changes; return true;
   }
 };
-static InputProbe probes[5] = {{D0, '0'}, {D1, '1'}, {D4, '4'}, {D6, '6'}, {D8, '8'}};
+static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D6, "D6"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D10, "D10"}};
 static bool probesDirty = false;        // A report is owed: a level changed or a session or 10 s tick began.
 static uint32_t lastProbeReportAt = 0;
 static const uint32_t PROBE_REPORT_MIN_MS = 25; // Bounds event traffic; counts keep every change.
 static void beginProbes(uint32_t now) {
-  pinMode(D0, INPUT_PULLUP); pinMode(D1, INPUT_PULLUP); pinMode(D8, INPUT_PULLUP);
+  pinMode(D6, INPUT_PULLUP); pinMode(D7, INPUT_PULLUP); pinMode(D8, INPUT_PULLUP);
   // DFR0030: the module drives its output. The pull-down only keeps the pin
   // defined if the module is unplugged or unpowered (it then reads LOW).
   pinMode(D4, INPUT_PULLDOWN);
-  // D6 is already INPUT_PULLUP as the mouse button (configured first in setup()).
+  // D0, D9 and D10 already have their control pull-ups (configured first).
   for (auto &p : probes) p.begin(now);
 }
 
@@ -455,11 +455,11 @@ static void sendLink() {
 static void sendProbes(uint32_t now) {
   if (!probesDirty || session == NONE || wandElapsed(now, lastProbeReportAt) < PROBE_REPORT_MIN_MS) return;
   if (session == BLE_LINK && (!outbound || uxQueueSpacesAvailable(outbound) < 2)) return;
-  char text[112];
+  char text[160];
   int n = snprintf(text, sizeof(text), "\nEin");
   for (const auto &p : probes) {
     if (n <= 0 || n >= int(sizeof(text))) return;
-    n += snprintf(text + n, sizeof(text) - n, " D%c=%u:%lu", p.label, unsigned(p.level), (unsigned long)p.changes);
+    n += snprintf(text + n, sizeof(text) - n, " %s=%u:%lu", p.label, unsigned(p.level), (unsigned long)p.changes);
   }
   if (n > 0 && n < int(sizeof(text)) - 1) { text[n++] = '\n'; text[n] = 0; } else return;
   if (n > 0 && n < int(sizeof(text)) && writeTo(session, text, n)) { probesDirty = false; lastProbeReportAt = now; }
@@ -478,7 +478,7 @@ static void powerOff() {
   if (session != NONE) { const char bye[] = "\nE off\n"; writeTo(session, bye, sizeof(bye) - 1); delay(20); }
   if (senderTask) vTaskSuspend(senderTask);
   Bluefruit.Advertising.stop();
-  // Report-only R58 pins first, so the mouse button's D6 wake configuration below wins.
+  // Report-only pins first, so the D0 press contact wake configuration below wins.
   for (const auto &p : probes) nrf_gpio_cfg_default(g_ADigitalPinMap[p.pin]);
   for (auto &b : buttons) nrf_gpio_cfg_sense_input(g_ADigitalPinMap[b.pin], NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
   delay(5);
@@ -675,7 +675,7 @@ static void command(const char *line, uint8_t length, Transport from) {
     // A new host session: current state only, never queued edges or old motion.
     session = from; clearMerged(); stateDirty = true; chordPhase = 0; localDark = false; loadingBlink = false; verifyBlink = false;
     lastBatteryAt = millis() - 10000; // Report the battery at once.
-    probesDirty = true;               // And the R58 input levels (firmware 14).
+    probesDirty = true;               // And each replacement-loom input level (firmware 15).
 
   }
   hostAt = millis();
@@ -729,7 +729,7 @@ void setup() {
   Serial.begin(115200);
   const uint32_t now = millis();
   for (auto &b : buttons) b.begin(now);
-  beginProbes(now); // After buttons: D6 keeps the mouse button's pull-up.
+  beginProbes(now); // After buttons: D0 keeps the mouse button's pull-up.
   pinMode(VBAT_ENABLE, OUTPUT);
   digitalWrite(VBAT_ENABLE, LOW); // Keep P0.14 low whenever a battery may be fitted.
   pinMode(CHARGE_STATUS, INPUT_PULLUP);
@@ -794,7 +794,7 @@ void loop() {
   uint32_t now = millis();
   bool buttonChanged = false;
   for (auto &b : buttons) if (b.update(now)) buttonChanged = true;
-  // R58 report only: never sets stateDirty or clears queued motion.
+  // Raw input reports never set stateDirty or clear queued motion.
   for (auto &p : probes) if (p.update(now)) probesDirty = true;
   // Independent of the transport and of wake-press action suppression. No wait
   // for Bluetooth or host processing, and no extra motion/input timers.

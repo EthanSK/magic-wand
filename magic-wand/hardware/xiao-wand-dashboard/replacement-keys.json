@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "minimumFirmware": 15,
+  "holderFamily": "R95",
+  "positions": {
+    "top-left": {"fitted": true, "pin": null, "evidence": "no-change"},
+    "top-right": {"fitted": true, "pin": "D9", "evidence": "user-identified"},
+    "bottom-left": {"fitted": true, "pin": null, "evidence": "unassigned"},
+    "bottom-right": {"fitted": true, "pin": null, "evidence": "unassigned"}
+  }
+}
