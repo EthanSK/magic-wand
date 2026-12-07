@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
@@ -220,7 +220,7 @@ test('R58 page text matches the reviewed wording and keeps the three-switch page
  for(const text of ['Touchpad · D4','DFRobot output, high while touched','Recent OP1 contact reports','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
  for(const text of ['No pin report for over 12 seconds','Waiting for firmware 14 pin reports',"click:['Closed','Open']","touch:['Touched','Not touched']","key:['Pressed','Released']"])assert(app.includes(text),text);
  assert.match(app,/const show=firmware!==null&&firmware>=14;/);
- assert.match(app,/firmware=labelFirmware\(state\.latest\?firmwareNumber\(state\.latest\):null,pins\.latest!==null\)/,'labels use pin reports when no packet arrived');
+ assert.match(app,/firmware=labelFirmware\(state\.latest\?firmwareNumber\(state\.latest\):null,pins\.latest!==null,lastKnownFirmware\)/,'labels use pin reports when no packet arrived');
  assert(!/Resting[^.·]*D9|D9[^.·,]*resting/i.test(html+app),'D9 is never the resting contact');
  assert(!/whether/i.test(html+app));
 });
@@ -255,7 +255,7 @@ test('position evidence is explicit and never upgrades a user label into an isol
  const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
  const positions=validateKeyPositions(record);
  assert.deepEqual(Object.fromEntries(Object.entries(positions).map(([name,row])=>[name,row.pin])),{'top-left':'D7','top-right':'D9','bottom-left':'D10','bottom-right':'D8'});
- assert.equal(positions['bottom-right'].evidence,'isolated-test');assert.equal(positions['bottom-right'].connection,'disconnected');
+ assert.equal(positions['bottom-right'].evidence,'isolated-test');assert.equal(record.hasCurrentKeyMap,false);assert.equal(record.observedOP1.rest,'D8');
  const inferred=validateKeyPositions({...record,positions:{...record.positions,'bottom-right':{fitted:true,pin:'D8',evidence:'elimination'}}});assert.equal(inferred['bottom-right'].evidence,'elimination');
  const userLabel=validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D9',evidence:'user-identified'}}});
  assert.equal(userLabel['top-right'].evidence,'user-identified');
@@ -264,4 +264,51 @@ test('position evidence is explicit and never upgrades a user label into an isol
  assert.equal(rawGPIO(levels,15,true,positions).find(row=>row.pin==='D8').meaning,'Bottom right key open');
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D6',evidence:'user-identified'}}}));
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-left':{fitted:true,pin:'D7',evidence:'unassigned'}}}));
+});
+
+
+test('observed D8 rest is diagnostic only, with D6 still independently visible',()=>{
+ const r=new PinReports(15);r.setObservedRest('D8');
+ const sample=(d0,d8,n0,n8)=>({D0:{level:d0,changes:n0},D6:{level:1,changes:0},D8:{level:d8,changes:n8}});
+ assert.deepEqual(r.accept(sample(1,0,0,0),0),[]);
+ assert.deepEqual(r.accept(sample(1,1,0,1),30),['D8 observed rest contact opened']);
+ assert.deepEqual(r.accept(sample(0,1,1,1),60),['D0 press/click contact closed']);
+ assert.equal(r.contactHistory[0].state,'Pressed');assert.equal(r.contactHistory[0].restPin,'D8');
+ r.accept(sample(1,1,2,1),90);r.accept(sample(1,0,2,2),120);
+ assert.equal(r.contactHistory[0].state,'Released');assert.equal(r.level('D6',120),1);
+ assert.deepEqual(contactsForFirmware(15),{press:'D0',rest:'D6'},'source firmware contract stays D6');
+ assert.equal(inputsForFirmware(15,'D8').find(i=>i.pin==='D8').name,'Observed rest contact');
+ assert.equal(rawGPIO(sample(1,0,2,2),15,true,null,'D8').find(i=>i.pin==='D8').meaning,'Observed rest contact closed');
+});
+
+test('a whole counter-reset report is a baseline, including unchanged counters on other pins',()=>{
+ const r=new PinReports(15);
+ r.accept({D0:{level:0,changes:5},D9:{level:1,changes:0}},0);
+ assert.deepEqual(r.accept({D0:{level:1,changes:0},D9:{level:0,changes:0}},30),[]);
+ assert.deepEqual(r.accept({D0:{level:0,changes:0},D9:{level:1,changes:0}},60),[],'unchanged zero counters cannot establish physical edges after an unobserved reset');
+});
+
+test('reconnect keeps recent activity without reusing levels or duplicating direct pin edges',()=>{
+ const s=setup();s.event('D9 pressed',10,'pin','D9');s.event('D9 pressed',11,'button','D9');s.event('D10 pressed',12,'button','D10');
+ assert.deepEqual(activityEvents(s.events,['D9']).map(e=>e.text),['D10 pressed','D9 pressed']);
+ s.connect('USB',true);assert.equal(s.events.length,3);assert.equal(s.latest,null);assert.equal(s.previous,null);
+ const r=new PinReports(15);r.accept({D0:{level:1,changes:4},D6:{level:0,changes:4}},0);r.reset({keepHistory:true});
+ assert.equal(r.contactHistory.length,1);assert.equal(r.latest,null);
+ assert.deepEqual(r.accept({D0:{level:0,changes:10},D6:{level:1,changes:10}},50),[],'first new-session report does not replay old edges');
+});
+
+
+test('reported detached touch power keeps a real GPIO transition separate from physical touch acceptance',()=>{
+ const r=new PinReports(15);r.touchSignalOnly=true;
+ r.accept({D4:{level:0,changes:0}},0);
+ assert.deepEqual(r.accept({D4:{level:1,changes:1}},30),['D4 HIGH · touch source unverified']);
+ assert.equal(r.level('D4',30),1);
+});
+
+
+test('last verified firmware and receive-time order survive a reconnect without inventing a newer firmware',()=>{
+ assert.equal(labelFirmware(null,true,15),15);assert.equal(labelFirmware(null,false,15),15);
+ assert.equal(labelFirmware(14,true,15),14);assert.equal(labelFirmware(null,true),14);
+ const s=setup();s.event('newer',20);s.event('older report',10);assert.deepEqual(s.events.map(e=>e.text),['newer','older report']);
+ for(let i=0;i<200;i++)s.event(String(i),30+i);assert.equal(s.events.length,120);
 });
