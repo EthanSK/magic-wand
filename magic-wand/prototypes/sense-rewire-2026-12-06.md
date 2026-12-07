@@ -2,9 +2,9 @@
 
 ## Status
 
-Normal firmware 15 is now installed and identified over USB on the original XIAO nRF52840 Sense replacement. Wand Receiver accepts this board and reports ready. Both OP1 signal contacts, touch activity and changing gyro/accelerometer readings have reached the receiver. The four physical key assignments, individual joints, battery polarity and shorts remain unverified. See the [normal firmware results](#normal-firmware-15); earlier diagnostic records below are retained as history.
+Normal firmware 15 is now installed and identified over USB on the original XIAO nRF52840 Sense replacement. Wand Receiver accepts this board and reports ready. Both OP1 signal contacts, touch activity and changing gyro/accelerometer readings have reached the receiver. All four key signal paths now show independent activity after the repair. The [current R95 layout and evidence](#current-r95-layout-and-repair) records the named positions, including the earlier bottom-right inference and later board-out confirmation. The D8 lead subsequently disconnected during seating; final in-holder acceptance is pending. Individual joints, battery polarity and shorts have not had a complete electrical acceptance check. Earlier diagnostic records below are retained as history.
 
-USB and the battery were reported disconnected during soldering. The preliminary input test used USB. A later user-reported battery observation is recorded below; battery-only operation and charging have not been independently verified. Ethan explicitly confirmed the battery unplugged for the normal-firmware installation and current USB checks.
+USB and the battery were reported disconnected during soldering. The preliminary input test and normal-firmware installation used USB with the battery reported unplugged. Ethan later switched to battery power and the receiver observed Bluetooth input and motion. That functional run does not verify charging, capacity or battery wiring safety; the earlier unplugged confirmation is not the current power state.
 
 ## Reported plan at assembly completion
 
@@ -34,7 +34,7 @@ The temporary input firmware has no mouse, keyboard or Bluetooth control actions
 
 Before ending Voice, Ethan reported connecting the battery, initially seeing no XIAO light, then seeing a light on the DFRobot sensor. He inferred that battery power and the soldering were good. He had earlier reported unplugging USB, but no independent connection-state readback was available for this observation.
 
-Record this as a user-observed sensor light after battery connection, not confirmation of the complete wiring, battery polarity, regulator or charging safety, motion sensors, four keys, or normal Wand firmware. The last verified installed program remains the temporary USB-only GPIO diagnostic. Ethan ended the session and intends to continue the remaining checks next session; no further physical test or firmware change was performed for this record.
+Record this as a user-observed sensor light after battery connection, not confirmation of the complete wiring, battery polarity, regulator or charging safety, motion sensors, four keys, or normal Wand firmware. At that session’s end, the last verified installed program was the temporary USB-only GPIO diagnostic. Ethan ended the session and intends to continue the remaining checks next session; no further physical test or firmware change was performed for this record.
 
 ## Continuation preparation
 
@@ -89,3 +89,26 @@ The updated local debug view shows D0–D10 at the top, with live levels/change 
 The [displayed position record](../hardware/xiao-wand-dashboard/replacement-keys.json) is the editable source for current physical assignments. Ethan identified the top-right key as D9 while watching the live debug readings. This is a user-attributed position; it was not a separate continuity measurement. The other three positions remain unassigned. He later described a lead as barely attached by a strand and possibly touching solder or another contact. The exact lead and any short were not independently identified; this remains a physical inspection issue, not an established D7 fault location.
 
 Ethan reported switching from USB to the battery and confirmed the live Bluetooth connection. The Mac no longer enumerated the USB device, and the selected replacement board subsequently delivered Bluetooth input and motion telemetry. This establishes a functional battery-powered radio run with the user's connection report. The observed roughly 3.34 V reading is low; its approximately 5% estimate is generic. Capacity, charging behaviour, individual joints and power stability remain unverified. No additional connector manipulation was performed by the agent.
+
+
+## Current R95 layout and repair
+
+On 7 December, the existing firmware-15 receiver delivered fresh Bluetooth readings from all four key signals. The [current physical position record](../hardware/xiao-wand-dashboard/replacement-keys.json) is the editable source for the map and each assignment’s provenance. The first named sequence independently identified the two top positions. Its bottom labels were transcribed identically, so those assignments stayed pending. A separate named bottom-left trial then produced four D10 press/release pairs while D7, D8 and D9 stayed high with unchanged counters. The remaining bottom-right assignment follows by elimination within the four-wire harness and the independent D8 press/release already captured in the first run. That first assignment was labelled **by elimination**. A later named bottom-right test registered D8 independently with the board out. After the XIAO was seated in the tight holder, D8 stayed HIGH with no further changes; Ethan physically confirmed that its lead had disconnected. Keep the physical D8 label, but final in-holder key acceptance is pending. He will leave the board unseated until the wider holder owned by the 3D Printing chat is ready. Ethan then added D7/top-left to the retest list. That fragment does not establish a second physically disconnected lead; both D7 and D8 need an in-holder retest.
+
+The physical reference is the [R95 four-key carrier and OP1 seat](../hardware/carbon-rod-holders-r95-op1-seat/README.md): four keys around the centre paddle, retaining the existing OP1 posts, touch paddle and hinge hardware. Position names use Ethan’s live bench labels, not the XIAO USB connector’s orientation. This wiring record does not change the printable geometry or certify mechanical retention.
+
+### Shared ground and sensor leads
+
+The passive key contacts and OP1 common return to shared board GND. Each key signal uses a pull-up and reads LOW when its contact closes to that return. The reported common-ground loom was retained during the board-end transfer; individual splices and the OP1 common lead’s colour have not been separately continuity-identified. Do not assign the OP1 common from its colour. The DFRobot is a powered sensor: the reported old black power pigtail goes through the long red extension to 3V3, old red ground through the long black extension to GND, and old yellow signal through the new blue extension to D4. These colour descriptions are assembly reports for this exact cable, not general conventions.
+
+### D7 repair and the observed result
+
+Ethan reported lifting the D7 lead at the XIAO end: the disconnected bare pad still beeped to GND, while the loose lead did not. He cleared a suspected solder bridge near a grounded component and resoldered the lead. A live burst also showed D7 and D8 changing together while he suspected strands touching. Later named tests showed independent D7/D8 transitions, independent activity on all four key lines, and all four HIGH at rest. This supersedes the earlier flat-LOW D7 observation. It supports the functional result after rework; it does not prove the precise bridge location, a permanent internal board fault or the absence of every intermittent joint problem.
+
+Touch D4 activity and OP1 D6/D0 activity remained visible. In separate reports D6 left rest before D0 confirmed press, then returned after D0 released; coalesced reports still cannot establish an exact physical edge gap. No pin remap, firmware change, receiver restart or new sensor recording was needed to identify this layout. Normal click remains D0-confirmed; the earlier-aim comparison candidate remains uninstalled.
+
+### Wire-opening fit after the repair
+
+After resoldering D7 on the replacement XIAO and confirming independent input activity, Ethan reported that the right-side wire opening had only just admitted the bundle before and is now very tight, making the XIAO hard to seat. This is a user-observed fit result for the current R95 wand assembly, not a measured clearance; the XIAO holder’s own printed revision was not re-identified in this wiring test. Keep the repaired joints unloaded and avoid forcing or pinching the bundle. Electrical activity does not establish that the board is fully seated or the wires are mechanically protected. This record authorises no redesign or print. Mechanical evidence ID: `r84-ground-bundle-tight`.
+
+During the live-map readback, the receiver reported approximately 2.94 V and Not charging. This is the board’s voltage-based estimate, not a meter reading, capacity measurement or charging acceptance.

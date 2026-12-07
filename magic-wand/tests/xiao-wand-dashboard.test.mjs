@@ -253,8 +253,15 @@ test('raw list names every D pin without sampling reserved pins or calling rest 
 
 test('position evidence is explicit and never upgrades a user label into an isolated test',()=>{
  const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
- const positions=validateKeyPositions(record);assert.equal(positions['top-right'].pin,'D9');assert.equal(positions['top-right'].evidence,'user-identified');
- for(const name of ['top-left','bottom-left','bottom-right'])assert.equal(positions[name].pin,null);
+ const positions=validateKeyPositions(record);
+ assert.deepEqual(Object.fromEntries(Object.entries(positions).map(([name,row])=>[name,row.pin])),{'top-left':'D7','top-right':'D9','bottom-left':'D10','bottom-right':'D8'});
+ assert.equal(positions['bottom-right'].evidence,'isolated-test');assert.equal(positions['bottom-right'].connection,'disconnected');
+ const inferred=validateKeyPositions({...record,positions:{...record.positions,'bottom-right':{fitted:true,pin:'D8',evidence:'elimination'}}});assert.equal(inferred['bottom-right'].evidence,'elimination');
+ const userLabel=validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D9',evidence:'user-identified'}}});
+ assert.equal(userLabel['top-right'].evidence,'user-identified');
+ assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'bottom-right':{fitted:true,pin:'D7',evidence:'elimination'}}}));
+ const levels=Object.fromEntries(['D7','D8','D9','D10'].map(pin=>[pin,{level:1,changes:2}]));
+ assert.equal(rawGPIO(levels,15,true,positions).find(row=>row.pin==='D8').meaning,'Bottom right key open');
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D6',evidence:'user-identified'}}}));
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-left':{fitted:true,pin:'D7',evidence:'unassigned'}}}));
 });

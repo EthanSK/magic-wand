@@ -76,9 +76,9 @@ function plot(id,keys,now,fresh){
 const R58_TEXT={click:['Closed','Open'],touch:['Touched','Not touched'],key:['Pressed','Released']};
 const WIRING_THREE='Wiring, left to right: 1 \u2192 D10 (10), 2 \u2192 D8 (8), 3 \u2192 D9 (9). Each switch\u2019s other contact \u2192 GND. No 3V3 connection.';
 const WIRING_R58='R58 wiring: keys D0, D1, D9, D10 and press contact D6 \u2192 GND. Resting contact D8 is closed at rest. Touch output \u2192 D4; sensor powered from 3V3.';
-let renderedProfile=null,keyPositions=null;
+let renderedProfile=null,keyPositions=null,keyAssemblyNote='';
 async function loadKeyPositions(){
-  try{const response=await fetch('./replacement-keys.json',{cache:'no-store'});if(response.ok)keyPositions=validateKeyPositions(await response.json());}catch{keyPositions=null;}
+  try{const response=await fetch('./replacement-keys.json',{cache:'no-store'});if(response.ok){const record=await response.json();keyPositions=validateKeyPositions(record);keyAssemblyNote=typeof record.assemblyNote==='string'?record.assemblyNote:'';}}catch{keyPositions=null;}
 }
 loadKeyPositions();
 function configureInputs(firmware){
@@ -91,7 +91,7 @@ function configureInputs(firmware){
   $('input-heading').textContent=replacement?'Replacement XIAO inputs':'R58 key holder';
   $('input-note').textContent=`Firmware ${firmware} pin reports. Times are when the Mac received each report, not when the input changed.`;
   $('key-layout').hidden=!replacement;
-  $('key-heading').textContent=replacement?'Key signal wires · positions unverified':'Keys';
+  $('key-heading').textContent=replacement?'Physical key map':'Keys';
   $('keys-live').classList.toggle('unmapped',replacement);
   $('raw-gpio').hidden=!replacement; $('key-inputs').hidden=replacement;
   for(const group of ['click','touch','key']){
@@ -140,7 +140,7 @@ function drawTimeline(now){
 function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;
-  $('wiring-note').textContent=firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions and individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  $('wiring-note').textContent=firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   if(!show)return;
   configureInputs(firmware);
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
@@ -154,14 +154,15 @@ function renderR58(now,firmware){
     const fitted=row.querySelector('[data-fitted]');if(fitted)fitted.textContent=input.fitted===false?'Not fitted':'';
   }
   if(firmware>=15){
+    $('key-fit-note').textContent=keyAssemblyNote;$('key-fit-note').hidden=!keyAssemblyNote;
     for(const [position,entry] of Object.entries(keyPositions??{})){
       const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh?pins.level(entry.pin,now):null;
-      tile.querySelector('small').textContent=(entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified');
+      tile.querySelector('small').textContent=(entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
       tile.classList.toggle('on',level===0);
     }
     const table=$('raw-gpio-rows');table.replaceChildren();
-    for(const reading of rawGPIO(pins.latest,firmware,fresh)){
+    for(const reading of rawGPIO(pins.latest,firmware,fresh,keyPositions)){
       const row=document.createElement('tr');row.classList.toggle('active',reading.active===true);
       for(const text of [reading.pin,reading.level,reading.changes,reading.meaning]){const cell=document.createElement('td');cell.textContent=text;row.append(cell);}
       table.append(row);
