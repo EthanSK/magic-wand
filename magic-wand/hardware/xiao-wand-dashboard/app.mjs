@@ -168,6 +168,7 @@ function renderR58(now,firmware){
     }
   }
   const contacts=contactsForFirmware(firmware),click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now)):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
+  $('logical-mouse-state').textContent=state.fresh(now)?(state.latest.buttons.thumb?'Pressed':'Released'):'Unknown';
   const list=$('contact-history');list.replaceChildren();
   for(const event of pins.contactHistory){const li=document.createElement('li');li.textContent=`${event.state} · ${contacts.rest} ${event.rest?'open':'closed'} / ${contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`;list.append(li);}
   if(!pins.contactHistory.length){const li=document.createElement('li');li.textContent='Waiting for both contact readings';list.append(li);}
