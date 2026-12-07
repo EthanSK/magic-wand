@@ -36,9 +36,17 @@ a private request file for the receiver and shows only the state the receiver re
 resume actions; **Resume wand actions** or a receiver restart does. The Data check panel's
 **Pointer filtering** row shows the receiver's actual pointer path, so readings are compared knowingly.
 
+### Replacement XIAO loom (firmware 15)
+
+The [replacement wiring record](../../prototypes/sense-rewire-2026-12-06.md#normal-firmware-15) owns the observed contact map and its limits; [replacement-keys.json](replacement-keys.json) owns displayed physical positions and their evidence labels. Firmware 15 shows the physical four-key schematic and a D0–D10 raw list first. The seven reported pins show HIGH/LOW and change counts; D1/D2/D3/D5 remain Not sampled. No additional or reserved GPIO reads are introduced. Physical positions remain unassigned until isolated presses establish them.
+
+The OP1 rest and press contacts are separate from the logical click. The Touchpad indicator follows the driven touch output. Recent OP1 history retains up to 32 contact reports, including both-open travel; a coalesced report leaves exact edge order and timing unknown. The existing ten-second trace remains. Firmware 14 keeps its older map below and firmware 13 keeps the three-switch view.
+
+Raw change counts include both directions after the board's 10 ms debounce filter; they are not press totals. Counters reset when the board restarts, not when the page reloads. Old readings become Unknown rather than implying an open contact. The page does not verify battery wiring or turn a voltage estimate into battery acceptance. Early aim is not installed in firmware 15.
+
 ### R58 key holder (firmware 14)
 
-When packets report firmware 14 or later, the page labels the mouse button D6 and adds an
+When packets report firmware 14, the page labels the mouse button D6 and adds an
 **R58 key holder** panel: the OP1 centre click's press contact (D6) and resting contact (D8)
 shown separately with their combined state, the DFRobot touch output on D4 (high while
 touched), the four key positions, and step traces for the last 10 seconds. D0, D1, D4, D6 and

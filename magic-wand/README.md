@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Installed: replacement original XIAO Sense runs normal firmware 15 with OP1 press on D0, rest on D6, touch on D4 and all four key signals D7–D10 reported separately. USB and Bluetooth receiver readiness, both OP1 contacts, touch and changing gyro/accelerometer readings are verified. D8/D9/D10 show activity; D7 remains low with zero changes. The top-right D9 position is user identified; other positions and individual joints remain unverified. A user-confirmed battery-only Bluetooth run reached the receiver; charging and runtime remain unverified. Actions remain paused. The local debug candidate shows every D0–D10 label, both contacts and touch; early aim is not installed.
 - Receiver 1.2.194 (199) labels the menu-bar dropdown's first row Magic Wand followed by the running app's bundle version, and uses Quit Magic Wand in the app menu. The bundle identity, header action, connection code and controls are unchanged.
 - Installed: receiver 1.2.193 (198) opens the existing Sense dashboard in an ordinary Mac window. Opening the app again or choosing Wand Receiver in its menu brings the monitor forward; closing it keeps reception running, and background login stays quiet. The dashboard observes the receiver's accepted feed without a second USB or Bluetooth connection or automatic sensor recording. Native open, close and reopen preserved the same receiver process, saved settings and bundled firmware/control resources. No wand was connected during this UI check; live sensor acceptance remains unverified.
 - Installed: Sense firmware 14 for the R58 key holder reads the mouse button from D6, the centre click's press contact, and reports the D0, D1, D4, D6 and D8 levels on input event lines. Firmware 13 read the click's resting contact on D8 as a held mouse button, so it refused the wireless update as busy and could not sleep. Firmware 14 was installed over USB with settings, calibration and the update key preserved. Both click contacts, the touch sensor on D4 and the fitted key on D1 were checked over USB. Bluetooth operation and a wireless update from firmware 14 are not yet verified; physical acceptance is pending.
@@ -308,7 +309,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.2.194 (199) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 2 December 2026.
+Receiver 1.2.194 (199) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 6 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -36,6 +36,17 @@ board is flashed and its reported version is read back.
 `wand_sense/wand_sense.ino` is the complete saved program (Seeeduino:nrf52:xiaonRF52840Sense,
 core 1.1.13, Seeed Arduino LSM6DS3 2.0.7). Nothing is uploaded on connection.
 
+### Replacement loom (firmware 15)
+
+Firmware 15 was installed and read back over USB on the replacement Sense on
+6 December 2026. Its current connections and measured limits are in the
+[replacement wiring record](../../prototypes/sense-rewire-2026-12-06.md#normal-firmware-15).
+Both OP1 contacts, touch activity and changing gyro/accelerometer readings reached
+Wand Receiver. Physical key assignment and battery acceptance remain unfinished.
+The older maps below describe their named builds, not this replacement loom.
+
+### Earlier three-button wiring
+
 | Physical button | Sense pin | Control | Wire channel |
 | --- | --- | --- | --- |
 | Button 1, left | D10 | HUD button (HUD/review) | `middle` |

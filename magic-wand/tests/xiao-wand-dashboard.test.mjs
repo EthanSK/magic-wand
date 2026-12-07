@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
@@ -177,7 +177,7 @@ test('firmware 14 labels the mouse button D6; firmware 13 and unknown keep D8',(
  const p=validatePacket({...packet(),firmware:'wandsense14'});assert.equal(p.firmware,'wandsense14');assert.equal(firmwareNumber(p),14);
  assert.equal(firmwareNumber(validatePacket({...packet(),firmware:'wand-sense-14'})),null,'only the receiver\'s cleaned label is accepted');
  assert.equal(firmwareNumber(validatePacket(packet())),null);
- const mouse=BUTTONS.find(b=>b.key==='thumb');assert.deepEqual([14,15,13,null].map(f=>buttonPin(mouse,f)),['D6','D6','D8','D8']);
+ const mouse=BUTTONS.find(b=>b.key==='thumb');assert.deepEqual([14,15,13,null].map(f=>buttonPin(mouse,f)),['D6','D0','D8','D8']);
  for(const b of BUTTONS.filter(b=>b.key!=='thumb'))assert.equal(buttonPin(b,14),b.pin);
  assert.deepEqual([[14,false],[13,true],[null,true],[null,false]].map(([f,r])=>labelFirmware(f,r)),[14,13,14,null],'packets win; pin reports alone mean firmware 14 (wand asleep after a reload)');
  assert.equal(buttonPin(mouse,labelFirmware(null,true)),'D6');
@@ -202,7 +202,7 @@ test('pin report fixture gives contact order, merged changes and no invented cha
  add(report(0,1,0,0),41000);assert.deepEqual(events,[],'a board restart resets counters without events');
  assert.deepEqual(r.accept(report(1,0,9,9),41000),[],'a repeated or older report is skipped');assert.equal(r.latest.D6.level,0);
  assert.throws(()=>validatePinReport({D6:{level:2,changes:0}}));assert.throws(()=>validatePinReport({D6:{level:1,changes:-1}}));assert.throws(()=>validatePinReport(null));
- assert.deepEqual(validatePinReport({D7:{level:1,changes:3},D6:{level:0,changes:1}}),{D6:{level:0,changes:1}},'unknown pins from later firmware are ignored');
+ assert.deepEqual(validatePinReport({D11:{level:1,changes:3},D6:{level:0,changes:1}}),{D6:{level:0,changes:1}},'unknown pins from later firmware are ignored');
 });
 test('step traces hold a level until the next report and leave stale time unknown',()=>{
  const rows=[{now:0,v:true},{now:100,v:false},{now:200,v:null},{now:300,v:false}];
@@ -217,10 +217,44 @@ test('R58 page text matches the reviewed wording and keeps the three-switch page
  const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert.match(html,/<section id="r58" class="panel r58" aria-label="R58 key holder" hidden>/);
- for(const text of ['Press contact · D6','Resting contact · D8','Touch sensor · D4','DFRobot output, high while touched','Upper left · D0','Upper right · D9 · Speech','Lower left · D10 · HUD','Lower right · D1','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
+ for(const text of ['Touchpad · D4','DFRobot output, high while touched','Recent OP1 contact reports','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
  for(const text of ['No pin report for over 12 seconds','Waiting for firmware 14 pin reports',"click:['Closed','Open']","touch:['Touched','Not touched']","key:['Pressed','Released']"])assert(app.includes(text),text);
  assert.match(app,/const show=firmware!==null&&firmware>=14;/);
  assert.match(app,/firmware=labelFirmware\(state\.latest\?firmwareNumber\(state\.latest\):null,pins\.latest!==null\)/,'labels use pin reports when no packet arrived');
  assert(!/Resting[^.·]*D9|D9[^.·,]*resting/i.test(html+app),'D9 is never the resting contact');
  assert(!/whether/i.test(html+app));
+});
+
+test('replacement reports retain both contact paths, coalescing and unknown gaps without assigning key positions',()=>{
+ const r=new PinReports(15), sample=(p,r,pc,rc)=>({D0:{level:p,changes:pc},D6:{level:r,changes:rc},D7:{level:0,changes:0},D8:{level:1,changes:0},D9:{level:1,changes:0},D10:{level:1,changes:0}});
+ assert.deepEqual(contactsForFirmware(15),{press:'D0',rest:'D6'});
+ assert.equal(inputsForFirmware(14),R58_INPUTS);
+ assert.deepEqual(REPLACEMENT_INPUTS.filter(i=>i.group==='key').map(i=>i.pin),['D7','D8','D9','D10']);
+ assert(REPLACEMENT_INPUTS.filter(i=>i.group==='key').every(i=>i.name===i.pin),'no physical key position inferred from a wire label');
+ r.accept(sample(1,0,0,0),0);r.accept(sample(1,1,0,1),30);r.accept(sample(0,1,1,1),60);r.accept(sample(1,1,2,1),90);r.accept(sample(1,0,2,2),120);
+ assert.deepEqual(r.contactHistory.slice(0,4).map(e=>[e.state,e.merged]),[['Released',false],['Between contacts',false],['Pressed',false],['Between contacts',false]]);
+ r.accept(sample(0,1,3,3),150);assert.equal(r.contactHistory[0].merged,true,'same report gives no precise contact order');
+ r.accept(sample(0,1,5,5),180);assert.equal(r.contactHistory[0].merged,true,'hidden complete cycle is not invented');
+ r.accept(sample(1,0,0,0),210);assert.equal(r.contactHistory[0].baseline,true,'restart is a baseline');
+ r.accept(sample(1,0,4,4),20000);assert.equal(r.contactHistory[0].baseline,true,'stale gaps are a baseline');
+ for(let i=1;i<60;i++)r.accept(sample(i%2,1,i,0),20000+i*30);
+ assert.equal(r.contactHistory.length,32);r.reset();assert.equal(r.contactHistory.length,0);
+});
+
+test('raw list names every D pin without sampling reserved pins or calling rest a click',()=>{
+ const levels={D0:{level:1,changes:2},D4:{level:1,changes:3},D6:{level:0,changes:4},D7:{level:0,changes:0},D8:{level:1,changes:16},D9:{level:1,changes:42},D10:{level:1,changes:16}};
+ const rows=rawGPIO(levels,15,true);
+ assert.deepEqual(rows.map(r=>r.pin),Array.from({length:11},(_,i)=>`D${i}`));
+ for(const pin of ['D1','D2','D3','D5'])assert.equal(rows.find(r=>r.pin===pin).level,'Not sampled');
+ assert.equal(rows[6].meaning,'Rest contact closed');assert.equal(rows[6].level,'LOW (0)');
+ assert.equal(rows[4].meaning,'Touched');assert.equal(rows[7].changes,'0');assert.equal(rows[8].changes,'16');
+ assert(rawGPIO(levels,15,false).filter(r=>r.level!=='Not sampled').every(r=>r.level==='Unknown'));
+});
+
+test('position evidence is explicit and never upgrades a user label into an isolated test',()=>{
+ const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
+ const positions=validateKeyPositions(record);assert.equal(positions['top-right'].pin,'D9');assert.equal(positions['top-right'].evidence,'user-identified');
+ for(const name of ['top-left','bottom-left','bottom-right'])assert.equal(positions[name].pin,null);
+ assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D6',evidence:'user-identified'}}}));
+ assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-left':{fitted:true,pin:'D7',evidence:'unassigned'}}}));
 });

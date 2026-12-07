@@ -20,7 +20,7 @@ export function firmwareNumber(packet) {
 // mouse button and blocked wireless updates. The wire channel (thumb) is unchanged,
 // so only the visible pin label depends on the firmware. BUTTONS keeps the original
 // three-switch pins because pin-plan.json and firmware 13 still use them.
-export const buttonPin = (button, firmware) => button.key==='thumb' && firmware!==null && firmware>=14 ? 'D6' : button.pin;
+export const buttonPin = (button, firmware) => button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
 // The firmware to label pins for. Packets say it directly. With no packet (wand
 // asleep, or the page opened before the first one), a received pin report is
 // evidence of firmware 14 or later, which introduced them; without this a reload
@@ -43,11 +43,44 @@ export const R58_INPUTS = [
   {pin:'D1', group:'key', name:'Lower right', trace:'Key D1', source:'report', active:0, fitted:true, colour:'#edc96d'},
 ];
 export const R58_TRACE_ORDER = ['D6','D8','D4','D0','D1','D9','D10'];
+// Replacement loom: physical key positions have not been isolated on the bench.
+// Ethan's “two OP1 data wires” are electrical contacts, not two click gestures.
+export const REPLACEMENT_INPUTS = [
+  {pin:'D6',group:'click',name:'Rest contact',trace:'Rest D6',source:'report',active:0,colour:'#9bd7b8'},
+  {pin:'D0',group:'click',name:'Press/click contact',trace:'Press D0',source:'report',active:0,colour:'#78b9fa'},
+  {pin:'D4',group:'touch',name:'Touchpad',trace:'Touch D4',source:'report',active:1,colour:'#c9a7f5'},
+  ...['D7','D8','D9','D10'].map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
+];
+export const inputsForFirmware = firmware => firmware>=15?REPLACEMENT_INPUTS:R58_INPUTS;
+export const contactsForFirmware = firmware => firmware>=15?{press:'D0',rest:'D6'}:{press:'D6',rest:'D8'};
+// No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
+export function rawGPIO(levels,firmware,fresh){
+  const inputs=inputsForFirmware(firmware);
+  return Array.from({length:11},(_,n)=>{
+    const pin=`D${n}`,input=inputs.find(i=>i.pin===pin&&i.source==='report'),value=levels?.[pin];
+    if(!input)return {pin,level:'Not sampled',changes:'—',meaning:'Not sampled',active:null};
+    if(!fresh||!value)return {pin,level:'Unknown',changes:'—',meaning:input.name,active:null};
+    const active=value.level===input.active;
+    const meaning=input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?`${input.name} ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
+    return {pin,level:value.level?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
+  });
+}
+export function validateKeyPositions(value){
+  if(value?.schemaVersion!==1||value.minimumFirmware!==15)throw Error('Unknown key position record.');
+  const result={};
+  for(const position of ['top-left','top-right','bottom-left','bottom-right']){
+    const row=value.positions?.[position];
+    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test'].includes(row.evidence))throw Error('Invalid key position.');
+    if(row.pin!==null&&!['user-identified','isolated-test'].includes(row.evidence))throw Error('Key pin needs evidence.');
+    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence};
+  }
+  return result;
+}
 // The board sends a pin report on every change and every 10 s even when idle, so
 // no report for 12.5 s means the levels are unknown, never released.
 export const PIN_REPORT_STALE_MS = 12500;
 export const TIMELINE_MS = 10000;
-const REPORT_PINS = new Set(R58_INPUTS.filter(i => i.source==='report').map(i => i.pin));
+const REPORT_PINS = new Set([...R58_INPUTS,...REPLACEMENT_INPUTS].filter(i => i.source==='report').map(i => i.pin));
 export function validatePinReport(levels) {
   if (!levels || typeof levels!=='object' || Array.isArray(levels)) throw Error('Expected a pin report.');
   const report={};
@@ -111,8 +144,9 @@ function pinEventText(input, level) {
 // Firmware 14 pin reports, timed by when this page received them (the bridge's
 // age_ms), not when the input changed on the board.
 export class PinReports {
-  constructor() { this.reset(); }
-  reset() { this.rows=[]; this.latest=null; this.received=null; }
+  constructor(firmware=14) { this.firmware=firmware; this.reset(); }
+  reset() { this.rows=[]; this.latest=null; this.received=null; this.contactHistory=[]; }
+  setFirmware(firmware) { if(firmware!==null && firmware!==this.firmware){this.firmware=firmware;this.reset();} }
   fresh(now) { return this.received!==null && now-this.received<PIN_REPORT_STALE_MS; }
   level(pin, now) { return this.fresh(now) ? this.latest?.[pin]?.level ?? null : null; }
   // Returns activity texts for changes since the previous report. Change counters
@@ -124,12 +158,22 @@ export class PinReports {
     // time after a bridge restart); keep the timeline in order and skip it.
     if (this.received!==null && now<=this.received) return texts;
     const previous=this.fresh(now) ? this.latest : null;
-    if (previous) for (const input of R58_INPUTS) {
+    if (previous) for (const input of inputsForFirmware(this.firmware)) {
       const a=previous[input.pin], b=report[input.pin];
       if (input.source!=='report' || !a || !b || b.changes<a.changes) continue;
       const seen=a.level!==b.level ? 1 : 0, count=b.changes-a.changes;
       if (seen) texts.push(pinEventText(input,b.level));
       if (count>seen) texts.push(`${input.pin}: ${count} level changes reported by board`);
+    }
+    const {press,rest}=contactsForFirmware(this.firmware),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
+    if(p&&r){
+      const baseline=!a||!b||p.changes<a.changes||r.changes<b.changes;
+      const changed=!baseline&&(p.changes!==a.changes||r.changes!==b.changes);
+      if(baseline||changed){
+        const merged=changed&&((p.changes>a.changes&&r.changes>b.changes)||p.changes-a.changes>1||r.changes-b.changes>1);
+        this.contactHistory.unshift({now,state:clickState(p.level,r.level),press:p.level,rest:r.level,baseline,merged});
+        this.contactHistory.length=Math.min(this.contactHistory.length,32);
+      }
     }
     this.latest=report; this.received=now; this.rows.push({now,report});
     while (this.rows.length && now-this.rows[0].now>PIN_REPORT_STALE_MS+TIMELINE_MS) this.rows.shift();

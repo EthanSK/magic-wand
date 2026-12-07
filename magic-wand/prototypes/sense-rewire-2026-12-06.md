@@ -2,9 +2,9 @@
 
 ## Status
 
-Ethan reported that he was done with the soldering on 6 December 2026. The subsequent USB bench test identified the original XIAO nRF52840 Sense through its application and bootloader descriptors, installed a temporary USB-only input test, and observed the touch and OP1 signals. This is still a partial bench record: individual joints, battery polarity, shorts and the four physical key assignments have not been verified.
+Normal firmware 15 is now installed and identified over USB on the original XIAO nRF52840 Sense replacement. Wand Receiver accepts this board and reports ready. Both OP1 signal contacts, touch activity and changing gyro/accelerometer readings have reached the receiver. The four physical key assignments, individual joints, battery polarity and shorts remain unverified. See the [normal firmware results](#normal-firmware-15); earlier diagnostic records below are retained as history.
 
-USB and the battery were reported disconnected during soldering. The preliminary input test used USB, with instructions to leave the battery disconnected. A later user-reported battery observation is recorded below; battery-only operation and charging have not been independently verified. The temporary test reports inputs only; normal Wand controls have not been configured for this new loom.
+USB and the battery were reported disconnected during soldering. The preliminary input test used USB. A later user-reported battery observation is recorded below; battery-only operation and charging have not been independently verified. Ethan explicitly confirmed the battery unplugged for the normal-firmware installation and current USB checks.
 
 ## Reported plan at assembly completion
 
@@ -44,10 +44,48 @@ On resuming later on 6 December, no XIAO USB connection was present. A separate 
 
 The [R58 firmware-14 wiring and bench record](../device/sense/README.md#r58-key-holder-inputs-firmware-14) and [89-press receiver evidence](../hardware/xiao-wand-dashboard/LEARNINGS.md#compare-the-two-op1-contacts-from-one-source) describe the old D6/D8 centre-click arrangement. They do not validate this D6/D0 arrangement, the new key wiring or the OP1 wire colours. Preserve that historical record unchanged.
 
-## Source compatibility and next step
+## Earlier source compatibility check
 
-The checked [current firmware source](../device/sense/wand_sense/wand_sense.ino) declares `wand-sense-14`, routes normal controls through D6, D9 and D10, and reports D0, D1, D4, D6 and D8 as individual probes. It does not report D7 as a key or distinguish all four new key inputs. This is a source inspection, not a readback from the replacement board.
+Before firmware 15, the source declared `wand-sense-14`, routed normal controls through D6, D9 and D10, and reported D0, D1, D4, D6 and D8 as individual probes. It did not distinguish all four new key inputs. That old map was not installed onto the replacement loom.
 
 Before a battery test, disconnect USB and leave the battery unplugged. Verify the board-side battery connector's route to BAT+ and BAT− and absence of shorts, then check the battery plug's actual polarity in voltage mode under the [board-transfer checklist](../../.agents/skills/magic-wand-wiring/references/board-transfer.md#before-power-then-only-the-authorised-test). Never use continuity/resistance mode across a live battery. The OP1 common wire's colour and separate continuity check also remain unrecorded.
 
-Continue the non-actuating USB test to assign all four physical keys and check their independence before configuring normal controls. Keep preparation, flashing, observed inputs, receiver detection and user acceptance separate; only the limited USB results above are established.
+## Normal firmware 15
+
+The checked application-only package was flashed over USB and the board subsequently identified itself as `wand-sense-15`, with its IMU initialised. The receiver's saved board selection still named the old Sense, so it first rejected the replacement. Selection was changed to the exact USB-identified replacement through the existing private configuration. Only Wand Receiver was restarted, after Agent Flow's authoritative readiness check passed; Voice and OBS were left running.
+
+The installed [firmware source](../device/sense/wand_sense/wand_sense.ino) preserves the existing three control channels and reports all seven wired inputs:
+
+| Input | Firmware 15 use | Current USB evidence |
+| --- | --- | --- |
+| OP1 D0 press contact | Normal mouse-button channel | Low while pressed, high when released |
+| OP1 D6 resting contact | Report only; never a held control or wake input | High while pressed, low when released in the same trials as D0 |
+| D4 touch output | Report only, with pull-down | Repeated high/low transitions at the receiver |
+| D7 key | Report only, with pull-up | Remains low at the baseline; physical press and release unverified |
+| D8 key | Report only, with pull-up | High baseline; physical press and release unverified |
+| D9 key | Existing speech channel, also reported separately | High baseline; physical position and press unverified |
+| D10 key | Existing HUD channel, also reported separately | High baseline; physical position and press unverified |
+
+For one retained real OP1 trial, D0/D6 were 0/1 on press and 1/0 on release, then repeated that sequence. Both change counters advanced together from 49 to 52. These are the two electrical contacts, not two short/long gestures. The resting contact is not a second mouse action. No wire colour or separate common-wire continuity result follows from these readings.
+
+Real gyro and accelerometer packets reached the dashboard with changing values. USB/Bluetooth sessions briefly switched during initial setup; subsequent USB reception stayed live. That history does not establish a cable fault or long-term connection reliability. The paused debug stream needed a sensor-mode request through the existing receiver maintenance path before fresh motion readings continued. No additional flash was needed for that request.
+
+Wand actions remain paused for the physical input checks: no desktop click, pointer, HUD or speech acceptance test is implied. Sensor-history recording is off. The four keys still need individual physical presses and an independence check, particularly the low D7 baseline. Battery-only use, charging safety and normal desktop control acceptance remain unfinished. Keep USB connected for this pass; no further battery-connector handling is needed for these checks.
+
+
+### Four-key demonstration and later Bluetooth observations
+
+The reported four-key sequence was top-left, top-right, bottom-left, bottom-right, then touch on/off and a centre click. Its retained USB rows contain three key press/release groups: D10, D9, D10. D7 stayed low with no changes and D8 stayed high with no changes. Three groups cannot uniquely identify four physical positions. A subsequent isolated top-left hold/release produced no observed key change while fresh receiver reports continued.
+
+Later Bluetooth readings showed D8, D9 and D10 changing, while D7 remained low with zero changes. These later actions were not individually labelled, so they establish electrical activity on three key signals without assigning positions. A LOW D7 baseline does not prove the key is physically held: the switch, lead, ground path and board joint still need isolation. No reserved pin was read merely to populate a display.
+
+The normal receiver later saw the board restart, with its uptime and counters reset; USB disappeared and Bluetooth telemetry returned, stopped and returned again. The initiating physical power change was not independently established. Fresh Bluetooth reports included motion and a roughly 3.34 V reading (a generic approximately 5% estimate). These readings do not establish full battery capacity, correct charging or a reliable battery-only runtime.
+
+The updated local debug view shows D0–D10 at the top, with live levels/change counts for the seven reported pins and Not sampled for D1/D2/D3/D5. It keeps physical key assignments unverified and shows Touchpad plus both OP1 contacts separately, including recent both-open reports. Coalesced reports explicitly leave edge order and gap unknown. Early aim capture remains proposed, not installed; normal click confirmation remains on D0.
+
+
+### Subsequent user-labelled position and battery run
+
+The [displayed position record](../hardware/xiao-wand-dashboard/replacement-keys.json) is the editable source for current physical assignments. Ethan identified the top-right key as D9 while watching the live debug readings. This is a user-attributed position; it was not a separate continuity measurement. The other three positions remain unassigned. He later described a lead as barely attached by a strand and possibly touching solder or another contact. The exact lead and any short were not independently identified; this remains a physical inspection issue, not an established D7 fault location.
+
+Ethan reported switching from USB to the battery and confirmed the live Bluetooth connection. The Mac no longer enumerated the USB device, and the selected replacement board subsequently delivered Bluetooth input and motion telemetry. This establishes a functional battery-powered radio run with the user's connection report. The observed roughly 3.34 V reading is low; its approximately 5% estimate is generic. Capacity, charging behaviour, individual joints and power stability remain unverified. No additional connector manipulation was performed by the agent.
