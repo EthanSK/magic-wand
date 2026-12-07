@@ -1,0 +1,89 @@
+{
+  "job": "R97 XIAO holder and three keepers",
+  "parts": [
+    "XIAO_Near_Keeper",
+    "XIAO_Near_Keeper_2",
+    "XIAO_Near_Keeper_3",
+    "XIAO_Rod_Holder"
+  ],
+  "checks": {
+    "primary": {
+      "archive_sha256": "22061e7d905dd779aa893bbb58d710ccc706bc79ca6b3fee1156265380185a1d",
+      "gcode_sha256": "c00943ef06cf04445638600e9a8df4370a21f4155e7f92ec1499331b56beb997",
+      "filament": {
+        "id": "1",
+        "tray_info_idx": "GFG99",
+        "type": "PETG",
+        "color": "#A72D32",
+        "used_m": "2.42",
+        "used_g": "7.38",
+        "group_id": "0",
+        "nozzle_diameter": "0.40",
+        "volume_type": "Standard",
+        "used_for_object": "true",
+        "used_for_support": "false",
+        "directly_used": "true",
+        "total_load_time": "28.00",
+        "total_unload_time": "0.00"
+      },
+      "holder_routes": 53,
+      "minimum_gap_mm": 10.66,
+      "keeper_routes": {
+        "XIAO_Near_Keeper": 3,
+        "XIAO_Near_Keeper_2": 3,
+        "XIAO_Near_Keeper_3": 3
+      },
+      "proofs": {
+        "OP1-hinge.gcode.native.json": "12824e24f28d1b704d5de2244f9e3903307fc1c19eebb85af3e0e1d37de3e75a",
+        "working-routes.json": "53f8f5ea3f88cf014d6c93d1dfac46660e3ae013887416cba529564a45097e06",
+        "structural-sections.json": "afd6daa9a61b1f847869a809d14d0f07990fb752cae636c20832f15af3020f3c",
+        "separation-and-machine.json": "718776bef53e9fea4cfc4711fb4680962087ff27583374d7428971bada05ae30",
+        "bases.json": "e3ce2027ba80c9a3c22b2f71e9443f5f05ad6e7542ff32679768204764aa05bc",
+        "interfaces.json": "7609d45bbf043d4d21866379d7a18a2b2cb1d31d6d339b952c8fa28a43ad9918",
+        "layers.json": "e261684be2d693654922b37c9c2b31bce6ea5df532517faaa978fd94b7cc56cc",
+        "right-window.json": "006f050ab01eb22ffefa1191f4568d825ce71dd2acfb9c65c43437e7af7bc617"
+      }
+    },
+    "reopened": {
+      "archive_sha256": "105d2730ea0dd232101269de673b975d6ddb38f738b251f2281d1abe6ed43937",
+      "gcode_sha256": "50167fcce61dfd467564b0707141d417c0fcd90cc5f44c8b23ab1392fff6aa2e",
+      "filament": {
+        "id": "1",
+        "tray_info_idx": "GFG99",
+        "type": "PETG",
+        "color": "#A72D32",
+        "used_m": "2.42",
+        "used_g": "7.38",
+        "group_id": "0",
+        "nozzle_diameter": "0.40",
+        "volume_type": "Standard",
+        "used_for_object": "true",
+        "used_for_support": "false",
+        "directly_used": "true",
+        "total_load_time": "28.00",
+        "total_unload_time": "0.00"
+      },
+      "holder_routes": 53,
+      "minimum_gap_mm": 10.66,
+      "keeper_routes": {
+        "XIAO_Near_Keeper": 3,
+        "XIAO_Near_Keeper_2": 3,
+        "XIAO_Near_Keeper_3": 3
+      },
+      "proofs": {
+        "OP1-hinge.gcode.native.json": "30d9e2c938aa1137e48810f4fe424a72c715d1bc7bf820d1f76aba3e25290d4d",
+        "working-routes.json": "debdee8d3d85a5094a44882ed82175d9deabdebea36391dc78e2c8f6e2d893c0",
+        "structural-sections.json": "9ce1392bf058562a69cf7aa79b9b6792103d303816c2d538e356620446c82105",
+        "separation-and-machine.json": "eb90d177e845a77ce3e1c6b5a6db332e28e3cc95fb13ad0e946fa58166614cbd",
+        "bases.json": "ef01d81a057fcb6eb04d87e43b5de5f82756f6b1b4bf47d2e3616156fdf9ce43",
+        "interfaces.json": "7fbffe3d9cd114d469648ad21e75ac9f3882d514fa94587ccef4a35df4703e60",
+        "layers.json": "655fb2018a53934449a3141363aa3f0c0e3eeb4164f71460c9f8ea5fdeba12e5"
+      }
+    }
+  },
+  "shell_sha256": "151e21639bbafdd5dc28b7d9c2d4f684b1cdd2dada1430d3089d2fab720a28d5",
+  "source_sha256": "c4a482d7194b1193496ba285f680e253720039a8b6111940497fd84648311de6",
+  "print_sha256": "b96aa2df2bd825fddd3014276c5f4ebcc3a618fe7fea4712918eb731f40d317b",
+  "splice_measured": false,
+  "physical_fit_verified": false
+}

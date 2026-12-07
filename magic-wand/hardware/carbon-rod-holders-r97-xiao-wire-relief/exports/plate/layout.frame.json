@@ -1,0 +1,129 @@
+{
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "source": "../XIAO_Rod_Holder-assembly.stl",
+      "source_sha256": "c4a482d7194b1193496ba285f680e253720039a8b6111940497fd84648311de6",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          127.60000038146973
+        ],
+        [
+          0.0,
+          6.123233995736766e-17,
+          1.0,
+          79.82962894439697
+        ],
+        [
+          0.0,
+          -1.0,
+          6.123233995736766e-17,
+          23.399999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "XIAO_Near_Keeper": {
+      "source": "../../../carbon-rod-holders-r83-wired-xiao/exports/XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          132.0
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          144.0
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "XIAO_Near_Keeper_2": {
+      "source": "../../../carbon-rod-holders-r83-wired-xiao/exports/XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          84.0
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          144.0
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "XIAO_Near_Keeper_3": {
+      "source": "../../../carbon-rod-holders-r83-wired-xiao/exports/XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          36.0
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          144.0
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "donor_layout_sha256": {
+    "raised": "40734b45a3ffeedc2584d6f516c730221c96be36f8f24bdd2b8f1be615a21bfe",
+    "fittings": "c444b2abf8f6b6b58c8eedf5e9c0ceb4b51e168430bd5f87fec2610d7bf88e13"
+  },
+  "layout_sha256": "64ec869ef47a47c8240eee48bee0c6147e09e6c5bbc1968e81f6b518926d289a"
+}
