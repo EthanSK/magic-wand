@@ -42,7 +42,7 @@ Firmware 15 was installed and read back over USB on the replacement Sense on
 6 December 2026. Its current connections and measured limits are in the
 [replacement wiring record](../../prototypes/sense-rewire-2026-12-06.md#normal-firmware-15).
 Both OP1 contacts, touch activity and changing gyro/accelerometer readings reached
-Wand Receiver. The [current R95 layout and repair record](../../prototypes/sense-rewire-2026-12-06.md#current-r95-layout-and-repair) now links the physical key assignments and their distinct evidence. Complete battery acceptance remains unfinished.
+Wand Receiver. The [current R95 layout and repair record](../../prototypes/sense-rewire-2026-12-06.md#current-r95-layout-and-repair) links the earlier physical key assignments and their distinct evidence. [Later physical rewiring](../../prototypes/sense-rewire-2026-12-06.md#later-physical-rewiring--current-observations) changed observed rest activity to D8; the current key assignments and touch-power repair are unverified. Complete battery acceptance remains unfinished.
 The older maps below describe their named builds, not this replacement loom.
 
 ### Earlier three-button wiring

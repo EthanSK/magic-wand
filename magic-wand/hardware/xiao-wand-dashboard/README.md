@@ -44,6 +44,14 @@ The OP1 rest and press contacts are separate from the logical click. The Touchpa
 
 Raw change counts include both directions after the board's 10 ms debounce filter; they are not press totals. Counters reset when the board restarts, not when the page reloads. Old readings become Unknown rather than implying an open contact. The page does not verify battery wiring or turn a voltage estimate into battery acceptance. Early aim is not installed in firmware 15.
 
+### Top activity and live centre inputs
+
+For firmware 15, the existing Button activity list moves beside the physical diagram, while the same Raw D pins table moves to its former lower card. Their IDs and listeners are reused. Firmware 13/14 retain the legacy arrangement. The centre rows use the same input states as the detailed cards: D4 is active HIGH, and switch contacts are active LOW. Missing/stale input is Unknown.
+
+The display record can name an observed resting contact separately from the firmware contract. After the latest rewire it shows D8 observed rest and D6 firmware rest independently, alongside D0 press. This changes only the diagnostic view. The old four-key assignments are retained as last-verified history; with the current-map flag false, those tiles do not interpret current wire levels as known physical keys. Unmapped key signals remain visible below them. Centre rows show raw levels and change counts. With touch power reported detached, D4 remains a live electrical signal labelled source unverified rather than proof of a touch.
+
+Activity uses the physical name plus pin only for a current verified assignment; otherwise it uses the pin, such as D9 pressed. Direct pin reports replace duplicate logical-channel observations only for pins actually reported. Other legacy channels remain visible. Recent activity (120 rows) and contact history (32 rows) stay bounded in memory across USB/Bluetooth reconnections, with a connection marker and a fresh baseline. Levels, counts and motion state are not carried into the new session. Counter rollback or a changed level with an unchanged counter makes the complete raw report a new baseline. Reader cursor resets request a new baseline rather than replaying earlier changes. Rows are sorted by Mac receipt time; multiple changes in one report are grouped with edge order unknown. Millisecond receipt timestamps are not board-edge timing. A page reload starts a new in-memory history; no recording is enabled by this view.
+
 ### R58 key holder (firmware 14)
 
 When packets report firmware 14, the page labels the mouse button D6 and adds an

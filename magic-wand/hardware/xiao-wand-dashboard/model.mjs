@@ -25,7 +25,7 @@ export const buttonPin = (button, firmware) => button.key==='thumb' && firmware!
 // asleep, or the page opened before the first one), a received pin report is
 // evidence of firmware 14 or later, which introduced them; without this a reload
 // during sleep showed the stale D8 mouse label next to the R58 panel.
-export const labelFirmware = (packetFirmware, hasPinReports) => packetFirmware ?? (hasPinReports ? 14 : null);
+export const labelFirmware = (packetFirmware, hasPinReports, previous=null) => packetFirmware ?? previous ?? (hasPinReports ? 14 : null);
 
 // R58 key holder inputs on firmware 14 (prototypes/sense-r58.json is the wiring record).
 // source 'report': the board's `Ein` pin reports, read from Wand Receiver's log by
@@ -51,11 +51,13 @@ export const REPLACEMENT_INPUTS = [
   {pin:'D4',group:'touch',name:'Touchpad',trace:'Touch D4',source:'report',active:1,colour:'#c9a7f5'},
   ...['D7','D8','D9','D10'].map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
 ];
-export const inputsForFirmware = firmware => firmware>=15?REPLACEMENT_INPUTS:R58_INPUTS;
-export const contactsForFirmware = firmware => firmware>=15?{press:'D0',rest:'D6'}:{press:'D6',rest:'D8'};
+export const inputsForFirmware = (firmware,observedRest=null) => firmware>=15
+  ? observedRest==='D8'?REPLACEMENT_INPUTS.map(input=>input.pin==='D8'?{...input,group:'click',name:'Observed rest contact',trace:'Rest D8'}:input.pin==='D6'?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):REPLACEMENT_INPUTS
+  : R58_INPUTS;
+export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRest==='D8'?'D8':'D6'}:{press:'D6',rest:'D8'};
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
-export function rawGPIO(levels,firmware,fresh,positions=null){
-  const inputs=inputsForFirmware(firmware);
+export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null){
+  const inputs=inputsForFirmware(firmware,observedRest);
   return Array.from({length:11},(_,n)=>{
     const pin=`D${n}`,input=inputs.find(i=>i.pin===pin&&i.source==='report'),value=levels?.[pin];
     if(!input)return {pin,level:'Not sampled',changes:'—',meaning:'Not sampled',active:null};
@@ -140,7 +142,13 @@ export function packLine(pack) {
   if (cell) parts.push(cell+(pack.protectionCircuit===true?' with protection circuit':''));
   return parts.length ? `${pack.label} \u00b7 ${parts.join(', ')}` : pack.label;
 }
-function pinEventText(input, level) {
+function pinEventText(input, level, firmware=14,positions=null) {
+  if(firmware>=15){
+    if(input.group==='click')return `${input.pin} ${input.name.toLowerCase()} ${level===input.active?'closed':'opened'}`;
+    if(input.group==='touch')return `${input.pin} ${level===input.active?'touched':'not touched'}`;
+    const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===input.pin)?.[0]?.replaceAll('-',' ');
+    return `${position?`${position[0].toUpperCase()+position.slice(1)} (${input.pin})`:input.pin} ${level===input.active?'pressed':'released'}`;
+  }
   if (input.group==='click') return `${input.name} ${level===input.active?'closed':'opened'} · ${input.pin}`;
   if (input.group==='touch') return `${level===input.active?'Touched':'Not touched'} · ${input.pin}`;
   return `Key ${level===input.active?'pressed':'released'} · ${input.pin}`;
@@ -148,8 +156,12 @@ function pinEventText(input, level) {
 // Firmware 14 pin reports, timed by when this page received them (the bridge's
 // age_ms), not when the input changed on the board.
 export class PinReports {
-  constructor(firmware=14) { this.firmware=firmware; this.reset(); }
-  reset() { this.rows=[]; this.latest=null; this.received=null; this.contactHistory=[]; }
+  constructor(firmware=14) { this.firmware=firmware;this.observedRest=null;this.keyPositions=null;this.touchSignalOnly=false;this.reset(); }
+  reset({keepHistory=false}={}) { this.rows=[]; this.latest=null; this.received=null;if(!keepHistory)this.contactHistory=[]; }
+  setObservedRest(pin){
+    const next=pin==='D8'?'D8':null;
+    if(next!==this.observedRest){this.observedRest=next;this.latest=null;this.received=null;}
+  }
   setFirmware(firmware) { if(firmware!==null && firmware!==this.firmware){this.firmware=firmware;this.reset();} }
   fresh(now) { return this.received!==null && now-this.received<PIN_REPORT_STALE_MS; }
   level(pin, now) { return this.fresh(now) ? this.latest?.[pin]?.level ?? null : null; }
@@ -161,21 +173,22 @@ export class PinReports {
     // The bridge's first answer can repeat a report already shown (placed at its log
     // time after a bridge restart); keep the timeline in order and skip it.
     if (this.received!==null && now<=this.received) return texts;
-    const previous=this.fresh(now) ? this.latest : null;
-    if (previous) for (const input of inputsForFirmware(this.firmware)) {
+    let previous=this.fresh(now) ? this.latest : null;
+    if(previous&&Object.entries(report).some(([pin,value])=>previous[pin]&&(value.changes<previous[pin].changes||(value.level!==previous[pin].level&&value.changes===previous[pin].changes))))previous=null;
+    if (previous) for (const input of inputsForFirmware(this.firmware,this.observedRest)) {
       const a=previous[input.pin], b=report[input.pin];
       if (input.source!=='report' || !a || !b || b.changes<a.changes) continue;
       const seen=a.level!==b.level ? 1 : 0, count=b.changes-a.changes;
-      if (seen) texts.push(pinEventText(input,b.level));
+      if (seen) texts.push(input.group==='touch'&&this.touchSignalOnly?`${input.pin} ${b.level?'HIGH':'LOW'} · touch source unverified`:pinEventText(input,b.level,this.firmware,this.keyPositions));
       if (count>seen) texts.push(`${input.pin}: ${count} level changes reported by board`);
     }
-    const {press,rest}=contactsForFirmware(this.firmware),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
+    const {press,rest}=contactsForFirmware(this.firmware,this.observedRest),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
     if(p&&r){
       const baseline=!a||!b||p.changes<a.changes||r.changes<b.changes;
       const changed=!baseline&&(p.changes!==a.changes||r.changes!==b.changes);
       if(baseline||changed){
         const merged=changed&&((p.changes>a.changes&&r.changes>b.changes)||p.changes-a.changes>1||r.changes-b.changes>1);
-        this.contactHistory.unshift({now,state:clickState(p.level,r.level),press:p.level,rest:r.level,baseline,merged});
+        this.contactHistory.unshift({now,state:clickState(p.level,r.level),press:p.level,rest:r.level,pressPin:press,restPin:rest,baseline,merged});
         this.contactHistory.length=Math.min(this.contactHistory.length,32);
       }
     }
@@ -248,12 +261,12 @@ export class WandState {
     this.total=0; this.invalid=0; this.duplicates=0; this.previous=null; this.counterLast=null;
     this.counts={thumb:0,index:0,middle:0}; this.orientation=[0,0,0]; this.arrivals=[];
   }
-  connect(source) { this.reset(source); this.connected=true; }
+  connect(source,keepEvents=false) { const events=keepEvents?this.events:[];this.reset(source);this.events=events;this.connected=true; }
   disconnect() { this.connected=false; this.previous=null; }
   fresh(now) { return this.connected && this.received!==null && now-this.received<1500; }
   motionFresh(now) { return this.fresh(now) && this.motionReceived!==null && now-this.motionReceived<1500; }
   zero() { this.orientation=[0,0,0]; }
-  event(text,now) { this.events.unshift({text,now}); this.events.length=Math.min(this.events.length,40); }
+  event(text,now,source='other',pin=null) { this.events.unshift({text,now,source,pin});this.events.sort((a,b)=>b.now-a.now);this.events.length=Math.min(this.events.length,120); }
   accept(value,now) {
     const p=validatePacket(value);
     if (this.latest) {
@@ -264,12 +277,12 @@ export class WandState {
     if (!wasFresh) this.previous=null;
     if (this.previous) for (const b of BUTTONS) if (p.buttons[b.key]!==this.previous.buttons[b.key]) {
       if (!p.presses && p.buttons[b.key]) ++this.counts[b.key];
-      this.event(`${b.name} ${p.buttons[b.key]?'pressed':'released'} · ${buttonPin(b,firmwareNumber(p))}`,now);
+      this.event(firmwareNumber(p)>=15?`${buttonPin(b,firmwareNumber(p))} ${p.buttons[b.key]?'pressed':'released'}`:`${b.name} ${p.buttons[b.key]?'pressed':'released'} · ${buttonPin(b,firmwareNumber(p))}`,now,'button',buttonPin(b,firmwareNumber(p)));
     }
     if (p.presses) {
       if (this.counterLast) for (const b of BUTTONS) {
         const d=(p.presses[b.key]-this.counterLast[b.key])>>>0;
-        if (d && d<100000) { this.counts[b.key]+=d; if (d>1 || !wasFresh || !this.previous || this.previous.buttons[b.key] || !p.buttons[b.key]) this.event(`${b.name}: ${d} press${d===1?'':'es'} reported by board`,now); }
+        if (d && d<100000) { this.counts[b.key]+=d; if (d>1 || !wasFresh || !this.previous || this.previous.buttons[b.key] || !p.buttons[b.key]) this.event(`${firmwareNumber(p)>=15?buttonPin(b,firmwareNumber(p)):b.name}: ${d} press${d===1?'':'es'} reported by board`,now,'button',buttonPin(b,firmwareNumber(p))); }
       }
       this.counterLast=p.presses;
     } else this.counterLast=null;
@@ -295,4 +308,10 @@ export class WandState {
     return true;
   }
   rate(now) { const t=this.arrivals.filter(t=>now-t<=2000); return t.length>1?(t.length-1)*1000/(t.at(-1)-t[0]||1):0; }
+}
+
+// A direct pin report owns that pin's activity; keep other legacy channels.
+export function activityEvents(events,reportedPins=[]){
+  const pins=new Set(reportedPins);
+  return events.filter(event=>event.source!=='button'||!pins.has(event.pin));
 }
