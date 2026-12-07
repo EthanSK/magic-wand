@@ -3,9 +3,38 @@
   "minimumFirmware": 15,
   "holderFamily": "R95",
   "positions": {
-    "top-left": {"fitted": true, "pin": null, "evidence": "no-change"},
-    "top-right": {"fitted": true, "pin": "D9", "evidence": "user-identified"},
-    "bottom-left": {"fitted": true, "pin": null, "evidence": "unassigned"},
-    "bottom-right": {"fitted": true, "pin": null, "evidence": "unassigned"}
-  }
+    "top-left": {
+      "fitted": true,
+      "pin": "D7",
+      "evidence": "isolated-test",
+      "evidenceNote": "Named top-left press/release in the first labelled run; other key signals stayed high. After the holder insertion issue, the user also named D7 for retest; no separate physical D7 disconnect was confirmed."
+    },
+    "top-right": {
+      "fitted": true,
+      "pin": "D9",
+      "evidence": "isolated-test",
+      "evidenceNote": "Named top-right press/release in the first labelled run; other key signals stayed high."
+    },
+    "bottom-left": {
+      "fitted": true,
+      "pin": "D10",
+      "evidence": "isolated-test",
+      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters."
+    },
+    "bottom-right": {
+      "fitted": true,
+      "pin": "D8",
+      "evidence": "isolated-test",
+      "evidenceNote": "Initially identified by elimination and its independent first-run cycle. A later named bottom-right board-out test registered D8 independently. After seating, D8 stayed HIGH/unchanged and the user physically confirmed its lead had disconnected. Final in-holder acceptance is pending.",
+      "connection": "disconnected"
+    }
+  },
+  "recordedOn": "2026-12-07",
+  "positionNames": "Positions as named during the live R95 bench test, separate from XIAO board orientation.",
+  "acceptance": "pending-in-holder",
+  "assemblyNote": "In-holder test pending for D7 and D8. The D8 lead disconnected during seating; D7 also needs retesting, with no separate disconnect confirmed. The board is left out until the wider holder is ready.",
+  "retestPins": [
+    "D7",
+    "D8"
+  ]
 }

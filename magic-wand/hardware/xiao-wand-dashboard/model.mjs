@@ -43,7 +43,7 @@ export const R58_INPUTS = [
   {pin:'D1', group:'key', name:'Lower right', trace:'Key D1', source:'report', active:0, fitted:true, colour:'#edc96d'},
 ];
 export const R58_TRACE_ORDER = ['D6','D8','D4','D0','D1','D9','D10'];
-// Replacement loom: physical key positions have not been isolated on the bench.
+// Replacement physical positions and evidence belong to replacement-keys.json.
 // Ethan's “two OP1 data wires” are electrical contacts, not two click gestures.
 export const REPLACEMENT_INPUTS = [
   {pin:'D6',group:'click',name:'Rest contact',trace:'Rest D6',source:'report',active:0,colour:'#9bd7b8'},
@@ -54,14 +54,15 @@ export const REPLACEMENT_INPUTS = [
 export const inputsForFirmware = firmware => firmware>=15?REPLACEMENT_INPUTS:R58_INPUTS;
 export const contactsForFirmware = firmware => firmware>=15?{press:'D0',rest:'D6'}:{press:'D6',rest:'D8'};
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
-export function rawGPIO(levels,firmware,fresh){
+export function rawGPIO(levels,firmware,fresh,positions=null){
   const inputs=inputsForFirmware(firmware);
   return Array.from({length:11},(_,n)=>{
     const pin=`D${n}`,input=inputs.find(i=>i.pin===pin&&i.source==='report'),value=levels?.[pin];
     if(!input)return {pin,level:'Not sampled',changes:'—',meaning:'Not sampled',active:null};
     if(!fresh||!value)return {pin,level:'Unknown',changes:'—',meaning:input.name,active:null};
     const active=value.level===input.active;
-    const meaning=input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?`${input.name} ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
+    const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===pin)?.[0]?.replaceAll('-',' ');
+    const meaning=input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?`${input.name} ${active?'closed':'open'}`:position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
     return {pin,level:value.level?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
   });
 }
@@ -70,10 +71,13 @@ export function validateKeyPositions(value){
   const result={};
   for(const position of ['top-left','top-right','bottom-left','bottom-right']){
     const row=value.positions?.[position];
-    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test'].includes(row.evidence))throw Error('Invalid key position.');
-    if(row.pin!==null&&!['user-identified','isolated-test'].includes(row.evidence))throw Error('Key pin needs evidence.');
-    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence};
+    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Invalid key position.');
+    if(row.pin!==null&&!['user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Key pin needs evidence.');
+    if(row.connection!==undefined&&row.connection!=='disconnected')throw Error('Invalid key connection evidence.');
+    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence,...(row.connection?{connection:row.connection}:{})};
   }
+  const assigned=Object.values(result).map(row=>row.pin).filter(Boolean);
+  if(new Set(assigned).size!==assigned.length)throw Error('Key pins must be distinct.');
   return result;
 }
 // The board sends a pin report on every change and every 10 s even when idle, so
