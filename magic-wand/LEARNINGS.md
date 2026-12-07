@@ -2685,6 +2685,13 @@ route with its soldered branches attached and their lengths preserved.
 cover those routes; the actual cable, wire bends and printed fit remain
 separate physical checks.
 
+After the XIAO was resoldered, the shared ground splice was a tight squeeze
+through the right exit. The D8 lead was found disconnected after seating. D7
+was also flagged. A proxy loom that fits through the other exit does not
+qualify a rebuilt splice. Check the splice and the individual wires through
+the full board and keeper insertion path. Put the retention pressure on the
+PCB and leave the wire joints free.
+
 The [R84 wider-foot trial](hardware/carbon-rod-holders-r84-raised-xiao/wide-base/README.md)
 also changed the slicer's straight-fill phase on a small permanent board stop.
 Recheck deposited functional sections after changing disposable helpers, even

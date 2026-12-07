@@ -1,0 +1,14 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "22061e7d905dd779aa893bbb58d710ccc706bc79ca6b3fee1156265380185a1d",
+  "file": "R97-XIAO-Holder-Three-Keepers-A1-mini-PETG-print-only.3mf",
+  "sha256": "b96aa2df2bd825fddd3014276c5f4ebcc3a618fe7fea4712918eb731f40d317b",
+  "gcode_sha256": "c00943ef06cf04445638600e9a8df4370a21f4155e7f92ec1499331b56beb997",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Near_Keeper",
+    "XIAO_Near_Keeper_2",
+    "XIAO_Near_Keeper_3",
+    "XIAO_Rod_Holder"
+  ]
+}

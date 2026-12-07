@@ -1,5 +1,10 @@
 [
   {
+    "id": "sense-ground-bundle-pass-through",
+    "status": "active",
+    "text": "Give the shared ground splice and its connected wires more room at the XIAO Sense holder's right-hand pass-through as seen during physical assembly. Verify that side against the fitted orientation before editing the CAD. Widen or locally relieve the opening so the full insulated bundle can pass without being squeezed and the board can seat with the keeper latched, without loading the newly repaired D7 or D8 joints. Preserve the board's snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify clearance with the actual wired board."
+  },
+  {
     "id": "adjustable-sense",
     "status": "active",
     "text": "Keep the Sense holder adjustable along the carbon-fibre rod, with the distal end as its default position."
@@ -38,6 +43,11 @@
     "id": "r83-underboard-wire-space",
     "status": "evidence",
     "text": "The user reports that the retaining slots in the printed wired XIAO holder remain too low. He first estimated about 5 mm rise, then corrected that to about a third of a centimetre, approximately 3 to 3.5 mm. He estimates that the wires emerging under the sensor occupy about 10 mm. The exact slot, installed wire envelope and solder/insulation thickness have not been measured; the earlier nominal 1 mm individual-lead example does not establish this physical bundle fit."
+  },
+  {
+    "id": "r84-ground-bundle-tight",
+    "status": "evidence",
+    "text": "After reconnecting the wired XIAO Sense, the user reported that the right-hand pass-through only accepted the wires when squeezed, especially at the bulky shared ground splice. The bottom-right D8 lead was found disconnected after seating. D7 was also flagged, without a separately confirmed disconnect. R84 holder with R83 keeper is the latest verified printed pair. Its 10 \u00d7 3 mm example runs to the CAD rear-left. CAD shows a narrower right exit when viewed from above with USB away. The actual splice and fitted clearance were not measured."
   },
   {
     "id": "r42-wired-keeper-fit",

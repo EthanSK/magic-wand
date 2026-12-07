@@ -2,6 +2,11 @@
   "current": "r95",
   "versions": [
     {
+      "id": "r97",
+      "label": "R97 · XIAO wire clearance",
+      "guide": "../../carbon-rod-holders-r97-xiao-wire-relief/exports/assembly-guide.json"
+    },
+    {
       "id": "r95",
       "label": "R95 \u00b7 simplified OP1 seat",
       "guide": "../../carbon-rod-holders-r95-op1-seat/exports/assembly-guide.json",

@@ -1,0 +1,70 @@
+{
+  "archive_sha256": "22061e7d905dd779aa893bbb58d710ccc706bc79ca6b3fee1156265380185a1d",
+  "layout_sha256": "64ec869ef47a47c8240eee48bee0c6147e09e6c5bbc1968e81f6b518926d289a",
+  "parts": [
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "XIAO_Near_Keeper_2",
+    "XIAO_Near_Keeper_3"
+  ],
+  "minimum_separation_mm": 16.53,
+  "projected_part_separation_lower_bounds_mm": {
+    "XIAO_Rod_Holder / XIAO_Near_Keeper": 16.53,
+    "XIAO_Rod_Holder / XIAO_Near_Keeper_2": 16.53,
+    "XIAO_Rod_Holder / XIAO_Near_Keeper_3": 43.799,
+    "XIAO_Near_Keeper / XIAO_Near_Keeper_2": 21.8,
+    "XIAO_Near_Keeper / XIAO_Near_Keeper_3": 69.8,
+    "XIAO_Near_Keeper_2 / XIAO_Near_Keeper_3": 21.8
+  },
+  "machine": {
+    "passed": true,
+    "project_sha256": "22061e7d905dd779aa893bbb58d710ccc706bc79ca6b3fee1156265380185a1d",
+    "official_machine_templates_match": [
+      "machine_start_gcode",
+      "machine_end_gcode",
+      "time_lapse_gcode",
+      "change_filament_gcode"
+    ],
+    "first_object_nozzle_target_c": 245.0,
+    "first_object_bed_target_c": 60.0,
+    "printing_temperature_wait_present": true,
+    "ending_heater_targets_c": [
+      0,
+      0
+    ],
+    "approved_layer_change_extension": "R37 early_acceleration_commands",
+    "machine_limits_unchanged": true,
+    "early_acceleration_events": [
+      {
+        "layer": 0,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0,
+          "Z": 1500.0,
+          "E": 5000.0
+        }
+      },
+      {
+        "layer": 1,
+        "axes": {
+          "X": 1000.0,
+          "Y": 1000.0
+        }
+      },
+      {
+        "layer": 4,
+        "axes": {
+          "X": 20000.0,
+          "Y": 20000.0
+        }
+      }
+    ]
+  },
+  "filament_retraction_mm": [
+    "1.2"
+  ],
+  "filament_retraction_speed_mm_s": [
+    "35"
+  ],
+  "timelapse_type": "1"
+}
