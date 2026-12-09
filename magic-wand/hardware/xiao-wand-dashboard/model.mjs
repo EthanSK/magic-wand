@@ -77,7 +77,8 @@ export function validateKeyPositions(value){
     if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Invalid key position.');
     if(row.pin!==null&&!['user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Key pin needs evidence.');
     if(row.connection!==undefined&&row.connection!=='disconnected')throw Error('Invalid key connection evidence.');
-    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence,...(row.connection?{connection:row.connection}:{})};
+    if(row.hasCurrentAssignment!==undefined&&typeof row.hasCurrentAssignment!=='boolean')throw Error('Invalid current key assignment.');
+    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence,...(row.hasCurrentAssignment!==undefined?{hasCurrentAssignment:row.hasCurrentAssignment}:{}),...(row.connection?{connection:row.connection}:{})};
   }
   const assigned=Object.values(result).map(row=>row.pin).filter(Boolean);
   if(new Set(assigned).size!==assigned.length)throw Error('Key pins must be distinct.');

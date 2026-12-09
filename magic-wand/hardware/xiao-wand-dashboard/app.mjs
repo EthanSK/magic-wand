@@ -115,7 +115,7 @@ function configureInputs(firmware){
   $('input-heading').textContent=replacement?'Replacement XIAO inputs':'R58 key holder';
   $('input-note').textContent=`Firmware ${firmware} pin reports. Times are when the Mac received each report, not when the input changed.`;
   $('key-layout').hidden=!replacement;
-  $('key-heading').textContent=replacement?(hasCurrentKeyMap?'Physical key map':'Last verified key map'):'Keys';
+  $('key-heading').textContent=replacement?(hasCurrentKeyMap||Object.values(keyPositions??{}).some(entry=>entry.hasCurrentAssignment)?'Physical key map':'Last verified key map'):'Keys';
   $('keys-live').classList.toggle('unmapped',replacement);
   $('raw-gpio').hidden=!replacement; $('key-inputs').hidden=replacement&&hasCurrentKeyMap;
   for(const group of ['click','touch','key']){
@@ -178,9 +178,10 @@ function renderR58(now,firmware){
   if(firmware>=15){
     $('key-fit-note').textContent=keyAssemblyNote;$('key-fit-note').hidden=!keyAssemblyNote;
     for(const [position,entry] of Object.entries(keyPositions??{})){
-      const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentKeyMap?pins.level(entry.pin,now):null;
-      tile.querySelector('small').textContent=(!hasCurrentKeyMap?'Last verified':entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'');
-      tile.querySelector('[data-key-level]').textContent=entry.pin?(!hasCurrentKeyMap?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
+      const hasCurrentAssignment=hasCurrentKeyMap||entry.hasCurrentAssignment===true;
+      const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;
+      tile.querySelector('small').textContent=(!hasCurrentAssignment?'Last verified':entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'');
+      tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
       tile.classList.toggle('on',level===0);
     }
     const table=$('raw-gpio-rows');table.replaceChildren();

@@ -323,3 +323,15 @@ test('last verified firmware and receive-time order survive a reconnect without 
  assert.deepEqual(contactsForFirmware(15,'D7'),{press:'D0',rest:'D7'});
  assert.deepEqual(contactsForFirmware(15,'D5'),{press:'D0',rest:'D6'});
 });
+
+
+test('a confirmed detached position can be current while the rest of the key map remains historical',()=>{
+ const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
+ const positions=validateKeyPositions(record);
+ assert.equal(record.hasCurrentKeyMap,false);
+ assert.equal(positions['bottom-left'].hasCurrentAssignment,true);
+ assert.equal(positions['bottom-left'].pin,'D10');
+ assert.equal(positions['bottom-left'].connection,'disconnected');
+ assert.equal(positions['top-left'].hasCurrentAssignment,undefined);
+ assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'bottom-left':{...record.positions['bottom-left'],hasCurrentAssignment:'yes'}}}));
+});

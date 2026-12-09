@@ -18,8 +18,10 @@
     "bottom-left": {
       "fitted": true,
       "pin": "D10",
-      "evidence": "isolated-test",
-      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending."
+      "evidence": "user-identified",
+      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending.",
+      "hasCurrentAssignment": true,
+      "connection": "disconnected"
     },
     "bottom-right": {
       "fitted": true,
