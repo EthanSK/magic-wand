@@ -142,3 +142,5 @@ Ethan then identified the non-working physical control as bottom-left and asked 
 Ethan subsequently inspected the board and explicitly confirmed the loose lead was D10. This corroborates the bottom-left identification. He plans to resolder it; repair and the powered retest are not yet observed. Other current key positions remain unverified.
 
 During the next soldering attempt, Ethan reported that the crowded XIAO-side joints were touching and feared the loom would need to be desoldered. No photograph or continuity check yet identifies which pads are bridged. This is a new user-reported clearance/assembly problem, not evidence that the receiver transport fault caused it. Keep the switch and sensor ends assembled where possible; do not assume a complete loom replacement is required.
+
+Ethan asked future troubleshooting to compare the already-recorded button activity first, rather than immediately asking him to identify a loose pad. Use that comparison to narrow the missing signal, retaining the distinction between an inferred candidate and a physically confirmed wire.

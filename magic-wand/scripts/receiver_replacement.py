@@ -285,7 +285,7 @@ def _verify_signature(app: Path) -> None:
     subprocess.run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)], check=True)
     # Preserve the existing ad-hoc designated requirement used by this receiver.
     subprocess.run(['/usr/bin/codesign', '--verify', '-R',
-                    'identifier "com.ethansk.wand-receiver"', str(app)], check=True)
+                    '=identifier "com.ethansk.wand-receiver"', str(app)], check=True)
 
 
 def _fingerprint(app: Path) -> str | None:
