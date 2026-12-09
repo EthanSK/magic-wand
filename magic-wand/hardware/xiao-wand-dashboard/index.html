@@ -2,6 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magic Wand Dashboard V2 · Sense</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwODZmNjgiLz48cGF0aCBkPSJNOSAzNGgxMGw2LTE3IDExIDMyIDctMjEgNCA2aDgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L3N2Zz4="><link rel="stylesheet" href="styles.css"></head>
 <body><main>
 <header><div><p class="eyebrow">MAGIC WAND / DASHBOARD V2</p><h1>Sense & three switches</h1><p class="sub" id="pin-summary">XIAO nRF52840 Sense · left to right: 1 D10 · 2 D8 · 3 D9</p></div><div class="connection"><span id="source" class="pill">Not connected</span><p id="battery" class="battery" title="Estimated from battery voltage. Runtime isn’t measured." hidden>Battery unknown</p><p id="freshness">Waiting for a data source</p></div></header>
+<section id="hardware-status" class="panel" aria-label="Hardware and firmware connection" hidden>
+<div class="hardware-status"><div><span>USB device</span><strong id="hardware-usb">Unknown</strong></div><div><span>Bluetooth link</span><strong id="hardware-bluetooth">Unknown</strong></div><div><span>Firmware</span><strong id="hardware-firmware">Unknown</strong></div><div><span>Readings</span><strong id="hardware-readings">No live readings</strong></div></div>
+<details><summary>Connection history</summary><ol id="hardware-history"><li>Waiting for receiver hardware status</li></ol></details>
+<p class="note">USB detection, Bluetooth link and firmware readings are separate. Observed by Wand Receiver about once a second; a detected board does not verify its solder joints.</p>
+</section>
 <section id="r58" class="panel r58" aria-label="R58 key holder" hidden>
 <div class="card-head"><h2 id="input-heading">R58 key holder</h2><span id="r58-freshness" class="r58-freshness">Waiting for firmware 14 pin reports</span></div>
 <p class="note" id="input-note">Firmware 14 pin reports. Times are when the Mac received each report, not when the input changed.</p>

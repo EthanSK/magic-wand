@@ -22,6 +22,9 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     var onLine: ((WandSenseLine, Double) -> Void)?
     var onLost: ((Transport, String) -> Void)?
     var onPin: ((String) -> Void)?
+    var onHardware: (([String: Any]) -> Void)?
+    private(set) var hardwareStatus: [String: Any] = [:]
+    private var hardwareAt = -10.0
     var onLog: ((String) -> Void)?
     /// The selected board. USB pairing (a physical, explicit choice) sets it
     /// when none is configured; Bluetooth never connects without it.
@@ -88,6 +91,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
 
     private func poll() {
         guard started else { return }
+        let hardwareNow = now
+        if hardwareNow - hardwareAt >= 1 { hardwareAt = hardwareNow; publishHardware() }
         // The transfer owns this central until its callback finishes. In
         // particular, USB discovery must not create a second application
         // session before Activate and post-update verification have completed.
@@ -150,10 +155,25 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         onLine?(line, arrival)
     }
 
+    // Passive OS observations. Never open a bootloader or create a second radio owner.
+    private func publishHardware() {
+        let running = Self.sensePorts(), all = Self.sensePorts(includeBootloader: true)
+        let usb = all.count > 1 ? "multiple" : all.isEmpty ? "absent" : running.isEmpty ? "bootloader" : "firmware"
+        let bluetooth: String
+        if updater != nil { bluetooth = "updating" }
+        else if central?.state == .poweredOff { bluetooth = "off" }
+        else if peripheral?.state == .connected { bluetooth = "connected" }
+        else if peripheral != nil { bluetooth = "connecting" }
+        else { bluetooth = scanning ? "searching" : "disconnected" }
+        hardwareStatus = ["usb": usb, "bluetooth": bluetooth,
+                          "firmware": info?.firmware ?? "", "transport": active?.rawValue ?? ""]
+        onHardware?(hardwareStatus)
+    }
+
     // MARK: USB
 
     /// Running original Sense firmware ports by USB vendor/product, never by name alone.
-    static func sensePorts() -> [String] {
+    static func sensePorts(includeBootloader: Bool = false) -> [String] {
         guard let matching = IOServiceMatching(kIOSerialBSDServiceValue) else { return [] }
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else { return [] }
@@ -168,7 +188,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             let options = IOOptionBits(kIORegistryIterateRecursively | kIORegistryIterateParents)
             let vendor = IORegistryEntrySearchCFProperty(service, kIOServicePlane, "idVendor" as CFString, kCFAllocatorDefault, options) as? Int
             let product = IORegistryEntrySearchCFProperty(service, kIOServicePlane, "idProduct" as CFString, kCFAllocatorDefault, options) as? Int
-            if vendor == Self.vendor && product == Self.product { ports.append(path) }
+            if vendor == Self.vendor && (product == Self.product || (includeBootloader && product == 0x0045)) { ports.append(path) }
         }
         return ports
     }

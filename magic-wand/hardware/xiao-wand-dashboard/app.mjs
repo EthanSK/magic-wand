@@ -1,5 +1,5 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
-import {BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
@@ -199,6 +199,22 @@ function renderR58(now,firmware){
   if(!pins.contactHistory.length){const li=document.createElement('li');li.textContent='Waiting for both contact readings';list.append(li);}
   drawTimeline(now);
 }
+let renderedHardwareKey=null;
+function renderHardware(){
+  $('hardware-status').hidden=!localMode;
+  if(!localMode)return;
+  const labels=connectionLabels(localMeta?.hardware,localMeta?.status,localMeta?.transport);
+  const key=JSON.stringify([labels,(localMeta?.hardware?.history??[]).slice(0,12).map(entry=>[entry.state,Math.floor(entry.age_ms/1000)])]);
+  if(key===renderedHardwareKey)return;renderedHardwareKey=key;
+  for(const key of ['usb','bluetooth','firmware','readings'])$('hardware-'+key).textContent=labels[key];
+  const history=$('hardware-history');history.replaceChildren();
+  for(const entry of (localMeta?.hardware?.history??[]).slice(0,12)){
+    const label=connectionLabels({state:entry.state,age_ms:0},null,null),row=document.createElement('li');
+    row.textContent=`USB: ${label.usb} · Bluetooth: ${label.bluetooth} · ${label.firmware} · ${Math.floor(entry.age_ms/1000)} s ago`;
+    history.append(row);
+  }
+  if(!history.children.length){const row=document.createElement('li');row.textContent='Waiting for receiver hardware status';history.append(row);}
+}
 function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
@@ -207,6 +223,7 @@ function render(){
   document.querySelector('.buttons').hidden=firmware>=15;$('count-note').hidden=firmware>=15||!localMode;
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
+  renderHardware();
 
   document.body.classList.toggle('stale',!fresh);
   $('source').textContent=state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected';$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;

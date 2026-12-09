@@ -138,10 +138,26 @@ class Store:
         # Firmware 14 pin reports (R58 key holder), kept apart from wand-v1 packets:
         # they come from a different source and have their own cursor.
         self.inputs=collections.deque(maxlen=1024);self.input_cursor=0;self.inputs_reader=None
+        self.hardware=None;self.hardware_at=None;self.hardware_history=collections.deque(maxlen=24)
     def set(self,status,message,**values):
         with self.lock:
             self.status=status;self.message=message
             for k,v in values.items():setattr(self,k,v)
+    def record_hardware(self,value):
+        if not isinstance(value,dict):return
+        if value.get('usb') not in ('absent','firmware','bootloader','multiple'):return
+        if value.get('bluetooth') not in ('connected','connecting','disconnected','searching','off','updating'):return
+        firmware=value.get('firmware');transport=value.get('transport')
+        if not isinstance(firmware,str) or (firmware and not re.fullmatch(r'wand-sense-[0-9]{1,6}',firmware)):return
+        if transport not in ('','USB','Bluetooth'):return
+        clean={k:value[k] for k in ('usb','bluetooth','firmware','transport')}
+        with self.lock:
+            now=self.clock()
+            if clean!=self.hardware:self.hardware_history.append({'state':clean,'received':now})
+            self.hardware=clean;self.hardware_at=now
+    def hardware_snapshot(self,now):
+        return {'state':self.hardware,'age_ms':None if self.hardware_at is None else max(0,(now-self.hardware_at)*1000),
+                'history':[{'state':r['state'],'age_ms':max(0,(now-r['received'])*1000)} for r in reversed(self.hardware_history)]}
     def begin(self,transport):
         with self.lock:self.session+=1;self.transport=transport;self.status='waiting';self.message=f'{transport} open; waiting for wand button packets';return self.session
     def record(self,p,transport,session,usage=None):
@@ -173,7 +189,7 @@ class Store:
             selected=rows[-1:] if after<0 else [r for r in rows if r['id']>after]
             age=(now-rows[-1]['received'])*1000 if rows and rows[-1]['session']==self.session else None
             live=self.status=='live' and age is not None and age<1500
-            return {'bridge':'wand-local-v1','status':'live' if live else 'stale' if self.status=='live' else self.status,'message':self.message if live or self.status!='live' else 'No recent wand readings','transport':self.transport,'usb_present':self.usb_present,'bluetooth':self.bluetooth,'session':self.session,'cursor':self.cursor,'age_ms':age,'capture':self.recorder.status if self.recorder else {'enabled':False,'dropped':0,'error':False},'packets':[{k:v for k,v in r.items() if k!='received'}|{'age_ms':max(0,(now-r['received'])*1000)} for r in selected],'inputs':self.input_snapshot(now,inputs_after)}
+            return {'bridge':'wand-local-v1','status':'live' if live else 'stale' if self.status=='live' else self.status,'message':self.message if live or self.status!='live' else 'No recent wand readings','transport':self.transport,'usb_present':self.usb_present,'bluetooth':self.bluetooth,'session':self.session,'cursor':self.cursor,'age_ms':age,'capture':self.recorder.status if self.recorder else {'enabled':False,'dropped':0,'error':False},'packets':[{k:v for k,v in r.items() if k!='received'}|{'age_ms':max(0,(now-r['received'])*1000)} for r in selected],'inputs':self.input_snapshot(now,inputs_after),'hardware':self.hardware_snapshot(now)}
 
 class Framer:
     def __init__(self,receive):self.buffer=bytearray();self.receive=receive;self.dropping=False
@@ -281,6 +297,7 @@ class ReceiverObserver:
         try:value=json.loads(data)
         except (ValueError,UnicodeError):return
         if not isinstance(value,dict):return
+        if value.get('type')=='hardware':self.store.record_hardware(value.get('hardware'));return
         session=value.get('session');transport=value.get('transport') if value.get('transport') in ('USB','Bluetooth') else None
         if value.get('type')=='status':
             if value.get('state')=='searching':

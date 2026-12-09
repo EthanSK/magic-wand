@@ -320,3 +320,19 @@ export function activityEvents(events,reportedPins=[]){
   const pins=new Set(reportedPins);
   return events.filter(event=>event.source!=='button'||!pins.has(event.pin));
 }
+
+
+// Hardware presence and firmware telemetry answer different questions.
+export function connectionLabels(hardware,liveStatus,transport){
+  const fresh=hardware?.state&&Number.isFinite(hardware.age_ms)&&hardware.age_ms<=2500;
+  const value=fresh?hardware.state:null;
+  const usb={absent:'Not detected',firmware:'Detected',bootloader:'Bootloader · upload mode',multiple:'Multiple XIAO devices'};
+  const bluetooth={connected:'Connected',connecting:'Connecting',disconnected:'Not connected',searching:'Searching',off:'Off',updating:'Firmware update'};
+  const matched=/^wand-sense-(\d+)$/.exec(value?.firmware??'');
+  return {
+    usb:value?(usb[value.usb]??'Unknown'):'Unknown',
+    bluetooth:value?(bluetooth[value.bluetooth]??'Unknown'):'Unknown',
+    firmware:matched?`Firmware ${matched[1]} · recognized`:value?.usb==='bootloader'?'Application not running':value?'Not recognized':'Unknown',
+    readings:liveStatus==='live'&&transport?`${transport} · live`:'No live readings',
+  };
+}

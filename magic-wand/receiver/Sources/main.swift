@@ -588,13 +588,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // The update result can change while every ordinary connection field
         // stays the same. Derive the write key from the exact published value.
         let firmwareStatus: [String: Any] = isSense ? senseUpdateStatus : [:]
+        let hardwareStatus = senseLink?.hardwareStatus ?? [:]
+        let hardwareData = (try? JSONSerialization.data(withJSONObject: hardwareStatus, options: [.sortedKeys])) ?? Data()
         let firmwareStatusData = (try? JSONSerialization.data(withJSONObject: firmwareStatus, options: [.sortedKeys])) ?? Data()
         let experimentData=(try? JSONSerialization.data(withJSONObject:experiment.status,options:[.sortedKeys])) ?? Data()
-        let batteryKey=String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)
+        let batteryKey=String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)+String(decoding:hardwareData,as:UTF8.self)
         guard batteryKey != lastStatusKey else { return }
         lastStatusKey = batteryKey
         var value: [String: Any] = ["pid": ProcessInfo.processInfo.processIdentifier, "connected": deviceConnected,
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
+            "senseHardware": hardwareStatus,
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,
             "ready": ready, "options":["controlVersion":controlVersion.rawValue,"flickScroll":flickScrollEnabled,"quietMouseHold":heldScroll.quietStopEnabled,"reviewAxisGestures":reviewAxisEnabled,"orientationCompensation":motionFilter.orientationCompensation], "recording":recording.isRecording,"deskSleeping":deskSleep.sleeping, "lightMode":lightMode, "accessibility": AXIsProcessTrusted(), "bluetoothAuthorization": CBCentralManager.authorization.rawValue,
             "reviewTrace":traceState,

@@ -28,6 +28,10 @@ extension WandReceiver {
         if senseLink == nil {
             let link = WandSenseLink()
             link.pinnedID = deviceSettings.senseID ?? rememberedSenseID()
+            link.onHardware = { [weak self] hardware in
+                self?.senseDashboard.status(["type": "hardware", "hardware": hardware])
+                self?.status()
+            }
             link.onPin = { [weak self] id in self?.rememberSenseID(id) }
             link.onLog = { log($0) }
             link.onReady = { [weak self] info, transport in self?.senseReady(info, transport) }
