@@ -55,7 +55,7 @@ enum WandRunLoop {
         timers.append((interval, timer)); return timer
     }
 }
-enum TestHardware { static var usbPolls = 0 }
+enum TestHardware { static var usbPolls = 0; static var allUSBPorts: [String] = []; static var runningUSBPorts: [String] = [] }
 
 func package() -> WandSenseDFUPackage {
     var image = Data("WANDIMG1;xiao-nrf52840-sense;7\u{0}".utf8)
@@ -95,12 +95,34 @@ priorityLink.centralManager(priorityCentral, didDisconnectPeripheral: priorityPe
 precondition(priorityLink.active == .usb, "old Bluetooth disconnect cleared the USB session")
 print("PASS: USB priority survives late Bluetooth identity and disconnect")
 
+let hardwareLink = WandSenseLink()
+TestHardware.allUSBPorts = ["test-bootloader"]
+hardwareLink.publishHardware()
+precondition(hardwareLink.hardwareStatus["usb"] as? String == "bootloader")
+precondition(hardwareLink.hardwareStatus["firmware"] as? String == "")
+TestHardware.runningUSBPorts = ["test-firmware"]
+TestHardware.allUSBPorts = TestHardware.runningUSBPorts
+hardwareLink.publishHardware()
+precondition(hardwareLink.hardwareStatus["usb"] as? String == "firmware")
+precondition(hardwareLink.hardwareStatus["firmware"] as? String == "", "USB enumeration is not firmware identification")
+TestHardware.allUSBPorts = [];TestHardware.runningUSBPorts = []
+print("PASS: passive USB detection distinguishes bootloader and firmware identity")
+
+let (hardwareBLE, hardwareCentral, hardwarePeripheral) = connectedLink()
+hardwareBLE.publishHardware()
+precondition(hardwareBLE.hardwareStatus["bluetooth"] as? String == "connected")
+precondition(hardwareBLE.hardwareStatus["firmware"] as? String == "wand-sense-6")
+hardwareBLE.centralManager(hardwareCentral, didDisconnectPeripheral: hardwarePeripheral, error: nil)
+hardwareBLE.publishHardware()
+precondition(hardwareBLE.hardwareStatus["bluetooth"] as? String == "disconnected")
+precondition(hardwareBLE.hardwareStatus["firmware"] as? String == "")
+
 let (waitingLink, _, _) = connectedLink()
 let neverHandsOver = waitingLink.prepareUpdate(package())!
 var handoffError: String?
 neverHandsOver.onFinish = { handoffError = $0; waitingLink.finishUpdate() }
 let polls = TestHardware.usbPolls
-WandRunLoop.timers.first { $0.0 == 0.1 }!.1.fire()
+WandRunLoop.timers.last { $0.0 == 0.1 }!.1.fire()
 precondition(TestHardware.usbPolls == polls, "normal USB supervision must wait while updater owns the link")
 WandRunLoop.timers.last { $0.0 == 10 }!.1.fire()
 precondition(handoffError?.contains("hand over") == true && waitingLink.updater == nil, "GO without disconnect has a bounded failure")

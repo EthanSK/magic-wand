@@ -20,6 +20,11 @@ test('Sense update transport runs on fake Bluetooth without accessing hardware',
   link=link.slice(0,start)+'    private func openUSBIfPresent() { TestHardware.usbPolls += 1 }'+link.slice(end);
   // Expose the existing parser only in this test copy to inject a late transport reply.
   link=link.replace('private func handle(', 'func handle(');
+  const portsStart=link.indexOf('    static func sensePorts(');
+  assert(portsStart>=0);let portsEnd=portsStart+link.slice(portsStart).indexOf('{')+1,portsDepth=1;
+  for(;portsEnd<link.length&&portsDepth;portsEnd++){if(link[portsEnd]==='{')portsDepth++;if(link[portsEnd]==='}')portsDepth--;}
+  link=link.slice(0,portsStart)+'    static func sensePorts(includeBootloader: Bool = false) -> [String] { includeBootloader ? TestHardware.allUSBPorts : TestHardware.runningUSBPorts }'+link.slice(portsEnd);
+  link=link.replace('private func publishHardware(', 'func publishHardware(');
   writeFileSync(join(dir,'WandSenseLink.swift'),link);
   writeFileSync(join(dir,'WandSenseUpdate.swift'),readFileSync(source('WandSenseUpdate.swift'),'utf8').replace('import CoreBluetooth\n',''));
   writeFileSync(join(dir,'main.swift'),readFileSync(new URL('native-sense-update-transport-main.swift',import.meta.url)));

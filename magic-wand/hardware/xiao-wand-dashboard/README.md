@@ -168,3 +168,8 @@ Tests cover framing, invalid packets, short presses, simultaneous buttons, stale
 On 28 October 2026 the sketch compiled using 125,820 bytes of flash and 14,564 bytes of globals. A separate authorised private installation produced real USB and Bluetooth packets containing all three button fields and the built-in IMU. The board press counters increased during testing. Battery-powered Bluetooth was subsequently observed live after the battery was connected. These observations do not establish solder quality, every physical control's acceptance or long-term Bluetooth reliability.
 
 See [Seeed's original XIAO nRF52840 reference](https://wiki.seeedstudio.com/XIAO_BLE/), [Chrome Web Serial](https://developer.chrome.com/docs/capabilities/serial) and [Chrome Web Bluetooth](https://developer.chrome.com/docs/capabilities/bluetooth).
+
+
+### Hardware detection and firmware connection
+
+Receiver 202 publishes passive hardware observations separately from live telemetry: original Sense USB absent/running/bootloader, the existing CoreBluetooth link state, and the accepted firmware identity. The dashboard never opens a second connection to obtain them. Observations arrive about once a second; after 2.5 seconds without one the hardware labels become Unknown. The last 24 changed observations are retained by the local reader, and the view shows the most recent 12. A bootloader can therefore be detected while application readings remain unavailable. USB detection does not prove all solder joints or sensor wiring.

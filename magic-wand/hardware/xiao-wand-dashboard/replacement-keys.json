@@ -19,7 +19,7 @@
       "fitted": true,
       "pin": "D2",
       "evidence": "user-identified",
-      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending. The user subsequently reported completing the approved move to D2. Firmware 17 installation and a powered D2 press/release are still pending.",
+      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending. The user subsequently reported completing the approved move to D2. Firmware 17 installation and a powered D2 press/release are still pending. Firmware 17 then reported an independent HIGH/LOW/HIGH D2 cycle following the requested bottom-left test.",
       "hasCurrentAssignment": true,
       "minimumFirmware": 17
     },
@@ -33,7 +33,7 @@
   "recordedOn": "2026-12-09",
   "positionNames": "Positions as named during the live R95 bench test, separate from XIAO board orientation.",
   "acceptance": "rewired-inputs-pending",
-  "assemblyNote": "The user reports moving bottom-left from D10 to D2; it needs firmware 17 and a powered input test. OP1 is observed on D0/D7; firmware still expects D6 as its diagnostic rest contact. Other physical key positions and the latest touch repair remain unverified.",
+  "assemblyNote": "Firmware 17 is installed and D2 has recorded a bottom-left test press/release. D9 stayed HIGH with no changes during the reported top-right problem; inspect that signal path, with no physical cause yet confirmed. OP1 is observed on D0/D7; firmware still expects D6 as its diagnostic rest contact. Other key positions and the latest touch repair remain separate checks.",
   "retestPins": [
     "D7",
     "D8"
@@ -55,6 +55,6 @@
     "from": "D10",
     "to": "D2",
     "firmware": 17,
-    "state": "user-reported soldering complete; firmware installation and input test pending"
+    "state": "firmware 17 installed; D2 press/release observed"
   }
 }
