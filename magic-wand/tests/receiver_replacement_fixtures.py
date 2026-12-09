@@ -16,6 +16,13 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ReceiverReplacementFixtures(unittest.TestCase):
+    def test_designated_requirement_is_inline_not_a_file_path(self):
+        with patch.object(MODULE.subprocess, 'run') as run:
+            MODULE._verify_signature(Path('/disposable/candidate.app'))
+        self.assertEqual(run.call_count, 2)
+        self.assertEqual(run.call_args_list[1].args[0][3], '=identifier "com.ethansk.wand-receiver"')
+        self.assertTrue(all(call.kwargs['check'] for call in run.call_args_list))
+
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix='receiver-fixture-', suffix='.noindex')
         self.addCleanup(self.temporary.cleanup)
