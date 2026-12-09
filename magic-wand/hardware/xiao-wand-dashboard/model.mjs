@@ -336,3 +336,18 @@ export function connectionLabels(hardware,liveStatus,transport){
     readings:liveStatus==='live'&&transport?`${transport} · live`:'No live readings',
   };
 }
+
+
+export function activityPresentation(text){
+  const pins=[...new Set(text.match(/\bD(?:10|[0-9])\b/g)??[])];
+  const prefix='Same report · edge order unknown: ';
+  const combined=text.startsWith(prefix);
+  const clean=part=>part
+    .replace(/^(Top (?:left|right)|Bottom (?:left|right)) \(D(?:10|[0-9])\)/,'$1')
+    .replace(/^D(?:10|[0-9]) press\/click contact/,'OP1 press contact')
+    .replace(/^D(?:10|[0-9]) observed rest contact/,'OP1 rest contact')
+    .replace(/^D(?:10|[0-9]) firmware rest contact/,'Firmware rest contact')
+    .replace(/^D4 (touched|not touched)$/,'Touchpad $1')
+    .replace(/^D4 (HIGH|LOW) · touch source unverified$/,'Touch signal $1 · source unverified');
+  return {label:combined?prefix+text.slice(prefix.length).split('; ').map(clean).join('; '):clean(text),pins};
+}

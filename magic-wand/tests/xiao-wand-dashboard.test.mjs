@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
@@ -360,4 +360,15 @@ test('USB detection, bootloader, Bluetooth and firmware remain distinct',()=>{
  const live=connectionLabels(status({usb:'firmware',bluetooth:'disconnected',firmware:'wand-sense-17',transport:'USB'}),'live','USB');
  assert.equal(live.firmware,'Firmware 17 · recognized');assert.equal(live.readings,'USB · live');
  assert.equal(connectionLabels({...status({usb:'firmware'}),age_ms:3000},'stale','USB').usb,'Unknown');
+});
+
+
+test('activity separates control names from pins without inventing coalesced ordering',()=>{
+ assert.deepEqual(activityPresentation('Top right (D8) pressed'),{label:'Top right pressed',pins:['D8']});
+ assert.deepEqual(activityPresentation('D4 touched'),{label:'Touchpad touched',pins:['D4']});
+ assert.deepEqual(activityPresentation('D7 observed rest contact opened'),{label:'OP1 rest contact opened',pins:['D7']});
+ const combined=activityPresentation('Same report · edge order unknown: D0 press/click contact opened; D7 observed rest contact closed');
+ assert.equal(combined.label,'Same report · edge order unknown: OP1 press contact opened; OP1 rest contact closed');
+ assert.deepEqual(combined.pins,['D0','D7']);
+ assert.equal(activityPresentation('D9 pressed').label,'D9 pressed');
 });
