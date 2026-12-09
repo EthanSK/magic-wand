@@ -5,56 +5,51 @@
   "positions": {
     "top-left": {
       "fitted": true,
-      "pin": "D7",
+      "pin": "D9",
       "evidence": "isolated-test",
-      "evidenceNote": "Named top-left press/release in the first labelled run; other key signals stayed high. After the holder insertion issue, the user also named D7 for retest; no separate physical D7 disconnect was confirmed."
+      "hasCurrentAssignment": true,
+      "minimumFirmware": 17,
+      "evidenceNote": "The user labelled a sequence top-right, top-left, bottom-left, bottom-right. Each corresponding pin produced a separate LOW/HIGH cycle in that order under firmware 17; other key pins stayed HIGH."
     },
     "top-right": {
       "fitted": true,
-      "pin": "D9",
+      "pin": "D8",
       "evidence": "isolated-test",
-      "evidenceNote": "Named top-right press/release in the first labelled run; other key signals stayed high."
+      "hasCurrentAssignment": true,
+      "minimumFirmware": 17,
+      "evidenceNote": "The user labelled a sequence top-right, top-left, bottom-left, bottom-right. Each corresponding pin produced a separate LOW/HIGH cycle in that order under firmware 17; other key pins stayed HIGH."
     },
     "bottom-left": {
       "fitted": true,
       "pin": "D2",
-      "evidence": "user-identified",
-      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending. The user subsequently reported completing the approved move to D2. Firmware 17 installation and a powered D2 press/release are still pending. Firmware 17 then reported an independent HIGH/LOW/HIGH D2 cycle following the requested bottom-left test.",
+      "evidence": "isolated-test",
       "hasCurrentAssignment": true,
-      "minimumFirmware": 17
+      "minimumFirmware": 17,
+      "evidenceNote": "The user labelled a sequence top-right, top-left, bottom-left, bottom-right. Each corresponding pin produced a separate LOW/HIGH cycle in that order under firmware 17; other key pins stayed HIGH."
     },
     "bottom-right": {
       "fitted": true,
-      "pin": "D8",
+      "pin": "D6",
       "evidence": "isolated-test",
-      "evidenceNote": "Initially identified by elimination and its independent first-run cycle. A later named bottom-right board-out test registered D8 independently. After seating, D8 stayed HIGH/unchanged and the user physically confirmed its lead had disconnected. Final in-holder acceptance is pending. Subsequent rewiring produced D8 resting-contact activity, so this remains a historical key-position observation rather than a current D8 key assignment."
+      "hasCurrentAssignment": true,
+      "minimumFirmware": 17,
+      "evidenceNote": "The user labelled a sequence top-right, top-left, bottom-left, bottom-right. Each corresponding pin produced a separate LOW/HIGH cycle in that order under firmware 17; other key pins stayed HIGH."
     }
   },
   "recordedOn": "2026-12-09",
   "positionNames": "Positions as named during the live R95 bench test, separate from XIAO board orientation.",
-  "acceptance": "rewired-inputs-pending",
-  "assemblyNote": "Firmware 17 is installed and D2 has recorded a bottom-left test press/release. D9 stayed HIGH with no changes during the reported top-right problem; inspect that signal path, with no physical cause yet confirmed. OP1 is observed on D0/D7; firmware still expects D6 as its diagnostic rest contact. Other key positions and the latest touch repair remain separate checks.",
-  "retestPins": [
-    "D7",
-    "D8"
-  ],
-  "hasCurrentKeyMap": false,
+  "acceptance": "all-four-signals-verified; final-holder-fit-pending",
+  "assemblyNote": "All four keys matched the current labelled sequence under firmware 17. Touch D4 and OP1 D0/D7 also changed in the following named actions. Signal checks do not prove the joints will remain secure when the holder is seated.",
+  "retestPins": [],
+  "hasCurrentKeyMap": true,
   "observedOP1": {
     "press": "D0",
     "rest": "D7",
-    "firmwareRest": "D6",
-    "evidenceNote": "9 December after resoldering: the user identified D7 while pressing OP1. Repeated USB reports show D7 LOW at rest, HIGH before D0 falls, and returning LOW after D0 rises or in the same report. D6 and D8 stayed unchanged during these cycles. Exact physical edge timing remains unknown. The earlier D0/D8 observation describes the preceding wiring."
+    "evidenceNote": "In the same labelled sequence, D7 left rest before D0 closed. On release, D0 opened and D7 returned in one received report. Exact edge timing within a combined report remains unknown."
   },
   "touchPower": {
-    "status": "user-reported-detached",
+    "status": "touch-output-observed",
     "lead": "Long red extension from the DFRobot original black power pigtail, reported detached from XIAO 3V3",
-    "pending": "Confirm the sensor VCC/+ endpoint and repeat touch verification after repair"
-  },
-  "plannedMove": {
-    "position": "bottom-left",
-    "from": "D10",
-    "to": "D2",
-    "firmware": 17,
-    "state": "firmware 17 installed; D2 press/release observed"
+    "pending": "Individual supply-joint continuity was not measured; the named touch action produced a D4 HIGH/LOW response."
   }
 }
