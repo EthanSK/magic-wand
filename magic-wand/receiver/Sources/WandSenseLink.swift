@@ -134,8 +134,13 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
                 else { if let p = peripheral { ignoredPeripherals.insert(p.identifier) }; closeBluetooth() }
                 return
             }
-            // USB regains priority over a live Bluetooth session.
-            if active == .bluetooth { fail(.bluetooth, reason: "USB preferred") }
+            // Ethan's wired bench connection stays primary. A queued Bluetooth
+            // identity is discovery data, not permission to move the host session.
+            if transport == .bluetooth, active == .usb { closeBluetooth(); return }
+            if transport == .usb {
+                if active == .bluetooth { fail(.bluetooth, reason: "USB preferred") }
+                else { closeBluetooth() } // Also cancel an unfinished fallback connection.
+            }
             active = transport; info = identity; lastLineAt = arrival; heartbeatAt = 0
             onReady?(identity, transport)
             return

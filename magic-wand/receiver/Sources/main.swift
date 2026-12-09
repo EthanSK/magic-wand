@@ -185,7 +185,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var circleLight=false
     var circleTimer:Timer?,lowDelayTimer:Timer?
     var heartbeat: Timer?
-    // Ethan's debug pause (WandActionPause / WandReceiverActions.swift): memory only.
+    // Ethan's debug pause (WandActionPause / WandReceiverActions.swift) survives updates.
     var actionPause=WandActionPause()
     var actionRequestSource:DispatchSourceFileSystemObject?
     var actionPauseGeneration=0

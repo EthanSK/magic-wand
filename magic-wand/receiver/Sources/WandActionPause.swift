@@ -6,8 +6,11 @@ import Darwin
 /// receiver keeps reading the wand (dashboard telemetry, lights, power, calibration,
 /// desk sleep) but sends no pointer, click, drag, scroll, dwell click, HUD, review,
 /// screenshot, recentre or dictation action. An ongoing recording is never stopped.
-/// Memory only: a receiver restart clears it; status.json reports the actual state.
+/// Saved across receiver updates; status.json reports the actual running state.
 struct WandActionPause {
+    static let preferenceKey = "wandActionsPaused"
+    static func saved(in defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: preferenceKey) }
+    static func save(_ paused: Bool, in defaults: UserDefaults = .standard) { defaults.set(paused, forKey: preferenceKey) }
     /// One lane per custom button. Previously the cases were bottom, middle and top.
     enum Lane: CaseIterable { case mouseButton, hudButton, speechButton }
     private(set) var paused = false
