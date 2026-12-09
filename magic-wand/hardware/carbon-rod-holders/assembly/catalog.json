@@ -2,6 +2,11 @@
   "current": "r95",
   "versions": [
     {
+      "id": "r98",
+      "label": "R98 · XIAO wire clearance",
+      "guide": "../../carbon-rod-holders-r98-xiao-ground-relief/exports/assembly-guide.json"
+    },
+    {
       "id": "r97",
       "label": "R97 · XIAO wire clearance",
       "guide": "../../carbon-rod-holders-r97-xiao-wire-relief/exports/assembly-guide.json"

@@ -1,0 +1,76 @@
+{
+  "job": "R98 XIAO ground splice holder",
+  "parts": [
+    "XIAO_Rod_Holder"
+  ],
+  "checks": {
+    "primary": {
+      "archive_sha256": "e4768b818ddbc5c42ad6984a15343ad7664dfac8b0beaa0d357d4c88e6417ea8",
+      "gcode_sha256": "6d3eb930d45c3a343c3dcd341b260cb8e473a8c51862e2bb38cc6e58ffa79cc8",
+      "filament": {
+        "id": "1",
+        "tray_info_idx": "GFG99",
+        "type": "PETG",
+        "color": "#A72D32",
+        "used_m": "1.91",
+        "used_g": "5.84",
+        "group_id": "0",
+        "nozzle_diameter": "0.40",
+        "volume_type": "Standard",
+        "used_for_object": "true",
+        "used_for_support": "false",
+        "directly_used": "true",
+        "total_load_time": "28.00",
+        "total_unload_time": "0.00"
+      },
+      "holder_routes": 56,
+      "minimum_gap_mm": 46.88,
+      "proofs": {
+        "OP1-hinge.gcode.native.json": "27d5142b7aa41d415d2781413cef655de4ab8b66da750a9bba9725eaef04a99f",
+        "working-routes.json": "49bda4033363fc622063660e7c09e39038a07036fc51c59084e80387143af3e8",
+        "structural-sections.json": "7b2e00a720b826315f9651ef847f0f613ed9367b56cc8275f361271f12861a8f",
+        "separation-and-machine.json": "c464b076c104778eed9a58da7e2d83aef92f7092afeef67ce56324962b40a8f0",
+        "left-exit.json": "69993d03fb6c6c9bfe3b2c644d4f8c8ce26d5bc0556fd9260b087966fb0cfde6",
+        "bases.json": "7e30d7a719631b6890bc7ddcc2f208b7074f95a2a08ecd33d3b6006f93feb6ee",
+        "interfaces.json": "cd770a7964e9540ad6fdf5837548cc5d2b6835d5c5b40ea8e3b0fa36c68c9ef8",
+        "layers.json": "69499c5a4424a72f4d3672fd436c1f8581b6361becac5de6157d85024367c784"
+      }
+    },
+    "reopened": {
+      "archive_sha256": "7f5595aeef02efd958cf871821aa4c5e35f74d1eca3f8a1a324ea1ab2c11d91e",
+      "gcode_sha256": "52699ecbe40e73405b327ad10281740c2ff6e50d308479e2cdb93478fa1c7f2c",
+      "filament": {
+        "id": "1",
+        "tray_info_idx": "GFG99",
+        "type": "PETG",
+        "color": "#A72D32",
+        "used_m": "1.91",
+        "used_g": "5.84",
+        "group_id": "0",
+        "nozzle_diameter": "0.40",
+        "volume_type": "Standard",
+        "used_for_object": "true",
+        "used_for_support": "false",
+        "directly_used": "true",
+        "total_load_time": "28.00",
+        "total_unload_time": "0.00"
+      },
+      "holder_routes": 56,
+      "minimum_gap_mm": 46.88,
+      "proofs": {
+        "OP1-hinge.gcode.native.json": "cf1d74e9ae42c37fcd62e449ba71af91ae74f7b39371a44ef3cc8298f9ac1beb",
+        "working-routes.json": "bdf808f3fedc6e2b022f94d67c21a6aaa1814083db1351e476423411b72ced6f",
+        "structural-sections.json": "0c9e23de5fc36736ddfebfd8ad0f62af2828d1bb63a90e3470f2edb7a460598e",
+        "separation-and-machine.json": "1bdf2a99aec317395dd9c7a59a07d2b045832c6d1814d7ec38e50a07fe92dc87",
+        "bases.json": "e87fa2e07c95afa5fd1ef02c83e72752f06da89ea53ac8ec853f05a67e13668a",
+        "interfaces.json": "61bd00455470c54a84f83c06d9d37d3d808862301f0356ba6f5b7bcb69e2a65d",
+        "layers.json": "e1c4473bb9404428750427bc7399bd534efd53cc88338110512afbe6f52626f9"
+      }
+    }
+  },
+  "shell_sha256": "151e21639bbafdd5dc28b7d9c2d4f684b1cdd2dada1430d3089d2fab720a28d5",
+  "source_sha256": "e6ea83c0df7d00a1891110b3c03a48c0147b07177190f4ad392504f1bd51917d",
+  "print_sha256": "02e0f8763a876594086ec19ae2e7c71f41b498fe28d77ef0ea1d2c65ea3a9ef3",
+  "splice_measured": false,
+  "physical_fit_verified": false
+}

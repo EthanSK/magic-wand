@@ -1,0 +1,38 @@
+{
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "source": "../XIAO_Rod_Holder-assembly.stl",
+      "source_sha256": "e6ea83c0df7d00a1891110b3c03a48c0147b07177190f4ad392504f1bd51917d",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          127.60000038146973
+        ],
+        [
+          0.0,
+          6.123233995736766e-17,
+          1.0,
+          79.82962894439697
+        ],
+        [
+          0.0,
+          -1.0,
+          6.123233995736766e-17,
+          23.399999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "donor_layout_sha256": {
+    "raised": "40734b45a3ffeedc2584d6f516c730221c96be36f8f24bdd2b8f1be615a21bfe"
+  },
+  "layout_sha256": "46989109bfdc17e275922297dccb52e6d6d8f878aae77be6628f345a6978e3f3"
+}

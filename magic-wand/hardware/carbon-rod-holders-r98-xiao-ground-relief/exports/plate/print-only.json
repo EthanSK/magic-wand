@@ -1,0 +1,11 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "e4768b818ddbc5c42ad6984a15343ad7664dfac8b0beaa0d357d4c88e6417ea8",
+  "file": "R98-XIAO-Ground-Relief-Holder-A1-mini-PETG-print-only.3mf",
+  "sha256": "02e0f8763a876594086ec19ae2e7c71f41b498fe28d77ef0ea1d2c65ea3a9ef3",
+  "gcode_sha256": "6d3eb930d45c3a343c3dcd341b260cb8e473a8c51862e2bb38cc6e58ffa79cc8",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Rod_Holder"
+  ]
+}

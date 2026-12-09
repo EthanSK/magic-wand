@@ -7,7 +7,7 @@
   {
     "id": "r97-ground-exit-side-disputed",
     "status": "evidence",
-    "text": "On 9 December, while inspecting the R97 viewer, the user reported that the opposite wire exit needs widening for the bulky ground splice, where the ground lead branches to roughly four or five wires. R97 widens the CAD rear-right exit; its illustrative wire routes do not establish the actual ground-splice location. The user's correction disputes the chosen exit, but the actual fitted orientation, splice dimensions and use of the printed R97 holder have not been independently verified."
+    "text": "On 9 December, while inspecting the R97 viewer, the user reported that the opposite wire exit needs widening for the bulky ground splice, where the ground lead branches to roughly four or five wires. R97 widens the CAD rear-right exit; its illustrative wire routes do not establish the actual ground-splice location. The user's correction disputes the chosen exit, but the actual fitted orientation, splice dimensions and use of the printed R97 holder have not been independently verified. The user clarified that the Seeed Studio label faces upward, away from the rod, in the fitted board orientation. He then explicitly requested a corrected model and another print."
   },
   {
     "id": "adjustable-sense",

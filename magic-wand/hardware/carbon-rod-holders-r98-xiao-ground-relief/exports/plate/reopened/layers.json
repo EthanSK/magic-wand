@@ -1,0 +1,95 @@
+{
+  "archive_sha256": "7f5595aeef02efd958cf871821aa4c5e35f74d1eca3f8a1a324ea1ab2c11d91e",
+  "layer_mm": 0.2,
+  "grid_mm": 0.1,
+  "native_support_moves": 0,
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "layers": 142,
+      "samples": 322974,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": [
+        {
+          "layer": 101,
+          "mm": 1.172,
+          "two_anchors": true,
+          "bend_mm": 0.369,
+          "midpoint_machine_xy": [
+            137.26,
+            86.815
+          ],
+          "extent_machine_xy": [
+            137.26,
+            86.69,
+            137.96,
+            86.815
+          ],
+          "gcode_lines": [
+            57613,
+            57619
+          ]
+        },
+        {
+          "layer": 102,
+          "mm": 1.541,
+          "two_anchors": true,
+          "bend_mm": 0.553,
+          "midpoint_machine_xy": [
+            117.282,
+            85.865
+          ],
+          "extent_machine_xy": [
+            116.675,
+            85.83,
+            117.481,
+            86.385
+          ],
+          "gcode_lines": [
+            57959,
+            57973
+          ]
+        },
+        {
+          "layer": 103,
+          "mm": 1.325,
+          "two_anchors": true,
+          "bend_mm": 0.449,
+          "midpoint_machine_xy": [
+            118.34,
+            85.98
+          ],
+          "extent_machine_xy": [
+            117.892,
+            85.679,
+            118.34,
+            86.371
+          ],
+          "gcode_lines": [
+            58693,
+            58703
+          ]
+        },
+        {
+          "layer": 117,
+          "mm": 1.354,
+          "two_anchors": true,
+          "bend_mm": 0.533,
+          "midpoint_machine_xy": [
+            126.508,
+            92.409
+          ],
+          "extent_machine_xy": [
+            126.508,
+            92.032,
+            127.329,
+            92.409
+          ],
+          "gcode_lines": [
+            71706,
+            71713
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -2692,6 +2692,15 @@ qualify a rebuilt splice. Check the splice and the individual wires through
 the full board and keeper insertion path. Put the retention pressure on the
 PCB and leave the wire joints free.
 
+R97's extra clearance was on the CAD rear-right. The user later identified
+the opposite outlet for the ground splice and clarified that the Seeed
+Studio label faces away from the rod. The PCB pinout identifies the solder
+pad, while the physical harness determines which outlet needs relief. Record
+the label and USB direction when describing left and right. Compare the
+tightest section of the outlet and the keeper's moving path with the actual
+splice whenever possible. The [R98 checks](hardware/carbon-rod-holders-r98-xiao-ground-relief/README.md)
+use example splice shapes, with real bundle fit still to be checked.
+
 The [R84 wider-foot trial](hardware/carbon-rod-holders-r84-raised-xiao/wide-base/README.md)
 also changed the slicer's straight-fill phase on a small permanent board stop.
 Recheck deposited functional sections after changing disposable helpers, even
