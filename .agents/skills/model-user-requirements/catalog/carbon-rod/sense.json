@@ -2,7 +2,12 @@
   {
     "id": "sense-ground-bundle-pass-through",
     "status": "active",
-    "text": "Give the shared ground splice and its connected wires more room at the XIAO Sense holder's right-hand pass-through as seen during physical assembly. Verify that side against the fitted orientation before editing the CAD. Widen or locally relieve the opening so the full insulated bundle can pass without being squeezed and the board can seat with the keeper latched, without loading the newly repaired D7 or D8 joints. Preserve the board's snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify clearance with the actual wired board."
+    "text": "Give the shared ground splice and its connected wires more room at the exit actually used by the bulky ground bundle. The user describes one ground connection branching into roughly four or five wires and says the other exit, rather than the one widened in R97, needs more space. Identify the exit from the actual GND lead and fitted board orientation before editing the CAD; do not select it from a remembered right/left label or illustrative wiring. Widen or locally relieve that opening so the full insulated bundle can pass without being squeezed and the board can seat with the keeper latched, without loading repaired joints. Preserve the board's snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify clearance with the actual wired board."
+  },
+  {
+    "id": "r97-ground-exit-side-disputed",
+    "status": "evidence",
+    "text": "On 9 December, while inspecting the R97 viewer, the user reported that the opposite wire exit needs widening for the bulky ground splice, where the ground lead branches to roughly four or five wires. R97 widens the CAD rear-right exit; its illustrative wire routes do not establish the actual ground-splice location. The user's correction disputes the chosen exit, but the actual fitted orientation, splice dimensions and use of the printed R97 holder have not been independently verified."
   },
   {
     "id": "adjustable-sense",
