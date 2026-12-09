@@ -144,3 +144,9 @@ Ethan subsequently inspected the board and explicitly confirmed the loose lead w
 During the next soldering attempt, Ethan reported that the crowded XIAO-side joints were touching and feared the loom would need to be desoldered. No photograph or continuity check yet identifies which pads are bridged. This is a new user-reported clearance/assembly problem, not evidence that the receiver transport fault caused it. Keep the switch and sensor ends assembled where possible; do not assume a complete loom replacement is required.
 
 Ethan asked future troubleshooting to compare the already-recorded button activity first, rather than immediately asking him to identify a loose pad. Use that comparison to narrow the missing signal, retaining the distinction between an inferred candidate and a physically confirmed wire.
+
+### Approved bottom-left move to D2
+
+Ethan approved moving only the bottom-left key signal from D10 to D2 for soldering clearance. Its other contact remains on shared GND, never 3V3. Firmware 17 is prepared to read D2 in the same logical HUD channel and report D2 instead of D10; the separate uninstalled firmware-16 early-aim experiment is not included. This is an approved plan, not yet a physically verified D2 connection or an installed firmware claim. OP1 D0/D7, the other key signals and D4 touch are not reassigned by this change.
+
+Ethan then reported the D2 soldering complete. The current bottom-left entry records D2 as user-identified and requires firmware 17; it must show pending firmware or unknown input until that installation and powered press/release are verified. The prior D10 detached result remains history.

@@ -106,7 +106,7 @@ function placeInputPanels(firmware){
 }
 function configureInputs(firmware){
   const replacement=firmware>=15,profile=replacement?15:14;
-  const profileKey=`${profile}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
+  const profileKey=`${firmware}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
   $('r58').dataset.profile=String(profile);
@@ -179,9 +179,10 @@ function renderR58(now,firmware){
     $('key-fit-note').textContent=keyAssemblyNote;$('key-fit-note').hidden=!keyAssemblyNote;
     for(const [position,entry] of Object.entries(keyPositions??{})){
       const hasCurrentAssignment=hasCurrentKeyMap||entry.hasCurrentAssignment===true;
-      const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;
+      const hasFirmware=firmware>=(entry.minimumFirmware??15);
+      const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&hasFirmware&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;
       tile.querySelector('small').textContent=(!hasCurrentAssignment?'Last verified':entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'');
-      tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
+      tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
       tile.classList.toggle('on',level===0);
     }
     const table=$('raw-gpio-rows');table.replaceChildren();

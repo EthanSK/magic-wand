@@ -20,7 +20,7 @@ export function firmwareNumber(packet) {
 // mouse button and blocked wireless updates. The wire channel (thumb) is unchanged,
 // so only the visible pin label depends on the firmware. BUTTONS keeps the original
 // three-switch pins because pin-plan.json and firmware 13 still use them.
-export const buttonPin = (button, firmware) => button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
+export const buttonPin = (button, firmware) => button.key==='middle' && firmware>=17 ? 'D2' : button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
 // The firmware to label pins for. Packets say it directly. With no packet (wand
 // asleep, or the page opened before the first one), a received pin report is
 // evidence of firmware 14 or later, which introduced them; without this a reload
@@ -52,9 +52,11 @@ export const REPLACEMENT_INPUTS = [
   ...['D7','D8','D9','D10'].map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
 ];
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
-export const inputsForFirmware = (firmware,observedRest=null) => firmware>=15
-  ? observedRestContact(observedRest)?REPLACEMENT_INPUTS.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):REPLACEMENT_INPUTS
-  : R58_INPUTS;
+export const inputsForFirmware = (firmware,observedRest=null) => {
+  if(!(firmware>=15))return R58_INPUTS;
+  const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input):REPLACEMENT_INPUTS;
+  return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
+};
 export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
 export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null){
@@ -74,11 +76,12 @@ export function validateKeyPositions(value){
   const result={};
   for(const position of ['top-left','top-right','bottom-left','bottom-right']){
     const row=value.positions?.[position];
-    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Invalid key position.');
+    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D2','D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Invalid key position.');
     if(row.pin!==null&&!['user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Key pin needs evidence.');
     if(row.connection!==undefined&&row.connection!=='disconnected')throw Error('Invalid key connection evidence.');
     if(row.hasCurrentAssignment!==undefined&&typeof row.hasCurrentAssignment!=='boolean')throw Error('Invalid current key assignment.');
-    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence,...(row.hasCurrentAssignment!==undefined?{hasCurrentAssignment:row.hasCurrentAssignment}:{}),...(row.connection?{connection:row.connection}:{})};
+    if(row.minimumFirmware!==undefined&&(!Number.isInteger(row.minimumFirmware)||row.minimumFirmware<15))throw Error('Invalid key firmware requirement.');
+    result[position]={fitted:row.fitted,pin:row.pin,evidence:row.evidence,...(row.minimumFirmware?{minimumFirmware:row.minimumFirmware}:{}),...(row.hasCurrentAssignment!==undefined?{hasCurrentAssignment:row.hasCurrentAssignment}:{}),...(row.connection?{connection:row.connection}:{})};
   }
   const assigned=Object.values(result).map(row=>row.pin).filter(Boolean);
   if(new Set(assigned).size!==assigned.length)throw Error('Key pins must be distinct.');
@@ -88,7 +91,7 @@ export function validateKeyPositions(value){
 // no report for 12.5 s means the levels are unknown, never released.
 export const PIN_REPORT_STALE_MS = 12500;
 export const TIMELINE_MS = 10000;
-const REPORT_PINS = new Set([...R58_INPUTS,...REPLACEMENT_INPUTS].filter(i => i.source==='report').map(i => i.pin));
+const REPORT_PINS = new Set([{pin:'D2',source:'report'},...R58_INPUTS,...REPLACEMENT_INPUTS].filter(i => i.source==='report').map(i => i.pin));
 export function validatePinReport(levels) {
   if (!levels || typeof levels!=='object' || Array.isArray(levels)) throw Error('Expected a pin report.');
   const report={};

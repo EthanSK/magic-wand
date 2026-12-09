@@ -254,7 +254,7 @@ test('raw list names every D pin without sampling reserved pins or calling rest 
 test('position evidence is explicit and never upgrades a user label into an isolated test',()=>{
  const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
  const positions=validateKeyPositions(record);
- assert.deepEqual(Object.fromEntries(Object.entries(positions).map(([name,row])=>[name,row.pin])),{'top-left':'D7','top-right':'D9','bottom-left':'D10','bottom-right':'D8'});
+ assert.deepEqual(Object.fromEntries(Object.entries(positions).map(([name,row])=>[name,row.pin])),{'top-left':'D7','top-right':'D9','bottom-left':'D2','bottom-right':'D8'});
  assert.equal(positions['bottom-right'].evidence,'isolated-test');assert.equal(record.hasCurrentKeyMap,false);assert.equal(record.observedOP1.rest,'D7');
  const inferred=validateKeyPositions({...record,positions:{...record.positions,'bottom-right':{fitted:true,pin:'D8',evidence:'elimination'}}});assert.equal(inferred['bottom-right'].evidence,'elimination');
  const userLabel=validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D9',evidence:'user-identified'}}});
@@ -325,13 +325,27 @@ test('last verified firmware and receive-time order survive a reconnect without 
 });
 
 
-test('a confirmed detached position can be current while the rest of the key map remains historical',()=>{
+test('a user-reported moved position stays pending its matching firmware while other positions remain historical',()=>{
  const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
  const positions=validateKeyPositions(record);
  assert.equal(record.hasCurrentKeyMap,false);
  assert.equal(positions['bottom-left'].hasCurrentAssignment,true);
- assert.equal(positions['bottom-left'].pin,'D10');
- assert.equal(positions['bottom-left'].connection,'disconnected');
+ assert.equal(positions['bottom-left'].pin,'D2');
+ assert.equal(positions['bottom-left'].minimumFirmware,17);
+ assert.equal(positions['bottom-left'].connection,undefined);
  assert.equal(positions['top-left'].hasCurrentAssignment,undefined);
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'bottom-left':{...record.positions['bottom-left'],hasCurrentAssignment:'yes'}}}));
+});
+
+
+test('D2 bottom-left firmware keeps the older D10 profile separate',()=>{
+ const old=inputsForFirmware(15,'D7'),next=inputsForFirmware(17,'D7');
+ assert(old.some(input=>input.pin==='D10'));assert(!old.some(input=>input.pin==='D2'));
+ assert(next.some(input=>input.pin==='D2'&&input.group==='key'));assert(!next.some(input=>input.pin==='D10'));
+ assert.equal(buttonPin(BUTTONS.find(button=>button.key==='middle'),17),'D2');
+ assert.equal(buttonPin(BUTTONS.find(button=>button.key==='middle'),15),'D10');
+ const levels=validatePinReport({D2:{level:0,changes:1}});
+ assert.equal(rawGPIO(levels,17,true).find(row=>row.pin==='D2').level,'LOW (0)');
+ assert.equal(rawGPIO(levels,17,true).find(row=>row.pin==='D10').level,'Not sampled');
+ assert.equal(rawGPIO(levels,15,true).find(row=>row.pin==='D2').level,'Not sampled');
 });
