@@ -8,8 +8,9 @@ extension WandReceiver {
     var lightDemoRequestPath: String { support.appendingPathComponent("light-demo.request").path }
 
     /// Watch the private support directory for the dashboard's request file.
-    /// A request left by an earlier run is discarded: a restart clears the pause.
+    /// Discard old requests; restore the saved pause before any device callback runs.
     func startActionRequests() {
+        if WandActionPause.saved() { setActionsPaused(true) }
         unlink(actionRequestPath)
         unlink(lightDemoRequestPath) // Never replay an old physical demo at launch.
         // Update permissions are scoped to this receiver run, including failure acknowledgement.
@@ -57,6 +58,7 @@ extension WandReceiver {
     }
 
     func setActionsPaused(_ paused: Bool, request: String? = nil) {
+        WandActionPause.save(paused)
         actionPauseGeneration += 1
         if paused {
             pauseActions()

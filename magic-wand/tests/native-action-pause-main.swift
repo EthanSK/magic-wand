@@ -68,3 +68,14 @@ transport.suspended = false
 _ = transport.speech(down: true)
 precondition(transport.refused == 9, "resumed transport sends again")
 print("PASS: suspended transport refuses dictation and screenshot commands")
+
+// The install boundary must retain a deliberately paused receiver. Use an
+// isolated defaults domain so this fixture cannot change the installed app.
+let pauseSuiteName = "wand-pause-fixture-" + UUID().uuidString
+let pauseDefaults = UserDefaults(suiteName: pauseSuiteName)!
+defer { pauseDefaults.removePersistentDomain(forName: pauseSuiteName) }
+precondition(!WandActionPause.saved(in: pauseDefaults))
+WandActionPause.save(true, in: pauseDefaults)
+precondition(WandActionPause.saved(in: UserDefaults(suiteName: pauseSuiteName)!))
+WandActionPause.save(false, in: pauseDefaults)
+precondition(!WandActionPause.saved(in: pauseDefaults))

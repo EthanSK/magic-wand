@@ -79,6 +79,22 @@ func connectedLink() -> (WandSenseLink, CBCentralManager, CBPeripheral) {
     precondition(link.active == .bluetooth)
     return (link, central, peripheral)
 }
+// A queued Bluetooth identity must not steal an accepted USB session.
+let (priorityLink, priorityCentral, priorityPeripheral) = connectedLink()
+let priorityIdentity = "I{\"protocol\":\"wand-sense-1\",\"firmware\":\"wand-sense-15\",\"id\":\"1a2b3c4d5e6f7081\",\"imu\":true,\"gyroDpsPerLsb\":0.0175,\"accelGPerLsb\":0.000122}"
+var priorityReady: [WandSenseLink.Transport] = []
+priorityLink.onReady = { _, transport in priorityReady.append(transport) }
+priorityLink.handle(priorityIdentity, from: .usb)
+precondition(priorityLink.active == .usb)
+let readyAfterUSB = priorityReady.count
+priorityLink.handle(priorityIdentity, from: .bluetooth)
+precondition(priorityLink.active == .usb, "late Bluetooth identity stole live USB")
+precondition(priorityReady.count == readyAfterUSB, "late Bluetooth identity restarted the receiver session")
+precondition(priorityCentral.cancels > 0, "USB acceptance must close the competing Bluetooth session")
+priorityLink.centralManager(priorityCentral, didDisconnectPeripheral: priorityPeripheral, error: nil)
+precondition(priorityLink.active == .usb, "old Bluetooth disconnect cleared the USB session")
+print("PASS: USB priority survives late Bluetooth identity and disconnect")
+
 let (waitingLink, _, _) = connectedLink()
 let neverHandsOver = waitingLink.prepareUpdate(package())!
 var handoffError: String?

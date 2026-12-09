@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.2.194",
-    "receiverBuild": "199",
+    "receiver": "1.2.196",
+    "receiverBuild": "201",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "d66cc48bd6e05b3de349dd395e2c9f54f61c3d5765591f38e383b6cbfe520959",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 15
   },
   "status": [
+    "Prepared Receiver 1.2.196 (201) keeps an accepted USB session primary and rejects late Bluetooth identity replies. It closes a competing Bluetooth connection when USB takes over. The debug pause is retained across receiver restarts. Source regression checks pass; installation and live handover acceptance are pending. No Sense firmware or GPIO assignment changes.",
     "Installed firmware 15 remains unchanged. Earlier board-out key, touch, OP1, motion and battery-only communication results are preserved as history. After physical rewiring, repeated attributed USB readings identify OP1 press D0 and rest D7 after resoldering (the earlier D8 rest observation is historical); firmware still expects rest D6, which stayed HIGH during those OP1 cycles. Current physical key assignments are unverified, and the touch-power extension is user-reported detached pending endpoint and post-repair checks. The debug view puts Button activity at the top, Raw D pins below, and independent live touch/OP1 rows in the diagram. Pin labels replace ambiguous numbered activity; direct reports suppress duplicate logical-channel events. Reconnects retain bounded activity history with fresh input baselines. Desktop actions and capture settings are unchanged; early aim is not installed.",
     "Receiver 1.2.194 (199) labels the menu-bar dropdown's first row Magic Wand followed by the running app's bundle version, and uses Quit Magic Wand in the app menu. The bundle identity, header action, connection code and controls are unchanged.",
     "Installed: receiver 1.2.193 (198) opens the existing Sense dashboard in an ordinary Mac window. Opening the app again or choosing Wand Receiver in its menu brings the monitor forward; closing it keeps reception running, and background login stays quiet. The dashboard observes the receiver's accepted feed without a second USB or Bluetooth connection or automatic sensor recording. Native open, close and reopen preserved the same receiver process, saved settings and bundled firmware/control resources. No wand was connected during this UI check; live sensor acceptance remains unverified.",
