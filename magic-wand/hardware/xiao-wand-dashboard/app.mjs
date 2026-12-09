@@ -1,5 +1,5 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
-import {BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
@@ -79,7 +79,7 @@ const WIRING_THREE='Wiring, left to right: 1 \u2192 D10 (10), 2 \u2192 D8 (8), 3
 const WIRING_R58='R58 wiring: keys D0, D1, D9, D10 and press contact D6 \u2192 GND. Resting contact D8 is closed at rest. Touch output \u2192 D4; sensor powered from 3V3.';
 let renderedProfile=null,keyPositions=null,keyAssemblyNote='',hasCurrentKeyMap=true,observedRestPin=null,touchSignalOnly=false;
 async function loadKeyPositions(){
-  try{const response=await fetch('./replacement-keys.json',{cache:'no-store'});if(response.ok){const record=await response.json();keyPositions=validateKeyPositions(record);keyAssemblyNote=typeof record.assemblyNote==='string'?record.assemblyNote:'';hasCurrentKeyMap=record.hasCurrentKeyMap!==false;observedRestPin=record.observedOP1?.rest==='D8'?'D8':null;pins.setObservedRest(observedRestPin);touchSignalOnly=record.touchPower?.status==='user-reported-detached';pins.touchSignalOnly=touchSignalOnly;pins.keyPositions=hasCurrentKeyMap?keyPositions:null;}}catch{keyPositions=null;}
+  try{const response=await fetch('./replacement-keys.json',{cache:'no-store'});if(response.ok){const record=await response.json();keyPositions=validateKeyPositions(record);keyAssemblyNote=typeof record.assemblyNote==='string'?record.assemblyNote:'';hasCurrentKeyMap=record.hasCurrentKeyMap!==false;observedRestPin=observedRestContact(record.observedOP1?.rest);pins.setObservedRest(observedRestPin);touchSignalOnly=record.touchPower?.status==='user-reported-detached';pins.touchSignalOnly=touchSignalOnly;pins.keyPositions=hasCurrentKeyMap?keyPositions:null;}}catch{keyPositions=null;}
 }
 loadKeyPositions();
 function inputRow(input,withCount=false){
@@ -124,7 +124,7 @@ function configureInputs(firmware){
   }
   $('holder-controls').replaceChildren();
   for(const input of inputsForFirmware(firmware,observedRestPin).filter(i=>i.group==='click'||i.group==='touch'))$('holder-controls').append(inputRow(input,true));
-  $('contact-note').textContent=replacement&&observedRestPin==='D8'?'Observed after rewire: D8 leaves rest, then D0 confirms press; D0 opens before D8 returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.':replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
+  $('contact-note').textContent=replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
   $('aim-state').textContent='Early aim: not installed. Logical click uses the press contact; wand action status is shown separately.';
 }
 function r58Active(input,now){
@@ -159,7 +159,7 @@ function drawTimeline(now){
 function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
-  $('wiring-note').textContent=firmware>=15&&observedRestPin==='D8'?'Observed OP1 press D0 / rest D8; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.':firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  $('wiring-note').textContent=firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   if(!show)return;
   configureInputs(firmware);
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));

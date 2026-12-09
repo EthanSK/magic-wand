@@ -255,7 +255,7 @@ test('position evidence is explicit and never upgrades a user label into an isol
  const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
  const positions=validateKeyPositions(record);
  assert.deepEqual(Object.fromEntries(Object.entries(positions).map(([name,row])=>[name,row.pin])),{'top-left':'D7','top-right':'D9','bottom-left':'D10','bottom-right':'D8'});
- assert.equal(positions['bottom-right'].evidence,'isolated-test');assert.equal(record.hasCurrentKeyMap,false);assert.equal(record.observedOP1.rest,'D8');
+ assert.equal(positions['bottom-right'].evidence,'isolated-test');assert.equal(record.hasCurrentKeyMap,false);assert.equal(record.observedOP1.rest,'D7');
  const inferred=validateKeyPositions({...record,positions:{...record.positions,'bottom-right':{fitted:true,pin:'D8',evidence:'elimination'}}});assert.equal(inferred['bottom-right'].evidence,'elimination');
  const userLabel=validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D9',evidence:'user-identified'}}});
  assert.equal(userLabel['top-right'].evidence,'user-identified');
@@ -311,4 +311,15 @@ test('last verified firmware and receive-time order survive a reconnect without 
  assert.equal(labelFirmware(14,true,15),14);assert.equal(labelFirmware(null,true),14);
  const s=setup();s.event('newer',20);s.event('older report',10);assert.deepEqual(s.events.map(e=>e.text),['newer','older report']);
  for(let i=0;i<200;i++)s.event(String(i),30+i);assert.equal(s.events.length,120);
+});
+
+ test('latest D7 resting contact keeps D8 available as an unmapped key signal',()=>{
+ const r=new PinReports(15);r.setObservedRest('D7');
+ const sample=(d0,d7,n)=>({D0:{level:d0,changes:n},D7:{level:d7,changes:n},D6:{level:1,changes:0},D8:{level:1,changes:0}});
+ r.accept(sample(1,0,0),0);r.accept(sample(0,1,1),30);r.accept(sample(1,0,2),60);
+ assert.equal(r.contactHistory[0].restPin,'D7');assert.equal(r.contactHistory[0].state,'Released');
+ assert.equal(inputsForFirmware(15,'D7').find(i=>i.pin==='D8').group,'key');
+ assert.equal(inputsForFirmware(15,'D7').find(i=>i.pin==='D7').group,'click');
+ assert.deepEqual(contactsForFirmware(15,'D7'),{press:'D0',rest:'D7'});
+ assert.deepEqual(contactsForFirmware(15,'D5'),{press:'D0',rest:'D6'});
 });
