@@ -51,10 +51,11 @@ export const REPLACEMENT_INPUTS = [
   {pin:'D4',group:'touch',name:'Touchpad',trace:'Touch D4',source:'report',active:1,colour:'#c9a7f5'},
   ...['D7','D8','D9','D10'].map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
 ];
+export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => firmware>=15
-  ? observedRest==='D8'?REPLACEMENT_INPUTS.map(input=>input.pin==='D8'?{...input,group:'click',name:'Observed rest contact',trace:'Rest D8'}:input.pin==='D6'?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):REPLACEMENT_INPUTS
+  ? observedRestContact(observedRest)?REPLACEMENT_INPUTS.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):REPLACEMENT_INPUTS
   : R58_INPUTS;
-export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRest==='D8'?'D8':'D6'}:{press:'D6',rest:'D8'};
+export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
 export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null){
   const inputs=inputsForFirmware(firmware,observedRest);
@@ -159,7 +160,7 @@ export class PinReports {
   constructor(firmware=14) { this.firmware=firmware;this.observedRest=null;this.keyPositions=null;this.touchSignalOnly=false;this.reset(); }
   reset({keepHistory=false}={}) { this.rows=[]; this.latest=null; this.received=null;if(!keepHistory)this.contactHistory=[]; }
   setObservedRest(pin){
-    const next=pin==='D8'?'D8':null;
+    const next=observedRestContact(pin);
     if(next!==this.observedRest){this.observedRest=next;this.latest=null;this.received=null;}
   }
   setFirmware(firmware) { if(firmware!==null && firmware!==this.firmware){this.firmware=firmware;this.reset();} }

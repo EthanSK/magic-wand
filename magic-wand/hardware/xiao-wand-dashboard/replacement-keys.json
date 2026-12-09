@@ -28,10 +28,10 @@
       "evidenceNote": "Initially identified by elimination and its independent first-run cycle. A later named bottom-right board-out test registered D8 independently. After seating, D8 stayed HIGH/unchanged and the user physically confirmed its lead had disconnected. Final in-holder acceptance is pending. Subsequent rewiring produced D8 resting-contact activity, so this remains a historical key-position observation rather than a current D8 key assignment."
     }
   },
-  "recordedOn": "2026-12-07",
+  "recordedOn": "2026-12-09",
   "positionNames": "Positions as named during the live R95 bench test, separate from XIAO board orientation.",
   "acceptance": "rewired-inputs-pending",
-  "assemblyNote": "After rewiring, OP1 activity is on D0/D8; firmware 15 still expects D0/D6. The four-key positions are last verified before rework and are now unverified. The Touchpad power extension is reported detached; its repair and touch check remain pending.",
+  "assemblyNote": "After the latest resoldering, observed OP1 activity is on D0/D7; firmware 15 still expects D0/D6. All seven sampled pins have shown activity, but current four-key physical positions remain unverified. The touch signal has changed; individual power and ground joints and post-repair touch attribution remain unverified.",
   "retestPins": [
     "D7",
     "D8"
@@ -39,9 +39,9 @@
   "hasCurrentKeyMap": false,
   "observedOP1": {
     "press": "D0",
-    "rest": "D8",
+    "rest": "D7",
     "firmwareRest": "D6",
-    "evidenceNote": "Latest user-identified click and USB raw reports: D8 leaves LOW rest before D0 falls, then D0 rises before D8 returns LOW. D6 remained HIGH with zero changes. Coalesced samples leave exact physical timing unknown."
+    "evidenceNote": "9 December after resoldering: the user identified D7 while pressing OP1. Repeated USB reports show D7 LOW at rest, HIGH before D0 falls, and returning LOW after D0 rises or in the same report. D6 and D8 stayed unchanged during these cycles. Exact physical edge timing remains unknown. The earlier D0/D8 observation describes the preceding wiring."
   },
   "touchPower": {
     "status": "user-reported-detached",
