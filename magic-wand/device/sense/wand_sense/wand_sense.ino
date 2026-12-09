@@ -39,7 +39,8 @@
 // Protocol "wand-sense-1" over USB serial and Nordic UART, newline framed:
 //   board: I{identity}  S seq,us,buttons,pD8,pD9,pD10,imuFlags,ax,ay,az,gx,gy,gz,count,firstUs
 //          V millivolts,charging   E event
-//          Ein D0=l:n D4=l:n D6=l:n D7=l:n D8=l:n D9=l:n D10=l:n (firmware 15)
+//          Firmware 15: Ein D0=l:n D4=l:n D6=l:n D7=l:n D8=l:n D9=l:n D10=l:n
+//          Firmware 17 uses D2 in place of D10 for the bottom-left key.
 //            l (1 = HIGH, 0 = LOW) and n level changes since boot, per pin. Sent on
 //            a change and with the 10 s link report. The installed receiver logs E
 //            lines as SENSE_EVENT and needs no change. The S frame is unchanged:
@@ -79,12 +80,14 @@ using namespace Adafruit_LittleFS_Namespace;
 // Numeric firmware versions from 6 on; earlier images used dated letters
 // (the previous one was wand-sense-20261029e). Wireless updates only move up.
 // 15: replacement loom, D0 mouse; D0/D4/D6/D7/D8/D9/D10 raw reports.
-static const char FIRMWARE[] = "wand-sense-15";
-static const uint32_t FIRMWARE_NUMBER = 15;
+// 17: bottom-left/HUD input moves D10 to D2; D10 is no longer sampled.
+// The separately prepared firmware-16 early-aim experiment is not included.
+static const char FIRMWARE[] = "wand-sense-17";
+static const uint32_t FIRMWARE_NUMBER = 17;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;15";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;17";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -168,7 +171,8 @@ struct Button {
 // Wire channel order (mouse, speech, HUD; legacy names D8, D9, D10) is unchanged.
 // Replacement loom: the mouse button is the D0 OP1 press contact.
 static const uint8_t MOUSE_BUTTON_PIN = D0; // Replacement loom press contact; D6 is closed at rest.
-static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {D9}, {D10}};
+// Bottom-left moved from D10 to D2 for soldering clearance; other controls keep their roles.
+static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {D9}, {D2}};
 
 // ---------- Replacement loom input report (firmware 15, diagnostic only) ----------
 // Ethan's 6 December replacement loom: OP1 press D0 and resting D6 were
@@ -188,7 +192,7 @@ struct InputProbe {
     level = raw; ++changes; return true;
   }
 };
-static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D6, "D6"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D10, "D10"}};
+static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D6, "D6"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D2, "D2"}};
 static bool probesDirty = false;        // A report is owed: a level changed or a session or 10 s tick began.
 static uint32_t lastProbeReportAt = 0;
 static const uint32_t PROBE_REPORT_MIN_MS = 25; // Bounds event traffic; counts keep every change.
@@ -197,7 +201,7 @@ static void beginProbes(uint32_t now) {
   // DFR0030: the module drives its output. The pull-down only keeps the pin
   // defined if the module is unplugged or unpowered (it then reads LOW).
   pinMode(D4, INPUT_PULLDOWN);
-  // D0, D9 and D10 already have their control pull-ups (configured first).
+  // D0, D9 and D2 already have their control pull-ups (configured first).
   for (auto &p : probes) p.begin(now);
 }
 

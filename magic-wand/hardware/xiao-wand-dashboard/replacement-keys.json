@@ -17,11 +17,11 @@
     },
     "bottom-left": {
       "fitted": true,
-      "pin": "D10",
+      "pin": "D2",
       "evidence": "user-identified",
-      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending.",
+      "evidenceNote": "Separate named bottom-left run: four press/release pairs, changes 6 to 14; D7/D8/D9 remained high with unchanged counters. After later resoldering, D10 stayed HIGH with no changes during the key comparison; the user then physically confirmed the loose lead was D10. Bottom-left repair and retest remain pending. The user subsequently reported completing the approved move to D2. Firmware 17 installation and a powered D2 press/release are still pending.",
       "hasCurrentAssignment": true,
-      "connection": "disconnected"
+      "minimumFirmware": 17
     },
     "bottom-right": {
       "fitted": true,
@@ -33,7 +33,7 @@
   "recordedOn": "2026-12-09",
   "positionNames": "Positions as named during the live R95 bench test, separate from XIAO board orientation.",
   "acceptance": "rewired-inputs-pending",
-  "assemblyNote": "After the latest resoldering, observed OP1 activity is on D0/D7; firmware 15 still expects D0/D6. All seven sampled pins have shown activity, but current four-key physical positions remain unverified. The touch signal has changed; individual power and ground joints and post-repair touch attribution remain unverified. Bottom-left has since been identified as the detached D10 lead; repair and retest are pending.",
+  "assemblyNote": "The user reports moving bottom-left from D10 to D2; it needs firmware 17 and a powered input test. OP1 is observed on D0/D7; firmware still expects D6 as its diagnostic rest contact. Other physical key positions and the latest touch repair remain unverified.",
   "retestPins": [
     "D7",
     "D8"
@@ -49,5 +49,12 @@
     "status": "user-reported-detached",
     "lead": "Long red extension from the DFRobot original black power pigtail, reported detached from XIAO 3V3",
     "pending": "Confirm the sensor VCC/+ endpoint and repeat touch verification after repair"
+  },
+  "plannedMove": {
+    "position": "bottom-left",
+    "from": "D10",
+    "to": "D2",
+    "firmware": 17,
+    "state": "user-reported soldering complete; firmware installation and input test pending"
   }
 }

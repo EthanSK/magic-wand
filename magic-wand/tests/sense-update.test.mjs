@@ -215,7 +215,7 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
  const inputs=firmware.slice(firmware.indexOf('struct Button {'),firmware.indexOf('static void wakeLoop()'));
  const report=blockAt('static void sendProbes(');
  run(`
- enum{D0=0,D4=4,D6=6,D7=7,D8=8,D9=9,D10=10,LOW=0,HIGH=1,INPUT_PULLUP=1,INPUT_PULLDOWN=2};
+ enum{D0=0,D2=2,D4=4,D6=6,D7=7,D8=8,D9=9,D10=10,LOW=0,HIGH=1,INPUT_PULLUP=1,INPUT_PULLDOWN=2};
  int levels[11]={},modes[11]={};
  void pinMode(int pin,int mode){modes[pin]=mode;}
  int digitalRead(int pin){return levels[pin];}
@@ -231,10 +231,11 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
   levels[D6]=LOW;
   for(auto &button:buttons)button.begin(0);
   beginProbes(0);
-  assert(MOUSE_BUTTON_PIN==D0&&buttons[1].pin==D9&&buttons[2].pin==D10);
+  assert(MOUSE_BUTTON_PIN==D0&&buttons[1].pin==D9&&buttons[2].pin==D2);
   assert(!anyPhysical()&&buttonMask()==0); // The resting contact never holds a control.
-  for(int pin:{D0,D6,D7,D8,D9,D10})assert(modes[pin]==INPUT_PULLUP);
+  for(int pin:{D0,D2,D6,D7,D8,D9})assert(modes[pin]==INPUT_PULLUP);
   assert(modes[D4]==INPUT_PULLDOWN);
+  assert(modes[D10]==0); // The moved signal must not leave the old pin configured.
   assert(sizeof(probes)/sizeof(probes[0])==7);
   levels[D0]=LOW;levels[D6]=HIGH;
   for(uint32_t now:{100,110}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
@@ -244,15 +245,15 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
   assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2&&probes[2].changes==2);
   for(auto &probe:probes)probe.changes=UINT32_MAX;
   probesDirty=true;sendProbes(300);
-  for(const char *pin:{"D0","D4","D6","D7","D8","D9","D10"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
-  assert(sent.find(" D10=1:4294967295")!=std::string::npos&&sent.find(" D1=")==std::string::npos);
-  assert(sent.size()==118&&sent.back()=='\\n'&&!probesDirty);
+  for(const char *pin:{"D0","D4","D6","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
+  assert(sent.find(" D2=1:4294967295")!=std::string::npos&&sent.find(" D1=")==std::string::npos);
+  assert(sent.size()==117&&sent.back()=='\\n'&&!probesDirty);
  }`);
 });
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-15";\nstatic const uint32_t FIRMWARE_NUMBER = 15;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-17";\nstatic const uint32_t FIRMWARE_NUMBER = 17;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');
