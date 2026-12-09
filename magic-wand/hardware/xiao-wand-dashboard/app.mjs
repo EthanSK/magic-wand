@@ -124,7 +124,7 @@ function configureInputs(firmware){
   }
   $('holder-controls').replaceChildren();
   for(const input of inputsForFirmware(firmware,observedRestPin).filter(i=>i.group==='click'||i.group==='touch'))$('holder-controls').append(inputRow(input,true));
-  $('contact-note').textContent=replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
+  $('contact-note').textContent=firmware>=17&&observedRestPin!==null?`Observed sequence: ${observedRestPin} leaves rest, then D0 confirms press. D0 opens before ${observedRestPin} returns, or both arrive in one report.`:replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
   $('aim-state').textContent='Early aim: not installed. Logical click uses the press contact; wand action status is shown separately.';
 }
 function r58Active(input,now){
@@ -159,7 +159,7 @@ function drawTimeline(now){
 function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
-  $('wiring-note').textContent=firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  $('wiring-note').textContent=firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   if(!show)return;
   configureInputs(firmware);
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
