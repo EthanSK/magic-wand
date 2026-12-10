@@ -1,7 +1,8 @@
 import Foundation
 
 /// Ethan's bottom-right key is D6 in firmware 17/18; the adopted next layout
-/// moves it to D5 in firmware 19 to keep its joint clear of the clip.
+/// moves it to D5 in firmware 19 to keep its joint clear of the clip. Firmware20
+/// is the updater-compatibility build for the still-fitted D6 loom. — GPT-6.1 Sol
 /// Its existing debounced input reports join the normal speech lane; D9 keeps
 /// its old action. Neither key can release the other while both are held.
 struct WandSenseSpeechButtons {
@@ -15,6 +16,12 @@ struct WandSenseSpeechButtons {
     init(hasBottomRightKey: Bool = false, bottomRightPin: Pin = .d6) {
         self.hasBottomRightKey = hasBottomRightKey
         self.bottomRightPin = bottomRightPin
+    }
+
+    static func bottomRightPin(firmwareNumber: Int) -> Pin {
+        // Firmware19 is the historical D5 image; the current D6 source also
+        // remains D6 after its next ordinary version bump. Gemini 4 Neon review.
+        firmwareNumber == 19 ? .d5 : .d6
     }
 
     mutating func wire(down: Bool) -> [Bool] {

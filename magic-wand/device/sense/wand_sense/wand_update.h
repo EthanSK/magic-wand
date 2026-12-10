@@ -220,7 +220,10 @@ static inline bool wandSaveUpdateRecord(uint32_t version, Write write, Read read
   uint8_t actual[4] = {};
   return write(wanted, sizeof(wanted)) && read(actual, sizeof(actual)) && memcmp(wanted, actual, sizeof(wanted)) == 0;
 }
-static inline bool wandReviewedBootloader(uint32_t version) { return version == 0x000601 || version == 0x000602; }
+// 0.11.0 retains the reviewed40KB reserve, app layout and legacy protocol;
+// it also permits244-byte packets. This check must agree with the receiver.
+// Found and fixed by GPT-6.1 Sol.
+static inline bool wandReviewedBootloader(uint32_t version) { return version == 0x000601 || version == 0x000602 || version == 0x000B00; }
 
 // UR targets one observed failed attempt, never a successful installation.
 static inline bool wandAcknowledgeFailedResult(const char *line, size_t length, uint32_t running,

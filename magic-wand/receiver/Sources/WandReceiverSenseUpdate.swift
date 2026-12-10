@@ -13,6 +13,7 @@ final class WandSenseUpdateSession {
     var requestID: String?
     var timer: Timer?
     var batteryMillivolts: Int?, charging = false
+    var bootloaderEntry: [String: Any]?
 }
 
 extension WandReceiver {
@@ -22,6 +23,21 @@ extension WandReceiver {
     /// One request at a time, only for the connected Sense over Bluetooth, and
     /// only after the complete preflight passes. A refused request changes nothing.
     func readFirmwareUpdateRequest() {
+        let entryPath = support.appendingPathComponent(WandSenseBootloaderEntryRequest.fileName).path
+        if let data = WandSenseUpdateRequest.takeData(at: entryPath) {
+            guard let request = WandSenseBootloaderEntryRequest.parse(data) else { return }
+            guard senseUpdate.bootloaderEntry?["request"] as? String != request.id else { return }
+            let allowed = !recording.isRecording && !senseUpdate.flow.busy && !senseUpdate.preparation.busy
+                && senseUpdate.setup.keyBoardID == nil && senseTransport == .usb
+                && senseInfo.map(request.matches) == true
+                // Firmware20's USB entry refuses an unprovisioned key.
+                // Refuse here too, before publishing a requested reset. — Gemini 4 Neon review
+                && ((senseInfo?.update.firmwareNumber ?? 0) < 20 || senseInfo?.update.keyProvisioned == true)
+            let requested = allowed && senseLink?.enterUSBBootloader() == true
+            senseUpdate.bootloaderEntry = ["request": request.id, "state": requested ? "requested" : "refused"]
+            log(requested ? "SENSE_USB_BOOTLOADER_REQUESTED" : "SENSE_USB_BOOTLOADER_REFUSED")
+            status(); return
+        }
         let reconcilePath = support.appendingPathComponent(WandSenseUpdateReconcileRequest.fileName).path
         if let request = WandSenseUpdateReconcileRequest.take(at: reconcilePath) {
             guard !senseUpdate.flow.busy, !senseUpdate.preparation.busy, let info = senseInfo, request.matches(info) else {
@@ -191,6 +207,7 @@ extension WandReceiver {
         var value: [String: Any] = ["state": flow.state.rawValue, "firmware": flow.target, "detail": flow.detail]
         value["batteryMillivolts"] = senseUpdate.batteryMillivolts ?? NSNull()
         value["charging"] = senseUpdate.batteryMillivolts == nil ? NSNull() : senseUpdate.charging
+        if let entry = senseUpdate.bootloaderEntry { value["usbBootloaderEntry"] = entry }
         if let id = senseUpdate.requestID { value["request"] = id }
         if let refusal = senseUpdateRefusal { value["lastRefusal"] = refusal }
         if let info = senseInfo {

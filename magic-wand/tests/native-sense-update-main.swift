@@ -8,6 +8,8 @@ setbuf(stdout, nil)
 // ---------- A fake legacy DFU bootloader ----------
 final class FakeBootloader {
     var installedSoftDevice: UInt16 = 0x0123
+    var maximumPacketBytes = 20
+    private(set) var receiptCount = 0
     var dropPacket: Int? = nil, corruptByte: Int? = nil
     // Real bootloader 0.6.1 has eight pending receive buffers, freed only
     // after asynchronous flash completion, not by a receipt notification.
@@ -51,6 +53,7 @@ final class FakeBootloader {
         return []
     }
     func packet(_ d: Data) -> [Data] {
+        precondition(d.count <= maximumPacketBytes)
         if sizeNext {
             // Real 0.6.1/0.6.2 erase the application at Start, before validation.
             appValid = false; receivedImage = Data()
@@ -74,6 +77,7 @@ final class FakeBootloader {
         var out: [Data] = []
         if receivedImage.count >= expected { phase = "received"; out.append(Data([16, 3, 1])) }
         else if prn > 0 && sinceReceipt == prn {
+            receiptCount += 1
             sinceReceipt = 0
             let n = UInt32(receivedImage.count)
             out.append(Data([17, UInt8(n & 0xff), UInt8(n >> 8 & 0xff), UInt8(n >> 16 & 0xff), UInt8(n >> 24)]))
@@ -83,8 +87,9 @@ final class FakeBootloader {
 }
 
 /// Runs the pure client against the fake, as WandSenseDFUTransfer does over Bluetooth.
-func transfer(_ package: WandSenseDFUPackage, _ boot: FakeBootloader, interval: Int = WandSenseLegacyDFU.defaultReceiptInterval, resumeOnceAt: Int? = nil) -> (activated: Bool, failure: String?) {
+func transfer(_ package: WandSenseDFUPackage, _ boot: FakeBootloader, interval: Int = WandSenseLegacyDFU.defaultReceiptInterval, resumeOnceAt: Int? = nil, bootloader: String? = nil, transportMaximum: Int = 20) -> (activated: Bool, failure: String?) {
     var client = WandSenseLegacyDFU(image: package.image, initPacket: package.initPacket, receiptInterval: interval)
+    precondition(client.configurePacketSize(bootloader: bootloader, transportMaximum: transportMaximum))
     var pending: [WandSenseLegacyDFU.Outcome] = [client.start()]
     var resumed = false
     while let outcome = pending.first {
@@ -201,6 +206,24 @@ let reconnectResult=transfer(package,reconnectBoot,resumeOnceAt:65_000)
 precondition(reconnectResult.activated && reconnectBoot.receivedImage==seven && reconnectBoot.starts==1,
              "resumption must preserve full image bytes, CRC and a single erase/start")
 print("PASS: complete image and CRC survive a lost receipt and reconnect midway")
+
+let largeBoot = FakeBootloader(); largeBoot.maximumPacketBytes = 244; largeBoot.pendingFlashCapacity = 16
+let largeResult = transfer(package, largeBoot, resumeOnceAt: 65_000, bootloader: "0.11.0", transportMaximum: 244)
+precondition(largeResult.activated && largeBoot.receivedImage == seven && largeBoot.starts == 1)
+precondition(largeBoot.receiptCount < boot.receiptCount / 10, "large packets must remove round trips without larger bursts")
+let negotiatedBoot = FakeBootloader(); negotiatedBoot.maximumPacketBytes = 184
+precondition(transfer(package, negotiatedBoot, bootloader: "0.11.0", transportMaximum: 185).activated)
+for (version, maximum, expected) in [("0.6.1",244,20),("0.6.2",244,20),("unknown",244,20),("0.11.0",244,244),("0.11.0",512,244),("0.11.0",185,184),("0.11.0",20,20)] {
+    var client = WandSenseLegacyDFU(image: seven, initPacket: dat(seven))
+    precondition(client.configurePacketSize(bootloader: version, transportMaximum: maximum) && client.chunk == expected)
+    _ = client.start()
+    precondition(!client.configurePacketSize(bootloader: version, transportMaximum: 20), "packet boundaries cannot change after Start")
+}
+var shortTransport = WandSenseLegacyDFU(image: seven, initPacket: dat(seven))
+precondition(!shortTransport.configurePacketSize(bootloader: "0.11.0", transportMaximum: 19))
+let largeCorrupt = FakeBootloader(); largeCorrupt.maximumPacketBytes = 244; largeCorrupt.corruptByte = 70_000
+precondition(!transfer(package, largeCorrupt, bootloader: "0.11.0", transportMaximum: 244).activated && !largeCorrupt.activated)
+print("PASS: reviewed large-packet DFU preserves CRC, resume, word alignment and legacy limits; receipt count \(boot.receiptCount) -> \(largeBoot.receiptCount)")
 
 func resumableClient() -> WandSenseLegacyDFU {
     var c=WandSenseLegacyDFU(image:seven,initPacket:dat(seven))
@@ -417,7 +440,7 @@ _ = orphanedFlow.verified(boardID: orphanedInstall.id)
 precondition(orphanedFlow.state == .done && orphanedFlow.detail.contains("installed and confirmed"))
 precondition(!acknowledgeInstall.matches(info(["firmwareNumber": 7, "update": "not-installed", "updateTarget": 7])))
 
-for version in ["0.6.1", "0.6.2"] {
+for version in ["0.6.1", "0.6.2", "0.11.0"] {
     precondition(WandSenseBootloaderPolicy.reviewed[version]?.physicallyProven == false)
     precondition(WandSenseUpdatePreflight.blockers(info(["bootloader": version]), package, check).isEmpty)
     var noRecovery = check; noRecovery.acceptUSBRecovery = false

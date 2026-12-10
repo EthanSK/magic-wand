@@ -29,6 +29,8 @@ final class CBPeripheral: NSObject {
     let name: String? = "Magic Wand Sense"
     weak var delegate: CBPeripheralDelegate?
     var state = CBPeripheralState.connected, canSendWriteWithoutResponse = true
+    var maximumPacketBytes = 20
+    func maximumWriteValueLength(for type: CBCharacteristicWriteType) -> Int { maximumPacketBytes }
     var services: [CBService]?
     var writes: [(Data, CBCharacteristicWriteType)] = [], serviceRequests: [[CBUUID]?] = []
     func discoverServices(_ values: [CBUUID]?) { serviceRequests.append(values) }
@@ -57,13 +59,14 @@ enum TestRunLoop {
 }
 enum TestHardware { static var usbPolls = 0; static var allUSBPorts: [String] = []; static var runningUSBPorts: [String] = [] }
 
-func package() -> WandSenseDFUPackage {
+func package(size: Int = 100) -> WandSenseDFUPackage {
     var image = Data("WANDIMG1;xiao-nrf52840-sense;7\u{0}".utf8)
-    image.append(Data(repeating: 1, count: 100 - image.count))
+    image.append(Data(repeating: 1, count: size - image.count))
     let crc = WandSenseDFUPackage.crc16(image)
     let dat = Data([0x52, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 1, 0, 0x23, 1, UInt8(crc & 255), UInt8(crc >> 8)])
     return try! .make(image: image, initPacket: dat, manifestFields: ["device_type": 82, "firmware_crc16": Int(crc), "softdevice_req": [291]])
 }
+
 func connectedLink() -> (WandSenseLink, CBCentralManager, CBPeripheral) {
     let link = WandSenseLink(); link.pinnedID = "1a2b3c4d5e6f7081"; link.start()
     let central = CBCentralManager.latest!, peripheral = CBPeripheral(); central.known = [peripheral]
@@ -79,6 +82,21 @@ func connectedLink() -> (WandSenseLink, CBCentralManager, CBPeripheral) {
     precondition(link.active == .bluetooth)
     return (link, central, peripheral)
 }
+// A pipe stands in for the already-owned descriptor. The real link must send
+// the firmware20 UF2 command; a serial1200-baud operation would fail on a pipe.
+// No hardware connection is opened. — GPT-6.1 Sol
+var pipeFDs=[Int32](repeating:0,count:2)
+precondition(pipe(&pipeFDs)==0)
+let usbLink=WandSenseLink()
+let usbIdentity="{\"protocol\":\"wand-sense-1\",\"firmware\":\"wand-sense-20\",\"id\":\"1a2b3c4d5e6f7081\",\"imu\":true,\"gyroDpsPerLsb\":0.0175,\"accelGPerLsb\":0.000122,\"firmwareNumber\":20}"
+WandInputLane.shared.sync{usbLink.attachUSBForTest(pipeFDs[1],identity:WandSenseInfo.parse(usbIdentity)!)}
+precondition(usbLink.enterUSBBootloader())
+var usbCommand=[UInt8](repeating:0,count:4)
+precondition(read(pipeFDs[0],&usbCommand,4)==4 && usbCommand==Array("UF2\n".utf8))
+WandInputLane.shared.sync{usbLink.detachUSBForTest()}
+close(pipeFDs[0]);close(pipeFDs[1])
+precondition(!usbLink.enterUSBBootloader())
+print("PASS: firmware20 USB drive entry uses the existing descriptor and actual UF2 command")
 // A queued Bluetooth identity must not steal an accepted USB session.
 let (priorityLink, priorityCentral, priorityPeripheral) = connectedLink()
 let priorityIdentity = "I{\"protocol\":\"wand-sense-1\",\"firmware\":\"wand-sense-15\",\"id\":\"1a2b3c4d5e6f7081\",\"imu\":true,\"gyroDpsPerLsb\":0.0175,\"accelGPerLsb\":0.000122}"
@@ -190,6 +208,43 @@ late.peripheral(latePeripheral,didUpdateNotificationStateFor:lateControl,error:n
 precondition(latePeripheral.writes.count==beforeLateResponse,"cancelled transfer sent Activate from a late validation response")
 precondition(TestRunLoop.timers.count==beforeLateTimers,"late notification callback restarted a finished update timer")
 print("PASS: cancelled transfers ignore late validation callbacks")
+
+// Real transport selection uses the accepted board version and negotiated
+// link length, while Mac write availability earns no extra packet. — GPT-6.1 Sol
+let largePeripheral = CBPeripheral(), largeCentral = CBCentralManager(delegate:nil,queue:nil)
+largePeripheral.maximumPacketBytes = 244; largeCentral.known = [largePeripheral]
+let largeTransfer = WandSenseDFUTransfer(central:largeCentral,peripheralID:largePeripheral.identifier,
+                                      package:package(size:1_000),bootloader:"0.11.0")
+var largeFailure:String?
+largeTransfer.onFinish={largeFailure=$0}
+largeTransfer.start(); largeTransfer.didConnect(largePeripheral)
+let largeControl=CBCharacteristic(WandSenseLegacyDFU.control),largePacket=CBCharacteristic(WandSenseLegacyDFU.packet)
+let largeService=CBService(WandSenseLegacyDFU.service,[largeControl,largePacket]);largePeripheral.services=[largeService]
+largeTransfer.peripheral(largePeripheral,didDiscoverServices:nil)
+largeTransfer.peripheral(largePeripheral,didDiscoverCharacteristicsFor:largeService,error:nil)
+largeTransfer.peripheral(largePeripheral,didUpdateNotificationStateFor:largeControl,error:nil)
+func largeAck(){largeTransfer.peripheral(largePeripheral,didWriteValueFor:largeControl,error:nil)}
+func largeResponse(_ bytes:[UInt8]){largeControl.value=Data(bytes);largeTransfer.peripheral(largePeripheral,didUpdateValueFor:largeControl,error:nil)}
+largeAck();largeResponse([16,1,1]);largeAck();largeAck();largeResponse([16,2,1]);largeAck()
+largePeripheral.canSendWriteWithoutResponse=false;largeAck()
+func largePacketCount()->Int {largePeripheral.writes.filter{$0.0.count==244 && $0.1 == .withoutResponse}.count}
+precondition(largePacketCount()==0,"negotiated packets must wait for CoreBluetooth credit")
+largePeripheral.canSendWriteWithoutResponse=true
+largeTransfer.peripheralIsReady(toSendWriteWithoutResponse:largePeripheral)
+precondition(largePacketCount()==1)
+largeTransfer.peripheralIsReady(toSendWriteWithoutResponse:largePeripheral)
+precondition(largePacketCount()==1,"availability cannot bypass one receipt per large packet")
+largeResponse([17,244,0,0,0]);precondition(largePacketCount()==2)
+largeTransfer.didDisconnect(largePeripheral,error:nil)
+largeTransfer.didConnect(largePeripheral)
+largePeripheral.maximumPacketBytes=20
+largeTransfer.peripheral(largePeripheral,didDiscoverServices:nil)
+largeTransfer.peripheral(largePeripheral,didDiscoverCharacteristicsFor:largeService,error:nil)
+let beforeSmallReconnect=largePeripheral.writes.count
+largeTransfer.peripheral(largePeripheral,didUpdateNotificationStateFor:largeControl,error:nil)
+precondition(largeFailure?.contains("packet size")==true && largePeripheral.writes.count==beforeSmallReconnect,
+             "a smaller reconnect must fail before query, erase or oversized write")
+print("PASS: large-packet transport respects negotiated length, backpressure and reconnect boundaries")
 
 // A link drop during data transfer must reconnect the exact same peripheral.
 let recoverP = CBPeripheral(), recoverC = CBCentralManager(delegate:nil,queue:nil)

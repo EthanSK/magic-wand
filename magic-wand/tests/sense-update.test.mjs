@@ -87,6 +87,21 @@ test('key deletion is acknowledged only when persistent storage confirms absence
  }`);
 });
 
+test('USB recovery drive entry uses UF2 mode and refuses Bluetooth or an unprovisioned board',()=>{
+ const branch=blockAt('if (length == 3 && memcmp(line, "UF2", 3) == 0)');
+ run(`
+ enum Transport:uint8_t{NONE,USB_LINK,BLE_LINK};bool updateKeyPresent=true;
+ int entries=0;std::string reply;
+ void enterUf2Dfu(){entries++;}void sendUpdate(Transport,const char* text){reply=text;}
+ void command(const char* line,uint8_t length,Transport from){${branch}}
+ int main(){
+ command("UF2",3,BLE_LINK);assert(entries==0 && reply=="NO transport");
+ updateKeyPresent=false;command("UF2",3,USB_LINK);assert(entries==0 && reply=="NO no-key");
+ updateKeyPresent=true;command("UF2",3,USB_LINK);assert(entries==1);
+ command("UF2x",4,USB_LINK);assert(entries==1);
+ }`);
+});
+
 test('offline standby flashes twice, and a button cancels its pending sleep',()=>{
  const start=firmware.lastIndexOf('  if (session == NONE) {');assert(start>=0);
  const end=firmware.indexOf('powerOff();',start)+'powerOff();'.length;
@@ -228,24 +243,24 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
  ${report}
  int main(){
   for(auto &level:levels)level=HIGH;
-  levels[D5]=LOW;
+  levels[D6]=LOW;
   for(auto &button:buttons)button.begin(0);
   beginProbes(0);
   assert(MOUSE_BUTTON_PIN==D0&&buttons[1].pin==D9&&buttons[2].pin==D2);
   assert(!anyPhysical()&&buttonMask()==0); // The resting contact never holds a control.
-  for(int pin:{D0,D2,D5,D7,D8,D9})assert(modes[pin]==INPUT_PULLUP);
+  for(int pin:{D0,D2,D6,D7,D8,D9})assert(modes[pin]==INPUT_PULLUP);
   assert(modes[D4]==INPUT_PULLDOWN);
-  assert(modes[D6]==0 && modes[D10]==0); // The moved signal must not leave the old pin configured.
+  assert(modes[D5]==0 && modes[D10]==0); // The moved signal must not leave the old pin configured.
   assert(sizeof(probes)/sizeof(probes[0])==7);
-  levels[D0]=LOW;levels[D5]=HIGH;
+  levels[D0]=LOW;levels[D6]=HIGH;
   for(uint32_t now:{100,110}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
   assert(buttonMask()==1&&probes[0].level==LOW&&probes[2].level==HIGH);
-  levels[D0]=HIGH;levels[D5]=LOW;
+  levels[D0]=HIGH;levels[D6]=LOW;
   for(uint32_t now:{200,210}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
   assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2&&probes[2].changes==2);
   for(auto &probe:probes)probe.changes=UINT32_MAX;
   probesDirty=true;sendProbes(300);
-  for(const char *pin:{"D0","D4","D5","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
+  for(const char *pin:{"D0","D4","D6","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
   assert(sent.find(" D2=1:4294967295")!=std::string::npos&&sent.find(" D1=")==std::string::npos);
   assert(sent.size()==117&&sent.back()=='\\n'&&!probesDirty);
  }`);
@@ -253,7 +268,7 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-19";\nstatic const uint32_t FIRMWARE_NUMBER = 19;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-20";\nstatic const uint32_t FIRMWARE_NUMBER = 20;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');
@@ -320,7 +335,7 @@ test('pending version is read back before GO and failed results clear only after
   writeOK=true;readOK=false;handoff();assert(go==0);
   readOK=true;corrupt=true;handoff();assert(go==0);
   corrupt=false;handoff();assert(go==1&&record[3]==7);
-  assert(wandReviewedBootloader(0x000601) && wandReviewedBootloader(0x000602));
+  assert(wandReviewedBootloader(0x000601) && wandReviewedBootloader(0x000602) && wandReviewedBootloader(0x000B00));
   for(uint32_t v:{0x000600U,0x000603U,0x000700U})assert(!wandReviewedBootloader(v));
   assert(wandAcknowledgeFailedResult("UR6,7",5,6,7,WAND_UPDATE_RESULT_NOT_INSTALLED));
   for(const char *line:{"UR6,8","UR7,7","UR6,7x","UR6","UV","UR6,4294967296"})assert(!wandAcknowledgeFailedResult(line,strlen(line),6,7,WAND_UPDATE_RESULT_NOT_INSTALLED));

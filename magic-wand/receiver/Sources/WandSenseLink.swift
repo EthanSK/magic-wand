@@ -76,6 +76,36 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     /// close the transport so the next identity starts a fresh session.
     func drop(_ reason: String) { if let active { fail(active, reason: reason) } }
 
+    /// Firmware20 can enter its USB drive through the core's UF2 reset. Older
+    /// firmware's1200-baud fallback enters serial-only DFU, not a drive. Both
+    /// use this link's exclusive descriptor, never a second connection.
+    /// The caller must separately verify the mounted board and installed result;
+    /// requesting reset is not proof of either. — GPT-6.1 Sol
+    func enterUSBBootloader() -> Bool {
+        if !WandInputLane.shared.isCurrent { return WandInputLane.shared.sync { self.enterUSBBootloader() } }
+        guard active == .usb, fd >= 0, updater == nil, info != nil else { return false }
+        if (info?.update.firmwareNumber ?? 0) >= 20 {
+            let command = Data("UF2\n".utf8)
+            let sent = command.withUnsafeBytes { write(fd, $0.baseAddress, command.count) }
+            return sent == command.count
+        }
+        guard Self.touchUSBBootloader(fd) else { return false }
+        fail(.usb, reason: "USB bootloader requested")
+        return true
+    }
+
+    private static func touchUSBBootloader(_ handle: Int32) -> Bool {
+        var settings = termios()
+        guard tcgetattr(handle, &settings) == 0,
+              cfsetspeed(&settings, speed_t(B1200)) == 0,
+              tcsetattr(handle, TCSANOW, &settings) == 0 else { return false }
+        let TIOCCDTR: UInt = 0x2000_7478
+        // The board's CDC callback enters DFU when DTR falls at1200baud.
+        // A failed ioctl can race that reset: never retry without readback.
+        _ = ioctl(handle, TIOCCDTR)
+        return true
+    }
+
     func send(_ command: String) {
         guard let active else { return }
         let data = Data((command + "\n").utf8)
@@ -326,7 +356,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     /// identity. Nil unless this exact board is connected over Bluetooth.
     func prepareUpdate(_ package: WandSenseDFUPackage) -> WandSenseDFUTransfer? {
         guard updater == nil, active == .bluetooth, let central, let peripheral, peripheral.state == .connected else { return nil }
-        let transfer = WandSenseDFUTransfer(central: central, peripheralID: peripheral.identifier, package: package)
+        let transfer = WandSenseDFUTransfer(central: central, peripheralID: peripheral.identifier, package: package,
+                                           bootloader: info?.update.bootloader)
         updater = transfer; updaterStarted = false
         // GO is only permission to hand over. A board that never disconnects
         // must not leave the receiver permanently busy without a timer.

@@ -6,6 +6,8 @@ final class WandSenseLink {
     enum Transport { case usb, bluetooth }
     var active: Transport? = .bluetooth
     var commands: [String] = []
+    var usbEntryCalls = 0
+    func enterUSBBootloader() -> Bool { guard active == .usb else { return false }; usbEntryCalls += 1; return true }
     func send(_ command: String) { commands.append(command) }
     func prepareUpdate(_ package: WandSenseDFUPackage) -> WandSenseDFUTransfer? { nil }
     func finishUpdate() {}
@@ -15,6 +17,8 @@ final class CaptureRecorder {
     func installedFirmware(_ version: Int) { installedVersions.append(version) }
 }
 final class WandReceiver {
+    final class Recording { var isRecording = false }
+    let recording = Recording()
     let support: URL
     var senseUpdate = WandSenseUpdateSession(), senseInfo: WandSenseInfo? = info()
     var isSense = true, senseTransport: WandSenseLink.Transport? = .bluetooth
@@ -55,6 +59,44 @@ func info(_ extra: [String: Any] = [:], firmware: String = "wand-sense-6") -> Wa
 let root = FileManager.default.temporaryDirectory.appendingPathComponent("sense-preparation-\(UUID().uuidString)")
 try! FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
 defer { try? FileManager.default.removeItem(at: root) }
+
+// The actual request reader rejects changed identity, missing risk consent,
+// active recording and update work before asking the existing owner to reset.
+// No fixture accesses a real serial device. — GPT-6.1 Sol
+func usbEntry(_ receiver: WandReceiver, changes: [String: Any] = [:]) {
+    var v: [String: Any] = ["version":1,"id":String(repeating:"f",count:32),"boardID":info().id,
+                            "bootloader":"0.6.2","firmware":6,"acceptBootloaderRecovery":true]
+    for (key,value) in changes { v[key] = value }
+    let path=root.appendingPathComponent(WandSenseBootloaderEntryRequest.fileName).path
+    FileManager.default.createFile(atPath:path,contents:try! JSONSerialization.data(withJSONObject:v),attributes:[.posixPermissions:0o600])
+    receiver.readFirmwareUpdateRequest()
+}
+for mutation in 0..<7 {
+    let receiver=WandReceiver(root);receiver.senseTransport = .usb;receiver.senseLink?.active = .usb
+    switch mutation {
+    case 0: receiver.recording.isRecording = true
+    case 1: receiver.senseTransport = .bluetooth
+    case 2: receiver.senseLink?.active = .bluetooth
+    case 3: receiver.senseInfo = info(["id":"ffffffffffffffff"])
+    case 4: receiver.senseInfo = info(["firmwareNumber":7])
+    case 5: _ = receiver.senseUpdate.flow.prepare(boardID:info().id,target:7)
+    default: _ = receiver.senseUpdate.setup.begin(boardID:info().id,provision:"test")
+    }
+    usbEntry(receiver);precondition(receiver.senseLink?.usbEntryCalls == 0)
+}
+let usbReceiver=WandReceiver(root);usbReceiver.senseTransport = .usb;usbReceiver.senseLink?.active = .usb
+for invalid in [false,1,"true"] as [Any] {usbEntry(usbReceiver,changes:["acceptBootloaderRecovery":invalid]);precondition(usbReceiver.senseLink?.usbEntryCalls == 0)}
+usbEntry(usbReceiver);precondition(usbReceiver.senseLink?.usbEntryCalls == 1)
+precondition(usbReceiver.senseUpdateStatus["usbBootloaderEntry"] != nil)
+usbEntry(usbReceiver);precondition(usbReceiver.senseLink?.usbEntryCalls == 1,"a duplicate reset request must not replay")
+print("PASS: approved USB entry is board-bound, idle-only, explicit and not replayed")
+let unkeyedUSB=WandReceiver(root);unkeyedUSB.senseTransport = .usb;unkeyedUSB.senseLink?.active = .usb
+unkeyedUSB.senseInfo=info(["firmwareNumber":20,"updateKey":false])
+usbEntry(unkeyedUSB,changes:["firmware":20]);precondition(unkeyedUSB.senseLink?.usbEntryCalls == 0)
+precondition(unkeyedUSB.senseUpdateStatus["usbBootloaderEntry"] as? [String:String] == ["request":String(repeating:"f",count:32),"state":"refused"])
+unkeyedUSB.senseInfo=info(["firmwareNumber":20,"updateKey":true])
+usbEntry(unkeyedUSB,changes:["id":String(repeating:"e",count:32),"firmware":20]);precondition(unkeyedUSB.senseLink?.usbEntryCalls == 1)
+print("PASS: firmware20 USB entry requires a confirmed provisioned key")
 let seven = image(number: 7)
 let package = try! WandSenseDFUPackage.make(image: seven, initPacket: dat(seven), manifestFields: fields(seven))
 try! seven.write(to: root.appendingPathComponent("app.bin")); try! dat(seven).write(to: root.appendingPathComponent("app.dat"))

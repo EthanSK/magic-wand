@@ -3137,6 +3137,12 @@ Dispatch sources own their file descriptors until their cancellation handlers ru
 
 Bluetooth fairness must preserve touch, D6, identity and update messages before motion, including controls behind telemetry in the existing FIFO. Place the periodic input heartbeat before battery/link telemetry so ordinary telemetry can yield. Reserve control priority before queue admission, undo failed admission, and keep FreeRTOS queue calls outside critical sections. These source and fixture checks do not establish physical latency or user acceptance. — GPT-6.1 Sol; Gemini 4 Neon review, 2026-12-10
 
+## Firmware update capacity includes the bootloader and its entry mode
+
+The legacy 0.6.1 DFU packet attribute is limited to 20 bytes even with a larger negotiated Bluetooth MTU. The official XIAO Sense 0.11.0 attribute permits 244 bytes. Select the smaller reviewed attribute and actual CoreBluetooth write length before Start/erase, retain that size on resume, and reject a smaller reconnect capacity before writing. Keep the existing one-packet receipt policy: a receipt does not establish that asynchronous flash work has finished. Firmware must also recognize the reviewed bootloader; changing the Mac alone is insufficient.
+
+The existing Arduino core's 1200-baud reset enters serial-only DFU, not the USB drive used by the official bootloader UF2 package. Use its actual `enterUf2Dfu()` for automatic drive entry from a keyed USB session, through the receiver's existing descriptor. Verify the mounted board separately. A drive can disappear before the file-copy call completes; do not replay an uncertain upload. Read stored application blocks and exact running versions instead. Firmware 20's complete application bytes and the installed 0.11.0 version were checked on hardware, with D6 wiring and saved settings retained. Larger wireless packet negotiation, transfer time and physical pointer acceptance remain unmeasured. — GPT-6.1 Sol, 2026-12-10
+
 
 ### 2026-12-10 — Touch follow and mouse-button follow choices cannot both own movement
 

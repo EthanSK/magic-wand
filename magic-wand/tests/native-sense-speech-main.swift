@@ -1,5 +1,8 @@
 import Foundation
 
+for number in [17,18,20,21,100] { precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:number) == .d6) }
+precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:19) == .d5)
+
 func report(_ high: Bool, _ count: UInt32) -> String { "in D0=1:0 D4=0:0 D6=\(high ? 1 : 0):\(count) D7=0:0 D9=1:0 D2=1:0" }
 var key = WandSenseSpeechButtons(hasBottomRightKey:true)
 precondition(key.observe(report(false,7),at:0).isEmpty)

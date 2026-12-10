@@ -17,7 +17,7 @@ test('DFU peripheral callbacks and their real deadline run on input while main i
   // The test shortens only the already-created real timer's deadline. It does
   // not replace timer creation/scheduling or call Timer.fire().
   writeFileSync(join(dir,'WandSenseUpdate.swift'),code+'\nextension WandSenseDFUTransfer { func shortenDeadlineForTest() { timer?.fireDate=Date().addingTimeInterval(0.02) } }\n');
-  const packageStart=fixture.indexOf('func package()'),packageEnd=fixture.indexOf('\nfunc ',packageStart+5);
+  const packageStart=fixture.indexOf('func package('),packageEnd=fixture.indexOf('\nfunc ',packageStart+5);
   assert(packageStart>=0&&packageEnd>packageStart);
   writeFileSync(join(dir,'main.swift'),'import Foundation\n'+fixture.slice(packageStart,packageEnd)+String.raw`
 let lane=WandInputLane.shared
