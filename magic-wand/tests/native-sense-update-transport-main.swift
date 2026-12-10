@@ -97,6 +97,23 @@ WandInputLane.shared.sync{usbLink.detachUSBForTest()}
 close(pipeFDs[0]);close(pipeFDs[1])
 precondition(!usbLink.enterUSBBootloader())
 print("PASS: firmware20 USB drive entry uses the existing descriptor and actual UF2 command")
+// Run the production supervision path against the existing update flow. Flash
+// preparation may outlast the normal0.75s telemetry deadline, but authorization
+// timeout/failure must immediately restore ordinary supervision. — GPT-6.1 Sol
+let (authLink,authCentral,_) = connectedLink()
+var authorization=WandSenseUpdateFlow()
+_ = authorization.begin(boardID:"1a2b3c4d5e6f7081",target:7)
+_ = authorization.reply(.challenge(String(repeating:"a",count:32))){_ in "test"}
+authLink.hasUpdateAuthorizationInProgress={authorization.state == .authorizing}
+WandInputLane.shared.sync{authLink.pollWithTelemetryAgeForTest(1)}
+precondition(authLink.active == .bluetooth && authCentral.cancels == 0,"do not abort an authorized flash preparation using the ordinary telemetry deadline")
+_ = authorization.timedOut()
+WandInputLane.shared.sync{authLink.pollWithTelemetryAgeForTest(1)}
+precondition(authLink.active == nil && authCentral.cancels == 1,"the existing update deadline restores normal disconnect supervision")
+let (ordinaryLink,ordinaryCentral,_) = connectedLink()
+WandInputLane.shared.sync{ordinaryLink.pollWithTelemetryAgeForTest(1)}
+precondition(ordinaryLink.active == nil && ordinaryCentral.cancels == 1,"ordinary stale detection is unchanged")
+print("PASS: real supervision retains authorization and the existing timeout restores ordinary stale detection")
 // A queued Bluetooth identity must not steal an accepted USB session.
 let (priorityLink, priorityCentral, priorityPeripheral) = connectedLink()
 let priorityIdentity = "I{\"protocol\":\"wand-sense-1\",\"firmware\":\"wand-sense-15\",\"id\":\"1a2b3c4d5e6f7081\",\"imu\":true,\"gyroDpsPerLsb\":0.0175,\"accelGPerLsb\":0.000122}"

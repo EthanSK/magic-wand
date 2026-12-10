@@ -37,6 +37,10 @@ extension WandReceiver {
             }
             link.onPin = { [weak self] id in self?.rememberSenseID(id) }
             link.onLog = { log($0) }
+            // Reuse the update flow as the only owner of authorization state.
+            // Its15-second timer still ends a silent attempt; this adds no
+            // ordinary pointer delay or extra update wait. — GPT-6.1 Sol
+            link.hasUpdateAuthorizationInProgress = { [weak self] in self?.senseUpdate.flow.state == .authorizing }
             link.onReady = { [weak self] info, transport in self?.senseReady(info, transport) }
             link.onLost = { [weak self] transport, reason in log("SENSE_DISCONNECTED", transport.rawValue, reason); self?.senseUpdateConnectionLost(); self?.endSenseSession() }
             link.onLine = { [weak self] line, arrival in self?.senseLine(line, arrival) }

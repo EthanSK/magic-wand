@@ -685,13 +685,19 @@ struct WandSenseUpdateFlow: Equatable {
     mutating func connectionLost() -> [Effect] {
         // Losing the link is expected once the board hands over.
         if state == .reconciling { return fail(detail + " Acknowledgement was interrupted; the update result is still unconfirmed.") }
-        guard state == .preparing || state == .challenging || state == .authorizing else { return [] }
+        if state == .authorizing {
+            // UA may have reached the board even if GO was never observed.
+            // Do not claim its application is running after a lost reply.
+            return fail("The wand disconnected before update authorization was confirmed. Its current mode is unconfirmed.")
+        }
+        guard state == .preparing || state == .challenging else { return [] }
         return fail("The wand disconnected before authorizing the update. Its current firmware keeps running.")
     }
     mutating func timedOut() -> [Effect] {
         switch state {
         case .preparing: return fail("Preparing the update timed out. Its current firmware keeps running.")
-        case .challenging, .authorizing: return fail("The wand did not answer the update request. Its current firmware keeps running.")
+        case .authorizing: return fail("The wand did not confirm update authorization. Its current mode is unconfirmed.")
+        case .challenging: return fail("The wand did not answer the update request. Its current firmware keeps running.")
         case .reconciling: return fail(detail + " The wand did not acknowledge clearing the update result.")
         case .restarting, .verifying: return fail("The wand did not reconnect after the transfer. Check the light; reset the wand or use USB recovery if it stays in updater mode.")
         default: return []
