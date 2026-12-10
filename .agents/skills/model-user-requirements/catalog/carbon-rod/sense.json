@@ -65,6 +65,11 @@
     "text": "The R42 XIAO kit, using the R25 holder and keeper, printed on 29 November 2026. The user could not close the keeper with the connected wires in place because the assembly bulged into the closing route. The physical wire count and bulge dimensions were not measured. Earlier nominal wired-board checks do not establish this physical fit."
   },
   {
+    "id": "sense-solder-joints-clear-of-clip",
+    "status": "active",
+    "text": "For the next soldering layout, select signal pads and route soldered leads away from the XIAO clip's gripping and sliding contact area. The clip must not rub, press or repeatedly bend the solder joints during fitting, removal or use. Give the wires supported slack and strain relief so handling loads do not reach the pad or bare joint. Determine the protected area from the actual clip and current wire-side-up assembly, not an assumed board top or bottom."
+  },
+  {
     "id": "sense-wire-side-up",
     "status": "active",
     "text": "For the current wired Sense build, adopt the flipped mounting with the soldered wire side facing upward, away from the rod. Preserve easy installation and removal and the visible vein-like wiring. Earlier label-side-up fitting records remain historical evidence; do not apply their orientation to this adopted build or infer unmeasured wiring clearance."
