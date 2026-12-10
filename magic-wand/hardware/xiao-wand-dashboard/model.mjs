@@ -1,4 +1,5 @@
 // Hardware-independent wire protocol and display state. No device access.
+// Read by app.mjs and the dashboard tests. — author unverified; GPT-6.1 Sol
 export const BUTTONS = [
   // Ethan: "They no longer have specific fingers, just have them like one,
   // two, and three going left to right." Visible names are numbers only.
@@ -26,6 +27,35 @@ export const buttonPin = (button, firmware) => button.key==='middle' && firmware
 // evidence of firmware 14 or later, which introduced them; without this a reload
 // during sleep showed the stale D8 mouse label next to the R58 panel.
 export const labelFirmware = (packetFirmware, hasPinReports, previous=null) => packetFirmware ?? previous ?? (hasPinReports ? 14 : null);
+
+// Display Ethan's feature flags from applied receiver facts. Missing or stale
+// facts stay unknown; a saved choice never substitutes for effective behavior. — GPT-6.1 Sol
+export function receiverFeatures(actions,ageMs=0){
+  const facts=actions?.features;
+  const live=actions?.available===true&&actions.ready===true&&actions.connected===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
+  const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
+  const flag=(id,label,value,note='',inactive=false)=>({id,label,state:!live||typeof value!=='boolean'?'unknown':inactive?'inactive':value?'on':'off',note});
+  const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined;
+  const flags=[
+    flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'8 ms average',!direct),
+    flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Rejects small shaky movement',!direct),
+    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Separate from the 8 ms average'),
+    flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps aim aligned as the wand rolls'),
+    flag('touch','Touch to move',touch,'Release the touchpad to stop aiming'),
+    flag('hud-touch','Touch to aim HUD',touch,'HUD selection moves only while touching'),
+    flag('drag','Single hold to drag',native,'Normal mouse down, drag and release'),
+    flag('scroll','Double click + hold to scroll',sense?facts.hasDoubleClickHoldScroll:undefined,'Hold the second click; release to stop'),
+    flag('flick','Flick scrolling',facts?.options?.flickScroll,'Control V1 only',facts?.controlVersion!==1),
+    flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'Off with touch to move'),
+    flag('auto-click','Stop to click',typeof native==='boolean'&&(native||typeof facts?.manualClickApplied==='boolean')?!(native||facts.manualClickApplied):undefined,'Automatic click after holding still'),
+    flag('review-axis','Nod/shake review gestures',facts?.options?.reviewAxisGestures,'Separate from normal review circles'),
+    flag('guide','Wand Guide',facts?.guideVisible,'Always-visible instructions panel'),
+    flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Reverses pointer up and down'),
+  ];
+  const rate=(key,suffix)=>typeof facts?.rates?.[key]==='number'?`${Math.round(facts.rates[key])} ${suffix}`:'Unknown';
+  return {live:!!live,flags,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:'Waiting for live receiver state',
+    rates:live?`Sensor: ${rate('sensorHz','Hz')} · Motion reports: ${rate('reportsPerSecond','/s')} · Pointer events: ${rate('pointerEventsPerSecond','/s')}`:'Motion rate unknown'};
+}
 
 // R58 key holder inputs on firmware 14 (prototypes/sense-r58.json is the wiring record).
 // source 'report': the board's `Ein` pin reports, read from Wand Receiver's log by

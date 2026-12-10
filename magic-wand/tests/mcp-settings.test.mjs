@@ -28,7 +28,7 @@ async function fixture(run) {
     finally { await rm(directory, { recursive: true, force: true }); }
 }
 
-test("official MCP discovery and reads exclude unknown private fields", async () => fixture(async ({ client }) => {
+test("official MCP discovery and reads exclude unknown private fields", async () => fixture(async ({ client, state, save }) => {
     const server = createSettingsServer(client);
     const agent = new Client({ name: "test", version: "1" });
     const [a, b] = InMemoryTransport.createLinkedPair();
@@ -40,6 +40,14 @@ test("official MCP discovery and reads exclude unknown private fields", async ()
         const read = await agent.callTool({ name: "settings_read", arguments: {} });
         assert.equal(read.isError, false);
         assert.doesNotMatch(JSON.stringify(read), /must never escape|privateTranscript/);
+        assert.equal(JSON.parse(read.content[0].text).directPointerStillnessRejection,undefined);
+        Object.assign(state,{directPointerStillnessRejection:true,pointerPath:'direct',nativeMouseDrag:true,hasDoubleClickHoldScroll:true,guideVisible:false,
+            options:{controlVersion:3,flickScroll:false,quietMouseHold:false,reviewAxisGestures:false,orientationCompensation:true},
+            experiment:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0,manualClickApplied:true,label:'must never escape'}});
+        await save();
+        const live=await agent.callTool({name:'settings_read',arguments:{}}),flags=JSON.parse(live.content[0].text);
+        assert.equal(flags.directPointerStillnessRejection,true);assert.equal(flags.hasDoubleClickHoldScroll,true);assert.equal(flags.options.quietMouseHold,false);assert.equal(flags.experiment.sensorHz,416);
+        assert.doesNotMatch(JSON.stringify(live),/must never escape|privateTranscript|label/);
         const resources = await agent.listResources();
         assert.equal(resources.resources[0].uri, "wand-receiver://settings/guide");
         assert.match(JSON.stringify(await agent.readResource({ uri: resources.resources[0].uri })), /unknown/);

@@ -1,4 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
+// app.mjs runs in the dashboard; receiver-owned feature flags are display-only. — GPT-6.1 Sol
+import {receiverFeatures} from './model.mjs';
 import {versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -216,9 +218,23 @@ function renderHardware(){
   }
   if(!history.children.length){const row=document.createElement('li');row.textContent='Waiting for receiver hardware status';history.append(row);}
 }
-let actions=null,actionsBusy=false,actionsProblem='',actionsProblemUntil=0,r58Profile=null;
+let actions=null,actionsReceived=-Infinity,actionsBusy=false,actionsProblem='',actionsProblemUntil=0,r58Profile=null,renderedFeatures=null;
+function renderFeatures(now){
+  $('feature-panel').hidden=!localMode;
+  if(!localMode)return;
+  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify(view);
+  if(key===renderedFeatures)return;renderedFeatures=key;
+  $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
+  $('feature-flags').replaceChildren(...view.flags.map(flag=>{
+    const card=document.createElement('article'),label=document.createElement('h3'),value=document.createElement('strong'),note=document.createElement('p');
+    card.className='feature-flag';card.dataset.state=flag.state;card.dataset.feature=flag.id;
+    label.textContent=flag.label;value.textContent=flag.state.toUpperCase();note.textContent=flag.note;
+    card.append(label,value,note);return card;
+  }));
+}
 function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
+  renderFeatures(now);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
   $('pin-summary').textContent=firmware>=15?'XIAO nRF52840 Sense · four keys, OP1 and Touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`;
   document.querySelector('h1').textContent=firmware>=15?'Sense inputs':'Sense & three switches';
@@ -311,7 +327,7 @@ function renderActions(){
   $('pointer-path').textContent=!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?'Puck tuning':'Unknown';
 }
 async function pollActions(){
-  try{const response=await fetch('/api/actions',{cache:'no-store'});actions=response.ok?await response.json():null;}
+  try{const response=await fetch('/api/actions',{cache:'no-store'});actions=response.ok?await response.json():null;actionsReceived=performance.now();}
   catch{actions=null;}
   renderActions();setTimeout(pollActions,1000);
 }
@@ -321,7 +337,7 @@ $('actions').addEventListener('click',async()=>{
   try{
     const response=await fetch('/api/actions',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({paused:actions.paused!==true})});
     const value=await response.json().catch(()=>null);
-    if(value&&typeof value.available==='boolean')actions=value;
+    if(value&&typeof value.available==='boolean'){actions=value;actionsReceived=performance.now();}
     if(!value?.confirmed)throw Error('unconfirmed');
   }catch{actionsProblem='Wand Receiver didn\u2019t confirm the change. Showing its current state.';actionsProblemUntil=Date.now()+4000;}
   finally{actionsBusy=false;renderActions();}
