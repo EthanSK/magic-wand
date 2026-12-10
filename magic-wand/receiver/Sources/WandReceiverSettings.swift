@@ -21,7 +21,8 @@ extension WandReceiver: WandSettingsOwner {
             connection: connection, touchOnly: senseTransport == nil ? nil : pointerInputPolicy.requiresTouch,
             pointerSmoothing: motionFilter.hasDirectPointerSmoothing,
             holdingStillDetection: motionFilter.hasDirectPointerStillnessRejection,
-            touchToAimHUD: hasTouchGatedHUDAim)
+            touchToAimHUD: hasTouchGatedHUDAim,
+            pointerOutputInterpolation: hasPointerOutputInterpolation)
     }
 
     /// Each setting saves through its existing owner, then reuses the receiver's
@@ -42,7 +43,8 @@ extension WandReceiver: WandSettingsOwner {
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
         case (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
              (.reviewAxisGestures, .flag(let enabled)), (.pointerSmoothing, .flag(let enabled)),
-             (.holdingStillDetection, .flag(let enabled)), (.touchToAimHUD, .flag(let enabled)):
+             (.holdingStillDetection, .flag(let enabled)), (.touchToAimHUD, .flag(let enabled)),
+             (.pointerOutputInterpolation, .flag(let enabled)):
             // These feature-flags.json keys already share the setting's name.
             try options.set(setting.rawValue, enabled)
             refreshFeatureFlags(); log("OPTION_CHANGED", setting.rawValue, enabled)
@@ -61,7 +63,10 @@ extension WandReceiver: WandSettingsOwner {
     /// options with the controller's process-lifetime overlay. — GPT-6.1 Sol
     func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
         guard setting.supportsSession else { throw WandSettingError.unavailable(setting, "This setting needs a saved change.") }
-        refreshFeatureFlags(); status()
+        if case (.wandGuide,.flag(let visible)) = (setting,value) {
+            guard let guide,guide.setForSession(visible) else {throw WandSettingError.unavailable(setting,"Wand Guide content is missing from this build.")}
+        } else {refreshFeatureFlags()}
+        status()
         log("SETTING_SESSION", setting.rawValue, value.json)
     }
 

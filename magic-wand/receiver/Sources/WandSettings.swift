@@ -27,6 +27,8 @@ enum WandSetting: String, CaseIterable {
     case pointerFiltering
     /// Independent direct-Sense processing trials; defaults stay on. — GPT-6.1 Sol
     case pointerSmoothing, holdingStillDetection, touchToAimHUD
+    /// Ethan's approved, default-off output trial: up to3ms intentional delay. — GPT-6.1 Sol
+    case pointerOutputInterpolation
     /// feature-flags.json `flickScroll`; only Control V1 uses it. — Claude Opus 5.5
     case flickScroll
     /// feature-flags.json `orientationCompensation` ("Rotation-independent controls"). — Claude Opus 5.5
@@ -40,8 +42,8 @@ enum WandSetting: String, CaseIterable {
     /// Touch following and native drag/held scroll remain one control policy. — GPT-6.1 Sol
     var supportsSession: Bool {
         switch self {
-        case .pointerSmoothing, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
-             .flickScroll, .orientationCompensation, .reviewAxisGestures: return true
+        case .pointerSmoothing, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
+             .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
         default: return false
         }
     }
@@ -84,6 +86,7 @@ struct WandSettingsFacts: Equatable {
     var pointerSmoothing = true
     var holdingStillDetection = true
     var touchToAimHUD = true
+    var pointerOutputInterpolation = false
 }
 
 enum WandSettingsConnection: Equatable {
@@ -106,6 +109,7 @@ struct WandSettingsState: Equatable {
         case .tapToClick: return .flag(facts.tapToClick)
         case .pointerFiltering: return .flag(facts.pointerFiltering)
         case .pointerSmoothing: return .flag(facts.pointerSmoothing)
+        case .pointerOutputInterpolation: return .flag(facts.pointerOutputInterpolation)
         case .holdingStillDetection: return .flag(facts.holdingStillDetection)
         case .touchToAimHUD: return .flag(facts.touchToAimHUD)
         case .flickScroll: return .flag(facts.flickScroll)
@@ -131,7 +135,7 @@ struct WandSettingsState: Equatable {
         switch setting {
         case .pointerSensitivity, .pointerFiltering, .touchToAimHUD:
             return facts.isSense ? nil : "Needs a Sense wand."
-        case .pointerSmoothing, .holdingStillDetection:
+        case .pointerSmoothing, .pointerOutputInterpolation, .holdingStillDetection:
             if !facts.isSense { return "Needs a Sense wand." }
             return facts.pointerFiltering ? "Use the direct pointer path." : nil
         case .tapToClick:
@@ -154,7 +158,7 @@ struct WandSettingsState: Equatable {
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
         case (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
-        case (.pointerSmoothing, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
+        case (.pointerSmoothing, .flag), (.pointerOutputInterpolation, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
              (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
              (.orientationCompensation, .flag), (.reviewAxisGestures, .flag), (.wandGuide, .flag):
             break
@@ -173,7 +177,7 @@ struct WandSettingsState: Equatable {
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
-        case .pointerSmoothing, .holdingStillDetection, .touchToAimHUD,
+        case .pointerSmoothing, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
              .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
             guard isBoolean else { throw WandSettingError.invalid(setting) }
             return .flag(number.boolValue)
@@ -241,6 +245,12 @@ final class WandSettingsController {
     func sessionFlag(_ setting: WandSetting, otherwise saved: Bool) -> Bool {
         if case .flag(let value) = sessionValues[setting] { return value }
         return saved
+    }
+    /// Closing a temporarily opened Guide updates the same session overlay,
+    /// without turning a close into a saved preference change. — GPT-6.1 Sol
+    func observeSessionFlag(_ setting: WandSetting, _ value: Bool) {
+        guard sessionValues[setting] != nil else { return }
+        sessionValues[setting] = .flag(value);stateMayHaveChanged()
     }
 
     /// Validate, save and apply one setting. An unchanged value saves nothing. — Claude Opus 5.5
@@ -316,7 +326,7 @@ enum WandSettingError: Error, Equatable {
             case .controlVersion: return "Use 1, 2 or 3."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
-            case .pointerSmoothing, .holdingStillDetection, .touchToAimHUD,
+            case .pointerSmoothing, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
                  .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
                 return "Use true or false."
             }

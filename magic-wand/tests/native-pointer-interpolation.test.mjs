@@ -1,0 +1,126 @@
+// Deterministic production interpolation replay. All events are inert; no input or hardware.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+test('optional output trial preserves fresh deltas, deadlines, cancellation and native edges',{skip:process.platform!=='darwin'},()=>{
+ const source=readFileSync(new URL('../receiver/Sources/main.swift',import.meta.url),'utf8');
+ function method(name){const a=source.indexOf('    func '+name+'(');assert(a>=0,name);let b=source.indexOf('{',a)+1,d=1;while(d){if(source[b]==='{')d++;if(source[b]==='}')d--;b++;}return source.slice(a,b);}
+ const code=`import Foundation
+import CoreGraphics
+func log(_ x:Any...){}
+enum Tap {case cghidEventTap}
+struct Posted {let kind:String,from:CGPoint,to:CGPoint}
+final class Event {let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
+enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
+final class Harness {
+ static var events:[Posted]=[]
+ struct Experiment {func postedPointerEvent(){}}
+ let experiment=Experiment()
+ let motionFilter=WandMotionFilter()
+ var pointerInputPolicy=WandPointerInputPolicy(),actionPause=WandActionPause(),screenshot=WandScreenshotGesture()
+ var hasPointerOutputInterpolation=true,isSense=true,ready=true,restoring=false,recordingPointerPaused=false,scrollActive=false
+ var hudSession=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false
+ var buttons=0,pointerTravel=0.0,pointerEventsPosted=0,movementCount=0
+ var pointerDisplays=[CGRect(x:0,y:0,width:1000,height:1000)],deliveryPoint:CGPoint?
+ var pointerOrigin=WandPointerOrigin(),pointerInterpolation=WandPointerInterpolation(),pointerInterpolationTimer:Timer?
+ var external:CGPoint?
+ func currentPointerOrigin()->CGPoint {external ?? pointerOrigin.origin(system:CGPoint(x:100,y:100),now:ProcessInfo.processInfo.systemUptime)}
+ static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Event? {Event(.init(kind:buttons & 1 != 0 ? "drag":"move",from:from,to:to))}
+ static func mouseButtonEvent(button:CGMouseButton,down:Bool,at:CGPoint)->Event? {Event(.init(kind:down ? "down":"up",from:at,to:at))}
+ ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','transition'].map(method).join('\n')}
+ init(){motionFilter.path = .direct}
+}
+func p(_ x:Double,_ y:Double=100)->CGPoint {CGPoint(x:x,y:y)}
+// Real default-off path: immediate, separate moves; no timer or future endpoint.
+let off=Harness();off.hasPointerOutputInterpolation=false;Harness.events=[]
+_=off.postPointerMove(dx:5,dy:0,from:p(100));_=off.postPointerMove(dx:-3,dy:0,from:p(105))
+precondition(Harness.events.map{$0.to} == [p(105),p(102)] && off.pointerInterpolationTimer == nil)
+// A ramp emits whole-count relative steps and reaches exactly the measured endpoint.
+let h=Harness();Harness.events=[]
+_=h.queueInterpolatedPointerMove(dx:11,dy:-7,now:0)
+precondition(Harness.events.isEmpty && h.pointerInterpolationTimer != nil)
+h.tickPointerInterpolation(now:0.001);h.tickPointerInterpolation(now:0.002)
+precondition(Harness.events.map{$0.to} == [p(105,97),p(111,93)])
+precondition(Harness.events.reduce(0){$0+Int(($1.to.x-$1.from.x).rounded())} == 11)
+precondition(h.pointerInterpolationTimer == nil && !h.pointerInterpolation.pending)
+// Separate receive turns retain each fresh delta exactly once before a tick.
+let burst=Harness();Harness.events=[]
+_=burst.queueInterpolatedPointerMove(dx:10,dy:0,now:0)
+burst.deliveryPoint=nil
+_=burst.queueInterpolatedPointerMove(dx:6,dy:0,now:0.0005)
+burst.tickPointerInterpolation(now:0.0015)
+_=burst.queueInterpolatedPointerMove(dx:-4,dy:0,now:0.0018)
+burst.tickPointerInterpolation(now:0.003)
+precondition(Harness.events.last?.to == p(112), "fresh reversal accumulated once")
+precondition(!burst.pointerInterpolation.pending, "retargeting never extends the original 3 ms bound")
+// Late callback discards debt; a later reading starts from actual output.
+let late=Harness();Harness.events=[]
+_=late.queueInterpolatedPointerMove(dx:40,dy:0,now:0)
+late.tickPointerInterpolation(now:0.0031)
+precondition(Harness.events.isEmpty && late.pointerInterpolationTimer == nil)
+_=late.queueInterpolatedPointerMove(dx:2,dy:0,now:1)
+late.tickPointerInterpolation(now:1.0021)
+precondition(Harness.events.last?.to == p(102))
+// Late reading before a timer also discards the old unfinished target.
+let expired=Harness();Harness.events=[]
+_=expired.queueInterpolatedPointerMove(dx:50,dy:0,now:0)
+_=expired.queueInterpolatedPointerMove(dx:3,dy:0,now:0.004)
+expired.tickPointerInterpolation(now:0.0061)
+precondition(Harness.events.last?.to == p(103))
+// Click edges use the actually emitted point, cancel pending motion, retain drag.
+let edge=Harness();Harness.events=[]
+_=edge.queueInterpolatedPointerMove(dx:10,dy:0,now:0)
+edge.tickPointerInterpolation(now:0.001)
+edge.transition(to:1,at:p(110))
+edge.tickPointerInterpolation(now:0.002)
+precondition(Harness.events.map{$0.kind} == ["move","down"] && Harness.events.last?.to == p(105))
+_=edge.queueInterpolatedPointerMove(dx:8,dy:0,now:1)
+edge.tickPointerInterpolation(now:1.0011)
+edge.transition(to:0,at:p(113))
+edge.tickPointerInterpolation(now:1.002)
+precondition(Array(Harness.events.suffix(2)).map{$0.kind} == ["drag","up"] && Harness.events.last?.to == p(109))
+// Native gates cancel instead of replaying when reopened; no idle timer survives.
+for gate in 0..<7 {
+ let g=Harness();Harness.events=[]
+ _=g.queueInterpolatedPointerMove(dx:30,dy:0,now:0)
+ switch gate {
+ case 0:g.ready=false
+ case 1:g.restoring=true
+ case 2:g.scrollActive=true
+ case 3:g.recordingPointerPaused=true
+ case 4:g.hudSession=true;g.hudButtonHeld=true
+ case 5:g.hasPointerOutputInterpolation=false
+ default:g.external=p(700)
+ }
+ g.tickPointerInterpolation(now:0.001)
+ precondition(Harness.events.isEmpty && !g.pointerInterpolation.pending && g.pointerInterpolationTimer == nil)
+}
+let touch=Harness();Harness.events=[]
+touch.pointerInputPolicy.requiresTouch=true;touch.pointerInputPolicy.observe("in D4=1:1",at:0)
+_=touch.queueInterpolatedPointerMove(dx:15,dy:0,now:0)
+touch.pointerInputPolicy.observe("in D4=0:2",at:0.0005)
+touch.tickPointerInterpolation(now:0.001)
+precondition(Harness.events.isEmpty && !touch.pointerInterpolation.pending)
+// Pure core: button mismatch, NaN, explicit cancellation, no pending movement.
+var core=WandPointerInterpolation()
+core.enqueue(from:p(100),target:p(110),buttons:0,now:0)
+precondition(core.next(at:0.001,buttons:1) == nil && !core.pending)
+core.enqueue(from:p(100),target:p(110),buttons:0,now:Double.nan)
+precondition(!core.pending)
+core.enqueue(from:p(100),target:p(110),buttons:0,now:0);core.cancel()
+precondition(core.next(at:0.001,buttons:0) == nil)
+print("PASS: default off, exact deltas, retargeting bound, stale discard, native click/drag, guards and cancellation")
+`;
+ const dir=mkdtempSync(join(tmpdir(),'wand-interpolation-'));
+ try {
+  writeFileSync(join(dir,'main.swift'),code);
+  const S=name=>fileURLToPath(new URL('../receiver/Sources/'+name,import.meta.url));
+  const result=spawnSync('swiftc',['-Onone',S('WandPointerInterpolation.swift'),S('WandPointerControl.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr);
+  const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr+'\n'+code.split('\n').map((line,index)=>`${index+1}: ${line}`).filter((_,index)=>index>=150&&index<180).join('\n'));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});

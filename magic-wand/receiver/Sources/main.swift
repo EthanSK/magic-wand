@@ -460,7 +460,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let smoothing=settings.sessionFlag(.pointerSmoothing, otherwise: saved["pointerSmoothing"] as? Bool ?? true)
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
+        let interpolation=settings.sessionFlag(.pointerOutputInterpolation, otherwise: saved["pointerOutputInterpolation"] as? Bool ?? false)
+        if hasPointerOutputInterpolation != interpolation {
+            cancelPointerInterpolation();hasPointerOutputInterpolation=interpolation
+        }
         if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness {
+            cancelPointerInterpolation()
             motionFilter.hasDirectPointerSmoothing=smoothing
             motionFilter.hasDirectPointerStillnessRejection=stillness
             motionFilter.reset()
@@ -483,6 +488,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let hasFiltering=settings.sessionFlag(.pointerFiltering, otherwise: WandPointerPath.read(saved["sensePointer"],default:.direct) == .tuned)
         let pointerPath:WandPointerPath = isSense ? (hasFiltering ? .tuned : .direct) : .tuned
         if motionFilter.path != pointerPath {
+            cancelPointerInterpolation()
             motionFilter.path=pointerPath;motionFilter.reset();dwell.reset();scheduleDwell();log("POINTER_PATH",pointerPath.rawValue)
         }
         let reviewAxes=settings.sessionFlag(.reviewAxisGestures, otherwise: saved["reviewAxisGestures"] as? Bool ?? false)
@@ -636,6 +642,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // The ordinary pointer conversion actually in use (WandPointerPath).
             "pointerPath":motionFilter.path.rawValue,
             "directPointerSmoothing":motionFilter.hasDirectPointerSmoothing,
+            "pointerOutputInterpolation":hasPointerOutputInterpolation,
             "directPointerStillnessRejection":motionFilter.hasDirectPointerStillnessRejection,
             "touchToAimHUD":hasTouchGatedHUDAim,
             "nativeMouseDrag":pointerInputPolicy.hasNativeMouseDrag,
@@ -1850,6 +1857,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
     func invalidatePointerMotion() {
+        cancelPointerInterpolation()
         // A fresh follow/cancel/recenter boundary must not inherit a prior click hold.
         motionFilter.cancelPostClickHold()
         pointerMotionEpoch &+= 1
@@ -2109,10 +2117,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // follows too. Follow-on stop-to-click also stays available with an
         // open, unheld HUD; operating a HUD card still owns that press.
         let newPoint=WandPointerBounds.clamp(CGPoint(x:point.x+CGFloat(dx),y:point.y+CGFloat(dy)),to:pointerDisplays)
-        // Ethan withdrew "combine deltas": under load the combined endpoint
-        // appeared as a jump. Preserve one ordinary event per accepted movement,
-        // in order. Do not sum a backlog, replay a click target, or discard the
-        // own-position history that protects against late macOS cursor reports.
+        if hasPointerOutputInterpolation && isSense && motionFilter.path == .direct && !screenshot.ownsPointer {
+            return queueInterpolatedPointerMove(dx:dx,dy:dy)
+        }
+        emitPointerMovement(from:point,to:newPoint)
+        return newPoint
+    }
+    /// The same event emitter serves direct input and the approved interpolation
+    /// trial. Only actual posts update own-position history and counters. — GPT-6.1 Sol
+    func emitPointerMovement(from point:CGPoint,to newPoint:CGPoint) {
+        // Direct delivery keeps one event per accepted movement. The approved,
+        // optional interpolation trial divides only a fresh current step; both
+        // paths record actual posts, never an unposted click target. — GPT-6.1 Sol
         if let event=Self.mouseMovementEvent(buttons:buttons,from:point,to:newPoint) {
             event.post(tap:.cghidEventTap)
             pointerOrigin.moved(from:point,to:newPoint,now:ProcessInfo.processInfo.systemUptime)
@@ -2122,7 +2138,48 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         movementCount += 1
         if movementCount == 1 || movementCount % 100 == 0 { log("MOVEMENT_REPORTS_POSTED", movementCount, "events", pointerEventsPosted) }
-        return newPoint
+    }
+    var hasPointerOutputInterpolation = false
+    var pointerInterpolation = WandPointerInterpolation()
+    var pointerInterpolationTimer: Timer?
+
+    /// Cancel at every input boundary, discarding the unposted target rather
+    /// than moving to it on click, release, reconnect or a later reading. — GPT-6.1 Sol
+    func cancelPointerInterpolation() {
+        if pointerInterpolation.pending || pointerInterpolationTimer != nil {deliveryPoint=nil}
+        pointerInterpolation.cancel()
+        pointerInterpolationTimer?.invalidate();pointerInterpolationTimer=nil
+    }
+    func queueInterpolatedPointerMove(dx:Int,dy:Int,now:Double=ProcessInfo.processInfo.systemUptime)->CGPoint {
+        let actual=currentPointerOrigin()
+        if pointerInterpolation.expired(at:now) || (pointerInterpolation.pending && pointerInterpolation.lastPoint != actual) {
+            cancelPointerInterpolation()
+        }
+        // Several fresh readings can arrive before a tick, including across
+        // receive turns. Add each delta once to the pending endpoint, never
+        // to a stale system cursor or a growing history of samples.
+        let base=pointerInterpolation.targetPoint ?? actual
+        let endpoint=WandPointerBounds.clamp(CGPoint(x:base.x+CGFloat(dx),y:base.y+CGFloat(dy)),to:pointerDisplays)
+        pointerInterpolation.enqueue(from:actual,target:endpoint,buttons:buttons,now:now)
+        if pointerInterpolation.pending && pointerInterpolationTimer == nil {
+            pointerInterpolationTimer=WandRunLoop.commonTimer(interval:WandPointerInterpolation.tickSeconds) { [weak self] timer in
+                guard let self,self.pointerInterpolationTimer === timer else {timer.invalidate();return}
+                self.tickPointerInterpolation()
+            }
+        }
+        return endpoint
+    }
+    func tickPointerInterpolation(now:Double=ProcessInfo.processInfo.systemUptime) {
+        let actual=currentPointerOrigin()
+        guard hasPointerOutputInterpolation,isSense,motionFilter.path == .direct,ready,!restoring,
+              !actionPause.paused,!recordingPointerPaused,!scrollActive,!screenshot.ownsPointer,
+              pointerInputPolicy.allowsPointer(at:now),
+              !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
+              pointerInterpolation.lastPoint == actual else {cancelPointerInterpolation();return}
+        guard let next=pointerInterpolation.next(at:now,buttons:buttons) else {cancelPointerInterpolation();return}
+        let bounded=WandPointerBounds.clamp(next,to:pointerDisplays)
+        if bounded != actual { emitPointerMovement(from:actual,to:bounded) }
+        if !pointerInterpolation.pending {pointerInterpolationTimer?.invalidate();pointerInterpolationTimer=nil}
     }
     func handle(_ payload: String) {
         // Raw motion and physical edges own the normal mouse trial; discard
@@ -2504,6 +2561,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func transition(to next: Int, at point: CGPoint) {
         // Paused: a held native button may still be released, never pressed.
         let next = actionPause.paused ? next & buttons : next
+        var point=point
+        if next != buttons && pointerInterpolation.pending {
+            point=currentPointerOrigin();cancelPointerInterpolation()
+        }
         // Movement is posted immediately, so this edge naturally follows it.
         for (mask, button) in [(1, CGMouseButton.left), (2, CGMouseButton.right)] where buttons & mask != next & mask {
             let down = next & mask != 0
@@ -2521,6 +2582,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             stopAfterSenseUpdate = true; log("STOP_DEFERRED_FOR_FIRMWARE_UPDATE"); return
         }
         receiverApplication.stopDashboard()
+        cancelPointerInterpolation()
         experimentTimer?.invalidate();experimentTimer=nil;experiment.stop()
         stopPointerObservation()
         navigationFeedback.dismiss()

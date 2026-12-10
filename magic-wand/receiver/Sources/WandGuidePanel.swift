@@ -107,6 +107,7 @@ final class WandGuideController {
     private let content: () -> WandGuideContent?
     private(set) var visible = false
     private(set) var lastRequest: String?
+    private var sessionOnly = false
     var onChange: (() -> Void)?
 
     var deliverUserClose: (@escaping () -> Void) -> Void = { $0() }
@@ -141,13 +142,24 @@ final class WandGuideController {
         let next = show ? content() : nil
         guard !show || next != nil else { return false }
         try remember(show)
+        sessionOnly=false
         if let next { presenter.present(next); visible = true }
         else { presenter.dismiss(); visible = false }
         onChange?()
         return true
     }
 
-    private func closed() { visible = false; try? remember(false); onChange?() }
+    /// A developer flag changes visibility only for this receiver session.
+    /// Its window close button must not save the trial either. — GPT-6.1 Sol
+    @discardableResult func setForSession(_ show: Bool) -> Bool {
+        let next=show ? content():nil
+        guard !show || next != nil else {return false}
+        sessionOnly=true
+        if let next {presenter.present(next);visible=true}
+        else {presenter.dismiss();visible=false}
+        onChange?();return true
+    }
+    private func closed() { visible = false;if !sessionOnly {try? remember(false)};onChange?() }
 
     /// Keep other private preference fields, and refuse to replace a damaged
     /// file. All guide entry points use this writer. — GPT-6.1 Sol

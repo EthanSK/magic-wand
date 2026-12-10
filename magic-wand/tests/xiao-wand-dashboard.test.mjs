@@ -8,19 +8,21 @@ import {receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
- const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,directPointerSmoothing:true,directPointerStillnessRejection:true,nativeMouseDrag:true,hasDoubleClickHoldScroll:true,touchFollow:{required:true,hasVerticalInversion:false},options:{orientationCompensation:true,flickScroll:false,quietMouseHold:false,reviewAxisGestures:false},manualClickApplied:true,guideVisible:false,rates:{sensorHz:416,reportsPerSecond:224,pointerEventsPerSecond:170}}};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,pointerOutputInterpolation:false,directPointerSmoothing:true,directPointerStillnessRejection:true,nativeMouseDrag:true,hasDoubleClickHoldScroll:true,touchFollow:{required:true,hasVerticalInversion:false},options:{orientationCompensation:true,flickScroll:false,quietMouseHold:false,reviewAxisGestures:false},manualClickApplied:true,guideVisible:false,rates:{sensorHz:416,reportsPerSecond:224,pointerEventsPerSecond:170}}};
  const view=receiverFeatures(actions),flags=Object.fromEntries(view.flags.map(f=>[f.id,f.state]));
  assert.equal(flags.smoothing,'on');assert.equal(flags.stillness,'on');assert.equal(flags.filtering,'off');assert.equal(flags.flick,'inactive');assert.equal(flags['quiet-hold'],'off');assert.equal(flags['auto-click'],'off');assert.equal(flags.scroll,'on');assert.equal(flags['hud-touch'],'on');assert.match(view.rates,/Sensor: 416 Hz · Motion reports: 224 \/s · Pointer events: 170 \/s/);
  for(const result of [receiverFeatures(null),receiverFeatures(actions,3000),receiverFeatures({...actions,connected:false}),receiverFeatures({...actions,features:null})])assert(result.flags.every(f=>f.state==='unknown'));
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','stillness','filtering','hud-touch']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','output-interpolation','stillness','filtering','hud-touch']);
  assert(view.flags.find(f=>f.id==='smoothing').questioning && flags.smoothing==='on','questioning is separate from enabled state');
  assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
- const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','touchToAimHUD','flickScroll'],values:{pointerSmoothing:true,touchToAimHUD:false,flickScroll:true},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
+ const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','pointerOutputInterpolation','touchToAimHUD','flickScroll','wandGuide','orientationCompensation','reviewAxisGestures'],values:{pointerSmoothing:true,pointerOutputInterpolation:false,touchToAimHUD:false,flickScroll:true,wandGuide:false,orientationCompensation:true,reviewAxisGestures:false},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
  assert.equal(trial.flags.find(f=>f.id==='hud-touch').state,'off','HUD trial is independent of touch-to-move');
  assert(trial.flags.find(f=>f.id==='smoothing').canToggle && trial.flags.find(f=>f.id==='smoothing').sessionOnly);
+ for(const id of ['output-interpolation','rotation','review-axis','guide'])assert(trial.flags.find(f=>f.id===id).canToggle,id);
+ assert.match(trial.processing.join(' '),/same 8 ms average/);
  assert(!trial.flags.find(f=>f.id==='flick').canToggle && !trial.flags.find(f=>f.id==='drag').canToggle);
 });
 test('Sense dashboard pin mapping matches the wiring plan and stays separate from Puck',()=>{

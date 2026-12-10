@@ -20,8 +20,8 @@ test('separate rapid batches continue from the wand\'s own last move, never a st
  assert(receive.includes('deliveryPoint=currentPointerOrigin()'),'each batch starts from the tracked origin');
  assert.equal(source.split('CGEvent(source:nil)?.location').length-1,1,'only the origin helper reads the system cursor');
  assert(!/CGEvent\(source: nil\)\?\.location/.test(source),'no other spelling bypasses the helper');
- assert(method('postPointerMove').includes('pointerOrigin.moved(from:point,to:newPoint'),'every posted move is remembered');
- assert(method('postPointerMove').includes('pointerOrigin.moved(from:point,to:newPoint'),'each separate move is remembered as the wand\'s own point');
+ assert(method('emitPointerMovement').includes('pointerOrigin.moved(from:point,to:newPoint'),'every posted move is remembered');
+ assert(method('emitPointerMovement').includes('pointerOrigin.moved(from:point,to:newPoint'),'each separate move is remembered as the wand\'s own point');
  assert(method('recenterPointer').includes('pointerOrigin.begin(at:point'),'a recenter still wins until macOS reports it');
  // Ethan, 2026-10-31: "when I do a fast stop, it shouldn't move the mouse back
  // to the known position. It should just send the click." The stop-to-click
@@ -53,7 +53,10 @@ final class Harness {
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ var hasPointerOutputInterpolation=false,isSense=false
+ func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var landed:[CGPoint]=[]
+ let motionFilter=WandMotionFilter()
  var pointerInputPolicy=WandPointerInputPolicy();var actionPause=WandActionPause();let screenshot=WandScreenshotGesture()
  var recordingPointerPaused=false,hudSession=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false
  var buttons=0,pointerTravel=0.0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:3000,height:2000)]
@@ -62,6 +65,7 @@ final class Harness {
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Posted? {Posted(to:to)}
  ${method('currentPointerOrigin')}
  ${method('postPointerMove')}
+ ${method('emitPointerMovement')}
  /// One receiveText batch, as the receiver runs it: the origin is chosen
  /// once, then each move carries the delivered point within the batch.
  func batch(_ moves:[(Int,Int)]) {

@@ -24,6 +24,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.tapToClick, .flag(let enabled)): settingsFacts.tapToClick = enabled
         case (.pointerFiltering, .flag(let enabled)): settingsFacts.pointerFiltering = enabled
         case (.pointerSmoothing, .flag(let enabled)): settingsFacts.pointerSmoothing = enabled
+        case (.pointerOutputInterpolation, .flag(let enabled)): settingsFacts.pointerOutputInterpolation = enabled
         case (.holdingStillDetection, .flag(let enabled)): settingsFacts.holdingStillDetection = enabled
         case (.touchToAimHUD, .flag(let enabled)): settingsFacts.touchToAimHUD = enabled
         case (.flickScroll, .flag(let enabled)): settingsFacts.flickScroll = enabled
@@ -96,6 +97,14 @@ precondition(WandSettingsRequest.parse(sessionRequest)?.scope == .session)
 precondition(WandSettingsRequest.parse(Data(String(decoding:sessionRequest,as:UTF8.self).replacingOccurrences(of:"session",with:"forever").utf8)) == nil)
 sessionController.apply(WandSettingsRequest.parse(sessionRequest)!)
 precondition(sessionController.lastRequest?.errors["holdingStillDetection"] != nil, "native apply failure is a receipt error")
+trialOwner.failure = nil
+precondition(!restarted.state.flag(.pointerOutputInterpolation), "interpolation starts off")
+try sessionController.change(.pointerOutputInterpolation, .flag(true), scope: .session)
+precondition(sessionController.state.flag(.pointerOutputInterpolation) && !restarted.state.flag(.pointerOutputInterpolation))
+try sessionController.change(.pointerOutputInterpolation, .flag(false), scope: .session)
+try sessionController.change(.wandGuide, .flag(true), scope: .session)
+sessionController.observeSessionFlag(.wandGuide, false)
+precondition(sessionController.state.sessionValues[.wandGuide] == .flag(false), "closing the Guide updates its temporary choice")
 print("PASS: session trials, save precedence and restart defaults")
 
 // Sensitivity is a whole percentage of the standard gain; 100% is exactly 1.1725.

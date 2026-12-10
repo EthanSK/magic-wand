@@ -34,8 +34,8 @@ export function receiverFeatures(actions,ageMs=0){
   const facts=actions?.features;
   const live=actions?.available===true&&actions.ready===true&&actions.connected===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['smoothing','stillness','filtering','hud-touch']);
-  const keys={smoothing:'pointerSmoothing',stillness:'holdingStillDetection',filtering:'pointerFiltering',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures'};
+  const large=new Set(['smoothing','output-interpolation','stillness','filtering','hud-touch']);
+  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings;
     const state=!live||typeof value!=='boolean'?'unknown':inactive?'inactive':value?'on':'off';
@@ -44,8 +44,9 @@ export function receiverFeatures(actions,ageMs=0){
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined;
   const flags=[
-    flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'8 ms average',!direct),
-    flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Rejects small shaky movement',!direct),
+    flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'The 8 ms movement average · Mac receiver',!direct),
+    flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Trial · up to 3 ms added delay · no prediction',!direct),
+    flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Separate wobble rejection · tiny motion may need up to 60 ms',!direct),
     flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Separate from the 8 ms average'),
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps aim aligned as the wand rolls'),
     flag('touch','Touch to move',touch,'Release the touchpad to stop aiming'),
@@ -59,8 +60,17 @@ export function receiverFeatures(actions,ageMs=0){
     flag('guide','Wand Guide',facts?.guideVisible,'Always-visible instructions panel'),
     flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Reverses pointer up and down'),
   ];
+  // These are processing explanations, not invented on/off runtime flags.
+  // Actual independently switchable features remain above. — GPT-6.1 Sol
+  const processing=[
+    'Pointer smoothing is the same 8 ms average described in the chat; there is no second pointer-value average.',
+    'Holding still detection uses averaged motion evidence and a short direction window. Turning off the pointer average does not turn off this separate wobble detector.',
+    'Calibration, mounting direction, sensitivity and the continuous speed-response curve still shape movement. Fractional movement is retained before whole-count mouse steps.',
+    'V3 held scrolling has its own 40 ms wheel-speed average. Click and gesture classifiers keep their own evidence; these are separate from pointer-output smoothing.',
+    'Output-rate smoothing is the optional 3 ms interpolation trial, not a faster sensor. Direct output adds no output pacing. Late or cancelled interpolation is discarded.'
+  ];
   const rate=(key,suffix)=>typeof facts?.rates?.[key]==='number'?`${Math.round(facts.rates[key])} ${suffix}`:'Unknown';
-  return {live:!!live,flags,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:'Waiting for live receiver state',
+  return {live:!!live,flags,processing,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:'Waiting for live receiver state',
     rates:live?`Sensor: ${rate('sensorHz','Hz')} · Motion reports: ${rate('reportsPerSecond','/s')} · Pointer events: ${rate('pointerEventsPerSecond','/s')}`:'Motion rate unknown'};
 }
 

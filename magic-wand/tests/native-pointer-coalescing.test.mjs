@@ -31,7 +31,13 @@ final class Harness {
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ struct Interpolation {var pending=false}
+ var pointerInterpolation=Interpolation()
+ func cancelPointerInterpolation(){}
+ var hasPointerOutputInterpolation=false,isSense=false
+ func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var posted:[Posted]=[]
+ let motionFilter=WandMotionFilter()
  var pointerInputPolicy=WandPointerInputPolicy();var actionPause=WandActionPause();let screenshot=WandScreenshotGesture()
  var recordingPointerPaused=false,hudSession=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false
  var buttons=0,pointerTravel=0.0,movementCount=0,pointerEventsPosted=0
@@ -43,6 +49,7 @@ final class Harness {
  static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint)->Event? {Event(Posted(kind:down ? "down":"up",at:point,dx:0,dy:0))}
  ${method('currentPointerOrigin')}
  ${method('postPointerMove')}
+ ${method('emitPointerMovement')}
  ${method('transition')}
  /// One receive turn exactly as receiveText wraps it (pinned above).
  func turn(_ body:()->Void){
