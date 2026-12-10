@@ -322,3 +322,27 @@ precondition(fast.count==2 && fast[0].1 && !fast[1].1)
 let continuous=exercise([(0.7,0,2)])
 precondition(continuous.isEmpty,"continuous tiny aiming must not click before stopping")
 print("PASS: repeated fine targets, no noise clicks, fast then fine, continuous aim")
+
+// Ethan's temporary trial removes only the rate average from direct pointer
+// output. The same samples still supply the old click/stillness and HUD rates.
+let averaged = filter(.direct), trial = filter(.direct)
+trial.hasDirectPointerSmoothing = false
+precondition(averaged.hasDirectPointerSmoothing, "other devices keep the previous default")
+for (x,y) in [(80.0,60.0),(-80.0,-60.0),(0.0,0.0)] {
+    let rx=Int((bias[0]+x*counts).rounded()),ry=Int((bias[1]+y*counts).rounded())
+    let a=averaged.sample(rawX:rx,rawY:ry,microseconds:9615,held:true,resetState:false,applyStillness:false)!
+    let b=trial.sample(rawX:rx,rawY:ry,microseconds:9615,held:true,resetState:false,applyStillness:false)!
+    precondition(a.highX==b.highX && a.highY==b.highY && a.stopX==b.stopX && a.stopY==b.stopY && a.quietForClick==b.quietForClick, "the trial preserves gesture/click evidence")
+    if x>0 {precondition(b.x<a.x && b.y>a.y, "the first pointer step has no averaging ramp")}
+    if x<0 {precondition(b.x>0 && b.y<0, "pointer reverses on the current sample")}
+    if x==0 {precondition(abs(b.x)<=1 && abs(b.y)<=1, "zero input has no smoothing tail")}
+}
+trial.hasDirectPointerSmoothing=true;trial.reset();averaged.reset()
+let restoreA=averaged.sample(rawX:10000,rawY:8000,microseconds:9615,held:true,resetState:false)!
+let restoreB=trial.sample(rawX:10000,rawY:8000,microseconds:9615,held:true,resetState:false)!
+precondition(restoreA.x==restoreB.x && restoreA.y==restoreB.y, "one flag restores the exact previous output")
+let tunedA=filter(.tuned),tunedB=filter(.tuned);tunedB.hasDirectPointerSmoothing=false
+let ta=tunedA.sample(rawX:10000,rawY:8000,microseconds:9615,held:true,resetState:false)!
+let tb=tunedB.sample(rawX:10000,rawY:8000,microseconds:9615,held:true,resetState:false)!
+precondition(ta.x==tb.x && ta.y==tb.y, "tuned/Puck path is unchanged")
+print("PASS: direct no-average trial, preserved gestures, exact revert and unchanged tuned path")

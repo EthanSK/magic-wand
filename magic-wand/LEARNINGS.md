@@ -3074,6 +3074,8 @@ The replacement Sense build reports the DFRobot touch state as D4 in input event
 
 For the adopted wire-side-up Sense mounting, Receiver 208 ignores the retired saved vertical-inversion key and keeps the host's vertical direction. A saved true value otherwise survived the physical flip and still reversed vertical output. Test loading that legacy value through the real configuration parser, preserving gain, axes, horizontal output and touch gating. Installed effective policy is separate evidence from the user's physical direction check.
 
+The direct pointer path still has an 8 ms rate average even when the main Pointer filtering option is off. Receiver 209's temporary comparison bypasses only that average at direct pointer integration. Preserve the smoothed rates used for click/stillness and held-scroll/HUD evidence, and leave the tuned path unchanged. Paired synthetic samples verify immediate pointer reversal, no averaging tail and an exact flag-on revert; those checks do not establish improved physical accuracy.
+
 A native sample of the lagging receiver showed dashboard JSON serialization on the CoreBluetooth/main input path before motion delivery. Move best-effort observer serialization to its own bounded queue; do not solve observer load by buffering, smoothing or replaying pointer input. Burst timing and average report rates are different evidence from end-to-end latency. Inert tests validate bounded observer work and touch gating; the contribution to physical pointer lag remains an installed-runtime check.
 
 
