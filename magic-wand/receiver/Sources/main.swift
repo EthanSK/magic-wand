@@ -235,6 +235,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var senseTransport: WandSenseLink.Transport?
     var senseSession=WandSenseSession(),senseClock=WandSenseClock(),senseSessionNumber=0,senseLastReading = -Double.infinity
     var senseMouseButtonTimer=WandSenseMouseButtonTimer()
+    var senseSpeechButtons=WandSenseSpeechButtons()
     var senseHUDButtonTimer=WandSenseMouseButtonTimer(logicalButton:WandSenseButtons.hudButton) // Previously senseBottomTimer.
     // Wireless Sense updates (WandReceiverSenseUpdate.swift).
     let senseUpdate=WandSenseUpdateSession()
@@ -609,6 +610,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
             "senseHardware": hardwareStatus,
             "touchFollow": ["required":pointerInputPolicy.requiresTouch,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
+            "speechInputs": ["hasBottomRightD6":senseSpeechButtons.hasBottomRightKey,"hasWireSpeech":true],
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,
             "ready": ready, "options":["controlVersion":controlVersion.rawValue,"flickScroll":flickScrollEnabled,"quietMouseHold":heldScroll.quietStopEnabled,"reviewAxisGestures":reviewAxisEnabled,"orientationCompensation":motionFilter.orientationCompensation], "recording":recording.isRecording,"deskSleeping":deskSleep.sleeping, "lightMode":lightMode, "accessibility": AXIsProcessTrusted(), "bluetoothAuthorization": CBCentralManager.authorization.rawValue,
             "reviewTrace":traceState,
@@ -964,8 +966,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let value=String(line[marker.upperBound...]).trimmingCharacters(in: .whitespaces)
                 // Paused: nothing reaches Agent Flow, so a running recording keeps going.
                 if value == "0" || value == "1" {
-                    guard actionPause.admit(.speechButton,down:value=="1") else {log("SPEECH_BUTTON",value,"PAUSED");continue}
-                    log("SPEECH_BUTTON", value, controls.speech(down:value == "1") ? "SENT" : "UNAVAILABLE")
+                    let edges=isSense ? senseSpeechButtons.wire(down:value=="1") : [value=="1"]
+                    for down in edges {sendSpeechButton(down:down)}
                 }
             }
             if let marker = line.range(of: "@WAND "), !paused {
