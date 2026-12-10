@@ -219,18 +219,47 @@ function renderHardware(){
   if(!history.children.length){const row=document.createElement('li');row.textContent='Waiting for receiver hardware status';history.append(row);}
 }
 let actions=null,actionsReceived=-Infinity,actionsBusy=false,actionsProblem='',actionsProblemUntil=0,r58Profile=null,renderedFeatures=null;
+let featureBusy=false,featureUnknown=false;
+// Dashboard trials use the receiver's settings controller and its receipt. They
+// never edit saved settings or optimistically claim a change. — GPT-6.1 Sol
+async function toggleFeature(flag){
+  if(featureBusy||featureUnknown||!flag.canToggle)return;
+  featureBusy=true;renderedFeatures=null;renderFeatures(performance.now());
+  $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
+  try{
+    const response=await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({setting:flag.setting,enabled:flag.state!=='on'})});
+    const result=await response.json();
+    if(result.confirmed!==true){
+      featureUnknown=result.outcome==='unknown';
+      throw Error(result.reason??'The receiver could not confirm this change.');
+    }
+    actions=result.state;actionsReceived=performance.now();
+    $('feature-result').textContent=result.error??`${flag.label} ${flag.state==='on'?'off':'on'} for this receiver session.`;
+  }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
+  finally{featureBusy=false;renderedFeatures=null;renderFeatures(performance.now());}
+}
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;
   if(!localMode)return;
-  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify(view);
-  if(key===renderedFeatures)return;renderedFeatures=key;
+  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.summary,featureBusy,featureUnknown]);
   $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
-  $('feature-flags').replaceChildren(...view.flags.map(flag=>{
-    const card=document.createElement('article'),label=document.createElement('h3'),value=document.createElement('strong'),note=document.createElement('p');
-    card.className='feature-flag';card.dataset.state=flag.state;card.dataset.feature=flag.id;
-    label.textContent=flag.label;value.textContent=flag.state.toUpperCase();note.textContent=flag.note;
-    card.append(label,value,note);return card;
-  }));
+  if(key===renderedFeatures)return;renderedFeatures=key;
+  const cards=view.flags.map(flag=>{
+    const compactSwitch=!flag.large&&flag.canToggle;
+    const card=document.createElement(compactSwitch?'button':'article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
+    card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.state=flag.state;card.dataset.feature=flag.id;
+    label.textContent=flag.label;value.textContent=flag.state.toUpperCase();
+    card.append(label,value);
+    if(flag.questioning){const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';card.append(review);}
+    if(flag.large){const note=document.createElement('p');note.textContent=flag.note+(flag.questioning?' · Try both; tell the agent which to keep.':'');card.append(note);}
+    if(compactSwitch){card.type='button';card.disabled=featureBusy||featureUnknown;card.setAttribute('aria-label',`${flag.label}: turn ${flag.state==='on'?'off':'on'} for this session`);card.addEventListener('click',()=>toggleFeature(flag));}
+    if(flag.large&&flag.setting){const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.textContent=featureBusy?'Wait…':!flag.canToggle?'Unavailable':flag.state==='on'?'Turn off':'Turn on';button.setAttribute('aria-label',`${flag.label}: ${button.textContent.toLowerCase()} for this session`);button.disabled=!flag.canToggle||featureBusy||featureUnknown;button.addEventListener('click',()=>toggleFeature(flag));card.append(button);}
+    if(flag.sessionOnly){const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';card.append(trial);}
+    if(flag.large&&flag.reason){const reason=document.createElement('p');reason.className='feature-reason';reason.textContent=flag.reason;card.append(reason);}
+    return {card,large:flag.large};
+  });
+  $('feature-flags').replaceChildren(...cards.filter(row=>row.large).map(row=>row.card));
+  $('feature-flags-compact').replaceChildren(...cards.filter(row=>!row.large).map(row=>row.card));
 }
 function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);

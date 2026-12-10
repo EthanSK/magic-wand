@@ -461,7 +461,7 @@ class ActionControl:
         # Found and fixed by GPT-6.1 Sol.
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
-        for key in ('directPointerSmoothing','directPointerStillnessRejection','nativeMouseDrag','hasDoubleClickHoldScroll','guideVisible'):
+        for key in ('directPointerSmoothing','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
@@ -473,6 +473,13 @@ class ActionControl:
         if isinstance(experiment,dict):
             if type(experiment.get('manualClickApplied')) is bool:result['manualClickApplied']=experiment['manualClickApplied']
             result['rates']={key:experiment[key] for key in ('sensorHz','readingsPerSecond','reportsPerSecond','pointerEventsPerSecond') if type(experiment.get(key)) in (int,float) and math.isfinite(experiment[key]) and 0<=experiment[key]<=100000}
+        settings=status.get('settings')
+        if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
+            keys=[key for key in settings['sessionSupported'][:16] if isinstance(key,str) and re.fullmatch(r'[A-Za-z]{1,64}',key)]
+            values=settings.get('values',{});unavailable=settings.get('unavailable',{});trials=settings.get('sessionOnly',[])
+            result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) is bool},
+                'unavailable':{key:unavailable[key][:160] for key in keys if isinstance(unavailable,dict) and isinstance(unavailable.get(key),str)},
+                'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials]}
         return result
     def versions(self,status):
         # Running receiver status, never the repository's desired release.
@@ -506,6 +513,50 @@ class ActionControl:
         # Puck or before the first Sense reading; never guessed from the voltage.
         update=status.get('senseFirmwareUpdate');charging=update.get('charging') if isinstance(update,dict) else None
         return {'percent':percent,'volts':round(volts,2),'ageSeconds':max(0,round(self.wall()-measured)),'charging':charging if type(charging) is bool else None}
+    def trial(self,setting,enabled,timeout=3.0):
+        """Forward a session-only flag to the native owner, sharing the MCP lock.
+        A matching native receipt is the only success evidence. — GPT-6.1 Sol"""
+        with self.lock:
+            before=read_receiver_status(self.support);state=self.state(before)
+            controls=(state.get('features') or {}).get('settings') or {}
+            if not state.get('available') or not state.get('ready') or not state.get('connected'):
+                return 503,{'confirmed':False,'reason':'Waiting for a connected receiver.'}
+            if before.get('recording') is not False:
+                return 409,{'confirmed':False,'reason':'Finish the Agent Flow recording before changing a trial.'}
+            if setting not in controls.get('sessionSupported',[]) or setting in controls.get('unavailable',{}):
+                return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
+            info=self.support.stat()
+            if info.st_uid!=os.geteuid() or info.st_mode&0o022:return 503,{'confirmed':False,'reason':'Receiver controls unavailable.'}
+            request=uuid.uuid4().hex;lock=self.support/'settings.mcp.lock';temporary=self.support/f'.settings-{request}';target=self.support/'settings.request'
+            try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
+            except OSError:return 409,{'confirmed':False,'reason':'Another settings request is pending.'}
+            data=json.dumps({'version':1,'id':request,'scope':'session','settings':{setting:enabled}},separators=(',',':')).encode()
+            try:
+                os.write(fd,json.dumps({'id':request,'pid':os.getpid()}).encode())
+                out=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
+                try:os.write(out,data)
+                finally:os.close(out)
+                os.link(temporary,target) # Never overwrite a pending native/MCP request.
+                end=self.clock()+timeout
+                while self.clock()<end:
+                    status=read_receiver_status(self.support)
+                    if not status or status.get('pid')!=before['pid'] or not self.alive(before['pid']):break
+                    receipt=status.get('settingsRequest')
+                    if isinstance(receipt,dict) and receipt.get('id')==request:
+                        error=receipt.get('errors',{}).get(setting)
+                        if not error and setting not in receipt.get('applied',[]):break
+                        return 200,{'confirmed':True,'error':str(error)[:200] if error else None,'state':self.state(status)}
+                    self.sleep(.05)
+                return 504,{'confirmed':False,'outcome':'unknown','id':request,'reason':'No matching receiver receipt. Ask the agent to check this request before trying again.'}
+            except OSError:return 503,{'confirmed':False,'reason':'Receiver settings request could not be published.'}
+            finally:
+                try:
+                    if target.read_bytes()==data:target.unlink()
+                except OSError:pass
+                try:temporary.unlink()
+                except OSError:pass
+                os.close(fd);lock.unlink()
+
     def request(self,paused,timeout=2.0):
         with self.lock:
             if not self.state()['available']:return 503,{'available':False,'paused':None,'confirmed':False}
@@ -532,18 +583,31 @@ class ActionControl:
             except OSError:pass
             return 504,{**self.state(),'confirmed':False}
 
-def parse_action_post(headers,body,port):
-    """Validate one same-origin pause request. Returns (status, paused or error)."""
+def parse_local_post(headers,body,port,limit):
+    """Same-origin, bounded JSON for the two native control request shapes. — GPT-6.1 Sol"""
     origins=(f'http://127.0.0.1:{port}',f'http://localhost:{port}')
     if headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):return 403,'host'
     if headers.get('Origin') not in origins or headers.get('Origin') != f"http://{headers.get('Host')}":return 403,'origin'
     if headers.get('Sec-Fetch-Site') not in (None,'same-origin'):return 403,'site'
     if (headers.get('Content-Type') or '').split(';')[0].strip().lower()!='application/json':return 415,'type'
-    if body is None or len(body)>64:return 413,'size'
+    if body is None or len(body)>limit:return 413,'size'
     try:value=json.loads(body)
     except (ValueError,UnicodeError):return 400,'json'
+    return 200,value
+
+def parse_action_post(headers,body,port):
+    """Validate one same-origin pause request. Returns (status, paused or error)."""
+    code,value=parse_local_post(headers,body,port,64)
+    if code!=200:return code,value
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']
+
+def parse_feature_post(headers,body,port):
+    """Only one boolean trial, never a saved setting or executable text. — GPT-6.1 Sol"""
+    code,value=parse_local_post(headers,body,port,160)
+    if code!=200:return code,value
+    if not isinstance(value,dict) or set(value)!={'setting','enabled'} or type(value['enabled']) is not bool or not isinstance(value['setting'],str) or not re.fullmatch(r'[A-Za-z]{1,64}',value['setting']):return 400,'shape'
+    return 200,value
 
 def make_handler(store,assets,port,actions=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
@@ -574,15 +638,15 @@ def make_handler(store,assets,port,actions=None):
             try:self.wfile.write(data)
             except (BrokenPipeError,ConnectionResetError):pass
         def do_POST(self):
-            # Only the debug pause is writable, and only in --receiver mode.
-            if urlparse(self.path).path!='/api/actions':self.send_error(405);return
+            path=urlparse(self.path).path
+            if path not in ('/api/actions','/api/features'):self.send_error(405);return
             if actions is None:self.send_error(409);return
             try:length=int(self.headers.get('Content-Length',''))
             except ValueError:self.send_error(411);return
-            body=self.rfile.read(length) if 0<=length<=64 else None
-            code,value=parse_action_post(self.headers,body,port)
+            body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
+            code,value=(parse_action_post if path=='/api/actions' else parse_feature_post)(self.headers,body,port)
             if code!=200:self.send_error(code);return
-            self.reply(*actions.request(value))
+            self.reply(*(actions.request(value) if path=='/api/actions' else actions.trial(value['setting'],value['enabled'])))
         def do_PUT(self):self.send_error(405)
         do_PATCH=do_DELETE=do_PUT
         def log_message(self,*_):pass

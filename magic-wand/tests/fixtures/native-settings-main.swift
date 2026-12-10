@@ -23,12 +23,22 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerSensitivity, .number(let percent)): settingsFacts.pointerGain = WandPointerSensitivity.gain(percent: percent)
         case (.tapToClick, .flag(let enabled)): settingsFacts.tapToClick = enabled
         case (.pointerFiltering, .flag(let enabled)): settingsFacts.pointerFiltering = enabled
+        case (.pointerSmoothing, .flag(let enabled)): settingsFacts.pointerSmoothing = enabled
+        case (.holdingStillDetection, .flag(let enabled)): settingsFacts.holdingStillDetection = enabled
+        case (.touchToAimHUD, .flag(let enabled)): settingsFacts.touchToAimHUD = enabled
         case (.flickScroll, .flag(let enabled)): settingsFacts.flickScroll = enabled
         case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
         case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
         case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
         default: fatalError("validation let a wrong type through")
         }
+    }
+    var trials: [String] = []
+    func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        let savedBefore = saved
+        try persistAndApply(setting, value)
+        saved = savedBefore
+        trials.append(setting.rawValue)
     }
 }
 
@@ -62,6 +72,31 @@ let status = state.status
 precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
 precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["flickScroll"])
 print("PASS: current values and availability")
+
+// Trials have no save; an explicit saved choice wins even if the effective
+// value already matches. A fresh process gets its saved defaults. — GPT-6.1 Sol
+let trialOwner = FakeOwner(current)
+// Keep the unowned test owner alive for the controller's whole lifetime.
+let sessionController = WandSettingsController(owner: trialOwner)
+try sessionController.change(.pointerSmoothing, .flag(false), scope: .session)
+precondition(trialOwner.saved.isEmpty && !sessionController.state.flag(.pointerSmoothing))
+precondition(sessionController.state.sessionValues[.pointerSmoothing] == .flag(false))
+precondition(sessionController.sessionFlag(.pointerSmoothing, otherwise: true) == false, "reconnect refresh retains the trial")
+try sessionController.change(.pointerSmoothing, .flag(false))
+precondition(trialOwner.saved == ["pointerSmoothing"] && sessionController.state.sessionValues.isEmpty)
+try sessionController.change(.pointerSmoothing, .flag(true), scope: .session)
+trialOwner.failure = CocoaError(.fileWriteNoPermission)
+do { try sessionController.change(.pointerSmoothing, .flag(false)); preconditionFailure("save must fail") } catch {}
+precondition(sessionController.state.sessionValues[.pointerSmoothing] == .flag(true))
+let restartedOwner = FakeOwner(current), restarted = WandSettingsController(owner: restartedOwner)
+precondition(restarted.state.flag(.pointerSmoothing) && restarted.state.sessionValues.isEmpty)
+expectError(.unavailable(.controlVersion, "This setting needs a saved change."), { try sessionController.change(.controlVersion, .number(1), scope: .session) }, "coupled mode is not a trial")
+let sessionRequest = Data(#"{"version":1,"id":"0123456789abcdef0123456789abcdef","scope":"session","settings":{"holdingStillDetection":false}}"#.utf8)
+precondition(WandSettingsRequest.parse(sessionRequest)?.scope == .session)
+precondition(WandSettingsRequest.parse(Data(String(decoding:sessionRequest,as:UTF8.self).replacingOccurrences(of:"session",with:"forever").utf8)) == nil)
+sessionController.apply(WandSettingsRequest.parse(sessionRequest)!)
+precondition(sessionController.lastRequest?.errors["holdingStillDetection"] != nil, "native apply failure is a receipt error")
+print("PASS: session trials, save precedence and restart defaults")
 
 // Sensitivity is a whole percentage of the standard gain; 100% is exactly 1.1725.
 precondition(WandPointerSensitivity.gain(percent: 100) == 1.1725 && WandPointerSensitivity.percent(gain: 1.1725) == 100)

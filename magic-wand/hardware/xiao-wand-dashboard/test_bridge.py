@@ -1,7 +1,7 @@
 # Test the local observer and read-only state without connecting to hardware. — GPT-6.1 Sol
 import unittest,json
 from types import SimpleNamespace
-from bridge import Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
+from bridge import Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,parse_feature_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
 import calendar,time
 import os,tempfile,socket,threading,subprocess,sys
 from pathlib import Path
@@ -106,6 +106,40 @@ class BridgeTests(unittest.TestCase):
   for bad in [{'percent':81.5,'volts':3.9,'measuredAt':1},{'percent':120,'volts':3.9,'measuredAt':1},{'percent':50,'volts':9,'measuredAt':1},'81%',None]:
    _,b=self.actions({'pid':4242,'actionsPaused':False,'battery':bad});self.assertIsNone(b.state()['battery'],bad)
   self.assertNotIn('hours',json.dumps(a.state()),'no runtime is invented')
+ def trial_status(self):
+  return {'pid':4242,'actionsPaused':False,'ready':True,'connected':True,'recording':False,'updatedAt':'2026-12-10T20:00:00Z','settings':{'sessionSupported':['pointerSmoothing'],'values':{'pointerSmoothing':True,'private':'secret'},'unavailable':{},'sessionOnly':[]}}
+ def test_session_trial_uses_native_receipt_and_never_saved_configuration(self):
+  status=self.trial_status()
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text());self.assertEqual(value['scope'],'session');self.assertEqual(value['settings'],{'pointerSmoothing':False});self.assertEqual(request.stat().st_mode&0o777,0o600);request.unlink()
+   status['settings']['values']['pointerSmoothing']=False;status['settings']['sessionOnly']=['pointerSmoothing'];status['settingsRequest']={'id':value['id'],'applied':['pointerSmoothing'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  self.assertNotIn('private',json.dumps(a.state()['features']['settings']))
+  code,value=a.trial('pointerSmoothing',False);self.assertEqual(code,200);self.assertTrue(value['confirmed']);self.assertIsNone(value['error']);self.assertEqual(value['state']['features']['settings']['sessionOnly'],['pointerSmoothing'])
+  self.assertEqual(sorted(p.name for p in root.iterdir()),['status.json'])
+ def test_session_trial_rejects_old_receivers_recording_and_pending_mcp_request(self):
+  status=self.trial_status();root,a=self.actions(status)
+  self.assertEqual(a.trial('controlVersion',False)[0],409)
+  status['recording']=True;(root/'status.json').write_text(json.dumps(status));self.assertEqual(a.trial('pointerSmoothing',False)[0],409)
+  status['recording']=False;(root/'status.json').write_text(json.dumps(status));(root/'settings.mcp.lock').write_text('existing')
+  self.assertEqual(a.trial('pointerSmoothing',False)[0],409);self.assertEqual((root/'settings.mcp.lock').read_text(),'existing')
+  (root/'settings.mcp.lock').unlink();(root/'settings.request').write_text('existing')
+  self.assertEqual(a.trial('pointerSmoothing',False)[0],503);self.assertEqual((root/'settings.request').read_text(),'existing')
+ def test_session_trial_timeout_and_restart_stay_unknown_and_remove_only_own_request(self):
+  root,a=self.actions(self.trial_status());code,value=a.trial('pointerSmoothing',False,.1)
+  self.assertEqual((code,value['outcome'],value['confirmed']),(504,'unknown',False));self.assertFalse((root/'settings.request').exists());self.assertFalse((root/'settings.mcp.lock').exists())
+  def restarted(root):
+   status=self.trial_status();status['pid']=9999;(root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(self.trial_status(),receiver=restarted);self.assertEqual(a.trial('pointerSmoothing',False,.1)[1]['outcome'],'unknown')
+ def test_session_trial_post_refuses_cross_origin_persistence_and_arbitrary_shapes(self):
+  ok={'Host':'127.0.0.1:8872','Origin':'http://127.0.0.1:8872','Content-Type':'application/json','Sec-Fetch-Site':'same-origin'}
+  self.assertEqual(parse_feature_post(ok,b'{"setting":"pointerSmoothing","enabled":false}',8872),(200,{'setting':'pointerSmoothing','enabled':False}))
+  self.assertEqual(parse_feature_post({**ok,'Origin':'http://evil.example'},b'{}',8872)[0],403)
+  for body in [b'{"setting":"pointerSmoothing","enabled":0}',b'{"setting":"pointerSmoothing","enabled":false,"scope":"saved"}',b'{"setting":"../../script","enabled":false}']:
+   self.assertEqual(parse_feature_post(ok,body,8872)[0],400)
  def test_actions_request_waits_for_the_receivers_acknowledgement(self):
   def receiver(root):
    request=root/ACTION_REQUEST

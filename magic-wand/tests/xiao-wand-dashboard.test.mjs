@@ -15,6 +15,13 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','stillness','filtering','hud-touch']);
+ assert(view.flags.find(f=>f.id==='smoothing').questioning && flags.smoothing==='on','questioning is separate from enabled state');
+ assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
+ const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','touchToAimHUD','flickScroll'],values:{pointerSmoothing:true,touchToAimHUD:false,flickScroll:true},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
+ assert.equal(trial.flags.find(f=>f.id==='hud-touch').state,'off','HUD trial is independent of touch-to-move');
+ assert(trial.flags.find(f=>f.id==='smoothing').canToggle && trial.flags.find(f=>f.id==='smoothing').sessionOnly);
+ assert(!trial.flags.find(f=>f.id==='flick').canToggle && !trial.flags.find(f=>f.id==='drag').canToggle);
 });
 test('Sense dashboard pin mapping matches the wiring plan and stays separate from Puck',()=>{
  const plan=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/pin-plan.json',import.meta.url)));
@@ -86,7 +93,7 @@ test('debug pause control starts hidden and shows only the receiver-reported sta
  assert.match(html,/<p id="actions-notice" class="notice demo" role="status" hidden><\/p>/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
- assert.deepEqual(posts,["'/api/actions'"],'the only write is the pause request');
+ assert.deepEqual(posts,["'/api/features'","'/api/actions'"],'only native session trials and the pause request can write');
  assert.match(app,/body:JSON\.stringify\(\{paused:actions\.paused!==true\}\)/);
  assert(!/sendBeacon|beforeunload|pagehide[^\n]*actions/.test(app),'closing a tab never resumes actions');
  assert(!/whether/i.test(html+app));

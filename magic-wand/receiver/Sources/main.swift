@@ -453,11 +453,26 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     // Opt-in, local-only flag. A missing or invalid file restores the original
     // axes. Read off the motion path so pointer delivery never waits for disk.
+    /// Apply only the independent processing flags when a Sense reconnects;
+    /// do not refresh click ownership before its virtual program boots. — GPT-6.1 Sol
+    func refreshPointerTrials(_ saved: [String:Any]? = nil) {
+        let saved=saved ?? options.read()
+        let smoothing=settings.sessionFlag(.pointerSmoothing, otherwise: saved["pointerSmoothing"] as? Bool ?? true)
+        let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
+        hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
+        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness {
+            motionFilter.hasDirectPointerSmoothing=smoothing
+            motionFilter.hasDirectPointerStillnessRejection=stillness
+            motionFilter.reset()
+        }
+    }
     func refreshFeatureFlags() {
-        let enabled=options.enabled("orientationCompensation")
+        let saved=options.read()
+        let enabled=settings.sessionFlag(.orientationCompensation, otherwise: saved["orientationCompensation"] as? Bool ?? false)
+        refreshPointerTrials(saved)
         let selected=WandControlVersion.read(options.read()["controlVersion"])
         if controlVersion != selected {controlVersion=selected;heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;performPointer(pointerRouter.cancelAll());setCircleLight(false);releaseButtons();motionFilter.reset();if ready {queue("global.wandHostHeldScroll="+(selected.usesHeldScroll || pointerInputPolicy.hasNativeMouseDrag ? "true":"false")+";")}}
-        flickScrollChoice=options.enabled("flickScroll")
+        flickScrollChoice=settings.sessionFlag(.flickScroll, otherwise: saved["flickScroll"] as? Bool ?? false)
         let flick=selected == .pointerV1 && flickScrollChoice
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
         heldScrollDiagnostics=options.enabled("heldScrollDiagnostics")
@@ -465,11 +480,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && (manualClickExperiment || options.enabled("quietMouseHold"))
         // Sense only: the direct pointer is the default; "sensePointer":"tuned"
         // returns to the Puck filter. A Puck always keeps the tuned filter.
-        let pointerPath:WandPointerPath = isSense ? WandPointerPath.read(options.read()["sensePointer"],default:.direct) : .tuned
+        let hasFiltering=settings.sessionFlag(.pointerFiltering, otherwise: WandPointerPath.read(saved["sensePointer"],default:.direct) == .tuned)
+        let pointerPath:WandPointerPath = isSense ? (hasFiltering ? .tuned : .direct) : .tuned
         if motionFilter.path != pointerPath {
             motionFilter.path=pointerPath;motionFilter.reset();dwell.reset();scheduleDwell();log("POINTER_PATH",pointerPath.rawValue)
         }
-        let reviewAxes=options.enabled("reviewAxisGestures")
+        let reviewAxes=settings.sessionFlag(.reviewAxisGestures, otherwise: saved["reviewAxisGestures"] as? Bool ?? false)
         if reviewAxisEnabled != reviewAxes {
             reviewTrace.record(.init(kind:"boundary",t:ProcessInfo.processInfo.systemUptime,
                                      reason:"axes changed",axisGestures:reviewAxes))
@@ -621,6 +637,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "pointerPath":motionFilter.path.rawValue,
             "directPointerSmoothing":motionFilter.hasDirectPointerSmoothing,
             "directPointerStillnessRejection":motionFilter.hasDirectPointerStillnessRejection,
+            "touchToAimHUD":hasTouchGatedHUDAim,
             "nativeMouseDrag":pointerInputPolicy.hasNativeMouseDrag,
             "hasDoubleClickHoldScroll":pointerInputPolicy.hasNativeMouseDrag,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
@@ -1021,13 +1038,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     // Legacy @MOVE card operation. The HUD button itself now uses the hold-to-show
     // lifecycle in handleHUDButton: hold steers, release uses the card.
     var hudDoubleClickInterval:Double {max(0.25,min(0.3,NSEvent.doubleClickInterval))}
+    /// Ethan's independent HUD trial never changes touch-to-move or button
+    /// ownership. Untouched samples are consumed by the HUD stream. — GPT-6.1 Sol
+    var hasTouchGatedHUDAim = true
     func handleMove(_ payload:String,project:Bool=true) {
         guard !restoring,!scrollActive,AXIsProcessTrusted() else{return}
         let f=payload.split(separator:",",omittingEmptySubsequences:false)
         guard f.count==3,let x=Double(f[1]),let y=Double(f[2]),x.isFinite,y.isFinite,abs(x)<=7_200_000,abs(y)<=7_200_000 else{return}
         guard hudSession else{return}
         if f[0]=="B" {moveStream.reset()}
-        let touched=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let touched = !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
         let point=project ? moveStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched) : (x:x/1000,y:y/1000)
         hudButtonX=point.x;hudButtonY=point.y
         if f[0]=="U" && !touched {hudLastUpdate=Date();return}
@@ -1398,7 +1418,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan: the bottom-left HUD selection follows the touch pad too.
         // Consume untouched stream positions without replaying them on re-entry.
         // Review outside the HUD retains its independent controls. — GPT-6.1 Sol
-        let touched = !hudSession || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let touched = !hudSession || !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
         let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched)
         navX=point.x;navY=point.y
         if wandShortcutMode != nil {
@@ -1479,7 +1499,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let f=payload.split(separator:",",omittingEmptySubsequences:false)
         guard f.count==3,let rawX=Double(f[1]),let rawY=Double(f[2]),rawX.isFinite,rawY.isFinite,abs(rawX)<=7_200_000,abs(rawY)<=7_200_000 else{return}
         if f[0]=="B" {legacyHUDStream.reset()}
-        let touched=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let touched = !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
         let point=legacyHUDStream.update(x:rawX,y:rawY,using:motionFilter,allowsMotion:touched)
         let x=point.x,y=point.y
         if f[0]=="U" && !touched {hudLastUpdate=Date();return}
