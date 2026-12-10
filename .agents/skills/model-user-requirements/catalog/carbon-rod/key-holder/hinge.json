@@ -33,6 +33,11 @@
     "text": "Place the pivot toward the upper end of the paddle to give the lower-row click adequate leverage. Preserve the fitted hardware and assembly clearances."
   },
   {
+    "id": "touch-face-upper-reach",
+    "status": "active",
+    "text": "Move the DFRobot pivot and exposed touch area further up the key holder so the touch area lies centrally under the thumb in the working grip, with access from above or below. Extend the carrier only around the new hinge at the upper end. Keep reliable contact with the OP1 switch, free return, positive lift retention and deliberate opening. Remove a lower OP1-related protrusion only if its function is redundant after checking the new click, board retention and connector access."
+  },
+  {
     "id": "hinge-stability",
     "status": "active",
     "text": "Keep the paddle centred on the mouse click, prevent side-to-side tipping or loss of the pivot and reinforce the hinge-arm roots against breakage."

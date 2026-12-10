@@ -83,6 +83,11 @@
     "text": "Keep only the underside openings the actual keys and their black sockets need. Check the switch body, moulded posts, metal contacts, socket bosses, soldered wires and complete installation route before filling unused holes. Make unused ledges and ridges flush with the surrounding underside, including those left by older guard and battery features."
   },
   {
+    "id": "key-socket-solder-side-protection",
+    "status": "active",
+    "text": "Keep soldered hot-swap socket terminals and wire joints from projecting beyond the finger-contact sides of the key carrier. The user reports both right-hand sockets and the upper left need coverage, and the lower left is already tucked in. Prefer small rounded local relief or shielding where needed. Preserve the set key centres, accessible switch orientations, prewired socket insertion, solder and insulated lead clearance and serviceability. Verify the side mapping from the actual carrier and wiring before adding material."
+  },
+  {
     "id": "socket-entry-after-unturn",
     "status": "active",
     "text": "Turn the affected lower key and its prewired black socket back a quarter turn anticlockwise looking from underneath. Retain side access for fitting that socket, keep the opposite bank accessible, and make the two long finger forks match.",
