@@ -189,6 +189,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var actionPause=WandActionPause()
     var pointerInputPolicy=WandPointerInputPolicy()
     var appliedSenseTouch:Bool?
+    let touchRecenter=WandRecenterGesture()
+    var inputQueueProbe:WandMainQueueProbe?
     var actionRequestSource:DispatchSourceFileSystemObject?
     var actionPauseGeneration=0
     let controls = WandControlTransport()
@@ -1717,6 +1719,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Previously recognizeBottomRecenter.
     func recognizeMouseButtonRecenter(down:Bool,now:Double,receivedAt:Double?=nil)->Bool {
         if down {recenterSuppressButtons=false}
+        // Ethan: this Sense build recentres on touchpad double-tap instead.
+        guard !pointerInputPolicy.requiresTouch else{recenterGesture.cancel();return false}
         guard recenterGesture.edge(down:down,now:now) else{return false}
         pendingRecenter?.invalidate()
         let remaining=WandTripleClick.window-max(0,(receivedAt ?? now)-now)

@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.2.198",
-    "receiverBuild": "203",
+    "receiver": "1.2.199",
+    "receiverBuild": "204",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "d66cc48bd6e05b3de349dd395e2c9f54f61c3d5765591f38e383b6cbfe520959",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 17
   },
   "status": [
+    "Prepared Receiver 1.2.199 (204): two short touchpad taps recenter using the existing mouse-tap timing; touch release still stops following. Baseline levels, repeated reports, long holds, action pause and active HUD/held gestures do not trigger the touch shortcut. The dashboard keeps controls and the physical map/activity summary first, restores the three motion cards together, and puts the verbose input details below them. This candidate is not yet installed; the remaining physical pointer lag is still under investigation.",
     "Installed Receiver 1.2.198 (203): Sense firmware 17 uses D4 touch as the hold-to-follow gate. Releasing or losing a fresh touch reading blocks pointer movement and automatic dwell clicks; reconnect starts blocked until a new reading. This replacement uses vertical-only screen correction and the existing Tap to click mode; held scrolling is retained. Dashboard serialization runs off the pointer thread with a bounded, disposable observer backlog. Signed installation, Bluetooth firmware-17 readback, released-touch blocking and preserved action pause were verified. Physical touch-follow feel, vertical direction and lag improvement remain pending; no new pointer buffer, smoothing or sensor-rate change is added.",
     "Installed Receiver 1.2.197 (202) reports original Sense USB detection and bootloader mode separately from the existing Bluetooth link, accepted firmware identity and live readings. The dashboard keeps bounded connection history and marks stale hardware observations unknown. All four keys, D4 touch and D0/D7 OP1 contacts were identified in a labelled firmware-17 sequence; the current physical map is stored in replacement-keys.json. Final holder fit and mechanical joint security remain separate checks. Installed Bluetooth-connected, firmware-17-recognized and live-reading states were read back in the dashboard. The existing action pause and capture-off setting were preserved.",
     "Installed Sense firmware 17 moves only the bottom-left/HUD key from D10 to D2 for soldering clearance. The original Sense returned live USB telemetry with firmware 17 and a D2 HIGH resting report. The labelled key sequence verified D2 and all three other key signals. D2 replaces D10 in raw reports; OP1 and touch assignments stay unchanged. The separate firmware-16 early-aim candidate is not included.",

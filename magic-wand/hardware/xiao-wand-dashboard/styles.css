@@ -38,11 +38,9 @@
 
 #events .event-meta{display:flex;align-items:baseline;justify-content:flex-end;gap:8px;flex-shrink:0}#events .event-pin{font-size:11px;font-weight:650;color:#b8dacf;white-space:nowrap}@media(max-width:600px){#events .event-meta{flex-direction:column;gap:2px;align-items:flex-end}}
 
-/* Keep live controls above long diagnostics; input and motion remain visible together. */
+/* Live summary first; the familiar graphs stay together and detail is optional. */
 .toolbar{position:sticky;top:8px;z-index:20;background:#11171c;padding:8px 0}
-.live-overview.replacement{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:14px;align-items:start}
-.live-overview.replacement>.motion-grid{grid-template-columns:1fr}
-.live-overview.replacement .pose-scene{height:90px}
-.live-overview.replacement #wand{height:88px}
-@media(max-width:1050px){.live-overview.replacement{grid-template-columns:1fr}.live-overview.replacement>.motion-grid{grid-row:1;grid-template-columns:.7fr 1fr 1fr}}
-@media(max-width:600px){.live-overview.replacement>.motion-grid{grid-template-columns:1fr}.toolbar{top:0}}
+.live-overview.replacement{display:block}
+#input-details{margin-top:14px}#input-details>summary{font-weight:650;cursor:pointer}
+#input-details[open]>summary{margin-bottom:12px}
+@media(max-width:600px){.toolbar{top:0}}
