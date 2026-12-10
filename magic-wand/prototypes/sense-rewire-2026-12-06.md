@@ -168,3 +168,6 @@ Before/after limits: Ethan reported resoldering the top-right lead and that it w
 ### Ground-joint rework pending
 
 After the latest live tests, the user reported difficulty resoldering the XIAO ground connection. It is not yet established whether the copper pad is intact, lifted or torn. The previously identified key map is retained, but it does not establish current shared-ground continuity or mechanical security. Ground repair and an unpowered continuity/short check remain pending before renewed powered acceptance. Earlier device-clock restarts are recorded separately; they suggest a reset/power interruption but do not prove this joint caused them.
+
+
+The user subsequently reported the ground soldering completed. Initial post-repair Bluetooth readings had an advancing board clock and working touch input; touchpad double-tap produced native recenter events. This records user-reported assembly completion and observed operation, not a microscope inspection, measured ground continuity or proof against future intermittent faults. The physical pad condition has not been independently identified.

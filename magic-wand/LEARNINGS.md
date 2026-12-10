@@ -3067,3 +3067,8 @@ After moving dashboard serialization to an asynchronous queue, a gap in the dash
 ## Recording identity must not repeatedly query Launch Services on the input thread
 
 A native stall sample reached synchronous Launch Services calls through the regular recording-state refresh: enumerating running applications and asking each for its bundle URL. Cache the validated Agent Flow process/launch identity and use NSWorkspace launch/termination notifications to update it. Preserve the exact installation-path validation and recording-session boundary; a recording notification may refresh a missing identity once to handle launch-notification ordering. This removes the repeated lookup without sending any recording command or changing the pointer pipeline. Measure the installed result before attributing all lag to this one path.
+
+
+## Exclude own pointer posts before AppKit observation
+
+A native profile of choppy Sense pointing spent most sampled main-thread time in AppKit pulling mouse notifications from WindowServer. The global mouse monitor observes the receiver's own posted motion before rejecting it by process ID. A listen-only Core Graphics observer on a separate run loop can reject those own posts before main-thread delivery while retaining the existing NSEvent timestamp and external-pointer handover logic. Keep its event mask to movement/dragging, return every event unchanged, and preserve the prior AppKit path if existing permission does not allow the listener. Creation, enabled-listener readback and actual pointer smoothness are separate checks; do not equate a successful build with a latency result.
