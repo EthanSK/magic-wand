@@ -1755,6 +1755,9 @@ final class WandHeldScroll {
     // Ethan's current touch profile: tap, then hold the second press to scroll.
     // Keep this press-time owner through release and HUD changes. — GPT-6.1 Sol
     private(set) var hasExplicitMouseScroll=false
+    /// Ethan restored single-hold target detection for the touch wand. This
+    /// press keeps that owner even if the HUD opens before release. — GPT-6.1 Sol
+    private(set) var hasContextualMouseHold=false
     /// Continuous signed travel from the shared V2 direction classifier.
     private(set) var directionalTravel=0.0
     var latestTurn:Double {circle.latestTurn}
@@ -1792,8 +1795,8 @@ final class WandHeldScroll {
         tuning.minDuration=0.06;tuning.window=1.0;tuning.idleEnd=0.35
         circle=WandCircularScroll(tuning:tuning)
     }
-    func reset(){hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
-    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false){reset();self.hasNativeMouseDrag=hasNativeMouseDrag;self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
+    func reset(){hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
+    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){reset();self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag;self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
     // A lease is renewed only by actual button samples, never by a timer.
     // Stop rather than keep a native drag or scroll alive after telemetry loss.
     func confirmHeld(now:Double){if active {confirmed=now}}
@@ -1824,7 +1827,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
-        hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
+        hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
         fraction=0;circle.reset();circular=false;return dropClick
     }
     func sample(x:Double=0,y:Double,dt:Double,now:Double?=nil)->Int32 {

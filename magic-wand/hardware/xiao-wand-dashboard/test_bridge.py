@@ -120,10 +120,22 @@ class BridgeTests(unittest.TestCase):
   self.assertNotIn('private',json.dumps(a.state()['features']['settings']))
   code,value=a.trial('pointerSmoothing',False);self.assertEqual(code,200);self.assertTrue(value['confirmed']);self.assertIsNone(value['error']);self.assertEqual(value['state']['features']['settings']['sessionOnly'],['pointerSmoothing'])
   self.assertEqual(sorted(p.name for p in root.iterdir()),['status.json'])
- def test_session_trial_rejects_old_receivers_recording_and_pending_mcp_request(self):
+ def test_session_trial_works_while_recording_without_controlling_recording(self):
+  status=self.trial_status();status['recording']=True
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text());self.assertEqual(value['scope'],'session');self.assertEqual(value['settings'],{'pointerSmoothing':False});self.assertEqual(request.stat().st_mode&0o777,0o600);request.unlink()
+   status['settings']['values']['pointerSmoothing']=False;status['settings']['sessionOnly']=['pointerSmoothing'];status['settingsRequest']={'id':value['id'],'applied':['pointerSmoothing'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  self.assertNotIn('private',json.dumps(a.state()['features']['settings']))
+  code,value=a.trial('pointerSmoothing',False);self.assertEqual(code,200);self.assertTrue(value['confirmed']);self.assertIsNone(value['error']);self.assertEqual(value['state']['features']['settings']['sessionOnly'],['pointerSmoothing'])
+  self.assertEqual(sorted(p.name for p in root.iterdir()),['status.json'])
+  self.assertIs(json.loads((root/'status.json').read_text())['recording'],True)
+ def test_session_trial_rejects_old_receivers_and_pending_mcp_request(self):
   status=self.trial_status();root,a=self.actions(status)
   self.assertEqual(a.trial('controlVersion',False)[0],409)
-  status['recording']=True;(root/'status.json').write_text(json.dumps(status));self.assertEqual(a.trial('pointerSmoothing',False)[0],409)
   status['recording']=False;(root/'status.json').write_text(json.dumps(status));(root/'settings.mcp.lock').write_text('existing')
   self.assertEqual(a.trial('pointerSmoothing',False)[0],409);self.assertEqual((root/'settings.mcp.lock').read_text(),'existing')
   (root/'settings.mcp.lock').unlink();(root/'settings.request').write_text('existing')

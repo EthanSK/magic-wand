@@ -34,7 +34,7 @@ export function receiverFeatures(actions,ageMs=0){
   const facts=actions?.features;
   const live=actions?.available===true&&actions.ready===true&&actions.connected===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['smoothing','output-interpolation','stillness','filtering','hud-touch']);
+  const large=new Set(['smoothing','output-interpolation','stillness','filtering']);
   const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings;
@@ -42,7 +42,7 @@ export function receiverFeatures(actions,ageMs=0){
     const reason=!live?'Waiting for live receiver state':!setting?'Fixed by the current control setup':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':control.unavailable?.[setting]??(inactive?'Inactive in this control setup':'');
     return {id,label,state,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:!reason&&['on','off'].includes(state)&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
-  const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined;
+  const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const flags=[
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'The 8 ms movement average · Mac receiver',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Trial · up to 3 ms added delay · no prediction',!direct),
@@ -51,8 +51,8 @@ export function receiverFeatures(actions,ageMs=0){
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps aim aligned as the wand rolls'),
     flag('touch','Touch to move',touch,'Release the touchpad to stop aiming'),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'HUD selection moves only while touching'),
-    flag('drag','Single hold to drag',native,'Normal mouse down, drag and release'),
-    flag('scroll','Double click + hold to scroll',sense?facts.hasDoubleClickHoldScroll:undefined,'Hold the second click; release to stop'),
+    flag('drag',contextual?'Hold to drag · drag targets':'Single hold to drag',native,'Normal mouse down, drag and release'),
+    flag('scroll',contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll',sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,contextual?'One hold chooses from the pointer target':'Hold the second click; release to stop'),
     flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'Fast upward flick, then lower slowly',facts?.controlVersion!==1),
     flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'Off with touch to move'),
     flag('auto-click','Stop to click',typeof native==='boolean'&&(native||typeof facts?.manualClickApplied==='boolean')?!(native||facts.manualClickApplied):undefined,'Automatic click after holding still'),
