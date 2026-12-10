@@ -1,5 +1,5 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
-import {activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
@@ -216,6 +216,7 @@ function renderHardware(){
   }
   if(!history.children.length){const row=document.createElement('li');row.textContent='Waiting for receiver hardware status';history.append(row);}
 }
+let actions=null,actionsBusy=false,actionsProblem='',actionsProblemUntil=0,r58Profile=null;
 function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
@@ -225,6 +226,9 @@ function render(){
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
   renderHardware();
+  const versions=versionLabels({firmware,fresh,source:state.source,receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
+  const versionRow=$('versions');
+  if(versionRow.textContent!==versions.join(''))versionRow.replaceChildren(...versions.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
 
   document.body.classList.toggle('stale',!fresh);
   $('source').textContent=state.connected?`${state.source}${state.source==='Demo'?' 路 simulated':fresh?' 路 live':' 路 waiting'}`:'Not connected';$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
@@ -278,7 +282,7 @@ if(localMode){notice('Looking for the connected Sense through the local reader鈥
 // Ethan's debug pause: Wand Receiver owns the state. The page shows only what
 // the receiver reports and never assumes a request worked. Every tab polls the
 // same state; closing a tab never resumes actions.
-let actions=null,actionsBusy=false,actionsProblem='',actionsProblemUntil=0,r58Profile=null;
+
 const PAUSED_TEXT='WAND ACTIONS PAUSED 路 Readings continue, but the wand doesn\u2019t move the pointer, click, scroll, or send HUD, review, screenshot or dictation commands. A recording already in progress keeps going.';
 function renderActions(){
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;

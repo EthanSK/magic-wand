@@ -44,3 +44,5 @@
 #input-details{margin-top:14px}#input-details>summary{font-weight:650;cursor:pointer}
 #input-details[open]>summary{margin-bottom:12px}
 @media(max-width:600px){.toolbar{top:0}}
+
+.versions{display:flex;flex-wrap:wrap;gap:5px 16px;margin:8px 0 12px;color:var(--muted);font-size:12px}.versions span{white-space:nowrap}

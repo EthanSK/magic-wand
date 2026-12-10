@@ -3072,3 +3072,8 @@ A native stall sample reached synchronous Launch Services calls through the regu
 ## Exclude own pointer posts before AppKit observation
 
 A native profile of choppy Sense pointing spent most sampled main-thread time in AppKit pulling mouse notifications from WindowServer. The global mouse monitor observes the receiver's own posted motion before rejecting it by process ID. A listen-only Core Graphics observer on a separate run loop can reject those own posts before main-thread delivery while retaining the existing NSEvent timestamp and external-pointer handover logic. Keep its event mask to movement/dragging, return every event unchanged, and preserve the prior AppKit path if existing permission does not allow the listener. Creation, enabled-listener readback and actual pointer smoothness are separate checks; do not equate a successful build with a latency result.
+
+
+## Live version labels identify running code, not the source target
+
+Read the running Receiver bundle version and build from its own status, firmware from accepted board packets, and bootloader/updater from the existing receiver identity report. Mark retained firmware as last seen after a disconnect. The desired version in the repository is not evidence that it is installed. Keep the compact version row near the live controls without expanding input details.
