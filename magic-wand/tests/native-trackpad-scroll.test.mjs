@@ -319,7 +319,7 @@ ${source.slice(start,end)}
 struct PauseStub {var paused=false}
 final class ReleaseHarness {
  var pointerInputPolicy=WandPointerInputPolicy()
- let heldScroll=WandHeldScroll()
+ let heldScroll=WandHeldScroll(),recenterGesture=WandRecenterGesture()
  var nativeScroll=WandNativeScrollGesture(),actionPause=PauseStub()
  var posted:[CGEvent]=[]
  var heldSafetyTimer:Timer?,heldTargetToken=UUID(),heldScrollAnchor:CGPoint?,deliveryPoint:CGPoint?

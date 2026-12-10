@@ -94,7 +94,7 @@ final class Harness {
  func cancelCircleScroll(){}
  func finishScroll(){}
  func stopHUDWatchdog(){}
- func beginMouseButtonHold(now:Double,following:Bool?=nil){holds+=1}
+ func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false){holds+=1}
  func finishMouseButtonHold(now:Double,released:Bool=true){}
  func probeHoldTarget(at:CGPoint,token:UUID){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){}

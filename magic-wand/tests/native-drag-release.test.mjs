@@ -15,6 +15,7 @@ func AXIsProcessTrusted()->Bool {true}
 struct PauseStub {var paused=false}
 final class CGEvent {var location=CGPoint.zero;init?(source:Int?) {}}
 final class Harness {
+ let recenterGesture=WandRecenterGesture()
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
  var manualClickExperiment=false
