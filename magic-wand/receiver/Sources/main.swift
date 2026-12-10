@@ -527,7 +527,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         settings.addItem(rotation);rotationMenuItem=rotation
         let pointer=NSMenuItem(title:"Pointer filtering",action:#selector(togglePointerFiltering),keyEquivalent:"")
         pointer.target=self;pointer.isHidden = !isSense
-        pointer.toolTip="Puck smoothing, slack and slower speed for small movements. Off moves the pointer from the gyro with only light smoothing."
+        pointer.toolTip="Puck smoothing, slack and slower speed for small movements. Off uses direct gyro movement."
         settings.addItem(pointer);pointerFilterMenuItem=pointer
         let reviewAxes=NSMenuItem(title:"Review with nods and shakes",action:#selector(toggleReviewAxes),keyEquivalent:"")
         reviewAxes.target=self
@@ -617,6 +617,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "actionsPaused":actionPause.paused,
             // The ordinary pointer conversion actually in use (WandPointerPath).
             "pointerPath":motionFilter.path.rawValue,
+            "directPointerSmoothing":motionFilter.hasDirectPointerSmoothing,
             "updatedAt": ISO8601DateFormatter().string(from: Date())]
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}

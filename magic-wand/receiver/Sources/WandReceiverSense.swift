@@ -52,6 +52,9 @@ extension WandReceiver {
         senseSessionNumber += 1
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
+        // Temporary trial requested by Ethan: restore true here to compare the
+        // previous 8 ms pointer average. Other devices and gesture evidence stay unchanged.
+        motionFilter.hasDirectPointerSmoothing = false
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = info; senseTransport = transport; senseSession.reset(); senseClock.reset(); senseLastReading = -.infinity; senseStaleReadings = 0; senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         // Ethan (2026-11-01): a still pointer repeats its stop-to-click about

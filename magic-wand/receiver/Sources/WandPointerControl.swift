@@ -793,7 +793,7 @@ struct WandAngularStream {
 /// calibrated, orientation-projected gyro rate × time × the same gain, vertical
 /// gain and explicit held LOW gain, keeping the subpixel remainder. Its only
 /// additions are the ones measured or approved since: Ethan's approved ~8 ms
-/// causal smoothing and a bounded step (see
+/// causal smoothing (temporarily bypassed for Sense pointer output) and a bounded step (see
 /// `WandMotionFilter.directSmoothing`). Nothing is buffered, replayed or
 /// predicted. Ethan removed early Sense drift/tiny-motion rejection, then
 /// asked to restore the same stillness sensitivity at pointer output. Raw
@@ -864,6 +864,9 @@ final class WandMotionFilter {
     /// (balanced wobble or the post-click hold). Click evidence only.
     struct Result {let x:Int,y:Int;let intent:Bool;let angularX:Double,angularY:Double;let highX:Double;var stopX=0,stopY=0;var highY=0.0;var quietForClick=false;var fineMoving=false;var resting=false}
     var path:WandPointerPath = .tuned
+    // Ethan's temporary no-smoothing comparison affects pointer output only.
+    // Keep click/stillness evidence and held-scroll/HUD rates on their existing path.
+    var hasDirectPointerSmoothing = true
     private var directX=0.0,directY=0.0,smoothX=0.0,smoothY=0.0
     private var postClickStillness=WandPostClickStillness()
     var restingAfterClick:Bool {postClickStillness.active}
@@ -950,6 +953,8 @@ final class WandMotionFilter {
         let gain=v[2]*(held ? v[7] : 1)
         let smoothing=1-exp(-dt/Self.directSmoothing)
         smoothX+=smoothing*(x-smoothX);smoothY+=smoothing*(y-smoothY)
+        let pointerX=hasDirectPointerSmoothing ? smoothX:x
+        let pointerY=hasDirectPointerSmoothing ? smoothY:y
         // Ethan: keep the new fine input, but stop balanced hand wobble using
         // the same quiet sensitivity as before. Raw angular/gesture values are
         // untouched; only the visible pointer goes through this decision.
@@ -975,7 +980,7 @@ final class WandMotionFilter {
         let knee=max(0,min(1,(smoothSpeed-v[5])/max(0.01,v[5])))
         let noiseScale=held || !applyStillness || postClickStillness.coherentDirection ? 1:knee*knee*(3-2*knee)
         if permitted {
-            directX+=smoothX*step*gain*v[11]*noiseScale;directY+=smoothY*step*gain*v[3]*v[12]*noiseScale
+            directX+=pointerX*step*gain*v[11]*noiseScale;directY+=pointerY*step*gain*v[3]*v[12]*noiseScale
         } else {
             // Discard resting motion; no catch-up when the hand starts again.
             directX=0;directY=0
