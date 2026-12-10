@@ -1,0 +1,349 @@
+{
+  "archive_sha256": "5860f80829de70660b83425a488a9e87d50a82c5c6997074c20f4110cc9ccfa5",
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "top_D6": {
+        "poses": 12,
+        "nearby_samples": 901,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D4": {
+        "poses": 12,
+        "nearby_samples": 901,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D1": {
+        "poses": 12,
+        "nearby_samples": 1006,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D0": {
+        "poses": 12,
+        "nearby_samples": 1589,
+        "checked_in_combined_route": 188,
+        "obstructed_poses": []
+      },
+      "top_D8": {
+        "poses": 12,
+        "nearby_samples": 923,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D9": {
+        "poses": 12,
+        "nearby_samples": 923,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_D10": {
+        "poses": 12,
+        "nearby_samples": 1083,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "top_3V3": {
+        "poses": 12,
+        "nearby_samples": 1332,
+        "checked_in_combined_route": 188,
+        "obstructed_poses": []
+      },
+      "top_GND": {
+        "poses": 12,
+        "nearby_samples": 1560,
+        "checked_in_combined_route": 218,
+        "obstructed_poses": []
+      },
+      "top_D7_example": {
+        "poses": 12,
+        "nearby_samples": 923,
+        "checked_in_combined_route": 162,
+        "obstructed_poses": []
+      },
+      "insulated_BAT-": {
+        "poses": 12,
+        "nearby_samples": 41,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "insulated_BAT+": {
+        "poses": 12,
+        "nearby_samples": 290,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "intact_10_by_3_jacket": {
+        "poses": 6,
+        "nearby_samples": 24126,
+        "checked_in_combined_route": 10223,
+        "obstructed_poses": []
+      },
+      "board_guided_entry": {
+        "poses": 12,
+        "nearby_samples": 21397,
+        "checked_in_combined_route": 5811,
+        "obstructed_poses": []
+      },
+      "USB_source_shell_guided_entry": {
+        "poses": 36,
+        "nearby_samples": 5664,
+        "checked_in_combined_route": 3632,
+        "obstructed_poses": []
+      },
+      "USB_source_shell_all_play": {
+        "poses": 3,
+        "nearby_samples": 3301,
+        "checked_in_combined_route": 659,
+        "obstructed_poses": []
+      },
+      "plug_approach_bound": {
+        "poses": 1,
+        "nearby_samples": 7273,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "carbon_rod_8mm": {
+        "poses": 1,
+        "nearby_samples": 51466,
+        "checked_in_combined_route": 26806,
+        "obstructed_poses": []
+      },
+      "keeper_slide_and_release": {
+        "poses": 212,
+        "nearby_samples": 34294,
+        "checked_in_combined_route": 19398,
+        "obstructed_poses": []
+      },
+      "keeper_side_entry": {
+        "poses": 65,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "clip_gap_near": {
+        "poses": 1,
+        "nearby_samples": 568,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "clip_gap_far": {
+        "poses": 1,
+        "nearby_samples": 781,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "component_antenna": {
+        "poses": 1,
+        "nearby_samples": 0,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "component_reset_button": {
+        "poses": 1,
+        "nearby_samples": 46,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_00": {
+        "poses": 1,
+        "nearby_samples": 966,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_00": {
+        "poses": 1,
+        "nearby_samples": 405,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_01": {
+        "poses": 1,
+        "nearby_samples": 965,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_01": {
+        "poses": 1,
+        "nearby_samples": 405,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_02": {
+        "poses": 1,
+        "nearby_samples": 1066,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_02": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_03": {
+        "poses": 1,
+        "nearby_samples": 1065,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_03": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_04": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_04": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_05": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_05": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_06": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_06": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_07": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_07": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_08": {
+        "poses": 1,
+        "nearby_samples": 1054,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_08": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_09": {
+        "poses": 1,
+        "nearby_samples": 1062,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_09": {
+        "poses": 1,
+        "nearby_samples": 486,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_10": {
+        "poses": 1,
+        "nearby_samples": 1102,
+        "checked_in_combined_route": 88,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_10": {
+        "poses": 1,
+        "nearby_samples": 513,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_11": {
+        "poses": 1,
+        "nearby_samples": 1121,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_11": {
+        "poses": 1,
+        "nearby_samples": 513,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_12": {
+        "poses": 1,
+        "nearby_samples": 1345,
+        "checked_in_combined_route": 77,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_12": {
+        "poses": 1,
+        "nearby_samples": 637,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_up_from_pad_13": {
+        "poses": 1,
+        "nearby_samples": 1346,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "wire_out_over_wall_13": {
+        "poses": 1,
+        "nearby_samples": 632,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "right_splice_window": {
+        "poses": 1,
+        "nearby_samples": 3353,
+        "checked_in_combined_route": 0,
+        "obstructed_poses": []
+      },
+      "right_ground_splice_z8.35": {
+        "poses": 1,
+        "nearby_samples": 14783,
+        "checked_in_combined_route": 812,
+        "obstructed_poses": []
+      },
+      "right_ground_splice_z8.85": {
+        "poses": 1,
+        "nearby_samples": 20406,
+        "checked_in_combined_route": 2658,
+        "obstructed_poses": []
+      },
+      "right_ground_splice_z9.35": {
+        "poses": 1,
+        "nearby_samples": 12392,
+        "checked_in_combined_route": 2011,
+        "obstructed_poses": []
+      },
+      "ground_pad_to_right_exit_example": {
+        "poses": 1,
+        "nearby_samples": 17705,
+        "checked_in_combined_route": 9033,
+        "obstructed_poses": []
+      }
+    }
+  }
+}

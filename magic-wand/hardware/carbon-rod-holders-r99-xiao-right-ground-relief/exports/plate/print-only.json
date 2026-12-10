@@ -1,0 +1,11 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "a849ca24dd63f5e992704549b63812770c4406ca53e289dd396cde4429227899",
+  "file": "R99-XIAO-Right-Ground-Holder-A1-mini-PETG-print-only.3mf",
+  "sha256": "081662a04ca50ef3967442056a082f04f9148bc32c7aabc6f60ec2dd52c263cf",
+  "gcode_sha256": "d09f992aa9cde29489b82d3c0dfb1c224434963bf84d4e165d0214dc45b70e40",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Rod_Holder"
+  ]
+}

@@ -2701,6 +2701,14 @@ tightest section of the outlet and the keeper's moving path with the actual
 splice whenever possible. The [R98 checks](hardware/carbon-rod-holders-r98-xiao-ground-relief/README.md)
 use example splice shapes, with real bundle fit still to be checked.
 
+After printing R98, the user pointed to the opening opposite its larger
+left outlet. With the label up and USB away, that fix is on the right. The
+off-centre keeper latch makes the two outlets asymmetric. On the first R99
+model, moving the side-wall relief alone still left the right throat
+narrower than the left. Compare actual outlet widths at the same sections,
+preserve the keeper's engagement, and check the assembly path after any
+change to the support web below the latch. [R99 holder and fit checks](hardware/carbon-rod-holders-r99-xiao-right-ground-relief/README.md)
+
 The [R84 wider-foot trial](hardware/carbon-rod-holders-r84-raised-xiao/wide-base/README.md)
 also changed the slicer's straight-fill phase on a small permanent board stop.
 Recheck deposited functional sections after changing disposable helpers, even
