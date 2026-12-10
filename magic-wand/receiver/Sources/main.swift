@@ -604,6 +604,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard batteryKey != lastStatusKey else { return }
         lastStatusKey = batteryKey
         var value: [String: Any] = ["pid": ProcessInfo.processInfo.processIdentifier, "connected": deviceConnected,
+            // Ethan wants the actual running code versions beside the live inputs.
+            "versions": ["receiver":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "unknown", "build":receiverBuild, "controlCode":runtimeVersion],
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
             "senseHardware": hardwareStatus,
             "touchFollow": ["required":pointerInputPolicy.requiresTouch,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
@@ -371,4 +371,12 @@ test('activity separates control names from pins without inventing coalesced ord
  assert.equal(combined.label,'Same report · edge order unknown: OP1 press contact opened; OP1 rest contact closed');
  assert.deepEqual(combined.pins,['D0','D7']);
  assert.equal(activityPresentation('D9 pressed').label,'D9 pressed');
+});
+
+test('top version row identifies actual receiver and stale or simulated firmware',()=>{
+ assert.deepEqual(versionLabels(),['Firmware unknown','Receiver unknown','Dashboard V2']);
+ const receiver={receiver:'1.2.202',build:'207',controls:3,controlCode:'wand-abc',bootloader:'0.6.1',updater:1};
+ assert.deepEqual(versionLabels({firmware:17,fresh:true,receiver,schema:1}),['Firmware 17','Receiver 1.2.202 (207)','Dashboard V2','Controls V3','Control code wand-abc','Bootloader 0.6.1','Updater 1','Data format 1']);
+ assert.equal(versionLabels({firmware:17,fresh:false})[0],'Firmware 17 · last seen');
+ assert.equal(versionLabels({firmware:17,fresh:true,source:'Demo'})[0],'Firmware 17 · demo');
 });

@@ -450,7 +450,26 @@ class ActionControl:
         since=status.get('actionsPausedAt')
         path=status.get('pointerPath')
         return {'available':True,'paused':paused,'since':since if paused and type(since) in (int,float) else None,'ready':status.get('ready') is True,
-                'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status)}
+                'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
+                'versions':self.versions(status)}
+    def versions(self,status):
+        # Running receiver status, never the repository's desired release.
+        result={}
+        source=status.get('versions')
+        if isinstance(source,dict):
+            for key in ('receiver','build','controlCode'):
+                value=source.get(key)
+                if isinstance(value,str) and re.fullmatch(r'[A-Za-z0-9.\-]{1,64}',value):result[key]=value
+        update=status.get('senseFirmwareUpdate')
+        if isinstance(update,dict):
+            for key in ('installed','updater'):
+                value=update.get(key)
+                if type(value) is int and value>0:result['firmware' if key=='installed' else key]=value
+            value=update.get('bootloader')
+            if isinstance(value,str) and re.fullmatch(r'[0-9.]{1,32}',value):result['bootloader']=value
+        options=status.get('options')
+        if isinstance(options,dict) and type(options.get('controlVersion')) is int:result['controls']=options['controlVersion']
+        return result
     def battery(self,status):
         # The receiver's voltage-derived estimate. Runtime is not measured, so none is offered.
         value=status.get('battery')

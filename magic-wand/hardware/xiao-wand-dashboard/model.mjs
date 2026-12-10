@@ -351,3 +351,15 @@ export function activityPresentation(text){
     .replace(/^D4 (HIGH|LOW) · touch source unverified$/,'Touch signal $1 · source unverified');
   return {label:combined?prefix+text.slice(prefix.length).split('; ').map(clean).join('; '):clean(text),pins};
 }
+
+// Ethan wants installed versions beside the live inputs, not desired source values.
+export function versionLabels({firmware=null,fresh=false,source='',receiver=null,schema=null}={}) {
+  const labels=[Number.isInteger(firmware)?`Firmware ${firmware}${source==='Demo'?' · demo':fresh?'':' · last seen'}`:'Firmware unknown'];
+  labels.push(receiver?.receiver&&receiver?.build?`Receiver ${receiver.receiver} (${receiver.build})`:'Receiver unknown','Dashboard V2');
+  if(Number.isInteger(receiver?.controls))labels.push(`Controls V${receiver.controls}`);
+  if(receiver?.controlCode)labels.push(`Control code ${receiver.controlCode}`);
+  if(receiver?.bootloader)labels.push(`Bootloader ${receiver.bootloader}`);
+  if(Number.isInteger(receiver?.updater))labels.push(`Updater ${receiver.updater}`);
+  if(Number.isInteger(schema))labels.push(`Data format ${schema}`);
+  return labels;
+}
