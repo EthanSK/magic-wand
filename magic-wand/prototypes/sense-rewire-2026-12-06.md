@@ -169,5 +169,11 @@ Before/after limits: Ethan reported resoldering the top-right lead and that it w
 
 After the latest live tests, the user reported difficulty resoldering the XIAO ground connection. It is not yet established whether the copper pad is intact, lifted or torn. The previously identified key map is retained, but it does not establish current shared-ground continuity or mechanical security. Ground repair and an unpowered continuity/short check remain pending before renewed powered acceptance. Earlier device-clock restarts are recorded separately; they suggest a reset/power interruption but do not prove this joint caused them.
 
+### Clip clearance and proposed D6 to D5 move — 10 December
+
+The user reports that the D6 lead is hanging loosely and identifies repeated contact with the XIAO clip as a weak point in the soldering layout. Joint condition and causation were not independently inspected. For the next layout, keep joints clear of the clip's gripping and sliding contact area; the owning mechanical requirement is `sense-solder-joints-clear-of-clip`.
+
+The proposed move is the bottom-right key signal from D6 to D5, with its existing ground return retained. This is an intended repair, not a confirmed physical move or tested input. The current published firmware reports D6 and does not sample D5; the verified physical map remains D6 until new wiring and matching firmware are checked. Seeed documents D5 as GPIO/SCL. The current original-Sense firmware uses Wire1 for its internal IMU and has no external D5 assignment, so D5 is a suitable candidate for this signal. Do not apply older R58 notes that reserved D5 to this later replacement loom. See [Seeed's pin multiplexing reference](https://wiki.seeedstudio.com/XIAO-BLE-Sense-Pin-Multiplexing/).
+
 
 The user subsequently reported the ground soldering completed. Initial post-repair Bluetooth readings had an advancing board clock and working touch input; touchpad double-tap produced native recenter events. This records user-reported assembly completion and observed operation, not a microscope inspection, measured ground continuity or proof against future intermittent faults. The physical pad condition has not been independently identified.
