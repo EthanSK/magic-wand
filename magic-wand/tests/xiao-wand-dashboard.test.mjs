@@ -262,7 +262,7 @@ test('position evidence is explicit and never upgrades a user label into an isol
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'bottom-right':{fitted:true,pin:'D9',evidence:'elimination'}}}));
  const levels=Object.fromEntries(['D7','D8','D9','D10'].map(pin=>[pin,{level:1,changes:2}]));
  assert.equal(rawGPIO(levels,17,true,positions,'D7').find(row=>row.pin==='D8').meaning,'Top right key open');
- assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D5',evidence:'user-identified'}}}));
+ assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-right':{fitted:true,pin:'D3',evidence:'user-identified'}}}));
  assert.throws(()=>validateKeyPositions({...record,positions:{...record.positions,'top-left':{fitted:true,pin:'D7',evidence:'unassigned'}}}));
 });
 
@@ -379,4 +379,18 @@ test('top version row identifies actual receiver and stale or simulated firmware
  assert.deepEqual(versionLabels({firmware:17,fresh:true,receiver,schema:1}),['Firmware 17','Receiver 1.2.202 (207)','Dashboard V2','Controls V3','Control code wand-abc','Bootloader 0.6.1','Updater 1','Data format 1']);
  assert.equal(versionLabels({firmware:17,fresh:false})[0],'Firmware 17 · last seen');
  assert.equal(versionLabels({firmware:17,fresh:true,source:'Demo'})[0],'Firmware 17 · demo');
+});
+
+test('new D5 firmware samples the adopted key pad without relabelling D6 history',()=>{
+ const record=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
+ assert.equal(record.positions['bottom-right'].pin,'D6','last confirmed physical wiring remains separate');
+ assert.equal(record.adoptedNextAssignment.pin,'D5');
+ assert.equal(record.adoptedNextAssignment.hasPhysicalMoveConfirmation,false);
+ assert(inputsForFirmware(18).some(row=>row.pin==='D6'));
+ assert(!inputsForFirmware(18).some(row=>row.pin==='D5'));
+ assert(inputsForFirmware(19).some(row=>row.pin==='D5'&&row.group==='key'));
+ assert(!inputsForFirmware(19).some(row=>row.pin==='D6'));
+ const rows=rawGPIO({D5:{level:0,changes:1},D6:{level:0,changes:1}},19,true);
+ assert.equal(rows.find(row=>row.pin==='D5').level,'LOW (0)');
+ assert.equal(rows.find(row=>row.pin==='D6').level,'Not sampled');
 });

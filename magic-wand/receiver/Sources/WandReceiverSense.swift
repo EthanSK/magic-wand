@@ -52,7 +52,8 @@ extension WandReceiver {
             log("SENSE_PROGRAM_UNAVAILABLE"); senseLink?.drop("program unavailable"); return
         }
         senseSessionNumber += 1
-        senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:(info.update.firmwareNumber ?? 0) >= 17)
+        senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:(info.update.firmwareNumber ?? 0) >= 17,
+            bottomRightPin:(info.update.firmwareNumber ?? 0) >= 19 ? .d5:.d6)
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
         // Temporary trial requested by Ethan: restore true here to compare the

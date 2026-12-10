@@ -45,6 +45,16 @@ Both OP1 contacts, touch activity and changing gyro/accelerometer readings reach
 Wand Receiver. The [current R95 layout and repair record](../../prototypes/sense-rewire-2026-12-06.md#current-r95-layout-and-repair) links the earlier physical key assignments and their distinct evidence. [Later physical rewiring](../../prototypes/sense-rewire-2026-12-06.md#later-physical-rewiring--current-observations) changed observed rest activity to D8; the current key assignments and touch-power repair are unverified. Complete battery acceptance remains unfinished.
 The older maps below describe their named builds, not this replacement loom.
 
+### Adopted D5 assignment (prepared firmware 19)
+
+The next bottom-right key assignment is D5, replacing D6 to move the joint away
+from the clip. The user explicitly reports that the wire is still on D6. The
+[wiring record](../../prototypes/sense-rewire-2026-12-06.md#clip-clearance-and-adopted-d5-assignment--10-december)
+keeps that physical state separate from the adopted next assignment. Firmware 19
+samples D5 and leaves D6 unused; Receiver 214 selects D5 for firmware 19 and keeps
+D6 handling for firmware 17/18. These prepared sources are not proof of a firmware
+flash, physical move or tested D5 input. No ground or other signal changes.
+
 ### Earlier three-button wiring
 
 | Physical button | Sense pin | Control | Wire channel |

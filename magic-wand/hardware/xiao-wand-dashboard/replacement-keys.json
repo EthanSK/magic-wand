@@ -51,5 +51,15 @@
     "status": "touch-output-observed",
     "lead": "Long red extension from the DFRobot original black power pigtail, reported detached from XIAO 3V3",
     "pending": "Individual supply-joint continuity was not measured; the named touch action produced a D4 HIGH/LOW response."
+  },
+  "adoptedNextAssignment": {
+    "position": "bottom-right",
+    "pin": "D5",
+    "replacesPin": "D6",
+    "minimumFirmware": 19,
+    "reportedPhysicalPin": "D6",
+    "hasPhysicalMoveConfirmation": false,
+    "evidence": "user-adopted-not-tested",
+    "reason": "Move the solder joint away from clip contact and repeated handling."
   }
 }
