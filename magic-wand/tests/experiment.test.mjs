@@ -9,7 +9,7 @@ test('experiment requests are reversible, acknowledged and bounded; counters nev
  const dir=mkdtempSync(join(tmpdir(),'wand-experiment-'));
  try {
   copyFileSync(new URL('fixtures/experiment-main.swift',import.meta.url),join(dir,'main.swift'));
-  const sources=['WandExperiment.swift','WandExperimentModel.swift'].map(n=>fileURLToPath(new URL('../receiver/Sources/'+n,import.meta.url)));
+  const sources=['WandRunLoop.swift','WandExperiment.swift','WandExperimentModel.swift'].map(n=>fileURLToPath(new URL('../receiver/Sources/'+n,import.meta.url)));
   const built=spawnSync('swiftc',['-O',...sources,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8',timeout:30000});

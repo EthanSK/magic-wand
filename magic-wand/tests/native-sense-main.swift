@@ -162,7 +162,11 @@ precondition(lights.last == [0, 0, 0], "ready idle is dark")
 var t = ProcessInfo.processInfo.systemUptime
 func deliver(_ mask: Int, gyro: [Int]? = [0, 0, 0]) { t = max(t + 1 / 104, ProcessInfo.processInfo.systemUptime); puck.deliver(time: t, mask: mask, accel: [0, 0, 8192], gyro: gyro) }
 lines.removeAll()
-deliver(1); spin(0.03); deliver(0); spin(0.05)
+deliver(1)
+precondition(lines.contains("@BOTTOM 1"), "input output arrives after JS returns, without another run-loop turn")
+spin(0.03); deliver(0)
+precondition(lines.contains("@BOTTOM 0"), "release follows its own physical input immediately")
+spin(0.05)
 precondition(lines.contains("@BOTTOM 1") && lines.contains("@BOTTOM 0"), lines.joined(separator: "\n"))
 precondition(sensor.last == 2, "follow wakes the gyro at 104 Hz")
 lines.removeAll()

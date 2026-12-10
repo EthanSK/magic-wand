@@ -11,14 +11,14 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.0",
-    "receiverBuild": "211",
+    "receiver": "1.3.1",
+    "receiverBuild": "212",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "d66cc48bd6e05b3de349dd395e2c9f54f61c3d5765591f38e383b6cbfe520959",
     "agenticMouse": "1.0.328",
     "agenticMouseBuild": "334",
     "persistentImage": "full-20261025a",
-    "senseFirmware": 17
+    "senseFirmware": 18
   },
   "status": [
     "Installed Receiver 1.3.0 (211) adds native Settings alongside Diagnostics. Sensitivity, click style, control version, filtering, rotation, review gestures and Wand Guide save through their existing owners and apply to the receiver. UI save/restore, window and native agent-request checks passed. The adopted wire-side-up direction, touch-only following and temporary direct-pointer smoothing bypass remain. Firmware 17’s bottom-right D6 key shares the existing Agent Flow speech action; real key activation and pointer feel still need physical use.",

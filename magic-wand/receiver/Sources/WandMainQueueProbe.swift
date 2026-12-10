@@ -7,7 +7,7 @@ final class WandMainQueueProbe {
     private let available=DispatchSemaphore(value:1)
     private var timer:DispatchSourceTimer?
     private var maximum=0.0,reportedAt=ProcessInfo.processInfo.systemUptime
-    init(duration:Double=60,report:@escaping (Double)->Void) {
+    init(duration:Double=60, enqueue: @escaping (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }, report:@escaping (Double)->Void) {
         let end=ProcessInfo.processInfo.systemUptime+duration
         let timer=DispatchSource.makeTimerSource(queue:queue)
         self.timer=timer
@@ -17,7 +17,7 @@ final class WandMainQueueProbe {
             let sent=ProcessInfo.processInfo.systemUptime
             guard sent<end else {self.timer?.cancel();self.timer=nil;return}
             guard self.available.wait(timeout:.now()) == .success else{return}
-            DispatchQueue.main.async { [weak self] in
+            enqueue { [weak self] in
                 guard let self else{return}
                 let now=ProcessInfo.processInfo.systemUptime
                 self.maximum=max(self.maximum,now-sent)

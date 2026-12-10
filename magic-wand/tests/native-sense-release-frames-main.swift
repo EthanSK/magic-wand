@@ -35,7 +35,7 @@ final class Recording { var isRecording = false }
 struct PathName { var rawValue = "direct" }
 final class PathHolder { var path = PathName() }
 struct Settings { var senseAxes = WandSenseAxes.standard }
-final class Dashboard { func packet(_ v: [String: Any]) {} }
+final class Dashboard { func packet(_ v: @escaping () -> [String: Any]) {} }
 enum Transport: String { case bluetooth = "Bluetooth" }
 final class Receiver {
     var pointerInputPolicy=WandPointerInputPolicy()
@@ -213,8 +213,11 @@ do {
     spin(0.01)
     guard let edge = g.lines[mark...].firstIndex(of: "@BOTTOM 0") else { fatalError("release delivered") }
     let batch = g.rawsAfter(edge)
-    // The program's clutch release pauses pointing 0.3 s until the receiver clears it.
-    let pastPause = aligned.filter { $0 >= alignedRelease + 0.3 }
+    // This stress rig clears the pointer pause in its release callback. Input
+    // delivery now completes that callback before the next physical frame,
+    // leaving only the existing 70 ms switch-settle boundary, not an invented
+    // 300 ms wait for the former output queue. — GPT-6.1 Sol
+    let pastPause = aligned.filter { $0 >= alignedRelease + 0.07 }
     let fresh = pastPause.filter { arrival - $0 <= WandSenseStaleness.limit }
     let stale = ([alignedRelease] + aligned).filter { arrival - $0 > WandSenseStaleness.limit }.count
     print("RESULT batch " + json(["batchRaw": batch.count, "batchCounts": batch.map { $0.counts }.reduce(0, +),

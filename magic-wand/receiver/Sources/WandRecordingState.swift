@@ -19,6 +19,8 @@ final class WandRecordingState {
     }
     private static let agentFlowIdentity=WandAgentFlowIdentity()
     static func agentFlowSession() -> String? {agentFlowIdentity.session}
+    /// Resolve native process metadata on main before the input owner starts.
+    static func prepareNativeIdentity() { precondition(Thread.isMainThread); _ = agentFlowIdentity }
     func start() {
         owner=session()
         if let data=try? Data(contentsOf:cache),
@@ -26,9 +28,9 @@ final class WandRecordingState {
            let savedOwner=value["session"] as? String, savedOwner == owner {
             isRecording=value["recording"] as? Bool ?? false
         }
-        observers.append(center.addObserver(forName:Notification.Name(Self.started),object:nil,queue:.main){[weak self] _ in self?.receive(true)})
+        observers.append(center.addObserver(forName:Notification.Name(Self.started),object:nil,queue:.main){[weak self] _ in self?.recordingNotice(true)})
         for name in Self.stopped {
-            observers.append(center.addObserver(forName:Notification.Name(name),object:nil,queue:.main){[weak self] _ in self?.receive(false)})
+            observers.append(center.addObserver(forName:Notification.Name(name),object:nil,queue:.main){[weak self] _ in self?.recordingNotice(false)})
         }
         persist()
     }
@@ -37,9 +39,14 @@ final class WandRecordingState {
         guard current != owner else{return}
         owner=current; set(false)
     }
-    private func receive(_ active: Bool) {
-        // A first recording notification can race the workspace launch notice.
+    private func recordingNotice(_ active: Bool) {
+        // Resolve a launch-notice race on the notification's main owner. Only
+        // the cached value crosses to input; main never waits for input here.
         if active && usesNativeSession {Self.agentFlowIdentity.refreshIfMissing()}
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.async { self.receive(active) }; return }
+        receive(active)
+    }
+    private func receive(_ active: Bool) {
         owner=session()
         set(active && owner != nil)
     }
@@ -60,29 +67,39 @@ final class WandRecordingState {
 /// synchronously wait on Launch Services on the same thread as pointer input.
 private final class WandAgentFlowIdentity {
     private let workspace=NSWorkspace.shared
+    private let lock=NSLock()
     private var observers:[NSObjectProtocol]=[]
-    private var pid:pid_t?
-    private(set) var session:String?
+    private var pid:pid_t?,cachedSession:String?
+    var session:String? {lock.lock();defer{lock.unlock()};return cachedSession}
     init() {
+        if Thread.isMainThread { start() }
+        else { DispatchQueue.main.async { self.start() } }
+    }
+    private func start() {
         let center=workspace.notificationCenter
         observers.append(center.addObserver(forName:NSWorkspace.didLaunchApplicationNotification,object:nil,queue:.main){[weak self] note in
             guard let app=note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else{return}
             self?.accept(app)
         })
         observers.append(center.addObserver(forName:NSWorkspace.didTerminateApplicationNotification,object:nil,queue:.main){[weak self] note in
-            guard let self,let app=note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,app.processIdentifier==self.pid else{return}
-            self.pid=nil;self.session=nil
+            guard let self,let app=note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else{return}
+            let endedPID=app.processIdentifier
+            self.lock.lock();defer{self.lock.unlock()}
+            if endedPID==self.pid {self.pid=nil;self.cachedSession=nil}
         })
-        // One initial lookup happens before the receiver connects to the wand.
-        for app in workspace.runningApplications {accept(app)}
+        refreshIfMissing()
     }
     func refreshIfMissing() {
+        guard Thread.isMainThread else {DispatchQueue.main.async {self.refreshIfMissing()};return}
         guard session == nil else{return}
         for app in workspace.runningApplications {accept(app)}
     }
     private func accept(_ app:NSRunningApplication) {
-        guard app.bundleURL?.standardizedFileURL.path=="/Applications/AgentFlow.app",let date=app.launchDate else{return}
-        pid=app.processIdentifier;session="\(app.processIdentifier):\(date.timeIntervalSince1970)"
+        precondition(Thread.isMainThread)
+        guard app.bundleIdentifier=="com.ethansk.VoiceInkPlusPlus",
+              app.bundleURL?.standardizedFileURL.path=="/Applications/AgentFlow.app",let date=app.launchDate else{return}
+        let process=app.processIdentifier,value="\(app.processIdentifier):\(date.timeIntervalSince1970)"
+        lock.lock();pid=process;cachedSession=value;lock.unlock()
     }
     deinit {for observer in observers {workspace.notificationCenter.removeObserver(observer)}}
 }

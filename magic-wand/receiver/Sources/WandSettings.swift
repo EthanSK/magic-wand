@@ -198,14 +198,16 @@ final class WandSettingsController {
     /// Test seam for that later turn. — Claude Opus 5.5
     var schedule: (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }
     private var published: WandSettingsState?
+    private let notificationLock = NSLock()
     private var notificationScheduled = false
 
     init(owner: WandSettingsOwner) { self.owner = owner }
 
-    var state: WandSettingsState { WandSettingsState(facts: owner.settingsFacts) }
+    var state: WandSettingsState { WandInputLane.shared.sync { WandSettingsState(facts: self.owner.settingsFacts) } }
 
     /// Validate, save and apply one setting. An unchanged value saves nothing. — Claude Opus 5.5
     func change(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        if !WandInputLane.shared.isCurrent { return try WandInputLane.shared.syncThrowing { try self.change(setting, value) } }
         let current = state
         try current.validate(setting, value)
         guard current.value(setting) != value else { return }
@@ -218,6 +220,7 @@ final class WandSettingsController {
     /// Apply an agent request in catalogue order. Each key succeeds or fails on
     /// its own; failures leave that setting's last working value unchanged. — Claude Opus 5.5
     func apply(_ request: WandSettingsRequest) {
+        if !WandInputLane.shared.isCurrent { return WandInputLane.shared.sync { self.apply(request) } }
         var applied: [String] = [], errors: [String: String] = [:]
         for entry in request.settings {
             guard let setting = WandSetting(rawValue: entry.key) else { errors[entry.key] = "Unknown setting."; continue }
@@ -237,15 +240,18 @@ final class WandSettingsController {
     /// The receiver calls this whenever its status changes. Observers hear
     /// about it once, on a later main-queue turn, and only for a real change. — Claude Opus 5.5
     func stateMayHaveChanged() {
-        guard !notificationScheduled else { return }
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.async { self.stateMayHaveChanged() }; return }
+        let now = state
+        guard now != published else { return }
+        published = now
+        notificationLock.lock()
+        guard !notificationScheduled else { notificationLock.unlock(); return }
         notificationScheduled = true
+        notificationLock.unlock()
         schedule { [weak self] in
             guard let self else { return }
-            notificationScheduled = false
-            let now = state
-            guard now != published else { return }
-            published = now
-            onChange?()
+            self.notificationLock.lock(); self.notificationScheduled = false; self.notificationLock.unlock()
+            self.onChange?()
         }
     }
 }

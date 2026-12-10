@@ -44,7 +44,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        receiver.stop(); return .terminateLater
+        WandInputLane.shared.async { self.receiver.stop() }; return .terminateLater
     }
 
     /// Ordinary open, reopen and the menu-bar name/version row: show the window
@@ -67,6 +67,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     @objc func showDiagnosticsPane() { show(pane: .diagnostics) }
 
     func stopDashboard() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.stopDashboard() }; return }
         output?.fileHandleForReading.readabilityHandler = nil
         if reader?.isRunning == true { reader?.terminate() }
         reader = nil; output = nil
@@ -162,7 +163,8 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         window.toolbarStyle = .unified
 
         let container = NSView(frame: NSRect(origin: .zero, size: size))
-        let model = WandSettingsModel(controller: receiver.settings)
+        let controller = WandInputLane.shared.sync { self.receiver.settings }
+        let model = WandSettingsModel(controller: controller)
         let settings = NSHostingView(rootView: WandSettingsView(model: model))
         // The window's minSize and per-pane sizes own the frame; SwiftUI size
         // constraints would fight the autoresizing mask when the panes switch.

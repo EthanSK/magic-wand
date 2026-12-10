@@ -130,7 +130,7 @@ final class WandControlTransport {
             guard send(pending.packet,path:agenticPath,limit:512) else {
                 guard !flushScheduled else {return}
                 flushScheduled=true;let generation=flushGeneration
-                DispatchQueue.main.asyncAfter(deadline:.now()+retryDelay){[weak self] in
+                WandInputLane.shared.asyncAfter(deadline:.now()+retryDelay){[weak self] in
                     guard let self,self.flushGeneration==generation else{return}
                     self.flushScheduled=false;self.flushOutbox()
                 }

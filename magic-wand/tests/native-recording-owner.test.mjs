@@ -24,7 +24,7 @@ for _ in 0..<1000 {precondition(WandRecordingState.agentFlowSession()==initial)}
 precondition(ProcessInfo.processInfo.systemUptime-start<0.1,"cached session queries must not call Launch Services repeatedly")
 print("PASS")`);
   const source=new URL('../receiver/Sources/WandRecordingState.swift',import.meta.url).pathname;
-  const built=spawnSync('swiftc',[source,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+  const built=spawnSync('swiftc',[new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url).pathname,source,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
   const result=spawnSync(join(dir,'check'),[join(dir,'state.json')],{encoding:'utf8',timeout:15000});assert.equal(result.status,0,result.stderr+result.stdout);assert.match(result.stdout,/PASS/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

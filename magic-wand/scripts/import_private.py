@@ -50,6 +50,16 @@ FILES = {
     "wand-sense-speech-buttons.swift": ("receiver/Sources/WandSenseSpeechButtons.swift", "verbatim"),
     "wand-receiver-sense.swift": ("receiver/Sources/WandReceiverSense.swift", "verbatim"),
     "wand-receiver-actions.swift": ("receiver/Sources/WandReceiverActions.swift", "verbatim"),
+    # Input ownership and its AppKit/settings adapters are part of this snapshot.
+    "wand-diagnostic-output.swift": ("receiver/Sources/WandDiagnosticOutput.swift", "verbatim"),
+    "wand-guide-panel.swift": ("receiver/Sources/WandGuidePanel.swift", "verbatim"),
+    "wand-main-queue-probe.swift": ("receiver/Sources/WandMainQueueProbe.swift", "verbatim"),
+    "wand-pointer-observation.swift": ("receiver/Sources/WandPointerObservation.swift", "verbatim"),
+    "wand-receiver-application.swift": ("receiver/Sources/WandReceiverApplication.swift", "verbatim"),
+    "wand-receiver-guide.swift": ("receiver/Sources/WandReceiverGuide.swift", "verbatim"),
+    "wand-receiver-settings.swift": ("receiver/Sources/WandReceiverSettings.swift", "verbatim"),
+    "wand-run-loop.swift": ("receiver/Sources/WandRunLoop.swift", "verbatim"),
+    "wand-settings.swift": ("receiver/Sources/WandSettings.swift", "verbatim"),
     # Publish the complete compiled Sense program from the same checked snapshot.
     "sense/wand_sense.ino": ("device/sense/wand_sense/wand_sense.ino", "verbatim"),
     "sense/wand-sense-host.js": ("device/sense/wand-sense-host.js", "verbatim"),

@@ -52,7 +52,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     func start() {
         guard !started else { return }
         started = true
-        if central == nil { central = CBCentralManager(delegate: self, queue: nil) }
+        if central == nil { central = CBCentralManager(delegate: self, queue: WandInputLane.shared.bluetoothCallbacks) }
         // Heartbeat and supervision keep running while a menu is open (WandRunLoop).
         tick = WandRunLoop.commonTimer(interval: 0.1) { [weak self] _ in self?.poll() }
         poll()
@@ -65,7 +65,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         started = false; tick?.invalidate(); tick = nil
         // Give the final BLE command a bounded chance to leave before teardown.
         // This only runs while quitting; it never delays pointer movement.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+        WandInputLane.shared.asyncAfter(deadline: .now() + 0.1) { [weak self] in
             guard let self else { return }
             self.closeUSB(); self.closeBluetooth()
             self.active = nil; self.info = nil
@@ -165,8 +165,10 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         else if peripheral?.state == .connected { bluetooth = "connected" }
         else if peripheral != nil { bluetooth = "connecting" }
         else { bluetooth = scanning ? "searching" : "disconnected" }
-        hardwareStatus = ["usb": usb, "bluetooth": bluetooth,
-                          "firmware": info?.firmware ?? "", "transport": active?.rawValue ?? ""]
+        let value = ["usb": usb, "bluetooth": bluetooth,
+                     "firmware": info?.firmware ?? "", "transport": active?.rawValue ?? ""]
+        guard !NSDictionary(dictionary: hardwareStatus).isEqual(to: value) else { return }
+        hardwareStatus = value
         onHardware?(hardwareStatus)
     }
 
@@ -215,14 +217,15 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         }
         _ = ioctl(handle, TIOCSDTR)
         fd = handle; usbFramer.reset(); usbOpenedAt = now; usbIdentifyAt = 0
-        let source = DispatchSource.makeReadSource(fileDescriptor: handle, queue: .main)
-        source.setEventHandler { [weak self] in self?.readUSB() }
+        let source = DispatchSource.makeReadSource(fileDescriptor: handle, queue: WandInputLane.shared.bluetoothCallbacks)
+        source.setEventHandler { [weak self] in WandInputLane.shared.sync { self?.readUSB(expectedFD: handle) } }
+        source.setCancelHandler { flock(handle, LOCK_UN); close(handle) }
         source.resume(); usbSource = source
         onLog?("SENSE_USB_OPENED")
     }
 
-    private func readUSB() {
-        guard fd >= 0 else { return }
+    private func readUSB(expectedFD: Int32) {
+        guard fd == expectedFD, fd >= 0 else { return }
         var buffer = [UInt8](repeating: 0, count: 4096)
         let n = read(fd, &buffer, buffer.count)
         if n > 0 {
@@ -245,7 +248,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             // Never silently lose a sensor/sleep command or replay a partial
             // command later. Drop this session; reconnect restores current state.
             let expectedFD = fd
-            DispatchQueue.main.async { [weak self] in
+            WandInputLane.shared.async { [weak self] in
                 guard let self, self.fd == expectedFD else { return }
                 self.fail(.usb, reason: "USB command write failed")
             }
@@ -253,9 +256,11 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     private func closeUSB() {
-        usbSource?.cancel(); usbSource = nil
-        if fd >= 0 { flock(fd, LOCK_UN); close(fd) }
-        fd = -1; usbFramer.reset()
+        let source = usbSource
+        usbSource = nil; fd = -1; usbFramer.reset()
+        // Dispatch closes only after its outstanding read callback has left.
+        // Found by Gemini 4 Neon; fixed by GPT-6.1 Sol.
+        source?.cancel()
     }
 
     // MARK: Bluetooth fallback
@@ -268,6 +273,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     func centralManagerDidUpdateState(_ c: CBCentralManager) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManagerDidUpdateState(c) }; return }
         scanning = false
         if updaterStarted, let updater {
             updater.radioChanged(available: c.state == .poweredOn)
@@ -278,6 +284,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didDiscover:p, advertisementData:advertisementData, rssi:rssi) }; return }
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
         guard updater == nil, name == Self.name, !ignoredPeripherals.contains(p.identifier), peripheral == nil, fd < 0 else { return }
         // Scan-response identity (test company 0xFFFF + 8-byte board ID) lets
@@ -291,16 +298,19 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didConnect:p) }; return }
         if updaterStarted, let updater, updater.owns(p), p !== peripheral { updater.didConnect(p); return }
         guard p === peripheral else { c.cancelPeripheralConnection(p); return }
         p.discoverServices([Self.uart])
     }
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didFailToConnect:p, error:error) }; return }
         if updaterStarted, let updater, updater.owns(p), p !== peripheral { updater.didFailToConnect(p); return }
         guard p === peripheral else { return }
         peripheral = nil; rx = nil
     }
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didDisconnectPeripheral:p, error:error) }; return }
         if updaterStarted, let updater, updater.owns(p), p !== peripheral { updater.didDisconnect(p, error: error); return }
         guard p === peripheral else { return }
         peripheral = nil; rx = nil; bleFramer.reset()
@@ -332,11 +342,13 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         updater = nil; updaterStarted = false; updateScan()
     }
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didDiscoverServices:error) }; return }
         guard p === peripheral else { return }
         guard error == nil, let s = p.services?.first(where: { $0.uuid == Self.uart }) else { closeBluetooth(); return }
         p.discoverCharacteristics([Self.uartTX, Self.uartRX], for: s)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didDiscoverCharacteristicsFor:s, error:error) }; return }
         guard p === peripheral else { return }
         guard error == nil else { closeBluetooth(); return }
         for c in s.characteristics ?? [] {
@@ -345,11 +357,13 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         }
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateNotificationStateFor:c, error:error) }; return }
         guard p === peripheral else { return }
         guard error == nil, c.isNotifying else { closeBluetooth(); return }
         bleIdentifyAt = now; writeBluetooth("?")
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateValueFor:c, error:error) }; return }
         guard p === peripheral, error == nil, let value = c.value else { return }
         var lines: [String] = []
         bleFramer.feed(value) { lines.append($0) }

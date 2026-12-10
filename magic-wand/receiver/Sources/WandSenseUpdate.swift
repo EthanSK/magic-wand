@@ -519,7 +519,7 @@ final class WandSenseUpdatePreparation {
     var busy: Bool { active != nil }
 
     init(work: @escaping Enqueue = { job in DispatchQueue.global(qos: .userInitiated).async(execute: DispatchWorkItem(block: job)) },
-         deliver: @escaping Enqueue = { job in DispatchQueue.main.async(execute: job) },
+         deliver: @escaping Enqueue = { job in WandInputLane.shared.async(job) },
          clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime * 1000 }) {
         self.work = work; self.deliver = deliver; self.clock = clock
     }
@@ -787,12 +787,14 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
     }
 
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didDiscoverServices:error) }; return }
         guard !finished, linkConnected, !waitingForRadio, p === peripheral else { return }
         guard error == nil, let s = p.services?.first(where: { $0.uuid == WandSenseLegacyDFU.service }) else { finish("no updater service on this board"); return }
         discoveredService = s
         p.discoverCharacteristics([WandSenseLegacyDFU.control, WandSenseLegacyDFU.packet], for: s)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didDiscoverCharacteristicsFor:s, error:error) }; return }
         guard !finished, linkConnected, !waitingForRadio, p === peripheral,
               s === discoveredService, s.uuid == WandSenseLegacyDFU.service else { return }
         control = s.characteristics?.first { $0.uuid == WandSenseLegacyDFU.control }
@@ -801,6 +803,7 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
         p.setNotifyValue(true, for: control)
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateNotificationStateFor:c, error:error) }; return }
         guard !finished, linkConnected, !waitingForRadio, p === peripheral,
               c === control, c.uuid == WandSenseLegacyDFU.control else { return }
         guard error == nil, c.isNotifying else { finish("the updater refused notifications"); return }
@@ -822,6 +825,7 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
         }
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateValueFor:c, error:error) }; return }
         guard !finished, linkConnected, !waitingForRadio, p === peripheral, c === control, c.uuid == WandSenseLegacyDFU.control,
               !resuming || awaitingResumeCount, error == nil, let value = c.value else { return }
         let before = protocolClient.acknowledged
@@ -850,6 +854,7 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
         watchProgress()
     }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didWriteValueFor:c, error:error) }; return }
         guard p === peripheral, !finished, linkConnected, !waitingForRadio, c === control, c.uuid == WandSenseLegacyDFU.control,
               !resuming || awaitingResumeCount else { return }
         if let error {
@@ -864,7 +869,10 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
         if activating { return } // Activate normally reboots before another notification.
         awaitingControl = false; drain()
     }
-    func peripheralIsReady(toSendWriteWithoutResponse p: CBPeripheral) { if p === peripheral { drain() } }
+    func peripheralIsReady(toSendWriteWithoutResponse p: CBPeripheral) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheralIsReady(toSendWriteWithoutResponse:p) }; return }
+        if p === peripheral { drain() }
+    }
 
     private func perform(_ outcome: WandSenseLegacyDFU.Outcome) {
         switch outcome {

@@ -13,7 +13,7 @@ test("Sense output keeps physical timestamps through batching and cancellation",
   try {
     copyFileSync(fileURLToPath(new URL("native-sense-timestamps-main.swift", import.meta.url)), join(dir, "main.swift"));
     const source = fileURLToPath(new URL("../receiver/Sources/WandVirtualPuck.swift", import.meta.url));
-    const built = spawnSync("swiftc", ["-O", source, join(dir, "main.swift"), "-o", join(dir, "check")], { encoding: "utf8" });
+    const built = spawnSync("swiftc", ["-O", fileURLToPath(new URL("../receiver/Sources/WandRunLoop.swift", import.meta.url)), source, join(dir, "main.swift"), "-o", join(dir, "check")], { encoding: "utf8" });
     assert.equal(built.status, 0, built.stderr);
     const run = spawnSync(join(dir, "check"), [], { encoding: "utf8", timeout: 30000 });
     assert.equal(run.status, 0, run.stderr + run.stdout);

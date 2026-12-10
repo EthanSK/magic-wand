@@ -26,7 +26,8 @@ extension WandReceiver {
     }
 
     func startSense() {
-        if inputQueueProbe == nil {inputQueueProbe=WandMainQueueProbe {delay in log("MAIN_QUEUE_DELAY_MS",Int(delay*1000))}}
+        if mainQueueProbe == nil {mainQueueProbe=WandMainQueueProbe {delay in log("MAIN_QUEUE_DELAY_MS",Int(delay*1000))}}
+        if inputQueueProbe == nil {inputQueueProbe=WandMainQueueProbe(enqueue: WandInputLane.shared.async) {delay in log("INPUT_QUEUE_DELAY_MS",Int(delay*1000))}}
         if senseLink == nil {
             let link = WandSenseLink()
             link.pinnedID = deviceSettings.senseID ?? rememberedSenseID()
@@ -51,7 +52,7 @@ extension WandReceiver {
             log("SENSE_PROGRAM_UNAVAILABLE"); senseLink?.drop("program unavailable"); return
         }
         senseSessionNumber += 1
-        senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:info.update.firmwareNumber == 17)
+        senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:(info.update.firmwareNumber ?? 0) >= 17)
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
         // Temporary trial requested by Ethan: restore true here to compare the
@@ -175,12 +176,21 @@ extension WandReceiver {
         switch line {
         case .frame(let frame):
             refreshSenseTouchFollowing()
-            senseDashboard.packet(["type": "packet", "transport": senseTransport?.rawValue ?? "", "session": senseSessionNumber,
+            // Value captures preserve this frame's state. Diagnostic dictionaries
+            // are built only on the admitted observer worker, never on input.
+            // Suggested by Gemini 4 Neon; implemented by GPT-6.1 Sol.
+            senseDashboard.packet { [transport = senseTransport?.rawValue ?? "", session = senseSessionNumber,
+                pointerPosts = movementCount, travel = pointerTravel,
+                follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
+                recording = recording.isRecording, hud = hudSession,
+                pointerPath = motionFilter.path.rawValue, lateDropped = senseStaleReadings] in
+                ["type": "packet", "transport": transport, "session": session,
                                    "packet": WandSenseDashboard.packet(frame, info: info),
-                                   "usage": ["pointerPosts":movementCount,"pointerTravel":pointerTravel,
-                                             "follow":dwell.following && pointerInputPolicy.allowsPointer(at:arrival),"paused":actionPause.paused,
-                                             "recording":recording.isRecording,"hud":hudSession,
-                                             "pointerPath":motionFilter.path.rawValue,"lateDropped":senseStaleReadings]])
+                                   "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
+                                             "follow":follow,"paused":paused,
+                                             "recording":recording,"hud":hud,
+                                             "pointerPath":pointerPath,"lateDropped":lateDropped]]
+            }
             guard let steps = senseSession.accept(frame, arrival: arrival) else { return }
             if frame.gyro != nil { experiment.received(readings: frame.count) }
             let time = senseClock.align(micros: frame.micros, arrival: arrival)
@@ -251,9 +261,15 @@ final class WandSenseDashboardTap {
     init(path: String) { self.path = path }
     deinit { if fd >= 0 { close(fd) } }
 
-    func packet(_ value: [String: Any]) {
+    /// Construct an immutable frame snapshot only after admission and socket
+    /// availability. Capture values, not live receiver state. — GPT-6.1 Sol
+    func packet(_ makeValue: @escaping () -> [String: Any]) {
         guard packetSlots.wait(timeout:.now()) == .success else{return}
-        delivery.async { [self] in defer{packetSlots.signal()};send(value) }
+        delivery.async { [self] in
+            defer{packetSlots.signal()}
+            guard ready() else{return}
+            send(makeValue())
+        }
     }
     func status(_ value: [String: Any]) { delivery.async { [self] in checkedAt = -10;send(value) } }
 

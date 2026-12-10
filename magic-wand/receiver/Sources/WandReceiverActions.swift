@@ -19,8 +19,8 @@ extension WandReceiver {
         unlink(settingsRequestPath) // A settings change left while stopped is stale (WandReceiverSettings.swift).
         let fd = open(support.path, O_EVTONLY)
         guard fd >= 0 else { log("ACTIONS_REQUESTS_UNAVAILABLE"); return }
-        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write], queue: .main)
-        source.setEventHandler { [weak self] in self?.readActionRequest(); self?.readGuideRequest(); self?.readFirmwareUpdateRequest(); self?.readLightDemoRequest(); self?.readSettingsRequest(); self?.refreshUpdateWork() }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write], queue: WandInputLane.shared.bluetoothCallbacks)
+        source.setEventHandler { [weak self] in WandInputLane.shared.sync { self?.readActionRequest(); self?.readGuideRequest(); self?.readFirmwareUpdateRequest(); self?.readLightDemoRequest(); self?.readSettingsRequest(); self?.refreshUpdateWork() } }
         source.setCancelHandler { close(fd) }
         source.resume(); actionRequestSource = source
     }
@@ -98,7 +98,7 @@ extension WandReceiver {
 
     /// Drop any wand gesture begun while paused and restore this receiver's own
     /// follow choice. The program's reply to that reset is still ignored: the
-    /// unpause happens on the next main-queue turn, after the virtual Puck's
+    /// unpause happens on the next input-run-loop turn, after the virtual Puck's
     /// output for it. Afterwards each lane needs a fresh press (WandActionPause.admit).
     private func resumeActions(request: String?) {
         guard actionPause.paused else {
@@ -110,7 +110,7 @@ extension WandReceiver {
         if isSense { senseVirtual?.holdSensor(false) }
         motionFilter.reset(); rawLastArrival = 0
         let generation = actionPauseGeneration
-        DispatchQueue.main.async { [weak self] in
+        WandInputLane.shared.async { [weak self] in
             guard let self, self.actionPauseGeneration == generation, self.actionPause.paused else { return }
             self.actionPause.resume(); self.controls.suspended = false
             self.dwell.reset(); self.scheduleDwell()

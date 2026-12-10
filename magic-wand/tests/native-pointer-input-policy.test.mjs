@@ -55,11 +55,14 @@ _ = fcntl(fd,F_SETFL,O_NONBLOCK)
 let tap=WandSenseDashboardTap(path:path), gate=DispatchSemaphore(value:0), done=DispatchSemaphore(value:0)
 tap.holdWorker(gate)
 let start=ProcessInfo.processInfo.systemUptime
-for i in 0..<10000 {tap.packet(["sequence":i])}
+var constructed=0
+for i in 0..<10000 {tap.packet {constructed+=1;return ["sequence":i]}}
+precondition(constructed==0,"packet dictionaries must not be built on input")
 precondition(ProcessInfo.processInfo.systemUptime-start<1,"pointer caller must not wait for observer")
 tap.status(["status":"after packets"])
 gate.signal();tap.flush(done)
 precondition(done.wait(timeout:.now()+2) == .success)
+precondition(constructed==8,"only admitted observer packets may be built")
 var values:[[String:Any]]=[]
 while true {
  var buffer=[UInt8](repeating:0,count:4096)

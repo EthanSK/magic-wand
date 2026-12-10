@@ -98,8 +98,8 @@ settings.stateMayHaveChanged()
 precondition(scheduled.count == 1 && notified == 0, "coalesced and never synchronous")
 scheduled.removeFirst()()
 precondition(notified == 1)
-settings.stateMayHaveChanged(); scheduled.removeFirst()()
-precondition(notified == 1, "no notification without a real change")
+settings.stateMayHaveChanged()
+precondition(scheduled.isEmpty && notified == 1, "unchanged status schedules no UI turn or notification")
 print("PASS: unchanged values and notifications")
 
 // A failed save keeps the last working value and says why.

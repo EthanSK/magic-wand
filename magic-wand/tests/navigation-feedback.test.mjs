@@ -11,7 +11,7 @@ test('navigation acknowledgement follows completed sideways gestures and fades w
  const source=readFileSync(new URL('main.swift',root),'utf8');
  const start=source.indexOf('struct WandNativeScrollGesture {'),end=source.indexOf('\nfinal class WandReceiver',start);
  const callback=source.slice(source.indexOf('nativeScroll.onCompletedHorizontal ='),source.indexOf('        refreshPointerDisplays()',source.indexOf('nativeScroll.onCompletedHorizontal =')));
- assert.match(callback,/DispatchQueue\.main\.async/,'feedback runs after the current native posting call returns');
+ assert.match(callback,/WandInputLane\.shared\.async/,'feedback runs after the current native posting call returns');
  assert.match(callback,/"nativePixels",delta\*10,"anchorX",point\.x,"anchorY",point\.y,"frontmostBundle",frontmost/,'the acknowledgement records sent native pixels and fixed anchor without claiming app navigation');
  assert.match(callback,/let frontmost=NSWorkspace\.shared\.frontmostApplication/,'the app field describes foreground state rather than an unverified hit-test target');
  const finish=source.slice(source.indexOf('    func finishNativeScroll('),source.indexOf('    func postScroll(',source.indexOf('    func finishNativeScroll(')));
@@ -66,7 +66,7 @@ precondition(visible.contains(WandNavigationPulse.frame(in:visible)))
 precondition(WandNavigationPulse.frame(in:visible).size == CGSize(width:220,height:44))
 print("Direction, completion, cancellation, reset and fade checks passed")
 `);
-  const build=spawnSync('swiftc',[new URL('WandNavigationFeedback.swift',root).pathname,join(dir,'gesture.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const build=spawnSync('swiftc',[new URL('WandRunLoop.swift',root).pathname,new URL('WandNavigationFeedback.swift',root).pathname,join(dir,'gesture.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(build.status,0,build.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);

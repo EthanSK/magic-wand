@@ -44,7 +44,7 @@ final class WandPointerObservation {
               event.getIntegerValueField(.eventSourceUnixProcessID) != ownerPID,let copy=event.copy() else{return}
         lock.lock();let isStopped=stopped;lock.unlock()
         guard !isStopped else{return}
-        DispatchQueue.main.async { [weak self] in
+        WandInputLane.shared.async { [weak self] in
             guard let self else{return}
             self.lock.lock();let isStopped=self.stopped;self.lock.unlock()
             if !isStopped {self.onExternal(copy)}

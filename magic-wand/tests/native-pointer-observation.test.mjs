@@ -25,7 +25,7 @@ RunLoop.main.run(until:Date().addingTimeInterval(0.02));precondition(seen.count=
 listener.receive(.mouseMoved,event)
 RunLoop.main.run(until:Date().addingTimeInterval(0.02));precondition(seen.count==1)
 print("PASS")`);
-  const built=spawnSync('swiftc',[source,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+  const built=spawnSync('swiftc',[new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url).pathname,source,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });

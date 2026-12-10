@@ -39,10 +39,13 @@ final class WandContextListener {
         let result=withUnsafePointer(to:&address){$0.withMemoryRebound(to:sockaddr.self,capacity:1){bind(fd,$0,socklen_t(MemoryLayout<sockaddr_un>.size))}}
         guard result==0 else{close(fd);fd = -1;return}
         chmod(path,0o600);_=fcntl(fd,F_SETFL,O_NONBLOCK)
-        let reader=DispatchSource.makeReadSource(fileDescriptor:fd,queue:.main)
-        reader.setEventHandler{[weak self] in self?.read()};reader.resume();source=reader
+        let handle=fd
+        let reader=DispatchSource.makeReadSource(fileDescriptor:handle,queue:WandInputLane.shared.bluetoothCallbacks)
+        reader.setEventHandler{[weak self] in WandInputLane.shared.sync { self?.read(expectedFD:handle) }}
+        reader.setCancelHandler { close(handle) };reader.resume();source=reader
     }
-    private func read() {
+    private func read(expectedFD:Int32) {
+        guard fd==expectedFD else{return}
         var bytes=[UInt8](repeating:0,count:1024)
         while true {
             let n=recv(fd,&bytes,bytes.count,0);if n<=0{return}
@@ -79,8 +82,8 @@ final class WandContextListener {
                     if self.appMode != nil {self.appMode=nil;self.onModeChange?(nil)}
                 }
             }
-            expiry=task;DispatchQueue.main.asyncAfter(deadline:.now()+0.9,execute:task)
+            expiry=task;WandInputLane.shared.asyncAfter(deadline:.now()+0.9,execute:task)
         }
     }
-    deinit{source?.cancel();if fd>=0{close(fd)};unlink(path)}
+    deinit{source?.cancel();unlink(path)}
 }
