@@ -28,6 +28,7 @@ extension WandReceiver {
 
     func guideChanged() {
         let visible = guide?.visible == true
+        settings.observeSessionFlag(.wandGuide,visible)
         DispatchQueue.main.async { [weak self] in self?.guideMenuItem?.state = visible ? .on : .off }
         status()
     }

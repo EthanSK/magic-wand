@@ -48,6 +48,8 @@ final class Harness {
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ var hasPointerOutputInterpolation=false,isSense=false
+ func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  func invalidatePointerMotion(){}
  final class ClickLight {var count=0;func clickLight(){count+=1}}
  let senseVirtual:ClickLight?=ClickLight()
@@ -103,7 +105,7 @@ final class Harness {
 ${bottom}
 ${follow}
  }}
- ${['setScreenshotActive','screenshotContextChanged','takeScreenshotPointer','screenshotMouseButton','startScreenshotShortcut','superviseScreenshot','checkScreenshot','latchScreenshotIfReady','handleScreenshotRaw','finishScreenshotDrag','endScreenshot','recognizeMouseButtonRecenter','recenterPointer','recordingChanged','manualPointerDuringRecording','deviceFollowChanged','enterPointerMode','postPointerMove','performPointer','handleRaw','consumeEarlyHorizontalIntent','finishHorizontalStrokeIfNeeded','handleFrame','reconcileMouseButtonHold','scheduleDwell','noteClickGate'].map(method).join('\n')}
+ ${['setScreenshotActive','screenshotContextChanged','takeScreenshotPointer','screenshotMouseButton','startScreenshotShortcut','superviseScreenshot','checkScreenshot','latchScreenshotIfReady','handleScreenshotRaw','finishScreenshotDrag','endScreenshot','recognizeMouseButtonRecenter','recenterPointer','recordingChanged','manualPointerDuringRecording','deviceFollowChanged','enterPointerMode','postPointerMove','emitPointerMovement','performPointer','handleRaw','consumeEarlyHorizontalIntent','finishHorizontalStrokeIfNeeded','handleFrame','reconcileMouseButtonHold','scheduleDwell','noteClickGate'].map(method).join('\n')}
 }
 func wait(_ s:Double){RunLoop.main.run(until:Date().addingTimeInterval(s))}
 let move="10000,2680,0,4",heldMove="10000,2680,0,5",still="10000,0,0,4"

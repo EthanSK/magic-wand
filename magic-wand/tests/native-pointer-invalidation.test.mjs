@@ -17,6 +17,7 @@ extension Int {static var cghidEventTap:Int {0}}
 final class Virtual {var cancelled=0;func discardPendingPointerMotion(){cancelled+=1}}
 final class Harness {
  static var events:[CGPoint]=[]
+ func cancelPointerInterpolation(){}
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->E? {E(p:to)}
  var pointerMotionEpoch:UInt64=0,pointerMotionCutoff = -Double.infinity
  let motionFilter=WandMotionFilter()
