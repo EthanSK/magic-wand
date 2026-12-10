@@ -378,8 +378,14 @@ delete global.wr;delete global.wc;delete global.wk;delete global.wv;
     // tap still exits mouse mode; an early timer must not turn it into clutch.
     if(moveGestureMode==='clutch'&&getTime()-global.wandPressStarted<CONFIG.tapSeconds)moveGestureMode='pointer';
     if(moveGestureMode==='operation'){pointerReport('E');stopPointerTrack();}
+    // Ethan's touchpad owns follow. Its Sense-only release policy runs inside
+    // the receiver; Puck and older Sense keep the original choices below.
+    // The short mouseUp hook preserves the Puck's 512-byte calibration reserve.
+    // Found and fixed by GPT-6.1 Sol.
+    else if(global.mouseUp)mouseUp();
     else if(moveGestureMode==='clutch'){
-      moveLatched=!!global.wandFollowBeforeHold;cancelTapGesture();lastMoveTap=-100;
+      // Press stores a boolean here, so no second coercion is needed.
+      moveLatched=global.wandFollowBeforeHold;cancelTapGesture();lastMoveTap=-100;
       global.wandPointerPauseUntil=getTime()+CONFIG.releaseClickPause;
       clickTimes(1);
     }

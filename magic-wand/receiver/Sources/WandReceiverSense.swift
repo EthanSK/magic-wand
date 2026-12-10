@@ -78,7 +78,7 @@ extension WandReceiver {
         senseVirtual = virtual
         let zero = knownSenseZero()?.json
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
-                                  pointerGain: sensePointerGain)
+                                  pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch)
         appliedSensePointerGain = booted ? sensePointerGain : nil
         if actionPause.paused { virtual.holdSensor(true) } // Debug pause keeps full-rate telemetry.
         log("SENSE_CONNECTED", transport.rawValue, info.firmware, "program", booted ? "complete" : "FAILED", "knownZero", zero != nil,

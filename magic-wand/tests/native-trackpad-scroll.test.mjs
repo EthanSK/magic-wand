@@ -71,6 +71,7 @@ func log(_ v:Any...) {}
 ${source.slice(start,end)}
 struct PauseStub {var paused=false}
 final class Harness {
+ var pointerInputPolicy=WandPointerInputPolicy()
  var tripleClick=WandTripleClick(),pendingRecenter:Timer?
  let recenterGesture=WandRecenterGesture()
  var scrollFollowBefore=false,ready=true,restoring=false,manualClickExperiment=false
@@ -274,7 +275,7 @@ print("Scroll transports: chord and page lines, sideways native began/changed/en
  const dir=mkdtempSync(join(tmpdir(),'wand-native-scroll-life-'));
  try {
   writeFileSync(join(dir,'main.swift'),code);
-  const r=spawnSync('swiftc',['-O',root+'WandPointerControl.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const r=spawnSync('swiftc',['-O',root+'WandPointerControl.swift',root+'WandPointerInputPolicy.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(r.status,0,r.stderr);
   const t=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(t.status,0,t.stdout+t.stderr);
  } finally {rmSync(dir,{recursive:true,force:true});}
@@ -293,7 +294,7 @@ test('horizontal held swipes travel further with unchanged timing, vertical, dia
   writeFileSync(join(dir,'gesture.swift'),'import Cocoa\n'+source.slice(start,end));
   writeFileSync(join(dir,'main.swift'),readFileSync(new URL('./fixtures/trackpad-swipe-main.swift',import.meta.url),'utf8'));
   const sim=new URL('./fixtures/sustained-scroll-sim.swift',import.meta.url).pathname;
-  const r=spawnSync('swiftc',['-O',root+'WandPointerControl.swift',sim,join(dir,'gesture.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const r=spawnSync('swiftc',['-O',root+'WandPointerControl.swift',root+'WandPointerInputPolicy.swift',sim,join(dir,'gesture.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(r.status,0,r.stderr);
   const t=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(t.status,0,t.stdout+t.stderr);
   console.log(t.stdout.trim());
@@ -317,6 +318,7 @@ func log(_ values:Any...) {}
 ${source.slice(start,end)}
 struct PauseStub {var paused=false}
 final class ReleaseHarness {
+ var pointerInputPolicy=WandPointerInputPolicy()
  let heldScroll=WandHeldScroll()
  var nativeScroll=WandNativeScrollGesture(),actionPause=PauseStub()
  var posted:[CGEvent]=[]
@@ -425,7 +427,7 @@ print("PASS: moving release tail and physical edge cap; no duplicate, stale, can
  const dir=mkdtempSync(join(tmpdir(),'wand-native-release-tail-'));
  try {
   writeFileSync(join(dir,'main.swift'),code);
-  const built=spawnSync('swiftc',['-O',root+'WandPointerControl.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-O',root+'WandPointerControl.swift',root+'WandPointerInputPolicy.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const ran=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(ran.status,0,ran.stdout+ran.stderr);

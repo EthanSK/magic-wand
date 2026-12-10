@@ -462,7 +462,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
         heldScrollDiagnostics=options.enabled("heldScrollDiagnostics")
         refreshManualClickExperiment()
-        heldScroll.quietStopEnabled=manualClickExperiment || options.enabled("quietMouseHold")
+        heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && (manualClickExperiment || options.enabled("quietMouseHold"))
         // Sense only: the direct pointer is the default; "sensePointer":"tuned"
         // returns to the Puck filter. A Puck always keeps the tuned filter.
         let pointerPath:WandPointerPath = isSense ? WandPointerPath.read(options.read()["sensePointer"],default:.direct) : .tuned
@@ -505,7 +505,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let manual=supported && experiment.manualClick
         if manual != manualClickExperiment && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons==0 {
             manualClickExperiment=manual;dwell.reset();scheduleDwell()
-            heldScroll.quietStopEnabled=manual || options.enabled("quietMouseHold")
+            heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && (manual || options.enabled("quietMouseHold"))
             if ready {queue("global.wandManualClickExperiment="+(manual ? "true":"false")+";")}
             log("MANUAL_CLICK_EXPERIMENT",manual)
         }
@@ -1547,10 +1547,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if explicitDrag {log("BOTTOM_HOLD_TARGET","explicit drag")}
     }
     /// Ethan's touchpad experiment: an already-following quiet hold uses the
-    /// existing220ms decision, turns follow/blue off then, and is consumed until
+    /// existing220ms decision for non-touch controls, turns follow/blue off then, and is consumed until
     /// release. A recognised scroll, native drag or second-press drag wins.
     func stopManualQuietHold(now:Double) {
-        guard manualClickExperiment,scrollFollowBefore,heldScroll.active,heldScroll.scrollable,
+        guard !pointerInputPolicy.requiresTouch,manualClickExperiment,scrollFollowBefore,heldScroll.active,heldScroll.scrollable,
               (mouseButtonPhysicalHoldDuration() ?? 0)>=heldScroll.holdSeconds,heldScroll.qualified(now:now),!heldScroll.hasScrollGesture,
               !heldScroll.dragging,!recenterGesture.isSecondPress,!scrollActive,
               !screenshot.ownsPointer else{return}
@@ -1713,12 +1713,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Formerly enableMouseAfterScroll; restoreMouseAfterScroll is retained as
     /// the existing release boundary. Ethan undid the scroll-turns-follow-off
     /// experiment (2026-11-01): restore the choice from before the scroll.
-    /// A recording-start pause is newer and must still win. An otherwise quiet
-    /// hold also preserves its prior choice; never enable follow from off.
+    /// A recording-start pause is newer and must still win. Touch controls use
+    /// the current pad reading; older devices preserve the pre-scroll choice.
     /// Taps, native drags, lost telemetry and screenshots keep their own paths.
     func restoreMouseAfterScroll(hadScrollGesture:Bool=true){
         guard ready,!restoring else{return}
-        let followAfter = scrollFollowBefore && !recordingPointerPaused
+        // Ethan's touchpad owns follow, including a lift or touch during the
+        // scroll. The old button-time choice belongs only to non-touch devices.
+        // Found and fixed by GPT-6.1 Sol.
+        let followAfter = (pointerInputPolicy.requiresTouch ? pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime) : scrollFollowBefore) && !recordingPointerPaused
         if followAfter {enterPointerMode()}
         motionFilter.reset();dwell.reset();dwell.follow(followAfter)
         dwell.requireFreshFastGesture()
@@ -2125,8 +2128,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if physicalTap {log("BOTTOM_PHYSICAL_TAP",Int((physicalDuration ?? 0)*1000))}
         let completedScroll=heldScroll.scrollable && !heldScroll.dragging && (heldScroll.qualified(now:now) || earlyHorizontal) && !physicalTap
         let hadScrollGesture=heldScroll.hasScrollGesture
-        // Ethan reversed the click-to-exit experiment: a short exit tap stops
-        // follow without clicking. Stillness clicking stays in the dwell lane.
+        // Legacy non-touch controls can stop follow without clicking. Touch
+        // controls leave follow to the pad. Stillness stays in the dwell lane.
         // Physical duration wins when Bluetooth delivery is late; double/triple
         // taps retain their existing centring/screenshot behaviour.
         let shortRelease=physicalDuration.map{$0>=0 && $0<heldScroll.holdSeconds} ?? (heldScroll.elapsed(now:now)>=0 && !heldScroll.qualified(now:now))
@@ -2134,9 +2137,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // mode without sending the click". Reuse the existing hold threshold and
         // physical timestamps: no new delay, and late delivery cannot turn a tap
         // into a quiet hold. Native dragging and lost telemetry keep their rules.
-        let stopWithoutClick=heldScroll.quietStopEnabled && released && !shortRelease && scrollFollowBefore && !heldScroll.hasScrollGesture && !heldScroll.dragging && !scrollActive
-        let manualTap=manualClickExperiment && released && shortRelease && !earlyHorizontal && scrollFollowBefore && !heldScroll.dragging && !scrollActive
-        let exitFollow = !manualClickExperiment && released && shortRelease && !earlyHorizontal && scrollFollowBefore && !heldScroll.dragging && !scrollActive
+        // Ethan: "clicks should no longer do any stop-state stuff" now that
+        // touch owns movement. A physical tap clicks even with the finger off;
+        // it cannot stop or resume follow. Keep legacy non-touch choices intact.
+        // Found and fixed by GPT-6.1 Sol.
+        let stopWithoutClick = !pointerInputPolicy.requiresTouch && heldScroll.quietStopEnabled && released && !shortRelease && scrollFollowBefore && !heldScroll.hasScrollGesture && !heldScroll.dragging && !scrollActive
+        let manualTap = (pointerInputPolicy.requiresTouch || manualClickExperiment) && released && shortRelease && !earlyHorizontal && (pointerInputPolicy.requiresTouch || scrollFollowBefore) && !heldScroll.dragging && !scrollActive
+        let exitFollow = !pointerInputPolicy.requiresTouch && !manualClickExperiment && released && shortRelease && !earlyHorizontal && scrollFollowBefore && !heldScroll.dragging && !scrollActive
         if exitFollow && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer && AXIsProcessTrusted() {
             dwell.follow(false);restDetection.pointerStopped();scheduleDwell()
             log("MOUSE_EXIT_WITHOUT_CLICK")

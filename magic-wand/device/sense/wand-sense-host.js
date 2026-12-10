@@ -7,7 +7,9 @@
  * base program, mode bridge and power policy run here, on the Mac, through the
  * website's Espruino shim (docs/sim/espruino.js). Nothing in this file decides a
  * gesture. It supplies real pins, real gravity and gyro readings, real timers,
- * the status light, sensor power and button-wake standby.
+ * the status light, sensor power and button-wake standby. The touch profile
+ * overrides only the old button-follow choice; shared drag/scroll recognition
+ * remains in the canonical bridge and native receiver.
  *
  * Load order in one realm: docs/sim/espruino.js, then this file. The native
  * side supplies `native` with: now(), schedule(id, ms, repeat), cancel(id),
@@ -178,7 +180,18 @@
     function boot(base, bridge, power, zero, runtime, revision, options) {
       var gain = options && isFinite(options.pointerGain) && options.pointerGain >= 0.25 && options.pointerGain <= 4 ? +options.pointerGain : 1;
       device.load(base);
-      device.evaluate("global.wandRawPointer=true;");
+      device.evaluate("global.wandRawPointer=true;global.wandHasTouchFollow=" + (!!(options && options.hasTouchFollow)) + ";");
+      // Ethan: the touchpad owns follow; clicks no longer do "stop-state stuff".
+      // Keep this Sense-only policy out of the Puck's scarce saved flash. The
+      // shared release boundary calls it, with no second gesture classifier.
+      // Found and fixed by GPT-6.1 Sol.
+      G.mouseUp = G.wandHasTouchFollow ? function () {
+        if (G.dragging) { G.dragging = false; G.states.push(0); G.pump(); }
+        else if (!G.wandHostHeldScroll) G.clickTimes(1);
+        // A lift or touch during the hold wins. Do not restore old follow or
+        // add the former 300 ms follow-resume pause. Native V2/V3 posts clicks.
+        G.cancelTapGesture(); G.lastMoveTap = G.getTime();
+      } : undefined;
       // The saved Puck boot order: base, bridge, power policy, then the stored zero.
       device.loadFragments(bridge.split("\n").filter(function (l) { return l.indexOf("WAND_MODE_ROUTING_READY") < 0; }).join("\n"));
       // Ethan verified horizontal travel, but vertical travel was inverted on

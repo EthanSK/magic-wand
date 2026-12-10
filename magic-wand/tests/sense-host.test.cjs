@@ -358,3 +358,45 @@ test("closing the HUD during a held HUD button still reports its release", () =>
   s.frames(1,0); s.advance(0.05);
   assert.ok(s.lines.slice(before).some(l=>l.includes("@MIDDLE 0")),"release reaches the Mac: "+s.lines.slice(before).join("|"));
 });
+
+// Real bundled boot plus physical edges: touch owns follow across taps, quiet
+// holds, a touch change during a hold, and the native held-scroll lane.
+test("touch-controlled Sense clicks never choose follow", () => {
+  for (const manual of [false, true]) {
+    const s = createSense({ zero: '{"x":0,"y":0,"z":0}', options: { hasTouchFollow: true } });
+    assert(s.ok);
+    assert.equal(s.ctx.wandHasTouchFollow, true);
+    s.api.repl('mouse.send=function(x,y,b,cb){Bluetooth.println("@WAND "+x+","+y+","+b);if(cb)cb();};');
+    s.api.repl(`global.WAND_UPDATING=false;global.wandHostHeldScroll=true;global.wandManualClickExperiment=${manual};`);
+    for (const followed of [false, true]) {
+      s.api.repl(`setMouseFollow(${followed});`);
+      s.frames(40, 0); s.lines.length = 0;
+      s.frames(6, 1); s.frames(1, 0); s.frames(40, 0);
+      assert.equal(s.ctx.moveLatched, followed, "a short click cannot toggle follow");
+      assert(!s.lines.some(l => /^@WAND .*,1$/.test(l)), "the native click is not duplicated");
+      assert(!s.lines.some(l => l.startsWith("@FOLLOW ")), "no click-driven follow edge");
+      s.frames(40, 0); s.lines.length = 0;
+      s.frames(40, 1); s.frames(1, 0); s.frames(40, 0);
+      assert.equal(s.ctx.moveLatched, followed, "a quiet hold cannot toggle follow");
+      assert(!s.lines.some(l => l.startsWith("@FOLLOW ")), "no hold-driven follow edge");
+    }
+    for (const touchedAfter of [false, true]) {
+      s.api.repl(`setMouseFollow(${!touchedAfter});`);
+      s.frames(40, 0); s.frames(30, 1);
+      s.api.repl(`setMouseFollow(${touchedAfter});`);
+      s.frames(1, 0); s.frames(40, 0);
+      assert.equal(s.ctx.moveLatched, touchedAfter, "touch during a hold wins over the earlier button state");
+    }
+  }
+});
+
+
+test("touch profile survives bridge reload and V1 sends ordinary clicks without entering follow", () => {
+  const s = createSense({ zero: '{"x":0,"y":0,"z":0}', options: { hasTouchFollow: true } });
+  s.api.repl('mouse.send=function(x,y,b,cb){Bluetooth.println("@WAND "+x+","+y+","+b);if(cb)cb();};global.WAND_UPDATING=false;global.wandHostHeldScroll=false;');
+  s.frames(40, 0);s.lines.length=0;s.frames(6, 1);s.frames(1, 0);s.frames(40, 0);
+  assert.equal(s.ctx.moveLatched, false);
+  assert(s.lines.some(l => /^@WAND .*,1$/.test(l)), "V1 emits its own click packet");
+  s.api.device.loadFragments(read("device/generated/wand-mode-bridge.compact.js"));
+  assert.equal(s.ctx.wandHasTouchFollow, true, "runtime bridge replacement keeps the host's touch policy");
+});
