@@ -16,6 +16,10 @@ const ready=pointer.includes('enum WandHoldTarget')&&source.includes('    func p
 
 test('mouse-button hold scrolls scroll areas, drags draggable targets and never drags on doubt',{skip:process.platform!=='darwin'||!ready},()=>{
  function method(name){const a=source.indexOf('    func '+name+'(');assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
+ const edgeStart=source.indexOf('                    if pointerInputPolicy.hasNativeMouseDrag && !hudSession {');assert(edgeStart>=0);
+ let edgeEnd=source.indexOf('{',edgeStart)+1,edgeDepth=1;
+ while(edgeDepth){if(source[edgeEnd]==='{')edgeDepth++;if(source[edgeEnd]==='}')edgeDepth--;edgeEnd++;}
+ const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
 func AXIsProcessTrusted()->Bool {true}
 var logged:[String]=[]
@@ -66,6 +70,8 @@ final class Harness {
  func performPointer(_ a:[WandPointerRouter.Action]){}
  func scheduleDwell(){}
  func releaseButtons(){buttons=0}
+ func manualPointerDuringRecording(){}
+ func receiveNativeEdge(_ value:String){for _ in 0..<1 {${nativeEdge}}}
  func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{p}
  func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1}
  static var wheelPairs:[(Int32,Int32)]=[]
@@ -187,7 +193,30 @@ explicit.beginMouseButtonHold(now:t-0.85)
 precondition(!explicit.heldScroll.resolving && !explicit.heldScroll.scrollable && Harness.probes==before,"no probe for the explicit drag")
 explicit.handleRaw("10000,0,2680,1");precondition(explicit.downs==1,"explicit drag still presses")
 explicit.handleRaw("10000,0,2680,0");precondition(explicit.buttons==0)
-print("PASS: contextual mouse-button hold")
+// Ethan's normal mouse trial bypasses target guessing and starts native down
+// immediately. The real raw/release boundaries preserve movement and release.
+let normal=Harness();normal.pointerInputPolicy.hasNativeMouseDrag=true
+precondition(normal.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+normal.beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
+_=normal.pointerRouter.mouseButton(down:true)
+precondition(normal.buttons==1 && normal.downs==1 && !normal.heldScroll.resolving && !normal.heldScroll.scrollable,"native down is immediate and has no target lookup")
+let wheelsBefore=Harness.wheelPairs.count
+normal.handleRaw("10000,0,4000,1")
+precondition(normal.frames>0 && Harness.wheelPairs.count==wheelsBefore,"held raw movement reaches the normal pointer path, never wheel output")
+normal.hudSession=true // A HUD opening mid-hold must not change who owns its release.
+normal.finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
+_=normal.pointerRouter.mouseButton(down:false)
+precondition(normal.buttons==0 && normal.downs==1 && !normal.heldScroll.active,"release posts up without a second click")
+let unavailable=Harness();unavailable.pointerInputPolicy.hasNativeMouseDrag=true
+unavailable.ready=false;unavailable.receiveNativeEdge("1")
+precondition(unavailable.downs==0 && !unavailable.heldScroll.active,"a starting receiver cannot press")
+unavailable.ready=true;unavailable.restoring=true;unavailable.receiveNativeEdge("1")
+precondition(unavailable.downs==0 && !unavailable.heldScroll.active,"a stopping receiver cannot press")
+unavailable.restoring=false;unavailable.receiveNativeEdge("1")
+precondition(unavailable.downs==1 && unavailable.buttons==1,"actual UART down starts the native press")
+unavailable.restoring=true;unavailable.receiveNativeEdge("0")
+precondition(unavailable.buttons==0 && !unavailable.heldScroll.active,"release remains available while stopping")
+print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));
  try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),'-Onone',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}

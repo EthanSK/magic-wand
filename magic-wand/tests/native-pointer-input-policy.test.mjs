@@ -91,9 +91,11 @@ func log(_ items:Any...){}
 struct Pause {var paused=false}
 struct Router {mutating func interrupt()->Int{0}}
 struct Motion {mutating func reset(){}}
+struct Stream {var suspensions=0;mutating func suspend(){suspensions+=1}}
 struct Shot {var ownsPointer=false}
 struct Dwell {var following=false;mutating func follow(_ active:Bool){following=active}}
 final class Rig {
+ var navStream=Stream(),moveStream=Stream(),legacyHUDStream=Stream()
  var pointerInputPolicy=WandPointerInputPolicy(),appliedSenseTouch:Bool?
  var ready=true,restoring=false,actionPause=Pause(),pointerRouter=Router(),motionFilter=Motion(),screenshot=Shot(),dwell=Dwell()
  var rawLastArrival=1.0,rawLastSample=1.0,invalidations=0,commands:[String]=[]
@@ -111,6 +113,7 @@ let count=rig.commands.count;rig.refreshSenseTouchFollowing();precondition(rig.c
 _ = rig.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following && rig.commands.last=="setMouseFollow(false);")
 precondition(rig.rawLastArrival==0 && rig.rawLastSample==0 && rig.invalidations==3)
+precondition(rig.navStream.suspensions==2 && rig.moveStream.suspensions==2 && rig.legacyHUDStream.suspensions==2,"lifting the pad also suspends all HUD motion baselines")
 rig.actionPause.paused=true
 _ = rig.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following)

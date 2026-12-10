@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.4 (215) trials ordinary native mouse press-drag-release on the touch-controlled Sense instead of contextual held scrolling. The bottom-left HUD selection also requires touch; lifting the pad holds its place and re-entry never replays movement. A separate reversible flag bypasses visible-pointer stillness/tremor rejection while retaining its click and gesture evidence. The 8 ms pointer averaging bypass, brief button-edge guards, gain, touch follow and older device controls remain. Physical acceptance is pending.
 - Prepared Receiver 1.3.3 (214) and Sense firmware 19 support the adopted bottom-right D5 assignment. Firmware 19 reads D5 instead of D6; the receiver preserves D6 for firmware 17/18. The user reports the wire still physically on D6. Sources and build checks do not establish installation, a physical move or accepted D5 input. Other inputs and controls are unchanged.
 - Receiver 1.3.2 (213) makes current Sense firmware 17 touch the owner of following. Short mouse-button taps click without stopping or starting follow, quiet holds cannot stop it, and scroll release follows the current touch reading. The 50–70 ms button jolt guards, scroll and drag classification, temporary direct-pointer average bypass, D6 Agent Flow mapping and older non-touch controls remain. Native and shared-program regression checks cover the change; physical acceptance is pending.
 - Installed Receiver 1.3.0 (211) adds native Settings alongside Diagnostics. Sensitivity, click style, control version, filtering, rotation, review gestures and Wand Guide save through their existing owners and apply to the receiver. UI save/restore, window and native agent-request checks passed. The adopted wire-side-up direction, touch-only following and temporary direct-pointer smoothing bypass remain. Firmware 17’s bottom-right D6 key shares the existing Agent Flow speech action; real key activation and pointer feel still need physical use.
@@ -322,7 +323,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.3 (214) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 10 December 2026.
+Receiver 1.3.4 (215) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 10 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

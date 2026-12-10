@@ -187,7 +187,7 @@
       // Found and fixed by GPT-6.1 Sol.
       G.mouseUp = G.wandHasTouchFollow ? function () {
         if (G.dragging) { G.dragging = false; G.states.push(0); G.pump(); }
-        else if (!G.wandHostHeldScroll) G.clickTimes(1);
+        else if (!(options && options.hasNativeMouseDrag) && !G.wandHostHeldScroll) G.clickTimes(1);
         // A lift or touch during the hold wins. Do not restore old follow or
         // add the former 300 ms follow-resume pause. Native V2/V3 posts clicks.
         G.cancelTapGesture(); G.lastMoveTap = G.getTime();
