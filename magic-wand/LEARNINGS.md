@@ -3072,6 +3072,8 @@ The private installer's codesign requirement must begin with `=` when supplied i
 
 The replacement Sense build reports the DFRobot touch state as D4 in input events. Gate actual cursor posting as well as follow-mode entry: otherwise another mode transition can resume movement without a finger on the pad. Unknown or expired touch data must not permit movement. Discard pending pointer state on touch boundaries; never replay the movement accumulated while untouched. Preserve the independently held scrolling and release paths.
 
+For the adopted wire-side-up Sense mounting, Receiver 208 ignores the retired saved vertical-inversion key and keeps the host's vertical direction. A saved true value otherwise survived the physical flip and still reversed vertical output. Test loading that legacy value through the real configuration parser, preserving gain, axes, horizontal output and touch gating. Installed effective policy is separate evidence from the user's physical direction check.
+
 A native sample of the lagging receiver showed dashboard JSON serialization on the CoreBluetooth/main input path before motion delivery. Move best-effort observer serialization to its own bounded queue; do not solve observer load by buffering, smoothing or replaying pointer input. Burst timing and average report rates are different evidence from end-to-end latency. Inert tests validate bounded observer work and touch gating; the contribution to physical pointer lag remains an installed-runtime check.
 
 

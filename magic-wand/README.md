@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Installed Receiver 1.2.203 (208) removes the old saved vertical reversal for the adopted wire-side-up Sense mounting. Horizontal direction, gain, axes and touch-follow are preserved. The active receiver reports vertical inversion off; four focused native checks passed. Physical up/down acceptance remains pending.
 - Installed Receiver 1.2.202 (207): the live debug view shows firmware, receiver/build, shared control code, control mode, bootloader, updater and data-format versions near the top. Values come from current receiver status and accepted device packets; old firmware is marked last seen. Mouse processing, physical wiring and firmware 17 are unchanged from the installed listener fix. Signed installation, live Bluetooth firmware 17, enabled passive observer and browser version-row readback were verified; settings and action state were preserved.
 - Installed Receiver 1.2.201 (206): the passive Core Graphics mouse observer runs on its own thread and rejects the receiver's own movement before main-thread delivery. The enabled listen-only observer, Bluetooth firmware 17 and preserved settings were verified. A bounded active capture had no device-clock restart; later main-queue delay windows were 7–8 ms, with earlier 60 and 114 ms peaks. The user still reports imperfect motion; end-to-end latency and complete resolution remain unverified.
 - Installed Receiver 1.2.200 (205): recording-owner identity is cached from native application launch and termination notifications. The regular heartbeat no longer enumerates every app or fetches bundle paths and launch dates on the pointer thread. The exact Agent Flow path and process/launch-session boundary remain. Signed installation, active pause choice, Bluetooth and firmware 17 were verified. Native main-thread stalls and user-reported choppiness still occurred; this change is not a complete latency fix.
@@ -317,7 +318,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.2.202 (207) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 7 December 2026.
+Receiver 1.2.203 (208) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 10 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

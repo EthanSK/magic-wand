@@ -23,6 +23,7 @@ final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
+ var pointerInputPolicy=WandPointerInputPolicy()
  var manualClickExperiment=false
  struct NativeStub {var active=false};var nativeScroll=NativeStub()
  final class ClickLight {func clickLight(){}};var senseVirtual:ClickLight?=ClickLight()
@@ -103,5 +104,5 @@ expect(still.tick(now:0.35),"automatic stillness click stays enabled")
 print("PASS: exit without click, stillness click, double/triple shortcuts and quiet hold")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-exit-click-'));
- try{writeFileSync(join(dir,'main.swift'),code);const c=spawnSync('swiftc',['-Onone',root+'WandRunLoop.swift',root+'WandPointerControl.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(c.status,0,c.stderr);const r=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
+ try{writeFileSync(join(dir,'main.swift'),code);const c=spawnSync('swiftc',['-Onone',root+'WandRunLoop.swift',root+'WandPointerInputPolicy.swift',root+'WandPointerControl.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(c.status,0,c.stderr);const r=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(r.status,0,r.stdout+r.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
 });
