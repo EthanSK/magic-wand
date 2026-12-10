@@ -129,5 +129,15 @@
     "id": "pin-clip-small-tightening",
     "status": "active",
     "text": "Increase the hinge pin clip’s retention only slightly. The fitted R81 clip could be pulled out too easily. Preserve deliberate removal and the existing pin fit."
+  },
+  {
+    "id": "touch-paddle-anti-lift-slider",
+    "status": "active",
+    "text": "Hold down the hinged DFRobot paddle so a sticky finger cannot lift it during a double tap. Find the earlier physically accepted slide-in lift stop that let the switch click freely. The R69 low sliding retainer is the documented fitted reference to compare. Adapt the lift-stop feature to the current assembly and keep the OP1 board on its existing removable cylindrical posts. Check both sides for lift capture and the full centre and off-centre press and return for clear travel. Verify deliberate release and access with both posts installed."
+  },
+  {
+    "id": "dfrobot-paddle-lifts-on-double-tap",
+    "status": "evidence",
+    "text": "On 10 December the user reported that his finger lifts the hinged DFRobot holder on a double tap. He recalled an early slide-in stop that held the paddle down without interfering with the click. The exact revision he recalled and the amount of lift are unconfirmed."
   }
 ]
