@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','output-interpolation','stillness','filtering','hud-touch']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','output-interpolation','stillness','filtering']);
  assert(view.flags.find(f=>f.id==='smoothing').questioning && flags.smoothing==='on','questioning is separate from enabled state');
  assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
  const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','pointerOutputInterpolation','touchToAimHUD','flickScroll','wandGuide','orientationCompensation','reviewAxisGestures'],values:{pointerSmoothing:true,pointerOutputInterpolation:false,touchToAimHUD:false,flickScroll:true,wandGuide:false,orientationCompensation:true,reviewAxisGestures:false},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
@@ -23,6 +23,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  assert(trial.flags.find(f=>f.id==='smoothing').canToggle && trial.flags.find(f=>f.id==='smoothing').sessionOnly);
  for(const id of ['output-interpolation','rotation','review-axis','guide'])assert(trial.flags.find(f=>f.id===id).canToggle,id);
  assert.match(trial.processing.join(' '),/same 8 ms average/);
+ const smart=receiverFeatures({...actions,features:{...actions.features,hasContextualMouseHold:true,hasDoubleClickHoldScroll:false}});assert.equal(smart.flags.find(f=>f.id==='scroll').state,'on');assert.match(smart.flags.find(f=>f.id==='scroll').label,/Hold to scroll/);
  assert(!trial.flags.find(f=>f.id==='flick').canToggle && !trial.flags.find(f=>f.id==='drag').canToggle);
 });
 test('Sense dashboard pin mapping matches the wiring plan and stays separate from Puck',()=>{

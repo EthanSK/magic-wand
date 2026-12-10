@@ -646,7 +646,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "directPointerStillnessRejection":motionFilter.hasDirectPointerStillnessRejection,
             "touchToAimHUD":hasTouchGatedHUDAim,
             "nativeMouseDrag":pointerInputPolicy.hasNativeMouseDrag,
-            "hasDoubleClickHoldScroll":pointerInputPolicy.hasNativeMouseDrag,
+            "hasDoubleClickHoldScroll":pointerInputPolicy.hasNativeMouseDrag && !hasContextualMouseHold,
+            "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
@@ -971,19 +972,21 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if value=="0" || value=="1" {
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
                     if screenshotMouseButton(down:value=="1",now:eventTime) {continue}
-                    // Ethan: single-click hold drags; tap then hold the second
-                    // click restores the same scroll engine. Touch keeps recentering.
-                    // Reuse the physical-time tap recognizer, not its recenter action.
+                    // Ethan restored the earlier smart hold: a scroll area scrolls,
+                    // a drag target drags, and scrolling never sends a first click.
+                    // Touch keeps recentering; other native profiles keep their trial.
                     // Written by GPT-6.1 Sol.
-                    if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll))) {
+                    if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
                         if value=="1" {
                             guard ready,!restoring,AXIsProcessTrusted() else{continue}
-                            _=recenterGesture.edge(down:true,now:eventTime)
+                            if hasContextualMouseHold {recenterGesture.cancel()}
+                            else {_=recenterGesture.edge(down:true,now:eventTime)}
                             manualPointerDuringRecording()
-                            beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:recenterGesture.isSecondPress)
+                            beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:!hasContextualMouseHold && recenterGesture.isSecondPress,contextual:hasContextualMouseHold)
+                            if heldScroll.resolving {probeHoldTarget(at:heldScrollAnchor ?? .zero,token:heldTargetToken)}
                         } else {
                             finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
-                            _=recenterGesture.edge(down:false,now:eventTime)
+                            if !hasContextualMouseHold {_=recenterGesture.edge(down:false,now:eventTime)}
                         }
                         dwell.reset();scheduleDwell()
                         performPointer(pointerRouter.mouseButton(down:value=="1"))
@@ -1522,6 +1525,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard hudActive else{return};hudLastUpdate=Date()
             controls.persistent("motion",x:x/1000,y:y/1000)
         case "E":
+            // A legacy stream end is not the physical bottom-left release.
+            // Keep the current selection while that key is held. — GPT-6.1 Sol
+            if hudButtonHeld {hudLastUpdate=Date();return}
             guard hudActive else{return};hudActive=false;stopHUDWatchdog()
             controls.persistent("motion",x:x/1000,y:y/1000);controls.persistent("park")
         default:break
@@ -1581,14 +1587,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// target probe answers it behaves as a scroll and can never drag, and an
     /// unknown answer keeps scrolling. Tap-then-hold is always a native drag.
     /// Previously beginBottomHold.
-    func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false) {
+    var hasContextualMouseHold:Bool {isSense && pointerInputPolicy.hasNativeMouseDrag && controlVersion.usesHeldScroll}
+    func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false) {
         scrollFollowBefore=following ?? dwell.following
         finishNativeScroll(cancelled:true)
         heldScrollAnchor=deliveryPoint ?? currentPointerOrigin()
         heldTargetToken=UUID()
-        let native=pointerInputPolicy.hasNativeMouseDrag && !hudSession && !explicitScroll
-        let explicitDrag = !explicitScroll && (native || recenterGesture.isSecondPress)
-        heldScroll.begin(now:now,scrollable:!explicitDrag,sustain:controlVersion == .sustainedV3 && !native,resolving:!explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll)
+        let native=pointerInputPolicy.hasNativeMouseDrag && !hudSession && !explicitScroll && !contextual
+        let explicitDrag = !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
+        heldScroll.begin(now:now,scrollable:!explicitDrag,sustain:controlVersion == .sustainedV3 && !native,resolving:!explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
         heldSafetyTimer?.invalidate()
         heldSafetyTimer=WandRunLoop.commonTimer(interval:0.02,repeats:true){[weak self] _ in
             guard let self else{return};let now=ProcessInfo.processInfo.systemUptime

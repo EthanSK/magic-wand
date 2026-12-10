@@ -461,7 +461,7 @@ class ActionControl:
         # Found and fixed by GPT-6.1 Sol.
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
-        for key in ('directPointerSmoothing','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','guideVisible'):
+        for key in ('directPointerSmoothing','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
@@ -521,8 +521,8 @@ class ActionControl:
             controls=(state.get('features') or {}).get('settings') or {}
             if not state.get('available') or not state.get('ready') or not state.get('connected'):
                 return 503,{'confirmed':False,'reason':'Waiting for a connected receiver.'}
-            if before.get('recording') is not False:
-                return 409,{'confirmed':False,'reason':'Finish the Agent Flow recording before changing a trial.'}
+            # These native session flags do not restart either app or control
+            # speech capture. They remain usable while dictating. — GPT-6.1 Sol
             if setting not in controls.get('sessionSupported',[]) or setting in controls.get('unavailable',{}):
                 return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
             info=self.support.stat()

@@ -31,6 +31,7 @@ final class SwitchAppContext {var switchAppAdjusting=false}
 final class Harness {
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
+ var hasContextualMouseHold=false
  var manualClickExperiment=false
  var pointerInputPolicy=WandPointerInputPolicy()
  struct NativeStub {var active=false};var nativeScroll=NativeStub()
@@ -249,6 +250,22 @@ late.receiveNativeEdge("1",at:qt+0.5)
 precondition(late.heldScroll.hasNativeMouseDrag && late.downs==2,"a later ordinary hold remains normal dragging")
 late.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"test lost telemetry",released:false)
 precondition(late.buttons==0 && !late.recenterGesture.isSecondPress,"cancellation clears the pending second-press choice")
+// Current touch setup restores the earlier target probe on the first press.
+for (roles,scrolls) in [(["AXStaticText","AXScrollArea"],true),(["AXSlider"],false)] {
+ let smart=Harness();smart.hasContextualMouseHold=true;smart.pointerInputPolicy.hasNativeMouseDrag=true;smart.pointerInputPolicy.requiresTouch=true
+ smart.controlVersion = .sustainedV3;Harness.scriptedRoles=roles;Harness.probeDelay=0
+ precondition(smart.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+ smart.receiveNativeEdge("1")
+ precondition(smart.downs==0 && smart.heldScroll.hasContextualMouseHold,"a smart hold cannot click the app before choosing scroll/drag")
+ wait(0.25)
+ Harness.wheelPairs=[]
+ for _ in 0..<30 {smart.handleRaw("10000,0,2680,1")}
+ wait(0.04)
+ precondition(scrolls ? (!Harness.wheelPairs.isEmpty && smart.downs==0) : (smart.downs==1 && smart.heldScroll.dragging),"first hold uses its actual target")
+ smart.hudSession=true
+ smart.receiveNativeEdge("0")
+ precondition(smart.buttons==0 && !smart.heldScroll.active && smart.downs == (scrolls ? 0:1),"HUD entry and release never add an endpoint click")
+}
 print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));

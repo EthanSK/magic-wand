@@ -358,6 +358,12 @@ switching.handleHUDButton("1");switching.closeHUD(reason:"context ended")
 precondition(switching.postPointerMove(dx:7,dy:0,from:anchor)==CGPoint(x:407,y:400),"a cancelled hold cannot leave the pointer frozen")
 let independentReview=Harness();independentReview.selectedReviewMode="changes";independentReview.handleHUDButton("1")
 precondition(independentReview.postPointerMove(dx:8,dy:0,from:anchor)==CGPoint(x:408,y:400),"independent review commit holds retain the mouse button pointer lane")
+let heldSelection=Harness();heldSelection.hudSession=true;heldSelection.hudButtonHeld=true;heldSelection.hudActive=true
+heldSelection.handleHUD("E,0,0")
+precondition(heldSelection.hudActive && heldSelection.hudButtonHeld,"a legacy stream end cannot end a physically held selection")
+heldSelection.hudButtonHeld=false;heldSelection.handleHUD("E,0,0")
+precondition(!heldSelection.hudActive,"the ordinary stream end still parks an unheld selection")
+
 
 // Speech changes only its light/status. Preserve follow, live drag/movement,
 // the tuned dwell deadline and the screenshot/rest choice on start AND stop.
