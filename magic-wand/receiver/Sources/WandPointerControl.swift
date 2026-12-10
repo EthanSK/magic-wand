@@ -1133,7 +1133,9 @@ enum WandClickGate {
     }
 }
 
-/// Short second release recenters; a held second press remains a real drag.
+/// Legacy controls: short second release recenters; a held second press drags.
+/// Touch-controlled native clicks reuse the timing to choose second-hold scroll;
+/// their pointer recenter belongs to the touch pad instead.
 final class WandRecenterGesture {
     private var pressedAt:Double?,lastRelease:Double?,second=false
     /// Ethan's "double click with the second one held" is a deliberate drag.
@@ -1750,6 +1752,9 @@ final class WandHeldScroll {
     // Capture the owner at press time; opening a HUD later must not turn a
     // native release into an endpoint click. Written by GPT-6.1 Sol.
     private(set) var hasNativeMouseDrag=false
+    // Ethan's current touch profile: tap, then hold the second press to scroll.
+    // Keep this press-time owner through release and HUD changes. — GPT-6.1 Sol
+    private(set) var hasExplicitMouseScroll=false
     /// Continuous signed travel from the shared V2 direction classifier.
     private(set) var directionalTravel=0.0
     var latestTurn:Double {circle.latestTurn}
@@ -1787,8 +1792,8 @@ final class WandHeldScroll {
         tuning.minDuration=0.06;tuning.window=1.0;tuning.idleEnd=0.35
         circle=WandCircularScroll(tuning:tuning)
     }
-    func reset(){hasNativeMouseDrag=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
-    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false){reset();self.hasNativeMouseDrag=hasNativeMouseDrag;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
+    func reset(){hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
+    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false){reset();self.hasNativeMouseDrag=hasNativeMouseDrag;self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
     // A lease is renewed only by actual button samples, never by a timer.
     // Stop rather than keep a native drag or scroll alive after telemetry loss.
     func confirmHeld(now:Double){if active {confirmed=now}}
@@ -1819,7 +1824,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
-        hasNativeMouseDrag=false;active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
+        hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
         fraction=0;circle.reset();circular=false;return dropClick
     }
     func sample(x:Double=0,y:Double,dt:Double,now:Double?=nil)->Int32 {

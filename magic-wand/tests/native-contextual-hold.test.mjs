@@ -16,7 +16,7 @@ const ready=pointer.includes('enum WandHoldTarget')&&source.includes('    func p
 
 test('mouse-button hold scrolls scroll areas, drags draggable targets and never drags on doubt',{skip:process.platform!=='darwin'||!ready},()=>{
  function method(name){const a=source.indexOf('    func '+name+'(');assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
- const edgeStart=source.indexOf('                    if pointerInputPolicy.hasNativeMouseDrag && !hudSession {');assert(edgeStart>=0);
+ const edgeStart=source.indexOf('                    if pointerInputPolicy.hasNativeMouseDrag && (');assert(edgeStart>=0);
  let edgeEnd=source.indexOf('{',edgeStart)+1,edgeDepth=1;
  while(edgeDepth){if(source[edgeEnd]==='{')edgeDepth++;if(source[edgeEnd]==='}')edgeDepth--;edgeEnd++;}
  const nativeEdge=source.slice(edgeStart,edgeEnd);
@@ -71,7 +71,7 @@ final class Harness {
  func scheduleDwell(){}
  func releaseButtons(){buttons=0}
  func manualPointerDuringRecording(){}
- func receiveNativeEdge(_ value:String){for _ in 0..<1 {${nativeEdge}}}
+ func receiveNativeEdge(_ value:String,at eventTime:Double=ProcessInfo.processInfo.systemUptime){for _ in 0..<1 {${nativeEdge}}}
  func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{p}
  func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1}
  static var wheelPairs:[(Int32,Int32)]=[]
@@ -216,6 +216,39 @@ unavailable.restoring=false;unavailable.receiveNativeEdge("1")
 precondition(unavailable.downs==1 && unavailable.buttons==1,"actual UART down starts the native press")
 unavailable.restoring=true;unavailable.receiveNativeEdge("0")
 precondition(unavailable.buttons==0 && !unavailable.heldScroll.active,"release remains available while stopping")
+// A short first tap selects the second hold's old scrolling owner without
+// delaying the first native down or sending a native down for the scroll.
+for version in [WandControlVersion.pointerV1,.scrollV2,.sustainedV3] {
+ let chord=Harness();chord.pointerInputPolicy.hasNativeMouseDrag=true;chord.pointerInputPolicy.requiresTouch=true
+ chord.controlVersion=version
+ precondition(chord.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+ let start=ProcessInfo.processInfo.systemUptime
+ chord.receiveNativeEdge("1",at:start);chord.receiveNativeEdge("0",at:start+0.05)
+ precondition(chord.downs==1 && chord.buttons==0,"first tap stays an immediate native click")
+ chord.receiveNativeEdge("1",at:start+0.15)
+ precondition(chord.heldScroll.hasExplicitMouseScroll && !chord.heldScroll.hasNativeMouseDrag && chord.heldScroll.scrollable && !chord.heldScroll.resolving && chord.downs==1,"the second press explicitly scrolls without a native drag or target probe")
+ Harness.wheelPairs=[]
+ for _ in 0..<10 {chord.handleRaw("10000,0,2680,1")}
+ precondition(Harness.wheelPairs.isEmpty,"a short second press emits no vertical scroll")
+ wait(0.23)
+ for _ in 0..<30 {chord.handleRaw("10000,0,2680,1")}
+ wait(0.04)
+ precondition(!Harness.wheelPairs.isEmpty && chord.downs==1 && chord.buttons==0,"the old vertical scroll engine acts without dragging")
+ chord.hudSession=true
+ chord.receiveNativeEdge("0",at:start+0.6)
+ precondition(!chord.heldScroll.active && chord.downs==1 && chord.buttons==0,"opening a HUD does not change second-hold release ownership or add a click")
+}
+let quick=Harness();quick.pointerInputPolicy.hasNativeMouseDrag=true;quick.pointerInputPolicy.requiresTouch=true
+let qt=ProcessInfo.processInfo.systemUptime
+quick.receiveNativeEdge("1",at:qt);quick.receiveNativeEdge("0",at:qt+0.04)
+quick.receiveNativeEdge("1",at:qt+0.12);quick.receiveNativeEdge("0",at:qt+0.16)
+precondition(quick.downs==2 && quick.buttons==0 && !quick.heldScroll.active,"a short second tap stays a click, never recenter or scroll")
+let late=Harness();late.pointerInputPolicy.hasNativeMouseDrag=true
+late.receiveNativeEdge("1",at:qt);late.receiveNativeEdge("0",at:qt+0.04)
+late.receiveNativeEdge("1",at:qt+0.5)
+precondition(late.heldScroll.hasNativeMouseDrag && late.downs==2,"a later ordinary hold remains normal dragging")
+late.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"test lost telemetry",released:false)
+precondition(late.buttons==0 && !late.recenterGesture.isSecondPress,"cancellation clears the pending second-press choice")
 print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));

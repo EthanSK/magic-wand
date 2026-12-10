@@ -145,7 +145,7 @@ final class Harness {
  var ready=true,restoring=false,actionPause=Flag(),screenshot=Flag(),nativeScroll=Flag()
  var manualClickExperiment=true,scrollFollowBefore=true,scrollActive=false,heldScrollDiagnostics=false,recordingPointerPaused=false
  var pointerInputPolicy=WandPointerInputPolicy(),physicalDuration:Double?=0.06
- let heldScroll=WandHeldScroll(),dwell=WandDwellClick(),restDetection=Rest()
+ let heldScroll=WandHeldScroll(),dwell=WandDwellClick(),restDetection=Rest(),recenterGesture=WandRecenterGesture()
  var senseVirtual:Virtual?=Virtual(),commands:[String]=[],clicks=0
  func mouseButtonPhysicalTapDuration()->Double?{physicalDuration}
  func currentPointerOrigin()->CGPoint{.zero}
