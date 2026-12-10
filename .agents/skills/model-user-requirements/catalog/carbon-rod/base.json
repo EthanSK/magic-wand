@@ -53,7 +53,7 @@
   {
     "id": "sacrificial-pipe",
     "status": "active",
-    "text": "If a disposable monitoring pipe or tower is included, fasten it firmly to its base through the print. Its base can remain permanently attached to the disposable piece."
+    "text": "Give the disposable Smooth timelapse tower a smaller base that is easier to lift from the cooled sheet. Reduce bed contact further when a previously narrowed base still sticks. Size the brim for the tower's height and verify adequate connected first-layer contact, backing at the tower foot and clearance to nearby parts in the actual slice. Keep the tower firmly attached to its own base throughout the print. Retain separately sized bases for functional parts."
   },
   {
     "id": "spacers-by-request",

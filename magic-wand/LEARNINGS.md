@@ -2928,6 +2928,14 @@ clear tower position without another edit or slice. Keep the editable source
 separate and check a new slice after any edit. Neither passing paths nor
 changing temperature establishes the physical cause of stringing.
 
+The 12 mm Smooth timelapse brim on R99 still took too much force to remove.
+The 8 mm trial cut connected bed contact by 33% and kept the printed
+holder paths and tower footing in the primary slice. Use the
+[R99 comparison](hardware/carbon-rod-holders-r99-xiao-right-ground-relief/README.md#smaller-rim-for-the-timelapse-tower)
+for similarly sized next towers and check taller ones separately. Compare
+primary against primary and reopened against reopened to isolate a setting
+change from differences introduced by reopening a native archive.
+
 Per-object height ranges need an explicit layer height in the native
 project. The tested three-layer range uses 0–0.6 mm at 0.2 mm layers.
 Check support and tower moves separately because their acceleration
