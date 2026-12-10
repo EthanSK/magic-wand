@@ -3132,3 +3132,10 @@ Keep mutable input, JavaScript and their timers on the same native run loop, inc
 Dispatch sources own their file descriptors until their cancellation handlers run. Close a USB or context descriptor there and reject read callbacks for an older descriptor, rather than closing it immediately after cancel. Diagnostic publication may coalesce independently, but its timestamp must describe the captured observation, not a later disk write. The input event stream keeps its original order and timing.
 
 Bluetooth fairness must preserve touch, D6, identity and update messages before motion, including controls behind telemetry in the existing FIFO. Place the periodic input heartbeat before battery/link telemetry so ordinary telemetry can yield. Reserve control priority before queue admission, undo failed admission, and keep FreeRTOS queue calls outside critical sections. These source and fixture checks do not establish physical latency or user acceptance. — GPT-6.1 Sol; Gemini 4 Neon review, 2026-12-10
+
+
+### 2026-12-10 — Touch follow and mouse-button follow choices cannot both own movement
+
+With current Sense touch hardware, the older manual-click experiment could stop following after a quiet mouse-button hold while the pad stayed touched. The touch handler cached the unchanged pad state, so it did not immediately reapply follow. The JavaScript button release also retained older entry/exit and pre-hold follow choices.
+
+Receiver213 passes the existing firmware-derived touch policy into the bundled control program before boot. Touch-controlled mouse taps click without entering or exiting follow; quiet holds cannot stop it; scroll release uses the current, fresh pad reading. Non-touch Sense and Puck keep their previous controls. The brief button jolt guards and independent scroll/drag classification remain. Test the real bundled boot and native release methods, including touch changes during holds and clicks from follow-off; checking only the UI option or one of the two owners misses this conflict. Native/shared-program checks do not establish physical acceptance.

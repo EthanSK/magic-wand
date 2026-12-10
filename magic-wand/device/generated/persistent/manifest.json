@@ -12,9 +12,9 @@
     {
       "file": "bridge.js",
       "storageName": "wand.bridge.p1",
-      "bytes": 20917,
-      "checksum31": 3638636509,
-      "sha256": "d04539245c7419ea283475141e3ce4cd4f0403fb55aa74ba8030f9b9efec68a6"
+      "bytes": 20948,
+      "checksum31": 3146291139,
+      "sha256": "800f40199d85d74475bef85e4043b6c3b69d0f7b746ef5f0bf0c6f7ea4189f46"
     },
     {
       "file": "power.js",
@@ -27,10 +27,10 @@
       "file": "startup.js",
       "storageName": ".bootcde",
       "bytes": 1437,
-      "checksum31": 1159362627,
-      "sha256": "c5f5900fccd927493ba1e171ac5e2b570a759b2ea7e0cdbba7ea0f926a3dab4d"
+      "checksum31": 4219644376,
+      "sha256": "a721854f36e3a4ad9df84e725d7a6ee7aa87e6497b6b87b12405f7f257468b11"
     }
   ],
   "calibrationStorageName": "wand.zero",
-  "totalCodeBytes": 40256
+  "totalCodeBytes": 40287
 }

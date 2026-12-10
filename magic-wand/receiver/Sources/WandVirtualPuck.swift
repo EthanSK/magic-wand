@@ -65,9 +65,9 @@ final class WandVirtualPuck {
 
     /// The Puck's saved boot, on the Mac. Returns false if any part failed:
     /// the receiver's handshake then reports the bridge as not ready.
-    func boot(_ s: Sources, zero: String?, runtime: String, revision: String, pointerGain: Double = 1) -> Bool {
+    func boot(_ s: Sources, zero: String?, runtime: String, revision: String, pointerGain: Double = 1, hasTouchFollow: Bool = false) -> Bool {
         guard let api, !dead else { return false }
-        let options: [String: Any] = ["pointerGain": pointerGain]
+        let options: [String: Any] = ["pointerGain": pointerGain, "hasTouchFollow": hasTouchFollow]
         let result = api.invokeMethod("boot", withArguments: [s.base, s.bridge, s.power, zero ?? "", runtime, revision, options])
         return result?.toBool() ?? false
     }
