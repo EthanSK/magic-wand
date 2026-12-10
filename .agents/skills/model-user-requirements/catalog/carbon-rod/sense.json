@@ -2,7 +2,7 @@
   {
     "id": "sense-ground-bundle-pass-through",
     "status": "active",
-    "text": "Give the shared ground splice and its roughly four or five connected wires more room at the exit used by the bundle. The latest fitted reference is the printed R98 holder. Move its enlarged opening to the opposite side, the near-right exit when looking down at the label with USB pointing away. Keep the board orientation and the asymmetric mating geometry. The bundle should pass without compression and the board should seat with the keeper latched without loading repaired joints. Preserve the board's snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify clearance with the actual wired board."
+    "text": "Give the shared ground splice and its roughly four or five connected wires more room at the exit used by the actual bundle. The R99 right-opening correction used the earlier label-side-up pose. Map the actual wires and clearance to the current wire-side-up pose before changing an opening. Preserve the asymmetric mating geometry, snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify that the actual wired board can seat and latch without squeezing the bundle or loading the repaired joints."
   },
   {
     "id": "r97-ground-exit-side-disputed",
