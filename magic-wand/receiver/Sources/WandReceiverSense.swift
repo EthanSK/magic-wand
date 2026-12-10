@@ -53,7 +53,7 @@ extension WandReceiver {
         }
         senseSessionNumber += 1
         senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:(info.update.firmwareNumber ?? 0) >= 17,
-            bottomRightPin:(info.update.firmwareNumber ?? 0) >= 19 ? .d5:.d6)
+            bottomRightPin:WandSenseSpeechButtons.bottomRightPin(firmwareNumber:info.update.firmwareNumber ?? 0))
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasNativeMouseDrag = pointerInputPolicy.requiresTouch
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion

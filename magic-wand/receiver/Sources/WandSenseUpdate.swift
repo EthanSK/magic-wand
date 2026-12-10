@@ -88,14 +88,19 @@ enum WandSenseUpdateReply: Equatable {
 /// Fail closed: only versions whose source was reviewed may receive an update,
 /// and an unproven one needs an explicit first-trial request (USB at hand).
 enum WandSenseBootloaderPolicy {
-    struct Entry: Equatable { let reservedBytes: UInt32; let physicallyProven: Bool }
+    struct Entry: Equatable { let reservedBytes: UInt32; let physicallyProven: Bool; let maximumPacketBytes: Int }
     /// Official 0.6.1/0.6.2 source: 40 KB reserved data, GPREGRET 0xB1,
     /// single-bank app updates, device 0x0052, SoftDevice list and CRC16.
     /// Seeed's file labelled 0.6.2 embeds 0.6.1; hardware reports 0.6.1 too.
     /// Source review does not prove a completed physical BLE transfer.
     static let reviewed: [String: Entry] = [
-        "0.6.1": Entry(reservedBytes: 10 * 4096, physicallyProven: false),
-        "0.6.2": Entry(reservedBytes: 10 * 4096, physicallyProven: false)
+        "0.6.1": Entry(reservedBytes: 10 * 4096, physicallyProven: false, maximumPacketBytes: 20),
+        "0.6.2": Entry(reservedBytes: 10 * 4096, physicallyProven: false, maximumPacketBytes: 20),
+        // Official XIAO Sense 0.11.0 retains the application layout and 40 KB
+        // reserve, raises ATT MTU to247 and the packet attribute to244 bytes,
+        // and has16 receive buffers. First-trial approval still applies.
+        // Source: Adafruit_nRF52_Bootloader tag0.11.0. — GPT-6.1 Sol
+        "0.11.0": Entry(reservedBytes: 10 * 4096, physicallyProven: false, maximumPacketBytes: 244)
     ]
     /// s140 7.3.0, the SoftDevice the Sense board package targets (sd_fwid 0x0123).
     static let softDevices: Set<Int> = [0x0123]
@@ -323,7 +328,8 @@ struct WandSenseLegacyDFU {
     private enum Op { static let start: UInt8 = 1, initialize: UInt8 = 2, receive: UInt8 = 3, validate: UInt8 = 4, activate: UInt8 = 5, receipts: UInt8 = 8, response: UInt8 = 16, receipt: UInt8 = 17 }
     private static let applicationImage: UInt8 = 4, success: UInt8 = 1
 
-    let image: Data, initPacket: Data, receiptInterval: Int, chunk: Int
+    let image: Data, initPacket: Data, receiptInterval: Int
+    private(set) var chunk: Int
     private var phase = Phase.idle, sent = 0
     private(set) var acknowledged = 0
     // The reviewed 0.6.1 bootloader has only eight receive buffers. Its receipt
@@ -340,6 +346,18 @@ struct WandSenseLegacyDFU {
     }
     var progress: Double { image.isEmpty ? 0 : Double(acknowledged) / Double(image.count) }
     var canResume: Bool { phase == .streaming }
+
+    /// Ethan's "20 byte packet" improvement uses the reviewed bootloader's
+    /// real attribute limit and this connection's negotiated write length.
+    /// Keep one receipt per packet, rather than increasing bursts against an
+    /// asynchronous flash writer. Fix the size before Start/erase; a resumed
+    /// transfer must retain its original byte boundaries. — GPT-6.1 Sol
+    mutating func configurePacketSize(bootloader: String?, transportMaximum: Int) -> Bool {
+        guard phase == .idle, transportMaximum >= 20 else { return false }
+        let reviewedMaximum = WandSenseBootloaderPolicy.reviewed[bootloader ?? ""]?.maximumPacketBytes ?? 20
+        chunk = min(reviewedMaximum, transportMaximum) / 4 * 4
+        return true
+    }
 
     /// Opcode 7 reports the same bootloader session's accepted byte count. It
     /// may include the last packet whose receipt was lost, but never bytes we
@@ -425,6 +443,33 @@ struct WandSenseLegacyDFU {
 }
 
 // ---------- Request ----------
+/// Explicitly approved USB bootloader entry, matched to the live board and
+/// versions before its existing serial owner requests reset. — GPT-6.1 Sol
+struct WandSenseBootloaderEntryRequest {
+    static let fileName = "bootloader-entry.request"
+    let id: String, boardID: String, bootloader: String
+    let firmware: Int
+
+    static func parse(_ data: Data) -> Self? {
+        guard data.count <= 512,
+              let v = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              Set(v.keys) == ["version", "id", "boardID", "bootloader", "firmware", "acceptBootloaderRecovery"],
+              let version = v["version"] as? NSNumber, CFGetTypeID(version) != CFBooleanGetTypeID(), version == 1,
+              let id = v["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+              let board = v["boardID"] as? String, board.count == 16, board.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+              let bootloader = v["bootloader"] as? String, WandSenseBootloaderPolicy.reviewed[bootloader] != nil,
+              let firmware = v["firmware"] as? NSNumber, CFGetTypeID(firmware) != CFBooleanGetTypeID(),
+              firmware.doubleValue == Double(firmware.intValue), (1...999_999).contains(firmware.intValue),
+              let accepted = v["acceptBootloaderRecovery"] as? NSNumber,
+              CFGetTypeID(accepted) == CFBooleanGetTypeID(), accepted.boolValue else { return nil }
+        return .init(id: id, boardID: board, bootloader: bootloader, firmware: firmware.intValue)
+    }
+
+    func matches(_ info: WandSenseInfo) -> Bool {
+        info.id == boardID && info.update.firmwareNumber == firmware && info.update.bootloader == bootloader
+    }
+}
+
 /// Root's install workflow asks for an update with a private, same-user file
 /// in the receiver's support folder, the same mechanism as guide.request.
 /// `{"version":1,"id":"<32 hex>","package":"<absolute directory>","sha256":"<64 hex>","firmware":7,"firstTrial":true,"acceptUSBRecovery":true}`
@@ -661,6 +706,7 @@ struct WandSenseUpdateFlow: Equatable {
 final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
     let peripheralID: UUID
     private let central: CBCentralManager
+    private let bootloader: String?
     private var protocolClient: WandSenseLegacyDFU
     private var peripheral: CBPeripheral?, control: CBCharacteristic?, packet: CBCharacteristic?
     private var discoveredService: CBService?
@@ -681,8 +727,8 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
         max(Self.transferSeconds, Double((protocolClient.image.count + 19) / 20) * 0.15 + 30)
     }
 
-    init(central: CBCentralManager, peripheralID: UUID, package: WandSenseDFUPackage) {
-        self.central = central; self.peripheralID = peripheralID
+    init(central: CBCentralManager, peripheralID: UUID, package: WandSenseDFUPackage, bootloader: String? = nil) {
+        self.central = central; self.peripheralID = peripheralID; self.bootloader = bootloader
         self.protocolClient = WandSenseLegacyDFU(image: package.image, initPacket: package.initPacket)
     }
     func owns(_ p: CBPeripheral) -> Bool { p.identifier == peripheralID }
@@ -808,6 +854,17 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
               c === control, c.uuid == WandSenseLegacyDFU.control else { return }
         guard error == nil, c.isNotifying else { finish("the updater refused notifications"); return }
         guard !notificationReady else { return }
+        let transportMaximum = p.maximumWriteValueLength(for: .withoutResponse)
+        if resuming {
+            guard transportMaximum >= protocolClient.chunk else {
+                finish("the reconnected Bluetooth link cannot carry this transfer's packet size"); return
+            }
+        } else {
+            guard protocolClient.configurePacketSize(bootloader: bootloader, transportMaximum: transportMaximum) else {
+                finish("the updater's Bluetooth packet length is unsupported"); return
+            }
+            onLog?("SENSE_UPDATE_PACKET_BYTES \(protocolClient.chunk)")
+        }
         notificationReady = true
         timer?.invalidate()
         let now = ProcessInfo.processInfo.systemUptime

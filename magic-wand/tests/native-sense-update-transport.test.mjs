@@ -27,6 +27,7 @@ test('Sense update transport runs on fake Bluetooth without accessing hardware',
   link=link.replace('private func publishHardware(', 'func publishHardware(');
   // Preserve the fixture's explicit fake supervision clock while compiling the
   // real input owner used by delegate and preparation handoffs.
+  link+='\nextension WandSenseLink { func attachUSBForTest(_ handle:Int32,identity:WandSenseInfo) {fd=handle;active = .usb;info=identity}\nfunc detachUSBForTest(){fd = -1;active=nil;info=nil} }\n';
   writeFileSync(join(dir,'WandSenseLink.swift'),link.replaceAll('WandRunLoop','TestRunLoop'));
   writeFileSync(join(dir,'WandSenseUpdate.swift'),readFileSync(source('WandSenseUpdate.swift'),'utf8').replace('import CoreBluetooth\n','').replaceAll('WandRunLoop','TestRunLoop'));
   writeFileSync(join(dir,'main.swift'),readFileSync(new URL('native-sense-update-transport-main.swift',import.meta.url)));

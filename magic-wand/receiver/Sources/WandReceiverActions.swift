@@ -15,6 +15,9 @@ extension WandReceiver {
         unlink(lightDemoRequestPath) // Never replay an old physical demo at launch.
         // Update permissions are scoped to this receiver run, including failure acknowledgement.
         unlink(firmwareUpdateRequestPath)
+        // Like update consent, USB reset permission belongs to this run.
+        // Found by GPT-6.1 Sol after Gemini requested the startup check.
+        unlink(support.appendingPathComponent(WandSenseBootloaderEntryRequest.fileName).path)
         unlink(support.appendingPathComponent(WandSenseUpdateReconcileRequest.fileName).path)
         unlink(settingsRequestPath) // A settings change left while stopped is stale (WandReceiverSettings.swift).
         let fd = open(support.path, O_EVTONLY)
