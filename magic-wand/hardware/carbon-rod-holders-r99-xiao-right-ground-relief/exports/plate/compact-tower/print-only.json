@@ -1,0 +1,14 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "54cd810bb034d694bbec87fe33408783890a87fecc10f8459329690ecfbd6ce0",
+  "file": "R99-XIAO-Compact-Tower-A1-mini-PETG-print-only.3mf",
+  "sha256": "e1d96b170ef1d1bf850e62d36787e1de7e0dc2e8cdc00f88125d714c65471a82",
+  "gcode_sha256": "2451c6d082609596d3eb49b95690f6d327805bbfe602c6f225c2b62ccc8ab40c",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Rod_Holder"
+  ],
+  "reviewed_reports_sha256": {
+    "trial.json": "bca2388312ab7050530048951bdb0e4511356e34596828eaca9b0fc7920b37c0"
+  }
+}

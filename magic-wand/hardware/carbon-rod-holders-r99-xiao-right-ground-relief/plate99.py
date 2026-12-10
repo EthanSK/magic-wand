@@ -1,4 +1,5 @@
 """Prepare the corrected single-holder plate with the established R98 print process."""
+import argparse
 import sys
 from pathlib import Path
 from unittest.mock import patch
@@ -16,18 +17,26 @@ PUBLIC = OUT / "plate"
 SOURCE = OUT / (HOLDER + "-assembly.stl")
 PRINT = "R99-XIAO-Right-Ground-Holder-A1-mini-PETG-print-only.3mf"
 TITLE = "R99 XIAO right ground splice holder"
+COMPACT_PRINT = "R99-XIAO-Compact-Tower-A1-mini-PETG-print-only.3mf"
 
 
-def main(folder: Path, shell: Path) -> None:
-    """Apply the inherited holder-only checks to the new source and export folder."""
-    with patch.multiple(prior, OUT=OUT, PUBLIC=PUBLIC, SOURCE=SOURCE, TITLE=TITLE):
-        qualify(folder, shell)
+def main(folder: Path, shell: Path, *, original_tower=False, reuse_slices=False) -> None:
+    """Check a new plate or reproduce the original released print."""
+    if original_tower:
+        public, print_name, tower_brim_mm = PUBLIC, PRINT, plate94.previous.TOWER_BRIM_MM
+    else:
+        # Ethan wants the video calibration piece to peel off with less force.
+        # Narrow its brim while keeping the tower body and holder feet as sliced.
+        public, print_name, tower_brim_mm = PUBLIC / "compact-tower", COMPACT_PRINT, 8
+
+    with patch.multiple(prior, OUT=OUT, PUBLIC=public, SOURCE=SOURCE, TITLE=TITLE):
+        qualify(folder, shell, public, print_name, tower_brim_mm, reuse_slices)
 
 
-def qualify(folder: Path, shell: Path) -> None:
+def qualify(folder: Path, shell: Path, public: Path, print_name: str, tower_brim_mm: float, reuse_slices: bool) -> None:
     reopened = folder / "reopened"
-    if "--reuse-slices" not in sys.argv:
-        layout = prior.compose(folder)
+    if not reuse_slices:
+        layout = prior.compose(folder, tower_brim_mm=tower_brim_mm)
         primary, _ = plate94.native.slice_file(folder, layout)
         reopened.mkdir(exist_ok=True)
         for name in ("layout.3mf", "layout.frame.json"):
@@ -45,22 +54,28 @@ def qualify(folder: Path, shell: Path) -> None:
     reports = {}
     for label, directory in (("primary", folder), ("reopened", reopened)):
         print("Auditing", label, flush=True)
-        reports[label] = prior.check(directory, spaces)
-    with patch.object(kit, "PRINT", PRINT), patch.object(kit, "PARTS", dict.fromkeys(NAMES)):
+        reports[label] = prior.check(directory, spaces, tower_brim_mm=tower_brim_mm)
+    with patch.object(kit, "PRINT", print_name), patch.object(kit, "PARTS", dict.fromkeys(NAMES)):
         check84kit.wrap(folder)
     write(folder / "review.json", dict(job=TITLE, parts=sorted(NAMES), checks=reports,
-          shell_sha256=digest(shell), source_sha256=digest(SOURCE), print_sha256=digest(folder/PRINT),
+          shell_sha256=digest(shell), source_sha256=digest(SOURCE), print_sha256=digest(folder/print_name),
           splice_measured=False, physical_fit_verified=False))
-    for src, dst in ((folder, PUBLIC), (reopened, PUBLIC/"reopened")):
+    for src, dst in ((folder, public), (reopened, public/"reopened")):
         dst.mkdir(parents=True, exist_ok=True)
         for name in src.glob("*.json"):
             if src == reopened and name.name == "layout.frame.json":
                 continue
             shutil.copyfile(name, dst/name.name)
-    for name in ("layout.3mf", kit.ARCHIVE, PRINT, "right-exit.svg"):
-        shutil.copyfile(folder/name, PUBLIC/name)
-        assert digest(folder/name) == digest(PUBLIC/name)
+    for name in ("layout.3mf", kit.ARCHIVE, print_name, "right-exit.svg"):
+        shutil.copyfile(folder/name, public/name)
+        assert digest(folder/name) == digest(public/name)
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), Path(sys.argv[2]))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folder", type=Path)
+    parser.add_argument("shell", type=Path)
+    parser.add_argument("--original-tower", action="store_true")
+    parser.add_argument("--reuse-slices", action="store_true")
+    args = parser.parse_args()
+    main(args.folder, args.shell, original_tower=args.original_tower, reuse_slices=args.reuse_slices)

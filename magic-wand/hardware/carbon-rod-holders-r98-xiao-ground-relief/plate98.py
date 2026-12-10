@@ -76,7 +76,7 @@ def main(folder: Path, shell: Path) -> None:
         assert digest(folder/name) == digest(PUBLIC/name)
 
 
-def compose(folder: Path) -> Path:
+def compose(folder: Path, *, tower_brim_mm: float = plate94.previous.TOWER_BRIM_MM) -> Path:
     # Keep the checked R84 holder orientation, breakaway feet and slower rear-stop layers.
     with patch.object(kit, "PARTS", {n: kit.PARTS[n] for n in NAMES}):
         kit.layout(folder)
@@ -91,7 +91,7 @@ def compose(folder: Path) -> Path:
     plate = config.find("plate")
     kit.value(plate, "plater_name", TITLE)
     options = json.loads(files["Metadata/project_settings.config"])
-    options["prime_tower_brim_width"] = str(plate94.previous.TOWER_BRIM_MM)
+    options["prime_tower_brim_width"] = str(tower_brim_mm)
     files["Metadata/project_settings.config"] = json.dumps(options, indent=2).encode()
     objects = {o.get("id"): o for o in resources}
     owners = {kit.owner_name(o): o for o in config.findall("object")}
@@ -130,7 +130,7 @@ def d7_example() -> list:
     return route
 
 
-def check(folder: Path, spaces: dict) -> dict:
+def check(folder: Path, spaces: dict, *, tower_brim_mm: float = plate94.previous.TOWER_BRIM_MM) -> dict:
     archive = folder / kit.ARCHIVE
     frame = read(folder / "layout.frame.json")
     receipt = read(archive.with_suffix(".native.json"))
@@ -152,6 +152,7 @@ def check(folder: Path, spaces: dict) -> dict:
         cfg = json.loads(z.read("Metadata/project_settings.config"))
         assert cfg["printer_model"] == "Bambu Lab A1 mini" and cfg["nozzle_diameter"] == ["0.4"]
         assert cfg["curr_bed_type"] == "Textured PEI Plate" and float(cfg["layer_height"]) == .2
+        assert float(cfg["prime_tower_brim_width"]) == tower_brim_mm
     v.audit(archive, folder/"layout.3mf", folder/"separation-and-machine.json", NAMES)
     bases = v.bases(archive)
     write(folder/"bases.json", bases)
