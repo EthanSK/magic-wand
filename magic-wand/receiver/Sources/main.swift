@@ -242,6 +242,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var senseUpdateRefusal:String?
     var pointerOrigin=WandPointerOrigin()
     /// Passive observers of other mouse input (`startPointerObservation`).
+    var pointerObservation:WandPointerObservation?
     var pointerGlobalMonitor:Any?,pointerLocalMonitor:Any?,pointerExternalLoggedAt = -Double.infinity
     /// Why stop-to-click cannot act right now (nil: it can).
     var clickGate:String?
@@ -1966,6 +1967,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// cursor at once, so a real mouse crossing the wand's recent path is never
     /// mistaken for macOS lagging behind the wand.
     func startPointerObservation() {
+        let observation=WandPointerObservation { [weak self] event in
+            if let native=NSEvent(cgEvent:event) {self?.observeExternalPointer(native)}
+        }
+        if observation.start() {
+            pointerObservation=observation;log("POINTER_OWNERSHIP_OBSERVER","native passive");return
+        }
+        // Existing permissions may not permit the native listener. Preserve
+        // physical mouse handover without opening a permission dialog.
+        log("POINTER_OWNERSHIP_OBSERVER","AppKit fallback")
         let mask:NSEvent.EventTypeMask=[.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged]
         pointerGlobalMonitor=NSEvent.addGlobalMonitorForEvents(matching:mask){[weak self] event in self?.observeExternalPointer(event)}
         pointerLocalMonitor=NSEvent.addLocalMonitorForEvents(matching:mask){[weak self] event in self?.observeExternalPointer(event);return event}
@@ -1984,6 +1994,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
     }
     func stopPointerObservation() {
+        pointerObservation?.stop();pointerObservation=nil
         if let monitor=pointerGlobalMonitor {NSEvent.removeMonitor(monitor);pointerGlobalMonitor=nil}
         if let monitor=pointerLocalMonitor {NSEvent.removeMonitor(monitor);pointerLocalMonitor=nil}
     }
