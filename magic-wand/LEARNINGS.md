@@ -3057,3 +3057,13 @@ The private installer's codesign requirement must begin with `=` when supplied i
 The replacement Sense build reports the DFRobot touch state as D4 in input events. Gate actual cursor posting as well as follow-mode entry: otherwise another mode transition can resume movement without a finger on the pad. Unknown or expired touch data must not permit movement. Discard pending pointer state on touch boundaries; never replay the movement accumulated while untouched. Preserve the independently held scrolling and release paths.
 
 A native sample of the lagging receiver showed dashboard JSON serialization on the CoreBluetooth/main input path before motion delivery. Move best-effort observer serialization to its own bounded queue; do not solve observer load by buffering, smoothing or replaying pointer input. Burst timing and average report rates are different evidence from end-to-end latency. Inert tests validate bounded observer work and touch gating; the contribution to physical pointer lag remains an installed-runtime check.
+
+
+## Observer arrival time is not pointer arrival time
+
+After moving dashboard serialization to an asynchronous queue, a gap in the dashboard cannot by itself locate a mouse stall. Compare the native pointer-input arrival timing and the Mac main-queue delay separately. A short timing probe can establish host scheduling delay without buffering or changing pointer delivery. Keep confirmed delivery gaps, candidate causes and the user's perceived lag distinct until a matched active-use trial establishes the cause.
+
+
+## Recording identity must not repeatedly query Launch Services on the input thread
+
+A native stall sample reached synchronous Launch Services calls through the regular recording-state refresh: enumerating running applications and asking each for its bundle URL. Cache the validated Agent Flow process/launch identity and use NSWorkspace launch/termination notifications to update it. Preserve the exact installation-path validation and recording-session boundary; a recording notification may refresh a missing identity once to handle launch-notification ordering. This removes the repeated lookup without sending any recording command or changing the pointer pipeline. Measure the installed result before attributing all lag to this one path.
