@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+
+test('touch double tap recentres once; baseline, heartbeat, hold and paused inputs cannot',{skip:process.platform!=='darwin'},()=>{
+ const root=new URL('../receiver/Sources/',import.meta.url).pathname;
+ const source=readFileSync(root+'WandReceiverSense.swift','utf8');
+ const a=source.indexOf('    func handleSenseTouchEvent(');let b=source.indexOf('{',a)+1,depth=1;
+ while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}
+ const main=readFileSync(root+'main.swift','utf8');const x=main.indexOf('    func recognizeMouseButtonRecenter(');let y=main.indexOf('{',x)+1,n=1;while(n){if(main[y]==='{')n++;if(main[y]==='}')n--;y++;}
+ const dir=mkdtempSync(join(tmpdir(),'wand-touch-center-'));
+ try{
+  writeFileSync(join(dir,'main.swift'),`import Foundation
+struct Pause {var paused=false}
+struct Shot {var ownsPointer=false}
+struct Hold {var active=false}
+struct Router {var mouseButtonHeld=false}
+struct Dwell {var following=false;mutating func follow(_ value:Bool){following=value}}
+final class Rig {
+ var pointerInputPolicy=WandPointerInputPolicy(),touchRecenter=WandRecenterGesture()
+ var ready=true,restoring=false,actionPause=Pause(),screenshot=Shot(),heldScroll=Hold(),pointerRouter=Router(),hudSession=false,dwell=Dwell()
+ var centers=0,commands:[String]=[]
+ var recenterSuppressButtons=false,recenterGesture=WandRecenterGesture();var pendingRecenter:Timer?
+ func recenterPointer(){centers+=1;dwell.follow(true)}
+ func refreshSenseTouchFollowing(){dwell.follow(pointerInputPolicy.touched==true)}
+ func queue(_ text:String){commands.append(text)}
+ ${source.slice(a,b)}
+ ${main.slice(x,y)}
+ func touch(_ down:Bool,_ t:Double){handleSenseTouchEvent("in D4="+(down ? "1":"0")+":1",at:t)}
+}
+let r=Rig();r.pointerInputPolicy.requiresTouch=true
+r.touch(false,0);r.touch(true,1);r.touch(true,1.05);r.touch(false,1.1);r.touch(true,1.2);r.touch(false,1.3)
+precondition(r.centers==1 && !r.dwell.following,"double tap is discrete and ends with touch released")
+r.touch(false,1.31);precondition(r.centers==1,"heartbeat is not another tap")
+r.touch(true,2);r.touch(false,3);r.touch(true,3.1);r.touch(false,3.2)
+precondition(r.centers==1,"a held movement is not a tap")
+r.actionPause.paused=true;r.touch(true,4);r.touch(false,4.1);r.touch(true,4.2);r.touch(false,4.3)
+precondition(r.centers==1,"pause blocks the gesture")
+r.actionPause.paused=false;r.hudSession=true;r.touch(true,5);r.touch(false,5.1);r.touch(true,5.2);r.touch(false,5.3)
+precondition(r.centers==1,"HUD ownership is preserved")
+let start=Rig();start.pointerInputPolicy.requiresTouch=true
+start.touch(true,0);start.touch(false,0.1);start.touch(true,0.2);start.touch(false,0.3)
+precondition(start.centers==0,"startup held state is not a first tap")
+precondition(!r.recognizeMouseButtonRecenter(down:true,now:6))
+precondition(!r.recognizeMouseButtonRecenter(down:false,now:6.1))
+precondition(!r.recognizeMouseButtonRecenter(down:true,now:6.2))
+precondition(!r.recognizeMouseButtonRecenter(down:false,now:6.3))
+precondition(r.pendingRecenter==nil,"mouse-button double click is no longer recenter on this Sense")
+print("PASS")`);
+  const built=spawnSync('swiftc',[root+'WandPointerInputPolicy.swift',root+'WandPointerControl.swift',root+'WandRunLoop.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  assert.equal(built.status,0,built.stderr);
+  const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});

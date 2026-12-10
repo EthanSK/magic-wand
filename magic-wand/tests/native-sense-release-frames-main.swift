@@ -40,6 +40,7 @@ enum Transport: String { case bluetooth = "Bluetooth" }
 final class Receiver {
     var pointerInputPolicy=WandPointerInputPolicy()
     func refreshSenseTouchFollowing() {}
+    func handleSenseTouchEvent(_ text:String,at arrival:Double) {}
     struct Experiment { func received(readings:Int){}; func reply(_ event:String){} }
     let experiment=Experiment()
     var senseVirtual: WandVirtualPuck?

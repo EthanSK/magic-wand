@@ -25,6 +25,7 @@ extension WandReceiver {
     }
 
     func startSense() {
+        if inputQueueProbe == nil {inputQueueProbe=WandMainQueueProbe {delay in log("MAIN_QUEUE_DELAY_MS",Int(delay*1000))}}
         if senseLink == nil {
             let link = WandSenseLink()
             link.pinnedID = deviceSettings.senseID ?? rememberedSenseID()
@@ -51,7 +52,7 @@ extension WandReceiver {
         senseSessionNumber += 1
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
-        pointerInputPolicy.resetTouch(); appliedSenseTouch=nil
+        pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = info; senseTransport = transport; senseSession.reset(); senseClock.reset(); senseLastReading = -.infinity; senseStaleReadings = 0; senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         // Ethan (2026-11-01): a still pointer repeats its stop-to-click about
         // once a second (`senseRepeatInterval`; he found 300 ms too fast).
@@ -102,7 +103,7 @@ extension WandReceiver {
         reset()
         senseVirtual?.teardown(); senseVirtual = nil
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
-        pointerInputPolicy.resetTouch(); appliedSenseTouch=nil
+        pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         dwell.repeatInterval = nil // A later Puck session stays single-shot.
         senseDashboard.status(["type": "status", "state": "searching", "session": senseSessionNumber])
@@ -125,6 +126,28 @@ extension WandReceiver {
 
     func hudButtonPhysicalDuration() -> Double? {
         senseTransport == nil ? nil : senseHUDButtonTimer.currentPressDuration
+    }
+
+    /// Touch uses the same short-tap timing as the existing mouse recenter.
+    /// Startup levels, repeated heartbeats, long holds and other held controls are not taps.
+    func handleSenseTouchEvent(_ text:String, at arrival:Double) {
+        let previous=pointerInputPolicy.touched
+        guard pointerInputPolicy.observe(text,at:arrival) else{return}
+        let eligible=ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
+            !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
+        if !eligible {touchRecenter.cancel()}
+        var center=false
+        if let previous, let current=pointerInputPolicy.touched, previous != current {
+            center=touchRecenter.edge(down:current,now:arrival,eligible:eligible)
+        }
+        refreshSenseTouchFollowing()
+        if center {
+            recenterPointer()
+            // Recentring is a discrete command; an unheld pad still cannot follow.
+            if !pointerInputPolicy.allowsPointer(at:arrival) {
+                dwell.follow(false);queue("setMouseFollow(false);")
+            }
+        }
     }
 
     func refreshSenseTouchFollowing() {
@@ -193,7 +216,7 @@ extension WandReceiver {
             virtual.battery(volts: usable ? volts : nil,
                             percent: usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil)
         case .event(let text):
-            if pointerInputPolicy.observe(text,at:arrival) {refreshSenseTouchFollowing()}
+            handleSenseTouchEvent(text,at:arrival)
             experiment.reply(text)
             log("SENSE_EVENT", text)
         case .info, .update: break
