@@ -19,7 +19,7 @@ else:
     raise AssertionError("partial public migration was accepted")
 assert m.leaks(source)==[]
 # Both wireless updater modules and the changed transport adapters are canonical imports.
-for public in ["WandSenseUpdate.swift", "WandReceiverSenseUpdate.swift", "WandSenseLink.swift", "WandSenseProtocol.swift", "WandReceiverSense.swift", "WandReceiverActions.swift"]:
+for public in ["WandSenseUpdate.swift", "WandReceiverSenseUpdate.swift", "WandSenseLink.swift", "WandSenseProtocol.swift", "WandReceiverSense.swift", "WandReceiverActions.swift", "WandRunLoop.swift", "WandDiagnosticOutput.swift", "WandSettings.swift", "WandReceiverSettings.swift", "WandReceiverApplication.swift", "WandGuidePanel.swift", "WandReceiverGuide.swift", "WandMainQueueProbe.swift", "WandPointerObservation.swift"]:
     path="receiver/Sources/"+public
     assert any(target==path for target,transform in m.FILES.values()), path
     assert m.leaks(Path(path).read_text())==[], path

@@ -25,10 +25,12 @@ test('Sense update transport runs on fake Bluetooth without accessing hardware',
   for(;portsEnd<link.length&&portsDepth;portsEnd++){if(link[portsEnd]==='{')portsDepth++;if(link[portsEnd]==='}')portsDepth--;}
   link=link.slice(0,portsStart)+'    static func sensePorts(includeBootloader: Bool = false) -> [String] { includeBootloader ? TestHardware.allUSBPorts : TestHardware.runningUSBPorts }'+link.slice(portsEnd);
   link=link.replace('private func publishHardware(', 'func publishHardware(');
-  writeFileSync(join(dir,'WandSenseLink.swift'),link);
-  writeFileSync(join(dir,'WandSenseUpdate.swift'),readFileSync(source('WandSenseUpdate.swift'),'utf8').replace('import CoreBluetooth\n',''));
+  // Preserve the fixture's explicit fake supervision clock while compiling the
+  // real input owner used by delegate and preparation handoffs.
+  writeFileSync(join(dir,'WandSenseLink.swift'),link.replaceAll('WandRunLoop','TestRunLoop'));
+  writeFileSync(join(dir,'WandSenseUpdate.swift'),readFileSync(source('WandSenseUpdate.swift'),'utf8').replace('import CoreBluetooth\n','').replaceAll('WandRunLoop','TestRunLoop'));
   writeFileSync(join(dir,'main.swift'),readFileSync(new URL('native-sense-update-transport-main.swift',import.meta.url)));
-  const built=spawnSync('swiftc',['-O',source('WandSenseProtocol.swift'),source('WandCalibration.swift'),join(dir,'WandSenseUpdate.swift'),join(dir,'WandSenseLink.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-O',source('WandRunLoop.swift'),source('WandSenseProtocol.swift'),source('WandCalibration.swift'),join(dir,'WandSenseUpdate.swift'),join(dir,'WandSenseLink.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const ran=spawnSync(join(dir,'check'),[],{encoding:'utf8',timeout:30000});
   assert.equal(ran.status,0,ran.stderr+ran.stdout);

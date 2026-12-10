@@ -18,10 +18,10 @@ final class WandVirtualPuck {
             return .init(shim: shim, host: host, base: base, bridge: bridge, power: power)
         }
     }
-    /// Batched UART text: every line produced in one main-queue turn arrives in
-    /// one chunk, like one BLE notification batch (one shared delivery point).
+    /// UART lines from one completed input callback share a delivery point.
+    /// Boot and console output retain their deferred lifecycle. — GPT-6.1 Sol
     var onText: ((String) -> Void)?
-    /// Physical frame times accompany lines through the one-turn hand-off.
+    /// Physical frame times accompany lines through the completed-callback hand-off.
     /// They classify clicks and sensor continuity; they never schedule, pace
     /// or replay pointer motion.
     var onTimedText: ((String, [Double]) -> Void)?
@@ -31,10 +31,11 @@ final class WandVirtualPuck {
     var onLog: ((String) -> Void)?
     private let context: JSContext
     private var api: JSValue?
-    private var timers: [Int: DispatchSourceTimer] = [:]
+    private var timers: [Int: Timer] = [:]
     private struct Output { var line: String; let time: Double }
     private var pending: [Output] = []
-    private var flushScheduled = false, dead = false
+    private var flushScheduled = false, dead = false, flushing = false
+    private var inputDepth = 0
     private let clock: () -> Double
 
     init?(sources: Sources, clock: @escaping () -> Double = { ProcessInfo.processInfo.systemUptime }) {
@@ -45,7 +46,7 @@ final class WandVirtualPuck {
         let native = JSValue(newObjectIn: context)!
         let now: @convention(block) () -> Double = { [weak self] in self?.clock() ?? 0 }
         let schedule: @convention(block) (Int, Double, Bool) -> Void = { [weak self] id, ms, repeating in self?.schedule(id, ms: ms, repeating: repeating) }
-        let cancel: @convention(block) (Int) -> Void = { [weak self] id in self?.timers.removeValue(forKey: id)?.cancel() }
+        let cancel: @convention(block) (Int) -> Void = { [weak self] id in self?.timers.removeValue(forKey: id)?.invalidate() }
         let text: @convention(block) (String, Double) -> Void = { [weak self] line, time in self?.emit(line, at: time) }
         let light: @convention(block) (Double, Double, Double) -> Void = { [weak self] r, g, b in self?.onLight?(r, g, b) }
         let sensor: @convention(block) (Int) -> Void = { [weak self] mode in self?.onSensor?(mode) }
@@ -102,7 +103,10 @@ final class WandVirtualPuck {
     /// in Puck units and the Puck body frame.
     func deliver(time: Double, mask: Int, accel: [Int]?, gyro: [Int]?) {
         guard !dead else { return }
+        inputDepth += 1
         api?.invokeMethod("deliver", withArguments: [time, mask, accel.map { $0 as Any } ?? NSNull(), gyro.map { $0 as Any } ?? NSNull()])
+        inputDepth -= 1
+        if inputDepth == 0 { flushPending() }
     }
 
     func battery(volts: Double?, percent: Int?) {
@@ -131,41 +135,50 @@ final class WandVirtualPuck {
         guard !dead else { return }
         dead = true; pending.removeAll()
         api?.invokeMethod("teardown", withArguments: [])
-        for timer in timers.values { timer.cancel() }
+        for timer in timers.values { timer.invalidate() }
         timers.removeAll(); api = nil
     }
     deinit { teardown() }
 
     private func schedule(_ id: Int, ms: Double, repeating: Bool) {
         guard !dead else { return }
-        timers.removeValue(forKey: id)?.cancel()
-        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timers.removeValue(forKey: id)?.invalidate()
         let interval = max(0.001, ms / 1000)
-        timer.schedule(deadline: .now() + (repeating ? interval : max(0, ms / 1000)),
-                       repeating: repeating ? .milliseconds(Int(interval * 1000)) : .never, leeway: .milliseconds(1))
-        timer.setEventHandler { [weak self] in
+        let timer = WandRunLoop.commonTimer(interval: repeating ? interval : max(0, ms / 1000), repeats: repeating) { [weak self] _ in
             guard let self, !self.dead else { return }
             if !repeating { self.timers.removeValue(forKey: id) }
+            self.inputDepth += 1
             self.api?.invokeMethod("fire", withArguments: [id])
+            self.inputDepth -= 1
+            if self.inputDepth == 0 { self.flushPending() }
         }
         timers[id] = timer
-        timer.resume()
     }
 
-    /// Deliver output after the current JavaScript callback to avoid re-entry.
-    /// The receiver posts every accepted move separately; this text hand-off
-    /// never combines pointer deltas. Cancellation can discard old pointer
-    /// lines here without losing button releases or speech messages.
+    /// Keep JavaScript non-reentrant, then deliver sensor/timer output as soon
+    /// as its outer callback returns. No extra scheduling turn delays movement.
+    /// Console/boot output stays deferred so its callers can finish setup.
+    /// Suggested by Gemini 4 Neon; implemented by GPT-6.1 Sol. — GPT-6.1 Sol
     private func emit(_ line: String, at time: Double) {
         guard !dead else { return }
         let at = time.isFinite ? time : clock()
         pending.append(contentsOf:line.split(separator:"\n",omittingEmptySubsequences:false).map{Output(line:String($0),time:at)})
-        guard !flushScheduled else { return }
+        guard inputDepth == 0, !flushing, !flushScheduled else { return }
         flushScheduled = true
-        DispatchQueue.main.async { [weak self] in
+        WandInputLane.shared.async { [weak self] in
             guard let self else { return }
             self.flushScheduled = false
-            guard !self.dead, !self.pending.isEmpty else { self.pending.removeAll(); return }
+            self.flushPending()
+        }
+    }
+
+    /// Drain only after JavaScript returns; callbacks may enqueue more output
+    /// without re-entering the current receiver callback. — GPT-6.1 Sol
+    private func flushPending() {
+        guard !dead, !flushing, inputDepth == 0 else { return }
+        flushing = true
+        defer { flushing = false }
+        while !dead, !pending.isEmpty {
             let batch = self.pending; self.pending.removeAll(keepingCapacity:true)
             let text = batch.map(\.line).joined(separator:"\n") + "\n"
             if let timed = self.onTimedText { timed(text,batch.map(\.time)) }

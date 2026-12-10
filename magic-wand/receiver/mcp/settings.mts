@@ -147,6 +147,7 @@ const runtimeSchema = z.object({
     accessibility: z.boolean(), bluetoothAuthorization: z.number(), actionsPaused: z.boolean(),
     touchFollow: z.object({ required: z.boolean(), hasVerticalInversion: z.boolean() }),
     directPointerSmoothing: z.boolean(),
+    inputExecution: z.object({ dedicated: z.boolean() }).optional(),
     speechInputs: z.object({ hasBottomRightD6: z.boolean(), hasWireSpeech: z.boolean() }),
     settings: z.object({ values: z.record(z.string(), z.union([z.boolean(), z.number().int()])), unavailable: z.record(z.string(), z.string()) }),
     settingsRequest: z.object({ id: z.string(), applied: z.array(z.string()), errors: z.record(z.string(), z.string()) }).optional(),

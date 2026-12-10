@@ -13,8 +13,84 @@ import Foundation
 /// in the same modes too; a menu must not defer those actions until it closes.
 enum WandRunLoop {
     static func commonTimer(interval: TimeInterval, repeats: Bool = true, _ block: @escaping (Timer) -> Void) -> Timer {
+        precondition(!WandInputLane.shared.isActive || WandInputLane.shared.isCurrent || Thread.isMainThread,
+                     "Receiver timers require the input or AppKit run loop")
         let timer = Timer(timeInterval: interval, repeats: repeats, block: block)
-        RunLoop.main.add(timer, forMode: .common)
+        // The installed receiver confines its controls to one input run loop.
+        // Inert fixtures retain their ordinary main-loop behavior. — GPT-6.1 Sol
+        let loop = WandInputLane.shared.isActive ? RunLoop.current : RunLoop.main
+        loop.add(timer, forMode: .common)
         return timer
     }
 }
+
+/// One native input owner, independent of AppKit's window/menu run loop.
+/// CoreBluetooth's serial delegate queue hands each callback to this owner;
+/// JavaScript, timers and native input keep their existing order here.
+/// No sensor history, pacing or smoothing is added. — GPT-6.1 Sol
+final class WandInputLane {
+    static let shared = WandInputLane()
+    let bluetoothCallbacks = DispatchQueue(label: "com.ethansk.wand.bluetooth", qos: .userInteractive)
+    private var thread: Thread?
+    private var loop: CFRunLoop?
+    private var source: CFRunLoopSource?
+    var isActive: Bool { thread != nil }
+    var isCurrent: Bool { thread == nil || Thread.current === thread }
+
+    func start() {
+        guard thread == nil else { return }
+        let ready = DispatchSemaphore(value: 0)
+        let worker = Thread { [self] in
+            var context = CFRunLoopSourceContext()
+            let source = CFRunLoopSourceCreate(kCFAllocatorDefault, 0, &context)
+            let loop = CFRunLoopGetCurrent()
+            self.loop = loop; self.source = source
+            CFRunLoopAddSource(loop, source, .commonModes)
+            ready.signal()
+            CFRunLoopRun()
+        }
+        worker.name = "Wand input"; worker.qualityOfService = .userInteractive
+        thread = worker; worker.start(); ready.wait()
+    }
+
+    func async(_ action: @escaping () -> Void) {
+        guard let loop else { DispatchQueue.main.async(execute: action); return }
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue, action)
+        CFRunLoopWakeUp(loop)
+    }
+
+    func sync<T>(_ action: @escaping () -> T) -> T {
+        if isCurrent { return action() }
+        let result = WandInputResult<T>(), done = DispatchSemaphore(value: 0)
+        async { result.value = .success(action()); done.signal() }
+        done.wait()
+        switch result.value {
+        case .success(let value): return value
+        case .failure, .none: preconditionFailure("Input owner did not complete its operation")
+        }
+    }
+
+    func syncThrowing<T>(_ action: @escaping () throws -> T) throws -> T {
+        if isCurrent { return try action() }
+        let result = WandInputResult<T>(), done = DispatchSemaphore(value: 0)
+        async { result.value = Result(catching: action); done.signal() }
+        done.wait()
+        guard let value = result.value else { preconditionFailure("Input owner did not complete its operation") }
+        return try value.get()
+    }
+
+    func asyncAfter(deadline: DispatchTime, execute action: @escaping () -> Void) {
+        async {
+            let now = DispatchTime.now().uptimeNanoseconds
+            let seconds = deadline.uptimeNanoseconds > now ? Double(deadline.uptimeNanoseconds - now) / 1_000_000_000 : 0
+            _ = WandRunLoop.commonTimer(interval: seconds, repeats: false) { _ in action() }
+        }
+    }
+
+    func asyncAfter(deadline: DispatchTime, execute item: DispatchWorkItem) {
+        asyncAfter(deadline: deadline) { if !item.isCancelled { item.perform() } }
+    }
+}
+
+/// A result crosses threads only after its completion semaphore. — GPT-6.1 Sol
+private final class WandInputResult<Value> { var value: Result<Value, Error>? }

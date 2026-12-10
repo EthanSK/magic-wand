@@ -86,7 +86,7 @@ final class WandExperiment {
         return value
     }
 
-    func stop() { panel?.orderOut(nil) }
+    func stop() { DispatchQueue.main.async { self.panel?.orderOut(nil) } }
 
     /// Save Tap to click. The panel checkbox, the Settings window and agent
     /// requests all use this one writer on the same canonical file. Preserve
@@ -121,36 +121,52 @@ final class WandExperiment {
     }
 
     @objc private func toggleManualClick(_ sender: NSButton) {
-        guard let current = configuration else { return }
-        do { try setManualClick(sender.state == .on) }
-        catch { sender.state = current.manualClick ? .on : .off; render() }
+        let enabled = sender.state == .on
+        if WandInputLane.shared.isCurrent {
+            do { try setManualClick(enabled) }
+            catch { render() }
+            return
+        }
+        WandInputLane.shared.async {
+            do { try self.setManualClick(enabled) }
+            catch { self.render() }
+        }
     }
 
+    /// Presentation is derived on input, then rendered only by AppKit's owner.
+    /// No UI callback reads the live gesture model. — GPT-6.1 Sol
     private func render() {
-        guard let configuration, configuration.visible else { panel?.orderOut(nil); return }
-        let panel = panel ?? makePanel()
-        self.panel = panel
-        title?.stringValue = "Experiment · Tap to click"
-        toggle?.state = configuration.manualClick ? .on : .off
-        if connected && configuration.manualClick && !manualClickSupported {
-            sensor?.stringValue = manualClickUnavailableReason
-            delivery?.stringValue = "Automatic clicks on"
-        } else if connected && configuration.manualClick != appliedManualClick {
-            sensor?.stringValue = "Release mouse button to change mode"
-            delivery?.stringValue = appliedManualClick ? "Automatic clicks off" : "Automatic clicks on"
+        let visible = configuration?.visible == true
+        let manual = configuration?.manualClick == true
+        let sensorText: String, deliveryText: String
+        if connected && manual && !manualClickSupported {
+            sensorText = manualClickUnavailableReason
+            deliveryText = "Automatic clicks on"
+        } else if connected && manual != appliedManualClick {
+            sensorText = "Release mouse button to change mode"
+            deliveryText = appliedManualClick ? "Automatic clicks off" : "Automatic clicks on"
         } else if connected {
-            sensor?.stringValue = appliedManualClick
+            sensorText = appliedManualClick
                 ? "Tap mouse button to click · Hold mouse button without scrolling to stop following"
                 : "Automatic clicks on"
-            delivery?.stringValue = appliedManualClick
+            deliveryText = appliedManualClick
                 ? "Pointer off: tap to follow · Automatic clicks off"
                 : "Tap mouse button to stop following"
         } else {
-            sensor?.stringValue = "Wand disconnected"
-            delivery?.stringValue = "Waiting for Bluetooth or USB"
+            sensorText = "Wand disconnected"
+            deliveryText = "Waiting for Bluetooth or USB"
         }
-        place(panel)
-        if !panel.isVisible { panel.orderFrontRegardless() }
+        DispatchQueue.main.async {
+            guard visible else { self.panel?.orderOut(nil); return }
+            let panel = self.panel ?? self.makePanel()
+            self.panel = panel
+            self.title?.stringValue = "Experiment · Tap to click"
+            self.toggle?.state = manual ? .on : .off
+            self.sensor?.stringValue = sensorText
+            self.delivery?.stringValue = deliveryText
+            self.place(panel)
+            if !panel.isVisible { panel.orderFrontRegardless() }
+        }
     }
 
     private static func number(_ value: Double) -> String {

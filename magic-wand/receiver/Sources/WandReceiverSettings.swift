@@ -57,7 +57,7 @@ extension WandReceiver: WandSettingsOwner {
     func changeSetting(_ setting: WandSetting, _ value: WandSettingValue) {
         do { try settings.change(setting, value) }
         catch {
-            connectionMenuItem?.title = "Couldn’t save option"
+            DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title = "Couldn’t save option" }
             log("OPTION_SAVE_FAILED", setting.rawValue, (error as? WandSettingError)?.message ?? error.localizedDescription)
         }
     }

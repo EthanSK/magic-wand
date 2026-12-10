@@ -3124,3 +3124,11 @@ A native profile of choppy Sense pointing spent most sampled main-thread time in
 ## Live version labels identify running code, not the source target
 
 Read the running Receiver bundle version and build from its own status, firmware from accepted board packets, and bootloader/updater from the existing receiver identity report. Mark retained firmware as last seen after a disconnect. The desired version in the repository is not evidence that it is installed. Keep the compact version row near the live controls without expanding input details.
+
+## Native input isolation includes the updater and control notifications
+
+Keep mutable input, JavaScript and their timers on the same native run loop, including the DFU peripheral delegate after it takes ownership of the existing Bluetooth manager. A dispatch callback thread has no running run loop for a Foundation timer. Test real timer expiry with the input owner active and the UI thread blocked; an inert fake timer does not check that ownership. Keep AppKit and process-lifecycle metadata queries on main, passing cached values to input without synchronously waiting for main.
+
+Dispatch sources own their file descriptors until their cancellation handlers run. Close a USB or context descriptor there and reject read callbacks for an older descriptor, rather than closing it immediately after cancel. Diagnostic publication may coalesce independently, but its timestamp must describe the captured observation, not a later disk write. The input event stream keeps its original order and timing.
+
+Bluetooth fairness must preserve touch, D6, identity and update messages before motion, including controls behind telemetry in the existing FIFO. Place the periodic input heartbeat before battery/link telemetry so ordinary telemetry can yield. Reserve control priority before queue admission, undo failed admission, and keep FreeRTOS queue calls outside critical sections. These source and fixture checks do not establish physical latency or user acceptance. — GPT-6.1 Sol; Gemini 4 Neon review, 2026-12-10

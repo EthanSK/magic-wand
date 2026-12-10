@@ -109,9 +109,11 @@ final class WandGuideController {
     private(set) var lastRequest: String?
     var onChange: (() -> Void)?
 
+    var deliverUserClose: (@escaping () -> Void) -> Void = { $0() }
+
     init(preference: URL, presenter: WandGuidePresenting, content: @escaping () -> WandGuideContent?) {
         self.preference = preference; self.presenter = presenter; self.content = content
-        presenter.onUserClose = { [weak self] in self?.closed() }
+        presenter.onUserClose = { [weak self] in self?.deliverUserClose { [weak self] in self?.closed() } }
     }
 
     var savedVisible: Bool {
@@ -194,6 +196,7 @@ final class WandGuidePanelPresenter: NSObject, WandGuidePresenting, NSWindowDele
     private var closingProgrammatically = false
 
     func present(_ content: WandGuideContent) {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.present(content) }; return }
         let panel = self.panel ?? makePanel()
         self.panel = panel
         panel.title = content.title
@@ -211,6 +214,7 @@ final class WandGuidePanelPresenter: NSObject, WandGuidePresenting, NSWindowDele
     }
 
     func dismiss() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.dismiss() }; return }
         guard let panel, panel.isVisible else { return }
         closingProgrammatically = true; panel.close(); closingProgrammatically = false
     }

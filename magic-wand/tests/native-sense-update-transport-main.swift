@@ -48,7 +48,7 @@ final class CBCentralManager {
     func connect(_ peripheral: CBPeripheral) { connects += 1 }
     func cancelPeripheralConnection(_ peripheral: CBPeripheral) { cancels += 1 }
 }
-enum WandRunLoop {
+enum TestRunLoop {
     static var timers: [(Double, Timer)] = []
     static func commonTimer(interval: TimeInterval, repeats: Bool = true, _ body: @escaping (Timer) -> Void) -> Timer {
         let timer = Timer(timeInterval: interval, repeats: repeats, block: body)
@@ -122,9 +122,9 @@ let neverHandsOver = waitingLink.prepareUpdate(package())!
 var handoffError: String?
 neverHandsOver.onFinish = { handoffError = $0; waitingLink.finishUpdate() }
 let polls = TestHardware.usbPolls
-WandRunLoop.timers.last { $0.0 == 0.1 }!.1.fire()
+TestRunLoop.timers.last { $0.0 == 0.1 }!.1.fire()
 precondition(TestHardware.usbPolls == polls, "normal USB supervision must wait while updater owns the link")
-WandRunLoop.timers.last { $0.0 == 10 }!.1.fire()
+TestRunLoop.timers.last { $0.0 == 10 }!.1.fire()
 precondition(handoffError?.contains("hand over") == true && waitingLink.updater == nil, "GO without disconnect has a bounded failure")
 
 let (link, central, peripheral) = connectedLink()
@@ -184,11 +184,11 @@ for n in stride(from:20,through:80,by:20){lateResponse([17,UInt8(n),0,0,0])}
 lateResponse([16,3,1]);lateAck()
 late.finish("cancelled before validation response")
 let beforeLateResponse=latePeripheral.writes.count
-let beforeLateTimers=WandRunLoop.timers.count
+let beforeLateTimers=TestRunLoop.timers.count
 lateResponse([16,4,1])
 late.peripheral(latePeripheral,didUpdateNotificationStateFor:lateControl,error:nil)
 precondition(latePeripheral.writes.count==beforeLateResponse,"cancelled transfer sent Activate from a late validation response")
-precondition(WandRunLoop.timers.count==beforeLateTimers,"late notification callback restarted a finished update timer")
+precondition(TestRunLoop.timers.count==beforeLateTimers,"late notification callback restarted a finished update timer")
 print("PASS: cancelled transfers ignore late validation callbacks")
 
 // A link drop during data transfer must reconnect the exact same peripheral.
@@ -256,7 +256,7 @@ for attempt in 1...2 {
  boundedTransfer.peripheral(boundedPeripheral,didDiscoverServices:nil)
  boundedTransfer.peripheral(boundedPeripheral,didDiscoverCharacteristicsFor:boundedService,error:nil)
  boundedTransfer.peripheral(boundedPeripheral,didUpdateNotificationStateFor:boundedControl,error:nil)
- precondition(WandRunLoop.timers.last!.0<=originalBudget,"reconnect must not renew the overall deadline")
+ precondition(TestRunLoop.timers.last!.0<=originalBudget,"reconnect must not renew the overall deadline")
  boundedTransfer.peripheral(boundedPeripheral,didWriteValueFor:boundedControl,error:nil)
  boundedControl.value=Data([16,7,1,20,0,0,0]);boundedTransfer.peripheral(boundedPeripheral,didUpdateValueFor:boundedControl,error:nil)
  boundedTransfer.peripheral(boundedPeripheral,didWriteValueFor:boundedControl,error:nil)
@@ -307,7 +307,7 @@ do {
 for rejected in [false,true] {
  let (t,_,p,_,control)=makeStreamingTransfer();var done=false;t.onFinish={_ in done=true}
  if rejected {control.value=Data([16,3,6]);t.peripheral(p,didUpdateValueFor:control,error:nil)}
- else {WandRunLoop.timers.last!.1.fire()}
+ else {TestRunLoop.timers.last!.1.fire()}
  precondition(p.writes.last?.0==Data([7]),"stalled/rejected packet needs a byte-count query")
  t.peripheral(p,didWriteValueFor:control,error:nil)
  // A late normal receipt does not answer the explicit query.

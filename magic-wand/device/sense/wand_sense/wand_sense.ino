@@ -81,13 +81,14 @@ using namespace Adafruit_LittleFS_Namespace;
 // (the previous one was wand-sense-20261029e). Wireless updates only move up.
 // 15: replacement loom, D0 mouse; D0/D4/D6/D7/D8/D9/D10 raw reports.
 // 17: bottom-left/HUD input moves D10 to D2; D10 is no longer sampled.
+// 18: interleave ordinary Bluetooth telemetry and motion; keep 17's inputs.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-17";
-static const uint32_t FIRMWARE_NUMBER = 17;
+static const char FIRMWARE[] = "wand-sense-18";
+static const uint32_t FIRMWARE_NUMBER = 18;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;17";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;18";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -247,8 +248,10 @@ static void setIMUMode(uint8_t mode) {
 // packets: notify() otherwise silently truncates at the characteristic limit.
 // Status producers never interleave bytes or block IMU sampling.
 static TaskHandle_t senderTask = nullptr;
-struct Outbound { uint16_t length, connection; uint32_t generation; char text[512]; };
+struct Outbound { uint16_t length, connection; uint32_t generation; bool beforeMotion; char text[512]; };
 static QueueHandle_t outbound = nullptr;
+static uint8_t controlsWaiting = 0; // Queued controls plus an in-flight admission reservation; counter changes are critical.
+static bool takeBluetoothStatus(Outbound &message); // Keep Arduino's generated prototype after the type.
 static volatile uint32_t bleGeneration = 0;
 static WandUsbOutput usbOutput;
 struct BleOutputLink {
@@ -282,7 +285,23 @@ static bool writeTo(Transport t, const char *text, int n) {
       Outbound message{}; message.length = uint16_t(n);
       message.connection = Bluefruit.connHandle(); message.generation = bleGeneration;
       memcpy(message.text, text, size_t(n));
-      if (xQueueSend(outbound, &message, 0) != pdTRUE) return false;
+      // Only known telemetry may yield to motion. Identity, touch/D6 reports,
+      // rate acknowledgements and update replies preserve their earlier order.
+      // Found and fixed during primary review by GPT-6.1 Sol.
+      message.beforeMotion = !(n >= 2 && text[0] == '\n' && text[1] == 'V') &&
+          !(n >= 7 && memcmp(text, "\nElink ", 7) == 0) &&
+          !(n >= 8 && memcmp(text, "\nEradio ", 8) == 0);
+      // Reserve control priority before publishing into FreeRTOS's queue:
+      // admission may wake the sender before xQueueSend returns. Roll back a
+      // failed reservation. Queue APIs stay outside our critical sections.
+      taskENTER_CRITICAL();
+      if (message.beforeMotion) ++controlsWaiting;
+      taskEXIT_CRITICAL();
+      const bool admitted = xQueueSend(outbound, &message, 0) == pdTRUE;
+      if (!admitted && message.beforeMotion) {
+        taskENTER_CRITICAL(); --controlsWaiting; taskEXIT_CRITICAL();
+      }
+      if (!admitted) return false;
       if (senderTask) xTaskNotifyGive(senderTask);
       return true;
     }
@@ -348,18 +367,48 @@ static bool sendPending(Transport t) {
   if (run.count > 1) { ++mergedFrames; mergedReadings += run.count; }
   return true;
 }
+// Pop through one owner so pending control accounting cannot become detached
+// from the existing four-slot FIFO. No second queue or motion buffer is added.
+static bool takeBluetoothStatus(Outbound &message) {
+  const bool taken = outbound && xQueueReceive(outbound, &message, 0) == pdTRUE;
+  taskENTER_CRITICAL();
+  if (taken && message.beforeMotion) --controlsWaiting;
+  taskEXIT_CRITICAL();
+  return taken;
+}
+// Preserve FIFO through every queued control report, including touch and D6
+// edges behind telemetry. Otherwise interleave ready motion with one ordinary
+// battery/link/radio message. Whole-message framing remains unchanged.
+// Suggested by Gemini 4 Neon; implemented by GPT-6.1 Sol. — GPT-6.1 Sol
+static bool sendBluetoothTurn() {
+  Outbound message;
+  const bool hasStatus = outbound && uxQueueMessagesWaiting(outbound) != 0;
+  taskENTER_CRITICAL();
+  const bool hasControl = controlsWaiting != 0;
+  taskEXIT_CRITICAL();
+  if (hasStatus && hasControl && takeBluetoothStatus(message)) {
+    writeBle(message.text, message.length, message.connection, message.generation);
+    return true;
+  }
+  taskENTER_CRITICAL();
+  const bool hasMotion = session == BLE_LINK && (merged.count || frameWanted);
+  taskEXIT_CRITICAL();
+  if (hasMotion && !sendPending(BLE_LINK)) {
+    vTaskDelay(pdMS_TO_TICKS(2)); // Existing failed-write backoff, not a motion wait.
+    return false;
+  }
+  if (hasStatus && takeBluetoothStatus(message)) {
+    writeBle(message.text, message.length, message.connection, message.generation);
+    return true;
+  }
+  return hasMotion;
+}
+
 // Bluetooth only: notify() may wait for the radio here, never in the sampling loop.
 static void senderLoop(void *) {
   for (;;) {
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(20));
-    for (;;) {
-      Outbound message;
-      while (outbound && xQueueReceive(outbound, &message, 0) == pdTRUE) {
-        writeBle(message.text, message.length, message.connection, message.generation);
-      }
-      if (session != BLE_LINK || (!merged.count && !frameWanted)) break;
-      if (!sendPending(BLE_LINK)) { vTaskDelay(pdMS_TO_TICKS(2)); break; }
-    }
+    while (sendBluetoothTurn()) {}
   }
 }
 static void wakeSender() { if (senderTask) xTaskNotifyGive(senderTask); }
@@ -849,7 +898,14 @@ void loop() {
     if (c && c->getConnectionInterval() > 12) c->requestConnectionParameter(12);
     ++intervalRequests;
   }
-  if (wandElapsed(now, lastBatteryAt) >= 10000) { lastBatteryAt = now; readBattery(); if (session != NONE) { sendBattery(); sendLink(); probesDirty = true; } }
+  if (wandElapsed(now, lastBatteryAt) >= 10000) {
+    lastBatteryAt = now; readBattery();
+    if (session != NONE) {
+      // The periodic input heartbeat precedes ordinary telemetry so it does
+      // not force battery/link messages to drain ahead of ready motion.
+      probesDirty = true; sendProbes(now); sendBattery(); sendLink();
+    }
+  }
   sendProbes(now); // Firmware 14: deferred while the status queue is busy.
 
   if (session == NONE) {

@@ -51,6 +51,7 @@ final class WandNavigationFeedback {
     private(set) var direction: WandNavigationDirection?
 
     func show(_ direction: WandNavigationDirection, at screenPoint: CGPoint) {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.show(direction, at: screenPoint) }; return }
         guard let primary = NSScreen.screens.first else { return }
         let cocoaPoint = CGPoint(x: screenPoint.x, y: primary.frame.maxY - screenPoint.y)
         let screen = NSScreen.screens.first { $0.frame.contains(cocoaPoint) } ?? NSScreen.main ?? primary
@@ -74,6 +75,7 @@ final class WandNavigationFeedback {
     }
 
     func dismiss() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.dismiss() }; return }
         timer?.invalidate(); timer = nil
         panel?.orderOut(nil)
         direction = nil

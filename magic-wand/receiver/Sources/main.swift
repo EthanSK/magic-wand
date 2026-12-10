@@ -9,16 +9,9 @@ import CryptoKit
 
 let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/WandReceiver")
 try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
-let logURL = support.appendingPathComponent("receiver.log")
+let diagnosticOutput = WandDiagnosticOutput(directory: support)
 func log(_ values: Any...) {
-    let line = ISO8601DateFormatter().string(from: Date()) + " " + values.map { String(describing: $0) }.joined(separator: " ") + "\n"
-    if ((try? logURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) > 524288 {
-        let previous = support.appendingPathComponent("receiver.previous.log")
-        try? FileManager.default.removeItem(at: previous)
-        try? FileManager.default.moveItem(at: logURL, to: previous)
-    }
-    if !FileManager.default.fileExists(atPath: logURL.path) { FileManager.default.createFile(atPath: logURL.path, contents: nil) }
-    if let file = try? FileHandle(forWritingTo: logURL) { defer { try? file.close() }; _ = try? file.seekToEnd(); try? file.write(contentsOf: Data(line.utf8)) }
+    diagnosticOutput.record(values.map { String(describing: $0) }.joined(separator: " "))
 }
 /// Ethan's "two-finger drag": a native precise scroll gesture, not a guessed
 /// Back/Forward shortcut. The receiving app owns scrolling and edge navigation.
@@ -76,7 +69,6 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var pointerTravel = 0.0
     var restoring = false, bridgeLoadFailed = false, loadingBridge = false, loadingRuntime = false, generation = 0, retry: DispatchWorkItem?
     var lastTrusted = false, ready = false, legacySignaled = false
-    var lastStatusKey = ""
     var lightMode = "unknown"
     var batteryPercent:Int?,batteryVolts:Double?,batterySampleAt:Date?
     var batteryRequested=Date.distantPast
@@ -146,6 +138,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Ethan's always-available instruction panel (WandGuidePanel.swift).
     var guide:WandGuideController?,guideMenuItem:NSMenuItem?
     var statusItem:NSStatusItem?,connectionMenuItem:NSMenuItem?,flickMenuItem:NSMenuItem?,rotationMenuItem:NSMenuItem?
+    var lastConnectionTitle:String?
 
     var rawLastArrival=0.0,rawLastSample=0.0,rawReports=0,rawWindowStart=0.0,rawMaxGap=0.0
     // Ordinary stop-to-click stays single-shot (receiver 114 behaviour).
@@ -196,7 +189,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var pointerInputPolicy=WandPointerInputPolicy()
     var appliedSenseTouch:Bool?
     let touchRecenter=WandRecenterGesture()
-    var inputQueueProbe:WandMainQueueProbe?
+    var inputQueueProbe:WandMainQueueProbe?,mainQueueProbe:WandMainQueueProbe?
     var actionRequestSource:DispatchSourceFileSystemObject?
     var actionPauseGeneration=0
     let controls = WandControlTransport()
@@ -313,7 +306,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Snapshot the foreground app at send time; it is not proof of
             // the app under the fixed anchor, or of accepted page navigation.
             let frontmost=NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "unknown"
-            DispatchQueue.main.async { [weak self] in
+            WandInputLane.shared.async { [weak self] in
                 guard let self,self.ready,!self.restoring,!self.actionPause.paused,
                       let direction=WandNavigationDirection(horizontalDelta:delta) else{return}
                 self.navigationFeedback.show(direction,at:point)
@@ -322,7 +315,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             }
         }
         refreshPointerDisplays()
-        displayObserver=NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main){[weak self] _ in self?.refreshPointerDisplays()}
+        displayObserver=NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main){[weak self] _ in WandInputLane.shared.async {self?.refreshPointerDisplays()}}
         context.onChange = {[weak self] active in
             guard let self,self.ready,!self.restoring else{return}
             // Agentic Mouse closes the HUD after a completed action. It already
@@ -378,7 +371,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
         }
-        manager = CBCentralManager(delegate: self, queue: nil)
+        manager = CBCentralManager(delegate: self, queue: WandInputLane.shared.bluetoothCallbacks)
         if isSense { connect() }
         heartbeat = WandRunLoop.commonTimer(interval: 5, repeats: true) { [weak self] _ in
             guard let self else { return }
@@ -464,33 +457,36 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let enabled=options.enabled("orientationCompensation")
         let selected=WandControlVersion.read(options.read()["controlVersion"])
         if controlVersion != selected {controlVersion=selected;heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;performPointer(pointerRouter.cancelAll());setCircleLight(false);releaseButtons();motionFilter.reset();if ready {queue("global.wandHostHeldScroll="+(selected.usesHeldScroll ? "true":"false")+";")}}
-        controlV1Menu?.state=selected == .pointerV1 ? .on : .off
-        controlV2Menu?.state=selected == .scrollV2 ? .on : .off
-        controlV3Menu?.state=selected == .sustainedV3 ? .on : .off
         flickScrollChoice=options.enabled("flickScroll")
         let flick=selected == .pointerV1 && flickScrollChoice
-        flickMenuItem?.isEnabled=selected == .pointerV1
-        flickMenuItem?.isHidden=selected.usesHeldScroll
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
-        flickMenuItem?.state=flick ? .on : .off
         heldScrollDiagnostics=options.enabled("heldScrollDiagnostics")
         refreshManualClickExperiment()
         heldScroll.quietStopEnabled=manualClickExperiment || options.enabled("quietMouseHold")
-        rotationMenuItem?.state=enabled ? .on : .off
         // Sense only: the direct pointer is the default; "sensePointer":"tuned"
         // returns to the Puck filter. A Puck always keeps the tuned filter.
         let pointerPath:WandPointerPath = isSense ? WandPointerPath.read(options.read()["sensePointer"],default:.direct) : .tuned
         if motionFilter.path != pointerPath {
             motionFilter.path=pointerPath;motionFilter.reset();dwell.reset();scheduleDwell();log("POINTER_PATH",pointerPath.rawValue)
         }
-        pointerFilterMenuItem?.state=pointerPath == .tuned ? .on : .off
         let reviewAxes=options.enabled("reviewAxisGestures")
         if reviewAxisEnabled != reviewAxes {
             reviewTrace.record(.init(kind:"boundary",t:ProcessInfo.processInfo.systemUptime,
                                      reason:"axes changed",axisGestures:reviewAxes))
             reviewAxisEnabled=reviewAxes;wandShortcutCircle.useAxisGestures=reviewAxes;wandShortcutCircle.reset()
         }
-        reviewAxisMenuItem?.state=reviewAxes ? .on : .off
+        DispatchQueue.main.async { [weak self] in
+            guard let self else{return}
+            self.controlV1Menu?.state=selected == .pointerV1 ? .on : .off
+            self.controlV2Menu?.state=selected == .scrollV2 ? .on : .off
+            self.controlV3Menu?.state=selected == .sustainedV3 ? .on : .off
+            self.flickMenuItem?.isEnabled=selected == .pointerV1
+            self.flickMenuItem?.isHidden=selected.usesHeldScroll
+            self.flickMenuItem?.state=flick ? .on : .off
+            self.rotationMenuItem?.state=enabled ? .on : .off
+            self.pointerFilterMenuItem?.state=pointerPath == .tuned ? .on : .off
+            self.reviewAxisMenuItem?.state=reviewAxes ? .on : .off
+        }
         // Sense: gravity samples taken mid-jerk or mid-twist never set the basis.
         motionFilter.orientation.strictGravity=isSense
         if motionFilter.orientationCompensation != enabled {
@@ -516,6 +512,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         experiment.setAppliedManualClick(manualClickExperiment)
     }
     func setupOptionsMenu() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.setupOptionsMenu() }; return }
         let item=NSStatusBar.system.statusItem(withLength:NSStatusItem.variableLength)
         item.button?.image=NSImage(systemSymbolName:"wand.and.stars",accessibilityDescription:"Magic Wand")
         item.button?.image?.isTemplate=true
@@ -556,13 +553,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     @objc func showReceiverWindow() { receiverApplication.showWindow() }
     // The Options menu uses the Settings window's validation, saving and logs (changeSetting). — Claude Opus 5.5
     func selectControlVersion(_ version:WandControlVersion) {changeSetting(.controlVersion,.number(version.rawValue))}
-    @objc func selectControlV1(){selectControlVersion(.pointerV1)}
-    @objc func selectControlV2(){selectControlVersion(.scrollV2)}
-    @objc func selectControlV3(){selectControlVersion(.sustainedV3)}
-    @objc func toggleFlickScroll(){changeSetting(.flickScroll,.flag(!flickScrollChoice))}
-    @objc func toggleRotation(){changeSetting(.orientationCompensation,.flag(!motionFilter.orientationCompensation))}
-    @objc func togglePointerFiltering(){changeSetting(.pointerFiltering,.flag(motionFilter.path != .tuned))}
-    @objc func toggleReviewAxes(){changeSetting(.reviewAxisGestures,.flag(!reviewAxisEnabled))}
+    @objc func selectControlV1(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.selectControlV1()};return};selectControlVersion(.pointerV1)}
+    @objc func selectControlV2(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.selectControlV2()};return};selectControlVersion(.scrollV2)}
+    @objc func selectControlV3(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.selectControlV3()};return};selectControlVersion(.sustainedV3)}
+    @objc func toggleFlickScroll(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.toggleFlickScroll()};return};changeSetting(.flickScroll,.flag(!flickScrollChoice))}
+    @objc func toggleRotation(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.toggleRotation()};return};changeSetting(.orientationCompensation,.flag(!motionFilter.orientationCompensation))}
+    @objc func togglePointerFiltering(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.togglePointerFiltering()};return};changeSetting(.pointerFiltering,.flag(motionFilter.path != .tuned))}
+    @objc func toggleReviewAxes(){if !WandInputLane.shared.isCurrent {WandInputLane.shared.async {self.toggleReviewAxes()};return};changeSetting(.reviewAxisGestures,.flag(!reviewAxisEnabled))}
     // Developer maintenance uses the existing BLE owner, so diagnosis and small
     // device updates do not disconnect the user's working pointer. Only consume
     // a same-user regular file with private permissions; never follow symlinks.
@@ -597,21 +594,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         } else {queue(command)}
     }
     func status() {
-        connectionMenuItem?.title=ready ? (actionPause.paused ? "Connected · Wand actions paused" : "Connected") : "Connecting…"
+        let connectionTitle=ready ? (actionPause.paused ? "Connected · Wand actions paused" : "Connected") : "Connecting…"
+        if connectionTitle != lastConnectionTitle {
+            lastConnectionTitle=connectionTitle
+            DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title=connectionTitle }
+        }
         let traceState=reviewTrace.status
-        let key = "\(isSense)|\(senseTransport?.rawValue ?? "")|\(deviceConnected)|\(ready)|\(AXIsProcessTrusted())|\(CBCentralManager.authorization.rawValue)|\(recording.isRecording)|\(lightMode)|\(deskSleep.sleeping)|\(controlVersion.rawValue)|\(flickScrollEnabled)|\(heldScroll.quietStopEnabled)|\(reviewAxisEnabled)|\(motionFilter.orientationCompensation)|\(traceState["enabled"] ?? false)|\(traceState["diskError"] ?? false)|\(actionPause.paused)|\(actionPause.lastRequest ?? "")|\(motionFilter.path.rawValue)"
-        // The update result can change while every ordinary connection field
-        // stays the same. Derive the write key from the exact published value.
         let firmwareStatus: [String: Any] = isSense ? senseUpdateStatus : [:]
         let hardwareStatus = senseLink?.hardwareStatus ?? [:]
-        let hardwareData = (try? JSONSerialization.data(withJSONObject: hardwareStatus, options: [.sortedKeys])) ?? Data()
-        let firmwareStatusData = (try? JSONSerialization.data(withJSONObject: firmwareStatus, options: [.sortedKeys])) ?? Data()
-        let experimentData=(try? JSONSerialization.data(withJSONObject:experiment.status,options:[.sortedKeys])) ?? Data()
-        let touchKey="|\(pointerInputPolicy.requiresTouch)|\(pointerInputPolicy.touched.map(String.init) ?? "unknown")|\(pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime))|\(pointerInputPolicy.hasVerticalInversion)"
-        let settingsState=settings.state
-        let batteryKey=String(motionFilter.configuredPointerGain ?? -1)+settingsState.signature+(settings.lastRequest?.id ?? "")+touchKey+String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)+String(decoding:hardwareData,as:UTF8.self)
-        guard batteryKey != lastStatusKey else { return }
-        lastStatusKey = batteryKey
+        let settingsState = settings.state
         var value: [String: Any] = ["pid": ProcessInfo.processInfo.processIdentifier, "connected": deviceConnected,
             // Ethan wants the actual running code versions beside the live inputs.
             "versions": ["receiver":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "unknown", "build":receiverBuild, "controlCode":runtimeVersion],
@@ -628,7 +619,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // The ordinary pointer conversion actually in use (WandPointerPath).
             "pointerPath":motionFilter.path.rawValue,
             "directPointerSmoothing":motionFilter.hasDirectPointerSmoothing,
-            "updatedAt": ISO8601DateFormatter().string(from: Date())]
+            "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         // The instruction panel's actual visibility; an agent's request id once applied.
@@ -646,7 +637,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let percent=batteryPercent,let volts=batteryVolts,let measured=batterySampleAt {
             value["battery"]=["percent":percent,"volts":volts,"measuredAt":measured.timeIntervalSince1970]
         }
-        if let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]) { try? data.write(to: support.appendingPathComponent("status.json"), options: .atomic) }
+        // Snapshot live state here; the bounded diagnostic owner compares and
+        // publishes it without delaying input. Suggested by Gemini 4 Neon;
+        // implemented by GPT-6.1 Sol. Keep settings actions on their native owner.
+        diagnosticOutput.publish(value)
         settings.stateMayHaveChanged() // The Settings window refreshes on a later main turn.
     }
     /// The Puck's own CR2032 voltage estimate, using the existing connection.
@@ -666,6 +660,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         log("BATTERY",percent,String(format:"%.3f",volts));status()
     }
     func centralManagerDidUpdateState(_ c: CBCentralManager) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManagerDidUpdateState(c) }; return }
         log("RADIO_STATE", c.state.rawValue)
         status()
         guard !isSense else { return } // The Sense link owns its own Bluetooth fallback.
@@ -701,6 +696,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return false
     }
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi RSSI: NSNumber) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didDiscover:p, advertisementData:advertisementData, rssi:RSSI) }; return }
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
         guard p.identifier == target || deviceSettings.matches(name: name) else { return }
         c.stopScan(); begin(p)
@@ -712,7 +708,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     func deadline(seconds: Double) {
         generation += 1; let token = generation
-        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+        WandInputLane.shared.asyncAfter(deadline: .now() + seconds) { [weak self] in
             guard let self, self.generation == token, !self.ready, !self.restoring else { return }
             log("CONNECTION_TIMEOUT"); self.reconnect()
         }
@@ -746,25 +742,30 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let item = DispatchWorkItem { [weak self] in self?.connect() }; retry = item
         // Button-wake standby must be ready to reconnect promptly; active
         // movement timing is unchanged.
-        DispatchQueue.main.asyncAfter(deadline: .now() + (standbyResume == nil ? 3 : 0.2), execute: item)
+        WandInputLane.shared.asyncAfter(deadline: .now() + (standbyResume == nil ? 3 : 0.2), execute: item)
     }
     func centralManager(_ c: CBCentralManager, didConnect p: CBPeripheral) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didConnect:p) }; return }
         guard device === p, !restoring else { c.cancelPeripheralConnection(p); return }
         loadingRuntime=false;bridgeLoadFailed=false;log("CONNECTED_TO_PUCK"); deadline(seconds: 60); status(); p.discoverServices([uart])
     }
     func centralManager(_ c: CBCentralManager, didFailToConnect p: CBPeripheral, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didFailToConnect:p, error:error) }; return }
         guard device === p else { return }; log("CONNECT_FAILED", error?.localizedDescription ?? "unknown"); reconnect()
     }
     func centralManager(_ c: CBCentralManager, didDisconnectPeripheral p: CBPeripheral, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didDisconnectPeripheral:p, error:error) }; return }
         guard device === p else { return }; log("DISCONNECTED", error?.localizedDescription ?? "cleanly")
-        if restoring { exit(0) }; reconnect()
+        if restoring { exitReceiver() }; reconnect()
     }
     func peripheral(_ p: CBPeripheral, didDiscoverServices error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didDiscoverServices:error) }; return }
         guard device === p else { return }
         guard error == nil, let s = p.services?.first(where: { $0.uuid == uart }) else { log("UART_UNAVAILABLE"); reconnect(); return }
         p.discoverCharacteristics([CBUUID(string: "6E400002-B5A3-F393-E0A9-E50E24DCCA9E"), CBUUID(string: "6E400003-B5A3-F393-E0A9-E50E24DCCA9E")], for: s)
     }
     func peripheral(_ p: CBPeripheral, didDiscoverCharacteristicsFor s: CBService, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didDiscoverCharacteristicsFor:s, error:error) }; return }
         guard device === p else { return }
         guard error == nil else { reconnect(); return }
         for c in s.characteristics ?? [] {
@@ -773,6 +774,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
     }
     func peripheral(_ p: CBPeripheral, didUpdateNotificationStateFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateNotificationStateFor:c, error:error) }; return }
         guard device === p else { return }
         guard error == nil, c.isNotifying else { log("NOTIFY_FAILED"); reconnect(); return }
         guard !configuring else { return }; configuring = true
@@ -787,7 +789,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
            resetInfo.st_mode & S_IFMT == S_IFREG,resetInfo.st_mode & 0o077 == 0 {
             unlink(resetPath);log("RELOADING_SAVED_PROGRAM")
             queue("\u{03}\u{03}\n\u{10}load();")
-            DispatchQueue.main.asyncAfter(deadline:.now()+2){[weak self] in
+            WandInputLane.shared.asyncAfter(deadline:.now()+2){[weak self] in
                 guard let self,self.device === p,!self.ready,!self.restoring else{return}
                 self.reconnect()
             }
@@ -819,18 +821,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         writing = true; p.writeValue(chunks.removeFirst(), for: characteristic, type: .withResponse)
     }
     func peripheral(_ p: CBPeripheral, didWriteValueFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didWriteValueFor:c, error:error) }; return }
         guard device === p else { return }
         if let error {writing=false;log("WRITE_FAILED",error.localizedDescription);reconnect();return}
         // A GATT acknowledgement precedes the Puck parsing a large code fragment.
         // Pace installation only: FIFO_FULL otherwise drops bytes inside functions.
         if !ready || loadingPowerPolicy {
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.01){[weak self] in
+            WandInputLane.shared.asyncAfter(deadline:.now()+0.01){[weak self] in
                 guard let self,self.device === p,!self.restoring else{return}
                 self.writing=false;self.sendNext()
             }
         } else {writing=false;sendNext()}
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
+        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateValueFor:c, error:error) }; return }
         guard device === p,error == nil,let bytes=c.value else{return}
         // Espruino sends XOFF while parsing code and XON when its UART can accept
         // more bytes. A BLE acknowledgement alone is not this permission.
@@ -988,7 +992,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if pointerEpochAtEntry==pointerMotionEpoch {handle(payload)}
                 else if let button=payload.split(separator:",").last {handle("0,0,"+button)}
             }
-            if restoring && line.contains("WAND_BRIDGE_RESTORED") { log("STOPPED"); exit(0) }
+            if restoring && line.contains("WAND_BRIDGE_RESTORED") { log("STOPPED"); exitReceiver() }
         }
     }
     // Legacy @MOVE card operation. The HUD button itself now uses the hold-to-show
@@ -1561,7 +1565,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func probeHoldTarget(at point:CGPoint,token:UUID) {
         holdTargetQueue.async { [weak self] in
             let probe=Self.holdTargetProbe(at:point)
-            DispatchQueue.main.async {
+            WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
                 let applied=current && self.heldScroll.setTarget(scrollable:probe.target != .drag,now:ProcessInfo.processInfo.systemUptime)
@@ -1994,11 +1998,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Existing permissions may not permit the native listener. Preserve
         // physical mouse handover without opening a permission dialog.
         log("POINTER_OWNERSHIP_OBSERVER","AppKit fallback")
-        let mask:NSEvent.EventTypeMask=[.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged]
-        pointerGlobalMonitor=NSEvent.addGlobalMonitorForEvents(matching:mask){[weak self] event in self?.observeExternalPointer(event)}
-        pointerLocalMonitor=NSEvent.addLocalMonitorForEvents(matching:mask){[weak self] event in self?.observeExternalPointer(event);return event}
-        log("POINTER_OWNERSHIP_MONITORS",pointerGlobalMonitor != nil,pointerLocalMonitor != nil)
+        DispatchQueue.main.async { [weak self] in
+            guard let self else{return}
+            let mask:NSEvent.EventTypeMask=[.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged]
+            self.pointerGlobalMonitor=NSEvent.addGlobalMonitorForEvents(matching:mask){[weak self] event in
+                WandInputLane.shared.async {self?.observeExternalPointer(event)}
+            }
+            self.pointerLocalMonitor=NSEvent.addLocalMonitorForEvents(matching:mask){[weak self] event in
+                WandInputLane.shared.async {self?.observeExternalPointer(event)}
+                return event
+            }
+            log("POINTER_OWNERSHIP_MONITORS",self.pointerGlobalMonitor != nil,self.pointerLocalMonitor != nil)
+        }
     }
+
     func observeExternalPointer(_ event:NSEvent) {
         guard let source=event.cgEvent?.getIntegerValueField(.eventSourceUnixProcessID),source != Int64(getpid()) else{return}
         // NSEvent.timestamp is seconds since startup, the clock of systemUptime.
@@ -2013,8 +2026,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     func stopPointerObservation() {
         pointerObservation?.stop();pointerObservation=nil
-        if let monitor=pointerGlobalMonitor {NSEvent.removeMonitor(monitor);pointerGlobalMonitor=nil}
-        if let monitor=pointerLocalMonitor {NSEvent.removeMonitor(monitor);pointerLocalMonitor=nil}
+        DispatchQueue.main.async { [weak self] in
+            guard let self else{return}
+            if let monitor=self.pointerGlobalMonitor {NSEvent.removeMonitor(monitor);self.pointerGlobalMonitor=nil}
+            if let monitor=self.pointerLocalMonitor {NSEvent.removeMonitor(monitor);self.pointerLocalMonitor=nil}
+        }
     }
     func postPointerMove(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
         guard !actionPause.paused else{return point}
@@ -2208,8 +2224,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hudButtonHeld && !pointerRouter.mouseButtonHeld {
             hudButtonMouseX+=sample.highX;hudButtonMouseSampleAt=now
         }
-        if rawWindowStart==0 || gap>0.25 {rawWindowStart=now;rawReports=0;rawMaxGap=0}
-        rawReports+=1;rawMaxGap=max(rawMaxGap,gap)
+        let startsWindow = rawWindowStart==0 || gap>0.25
+        if startsWindow {
+            rawWindowStart=now;rawReports=0;rawMaxGap=0
+            if gap>0.25 {log("RAW_WINDOW_BOUNDARY_MS",Int(gap*1000),"follow",dwell.following,"held",v[3]&1 != 0)}
+        }
+        // A new window does not classify its preceding pause as a continuous
+        // delivery maximum. Preserve that gap separately, without calling it
+        // idle or a transport fault. Found by Gemini 4 Neon; fixed by GPT-6.1 Sol.
+        rawReports+=1
+        if !startsWindow {rawMaxGap=max(rawMaxGap,gap)}
         if now-rawWindowStart>=5 {
             log("RAW_DELIVERY",rawReports,"seconds",String(format:"%.2f",now-rawWindowStart),"maxGapMs",Int(rawMaxGap*1000))
             rawWindowStart=now;rawReports=0;rawMaxGap=0
@@ -2433,25 +2457,29 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if isSense {
             // Restore the program's sender, end the firmware session, then exit.
             if senseVirtual != nil { queue(restore) }
-            senseLink?.end(restarting: FileManager.default.fileExists(atPath: support.appendingPathComponent("update.inprogress").path)); DispatchQueue.main.asyncAfter(deadline: .now() + 1) { exit(0) }; return
+            senseLink?.end(restarting: FileManager.default.fileExists(atPath: support.appendingPathComponent("update.inprogress").path)); WandInputLane.shared.asyncAfter(deadline: .now() + 1) { exitReceiver() }; return
         }
         // Preserve the low-power runtime, restoring only its original output sender.
-        if device?.state == .connected && tx != nil { chunks = []; queue(restore); DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) } }
-        else { exit(0) }
+        if device?.state == .connected && tx != nil { chunks = []; queue(restore); WandInputLane.shared.asyncAfter(deadline: .now() + 3) { exitReceiver() } }
+        else { exitReceiver() }
     }
 }
+/// Finish diagnostic publication after input has stopped. — GPT-6.1 Sol
+func exitReceiver() -> Never { diagnosticOutput.flush(); exit(0) }
 let instanceLock = open(support.appendingPathComponent("receiver.lock").path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
-guard instanceLock >= 0, flock(instanceLock, LOCK_EX | LOCK_NB) == 0 else { log("ALREADY_RUNNING"); exit(0) }
+guard instanceLock >= 0, flock(instanceLock, LOCK_EX | LOCK_NB) == 0 else { log("ALREADY_RUNNING"); exitReceiver() }
 let application=NSApplication.shared
 application.setActivationPolicy(.accessory)
-let receiver = WandReceiver()
+WandRecordingState.prepareNativeIdentity()
+WandInputLane.shared.start()
+let receiver = WandInputLane.shared.sync { WandReceiver() }
 let receiverApplication = WandReceiverApplication(receiver: receiver)
 application.delegate = receiverApplication
 signal(SIGINT, SIG_IGN); signal(SIGTERM, SIG_IGN); signal(SIGUSR1, SIG_IGN)
 let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
 let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
-interrupt.setEventHandler { receiver.stop() }; terminate.setEventHandler { receiver.stop() }
+interrupt.setEventHandler { WandInputLane.shared.async { receiver.stop() } }; terminate.setEventHandler { WandInputLane.shared.async { receiver.stop() } }
 let maintenanceSignal = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
-maintenanceSignal.setEventHandler { receiver.maintenance() }
+maintenanceSignal.setEventHandler { WandInputLane.shared.async { receiver.maintenance() } }
 interrupt.resume(); terminate.resume(); maintenanceSignal.resume()
 application.run()

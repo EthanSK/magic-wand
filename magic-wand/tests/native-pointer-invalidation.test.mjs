@@ -62,7 +62,7 @@ v.send("@RAW 9615,7,0,0")
 RunLoop.main.run(until:Date().addingTimeInterval(0.03))
 precondition(output=="@BOTTOM 0\\n@WAND 0,0,0\\n@STT 1\\n@MIDDLE 0\\n@RAW 9615,7,0,0\\n",output)
 v.teardown()
-`,['WandVirtualPuck.swift']);
+`,['WandRunLoop.swift','WandVirtualPuck.swift']);
 });
 test('late sensor movement cannot cross a pointer reset, but a fresh sample can',{skip:process.platform!=='darwin'},()=>{
  const s=readFileSync(new URL('WandReceiverSense.swift',dir),'utf8');const a=s.indexOf('            func motion(at reading: Double)');assert(a>=0);let b=s.indexOf('{',a)+1,n=1;while(n){if(s[b]==='{')n++;if(s[b]==='}')n--;b++;}

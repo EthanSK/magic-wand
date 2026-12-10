@@ -12,7 +12,7 @@ test("debug pause blocks every lane, resumes only fresh presses and accepts only
   try {
     const source = (name) => fileURLToPath(new URL(`../receiver/Sources/${name}`, import.meta.url));
     copyFileSync(fileURLToPath(new URL("native-action-pause-main.swift", import.meta.url)), join(dir, "main.swift"));
-    const built = spawnSync("swiftc", [source("WandActionPause.swift"), source("WandControlTransport.swift"), join(dir, "main.swift"), "-o", join(dir, "check")], { encoding: "utf8" });
+    const built = spawnSync("swiftc", [source("WandRunLoop.swift"), source("WandActionPause.swift"), source("WandControlTransport.swift"), join(dir, "main.swift"), "-o", join(dir, "check")], { encoding: "utf8" });
     assert.equal(built.status, 0, built.stderr);
     const run = spawnSync(join(dir, "check"), [], { encoding: "utf8", timeout: 30000 });
     assert.equal(run.status, 0, run.stderr + run.stdout);
