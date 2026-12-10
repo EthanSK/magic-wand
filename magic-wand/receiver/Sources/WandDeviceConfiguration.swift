@@ -23,6 +23,7 @@ struct WandDeviceConfiguration {
     var profile: Profile = .puck
     var senseID: String?
     var senseAxes: WandSenseAxes = .standard
+    var hasVerticalInversion = false
     var sensePointerGain = WandSenseTuning.defaultPointerGain
 
     var isConfigured: Bool { profile == .sense || !name.isEmpty || identifier != nil }
@@ -47,6 +48,7 @@ struct WandDeviceConfiguration {
             if let gain = (sense["pointerGain"] as? NSNumber)?.doubleValue {
                 if WandSenseTuning.pointerGainRange.contains(gain) { settings.sensePointerGain = gain } else { log("SENSE_POINTER_GAIN_INVALID_USING_DEFAULT") }
             }
+            settings.hasVerticalInversion = sense["hasVerticalInversion"] as? Bool ?? false
             if let axes = sense["axes"] as? [String] {
                 if let parsed = WandSenseAxes(text: axes) { settings.senseAxes = parsed } else { log("SENSE_AXES_INVALID_USING_DEFAULT") }
             }

@@ -187,6 +187,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var heartbeat: Timer?
     // Ethan's debug pause (WandActionPause / WandReceiverActions.swift) survives updates.
     var actionPause=WandActionPause()
+    var pointerInputPolicy=WandPointerInputPolicy()
+    var appliedSenseTouch:Bool?
     var actionRequestSource:DispatchSourceFileSystemObject?
     var actionPauseGeneration=0
     let controls = WandControlTransport()
@@ -425,7 +427,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         log("RECORDING_STATE",active);syncRecordingLight();status()
     }
     /// The device's own follow report (`@FOLLOW`).
-    func deviceFollowChanged(_ on:Bool) {
+    func deviceFollowChanged(_ requested:Bool) {
+        let on=requested && pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        if requested && !on {queue("setMouseFollow(false);")}
         guard !recordingPointerPaused,!screenshot.ownsPointer else{return}
         if dwell.following != on {invalidatePointerMotion()}
         if on {restDetection.pointerActivated()}else{restDetection.pointerStopped();flickScroll.reset();flickAnchor=nil;setCircleLight(false)}
@@ -592,12 +596,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let hardwareData = (try? JSONSerialization.data(withJSONObject: hardwareStatus, options: [.sortedKeys])) ?? Data()
         let firmwareStatusData = (try? JSONSerialization.data(withJSONObject: firmwareStatus, options: [.sortedKeys])) ?? Data()
         let experimentData=(try? JSONSerialization.data(withJSONObject:experiment.status,options:[.sortedKeys])) ?? Data()
-        let batteryKey=String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)+String(decoding:hardwareData,as:UTF8.self)
+        let touchKey="|\(pointerInputPolicy.requiresTouch)|\(pointerInputPolicy.touched.map(String.init) ?? "unknown")|\(pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime))|\(pointerInputPolicy.hasVerticalInversion)"
+        let batteryKey=touchKey+String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)+String(decoding:hardwareData,as:UTF8.self)
         guard batteryKey != lastStatusKey else { return }
         lastStatusKey = batteryKey
         var value: [String: Any] = ["pid": ProcessInfo.processInfo.processIdentifier, "connected": deviceConnected,
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
             "senseHardware": hardwareStatus,
+            "touchFollow": ["required":pointerInputPolicy.requiresTouch,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,
             "ready": ready, "options":["controlVersion":controlVersion.rawValue,"flickScroll":flickScrollEnabled,"quietMouseHold":heldScroll.quietStopEnabled,"reviewAxisGestures":reviewAxisEnabled,"orientationCompensation":motionFilter.orientationCompensation], "recording":recording.isRecording,"deskSleeping":deskSleep.sleeping, "lightMode":lightMode, "accessibility": AXIsProcessTrusted(), "bluetoothAuthorization": CBCentralManager.authorization.rawValue,
             "reviewTrace":traceState,
@@ -1979,6 +1985,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     func postPointerMove(dx:Int,dy:Int,from point:CGPoint)->CGPoint {
         guard !actionPause.paused else{return point}
+        guard let delta=pointerInputPolicy.delta(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) else{return point}
+        let dx=delta.x,dy=delta.y
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Ethan's "switch app button": the HUD button operates the selected HUD card.
         // Keep horizontal card input, but drop concurrent mouse-mode movement
@@ -2035,7 +2043,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             closeHUD(reason:"context missing",notifyNative:false)
         }
         // Stop-to-click follows the tuned stop counts on either pointer path.
-        let gate=manualClickExperiment ? "manual-click experiment" : WandClickGate.blocker(recordingPaused:recordingPointerPaused,mouseButtonHeld:pointerRouter.mouseButtonHeld,buttons:b,
+        let gate = !pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime) ? "touch released" : manualClickExperiment ? "manual-click experiment" : WandClickGate.blocker(recordingPaused:recordingPointerPaused,mouseButtonHeld:pointerRouter.mouseButtonHeld,buttons:b,
                                        hudSession:hudSession,hudShown:context.isActive,scrollActive:scrollActive,
                                        hudOperating:hudButtonHeld || hudEntryPress || pointerInHUD)
         noteClickGate(gate)
@@ -2239,10 +2247,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     func scheduleDwell(){
         dwellTimer?.invalidate();dwellTimer=nil
-        guard ready,!restoring,!actionPause.paused,!manualClickExperiment,!recordingPointerPaused,!screenshot.ownsPointer,let due=dwell.nextDue else{return}
+        guard ready,!restoring,!actionPause.paused,pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),!manualClickExperiment,!recordingPointerPaused,!screenshot.ownsPointer,let due=dwell.nextDue else{return}
         dwellTimer=WandRunLoop.commonTimer(interval:max(0.001,due-ProcessInfo.processInfo.systemUptime),repeats:false){[weak self] _ in
             guard let self else{return};self.dwellTimer=nil
-            guard self.ready,!self.restoring,!self.actionPause.paused,!self.manualClickExperiment,!self.screenshot.ownsPointer,!self.heldScroll.active,
+            guard self.ready,!self.restoring,!self.actionPause.paused,self.pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),!self.manualClickExperiment,!self.screenshot.ownsPointer,!self.heldScroll.active,
                   WandClickGate.blocker(recordingPaused:self.recordingPointerPaused,mouseButtonHeld:self.pointerRouter.mouseButtonHeld,buttons:self.buttons,
                       hudSession:self.hudSession,hudShown:self.context.isActive,scrollActive:self.scrollActive,
                       hudOperating:self.hudButtonHeld || self.hudEntryPress || self.pointerInHUD)==nil,

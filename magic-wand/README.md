@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Prepared Receiver 1.2.198 (203): Sense firmware 17 uses D4 touch as the hold-to-follow gate. Releasing or losing a fresh touch reading blocks pointer movement and automatic dwell clicks; reconnect starts blocked until a new reading. Private Sense configuration can invert screen Y without changing horizontal motion or IMU calibration. Dashboard serialization runs off the pointer thread with a bounded, disposable observer backlog. This candidate is not yet installed or physically accepted; no new pointer buffer, smoothing or sensor-rate change is added.
 - Installed Receiver 1.2.197 (202) reports original Sense USB detection and bootloader mode separately from the existing Bluetooth link, accepted firmware identity and live readings. The dashboard keeps bounded connection history and marks stale hardware observations unknown. All four keys, D4 touch and D0/D7 OP1 contacts were identified in a labelled firmware-17 sequence; the current physical map is stored in replacement-keys.json. Final holder fit and mechanical joint security remain separate checks. Installed Bluetooth-connected, firmware-17-recognized and live-reading states were read back in the dashboard. The existing action pause and capture-off setting were preserved.
 - Installed Sense firmware 17 moves only the bottom-left/HUD key from D10 to D2 for soldering clearance. The original Sense returned live USB telemetry with firmware 17 and a D2 HIGH resting report. The labelled key sequence verified D2 and all three other key signals. D2 replaces D10 in raw reports; OP1 and touch assignments stay unchanged. The separate firmware-16 early-aim candidate is not included.
 - Installed Receiver 1.2.196 (201) keeps an accepted USB session primary and rejects late Bluetooth identity replies. It closes a competing Bluetooth connection when USB takes over and preserves the debug pause across receiver restarts. Native regression checks and signed installation passed; saved settings and Agent Flow were preserved. A live USB handover still needs checking after solder repairs. Bluetooth-only telemetry stops remain under investigation; some reconnects reset board input counters, so not every disconnect is established as the receiver handover bug. Sense firmware 17 was installed afterward for the separately requested D10-to-D2 key move.
@@ -312,7 +313,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.2.197 (202) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 7 December 2026.
+Receiver 1.2.198 (203) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 7 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

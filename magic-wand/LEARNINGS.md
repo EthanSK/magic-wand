@@ -3050,3 +3050,10 @@ A receiver log alternated accepted USB and Bluetooth sessions while the USB port
 Source regression success does not verify physical USB handover or explain every wireless timeout. The board's raw input counters reset only in setup; counter resets across a reconnect warrant checking board restarts and actual power handling rather than labelling every timeout as a radio or receiver defect.
 
 The private installer's codesign requirement must begin with `=` when supplied inline to `-R`; otherwise codesign treats it as a filename. Validate the same native signature policy rather than bypassing it with a permissive test callback.
+
+
+## Touch follow and observer work stay outside pointer delivery
+
+The replacement Sense build reports the DFRobot touch state as D4 in input events. Gate actual cursor posting as well as follow-mode entry: otherwise another mode transition can resume movement without a finger on the pad. Unknown or expired touch data must not permit movement. Discard pending pointer state on touch boundaries; never replay the movement accumulated while untouched. Preserve the independently held scrolling and release paths.
+
+A native sample of the lagging receiver showed dashboard JSON serialization on the CoreBluetooth/main input path before motion delivery. Move best-effort observer serialization to its own bounded queue; do not solve observer load by buffering, smoothing or replaying pointer input. Burst timing and average report rates are different evidence from end-to-end latency. Inert tests validate bounded observer work and touch gating; the contribution to physical pointer lag remains an installed-runtime check.
