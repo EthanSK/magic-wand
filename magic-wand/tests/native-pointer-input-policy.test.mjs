@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {spawnSync} from 'node:child_process';
+test('touch gates pointer output, expires safely and only inverts vertical movement',{skip:process.platform!=='darwin'},()=>{
+ const dir=mkdtempSync(join(tmpdir(),'wand-touch-'));
+ try{
+  writeFileSync(join(dir,'main.swift'),`import Foundation
+var policy=WandPointerInputPolicy()
+precondition(policy.delta(x:3,y:4,at:0)!.y==4) // Other devices retain their existing path.
+policy.requiresTouch=true;policy.hasVerticalInversion=true
+precondition(policy.delta(x:3,y:4,at:0)==nil)
+precondition(!policy.observe("in D40=1:0",at:0))
+precondition(!policy.observe("in D4=1:0 D4=0:1",at:0))
+precondition(policy.observe("in D0=1:0 D4=1:4 D7=0:0",at:1))
+let delta=policy.delta(x:3,y:4,at:1)!
+precondition(delta.x==3 && delta.y == -4)
+precondition(policy.delta(x:3,y:4,at:13.6)==nil)
+precondition(policy.observe("in D4=0:5",at:14))
+precondition(policy.delta(x:500,y:500,at:14)==nil)
+precondition(policy.observe("in D4=1:6",at:15))
+precondition(policy.delta(x:1,y:2,at:15)!.x==1) // No stored motion comes back.
+policy.resetTouch();precondition(policy.delta(x:3,y:4,at:15)==nil)
+print("PASS")`);
+  const source=fileURLToPath(new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url));
+  const built=spawnSync('swiftc',[source,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+  const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('dashboard serialization cannot block pointer delivery and has a bounded packet backlog',{skip:process.platform!=='darwin'},()=>{
+ const dir=mkdtempSync(join(tmpdir(),'wand-observer-'));
+ try{
+  const source=readFileSync(new URL('../receiver/Sources/WandReceiverSense.swift',import.meta.url),'utf8');
+  const tap=source.slice(source.indexOf('final class WandSenseDashboardTap'));
+  writeFileSync(join(dir,'main.swift'),`import Foundation
+import Darwin
+${tap}
+extension WandSenseDashboardTap {
+ func holdWorker(_ gate:DispatchSemaphore) {delivery.async {gate.wait()}}
+ func flush(_ done:DispatchSemaphore) {delivery.async {done.signal()}}
+}
+let path=CommandLine.arguments[1]
+let fd=socket(AF_UNIX,SOCK_DGRAM,0)
+precondition(fd>=0)
+var address=sockaddr_un();address.sun_family=sa_family_t(AF_UNIX)
+let bytes=Array(path.utf8)+[UInt8(0)]
+withUnsafeMutableBytes(of:&address.sun_path){$0.copyBytes(from:bytes)}
+let result=withUnsafePointer(to:&address){p in p.withMemoryRebound(to:sockaddr.self,capacity:1){bind(fd,$0,socklen_t(MemoryLayout<sockaddr_un>.size))}}
+precondition(result==0);precondition(chmod(path,0o600)==0)
+_ = fcntl(fd,F_SETFL,O_NONBLOCK)
+let tap=WandSenseDashboardTap(path:path), gate=DispatchSemaphore(value:0), done=DispatchSemaphore(value:0)
+tap.holdWorker(gate)
+let start=ProcessInfo.processInfo.systemUptime
+for i in 0..<10000 {tap.packet(["sequence":i])}
+precondition(ProcessInfo.processInfo.systemUptime-start<1,"pointer caller must not wait for observer")
+tap.status(["status":"after packets"])
+gate.signal();tap.flush(done)
+precondition(done.wait(timeout:.now()+2) == .success)
+var values:[[String:Any]]=[]
+while true {
+ var buffer=[UInt8](repeating:0,count:4096)
+ let n=recv(fd,&buffer,buffer.count,0)
+ if n<0 {break}
+ values.append(try! JSONSerialization.jsonObject(with:Data(buffer.prefix(n))) as! [String:Any])
+}
+precondition(values.count==9,"eight pending packets and a preserved status")
+for i in 0..<8 {precondition(values[i]["sequence"] as? Int == i)}
+precondition(values.last?["status"] as? String == "after packets")
+close(fd);unlink(path)
+print("PASS")`);
+  const built=spawnSync('swiftc',[join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+  const run=spawnSync(join(dir,'check'),[join(dir,'socket')],{encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test('the real Sense touch lifecycle starts, releases and rearms without replay',{skip:process.platform!=='darwin'},()=>{
+ const dir=mkdtempSync(join(tmpdir(),'wand-touch-lifecycle-'));
+ try{
+  const source=readFileSync(new URL('../receiver/Sources/WandReceiverSense.swift',import.meta.url),'utf8');
+  const a=source.indexOf('    func refreshSenseTouchFollowing()');let b=source.indexOf('{',a)+1,depth=1;
+  while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}
+  writeFileSync(join(dir,'main.swift'),`import Foundation
+func log(_ items:Any...){}
+struct Pause {var paused=false}
+struct Router {mutating func interrupt()->Int{0}}
+struct Motion {mutating func reset(){}}
+struct Shot {var ownsPointer=false}
+struct Dwell {var following=false;mutating func follow(_ active:Bool){following=active}}
+final class Rig {
+ var pointerInputPolicy=WandPointerInputPolicy(),appliedSenseTouch:Bool?
+ var ready=true,restoring=false,actionPause=Pause(),pointerRouter=Router(),motionFilter=Motion(),screenshot=Shot(),dwell=Dwell()
+ var rawLastArrival=1.0,rawLastSample=1.0,invalidations=0,commands:[String]=[]
+ func invalidatePointerMotion(){invalidations+=1}
+ func performPointer(_ value:Int){}
+ func queue(_ value:String){commands.append(value)}
+ func status(){}
+ ${source.slice(a,b)}
+}
+let rig=Rig();rig.pointerInputPolicy.requiresTouch=true
+rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following && rig.commands.last=="setMouseFollow(false);")
+_ = rig.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+rig.refreshSenseTouchFollowing();precondition(rig.dwell.following && rig.commands.last=="setMouseFollow(true);")
+let count=rig.commands.count;rig.refreshSenseTouchFollowing();precondition(rig.commands.count==count)
+_ = rig.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
+rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following && rig.commands.last=="setMouseFollow(false);")
+precondition(rig.rawLastArrival==0 && rig.rawLastSample==0 && rig.invalidations==3)
+rig.actionPause.paused=true
+_ = rig.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
+rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following)
+rig.actionPause.paused=false;rig.refreshSenseTouchFollowing();precondition(rig.dwell.following)
+rig.pointerInputPolicy.resetTouch();rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following)
+print("PASS")`);
+  const policy=fileURLToPath(new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url));
+  const built=spawnSync('swiftc',[policy,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+  const run=spawnSync(join(dir,'check'),[],{encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});

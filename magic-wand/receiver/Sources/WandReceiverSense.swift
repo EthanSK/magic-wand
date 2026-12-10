@@ -49,6 +49,9 @@ extension WandReceiver {
             log("SENSE_PROGRAM_UNAVAILABLE"); senseLink?.drop("program unavailable"); return
         }
         senseSessionNumber += 1
+        pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
+        pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
+        pointerInputPolicy.resetTouch(); appliedSenseTouch=nil
         senseInfo = info; senseTransport = transport; senseSession.reset(); senseClock.reset(); senseLastReading = -.infinity; senseStaleReadings = 0; senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         // Ethan (2026-11-01): a still pointer repeats its stop-to-click about
         // once a second (`senseRepeatInterval`; he found 300 ms too fast).
@@ -99,6 +102,7 @@ extension WandReceiver {
         reset()
         senseVirtual?.teardown(); senseVirtual = nil
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
+        pointerInputPolicy.resetTouch(); appliedSenseTouch=nil
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         dwell.repeatInterval = nil // A later Puck session stays single-shot.
         senseDashboard.status(["type": "status", "state": "searching", "session": senseSessionNumber])
@@ -123,15 +127,28 @@ extension WandReceiver {
         senseTransport == nil ? nil : senseHUDButtonTimer.currentPressDuration
     }
 
+    func refreshSenseTouchFollowing() {
+        guard pointerInputPolicy.requiresTouch else{return}
+        guard ready,!restoring,!actionPause.paused else{appliedSenseTouch=nil;return}
+        let active=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        guard appliedSenseTouch != active else{return}
+        appliedSenseTouch=active
+        invalidatePointerMotion();performPointer(pointerRouter.interrupt())
+        motionFilter.reset();rawLastArrival=0;rawLastSample=0
+        if !screenshot.ownsPointer {dwell.follow(active);queue("setMouseFollow("+(active ? "true":"false")+");")}
+        log("TOUCH_FOLLOW",active ? "ON":"OFF");status()
+    }
+
     func senseLine(_ line: WandSenseLine, _ arrival: Double) {
         if case .update(let reply) = line { senseUpdateReply(reply); return }
         guard let virtual = senseVirtual, let info = senseInfo else { return }
         switch line {
         case .frame(let frame):
+            refreshSenseTouchFollowing()
             senseDashboard.packet(["type": "packet", "transport": senseTransport?.rawValue ?? "", "session": senseSessionNumber,
                                    "packet": WandSenseDashboard.packet(frame, info: info),
                                    "usage": ["pointerPosts":movementCount,"pointerTravel":pointerTravel,
-                                             "follow":dwell.following,"paused":actionPause.paused,
+                                             "follow":dwell.following && pointerInputPolicy.allowsPointer(at:arrival),"paused":actionPause.paused,
                                              "recording":recording.isRecording,"hud":hudSession,
                                              "pointerPath":motionFilter.path.rawValue,"lateDropped":senseStaleReadings]])
             guard let steps = senseSession.accept(frame, arrival: arrival) else { return }
@@ -176,6 +193,7 @@ extension WandReceiver {
             virtual.battery(volts: usable ? volts : nil,
                             percent: usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil)
         case .event(let text):
+            if pointerInputPolicy.observe(text,at:arrival) {refreshSenseTouchFollowing()}
             experiment.reply(text)
             log("SENSE_EVENT", text)
         case .info, .update: break
@@ -189,11 +207,16 @@ extension WandReceiver {
 final class WandSenseDashboardTap {
     private let path: String
     private var fd: Int32 = -1, checkedAt = -10.0, available = false
+    private let delivery=DispatchQueue(label:"com.ethansk.wand.observer",qos:.utility)
+    private let packetSlots=DispatchSemaphore(value:8)
     init(path: String) { self.path = path }
     deinit { if fd >= 0 { close(fd) } }
 
-    func packet(_ value: [String: Any]) { send(value) }
-    func status(_ value: [String: Any]) { checkedAt = -10; send(value) }
+    func packet(_ value: [String: Any]) {
+        guard packetSlots.wait(timeout:.now()) == .success else{return}
+        delivery.async { [self] in defer{packetSlots.signal()};send(value) }
+    }
+    func status(_ value: [String: Any]) { delivery.async { [self] in checkedAt = -10;send(value) } }
 
     private func ready() -> Bool {
         let now = ProcessInfo.processInfo.systemUptime

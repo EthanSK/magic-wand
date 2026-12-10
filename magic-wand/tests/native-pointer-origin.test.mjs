@@ -54,7 +54,7 @@ final class Harness {
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
  static var landed:[CGPoint]=[]
- var actionPause=WandActionPause();let screenshot=WandScreenshotGesture()
+ var pointerInputPolicy=WandPointerInputPolicy();var actionPause=WandActionPause();let screenshot=WandScreenshotGesture()
  var recordingPointerPaused=false,hudSession=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false
  var buttons=0,pointerTravel=0.0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:3000,height:2000)]
  var pointerOrigin=WandPointerOrigin(),deliveryPoint:CGPoint?
@@ -116,13 +116,25 @@ CGEvent.system=p(2075,551)                                // 0.35 s old own posi
 late.batch([(-19,0)])
 precondition(Harness.landed.last==p(2016,551),"a 0.35 s late own report continues from the shown point: \\(Harness.landed)")
 precondition(late.currentPointerOrigin()==p(2016,551),"a stop-to-click after the lag presses at the shown point, not the old one")
+// The actual posting boundary enforces touch in every pointer lane.
+let touch=Harness();CGEvent.system=p(500,500);Harness.landed=[]
+touch.pointerInputPolicy.requiresTouch=true;touch.pointerInputPolicy.hasVerticalInversion=true
+touch.batch([(40,50)]);precondition(Harness.landed.isEmpty,"unknown touch must not post")
+_ = touch.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+touch.batch([(4,5)]);precondition(Harness.landed==[p(504,495)],"only vertical direction changes")
+_ = touch.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
+touch.batch([(400,500)]);precondition(Harness.landed.count==1,"released touch must not post")
+_ = touch.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
+touch.batch([(1,2)]);precondition(Harness.landed.last==p(505,493),"retouch must not replay blocked motion")
+touch.pointerInputPolicy.resetTouch();touch.batch([(400,500)])
+precondition(Harness.landed.count==2,"a new connection needs a fresh touch reading")
 print("PASS: stale cursor reads never move the pointer back; stop-to-click presses at the shown point")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-pointer-origin-'));
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
-  const built=spawnSync('swiftc',['-Onone',S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-Onone',S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);
