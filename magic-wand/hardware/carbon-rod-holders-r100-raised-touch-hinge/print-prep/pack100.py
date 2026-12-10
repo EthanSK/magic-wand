@@ -88,6 +88,13 @@ carrier_ref = next(
     r for r in prior.plate85.plate81.parts() if r["name"] == prior.CARRIER
 )
 paddle_ref = next(r for r in prior.plate85.parts() if r["name"] == prior.PADDLE)
+# Each long paddle rail has a free tip on the bed. Hold both through
+# one-layer cut points on the outer skin so the hinge can release without levering.
+paddle_panel = paddle_ref["panel"]
+paddle_ref = dict(
+    paddle_ref,
+    panel=dict(paddle_panel, ties=[*paddle_panel["ties"], (1, -0.08), (1, 0.08)]),
+)
 carrier = add_row(
     prior.CARRIER,
     a.carrier,
