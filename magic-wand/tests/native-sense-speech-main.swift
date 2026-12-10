@@ -49,3 +49,16 @@ transport.suspended = true
 for edge in mapped.observe(report(false,3),at:0.3) { precondition(!transport.speech(down:edge)) }
 precondition(packets.count == 2, "debug pause cannot contact Agent Flow")
 print("PASS: existing Agent Flow down/up command and suspended transport, without real input")
+
+// The new soldering assignment uses D5; old D6 reports cannot impersonate it.
+var moved = WandSenseSpeechButtons(hasBottomRightKey:true,bottomRightPin:.d5)
+func movedReport(_ high:Bool,_ count:UInt32)->String {report(high,count).replacingOccurrences(of:"D6=",with:"D5=")}
+precondition(moved.observe(report(true,0),at:0).isEmpty)
+precondition(moved.observe(report(false,1),at:0.1).isEmpty)
+precondition(moved.observe(movedReport(true,0),at:0.2).isEmpty)
+precondition(moved.observe(movedReport(false,1),at:0.3) == [true])
+precondition(moved.wire(down:true).isEmpty)
+precondition(moved.observe(movedReport(true,2),at:0.4).isEmpty)
+precondition(moved.wire(down:false) == [false])
+precondition(moved.observe(movedReport(true,4),at:0.5) == [true,false])
+print("PASS: D5 assignment, D6 isolation and unchanged shared speech ownership")

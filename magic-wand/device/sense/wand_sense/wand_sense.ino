@@ -82,13 +82,14 @@ using namespace Adafruit_LittleFS_Namespace;
 // 15: replacement loom, D0 mouse; D0/D4/D6/D7/D8/D9/D10 raw reports.
 // 17: bottom-left/HUD input moves D10 to D2; D10 is no longer sampled.
 // 18: interleave ordinary Bluetooth telemetry and motion; keep 17's inputs.
+// 19: bottom-right moves D6 to D5, away from the clip's contact area.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-18";
-static const uint32_t FIRMWARE_NUMBER = 18;
+static const char FIRMWARE[] = "wand-sense-19";
+static const uint32_t FIRMWARE_NUMBER = 19;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;18";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;19";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -193,12 +194,14 @@ struct InputProbe {
     level = raw; ++changes; return true;
   }
 };
-static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D6, "D6"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D2, "D2"}};
+// Ethan's adopted next soldering rule: D5 replaces D6 for bottom-right.
+// D6 is intentionally no longer configured or sampled in firmware 19.
+static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D5, "D5"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D2, "D2"}};
 static bool probesDirty = false;        // A report is owed: a level changed or a session or 10 s tick began.
 static uint32_t lastProbeReportAt = 0;
 static const uint32_t PROBE_REPORT_MIN_MS = 25; // Bounds event traffic; counts keep every change.
 static void beginProbes(uint32_t now) {
-  pinMode(D6, INPUT_PULLUP); pinMode(D7, INPUT_PULLUP); pinMode(D8, INPUT_PULLUP);
+  pinMode(D5, INPUT_PULLUP); pinMode(D7, INPUT_PULLUP); pinMode(D8, INPUT_PULLUP);
   // DFR0030: the module drives its output. The pull-down only keeps the pin
   // defined if the module is unplugged or unpowered (it then reads LOW).
   pinMode(D4, INPUT_PULLDOWN);

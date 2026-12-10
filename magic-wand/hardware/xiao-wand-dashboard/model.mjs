@@ -54,7 +54,8 @@ export const REPLACEMENT_INPUTS = [
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => {
   if(!(firmware>=15))return R58_INPUTS;
-  const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,group:'key',name:'D6',trace:'Key D6',colour:'#edc96d'}:input):REPLACEMENT_INPUTS;
+  const bottomRight=firmware>=19?'D5':'D6';
+  const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,pin:bottomRight,group:'key',name:bottomRight,trace:`Key ${bottomRight}`,colour:'#edc96d'}:input):REPLACEMENT_INPUTS;
   return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'&&firmware<17?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
 };
 export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
@@ -76,7 +77,7 @@ export function validateKeyPositions(value){
   const result={};
   for(const position of ['top-left','top-right','bottom-left','bottom-right']){
     const row=value.positions?.[position];
-    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D2','D6','D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Invalid key position.');
+    if(!row||typeof row.fitted!=='boolean'||!(row.pin===null||['D2','D5','D6','D7','D8','D9','D10'].includes(row.pin))||!['unassigned','no-change','user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Invalid key position.');
     if(row.pin!==null&&!['user-identified','isolated-test','elimination'].includes(row.evidence))throw Error('Key pin needs evidence.');
     if(row.connection!==undefined&&row.connection!=='disconnected')throw Error('Invalid key connection evidence.');
     if(row.hasCurrentAssignment!==undefined&&typeof row.hasCurrentAssignment!=='boolean')throw Error('Invalid current key assignment.');

@@ -1,15 +1,21 @@
 import Foundation
 
-/// Ethan's physical bottom-right key is D6 in the tested firmware-17 loom.
+/// Ethan's bottom-right key is D6 in firmware 17/18; the adopted next layout
+/// moves it to D5 in firmware 19 to keep its joint clear of the clip.
 /// Its existing debounced input reports join the normal speech lane; D9 keeps
 /// its old action. Neither key can release the other while both are held.
 struct WandSenseSpeechButtons {
+    enum Pin: String { case d5 = "D5", d6 = "D6" }
+    let bottomRightPin: Pin
     var hasBottomRightKey = false
     private var wireDown = false, extraDown = false, outputDown = false
     private var level: Bool?, changes: UInt32?, receivedAt: Double?
     private var masked = true
 
-    init(hasBottomRightKey: Bool = false) { self.hasBottomRightKey = hasBottomRightKey }
+    init(hasBottomRightKey: Bool = false, bottomRightPin: Pin = .d6) {
+        self.hasBottomRightKey = hasBottomRightKey
+        self.bottomRightPin = bottomRightPin
+    }
 
     mutating func wire(down: Bool) -> [Bool] {
         wireDown = down
@@ -19,7 +25,7 @@ struct WandSenseSpeechButtons {
     mutating func observe(_ event: String, at now: Double) -> [Bool] {
         guard hasBottomRightKey, event.hasPrefix("in "), now.isFinite,
               receivedAt.map({ now >= $0 }) ?? true else { return [] }
-        let fields = event.dropFirst(3).split(separator: " ").filter { $0.hasPrefix("D6=") }
+        let fields = event.dropFirst(3).split(separator: " ").filter { $0.hasPrefix(bottomRightPin.rawValue + "=") }
         guard fields.count == 1 else { return [] }
         let parts = fields[0].dropFirst(3).split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 2, parts[0] == "0" || parts[0] == "1", let count = UInt32(parts[1]) else { return [] }
