@@ -144,5 +144,10 @@
     "id": "dfrobot-paddle-lifts-on-double-tap",
     "status": "evidence",
     "text": "On 10 December the user reported that his finger lifts the hinged DFRobot holder on a double tap. He recalled an early slide-in stop that held the paddle down without interfering with the click. The exact revision he recalled and the amount of lift are unconfirmed."
+  },
+  {
+    "id": "r100-paddle-print-lift-result",
+    "status": "evidence",
+    "text": "The first R100 trial stopped on layer 6 after the user reported a raised piece around the DFRobot paddle and cleared the print. Saved camera frames show raised material within the paddle outline while its outer pad stays attached. The beginning of the failure is obscured. A dinner pause preceded the observed buildup, but its causal role and the first point of lift are unconfirmed. The print stopped before the first paddle overhang on layer 19."
   }
 ]
