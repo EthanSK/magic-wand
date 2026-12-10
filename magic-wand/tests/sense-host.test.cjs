@@ -400,3 +400,12 @@ test("touch profile survives bridge reload and V1 sends ordinary clicks without 
   s.api.device.loadFragments(read("device/generated/wand-mode-bridge.compact.js"));
   assert.equal(s.ctx.wandHasTouchFollow, true, "runtime bridge replacement keeps the host's touch policy");
 });
+
+
+test("normal native drag trial emits no legacy release click or follow choice", () => {
+ const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true,hasNativeMouseDrag:true}});
+ s.api.repl('mouse.send=function(x,y,b,cb){Bluetooth.println("@WAND "+x+","+y+","+b);if(cb)cb();};global.WAND_UPDATING=false;global.wandHostHeldScroll=false;');
+ s.frames(40,0);s.lines.length=0;s.frames(6,1);s.frames(1,0);s.frames(40,0);
+ assert(!s.lines.some(l=>/^@WAND .*,1$/.test(l)),"native edges own the click even before the host-held flag arrives");
+ assert.equal(s.ctx.moveLatched,false,"release cannot enable follow");
+});

@@ -380,7 +380,32 @@ precondition(!manual.recordingPointerPaused && manual.recording.isRecording)
 precondition(manual.postPointerMove(dx:6,dy:2,from:anchor)==CGPoint(x:406,y:402),"manual mouse-button re-entry allows pointer movement while recording")
 manual.dwell.follow(false);manual.recording.isRecording=false;manual.recordingChanged(false)
 precondition(!manual.dwell.following,"recording end preserves a manual switch off")
-print("PASS: hold-to-show HUD, native close, kept-open next hold, tap and double click, stale input rejection, watchdog teardown, review hold")
+// Touch-controlled HUD aim is a clutch: regripping neither steers nor replays
+// hidden travel, while HUD button release still finishes the same interaction.
+let touchHUD=Harness();touchHUD.pointerInputPolicy.requiresTouch=true
+touchHUD.handleHUDButton("1");touchHUD.context.set(true)
+touchHUD.handleNavigation("5000,1000")
+precondition(touchHUD.navX==0 && touchHUD.navY==0,"unknown touch must not steer")
+_=touchHUD.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+touchHUD.handleNavigation("6000,2000")
+precondition(touchHUD.navX==0 && touchHUD.navY==0,"touch resumes from a fresh baseline")
+touchHUD.handleNavigation("7000,3000")
+let aim=CGPoint(x:touchHUD.navX,y:touchHUD.navY)
+precondition(aim.x != 0 && aim.y != 0,"touched motion still steers")
+_=touchHUD.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
+touchHUD.navStream.suspend()
+let sent=touchHUD.controls.phases.count
+touchHUD.handleNavigation("90000,90000")
+precondition(touchHUD.navX==aim.x && touchHUD.navY==aim.y && touchHUD.controls.phases.count==sent,"regripping leaves the selection and motion output still")
+_=touchHUD.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
+touchHUD.handleNavigation("100000,100000")
+precondition(touchHUD.navX==aim.x && touchHUD.navY==aim.y,"re-entry never catches up")
+touchHUD.handleNavigation("101000,101000")
+precondition(touchHUD.navX>aim.x && touchHUD.navY>aim.y,"fresh touched movement resumes")
+_=touchHUD.pointerInputPolicy.observe("in D4=0:4",at:ProcessInfo.processInfo.systemUptime)
+touchHUD.hudButtonPressedAt-=0.5;touchHUD.handleHUDButton("0")
+precondition(touchHUD.controls.phases.last=="choose" && !touchHUD.hudButtonHeld,"finger off never swallows the HUD button release")
+print("PASS: HUD ownership, touch clutch without catch-up, tap/double click and review")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-hud-'));
  try {
@@ -500,6 +525,7 @@ final class Harness {
  let commands=["PROGRAM"],modeBridge="bridge",context=Context(),motionFilter=Filter()
  var selectedReviewMode:String?
  var controlVersion=Version()
+ var pointerInputPolicy=WandPointerInputPolicy()
  var standbyResume:Bool?
  let dwell=Dwell(),recording=Recording()
  func restoreKnownCalibration(){};func checkPowerPolicy(){};func requestBattery(){}
@@ -527,7 +553,7 @@ print("UART regression passed")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-uart-'));
  try {const file=join(dir,'main.swift'),bin=join(dir,'test');writeFileSync(file,code);
- const build=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),file,'-o',bin],{encoding:'utf8'});assert.equal(build.status,0,build.stderr);
+ const build=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),wandSourcePath(new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url)),file,'-o',bin],{encoding:'utf8'});assert.equal(build.status,0,build.stderr);
  const run=spawnSync(bin,[],{encoding:'utf8'});assert.equal(run.status,0,run.stderr);
  } finally {rmSync(dir,{recursive:true,force:true});}
 });

@@ -456,7 +456,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func refreshFeatureFlags() {
         let enabled=options.enabled("orientationCompensation")
         let selected=WandControlVersion.read(options.read()["controlVersion"])
-        if controlVersion != selected {controlVersion=selected;heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;performPointer(pointerRouter.cancelAll());setCircleLight(false);releaseButtons();motionFilter.reset();if ready {queue("global.wandHostHeldScroll="+(selected.usesHeldScroll ? "true":"false")+";")}}
+        if controlVersion != selected {controlVersion=selected;heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;performPointer(pointerRouter.cancelAll());setCircleLight(false);releaseButtons();motionFilter.reset();if ready {queue("global.wandHostHeldScroll="+(selected.usesHeldScroll || pointerInputPolicy.hasNativeMouseDrag ? "true":"false")+";")}}
         flickScrollChoice=options.enabled("flickScroll")
         let flick=selected == .pointerV1 && flickScrollChoice
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
@@ -620,6 +620,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // The ordinary pointer conversion actually in use (WandPointerPath).
             "pointerPath":motionFilter.path.rawValue,
             "directPointerSmoothing":motionFilter.hasDirectPointerSmoothing,
+            "directPointerStillnessRejection":motionFilter.hasDirectPointerStillnessRejection,
+            "nativeMouseDrag":pointerInputPolicy.hasNativeMouseDrag,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
@@ -891,7 +893,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if context.isActive {hudSession=true;hudOpenedAt=ProcessInfo.processInfo.systemUptime}
                 if let mode=selectedReviewMode {setWandShortcut(mode)}
                 queue("global.wandShot=0;global.wandRawPointer=true;global.wandRawBias=undefined;global.wandRawActive=false;global.WAND_UPDATING=false;setHUDOpen("+(context.isActive ? "true":"false")+");updateLights();")
-                queue("global.wandHostHeldScroll="+(controlVersion.usesHeldScroll ? "true":"false")+";global.wandManualClickExperiment="+(manualClickExperiment ? "true":"false")+";")
+                queue("global.wandHostHeldScroll="+(controlVersion.usesHeldScroll || pointerInputPolicy.hasNativeMouseDrag ? "true":"false")+";global.wandManualClickExperiment="+(manualClickExperiment ? "true":"false")+";")
             }
             if line.hasPrefix("WAND_DIAG ") || line.hasPrefix(">WAND_DIAG ") || line.hasPrefix("WAND_CALLBACK_MATCH ") || line.hasPrefix(">WAND_CALLBACK_MATCH ") {log("DEVICE",line)}
             if line.hasPrefix("WAND_BATTERY ") || line.hasPrefix(">WAND_BATTERY "),let range=line.range(of:"WAND_BATTERY ") {handleBattery(String(line[range.upperBound...]))}
@@ -944,6 +946,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if value=="0" || value=="1" {
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
                     if screenshotMouseButton(down:value=="1",now:eventTime) {continue}
+                    // Ethan's "normal click drag": immediate native down/up,
+                    // without the scroll-area/drag-target guess or hold delay.
+                    // Written by GPT-6.1 Sol.
+                    if pointerInputPolicy.hasNativeMouseDrag && !hudSession {
+                        if value=="1" {
+                            guard ready,!restoring,AXIsProcessTrusted() else{continue}
+                            manualPointerDuringRecording();beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
+                        }
+                        else {finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)}
+                        dwell.reset();scheduleDwell()
+                        performPointer(pointerRouter.mouseButton(down:value=="1"))
+                        if value=="0" {refreshManualClickExperiment()}
+                        continue
+                    }
                     if value=="1" {
                         if !scrollActive && !heldScroll.active {scrollFollowBefore=dwell.following}
                         manualPointerDuringRecording()
@@ -1005,8 +1021,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard f.count==3,let x=Double(f[1]),let y=Double(f[2]),x.isFinite,y.isFinite,abs(x)<=7_200_000,abs(y)<=7_200_000 else{return}
         guard hudSession else{return}
         if f[0]=="B" {moveStream.reset()}
-        let point=project ? moveStream.update(x:x/1000,y:y/1000,using:motionFilter) : (x:x/1000,y:y/1000)
+        let touched=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let point=project ? moveStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched) : (x:x/1000,y:y/1000)
         hudButtonX=point.x;hudButtonY=point.y
+        if f[0]=="U" && !touched {hudLastUpdate=Date();return}
         switch f[0] {
         case "B":
             if hudButtonTap != nil {
@@ -1371,7 +1389,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func handleNavigation(_ payload:String){
         let f=payload.split(separator:",")
         guard f.count==2,let x=Double(f[0]),let y=Double(f[1]),x.isFinite,y.isFinite,abs(x)<=7_200_000,abs(y)<=7_200_000 else{return}
-        let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter)
+        // Ethan: the bottom-left HUD selection follows the touch pad too.
+        // Consume untouched stream positions without replaying them on re-entry.
+        // Review outside the HUD retains its independent controls. — GPT-6.1 Sol
+        let touched = !hudSession || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched)
         navX=point.x;navY=point.y
         if wandShortcutMode != nil {
             let now=ProcessInfo.processInfo.systemUptime
@@ -1403,6 +1425,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hudButtonHeld && !hudButtonQualified && qualifies {
             hudButtonQualified=true;controls.persistent("qualify")
         }
+        guard touched else{hudLastUpdate=Date();return}
         // Ethan's mouse-button lane stays independent from the dotted Switch
         // App hover. Park before a drag/scroll, then start a fresh origin so
         // that movement cannot jump the outline when the mouse button is released.
@@ -1450,8 +1473,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let f=payload.split(separator:",",omittingEmptySubsequences:false)
         guard f.count==3,let rawX=Double(f[1]),let rawY=Double(f[2]),rawX.isFinite,rawY.isFinite,abs(rawX)<=7_200_000,abs(rawY)<=7_200_000 else{return}
         if f[0]=="B" {legacyHUDStream.reset()}
-        let point=legacyHUDStream.update(x:rawX,y:rawY,using:motionFilter)
+        let touched=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let point=legacyHUDStream.update(x:rawX,y:rawY,using:motionFilter,allowsMotion:touched)
         let x=point.x,y=point.y
+        if f[0]=="U" && !touched {hudLastUpdate=Date();return}
         switch f[0] {
         case "B":
             hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
@@ -1528,8 +1553,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         finishNativeScroll(cancelled:true)
         heldScrollAnchor=deliveryPoint ?? currentPointerOrigin()
         heldTargetToken=UUID()
-        let explicitDrag=recenterGesture.isSecondPress
-        heldScroll.begin(now:now,scrollable:!explicitDrag,sustain:controlVersion == .sustainedV3,resolving:!explicitDrag)
+        let native=pointerInputPolicy.hasNativeMouseDrag && !hudSession
+        let explicitDrag=native || recenterGesture.isSecondPress
+        heldScroll.begin(now:now,scrollable:!explicitDrag,sustain:controlVersion == .sustainedV3 && !native,resolving:!explicitDrag,hasNativeMouseDrag:native)
         heldSafetyTimer?.invalidate()
         heldSafetyTimer=WandRunLoop.commonTimer(interval:0.02,repeats:true){[weak self] _ in
             guard let self else{return};let now=ProcessInfo.processInfo.systemUptime
@@ -1544,7 +1570,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 self.postSustainedScroll(x:units.x,y:units.y,at:self.heldScrollAnchor)
             }
         }
-        releaseButtons()
+        if native {
+            transition(to:buttons | 1,at:heldScrollAnchor ?? currentPointerOrigin())
+            log("NATIVE_MOUSE_DRAG_DOWN")
+        } else {releaseButtons()}
         if explicitDrag {log("BOTTOM_HOLD_TARGET","explicit drag")}
     }
     /// Ethan's touchpad experiment: an already-following quiet hold uses the
@@ -2069,6 +2098,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return newPoint
     }
     func handle(_ payload: String) {
+        // Raw motion and physical edges own the normal mouse trial; discard
+        // legacy JavaScript click/drag packets so release cannot click twice.
+        // Written by GPT-6.1 Sol.
+        guard !(pointerInputPolicy.hasNativeMouseDrag && !hudSession) else{return}
         let values = payload.split(separator: ",", omittingEmptySubsequences: false)
         guard values.count == 3, let x = Int(values[0]), let y = Int(values[1]), let b = Int(values[2]),
               (-4095...4095).contains(x), (-4095...4095).contains(y), (0...3).contains(b), !restoring, !scrollActive, AXIsProcessTrusted() else { return }
@@ -2080,10 +2113,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if screenshot.ownsPointer {return}
         // The device can finish an old release click after the global escape.
         if recenterSuppressButtons && b != 0 {return}
-        if controlVersion.usesHeldScroll && (heldScroll.consumes(buttons:b) || pointerRouter.mouseButtonHeld) {dwell.reset();scheduleDwell();return}
+        if !heldScroll.hasNativeMouseDrag && controlVersion.usesHeldScroll && (heldScroll.consumes(buttons:b) || pointerRouter.mouseButtonHeld) {dwell.reset();scheduleDwell();return}
         // V2/V3 owns native drags in the physical mouse-button hold. Firmware's
         // legacy drag/click queue must never relatch the Mac after release.
-        if controlVersion.usesHeldScroll && b != 0 {return}
+        if !heldScroll.hasNativeMouseDrag && controlVersion.usesHeldScroll && b != 0 {return}
         reportCount += 1
         if reportCount == 1 { log("FIRST_DEVICE_REPORT_VALIDATED") }
         let point = deliveryPoint ?? currentPointerOrigin()
@@ -2114,6 +2147,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan: dragging is only while holding the mouse button. Release an orphaned
         // native down too, even if another path already cleared the hold.
         if buttons & 1 != 0 {transition(to:buttons & ~1,at:deliveryPoint ?? currentPointerOrigin())}
+        if heldScroll.hasNativeMouseDrag {
+            _=heldScroll.end(now:now);heldScrollAnchor=nil;setCircleLight(false)
+            log("NATIVE_MOUSE_DRAG_UP",released ? "release":"cancelled")
+            return
+        }
         guard heldScroll.active else{
             // @BOTTOM 0 precedes @SCROLL E on the device. The chord owns
             // its open gesture until that end marker, not this mouse-button edge.
@@ -2187,14 +2225,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard !screenshot.ownsPointer else{return}
         // V1's normal click pair is synchronous. After its physical release
         // edge, a later up sample can safely clear an orphaned device drag.
-        if !controlVersion.usesHeldScroll {
+        if !controlVersion.usesHeldScroll && !heldScroll.hasNativeMouseDrag {
             if !down && !pointerRouter.mouseButtonHeld && buttons & 1 != 0 {
                 transition(to:buttons & ~1,at:deliveryPoint ?? currentPointerOrigin())
                 log("BOTTOM_HOLD_RECOVERED",reason)
             }
             return
         }
-        guard controlVersion.usesHeldScroll else{return}
+        guard controlVersion.usesHeldScroll || heldScroll.hasNativeMouseDrag else{return}
         if down {heldScroll.confirmHeld(now:now);return}
         guard heldScroll.active || pointerRouter.mouseButtonHeld || buttons & 1 != 0 else{return}
         finishMouseButtonHold(now:now,released:released)
@@ -2230,7 +2268,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // "Just do normal scroll forward and backwards for the switch app
         // thing" (2026-10-29).
         if hudButtonHeld && !pointerRouter.mouseButtonHeld {
-            hudButtonMouseX+=sample.highX;hudButtonMouseSampleAt=now
+            if pointerInputPolicy.allowsPointer(at:now) {hudButtonMouseX+=sample.highX}
+            hudButtonMouseSampleAt=now
         }
         let startsWindow = rawWindowStart==0 || gap>0.25
         if startsWindow {
@@ -2248,7 +2287,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         // The mouse button owns its scroll/drag independently of follow. A HUD-only
         // flag must not discard those held samples when follow is off.
-        if controlVersion.usesHeldScroll && heldScroll.active {
+        if !heldScroll.hasNativeMouseDrag && controlVersion.usesHeldScroll && heldScroll.active {
             dwell.reset();scheduleDwell()
             heldScroll.settleTarget(now:now)
             if heldScroll.scrollable {
@@ -2275,7 +2314,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         // Unheld HUD-only samples still never move or click the pointer.
         if v[3]&4 != 0 {return}
-        if controlVersion.usesHeldScroll && pointerRouter.mouseButtonHeld {return}
+        if !heldScroll.hasNativeMouseDrag && controlVersion.usesHeldScroll && pointerRouter.mouseButtonHeld {return}
         let wasFlick=flickScroll.active
         let flick=flickScroll.sample(x:sample.angularX,y:sample.angularY,dt:Double(v[0])/1_000_000,now:now,
             eligible:flickScrollEnabled && dwell.following && !pointerRouter.mouseButtonHeld && buttons==0)

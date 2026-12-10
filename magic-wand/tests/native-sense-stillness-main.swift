@@ -22,3 +22,21 @@ for step in [0.009615,0.01923,0.025,0.030,0.033333,0.050] {
  precondition(allowed && elapsed<=0.060001,"tiny restart exceeded60ms at cadence \(step): \(elapsed)")
 }
 print("PASS: tiny restart stays within60ms across normal and merged report cadences")
+
+
+// Ethan's output-only small-movement comparison leaves evidence untouched.
+do {
+ let enabled=WandMotionFilter(),bypass=WandMotionFilter()
+ for f in [enabled,bypass] {f.path = .direct;f.hasDirectPointerSmoothing=false;precondition(f.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))}
+ bypass.hasDirectPointerStillnessRejection=false
+ var kept=0,filtered=0
+ for i in 0..<600 {
+  let rate=(i/3)%2==0 ? 201:-201
+  let a=enabled.sample(rawX:rate,rawY:0,microseconds:10000,held:false,resetState:false)!
+  let b=bypass.sample(rawX:rate,rawY:0,microseconds:10000,held:false,resetState:false)!
+  filtered+=abs(a.x)+abs(a.y);kept+=abs(b.x)+abs(b.y)
+  precondition(a.stopX==b.stopX && a.stopY==b.stopY && a.quietForClick==b.quietForClick && a.resting==b.resting,"pointer trial preserves click/stillness evidence")
+ }
+ precondition(kept>filtered,"small-motion bypass emits previously rejected movement")
+ print("PASS: small-movement rejection bypass preserves click evidence",filtered,kept)
+}

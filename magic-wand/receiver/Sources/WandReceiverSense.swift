@@ -55,10 +55,16 @@ extension WandReceiver {
         senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:(info.update.firmwareNumber ?? 0) >= 17,
             bottomRightPin:(info.update.firmwareNumber ?? 0) >= 19 ? .d5:.d6)
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
+        pointerInputPolicy.hasNativeMouseDrag = pointerInputPolicy.requiresTouch
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
         // Temporary trial requested by Ethan: restore true here to compare the
         // previous 8 ms pointer average. Other devices and gesture evidence stay unchanged.
         motionFilter.hasDirectPointerSmoothing = false
+        // Ethan: flag off "the small movement rejection thing" for comparison.
+        // Restore true to reinstate visible-pointer stillness/tremor rejection.
+        // Click/scroll/HUD evidence and the separate averaging trial stay intact.
+        // Written by GPT-6.1 Sol.
+        motionFilter.hasDirectPointerStillnessRejection = false
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = info; senseTransport = transport; senseSession.reset(); senseClock.reset(); senseLastReading = -.infinity; senseStaleReadings = 0; senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         // Ethan (2026-11-01): a still pointer repeats its stop-to-click about
@@ -79,7 +85,8 @@ extension WandReceiver {
         senseVirtual = virtual
         let zero = knownSenseZero()?.json
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
-                                  pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch)
+                                  pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
+                                  hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
         appliedSensePointerGain = booted ? sensePointerGain : nil
         if actionPause.paused { virtual.holdSensor(true) } // Debug pause keeps full-rate telemetry.
         log("SENSE_CONNECTED", transport.rawValue, info.firmware, "program", booted ? "complete" : "FAILED", "knownZero", zero != nil,
@@ -165,6 +172,7 @@ extension WandReceiver {
         let active=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
         guard appliedSenseTouch != active else{return}
         appliedSenseTouch=active
+        if !active {navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()}
         invalidatePointerMotion();performPointer(pointerRouter.interrupt())
         motionFilter.reset();rawLastArrival=0;rawLastSample=0
         if !screenshot.ownsPointer {dwell.follow(active);queue("setMouseFollow("+(active ? "true":"false")+");")}

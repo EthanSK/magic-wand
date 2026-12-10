@@ -776,11 +776,18 @@ final class WandOrientation {
 
 struct WandAngularStream {
     private var lastX=0.0,lastY=0.0
+    private var acceptsMotion=true
     private(set) var x=0.0,y=0.0
-    mutating func reset(){lastX=0;lastY=0;x=0;y=0}
-    mutating func update(x rawX:Double,y rawY:Double,using filter:WandMotionFilter,horizontalGain:Double=1)->(x:Double,y:Double) {
-        let step=filter.projectSigned(x:(rawX-lastX)/horizontalGain,y:rawY-lastY)
-        lastX=rawX;lastY=rawY;x+=step.x*horizontalGain;y+=step.y
+    mutating func reset(){lastX=0;lastY=0;x=0;y=0;acceptsMotion=true}
+    // Ethan: lift the touch pad to reposition without moving the HUD selection.
+    // Preserve its position and consume a fresh baseline on re-entry. — GPT-6.1 Sol
+    mutating func suspend(){acceptsMotion=false}
+    mutating func update(x rawX:Double,y rawY:Double,using filter:WandMotionFilter,horizontalGain:Double=1,allowsMotion:Bool=true)->(x:Double,y:Double) {
+        if allowsMotion && acceptsMotion {
+            let step=filter.projectSigned(x:(rawX-lastX)/horizontalGain,y:rawY-lastY)
+            x+=step.x*horizontalGain;y+=step.y
+        }
+        lastX=rawX;lastY=rawY;acceptsMotion=allowsMotion
         return (x,y)
     }
 }
@@ -867,6 +874,9 @@ final class WandMotionFilter {
     // Ethan's temporary no-smoothing comparison affects pointer output only.
     // Keep click/stillness evidence and held-scroll/HUD rates on their existing path.
     var hasDirectPointerSmoothing = true
+    // Reversible output-only trial: keep stillness evidence for gestures/clicks.
+    // Written by GPT-6.1 Sol.
+    var hasDirectPointerStillnessRejection = true
     private var directX=0.0,directY=0.0,smoothX=0.0,smoothY=0.0
     private var postClickStillness=WandPostClickStillness()
     var restingAfterClick:Bool {postClickStillness.active}
@@ -981,8 +991,8 @@ final class WandMotionFilter {
         // Outside a coherent intentional stroke, retain the old 2-to-4-unit
         // quiet knee instead of passing a one-frame noise spike at full gain.
         let knee=max(0,min(1,(smoothSpeed-v[5])/max(0.01,v[5])))
-        let noiseScale=held || !applyStillness || postClickStillness.coherentDirection ? 1:knee*knee*(3-2*knee)
-        if permitted {
+        let noiseScale = !hasDirectPointerStillnessRejection || held || !applyStillness || postClickStillness.coherentDirection ? 1:knee*knee*(3-2*knee)
+        if !hasDirectPointerStillnessRejection || permitted {
             directX+=pointerX*step*gain*v[11]*noiseScale;directY+=pointerY*step*gain*v[3]*v[12]*noiseScale
         } else {
             // Discard resting motion; no catch-up when the hand starts again.
@@ -1737,6 +1747,9 @@ struct WandEarlyHorizontalIntent {
 /// V2 changes only a mouse button hold. Short taps are still interpreted by the
 /// existing device callback; a used/long hold must never emit its old end click.
 final class WandHeldScroll {
+    // Capture the owner at press time; opening a HUD later must not turn a
+    // native release into an endpoint click. Written by GPT-6.1 Sol.
+    private(set) var hasNativeMouseDrag=false
     /// Continuous signed travel from the shared V2 direction classifier.
     private(set) var directionalTravel=0.0
     var latestTurn:Double {circle.latestTurn}
@@ -1774,8 +1787,8 @@ final class WandHeldScroll {
         tuning.minDuration=0.06;tuning.window=1.0;tuning.idleEnd=0.35
         circle=WandCircularScroll(tuning:tuning)
     }
-    func reset(){earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
-    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false){reset();active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
+    func reset(){hasNativeMouseDrag=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
+    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false){reset();self.hasNativeMouseDrag=hasNativeMouseDrag;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
     // A lease is renewed only by actual button samples, never by a timer.
     // Stop rather than keep a native drag or scroll alive after telemetry loss.
     func confirmHeld(now:Double){if active {confirmed=now}}
@@ -1806,7 +1819,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
-        active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
+        hasNativeMouseDrag=false;active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
         fraction=0;circle.reset();circular=false;return dropClick
     }
     func sample(x:Double=0,y:Double,dt:Double,now:Double?=nil)->Int32 {
