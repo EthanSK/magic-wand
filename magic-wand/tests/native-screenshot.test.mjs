@@ -57,7 +57,7 @@ final class Harness {
  var repeatChainLogged=false
  var pointerEventsPosted=0
  var pointerTravel=0.0
- var actionPause=WandActionPause()
+ var pointerInputPolicy=WandPointerInputPolicy();var actionPause=WandActionPause()
  let restDetection=Rest(),controls=Controls(),screenshot=WandScreenshotGesture()
  let heldScroll=WandHeldScroll(),motionFilter=WandMotionFilter(),dwell=WandDwellClick(),recenterGesture=WandRecenterGesture(),flickScroll=WandFlickScroll()
  var pointerRouter=WandPointerRouter(),tripleClick=WandTripleClick(),restFollow=WandRestFollowMemory()
@@ -281,7 +281,7 @@ for follow in [false,true] {
 print("PASS: screenshot ownership, natural drag, cancellation and triple-click")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-screenshot-'));
- try {const out=swiftc(dir,code,[new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname]);assert.match(out,/PASS/);}finally{rmSync(dir,{recursive:true,force:true});}
+ try {const out=swiftc(dir,code,[new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname]);assert.match(out,/PASS/);}finally{rmSync(dir,{recursive:true,force:true});}
 });
 
 test('triple-click start packet is exactly the native screenshot start command',{skip:process.platform!=='darwin'},()=>{

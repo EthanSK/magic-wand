@@ -32,7 +32,7 @@ final class Harness {
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
  static var posted:[Posted]=[]
- var actionPause=WandActionPause();let screenshot=WandScreenshotGesture()
+ var pointerInputPolicy=WandPointerInputPolicy();var actionPause=WandActionPause();let screenshot=WandScreenshotGesture()
  var recordingPointerPaused=false,hudSession=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false
  var buttons=0,pointerTravel=0.0,movementCount=0,pointerEventsPosted=0
  var pointerDisplays=[CGRect(x:0,y:0,width:1000,height:800),CGRect(x:1000,y:-300,width:600,height:400)]
@@ -109,7 +109,7 @@ print("PASS: separate motion keeps destination, order, clamping, HUD and click p
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
-  const built=spawnSync('swiftc',['-Onone',S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-Onone',S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);

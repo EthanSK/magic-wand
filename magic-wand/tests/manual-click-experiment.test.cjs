@@ -39,8 +39,8 @@ for (const bridge of ['readable', 'fragments']) {
 
 test('manual mode blocks both pending and new automatic clicks, leaving the existing click state machine intact', () => {
   const source = readFileSync(join(__dirname, '../receiver/Sources/main.swift'), 'utf8');
-  assert.match(source, /let gate=manualClickExperiment \? "manual-click experiment" : WandClickGate\.blocker/);
-  assert.match(source, /guard ready,!restoring,!actionPause\.paused,!manualClickExperiment,!recordingPointerPaused/);
-  assert.match(source, /guard self\.ready,!self\.restoring,!self\.actionPause\.paused,!self\.manualClickExperiment/);
+  assert.match(source, /manualClickExperiment \? "manual-click experiment" : WandClickGate\.blocker/);
+  assert.match(source, /guard ready,!restoring,!actionPause\.paused,pointerInputPolicy\.allowsPointer\(at:ProcessInfo\.processInfo\.systemUptime\),!manualClickExperiment,!recordingPointerPaused/);
+  assert.match(source, /guard self\.ready,!self\.restoring,!self\.actionPause\.paused,self\.pointerInputPolicy\.allowsPointer\(at:ProcessInfo\.processInfo\.systemUptime\),!self\.manualClickExperiment/);
   assert.match(source, /if value=="0" \{refreshManualClickExperiment\(\)\}/, 'a requested mode applies at physical release');
 });

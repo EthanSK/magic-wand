@@ -24,7 +24,7 @@ final class Harness {
  func refreshManualClickExperiment(){}
 
  var scrollFollowBefore=false,ready=true,restoring=false
- var actionPause=PauseStub()
+ var actionPause=PauseStub();var pointerInputPolicy=WandPointerInputPolicy()
  final class Rest {func pointerStopped(){}};let restDetection=Rest()
  func finishNativeScroll(cancelled:Bool){}
  func postSustainedScroll(x:Int32,y:Int32,at:CGPoint?){}
@@ -77,5 +77,5 @@ for version in [WandControlVersion.scrollV2,.sustainedV3] {
 print("PASS orphan physical release and stale firmware down")
 `;
 const dir=mkdtempSync(join(tmpdir(),'wand-orphan-'));
-try{writeFileSync(join(dir,'main.swift'),code);const r=spawnSync('swiftc',['-O',root+'/WandPointerControl.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);const t=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(t.status,0,t.stdout+t.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
+try{writeFileSync(join(dir,'main.swift'),code);const r=spawnSync('swiftc',['-O',root+'/WandPointerInputPolicy.swift',root+'/WandPointerControl.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(r.status,0,r.stderr);const t=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(t.status,0,t.stdout+t.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
 });

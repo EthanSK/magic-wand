@@ -110,7 +110,8 @@ function configureInputs(firmware){
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
   $('r58').dataset.profile=String(profile);
-  document.querySelector('main').insertBefore($('r58'),document.querySelector(replacement?'.toolbar':'.motion-grid'));
+  const overview=$('live-overview');overview.classList.toggle('replacement',replacement);
+  overview.insertBefore($('r58'),overview.querySelector('.motion-grid'));
   $('r58').setAttribute('aria-label',replacement?'Replacement XIAO inputs':'R58 key holder');
   $('input-heading').textContent=replacement?'Replacement XIAO inputs':'R58 key holder';
   $('input-note').textContent=`Firmware ${firmware} pin reports. Times are when the Mac received each report, not when the input changed.`;
