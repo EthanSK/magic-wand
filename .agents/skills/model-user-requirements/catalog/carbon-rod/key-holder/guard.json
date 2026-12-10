@@ -10,6 +10,16 @@
     "text": "Use a smooth rounded index-finger contact surface that shields the exposed key contacts and lets the finger rest close to the rod."
   },
   {
+    "id": "guard-upper-finger-contact-smooth",
+    "status": "active",
+    "text": "Smooth the upper side of the index-finger guard where the index finger pulls downward. Check the actual print for a cause such as support contacts, breakaway ties, seams or layer steps. Keep any necessary support contacts out of the finger-bearing area when possible, preserve the rounded grip and reinforcement, and verify the surface on both sides of the next print."
+  },
+  {
+    "id": "guard-left-hand-fingertip-rest",
+    "status": "candidate",
+    "text": "Evaluate a smooth fingertip rest on the side opposite the battery for the left-hand grip. The battery provides the equivalent support for the right hand. Try the revised touch and grip layout first. Add only a low local rounded surface if needed and clear of the OP1 board, plug and insertion path, moving paddle, key contacts and finger assembly access."
+  },
+  {
     "id": "guard-coverage",
     "status": "active",
     "text": "Support the finger across the middle of the guard, connecting the middle to the edges as well as the corners. Keep both sides similarly supported where possible."

@@ -1,19 +1,25 @@
 {
-  "current": "r95",
+  "current": "r100",
   "versions": [
     {
+      "id": "r100",
+      "label": "R100 \u00b7 raised touch paddle",
+      "guide": "../../carbon-rod-holders-r100-raised-touch-hinge/exports/assembly-guide.json",
+      "groupKeys": true
+    },
+    {
       "id": "r99",
-      "label": "R99 · XIAO right exit",
+      "label": "R99 \u00b7 XIAO right exit",
       "guide": "../../carbon-rod-holders-r99-xiao-right-ground-relief/exports/assembly-guide.json"
     },
     {
       "id": "r98",
-      "label": "R98 · XIAO wire clearance",
+      "label": "R98 \u00b7 XIAO wire clearance",
       "guide": "../../carbon-rod-holders-r98-xiao-ground-relief/exports/assembly-guide.json"
     },
     {
       "id": "r97",
-      "label": "R97 · XIAO wire clearance",
+      "label": "R97 \u00b7 XIAO wire clearance",
       "guide": "../../carbon-rod-holders-r97-xiao-wire-relief/exports/assembly-guide.json"
     },
     {

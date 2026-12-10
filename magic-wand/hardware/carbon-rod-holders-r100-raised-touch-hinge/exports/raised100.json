@@ -1,0 +1,343 @@
+{
+  "revision": "R100",
+  "physical_fit_verified": false,
+  "sliced": false,
+  "shift_mm": 10.6,
+  "pivot_yz_mm": [
+    42.9,
+    12.7
+  ],
+  "old_pivot_yz_mm": [
+    32.3,
+    12.7
+  ],
+  "rear_face_y_mm": 47.050180000000005,
+  "old_rear_face_y_mm": 36.45018,
+  "gold_pad_y_mm": [
+    2.411,
+    15.531
+  ],
+  "key_row_centres_y_mm": [
+    0.0,
+    17.95
+  ],
+  "switch_plunger_xy_mm": [
+    0.4,
+    -3.81949
+  ],
+  "arms_from_pin_mm": {
+    "switch": 46.719,
+    "pad_middle": 33.929,
+    "was_switch": 36.119,
+    "was_pad_middle": 33.929
+  },
+  "thumb_force_per_switch_force": {
+    "r100": 1.377,
+    "r95": 1.065
+  },
+  "press": {
+    "plunger_travel_mm": 0.8246,
+    "stop_deg": 1.0111,
+    "r95_stop_deg": 1.3078
+  },
+  "lift_stop": {
+    "bar_y_mm": [
+      28.2,
+      30.6
+    ],
+    "bar_z_mm": [
+      11.3,
+      12.5
+    ],
+    "arm_from_pin_mm": 13.5,
+    "free_lift_at_bar_mm": 0.45,
+    "room_over_bar_mm": 0.55,
+    "free_lift_at_pad_middle_mm": 1.13,
+    "free_lift_at_switch_mm": 1.56
+  },
+  "viewer": {
+    "actors_moved_by_shift": [
+      "sensor",
+      "electrode",
+      "flat_electrode",
+      "connector",
+      "gravity_plug",
+      "sensor_lead",
+      "post_bar",
+      "clip_left",
+      "clip_right",
+      "hinge_pin",
+      "pin_clip"
+    ],
+    "move_mm": [
+      0.0,
+      10.6,
+      0.0
+    ],
+    "paddle_turns_about_yz_mm": [
+      42.9,
+      12.7
+    ],
+    "unmoved": "the OP1 switch, board, posts, plug and lead; the keys; the rod",
+    "new_actor": "Lift_Stop_Bar",
+    "paddle_file": "Touch_Paddle-assembly.stl",
+    "holder_file": "key-carrier.stl",
+    "bent_catch_file": "key-carrier-release.stl"
+  },
+  "reused_unchanged": [
+    "OP1 posts (R93 lower, R96 upper)",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "DFR_Post_Bar",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right"
+  ],
+  "finger_rest": {
+    "on": true,
+    "box_mm": {
+      "x": [
+        9.0,
+        15.0
+      ],
+      "y": [
+        28.3,
+        36.45018
+      ],
+      "z": [
+        3.7,
+        7.27
+      ]
+    },
+    "measured_hand": false
+  },
+  "terminal_bumps": {
+    "keys": {
+      "2": {
+        "side": "+X",
+        "tab_y_mm": [
+          2.884,
+          4.564
+        ],
+        "bump_y_mm": [
+          -0.116,
+          8.764
+        ],
+        "shape": "brow only: its socket slides in sideways under it"
+      },
+      "3": {
+        "side": "-X",
+        "tab_y_mm": [
+          13.386,
+          15.066
+        ],
+        "bump_y_mm": [
+          10.386,
+          19.266
+        ],
+        "shape": "brow and side lip"
+      },
+      "4": {
+        "side": "+X",
+        "tab_y_mm": [
+          20.834,
+          22.514
+        ],
+        "bump_y_mm": [
+          17.834,
+          26.714
+        ],
+        "shape": "brow and side lip"
+      }
+    },
+    "outer_face_x_mm": 32.3,
+    "shell_side_x_mm": 30.0,
+    "tab_end_x_mm": 30.08,
+    "tab_z_mm": [
+      5.95,
+      7.45
+    ],
+    "lip_inner_face_x_mm": 31.45,
+    "room_past_the_tab_end_mm": 1.37,
+    "lip_lower_edge_z_mm": 6.0,
+    "top_z_mm": 10.2,
+    "ceiling_over_the_tab_z_mm": 8.3,
+    "lower_right_underside_z_mm": 7.35,
+    "underside": "open",
+    "lower_left_key": "no bump: its socket is turned the other way and stops at X -25.07",
+    "real_solder_and_wire_measured": false
+  },
+  "guide": {
+    "frame": "assembly frame as R95's guide: the rod along Y through X = Z = 0, +Z toward the thumb, +Y the hinge end, -X the battery side, mm. Each exported mesh is at its fitted place, so its fitted pose is the identity",
+    "files": {
+      "holder": "key-carrier.stl",
+      "holder_with_bent_catch": "key-carrier-release.stl",
+      "paddle": "Touch_Paddle-assembly.stl",
+      "lift_stop_bar": "Lift_Stop_Bar-assembly.stl"
+    },
+    "r95_guide_meshes_reused_moved_by_mm": {
+      "sensor": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "electrode": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "flat_electrode": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "connector": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "gravity_plug": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "sensor_lead": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "post_bar": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "clip_left": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "clip_right": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "hinge_pin": [
+        0.0,
+        10.6,
+        0.0
+      ],
+      "pin_clip": [
+        0.0,
+        10.6,
+        0.0
+      ]
+    },
+    "r95_guide_meshes_reused_in_place": "the OP1 switch, board, plug and lead, the keys, sockets and battery, the rod",
+    "posts": {
+      "lower": "OP1_Rounded_End_Post: R93's, 3.00 mm above the seat, as fitted",
+      "upper": "OP1_Connector_End_Post: R96's, 1.50 mm above the seat"
+    },
+    "paddle_turns": {
+      "about_the_line_yz_mm": [
+        42.9,
+        12.7
+      ],
+      "along": "X",
+      "press": "a positive turn about +X: the front edge goes down",
+      "lift_and_open": "a negative turn",
+      "r95_line_yz_mm": [
+        32.3,
+        12.7
+      ],
+      "measured_angles": "author-checks.json: press.stop_deg, lift_with_bar, open_without_bar"
+    },
+    "bar": {
+      "fitted_pose": "identity",
+      "goes_in": "from +X toward -X, after the paddle, the hinge pin and the pin clip",
+      "start_offset_mm": [
+        34.0,
+        0.0,
+        0.0
+      ],
+      "travel_mm": 34.0,
+      "lies_y_mm": [
+        28.2,
+        30.6
+      ],
+      "z_mm": [
+        11.3,
+        12.5
+      ],
+      "grip_x_mm": [
+        13.55,
+        17.4
+      ],
+      "tip_x_mm": -14.45,
+      "held_by": "two barbs that spring out past the left ear's outer face at X -13.40",
+      "comes_out": "pull the grip toward +X; then the paddle opens as in R95"
+    },
+    "contacts_mm": {
+      "switch_plunger_xy": [
+        0.4,
+        -3.81949
+      ],
+      "lift_stop": "each fin's window lower edge (X +-8.60 to 10.05, Y 27.75 to 31.05, Z 10.85) rises to the bar's underside (Z 11.30)",
+      "measured_contact_boxes": "author-checks.json: for_the_guide"
+    }
+  },
+  "print_proposal": {
+    "holder": {
+      "pose": "R95's rotation; machine Z = 47.05018 - assembly Y; the balcony's rear face (X -13.7 to 13.7, Z 6.4 to 15.2) on the bed",
+      "bed_plane_assembly_y": 47.050180000000005,
+      "old_bed_plane_assembly_y": 36.45018,
+      "raised_by_mm": 10.6,
+      "needs": "a breakaway base 10.6 mm tall under the old rear-face islands, in the manner of the R81 breakaway base: one riser per island, each the island's own outline, parted from it by the usual release gap. Sites are all on the old rear face plane (assembly Y 36.45), outside the balcony: nothing touches the hinge ears, the pin bores or the bar's ears",
+      "side_bumps": "each of the three bumps grows out of the shell's side wall on a slope of 43 degrees or less from its hinge end, which prints first; its pocket and the lower right bump's cut-off underside are upright walls in this pose. No support is meant under them",
+      "guard_rails": "not changed. Each rail is a round tube (flats 15 to 21 degrees apart). In this pose every layer through a rail is a closed loop with a side that faces into the guard's own opening, away from the hinge end and from the finger: a seam painted there needs no change to the model",
+      "not_done_here": "the base is not modelled and nothing is sliced; Astra prepares and checks the plate"
+    },
+    "paddle": {
+      "pose": "as R93: upside down, touch board seat on the bed",
+      "note": "54.85 mm long now; the two fins stand up from the rails and each window's stop edge is a 3.3 mm bridge"
+    },
+    "slider": {
+      "pose": "flat, as modelled, underside on the bed",
+      "note": "1.2 mm thick; prongs 0.9 mm wide"
+    }
+  },
+  "written": {
+    "key-carrier.stl": {
+      "volume_mm3": 10531.08,
+      "box_mm": [
+        -32.3,
+        -18.846,
+        -4.781,
+        32.3,
+        47.05,
+        15.95
+      ]
+    },
+    "Touch_Paddle-assembly.stl": {
+      "volume_mm3": 1730.48,
+      "box_mm": [
+        -10.6,
+        -8.65,
+        9.4,
+        10.6,
+        46.2,
+        19.3
+      ]
+    },
+    "Lift_Stop_Bar-assembly.stl": {
+      "volume_mm3": 115.14,
+      "box_mm": [
+        -14.45,
+        27.3,
+        11.3,
+        17.4,
+        31.5,
+        13.7
+      ]
+    },
+    "key-carrier-release.stl": "bent-catch copy of key-carrier.stl, by R95's recipe at R91's 0.66 mm stroke"
+  }
+}
