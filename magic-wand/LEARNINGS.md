@@ -38,6 +38,24 @@ idle gate, exact Receiver shutdown/startup and installed review with the private
 
 ## A resting switch contact on a button pin blocks wireless updates
 
+### Firmware-17 bottom-right speech key
+
+The labelled replacement-holder test identifies bottom-right as D6, but firmware 17
+publishes that pin only in its debounced input reports. The three ordinary wire
+channels still carry D0 mouse, D9 speech and D2 HUD. A receiver-side D6 speech
+input must join the existing Agent Flow down/up lane, preserve D9, and merge
+their held states so one key cannot release the other. Enable this assignment
+only for the verified firmware-17 profile: earlier looms use D6 for other roles,
+including a resting contact. Start from a fresh input baseline, consume a key
+held on reconnect until release, and never replay stale or multiple missed taps.
+
+Native fixtures verify these boundaries and intercept the real transport's
+packets without contacting Agent Flow. They establish the command mapping, not
+physical activation. This receiver-only assignment does not make D6 a firmware
+wake key; the existing firmware controls still own waking from deep standby.
+
+### Earlier resting-contact update refusal
+
 Firmware 13 refused the R58 wireless update as busy before any transfer started. Its mouse
 button was D8, and the R58 centre click's resting contact connects D8 to GND whenever the click
 is not pressed, so the firmware saw the mouse button held down continuously. The update checks

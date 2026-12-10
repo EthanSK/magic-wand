@@ -1,0 +1,51 @@
+import Foundation
+
+func report(_ high: Bool, _ count: UInt32) -> String { "in D0=1:0 D4=0:0 D6=\(high ? 1 : 0):\(count) D7=0:0 D9=1:0 D2=1:0" }
+var key = WandSenseSpeechButtons(hasBottomRightKey:true)
+precondition(key.observe(report(false,7),at:0).isEmpty)
+precondition(key.observe(report(false,7),at:0.1).isEmpty)
+precondition(key.observe(report(true,8),at:0.2).isEmpty, "a held startup key must release first")
+precondition(key.observe(report(false,9),at:0.3) == [true])
+precondition(key.observe(report(false,9),at:0.4).isEmpty, "heartbeat is not another press")
+precondition(key.observe(report(true,10),at:0.5) == [false])
+precondition(key.observe(report(true,12),at:0.6) == [true,false], "one coalesced short tap")
+precondition(key.observe(report(true,14),at:1).isEmpty, "no stale tap replay")
+precondition(key.observe(report(true,18),at:1.1).isEmpty, "multiple missed taps are not replayed")
+precondition(key.observe("in D6=0:19 D6=0:19",at:1.2).isEmpty)
+precondition(key.observe("in D6=2:19",at:1.2).isEmpty)
+precondition(key.observe("in D6=0:no",at:1.2).isEmpty)
+precondition(key.observe(report(false,17),at:1.2).isEmpty, "old counter rejected")
+precondition(key.observe(report(false,20),at:1.2).isEmpty, "invalid counter parity rejected")
+precondition(key.observe(report(false,19),at:1.2) == [true])
+precondition(key.wire(down:true).isEmpty, "D9 joins the same held speech action")
+precondition(key.observe(report(true,20),at:1.3).isEmpty, "D6 cannot release held D9")
+precondition(key.wire(down:false) == [false])
+precondition(key.wire(down:true) == [true])
+precondition(key.observe(report(false,21),at:1.4).isEmpty)
+precondition(key.wire(down:false).isEmpty, "D9 cannot release held D6")
+precondition(key.observe(report(true,22),at:1.5) == [false])
+var legacy = WandSenseSpeechButtons()
+precondition(legacy.observe(report(true,0),at:0).isEmpty)
+precondition(legacy.observe(report(false,1),at:0.1).isEmpty, "older firmware D6 may be a resting contact")
+precondition(legacy.wire(down:true) == [true] && legacy.wire(down:false) == [false])
+var wrap = WandSenseSpeechButtons(hasBottomRightKey:true)
+precondition(wrap.observe(report(true,UInt32.max),at:0).isEmpty)
+precondition(wrap.observe(report(false,0),at:0.1) == [true])
+precondition(wrap.observe(report(true,1),at:0.2) == [false])
+print("PASS: D6 baseline, short taps, holds, coalesced taps, stale/invalid reports, wrap and two-key ownership")
+
+// The real transport builds the established Agent Flow action; its socket seam
+// intercepts every packet. This fixture never starts or stops a recording.
+let transport = WandControlTransport()
+var packets = [[String:Any]]()
+transport.deliver = { packet,_,_ in packets.append(packet); return true }
+var mapped = WandSenseSpeechButtons(hasBottomRightKey:true)
+_ = mapped.observe(report(true,0),at:0)
+for edge in mapped.observe(report(false,1),at:0.1) { precondition(transport.speech(down:edge)) }
+for edge in mapped.observe(report(true,2),at:0.2) { precondition(transport.speech(down:edge)) }
+precondition(packets.map{$0["phase"] as! String} == ["down","up"])
+precondition(packets.allSatisfy{$0["action"] as? String == "primaryRecordingMouse" && $0["source"] as? String == "wand"})
+transport.suspended = true
+for edge in mapped.observe(report(false,3),at:0.3) { precondition(!transport.speech(down:edge)) }
+precondition(packets.count == 2, "debug pause cannot contact Agent Flow")
+print("PASS: existing Agent Flow down/up command and suspended transport, without real input")

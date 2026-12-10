@@ -167,7 +167,14 @@
       "id": "top",
       "senseButton": {
         "number": 3,
-        "position": "right"
+        "position": "right",
+        "replacementKey": {
+          "firmware": 17,
+          "pin": "D6",
+          "position": "bottom-right",
+          "input": "debounced-input-report",
+          "hasWireSpeechPreserved": true
+        }
       },
       "name": "Speech button",
       "pin": "D30",

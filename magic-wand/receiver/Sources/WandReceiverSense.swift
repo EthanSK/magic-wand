@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import ApplicationServices
 
 /// Sense wand session lifecycle. The link owns USB/Bluetooth; the virtual Puck
 /// runs the canonical program; every gesture, HUD, speech, scrolling, dwell,
@@ -50,6 +51,7 @@ extension WandReceiver {
             log("SENSE_PROGRAM_UNAVAILABLE"); senseLink?.drop("program unavailable"); return
         }
         senseSessionNumber += 1
+        senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:info.update.firmwareNumber == 17)
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
         // Temporary trial requested by Ethan: restore true here to compare the
@@ -108,6 +110,7 @@ extension WandReceiver {
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
+        senseSpeechButtons=WandSenseSpeechButtons()
         dwell.repeatInterval = nil // A later Puck session stays single-shot.
         senseDashboard.status(["type": "status", "state": "searching", "session": senseSessionNumber])
         status()
@@ -219,11 +222,20 @@ extension WandReceiver {
             virtual.battery(volts: usable ? volts : nil,
                             percent: usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil)
         case .event(let text):
+            for down in senseSpeechButtons.observe(text,at:arrival) {sendSpeechButton(down:down)}
             handleSenseTouchEvent(text,at:arrival)
             experiment.reply(text)
             log("SENSE_EVENT", text)
         case .info, .update: break
         }
+    }
+
+    /// Both physical speech keys use Agent Flow's established down/up action,
+    /// including its normal tap/hold/double-click behavior and debug-pause gate.
+    func sendSpeechButton(down:Bool) {
+        guard !restoring,AXIsProcessTrusted() else{return}
+        guard actionPause.admit(.speechButton,down:down) else {log("SPEECH_BUTTON",down ? "1":"0","PAUSED");return}
+        log("SPEECH_BUTTON",down ? "1":"0",controls.speech(down:down) ? "SENT":"UNAVAILABLE")
     }
 }
 

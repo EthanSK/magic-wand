@@ -47,6 +47,7 @@ FILES = {
     "wand-receiver-sense-update.swift": ("receiver/Sources/WandReceiverSenseUpdate.swift", "verbatim"),
     "wand-sense-link.swift": ("receiver/Sources/WandSenseLink.swift", "verbatim"),
     "wand-sense-protocol.swift": ("receiver/Sources/WandSenseProtocol.swift", "verbatim"),
+    "wand-sense-speech-buttons.swift": ("receiver/Sources/WandSenseSpeechButtons.swift", "verbatim"),
     "wand-receiver-sense.swift": ("receiver/Sources/WandReceiverSense.swift", "verbatim"),
     "wand-receiver-actions.swift": ("receiver/Sources/WandReceiverActions.swift", "verbatim"),
     # Publish the complete compiled Sense program from the same checked snapshot.
