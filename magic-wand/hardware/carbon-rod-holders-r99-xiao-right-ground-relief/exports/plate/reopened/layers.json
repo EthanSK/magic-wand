@@ -1,0 +1,95 @@
+{
+  "archive_sha256": "5860f80829de70660b83425a488a9e87d50a82c5c6997074c20f4110cc9ccfa5",
+  "layer_mm": 0.2,
+  "grid_mm": 0.1,
+  "native_support_moves": 0,
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "layers": 142,
+      "samples": 325622,
+      "completely_unsupported_starts": [],
+      "runs_requiring_review": [
+        {
+          "layer": 101,
+          "mm": 1.434,
+          "two_anchors": true,
+          "bend_mm": 0.515,
+          "midpoint_machine_xy": [
+            117.94,
+            86.753
+          ],
+          "extent_machine_xy": [
+            117.131,
+            86.69,
+            117.94,
+            86.815
+          ],
+          "gcode_lines": [
+            57413,
+            57419
+          ]
+        },
+        {
+          "layer": 102,
+          "mm": 2.102,
+          "two_anchors": true,
+          "bend_mm": 0.721,
+          "midpoint_machine_xy": [
+            137.719,
+            85.942
+          ],
+          "extent_machine_xy": [
+            137.518,
+            85.83,
+            138.525,
+            86.58
+          ],
+          "gcode_lines": [
+            58578,
+            58607
+          ]
+        },
+        {
+          "layer": 103,
+          "mm": 1.418,
+          "two_anchors": true,
+          "bend_mm": 0.455,
+          "midpoint_machine_xy": [
+            136.86,
+            85.98
+          ],
+          "extent_machine_xy": [
+            136.86,
+            85.679,
+            137.308,
+            86.39
+          ],
+          "gcode_lines": [
+            59387,
+            59398
+          ]
+        },
+        {
+          "layer": 117,
+          "mm": 1.354,
+          "two_anchors": true,
+          "bend_mm": 0.533,
+          "midpoint_machine_xy": [
+            126.508,
+            92.409
+          ],
+          "extent_machine_xy": [
+            126.508,
+            92.032,
+            127.329,
+            92.409
+          ],
+          "gcode_lines": [
+            73000,
+            73007
+          ]
+        }
+      ]
+    }
+  }
+}

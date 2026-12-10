@@ -2,12 +2,17 @@
   {
     "id": "sense-ground-bundle-pass-through",
     "status": "active",
-    "text": "Give the shared ground splice and its connected wires more room at the exit actually used by the bulky ground bundle. The user describes one ground connection branching into roughly four or five wires and says the other exit, rather than the one widened in R97, needs more space. Identify the exit from the actual GND lead and fitted board orientation before editing the CAD; do not select it from a remembered right/left label or illustrative wiring. Widen or locally relieve that opening so the full insulated bundle can pass without being squeezed and the board can seat with the keeper latched, without loading repaired joints. Preserve the board's snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify clearance with the actual wired board."
+    "text": "Give the shared ground splice and its roughly four or five connected wires more room at the exit used by the bundle. The latest fitted reference is the printed R98 holder. Move its enlarged opening to the opposite side, the near-right exit when looking down at the label with USB pointing away. Keep the board orientation and the asymmetric mating geometry. The bundle should pass without compression and the board should seat with the keeper latched without loading repaired joints. Preserve the board's snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify clearance with the actual wired board."
   },
   {
     "id": "r97-ground-exit-side-disputed",
     "status": "evidence",
     "text": "On 9 December, while inspecting the R97 viewer, the user reported that the opposite wire exit needs widening for the bulky ground splice, where the ground lead branches to roughly four or five wires. R97 widens the CAD rear-right exit; its illustrative wire routes do not establish the actual ground-splice location. The user's correction disputes the chosen exit, but the actual fitted orientation, splice dimensions and use of the printed R97 holder have not been independently verified. The user clarified that the Seeed Studio label faces upward, away from the rod, in the fitted board orientation. He then explicitly requested a corrected model and another print."
+  },
+  {
+    "id": "r98-ground-relief-opposite-physical-print",
+    "status": "evidence",
+    "text": "On 10 December, after R98 finished, the user rejected its larger left opening for the shared ground splice and explicitly requested one holder with the larger opening on the other side of the just-printed holder. R98 added left relief to the earlier R97 right relief. The requested side is now defined against the physical R98 print. The board label faces away from the rod. The thickness and shape of the soldered bundle remain unmeasured."
   },
   {
     "id": "adjustable-sense",

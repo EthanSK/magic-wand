@@ -1,0 +1,661 @@
+{
+  "left_arm_beyond_x_minus_1_difference_mm3": 4.680253758671245e-06,
+  "central_minus_one_to_zero_added_mm3": 8.22857784202614,
+  "central_minus_one_to_zero_removed_mm3": 1.4250541386499334e-07,
+  "example_feed_xyz_mm": [
+    [
+      8.25,
+      16.9175,
+      13.7
+    ],
+    [
+      8.25,
+      16.9175,
+      17.1
+    ],
+    [
+      6.0,
+      14.9175,
+      18.5
+    ],
+    [
+      4.5,
+      1.0,
+      19.0
+    ],
+    [
+      4.3,
+      -8.0,
+      19.2
+    ],
+    [
+      3.0,
+      -12.0,
+      18.5
+    ],
+    [
+      5.8,
+      -15.0,
+      16.0
+    ],
+    [
+      6.8,
+      -15.0,
+      12.0
+    ],
+    [
+      6.8,
+      -12.0,
+      8.9
+    ],
+    [
+      6.8,
+      -8.0,
+      8.2
+    ]
+  ],
+  "feed_contacts_mm3": {
+    "holder": 0.0,
+    "keeper": 0.0,
+    "rod": 0.0,
+    "board": 0.03297380080427098
+  },
+  "baseline_sha256": "c4a482d7194b1193496ba285f680e253720039a8b6111940497fd84648311de6",
+  "holder_sha256": "d24e05ed9b6a7061cfe532bb146cecd423ec45224a041df487cbccf771abeaeb",
+  "measurements": [
+    {
+      "early_bend": false,
+      "x": 6.0,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4880700649961348,
+      "previous_overlap_mm3": 1.297071862761482,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.0,
+      "z": 8.35,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.2391621807192051,
+      "previous_overlap_mm3": 3.717269521293159,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.0,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.48448019420200866,
+      "previous_overlap_mm3": 2.7938262796335285,
+      "new_overlap_mm3": 0.0,
+      "selected": "right_ground_splice_z8.35"
+    },
+    {
+      "early_bend": false,
+      "x": 6.0,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.4342960085500113,
+      "previous_overlap_mm3": 0.2881403255863071,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.0,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.2393699793891992,
+      "previous_overlap_mm3": 1.223569133676215,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.0,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.18886161452508013,
+      "previous_overlap_mm3": 2.9201427191681044,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4582903748939428,
+      "previous_overlap_mm3": 1.6523377694880848,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.35,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.2111041544291321,
+      "previous_overlap_mm3": 4.103184932375893,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4151019255586431,
+      "previous_overlap_mm3": 1.9670750423794534,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.491566842190966,
+      "previous_overlap_mm3": 0.17266481053556834,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4151019255586431,
+      "previous_overlap_mm3": 0.02832863871021338,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.2500003814697269,
+      "previous_overlap_mm3": 1.6832244110458345,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 8.5,
+      "height": 4.0,
+      "fit_gap_mm": 0.224831419463224,
+      "previous_overlap_mm3": 2.8361830954308145,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.7,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.3359230673508015,
+      "previous_overlap_mm3": 2.0272762460915716,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.7,
+      "z": 8.35,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.16777207339449832,
+      "previous_overlap_mm3": 4.751670950705304,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.7,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.16884888020001418,
+      "previous_overlap_mm3": 2.770827486756072,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.250965415317045,
+      "previous_overlap_mm3": 0.29825171791222765,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.16884888020001418,
+      "previous_overlap_mm3": 0.43635337765784765,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": false,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.1505135487733894,
+      "previous_overlap_mm3": 2.6004179884522407,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4880700649961348,
+      "previous_overlap_mm3": 1.159095336821059,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 8.35,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.23916218071920503,
+      "previous_overlap_mm3": 3.2405958285765424,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.48448019420200866,
+      "previous_overlap_mm3": 2.341506054718872,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.4700845318806448,
+      "previous_overlap_mm3": 0.1849875972228266,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.28694019515678054,
+      "previous_overlap_mm3": 0.9718553146954487,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.2500003814697269,
+      "previous_overlap_mm3": 2.435608785394859,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.0,
+      "z": 9.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.16573798494266553,
+      "previous_overlap_mm3": 0.8919222470960751,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.45829037489394286,
+      "previous_overlap_mm3": 1.4376637384789985,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.35,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.2111041544291321,
+      "previous_overlap_mm3": 3.597545048977589,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.44226870655724454,
+      "previous_overlap_mm3": 1.651690782161013,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.5000003814697269,
+      "previous_overlap_mm3": 0.1524862353834311,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.2500003814697269,
+      "previous_overlap_mm3": 1.4117034116644012,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 8.5,
+      "height": 4.0,
+      "fit_gap_mm": 0.2500003814697269,
+      "previous_overlap_mm3": 2.2464638632050193,
+      "new_overlap_mm3": 0.0,
+      "selected": "right_ground_splice_z8.85"
+    },
+    {
+      "early_bend": true,
+      "x": 6.35,
+      "z": 8.85,
+      "width": 9.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.16702840182368056,
+      "previous_overlap_mm3": 4.774001561015947,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4149582938593099,
+      "previous_overlap_mm3": 1.7187958907808636,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.35,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.16777207339449832,
+      "previous_overlap_mm3": 4.100498320686564,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.36833771053407577,
+      "previous_overlap_mm3": 2.2811005706089373,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.5000003814697269,
+      "previous_overlap_mm3": 0.251287424217911,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.6615769567164296,
+      "previous_overlap_mm3": 0.3363244534999419,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.2500003814697269,
+      "previous_overlap_mm3": 2.1307942700374998,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 8.5,
+      "height": 4.0,
+      "fit_gap_mm": 0.2500003814697269,
+      "previous_overlap_mm3": 3.071562178241502,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 9.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.1923005216908581,
+      "previous_overlap_mm3": 4.492773782578082,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 8.85,
+      "width": 9.5,
+      "height": 4.0,
+      "fit_gap_mm": 0.14592000427347132,
+      "previous_overlap_mm3": 7.257356967823572,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 6.7,
+      "z": 9.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.18660261568996148,
+      "previous_overlap_mm3": 0.33632445349994167,
+      "new_overlap_mm3": 0.0,
+      "selected": "right_ground_splice_z9.35"
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.34657398896944436,
+      "previous_overlap_mm3": 2.09911982367536,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.284982267238332,
+      "previous_overlap_mm3": 3.601163937573577,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 8.85,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.6540999338445463,
+      "previous_overlap_mm3": 0.10335593724366109,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.4169326595573479,
+      "previous_overlap_mm3": 0.9911204901595204,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.5589654915848568,
+      "previous_overlap_mm3": 1.3658236210938457,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 4.0,
+      "fit_gap_mm": 0.17573777958030748,
+      "previous_overlap_mm3": 3.7672933166461826,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.05,
+      "z": 9.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.186065897493185,
+      "previous_overlap_mm3": 0.1033559372436608,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.4,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.2633199316004868,
+      "previous_overlap_mm3": 3.1707926488234612,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.4,
+      "z": 8.35,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.17311388456420723,
+      "previous_overlap_mm3": 5.572334514915617,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.4,
+      "z": 8.85,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.5436551811652145,
+      "previous_overlap_mm3": 0.9120084671270944,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.4,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.30568879821879513,
+      "previous_overlap_mm3": 2.530264478819379,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.4,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4738968627543463,
+      "previous_overlap_mm3": 3.0570686310564272,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.75,
+      "z": 8.35,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.1743809125332868,
+      "previous_overlap_mm3": 4.937901858211794,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.75,
+      "z": 8.85,
+      "width": 7.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4515544527500405,
+      "previous_overlap_mm3": 2.43848525875725,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.75,
+      "z": 8.85,
+      "width": 7.5,
+      "height": 3.5,
+      "fit_gap_mm": 0.21166273365890917,
+      "previous_overlap_mm3": 4.860402768623386,
+      "new_overlap_mm3": 0.0
+    },
+    {
+      "early_bend": true,
+      "x": 7.75,
+      "z": 8.85,
+      "width": 8.0,
+      "height": 3.0,
+      "fit_gap_mm": 0.4012008899403657,
+      "previous_overlap_mm3": 5.356955728583068,
+      "new_overlap_mm3": 0.0
+    }
+  ],
+  "splice_dimensions_physically_measured": false
+}
