@@ -27,14 +27,14 @@ export class ReceiverSettingsClient {
     /** The native validator owns keys, types, ranges and availability; requests carry values only.
      * A private lock spans publication through receipt, so another MCP process cannot supersede it.
      * An unknown outcome is returned with its ID and must never be blindly replayed. — GPT-6.1 Sol */
-    async change(settings: Record<string, boolean | number>) {
+    async change(settings: Record<string, boolean | number>, scope: "saved" | "session" = "saved") {
         const before = await this.read();
         const directory = await stat(this.support);
         if (!directory.isDirectory() || directory.uid !== process.getuid?.() || (directory.mode & 0o022)) {
             throw new Error("Receiver support directory is not private to this user.");
         }
         const id = randomBytes(16).toString("hex");
-        const payload = JSON.stringify({ version: 1, id, settings });
+        const payload = JSON.stringify({ version: 1, id, settings, ...(scope === "session" ? { scope } : {}) });
         if (Buffer.byteLength(payload) > 1024) throw new Error("Settings request exceeds the native 1 KB limit.");
         const lockPath = join(this.support, "settings.mcp.lock");
         let lock;
@@ -100,11 +100,11 @@ export function createSettingsServer(client: ReceiverSettingsClient) {
     const readAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
     server.registerTool("settings_read", { description: "Read the running Wand Receiver's settings, availability, permissions and version. Does not launch it.",
         annotations: readAnnotations }, async () => protect(async () => result(await client.read())));
-    server.registerTool("settings_change", { description: "Save and apply settings through the same native controller as Settings. Read settings_read first for supported keys, current types and availability. Native validation supplies limits and per-key errors. Never replay an unknown outcome.",
-        inputSchema: { settings: z.record(z.string().min(1).max(64), z.union([z.boolean(), z.number().int()])).refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= 16) },
+    server.registerTool("settings_change", { description: "Apply settings through the native Settings controller. Default scope saves; session scope is temporary until receiver restart for sessionSupported flags. Read settings_read first for keys, values and availability. Native validation supplies limits and per-key errors. Never replay an unknown outcome.",
+        inputSchema: { settings: z.record(z.string().min(1).max(64), z.union([z.boolean(), z.number().int()])).refine((v) => Object.keys(v).length > 0 && Object.keys(v).length <= 16), scope: z.enum(["saved", "session"]).optional() },
         annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false } },
-        async ({ settings }) => protect(async () => {
-            const changed = await client.change(settings);
+        async ({ settings, scope }) => protect(async () => {
+            const changed = await client.change(settings, scope);
             return result(changed, changed.outcome !== "confirmed" || (changed.receipt !== undefined && Object.keys(changed.receipt.errors).length > 0));
         }));
     server.registerTool("settings_receipt", { description: "Look up a settings request ID after a timeout. Missing receipt means unknown, never permission to replay.",
@@ -160,7 +160,7 @@ const runtimeSchema = z.object({
         reportsPerSecond: z.number().optional(), pointerEventsPerSecond: z.number().optional(), manualClickApplied: z.boolean().optional() }).optional(),
     inputExecution: z.object({ dedicated: z.boolean() }).optional(),
     speechInputs: z.object({ hasBottomRightD6: z.boolean(), hasWireSpeech: z.boolean() }),
-    settings: z.object({ values: z.record(z.string(), z.union([z.boolean(), z.number().int()])), unavailable: z.record(z.string(), z.string()) }),
+    settings: z.object({ values: z.record(z.string(), z.union([z.boolean(), z.number().int()])), unavailable: z.record(z.string(), z.string()), sessionSupported: z.array(z.string()).optional(), sessionOnly: z.array(z.string()).optional() }),
     settingsRequest: z.object({ id: z.string(), applied: z.array(z.string()), errors: z.record(z.string(), z.string()) }).optional(),
 });
 

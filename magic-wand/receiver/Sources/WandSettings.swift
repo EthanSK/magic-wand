@@ -25,6 +25,8 @@ enum WandSetting: String, CaseIterable {
     case tapToClick
     /// feature-flags.json `sensePointer: "tuned"`; Sense only, direct by default. — Claude Opus 5.5
     case pointerFiltering
+    /// Independent direct-Sense processing trials; defaults stay on. — GPT-6.1 Sol
+    case pointerSmoothing, holdingStillDetection, touchToAimHUD
     /// feature-flags.json `flickScroll`; only Control V1 uses it. — Claude Opus 5.5
     case flickScroll
     /// feature-flags.json `orientationCompensation` ("Rotation-independent controls"). — Claude Opus 5.5
@@ -33,6 +35,16 @@ enum WandSetting: String, CaseIterable {
     case reviewAxisGestures
     /// The Wand Guide panel's saved visibility (guide.json). — Claude Opus 5.5
     case wandGuide
+
+    /// Only independent, immediately applicable flags have session switches.
+    /// Touch following and native drag/held scroll remain one control policy. — GPT-6.1 Sol
+    var supportsSession: Bool {
+        switch self {
+        case .pointerSmoothing, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
+             .flickScroll, .orientationCompensation, .reviewAxisGestures: return true
+        default: return false
+        }
+    }
 }
 
 /// A validated setting value. Flags are on/off choices; numbers are whole
@@ -69,6 +81,9 @@ struct WandSettingsFacts: Equatable {
     /// nil until a connected Sense reports its firmware. Firmware 17 and later
     /// follow only while a finger is on the touch pad. — Claude Opus 5.5
     var touchOnly: Bool?
+    var pointerSmoothing = true
+    var holdingStillDetection = true
+    var touchToAimHUD = true
 }
 
 enum WandSettingsConnection: Equatable {
@@ -82,6 +97,7 @@ enum WandSettingsConnection: Equatable {
 /// — Claude Opus 5.5
 struct WandSettingsState: Equatable {
     let facts: WandSettingsFacts
+    var sessionValues: [WandSetting: WandSettingValue] = [:]
 
     func value(_ setting: WandSetting) -> WandSettingValue {
         switch setting {
@@ -89,6 +105,9 @@ struct WandSettingsState: Equatable {
         case .pointerSensitivity: return .number(WandPointerSensitivity.percent(gain: facts.pointerGain))
         case .tapToClick: return .flag(facts.tapToClick)
         case .pointerFiltering: return .flag(facts.pointerFiltering)
+        case .pointerSmoothing: return .flag(facts.pointerSmoothing)
+        case .holdingStillDetection: return .flag(facts.holdingStillDetection)
+        case .touchToAimHUD: return .flag(facts.touchToAimHUD)
         case .flickScroll: return .flag(facts.flickScroll)
         case .orientationCompensation: return .flag(facts.orientationCompensation)
         case .reviewAxisGestures: return .flag(facts.reviewAxisGestures)
@@ -110,8 +129,11 @@ struct WandSettingsState: Equatable {
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
         switch setting {
-        case .pointerSensitivity, .pointerFiltering:
+        case .pointerSensitivity, .pointerFiltering, .touchToAimHUD:
             return facts.isSense ? nil : "Needs a Sense wand."
+        case .pointerSmoothing, .holdingStillDetection:
+            if !facts.isSense { return "Needs a Sense wand." }
+            return facts.pointerFiltering ? "Use the direct pointer path." : nil
         case .tapToClick:
             // The native tap owner exists only for Sense in Control V2/V3
             // (refreshManualClickExperiment); V1 and the Puck keep automatic clicks.
@@ -132,7 +154,8 @@ struct WandSettingsState: Equatable {
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
         case (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
-        case (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
+        case (.pointerSmoothing, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
+             (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
              (.orientationCompensation, .flag), (.reviewAxisGestures, .flag), (.wandGuide, .flag):
             break
         default:
@@ -150,7 +173,8 @@ struct WandSettingsState: Equatable {
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
-        case .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
+        case .pointerSmoothing, .holdingStillDetection, .touchToAimHUD,
+             .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
             guard isBoolean else { throw WandSettingError.invalid(setting) }
             return .flag(number.boolValue)
         }
@@ -163,13 +187,15 @@ struct WandSettingsState: Equatable {
             values[setting.rawValue] = value(setting).json
             if let reason = unavailableReason(setting) { unavailable[setting.rawValue] = reason }
         }
-        return ["values": values, "unavailable": unavailable]
+        return ["values": values, "unavailable": unavailable,
+                "sessionSupported": WandSetting.allCases.filter(\.supportsSession).map(\.rawValue),
+                "sessionOnly": WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue)]
     }
 
     /// A compact change key for status.json's write-once-per-change guard. — Claude Opus 5.5
     var signature: String {
         WandSetting.allCases.map { "\(value($0))\(unavailableReason($0) ?? "")" }.joined(separator: "|")
-            + "|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")"
+            + "|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")|\(WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue))"
     }
 }
 
@@ -182,7 +208,11 @@ protocol WandSettingsOwner: AnyObject {
     /// receiver. Throw without changing anything when saving fails, so the
     /// last working value stays in place. — Claude Opus 5.5
     func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws
+    /// Apply a supported flag from the controller's memory-only overlay. — GPT-6.1 Sol
+    func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws
 }
+
+enum WandSettingsScope: String { case saved, session }
 
 /// The single entry point for changing settings. The Settings window, the
 /// menu-bar menu and agent requests all call `change`, so they share
@@ -200,20 +230,36 @@ final class WandSettingsController {
     private var published: WandSettingsState?
     private let notificationLock = NSLock()
     private var notificationScheduled = false
+    /// Receiver-process lifetime only; reconnecting does not erase a trial and
+    /// restarting cannot persist it. The controller owns this sole overlay. — GPT-6.1 Sol
+    private(set) var sessionValues: [WandSetting: WandSettingValue] = [:]
 
     init(owner: WandSettingsOwner) { self.owner = owner }
 
-    var state: WandSettingsState { WandInputLane.shared.sync { WandSettingsState(facts: self.owner.settingsFacts) } }
+    var state: WandSettingsState { WandInputLane.shared.sync { WandSettingsState(facts: self.owner.settingsFacts, sessionValues: self.sessionValues) } }
+
+    func sessionFlag(_ setting: WandSetting, otherwise saved: Bool) -> Bool {
+        if case .flag(let value) = sessionValues[setting] { return value }
+        return saved
+    }
 
     /// Validate, save and apply one setting. An unchanged value saves nothing. — Claude Opus 5.5
-    func change(_ setting: WandSetting, _ value: WandSettingValue) throws {
-        if !WandInputLane.shared.isCurrent { return try WandInputLane.shared.syncThrowing { try self.change(setting, value) } }
+    func change(_ setting: WandSetting, _ value: WandSettingValue, scope: WandSettingsScope = .saved) throws {
+        if !WandInputLane.shared.isCurrent { return try WandInputLane.shared.syncThrowing { try self.change(setting, value, scope: scope) } }
         let current = state
         try current.validate(setting, value)
-        guard current.value(setting) != value else { return }
-        do { try owner.persistAndApply(setting, value) }
-        catch let error as WandSettingError { throw error }
-        catch { throw WandSettingError.saveFailed(setting, error.localizedDescription) }
+        if scope == .session && !setting.supportsSession { throw WandSettingError.unavailable(setting, "This setting needs a saved change.") }
+        let previous = sessionValues[setting]
+        guard current.value(setting) != value || (scope == .saved && previous != nil) else { return }
+        sessionValues[setting] = scope == .session ? value : nil
+        do {
+            if scope == .session { try owner.applyForSession(setting, value) }
+            else { try owner.persistAndApply(setting, value) }
+        } catch {
+            sessionValues[setting] = previous
+            if let error = error as? WandSettingError { throw error }
+            throw WandSettingError.saveFailed(setting, error.localizedDescription)
+        }
         stateMayHaveChanged()
     }
 
@@ -225,7 +271,7 @@ final class WandSettingsController {
         for entry in request.settings {
             guard let setting = WandSetting(rawValue: entry.key) else { errors[entry.key] = "Unknown setting."; continue }
             do {
-                try change(setting, try WandSettingsState.parse(setting, json: entry.value))
+                try change(setting, try WandSettingsState.parse(setting, json: entry.value), scope: request.scope)
                 applied.append(entry.key)
             } catch let error as WandSettingError {
                 errors[entry.key] = error.message
@@ -270,7 +316,8 @@ enum WandSettingError: Error, Equatable {
             case .controlVersion: return "Use 1, 2 or 3."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
-            case .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
+            case .pointerSmoothing, .holdingStillDetection, .touchToAimHUD,
+                 .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
                 return "Use true or false."
             }
         case .unavailable(_, let reason): return reason
@@ -291,16 +338,18 @@ struct WandSettingsRequest {
     let id: String
     /// Known settings in catalogue order, then unknown keys (reported as errors). — Claude Opus 5.5
     let settings: [(key: String, value: Any)]
+    var scope: WandSettingsScope = .saved
 
     static func parse(_ data: Data) -> WandSettingsRequest? {
         guard data.count <= byteLimit, let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              value.count == 3, let version = value["version"] as? NSNumber,
+              Set(value.keys).isSubset(of: ["version", "id", "settings", "scope"]), let version = value["version"] as? NSNumber,
               CFGetTypeID(version) != CFBooleanGetTypeID(), version == 1,
               let id = value["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
-              let settings = value["settings"] as? [String: Any], !settings.isEmpty, settings.count <= 16 else { return nil }
+              let settings = value["settings"] as? [String: Any], !settings.isEmpty, settings.count <= 16,
+              value["scope"] == nil || (value["scope"] as? String).flatMap(WandSettingsScope.init(rawValue:)) != nil else { return nil }
         let known = WandSetting.allCases.compactMap { setting in settings[setting.rawValue].map { (key: setting.rawValue, value: $0) } }
         let unknown = settings.filter { WandSetting(rawValue: $0.key) == nil }.sorted { $0.key < $1.key }.map { (key: $0.key, value: $0.value) }
-        return .init(id: id, settings: known + unknown)
+        return .init(id: id, settings: known + unknown, scope: (value["scope"] as? String).flatMap(WandSettingsScope.init(rawValue:)) ?? .saved)
     }
 
     /// Read and remove one pending request. Links, shared permissions and

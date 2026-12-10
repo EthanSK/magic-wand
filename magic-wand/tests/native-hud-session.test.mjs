@@ -91,6 +91,7 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  func transition(to next:Int,at point:CGPoint){let allowed=actionPause.paused ? next & buttons : next;transitions.append((allowed,point));buttons=allowed}
  var reviewOriginY=0.0,navX=0.0,navY=0.0,navOriginX=0.0,navOriginY=0.0,operationOriginX=0.0,operationOriginY=0.0,hudButtonX=0.0,hudButtonY=0.0
  var navStream=WandAngularStream(),moveStream=WandAngularStream(),legacyHUDStream=WandAngularStream()
+ var hasTouchGatedHUDAim=true
  var hudLastUpdate=Date.distantPast,commands:[String]=[]
  var hudDoubleClickInterval:Double {0.3}
  func queue(_ s:String){commands.append(s)}
@@ -406,6 +407,13 @@ _=touchHUD.pointerInputPolicy.observe("in D4=0:4",at:ProcessInfo.processInfo.sys
 touchHUD.hudButtonPressedAt-=0.5;touchHUD.handleHUDButton("0")
 precondition(touchHUD.controls.phases.last=="choose" && !touchHUD.hudButtonHeld,"finger off never swallows the HUD button release")
 print("PASS: HUD ownership, touch clutch without catch-up, tap/double click and review")
+let hudTrial=Harness();hudTrial.pointerInputPolicy.requiresTouch=true;hudTrial.hasTouchGatedHUDAim=false
+hudTrial.handleHUDButton("1");hudTrial.context.set(true)
+hudTrial.handleNavigation("1000,1000");hudTrial.handleNavigation("2000,2000")
+precondition(hudTrial.navX != 0 && hudTrial.pointerInputPolicy.requiresTouch,"HUD trial does not disable pointer touch following")
+hudTrial.hasTouchGatedHUDAim=true;let trialX=hudTrial.navX
+hudTrial.handleNavigation("9000,9000")
+precondition(hudTrial.navX==trialX,"restoring HUD touch gate immediately consumes untouched movement")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-hud-'));
  try {

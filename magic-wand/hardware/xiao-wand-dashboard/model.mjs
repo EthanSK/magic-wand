@@ -34,7 +34,14 @@ export function receiverFeatures(actions,ageMs=0){
   const facts=actions?.features;
   const live=actions?.available===true&&actions.ready===true&&actions.connected===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const flag=(id,label,value,note='',inactive=false)=>({id,label,state:!live||typeof value!=='boolean'?'unknown':inactive?'inactive':value?'on':'off',note});
+  const large=new Set(['smoothing','stillness','filtering','hud-touch']);
+  const keys={smoothing:'pointerSmoothing',stillness:'holdingStillDetection',filtering:'pointerFiltering',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures'};
+  const flag=(id,label,value,note='',inactive=false)=>{
+    const setting=keys[id],control=facts?.settings;
+    const state=!live||typeof value!=='boolean'?'unknown':inactive?'inactive':value?'on':'off';
+    const reason=!live?'Waiting for live receiver state':!setting?'Fixed by the current control setup':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':control.unavailable?.[setting]??(inactive?'Inactive in this control setup':'');
+    return {id,label,state,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:!reason&&['on','off'].includes(state)&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
+  };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined;
   const flags=[
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'8 ms average',!direct),
@@ -42,10 +49,10 @@ export function receiverFeatures(actions,ageMs=0){
     flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Separate from the 8 ms average'),
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps aim aligned as the wand rolls'),
     flag('touch','Touch to move',touch,'Release the touchpad to stop aiming'),
-    flag('hud-touch','Touch to aim HUD',touch,'HUD selection moves only while touching'),
+    flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'HUD selection moves only while touching'),
     flag('drag','Single hold to drag',native,'Normal mouse down, drag and release'),
     flag('scroll','Double click + hold to scroll',sense?facts.hasDoubleClickHoldScroll:undefined,'Hold the second click; release to stop'),
-    flag('flick','Flick scrolling',facts?.options?.flickScroll,'Control V1 only',facts?.controlVersion!==1),
+    flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'Fast upward flick, then lower slowly',facts?.controlVersion!==1),
     flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'Off with touch to move'),
     flag('auto-click','Stop to click',typeof native==='boolean'&&(native||typeof facts?.manualClickApplied==='boolean')?!(native||facts.manualClickApplied):undefined,'Automatic click after holding still'),
     flag('review-axis','Nod/shake review gestures',facts?.options?.reviewAxisGestures,'Separate from normal review circles'),

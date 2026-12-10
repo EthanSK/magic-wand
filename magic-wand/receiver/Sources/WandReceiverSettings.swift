@@ -18,7 +18,10 @@ extension WandReceiver: WandSettingsOwner {
             orientationCompensation: motionFilter.orientationCompensation, reviewAxisGestures: reviewAxisEnabled,
             pointerFiltering: motionFilter.path == .tuned, tapToClick: experiment.manualClick,
             pointerGain: sensePointerGain, wandGuide: guide?.visible ?? false,
-            connection: connection, touchOnly: senseTransport == nil ? nil : pointerInputPolicy.requiresTouch)
+            connection: connection, touchOnly: senseTransport == nil ? nil : pointerInputPolicy.requiresTouch,
+            pointerSmoothing: motionFilter.hasDirectPointerSmoothing,
+            holdingStillDetection: motionFilter.hasDirectPointerStillnessRejection,
+            touchToAimHUD: hasTouchGatedHUDAim)
     }
 
     /// Each setting saves through its existing owner, then reuses the receiver's
@@ -38,7 +41,8 @@ extension WandReceiver: WandSettingsOwner {
             try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
         case (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
-             (.reviewAxisGestures, .flag(let enabled)):
+             (.reviewAxisGestures, .flag(let enabled)), (.pointerSmoothing, .flag(let enabled)),
+             (.holdingStillDetection, .flag(let enabled)), (.touchToAimHUD, .flag(let enabled)):
             // These feature-flags.json keys already share the setting's name.
             try options.set(setting.rawValue, enabled)
             refreshFeatureFlags(); log("OPTION_CHANGED", setting.rawValue, enabled)
@@ -51,6 +55,14 @@ extension WandReceiver: WandSettingsOwner {
             throw WandSettingError.invalid(setting)
         }
         status()
+    }
+
+    /// A temporary flag has no disk write. Refresh composes the existing saved
+    /// options with the controller's process-lifetime overlay. — GPT-6.1 Sol
+    func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        guard setting.supportsSession else { throw WandSettingError.unavailable(setting, "This setting needs a saved change.") }
+        refreshFeatureFlags(); status()
+        log("SETTING_SESSION", setting.rawValue, value.json)
     }
 
     /// Menu-bar Options actions. Same validation and saving as the window. — Claude Opus 5.5
