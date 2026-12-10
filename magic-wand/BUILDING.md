@@ -270,7 +270,7 @@ writes an owner-only (0600) request atomically:
 
 The package must contain `manifest.json` and its named `.bin` and `.dat` files.
 Preflight checks the exact image hash and embedded board/version marker, reviewed
-bootloader 0.6.1 or 0.6.2, the exact original Sense SoftDevice/memory layout,
+bootloader 0.6.1, 0.6.2 or 0.11.0, the exact original Sense SoftDevice/memory layout,
 conservative application-size cap, key, battery and Bluetooth connection.
 `firstTrial` allows an explicitly requested trial of a source-reviewed bootloader;
 it does not mean that hardware was already proven. Independently,
@@ -279,7 +279,24 @@ updates and erase the running application before receiving its replacement.
 An interrupted or invalid transfer can leave no runnable application. Resetting
 cannot restore those overwritten bytes; recovery then requires the checked
 application ZIP over the existing USB bootloader. The default is false, including
-older requests that omit this field. No bootloader upgrade is required or performed.
+older requests that omit this field. The application updater does not change the
+bootloader. The installed bootloader survives ordinary firmware updates. A separate
+bootloader replacement uses the official USB workflow and its own risk approval.
+
+Firmware 24 and later use bootloader 0.11.0's documented SDK peer-data service
+before the core OTA reset. The service owns the peer record and CRC layout;
+the reset clears flash protection retained across a soft jump. Earlier application
+versions need this correction installed over USB once. Bootloader 0.6.1/0.6.2 keep
+their existing handoff.
+
+Receiver 220 supports up to 244 bytes per update packet with reviewed bootloader
+0.11.0, bounded by the actual negotiated Bluetooth write length. The older
+0.6.1/0.6.2 bootloaders retain their 20-byte limit. One packet per receipt remains
+the default. A real firmware-24-to-25 Bluetooth update on Receiver 221 negotiated
+244-byte packets for a 145,296-byte application: transfer took 62.5 seconds and
+the complete update through confirmed reconnection took 71.4 seconds. The earlier
+20-byte firmware-18 update took 461 seconds for 144,776 bytes. These are two
+observed updates, not a controlled radio benchmark or a guaranteed future time.
 
 Read `senseFirmwareUpdate` in `status.json` for the result. A request is consumed
 once and never replayed across receiver restarts. Reconnecting cannot start an update.

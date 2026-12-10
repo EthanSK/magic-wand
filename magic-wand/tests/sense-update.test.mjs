@@ -37,6 +37,61 @@ const blockAt=(start)=>{
  return firmware.slice(first,end);
 };
 
+test('reviewed0.11.0 delegates peer layout to its SDK service before the core reset',()=>{
+ const crc=blockAt('static uint16_t peerCrc16(');
+ // Only substitute the fixed NOINIT address with host-owned storage. Execute
+ // the production handoff and all its real ordering, not a copied policy.
+ const handoff=blockAt('static const char *enterUpdater(').replace('(0x20007F80UL)','(peerStorage)');
+ run(`
+ enum Transport:uint8_t{NONE,USB_LINK,BLE_LINK};Transport session=BLE_LINK;
+ struct ble_gap_addr_t{uint8_t value[7];};struct ble_gap_irk_t{uint8_t irk[16];};
+ struct alignas(2) ble_gap_enc_key_t{uint8_t value[28];};
+ struct bond_keys_t{struct{ble_gap_addr_t id_addr_info;ble_gap_irk_t id_info;}peer_id;ble_gap_enc_key_t own_enc;};
+ alignas(4) uint8_t peerStorage[128]={};uint8_t pending[4]={};
+ bool stored=false,storageOK=true;uint32_t updateTarget=0,bootloaderVersion=0x000B00UL;
+ int resets=0,jumps=0,disables=0,peerCalls=0,plainResets=0,peerOffset=2;bool routeOK=true;uint32_t peerReturn=0,control=6;std::string order;
+ const char *UPDATE_PENDING_FILE="pending";
+ bool writeFile(const char*,const uint8_t*d,size_t n){order+="write,";if(!storageOK)return false;memcpy(pending,d,n);stored=true;return true;}
+ bool readFile(const char*,uint8_t*d,size_t n){order+="read,";if(!stored)return false;memcpy(d,pending,n);return true;}
+ struct BLEConnection{bool secured(){return false;}bool loadBondKey(bond_keys_t*){return false;}ble_gap_addr_t getPeerAddr(){ble_gap_addr_t a={};a.value[0]=42;return a;}void disconnect(){order+="disconnect,";}}connection;
+ struct Radio{struct{void restartOnDisconnect(bool){}}Advertising;uint16_t connHandle(){return 1;}BLEConnection* Connection(uint16_t){return &connection;}}Bluefruit;
+ struct Feedback{void cancel(){}}buttonLightFeedback;
+ void sendUpdate(Transport,const char*s){assert(std::string(s)=="GO"&&stored);order+="GO,";}void delay(unsigned){}void setLight(uint8_t,uint8_t,uint8_t){}
+ struct UICR{uint32_t NRFFW[1]={0xF4000};}uicr;auto NRF_UICR=&uicr;
+ struct NVICRegs{uint32_t ICER[2]={},ICPR[2]={};}nvic;auto NVIC=&nvic;
+ constexpr uint32_t NRF_SUCCESS=0,BLE_GATTS_SYS_ATTR_FLAG_SYS_SRVCS=1;
+ uint32_t sd_ble_gatts_sys_attr_get(uint16_t,uint8_t*d,uint16_t*n,uint32_t){memset(d,0,*n);return 0;}
+ void sd_power_gpregret_clr(unsigned,unsigned){}uint32_t sd_power_gpregret_set(unsigned,unsigned){return 0;}
+ uint32_t sd_softdevice_disable(){disables++;order+="disable,";return 0;}uint32_t sd_softdevice_vector_table_base_set(uint32_t){order+="route,";return routeOK?0:1;}
+ #define __FPU_PRESENT 1
+ #define CONTROL_FPCA_Msk 4u
+ uint32_t __get_CONTROL(){return control;}void __set_CONTROL(uint32_t c){control=c;}void __ISB(){}
+ void bootloader_util_app_start(uint32_t){jumps++;}
+ struct Power{uint32_t GPREGRET=0xA8;}power;auto NRF_POWER=&power;
+ struct Reset{};struct PlainReset{};
+ void enterOTADfu(){resets++;order+="reset,";throw Reset{};}
+ void NVIC_SystemReset(){plainResets++;order+="plain-reset,";throw PlainReset{};}
+ static uint16_t peerCrc16(const uint8_t*,uint8_t);
+ uint32_t wandSetBootloaderPeerData(const void*p){assert(disables>0 && control==2 && nvic.ICER[0]==0xFFFFFFFF && nvic.ICER[1]==0xFFFFFFFF);peerCalls++;order+="peer,";if(peerReturn)return peerReturn;memcpy(peerStorage+peerOffset,p,60);uint16_t c=peerCrc16(peerStorage+peerOffset,60);memcpy(peerStorage,&c,2);return 0;}
+ ${crc}
+ ${handoff}
+ int main(){
+ try{enterUpdater(24);assert(false);}catch(const Reset&){}
+ assert(resets==1&&jumps==0&&disables==1&&peerCalls==1&&updateTarget==24);
+ assert(order=="write,read,GO,disable,route,peer,reset,");assert(peerStorage[2]==42);
+ uint16_t crc=0;memcpy(&crc,peerStorage,2);assert(crc==peerCrc16(peerStorage+2,60));
+ peerOffset=8;control=6;order.clear();try{enterUpdater(25);assert(false);}catch(const Reset&){}
+ assert(peerStorage[8]==42&&peerCalls==2&&resets==2);memcpy(&crc,peerStorage,2);assert(crc==peerCrc16(peerStorage+8,60));
+ for(uint32_t old:{0x000601UL,0x000602UL}){bootloaderVersion=old;order.clear();assert(std::string(enterUpdater(25))=="handoff");assert(order=="write,read,GO,disconnect,disable,route,");assert(peerStorage[0]==42);memcpy(&crc,peerStorage+60,2);assert(crc==peerCrc16(peerStorage,60));}
+ assert(resets==2&&jumps==2&&disables==4&&peerCalls==2);
+ bootloaderVersion=0x000B00UL;routeOK=false;control=6;order.clear();try{enterUpdater(25);assert(false);}catch(const PlainReset&){}
+ assert(plainResets==1&&peerCalls==2&&resets==2&&power.GPREGRET==0&&order=="write,read,GO,disable,route,plain-reset,");
+ routeOK=true;peerReturn=14;control=6;power.GPREGRET=0xA8;order.clear();try{enterUpdater(25);assert(false);}catch(const PlainReset&){}
+ assert(plainResets==2&&peerCalls==3&&resets==2&&power.GPREGRET==0);
+ stored=false;storageOK=false;order.clear();assert(std::string(enterUpdater(25))=="storage");assert(order=="write,"&&resets==2&&jumps==2);
+ }`);
+});
+
 test('malformed and disconnected command input cannot turn its suffix into sleep',()=>{
  const commands=firmware.slice(firmware.indexOf('static int hexValue('),firmware.indexOf('static void connectCallback('));
  run(`
@@ -268,7 +323,7 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-20";\nstatic const uint32_t FIRMWARE_NUMBER = 20;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-25";\nstatic const uint32_t FIRMWARE_NUMBER = 25;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');

@@ -84,13 +84,15 @@ using namespace Adafruit_LittleFS_Namespace;
 // 18: interleave ordinary Bluetooth telemetry and motion; keep 17's inputs.
 // 19: separately prepared D5 loom; its snapshot remains in Git.
 // 20: bootloader0.11.0 updater compatibility, retaining the fitted D6 loom. — GPT-6.1 Sol
+// 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
+// 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-20";
-static const uint32_t FIRMWARE_NUMBER = 20;
+static const char FIRMWARE[] = "wand-sense-25";
+static const uint32_t FIRMWARE_NUMBER = 25;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;20";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;25";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -555,12 +557,18 @@ static void endSession(bool restarting) {
 }
 
 extern "C" void bootloader_util_app_start(uint32_t start_addr);
+// Nordic's documented bootloader service owns its peer-record placement and
+// CRC. The official0.11.0 image puts the CRC before the data, unlike the old
+// BLEDfu copy below. SVC0 must be routed to that bootloader before calling it.
+// Actual release-image addresses and SDK11 API verified by GPT-6.1 Sol.
+SVCALL(0, uint32_t, wandSetBootloaderPeerData(const void *peer));
 // Extraction of existing library code: Bluefruit52Lib BLEDfu.cpp's START_DFU
 // handoff (core 1.1.13), reached here only after wandAuthorizeUpdate() passes
 // instead of from an open GATT control point. Unchanged: it leaves the peer
 // address and CCCD state at the bootloader's agreed RAM address so the
 // bootloader keeps this board's address (no +1) for the reconnect, sets
-// GPREGRET 0xB1, disables the SoftDevice and jumps to the bootloader.
+// GPREGRET 0xB1, disables the SoftDevice and jumps to the bootloader on the
+// original0.6.x versions. Reviewed0.11.0 instead uses the core OTA reset.
 static uint16_t peerCrc16(const uint8_t *data, uint8_t length) {
   uint16_t crc = 0xFFFF;
   while (length--) { uint8_t x = crc >> 8 ^ *data++; x ^= x >> 4; crc = (crc << 8) ^ uint16_t(x << 12) ^ uint16_t(x << 5) ^ uint16_t(x); }
@@ -588,7 +596,9 @@ static const char *enterUpdater(uint32_t version) {
   setLight(WAND_FIRMWARE_MAGENTA.r, WAND_FIRMWARE_MAGENTA.g, WAND_FIRMWARE_MAGENTA.b);
   typedef struct { ble_gap_addr_t addr; ble_gap_irk_t irk; ble_gap_enc_key_t enc_key; uint8_t sys_attr[8]; uint16_t crc16; } peer_data_t;
   static_assert(offsetof(peer_data_t, crc16) == 60, "bootloader peer data layout");
-  peer_data_t *peer = (peer_data_t *)(0x20007F80UL);
+  const bool hasBootloaderPeerService = bootloaderVersion == 0x000B00UL;
+  peer_data_t peerCopy = {};
+  peer_data_t *peer = hasBootloaderPeerService ? &peerCopy : (peer_data_t *)(0x20007F80UL);
   memset(peer, 0, sizeof(*peer));
   uint16_t sysattrLength = sizeof(peer->sys_attr);
   sd_ble_gatts_sys_attr_get(handle, peer->sys_attr, &sysattrLength, BLE_GATTS_SYS_ATTR_FLAG_SYS_SRVCS);
@@ -597,7 +607,40 @@ static const char *enterUpdater(uint32_t version) {
     bond_keys_t keys;
     if (conn->loadBondKey(&keys)) { peer->addr = keys.peer_id.id_addr_info; peer->irk = keys.peer_id.id_info; peer->enc_key = keys.own_enc; }
   }
-  peer->crc16 = peerCrc16((uint8_t *)peer, offsetof(peer_data_t, crc16));
+  if (!hasBootloaderPeerService) peer->crc16 = peerCrc16((uint8_t *)peer, offsetof(peer_data_t, crc16));
+  // The reviewed0.11.0 bootloader protects its settings pages until a real
+  // reset. A soft jump retains that protection. Use the core's established
+  // OTA reset (0xA8). Let its SDK service store the peer data and CRC in its
+  // own NOINIT layout first, preserving the same Bluetooth address. External
+  // interrupts are masked while vectors belong to the bootloader; SVC remains
+  // available. Older0.6.1/0.6.2 keep their proven path. — GPT-6.1 Sol
+  if (hasBootloaderPeerService) {
+    if (sd_softdevice_disable() != NRF_SUCCESS) return "handoff";
+    NVIC->ICER[0] = 0xFFFFFFFF; NVIC->ICPR[0] = 0xFFFFFFFF;
+    // The nRF52840 has external IRQs in both banks. The generic core's
+    // register-array count is not the chip's implemented bank count.
+    NVIC->ICER[1] = 0xFFFFFFFF; NVIC->ICPR[1] = 0xFFFFFFFF;
+    uint32_t peerResult = sd_softdevice_vector_table_base_set(NRF_UICR->NRFFW[0]);
+    if (peerResult == NRF_SUCCESS) {
+#if defined(__FPU_PRESENT) && __FPU_PRESENT == 1
+      // SDK11's SVC handler recognises a basic PSP exception frame. This is
+      // a reset-only exit: discard the old floating-point context, retaining
+      // SPSEL so the current C stack and peerCopy remain valid for the call.
+      __set_CONTROL(__get_CONTROL() & ~CONTROL_FPCA_Msk);
+      __ISB();
+#endif
+      peerResult = wandSetBootloaderPeerData(peer);
+    }
+    if (peerResult != NRF_SUCCESS) {
+      // No image transfer has started. A normal reset restores the intact
+      // application if the service cannot prepare the handoff.
+      NRF_POWER->GPREGRET = 0;
+      NVIC_SystemReset();
+      return "handoff";
+    }
+    enterOTADfu();
+    return "handoff"; // The reset must not return.
+  }
   Bluefruit.Advertising.restartOnDisconnect(false);
   conn->disconnect();
   sd_power_gpregret_clr(0, 0xFF);

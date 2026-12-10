@@ -26,6 +26,11 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     private(set) var hardwareStatus: [String: Any] = [:]
     private var hardwareAt = -10.0
     var onLog: ((String) -> Void)?
+    /// Pending-version flash work can pause application telemetry while the
+    /// existing update flow awaits GO. Its existing authorization deadline
+    /// owns that maintenance interval; ordinary input keeps its stale cutoff.
+    /// Observed and fixed by GPT-6.1 Sol during the first0.11.0 wireless trial.
+    var hasUpdateAuthorizationInProgress: (() -> Bool)?
     /// The selected board. USB pairing (a physical, explicit choice) sets it
     /// when none is configured; Bluetooth never connects without it.
     var pinnedID: String?
@@ -128,7 +133,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         // session before Activate and post-update verification have completed.
         guard updater == nil else { return }
         let t = now
-        if let active, t - lastLineAt > Self.staleSeconds { fail(active, reason: "telemetry stopped") }
+        let authorizing = active == .bluetooth && hasUpdateAuthorizationInProgress?() == true
+        if let active, t - lastLineAt > Self.staleSeconds, !authorizing { fail(active, reason: "telemetry stopped") }
         if active != nil, t - heartbeatAt >= Self.heartbeatSeconds { heartbeatAt = t; send(WandSenseCommand.heartbeat) }
         if active != .usb {
             if fd < 0, t >= usbRetryAfter, t - usbScanAt >= 1 { usbScanAt = t; openUSBIfPresent() }
