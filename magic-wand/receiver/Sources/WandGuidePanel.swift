@@ -126,18 +126,42 @@ final class WandGuideController {
     func apply(_ request: WandGuideRequest) { lastRequest = request.id; set(request.visible) }
 
     func set(_ show: Bool, save: Bool = true) {
+        if save { _ = try? setPersisted(show); return }
         if show, let content = content() { presenter.present(content); visible = true }
         else if !show { presenter.dismiss(); visible = false }
-        if save { remember(visible) }
         onChange?()
     }
 
-    private func closed() { visible = false; remember(false); onChange?() }
+    /// Save before changing the panel so Settings can report a write failure
+    /// and retain its last working choice. Missing content opens nothing.
+    /// Found and fixed by GPT-6.1 Sol. — GPT-6.1 Sol
+    @discardableResult func setPersisted(_ show: Bool) throws -> Bool {
+        let next = show ? content() : nil
+        guard !show || next != nil else { return false }
+        try remember(show)
+        if let next { presenter.present(next); visible = true }
+        else { presenter.dismiss(); visible = false }
+        onChange?()
+        return true
+    }
 
-    private func remember(_ show: Bool) {
-        guard let data = try? JSONSerialization.data(withJSONObject: ["schemaVersion": 1, "visible": show], options: [.sortedKeys]) else { return }
-        try? data.write(to: preference, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: preference.path)
+    private func closed() { visible = false; try? remember(false); onChange?() }
+
+    /// Keep other private preference fields, and refuse to replace a damaged
+    /// file. All guide entry points use this writer. — GPT-6.1 Sol
+    private func remember(_ show: Bool) throws {
+        var value: [String: Any] = [:]
+        if FileManager.default.fileExists(atPath: preference.path) {
+            let data = try Data(contentsOf: preference)
+            guard data.count <= 4096,
+                  let saved = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  saved["schemaVersion"] as? Int == 1 else { throw CocoaError(.fileReadCorruptFile) }
+            value = saved
+        }
+        value["schemaVersion"] = 1; value["visible"] = show
+        let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+        try data.write(to: preference, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: preference.path)
     }
 }
 

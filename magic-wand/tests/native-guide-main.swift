@@ -77,3 +77,18 @@ let empty = Fake(), missing = WandGuideController(preference: folder.appendingPa
 missing.set(true)
 precondition(!missing.visible && empty.shown == 0, "no content, no empty panel")
 print("PASS: visibility and saved choice")
+
+// Settings must keep the panel and choice unchanged when saving fails. — GPT-6.1 Sol
+let failedPresenter = Fake()
+let failed = WandGuideController(preference: folder.appendingPathComponent("missing/guide.json"),
+                                 presenter: failedPresenter, content: { sense })
+do { try failed.setPersisted(true); preconditionFailure("failed save was hidden") } catch {}
+precondition(!failed.visible && failedPresenter.shown == 0)
+let old = try Data(contentsOf: preference)
+try Data("{damaged".utf8).write(to: preference)
+do { try reopened.setPersisted(true); preconditionFailure("damaged guide replaced") } catch {}
+precondition(!reopened.visible && third.shown == 1)
+let damagedGuide = try String(contentsOf: preference, encoding: .utf8)
+precondition(damagedGuide == "{damaged")
+try old.write(to: preference)
+print("PASS: guide save failures preserve the working state")

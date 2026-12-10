@@ -1,0 +1,95 @@
+import Foundation
+
+/// The receiver's half of the everyday settings (WandSettings.swift): the facts
+/// each owner already holds and the one save-and-apply action per setting.
+/// Every change applies to the running receiver at once; only Sensitivity
+/// waits for a connected Sense program when none is running. — Claude Opus 5.5
+extension WandReceiver: WandSettingsOwner {
+    var deviceConfigurationURL: URL { support.appendingPathComponent("device.json") }
+    var settingsRequestPath: String { support.appendingPathComponent(WandSettingsRequest.fileName).path }
+
+    /// In-memory only: status() runs on the input path and must not read disk. — Claude Opus 5.5
+    var settingsFacts: WandSettingsFacts {
+        let connection: WandSettingsConnection = ready
+            ? .ready(transport: senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : nil))
+            : (deviceConnected ? .starting : .searching)
+        return WandSettingsFacts(
+            isSense: isSense, controlVersion: controlVersion, flickScroll: flickScrollChoice,
+            orientationCompensation: motionFilter.orientationCompensation, reviewAxisGestures: reviewAxisEnabled,
+            pointerFiltering: motionFilter.path == .tuned, tapToClick: experiment.manualClick,
+            pointerGain: sensePointerGain, wandGuide: guide?.visible ?? false,
+            connection: connection, touchOnly: senseTransport == nil ? nil : pointerInputPolicy.requiresTouch)
+    }
+
+    /// Each setting saves through its existing owner, then reuses the receiver's
+    /// existing refresh path, so a menu toggle, an agent request and the window
+    /// behave identically. A failed save throws before anything is applied. — Claude Opus 5.5
+    func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        switch (setting, value) {
+        case (.controlVersion, .number(let version)):
+            try options.setValue("controlVersion", version)
+            refreshFeatureFlags(); log("CONTROL_VERSION", version)
+        case (.pointerSensitivity, .number(let percent)):
+            try applySensePointerGain(WandPointerSensitivity.gain(percent: percent))
+        case (.tapToClick, .flag(let enabled)):
+            // experiment.onChange applies it now, or at release if a hold owns input.
+            try experiment.setManualClick(enabled); log("OPTION_CHANGED", "manualClick", enabled)
+        case (.pointerFiltering, .flag(let tuned)):
+            try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
+            refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
+        case (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
+             (.reviewAxisGestures, .flag(let enabled)):
+            // These feature-flags.json keys already share the setting's name.
+            try options.set(setting.rawValue, enabled)
+            refreshFeatureFlags(); log("OPTION_CHANGED", setting.rawValue, enabled)
+        case (.wandGuide, .flag(let visible)):
+            guard let guide, try guide.setPersisted(visible) else {
+                throw WandSettingError.unavailable(setting, "Wand Guide content is missing from this build.")
+            }
+            log("OPTION_CHANGED", "wandGuide", visible)
+        default:
+            throw WandSettingError.invalid(setting)
+        }
+        status()
+    }
+
+    /// Menu-bar Options actions. Same validation and saving as the window. — Claude Opus 5.5
+    func changeSetting(_ setting: WandSetting, _ value: WandSettingValue) {
+        do { try settings.change(setting, value) }
+        catch {
+            connectionMenuItem?.title = "Couldn’t save option"
+            log("OPTION_SAVE_FAILED", setting.rawValue, (error as? WandSettingError)?.message ?? error.localizedDescription)
+        }
+    }
+
+    /// An agent's private settings request (WandSettingsRequest). Requests left
+    /// while the receiver was stopped are discarded at launch, like the debug
+    /// pause: a stale change never surprises Ethan on the next start. — Claude Opus 5.5
+    func readSettingsRequest() {
+        guard let request = WandSettingsRequest.take(at: settingsRequestPath) else { return }
+        settings.apply(request)
+        log("SETTINGS_REQUEST", "applied", settings.lastRequest?.applied.joined(separator: ",") ?? "",
+            "errors", settings.lastRequest?.errors.keys.sorted().joined(separator: ",") ?? "")
+        status()
+    }
+
+    /// Save the new gain, then apply it to a running Sense program without a
+    /// reconnect. The program multiplied its canonical CONFIG.gain by the gain
+    /// it booted or last reloaded with (`appliedSensePointerGain`), so the
+    /// ratio sets the new gain exactly; it also re-sends @ZERO, which resets
+    /// only the native filter's in-flight state. Nothing is buffered or delayed.
+    /// Without a running program the saved gain applies at the next connection. — Claude Opus 5.5
+    func applySensePointerGain(_ gain: Double) throws {
+        try WandDeviceConfiguration.savePointerGain(gain, to: deviceConfigurationURL)
+        sensePointerGain = gain
+        if let applied = appliedSensePointerGain, applied > 0, let virtual = senseVirtual, !restoring {
+            virtual.configurePointer(gain / applied)
+            appliedSensePointerGain = gain
+            log("SENSE_POINTER_GAIN", gain, "applied")
+        } else {
+            log("SENSE_POINTER_GAIN", gain, "saved for next connection")
+        }
+    }
+
+    @objc func showSettings() { receiverApplication.show(pane: .settings) }
+}

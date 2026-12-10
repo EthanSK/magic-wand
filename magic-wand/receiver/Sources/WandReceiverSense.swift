@@ -77,10 +77,11 @@ extension WandReceiver {
         senseVirtual = virtual
         let zero = knownSenseZero()?.json
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
-                                  pointerGain: deviceSettings.sensePointerGain)
+                                  pointerGain: sensePointerGain)
+        appliedSensePointerGain = booted ? sensePointerGain : nil
         if actionPause.paused { virtual.holdSensor(true) } // Debug pause keeps full-rate telemetry.
         log("SENSE_CONNECTED", transport.rawValue, info.firmware, "program", booted ? "complete" : "FAILED", "knownZero", zero != nil,
-            "pointerGain", deviceSettings.sensePointerGain)
+            "pointerGain", sensePointerGain)
         if !info.motion { log("SENSE_MOTION_SENSOR_UNAVAILABLE") }
         senseDashboard.status(["type": "status", "state": "live", "transport": transport.rawValue, "session": senseSessionNumber])
         loadingRuntime = false; bridgeLoadFailed = false; deadline(seconds: 60); status()
@@ -106,7 +107,7 @@ extension WandReceiver {
     func endSenseSession() {
         guard senseVirtual != nil || senseTransport != nil else { return }
         reset()
-        senseVirtual?.teardown(); senseVirtual = nil
+        senseVirtual?.teardown(); senseVirtual = nil; appliedSensePointerGain = nil
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()

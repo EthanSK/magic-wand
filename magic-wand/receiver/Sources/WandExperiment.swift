@@ -88,24 +88,42 @@ final class WandExperiment {
 
     func stop() { panel?.orderOut(nil) }
 
-    // Keep the runtime checkbox and agent edits on the same canonical file.
-    // Preserve the settled416Hz request; switching click mode never retunes it.
-    @objc private func toggleManualClick(_ sender: NSButton) {
-        guard let current = configuration else { return }
-        let enabled = sender.state == .on
+    /// Save Tap to click. The panel checkbox, the Settings window and agent
+    /// requests all use this one writer on the same canonical file. Preserve
+    /// the settled 416 Hz request and the panel's visibility; switching click
+    /// mode never retunes or shows them. Without a file it starts a hidden one.
+    /// It reads the saved file itself, so a change made before the first
+    /// housekeeping tick or just after an outside edit keeps that file's
+    /// values. A file that no longer parses is refused rather than replaced.
+    /// — author unverified; Claude Opus 5.5
+    func setManualClick(_ enabled: Bool) throws {
+        var current = WandExperimentConfiguration(visible: false, label: "Tap to click", sensorHz: nil)
+        if FileManager.default.fileExists(atPath: configurationURL.path) {
+            let size = (try FileManager.default.attributesOfItem(atPath: configurationURL.path)[.size] as? NSNumber)?.intValue ?? .max
+            guard size <= 2048, let saved = WandExperimentConfiguration.parse(try Data(contentsOf: configurationURL)) else {
+                throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: configurationURL.path])
+            }
+            current = saved
+        }
         var value: [String: Any] = ["version": 1, "visible": current.visible,
                                    "label": current.label, "manualClick": enabled]
         if let hz = current.sensorHz { value["sensorHz"] = hz }
-        do {
-            let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
-            try data.write(to: configurationURL, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: configurationURL.path)
-            source = data
-            configuration = .init(visible: current.visible, label: current.label,
-                                  sensorHz: current.sensorHz, manualClick: enabled)
-            onChange?()
-        } catch { sender.state = current.manualClick ? .on : .off }
+        let data = try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
+        try data.write(to: configurationURL, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: configurationURL.path)
+        // Update retry state only after saving succeeds. Found and fixed by GPT-6.1 Sol.
+        if configuration?.sensorHz != current.sensorHz { attempts = 0; rejected = false; sentAt = -.infinity }
+        source = data
+        configuration = .init(visible: current.visible, label: current.label,
+                              sensorHz: current.sensorHz, manualClick: enabled)
+        onChange?()
         render()
+    }
+
+    @objc private func toggleManualClick(_ sender: NSButton) {
+        guard let current = configuration else { return }
+        do { try setManualClick(sender.state == .on) }
+        catch { sender.state = current.manualClick ? .on : .off; render() }
     }
 
     private func render() {

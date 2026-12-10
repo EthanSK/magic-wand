@@ -116,6 +116,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return age>=0 && age<=0.25 && hudButtonMouseX.isFinite && abs(hudButtonMouseX)<=7_200_000 ? hudButtonMouseX : nil
     }
     let options=WandUserOptions(url:support.appendingPathComponent("feature-flags.json"))
+    /// Everyday settings: one controller shared by the Settings window, the
+    /// Options menu and agent requests (WandSettings.swift, WandReceiverSettings.swift).
+    /// — Claude Opus 5.5
+    lazy var settings=WandSettingsController(owner:self)
+    /// The saved Flick to scroll choice; flickScrollEnabled is its effective V1-only value. — Claude Opus 5.5
+    var flickScrollChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
     var nativeScroll=WandNativeScrollGesture()
@@ -231,6 +237,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var isSense: Bool { deviceSettings.profile == .sense }
     var senseLink: WandSenseLink?
     var senseVirtual: WandVirtualPuck?
+    /// The gain the running Sense program multiplied in at boot or bridge load.
+    /// A live Sensitivity change applies the ratio from it; nil: no program. — Claude Opus 5.5
+    var appliedSensePointerGain:Double?
+    /// device.json's Sense pointer gain, kept current by Settings → Sensitivity.
+    /// deviceSettings stays a constant: the public-import sanitiser anchors on it. — Claude Opus 5.5
+    lazy var sensePointerGain=deviceSettings.sensePointerGain
     var senseInfo: WandSenseInfo?
     var senseTransport: WandSenseLink.Transport?
     var senseSession=WandSenseSession(),senseClock=WandSenseClock(),senseSessionNumber=0,senseLastReading = -Double.infinity
@@ -286,7 +298,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Each complete statement is small; the old single giant REPL function
         // exceeded the device's available memory during repeated live updates.
         for command in source.split(separator:"\n") where !command.contains("WAND_MODE_ROUTING_READY") {queue(String(command))}
-        if isSense { senseVirtual?.configurePointer(deviceSettings.sensePointerGain) }
+        if isSense, let virtual=senseVirtual {virtual.configurePointer(sensePointerGain);appliedSensePointerGain=sensePointerGain}
         queue("if(global.wandMotionReady){global.WAND_BRIDGE_REVISION='"+bridgeRevision(source)+"';print('WAND_MODE_ROUTING_READY');}else print('WAND_UPDATE_FAILED');")
     }
     let commands: [String]
@@ -379,6 +391,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.status()
             if !self.ready && (self.isSense || (self.manager.state == .poweredOn && self.device == nil)) { self.connect() }
             self.readActionRequest()
+            self.readSettingsRequest()
             self.readFirmwareUpdateRequest()
         }
         startActionRequests()
@@ -454,7 +467,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         controlV1Menu?.state=selected == .pointerV1 ? .on : .off
         controlV2Menu?.state=selected == .scrollV2 ? .on : .off
         controlV3Menu?.state=selected == .sustainedV3 ? .on : .off
-        let flick=selected == .pointerV1 && options.enabled("flickScroll")
+        flickScrollChoice=options.enabled("flickScroll")
+        let flick=selected == .pointerV1 && flickScrollChoice
         flickMenuItem?.isEnabled=selected == .pointerV1
         flickMenuItem?.isHidden=selected.usesHeldScroll
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
@@ -513,6 +527,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         menu.addItem(.separator())
         let guideItem=NSMenuItem(title:"Wand Guide",action:#selector(toggleGuide),keyEquivalent:"")
         guideItem.target=self;guideItem.toolTip="Show every wand control in a small panel at the top right."
+        let settingsItem=NSMenuItem(title:"Settings…",action:#selector(showSettings),keyEquivalent:",")
+        settingsItem.target=self;menu.addItem(settingsItem)
         menu.addItem(guideItem);guideMenuItem=guideItem
         let versions=NSMenu(title:"Control version")
         let v1=NSMenuItem(title:"V1 · Pointer",action:#selector(selectControlV1),keyEquivalent:"");v1.target=self;versions.addItem(v1);controlV1Menu=v1
@@ -538,24 +554,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         item.menu=menu;statusItem=item
     }
     @objc func showReceiverWindow() { receiverApplication.showWindow() }
-    func changeOption(_ key:String) {
-        do {try options.set(key,!options.enabled(key));refreshFeatureFlags();status();log("OPTION_CHANGED",key,options.enabled(key))}
-        catch {connectionMenuItem?.title="Couldn’t save option";log("OPTION_SAVE_FAILED",key,error)}
-    }
-    func selectControlVersion(_ version:WandControlVersion) {
-        do {try options.setValue("controlVersion",version.rawValue);refreshFeatureFlags();status();log("CONTROL_VERSION",version.rawValue)}
-        catch {connectionMenuItem?.title="Couldn’t save option";log("OPTION_SAVE_FAILED",error)}
-    }
+    // The Options menu uses the Settings window's validation, saving and logs (changeSetting). — Claude Opus 5.5
+    func selectControlVersion(_ version:WandControlVersion) {changeSetting(.controlVersion,.number(version.rawValue))}
     @objc func selectControlV1(){selectControlVersion(.pointerV1)}
     @objc func selectControlV2(){selectControlVersion(.scrollV2)}
     @objc func selectControlV3(){selectControlVersion(.sustainedV3)}
-    @objc func toggleFlickScroll(){changeOption("flickScroll")}
-    @objc func toggleRotation(){changeOption("orientationCompensation")}
-    @objc func togglePointerFiltering(){
-        do {try options.setValue("sensePointer",motionFilter.path == .tuned ? "direct" : "tuned");refreshFeatureFlags();status();log("OPTION_CHANGED","sensePointer",motionFilter.path.rawValue)}
-        catch {connectionMenuItem?.title="Couldn’t save option";log("OPTION_SAVE_FAILED","sensePointer",error)}
-    }
-    @objc func toggleReviewAxes(){changeOption("reviewAxisGestures")}
+    @objc func toggleFlickScroll(){changeSetting(.flickScroll,.flag(!flickScrollChoice))}
+    @objc func toggleRotation(){changeSetting(.orientationCompensation,.flag(!motionFilter.orientationCompensation))}
+    @objc func togglePointerFiltering(){changeSetting(.pointerFiltering,.flag(motionFilter.path != .tuned))}
+    @objc func toggleReviewAxes(){changeSetting(.reviewAxisGestures,.flag(!reviewAxisEnabled))}
     // Developer maintenance uses the existing BLE owner, so diagnosis and small
     // device updates do not disconnect the user's working pointer. Only consume
     // a same-user regular file with private permissions; never follow symlinks.
@@ -601,7 +608,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let firmwareStatusData = (try? JSONSerialization.data(withJSONObject: firmwareStatus, options: [.sortedKeys])) ?? Data()
         let experimentData=(try? JSONSerialization.data(withJSONObject:experiment.status,options:[.sortedKeys])) ?? Data()
         let touchKey="|\(pointerInputPolicy.requiresTouch)|\(pointerInputPolicy.touched.map(String.init) ?? "unknown")|\(pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime))|\(pointerInputPolicy.hasVerticalInversion)"
-        let batteryKey=touchKey+String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)+String(decoding:hardwareData,as:UTF8.self)
+        let settingsState=settings.state
+        let batteryKey=String(motionFilter.configuredPointerGain ?? -1)+settingsState.signature+(settings.lastRequest?.id ?? "")+touchKey+String(decoding:experimentData,as:UTF8.self)+key+"|"+String(batterySampleAt?.timeIntervalSince1970 ?? 0)+"|"+String(guide?.visible ?? false)+(guide?.lastRequest ?? "")+"|"+(clickGate ?? "")+String(decoding:firmwareStatusData,as:UTF8.self)+"|"+String(updateWork.expiresAt)+String(decoding:hardwareData,as:UTF8.self)
         guard batteryKey != lastStatusKey else { return }
         lastStatusKey = batteryKey
         var value: [String: Any] = ["pid": ProcessInfo.processInfo.processIdentifier, "connected": deviceConnected,
@@ -630,11 +638,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         value["clickGate"]=clickGate ?? "open"
         value["hudSession"]=hudSession
         if let request=guide?.lastRequest {value["guideRequest"]=request}
+        // Everyday settings as applied, why any are unavailable, and an agent request's result.
+        value["settings"]=settingsState.status
+        value["pointerConfigurationGain"]=motionFilter.configuredPointerGain
+        if let request=settings.lastRequest {value["settingsRequest"]=request.status}
         if isSense {value["senseFirmwareUpdate"]=firmwareStatus}
         if let percent=batteryPercent,let volts=batteryVolts,let measured=batterySampleAt {
             value["battery"]=["percent":percent,"volts":volts,"measuredAt":measured.timeIntervalSince1970]
         }
         if let data = try? JSONSerialization.data(withJSONObject: value, options: [.sortedKeys]) { try? data.write(to: support.appendingPathComponent("status.json"), options: .atomic) }
+        settings.stateMayHaveChanged() // The Settings window refreshes on a later main turn.
     }
     /// The Puck's own CR2032 voltage estimate, using the existing connection.
     /// Querying built-in functions adds no firmware helper or second BLE owner.

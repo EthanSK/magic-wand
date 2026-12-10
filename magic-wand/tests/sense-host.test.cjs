@@ -298,6 +298,27 @@ test("Sense tuning survives repeated bridge replacement without multiplying twic
   }
 });
 
+// Settings applies a ratio to the current gain, then the next frame supplies
+// the refreshed native configuration without reconnecting. — GPT-6.1 Sol
+test("live sensitivity ratios restore standard gain without changing axes or other tuning", () => {
+  const s = createSense({ zero: '{"x":0,"y":0,"z":0}', options: { pointerGain: 1.1725 } });
+  s.api.repl("global.WAND_UPDATING=false;setMouseFollow(true);");
+  s.advance(0.2);
+  s.frames(5, 0, [0, 0, -1340]);
+  const zero = () => JSON.parse(s.lines.filter(l => l.startsWith("@ZERO ")).at(-1).slice(6));
+  const original = zero();
+  let applied = 1.1725;
+  for (const gain of [1.231125, 2.345, 0.58625, 1.1725]) {
+    s.lines.length = 0;
+    s.api.configurePointer(gain / applied); applied = gain;
+    s.frames(1, 0, [0, 0, -1340]);
+    const current = zero();
+    assert(Math.abs(current[2] / original[2] - gain / 1.1725) < 1e-6);
+    assert.deepEqual(current.slice(3), original.slice(3));
+    assert.equal(s.ctx.CONFIG.ySign, 1);
+  }
+});
+
 test("debug pause holds full-rate sensing for the dashboard without changing the program's own rate", () => {
   const s = createSense({ zero: '{"x":0,"y":0,"z":0}' });
   s.api.repl("global.WAND_UPDATING=false;setMouseFollow(false);");

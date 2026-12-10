@@ -59,6 +59,8 @@ final class Receiver {
     var senseLastReading = -Double.infinity
     var senseMouseButtonTimer = WandSenseMouseButtonTimer()
     var senseHUDButtonTimer = WandSenseMouseButtonTimer(logicalButton:WandSenseButtons.hudButton)
+    var senseSpeechButtons = WandSenseSpeechButtons()
+    func sendSpeechButton(down: Bool) {}
     func senseUpdateReply(_ reply: WandSenseUpdateReply) {}
     func senseUpdateBattery(millivolts: Int, charging: Bool) {}
 /*SENSE_LINE*/
