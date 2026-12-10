@@ -87,6 +87,25 @@ test("existing request is not overwritten; timeouts remain unknown without repla
     assert.equal((await client.receipt(changed.id)).outcome, "unknown");
 }));
 
+test("MCP session scope reaches the native mailbox and returns session readback", async () => fixture(async ({ directory, state, save, client }) => {
+    state.settings={values:{pointerSmoothing:true},unavailable:{},sessionSupported:['pointerSmoothing'],sessionOnly:[]};await save();
+    const server=createSettingsServer(client),agent=new Client({name:'test',version:'1'});
+    const [a,b]=InMemoryTransport.createLinkedPair();await server.connect(a);await agent.connect(b);
+    let handling=false;
+    const listener=watch(directory,async (_event,name)=>{
+        if(name!=='settings.request'||handling)return;handling=true;
+        const request=JSON.parse(await readFile(join(directory,name),'utf8'));
+        assert.equal(request.scope,'session');assert.deepEqual(request.settings,{pointerSmoothing:false});await unlink(join(directory,name));
+        state.settings.values.pointerSmoothing=false;state.settings.sessionOnly=['pointerSmoothing'];
+        state.settingsRequest={id:request.id,applied:['pointerSmoothing'],errors:{}};await save();
+    });
+    try{
+        const changed=await agent.callTool({name:'settings_change',arguments:{settings:{pointerSmoothing:false},scope:'session'}});
+        assert.equal(changed.isError,false);const value=JSON.parse(changed.content[0].text);
+        assert.equal(value.outcome,'confirmed');assert.deepEqual(value.state.settings.sessionOnly,['pointerSmoothing']);
+    }finally{listener.close();await agent.close();await server.close();}
+}));
+
 test("status symlinks and stale target processes are refused", async () => fixture(async ({ directory, client }) => {
     await rename(join(directory, "status.json"), join(directory, "real-status"));
     await symlink(join(directory, "real-status"), join(directory, "status.json"));

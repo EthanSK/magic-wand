@@ -231,7 +231,8 @@ async function toggleFeature(flag){
     const result=await response.json();
     if(result.confirmed!==true){
       featureUnknown=result.outcome==='unknown';
-      throw Error(result.reason??'The receiver could not confirm this change.');
+      const id=featureUnknown&&/^[0-9a-f]{32}$/.test(result.id??'')?` Request ${result.id}.`:'';
+      throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
     actions=result.state;actionsReceived=performance.now();
     $('feature-result').textContent=result.error??`${flag.label} ${flag.state==='on'?'off':'on'} for this receiver session.`;
