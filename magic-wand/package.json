@@ -10,14 +10,19 @@
   },
   "scripts": {
     "build": "python3 scripts/build.py",
-    "test": "node --test --test-concurrency=2 tests/*.test.*",
-    "check": "python3 scripts/build.py --check && python3 scripts/vendor.py --check && python3 scripts/check.py && python3 scripts/tutorials_build.py && node --test --test-concurrency=2 tests/*.test.*",
+    "test": "npm run mcp:build && node --test --test-concurrency=2 tests/*.test.*",
+    "check": "python3 scripts/build.py --check && python3 scripts/vendor.py --check && python3 scripts/check.py && python3 scripts/tutorials_build.py && npm run mcp:build && node --test --test-concurrency=2 tests/*.test.*",
     "serve": "python3 -m http.server 8848 --bind 127.0.0.1 --directory ../docs",
     "serve:assembly": "python3 scripts/serve_assembly.py",
     "receiver": "zsh scripts/build_receiver.sh",
-    "tutorials:check": "python3 scripts/tutorials_build.py"
+    "tutorials:check": "python3 scripts/tutorials_build.py",
+    "mcp:build": "tsc -p receiver/mcp/tsconfig.json"
   },
   "devDependencies": {
-    "terser": "5.51.2"
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@types/node": "^26.6.11",
+    "terser": "5.51.2",
+    "typescript": "^7.0.2",
+    "zod": "^4.6.7"
   }
 }

@@ -1,0 +1,340 @@
+import Foundation
+import Darwin
+
+// Wand Receiver's everyday settings: one catalogue, one validator and one set of
+// actions shared by the Settings window, the menu-bar Options menu and agent
+// requests. Each value keeps its existing private owner (feature-flags.json,
+// experiment.json, device.json, guide.json); nothing here is a second store.
+// Diagnostics, sensor rate, mounting axes and vertical direction stay out:
+// Ethan's adopted wire-side-up direction is a fixed receiver rule, not a choice,
+// and touch-only following is the current Sense rule, not an opt-out. — Claude Opus 5.5
+
+/// One everyday setting. The raw value is the stable name used in status.json
+/// and in agent requests. Declaration order is application order: a control
+/// version change settles before the choices whose availability depends on it.
+/// — Claude Opus 5.5
+enum WandSetting: String, CaseIterable {
+    /// feature-flags.json `controlVersion` (1, 2 or 3). — Claude Opus 5.5
+    case controlVersion
+    /// Sense pointer gain as a whole percentage of the standard 1.1725
+    /// (device.json `sense.pointerGain`). Ethan asked for the earlier 25% boost
+    /// (1.466) to be undone, so his saved 1.1725 shows as exactly 100%. — Claude Opus 5.5
+    case pointerSensitivity
+    /// The experiment owner's `manualClick` (experiment.json): tap the mouse
+    /// button to click instead of the automatic stop-to-click. — Claude Opus 5.5
+    case tapToClick
+    /// feature-flags.json `sensePointer: "tuned"`; Sense only, direct by default. — Claude Opus 5.5
+    case pointerFiltering
+    /// feature-flags.json `flickScroll`; only Control V1 uses it. — Claude Opus 5.5
+    case flickScroll
+    /// feature-flags.json `orientationCompensation` ("Rotation-independent controls"). — Claude Opus 5.5
+    case orientationCompensation
+    /// feature-flags.json `reviewAxisGestures`: the disabled-by-default nod/shake review experiment. — Claude Opus 5.5
+    case reviewAxisGestures
+    /// The Wand Guide panel's saved visibility (guide.json). — Claude Opus 5.5
+    case wandGuide
+}
+
+/// A validated setting value. Flags are on/off choices; numbers are whole
+/// values with a per-setting range. — Claude Opus 5.5
+enum WandSettingValue: Equatable {
+    case flag(Bool)
+    case number(Int)
+
+    var json: Any {
+        switch self {
+        case .flag(let enabled): return enabled
+        case .number(let number): return number
+        }
+    }
+}
+
+/// The receiver's in-memory facts behind every setting. They come from each
+/// owner's already-loaded state, never from disk, because status() also runs
+/// on the input path. — Claude Opus 5.5
+struct WandSettingsFacts: Equatable {
+    var isSense: Bool
+    var controlVersion: WandControlVersion
+    /// The saved choice. Control V2/V3 ignore it, so it is shown but disabled there. — Claude Opus 5.5
+    var flickScroll: Bool
+    var orientationCompensation: Bool
+    var reviewAxisGestures: Bool
+    var pointerFiltering: Bool
+    /// The requested mode. A live hold keeps the previous mode until release;
+    /// the experiment's status reports the applied one separately. — Claude Opus 5.5
+    var tapToClick: Bool
+    var pointerGain: Double
+    var wandGuide: Bool
+    var connection: WandSettingsConnection
+    /// nil until a connected Sense reports its firmware. Firmware 17 and later
+    /// follow only while a finger is on the touch pad. — Claude Opus 5.5
+    var touchOnly: Bool?
+}
+
+enum WandSettingsConnection: Equatable {
+    case ready(transport: String?)
+    case starting
+    case searching
+}
+
+/// Current values, availability and validation for every setting, derived
+/// from one facts snapshot so the window, menu, status and agents agree.
+/// — Claude Opus 5.5
+struct WandSettingsState: Equatable {
+    let facts: WandSettingsFacts
+
+    func value(_ setting: WandSetting) -> WandSettingValue {
+        switch setting {
+        case .controlVersion: return .number(facts.controlVersion.rawValue)
+        case .pointerSensitivity: return .number(WandPointerSensitivity.percent(gain: facts.pointerGain))
+        case .tapToClick: return .flag(facts.tapToClick)
+        case .pointerFiltering: return .flag(facts.pointerFiltering)
+        case .flickScroll: return .flag(facts.flickScroll)
+        case .orientationCompensation: return .flag(facts.orientationCompensation)
+        case .reviewAxisGestures: return .flag(facts.reviewAxisGestures)
+        case .wandGuide: return .flag(facts.wandGuide)
+        }
+    }
+
+    func flag(_ setting: WandSetting) -> Bool {
+        if case .flag(let enabled) = value(setting) { return enabled }
+        return false
+    }
+
+    func number(_ setting: WandSetting) -> Int {
+        if case .number(let number) = value(setting) { return number }
+        return 0
+    }
+
+    /// Why a setting can't change right now, in words shown under its control.
+    /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
+    func unavailableReason(_ setting: WandSetting) -> String? {
+        switch setting {
+        case .pointerSensitivity, .pointerFiltering:
+            return facts.isSense ? nil : "Needs a Sense wand."
+        case .tapToClick:
+            // The native tap owner exists only for Sense in Control V2/V3
+            // (refreshManualClickExperiment); V1 and the Puck keep automatic clicks.
+            if !facts.isSense { return "Needs a Sense wand." }
+            return facts.controlVersion.usesHeldScroll ? nil : "Use Control V2 or V3."
+        case .flickScroll:
+            return facts.controlVersion == .pointerV1 ? nil : "Use Control V1."
+        case .controlVersion, .orientationCompensation, .reviewAxisGestures, .wandGuide:
+            return nil
+        }
+    }
+
+    /// Check a value against the setting's type, range and availability. — Claude Opus 5.5
+    func validate(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        if let reason = unavailableReason(setting) { throw WandSettingError.unavailable(setting, reason) }
+        switch (setting, value) {
+        case (.controlVersion, .number(let version)):
+            guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
+        case (.pointerSensitivity, .number(let percent)):
+            guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
+        case (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
+             (.orientationCompensation, .flag), (.reviewAxisGestures, .flag), (.wandGuide, .flag):
+            break
+        default:
+            throw WandSettingError.invalid(setting)
+        }
+    }
+
+    /// An agent's JSON value for a setting: booleans must be real JSON
+    /// booleans and numbers whole JSON numbers, never strings or 0/1 flags. — Claude Opus 5.5
+    static func parse(_ setting: WandSetting, json: Any) throws -> WandSettingValue {
+        guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
+        let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
+        switch setting {
+        case .controlVersion, .pointerSensitivity:
+            guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
+                  abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
+            return .number(number.intValue)
+        case .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
+            guard isBoolean else { throw WandSettingError.invalid(setting) }
+            return .flag(number.boolValue)
+        }
+    }
+
+    /// status.json's `settings`: every value plus the reason for each unavailable one. — Claude Opus 5.5
+    var status: [String: Any] {
+        var values: [String: Any] = [:], unavailable: [String: Any] = [:]
+        for setting in WandSetting.allCases {
+            values[setting.rawValue] = value(setting).json
+            if let reason = unavailableReason(setting) { unavailable[setting.rawValue] = reason }
+        }
+        return ["values": values, "unavailable": unavailable]
+    }
+
+    /// A compact change key for status.json's write-once-per-change guard. — Claude Opus 5.5
+    var signature: String {
+        WandSetting.allCases.map { "\(value($0))\(unavailableReason($0) ?? "")" }.joined(separator: "|")
+            + "|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")"
+    }
+}
+
+/// The receiver side of every setting: its current facts and the one
+/// persist-and-apply action per setting. WandReceiverSettings.swift implements
+/// it; tests substitute a fake. — Claude Opus 5.5
+protocol WandSettingsOwner: AnyObject {
+    var settingsFacts: WandSettingsFacts { get }
+    /// Save through the setting's existing owner, then apply it to the running
+    /// receiver. Throw without changing anything when saving fails, so the
+    /// last working value stays in place. — Claude Opus 5.5
+    func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws
+}
+
+/// The single entry point for changing settings. The Settings window, the
+/// menu-bar menu and agent requests all call `change`, so they share
+/// validation, saving, application and error reporting. — Claude Opus 5.5
+final class WandSettingsController {
+    private unowned let owner: WandSettingsOwner
+    /// The last agent request applied, echoed in status.json as `settingsRequest`. — Claude Opus 5.5
+    private(set) var lastRequest: WandSettingsRequestResult?
+    /// Called after any change, including ones made outside the window (menu,
+    /// agent, heartbeat file refresh, connection). Never called synchronously
+    /// from the input path: notifications are coalesced onto a later main turn. — Claude Opus 5.5
+    var onChange: (() -> Void)?
+    /// Test seam for that later turn. — Claude Opus 5.5
+    var schedule: (@escaping () -> Void) -> Void = { DispatchQueue.main.async(execute: $0) }
+    private var published: WandSettingsState?
+    private var notificationScheduled = false
+
+    init(owner: WandSettingsOwner) { self.owner = owner }
+
+    var state: WandSettingsState { WandSettingsState(facts: owner.settingsFacts) }
+
+    /// Validate, save and apply one setting. An unchanged value saves nothing. — Claude Opus 5.5
+    func change(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        let current = state
+        try current.validate(setting, value)
+        guard current.value(setting) != value else { return }
+        do { try owner.persistAndApply(setting, value) }
+        catch let error as WandSettingError { throw error }
+        catch { throw WandSettingError.saveFailed(setting, error.localizedDescription) }
+        stateMayHaveChanged()
+    }
+
+    /// Apply an agent request in catalogue order. Each key succeeds or fails on
+    /// its own; failures leave that setting's last working value unchanged. — Claude Opus 5.5
+    func apply(_ request: WandSettingsRequest) {
+        var applied: [String] = [], errors: [String: String] = [:]
+        for entry in request.settings {
+            guard let setting = WandSetting(rawValue: entry.key) else { errors[entry.key] = "Unknown setting."; continue }
+            do {
+                try change(setting, try WandSettingsState.parse(setting, json: entry.value))
+                applied.append(entry.key)
+            } catch let error as WandSettingError {
+                errors[entry.key] = error.message
+            } catch {
+                errors[entry.key] = error.localizedDescription
+            }
+        }
+        lastRequest = .init(id: request.id, applied: applied, errors: errors)
+        stateMayHaveChanged()
+    }
+
+    /// The receiver calls this whenever its status changes. Observers hear
+    /// about it once, on a later main-queue turn, and only for a real change. — Claude Opus 5.5
+    func stateMayHaveChanged() {
+        guard !notificationScheduled else { return }
+        notificationScheduled = true
+        schedule { [weak self] in
+            guard let self else { return }
+            notificationScheduled = false
+            let now = state
+            guard now != published else { return }
+            published = now
+            onChange?()
+        }
+    }
+}
+
+/// Why a change was refused, worded for the line under the control or an
+/// agent's request result. — Claude Opus 5.5
+enum WandSettingError: Error, Equatable {
+    case invalid(WandSetting)
+    case unavailable(WandSetting, String)
+    case saveFailed(WandSetting, String)
+
+    var message: String {
+        switch self {
+        case .invalid(let setting):
+            switch setting {
+            case .controlVersion: return "Use 1, 2 or 3."
+            case .pointerSensitivity:
+                return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
+            case .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
+                return "Use true or false."
+            }
+        case .unavailable(_, let reason): return reason
+        case .saveFailed(_, let detail): return "Couldn’t save. " + detail
+        }
+    }
+}
+
+/// An agent's settings change: a private, same-user file in the receiver's
+/// support folder, the same mechanism as the guide and debug-pause requests.
+/// `{"version":1,"id":"<32 lowercase hex>","settings":{"pointerSensitivity":105}}`,
+/// written atomically with 0600 permissions. It carries values only, never code.
+/// status.json reports `settingsRequest` with the applied keys and any errors.
+/// — Claude Opus 5.5
+struct WandSettingsRequest {
+    static let fileName = "settings.request"
+    static let byteLimit = 1024
+    let id: String
+    /// Known settings in catalogue order, then unknown keys (reported as errors). — Claude Opus 5.5
+    let settings: [(key: String, value: Any)]
+
+    static func parse(_ data: Data) -> WandSettingsRequest? {
+        guard data.count <= byteLimit, let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              value.count == 3, let version = value["version"] as? NSNumber,
+              CFGetTypeID(version) != CFBooleanGetTypeID(), version == 1,
+              let id = value["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
+              let settings = value["settings"] as? [String: Any], !settings.isEmpty, settings.count <= 16 else { return nil }
+        let known = WandSetting.allCases.compactMap { setting in settings[setting.rawValue].map { (key: setting.rawValue, value: $0) } }
+        let unknown = settings.filter { WandSetting(rawValue: $0.key) == nil }.sorted { $0.key < $1.key }.map { (key: $0.key, value: $0.value) }
+        return .init(id: id, settings: known + unknown)
+    }
+
+    /// Read and remove one pending request. Links, shared permissions and
+    /// oversized files are refused; any file found is consumed. — Claude Opus 5.5
+    static func take(at path: String) -> WandSettingsRequest? {
+        let fd = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
+        guard fd >= 0 else { if errno == ELOOP { unlink(path) }; return nil }
+        defer { close(fd) }
+        unlink(path)
+        var info = stat()
+        guard fstat(fd, &info) == 0, info.st_uid == geteuid(), info.st_mode & S_IFMT == S_IFREG,
+              info.st_mode & 0o077 == 0, info.st_size > 0, info.st_size <= byteLimit else { return nil }
+        var bytes = [UInt8](repeating: 0, count: Int(info.st_size))
+        guard read(fd, &bytes, bytes.count) == bytes.count else { return nil }
+        return parse(Data(bytes))
+    }
+}
+
+struct WandSettingsRequestResult: Equatable {
+    let id: String
+    let applied: [String]
+    let errors: [String: String]
+    var status: [String: Any] { ["id": id, "applied": applied, "errors": errors] }
+}
+
+/// Sensitivity is shown and requested as a whole percentage of the standard
+/// Sense gain, the way Ethan described changes ("the earlier 25% boost"). 100% is
+/// exactly WandSenseTuning.defaultPointerGain. The editable range is narrower
+/// than the loader's 0.25–4.0 safety range; a saved value outside it is shown
+/// as it is and kept until changed. — Claude Opus 5.5
+enum WandPointerSensitivity {
+    static let percentRange = 50...200
+
+    static func percent(gain: Double) -> Int {
+        guard gain.isFinite else { return 100 }
+        return Int((gain / WandSenseTuning.defaultPointerGain * 100).rounded())
+    }
+
+    /// Rounded to six places so 100% saves exactly 1.1725. — Claude Opus 5.5
+    static func gain(percent: Int) -> Double {
+        (WandSenseTuning.defaultPointerGain * Double(percent) / 100 * 1_000_000).rounded() / 1_000_000
+    }
+}

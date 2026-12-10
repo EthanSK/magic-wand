@@ -110,11 +110,14 @@ Use the name your Puck advertises (the Espruino Web IDE’s device list shows it
 
 ## 5. Run it
 
-1. Open `build.noindex/Wand Receiver.app` once. Its window shows the existing Sense dashboard:
-   connection state, button activity, motion readings and received-packet statistics. Opening the
-   app again brings that window forward. The menu-bar item's **Magic Wand** entry, followed by
-   the running app version, also opens it. Closing the window leaves reception running;
-   **Quit Magic Wand** stops it.
+1. Open `build.noindex/Wand Receiver.app` once. Its window opens on **Settings**:
+   pointer sensitivity, click style, control version, filtering, rotation, review gestures and
+   the Wand Guide. Changes save automatically through their existing private configuration
+   owners and apply to the running receiver. Unavailable choices explain which profile or
+   control version they need. **Diagnostics** opens the existing Sense dashboard with connection
+   state, button activity, motion readings and packet statistics. Opening the app again or
+   choosing the menu-bar **Magic Wand** name/version row brings this same window forward.
+   Closing it leaves reception running; **Quit Wand Receiver** in the app menu stops it.
 2. Allow Bluetooth when asked, and turn on Accessibility for Wand Receiver in System Settings →
    Privacy & Security. Starting it with `--request-permissions` shows the Accessibility prompt.
    It only connects once Accessibility is on, because it posts pointer, click and wheel events.
@@ -124,10 +127,43 @@ Use the name your Puck advertises (the Espruino Web IDE’s device list shows it
 4. To start it at login, add it to Login Items or a LaunchAgent. Pass `--background` in a LaunchAgent
    to start reception without opening the window. Ethan’s install uses a LaunchAgent.
 
-The window bundles the existing dashboard and observes the receiver's accepted feed; it never
+Use **Settings…** (⌘,) for settings, and **View → Settings / Diagnostics** (⌘1 / ⌘2) to
+switch panes. Sense sensitivity is shown relative to its standard gain: 100% keeps the
+existing 1.1725 gain. Firmware 17 and later follows the pointer only while the touch pad
+is held; settings describe this rule without offering an opt-out. Changing click style
+during a held gesture takes effect after release.
+
+The Diagnostics pane bundles the existing dashboard and observes the receiver's accepted feed; it never
 opens a second USB or Bluetooth connection. It needs Python 3.10+ at one of the standard Homebrew
-or Apple developer-tools paths. It starts the local observer only when the window is first opened,
+or Apple developer-tools paths. It starts the local observer only when Diagnostics is first opened,
 without automatically saving sensor readings, and reuses an already running local dashboard.
+Opening Settings alone does not start a dashboard process.
+
+### Agent access to Settings
+
+`npm run mcp:build --workspace magic-wand` builds the local stdio MCP adapter in
+`magic-wand/build.noindex/agent-control/settings.mjs` (from the repository root).
+Configure an MCP client to run that file with Node 22 or later. It targets the current
+user's already running `~/Applications/Wand Receiver.app`; it never launches the app
+or opens another hardware connection. Run the build again after changing its source.
+
+Read `settings_guide` and `settings_read` first. Supported setting names, current
+values and availability come from the native Settings controller. `settings_change`
+sends a private bounded request to that same controller, with results in a native
+receipt. `settings_receipt` checks an uncertain outcome; never repeat an unknown
+request automatically. Changes apply per key, so a batch can have both successes
+and errors. The adapter uses directory events rather than periodic status polling.
+
+| Surface | Agent coverage |
+| --- | --- |
+| All eight Settings choices | Native read, validation, save/apply and receipts |
+| Current build, connection, permissions and fixed pointer rules | Bounded native read |
+| Guide/instructions | MCP startup instructions, guide tool and resource |
+| Window navigation, full diagnostics and maintenance actions | Outside this settings adapter |
+
+Client configuration and native protocol checks are separate: after adding the server,
+an already open agent chat may need its client's normal tool refresh before these tools
+appear. A configured server alone does not establish that connection.
 
 Logs and status are in `~/Library/Application Support/WandReceiver/` (`receiver.log`,
 `status.json`). Quitting with `SIGTERM` or `SIGINT` restores the Puck’s original Bluetooth mouse

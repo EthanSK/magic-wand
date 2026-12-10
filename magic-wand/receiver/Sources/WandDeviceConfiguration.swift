@@ -56,4 +56,32 @@ struct WandDeviceConfiguration {
         }
         return settings
     }
+
+    /// Save a new Sense pointer gain (the Settings window's Sensitivity) into
+    /// device.json. Every other key is kept exactly, including the board ID,
+    /// axes and the retired vertical-inversion key, which stays ignored. An
+    /// unreadable file or a Puck profile is refused rather than rewritten, so
+    /// the last working configuration survives. — Claude Opus 5.5
+    static func savePointerGain(_ gain: Double, to url: URL) throws {
+        guard gain.isFinite, WandSenseTuning.pointerGainRange.contains(gain) else {
+            throw CocoaError(.keyValueValidation)
+        }
+        let data = try Data(contentsOf: url)
+        guard data.count <= 65536, var value = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              (value["profile"] as? String) == Profile.sense.rawValue else {
+            throw CocoaError(.fileReadCorruptFile, userInfo: [NSFilePathErrorKey: url.path])
+        }
+        // Refuse a damaged Sense section rather than replacing its other fields.
+        // Found and fixed by GPT-6.1 Sol.
+        guard value["sense"] == nil || value["sense"] is [String: Any] else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        var sense = value["sense"] as? [String: Any] ?? [:]
+        sense["pointerGain"] = gain
+        value["sense"] = sense
+        let updated = try JSONSerialization.data(withJSONObject: value, options: [.prettyPrinted, .sortedKeys])
+        try updated.write(to: url, options: .atomic)
+        // device.json names a private board; keep the replacement file private.
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
 }

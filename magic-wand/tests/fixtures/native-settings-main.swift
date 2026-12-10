@@ -1,0 +1,232 @@
+// Inert Settings checks: the catalogue, validation, agent requests and the three
+// file owners it saves through. No window, hardware, input or installed app. — Claude Opus 5.5
+import AppKit
+
+func log(_ values: Any...) {}
+
+let folder = FileManager.default.temporaryDirectory.appendingPathComponent("wand-settings-" + UUID().uuidString)
+try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+defer { try? FileManager.default.removeItem(at: folder) }
+
+/// Stands in for the receiver: holds the facts and records each save. — Claude Opus 5.5
+final class FakeOwner: WandSettingsOwner {
+    var settingsFacts: WandSettingsFacts
+    var saved: [String] = []
+    var failure: Error?
+    init(_ facts: WandSettingsFacts) { settingsFacts = facts }
+    func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        if let failure { throw failure }
+        saved.append(setting.rawValue)
+        switch (setting, value) {
+        case (.controlVersion, .number(let version)):
+            if let version = WandControlVersion(rawValue: version) { settingsFacts.controlVersion = version }
+        case (.pointerSensitivity, .number(let percent)): settingsFacts.pointerGain = WandPointerSensitivity.gain(percent: percent)
+        case (.tapToClick, .flag(let enabled)): settingsFacts.tapToClick = enabled
+        case (.pointerFiltering, .flag(let enabled)): settingsFacts.pointerFiltering = enabled
+        case (.flickScroll, .flag(let enabled)): settingsFacts.flickScroll = enabled
+        case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
+        case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
+        case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
+        default: fatalError("validation let a wrong type through")
+        }
+    }
+}
+
+func expectError(_ expected: WandSettingError, _ body: () throws -> Void, _ why: String) {
+    do { try body(); preconditionFailure(why + ": no error") }
+    catch { precondition(error as? WandSettingError == expected, why + ": \(error)") }
+}
+func text(_ url: URL) -> String { (try? String(contentsOf: url, encoding: .utf8)) ?? "" }
+func mode(_ url: URL) -> Int { ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.posixPermissions] as? NSNumber)?.intValue ?? -1 }
+
+// Ethan's current saved values: Sense, V3, Flick to scroll saved on, rotation on,
+// nods off, direct pointer, Tap to click on, standard gain.
+let current = WandSettingsFacts(isSense: true, controlVersion: .sustainedV3, flickScroll: true,
+                                orientationCompensation: true, reviewAxisGestures: false, pointerFiltering: false,
+                                tapToClick: true, pointerGain: 1.1725, wandGuide: false,
+                                connection: .ready(transport: "USB"), touchOnly: true)
+let owner = FakeOwner(current)
+let settings = WandSettingsController(owner: owner)
+var scheduled: [() -> Void] = []
+settings.schedule = { scheduled.append($0) }
+var notified = 0
+settings.onChange = { notified += 1 }
+
+// Current values show as saved, never reset.
+let state = settings.state
+precondition(state.number(.controlVersion) == 3 && state.number(.pointerSensitivity) == 100)
+precondition(state.flag(.tapToClick) && state.flag(.flickScroll) && !state.flag(.pointerFiltering))
+precondition(state.unavailableReason(.flickScroll) == "Use Control V1.", "V3 ignores Flick to scroll")
+precondition(state.unavailableReason(.tapToClick) == nil && state.unavailableReason(.pointerSensitivity) == nil)
+let status = state.status
+precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
+precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["flickScroll"])
+print("PASS: current values and availability")
+
+// Sensitivity is a whole percentage of the standard gain; 100% is exactly 1.1725.
+precondition(WandPointerSensitivity.gain(percent: 100) == 1.1725 && WandPointerSensitivity.percent(gain: 1.1725) == 100)
+for percent in stride(from: 50, through: 200, by: 5) {
+    precondition(WandPointerSensitivity.percent(gain: WandPointerSensitivity.gain(percent: percent)) == percent, "\(percent)%")
+    precondition(WandSenseTuning.pointerGainRange.contains(WandPointerSensitivity.gain(percent: percent)), "\(percent)% in loader range")
+}
+precondition(WandPointerSensitivity.percent(gain: 1.466) == 125, "the earlier 25% boost reads as 125%")
+print("PASS: sensitivity percentages")
+
+// Validation and availability, with the visible wording.
+expectError(.invalid(.controlVersion), { try settings.change(.controlVersion, .number(4)) }, "version 4")
+expectError(.invalid(.pointerSensitivity), { try settings.change(.pointerSensitivity, .number(201)) }, "201%")
+expectError(.invalid(.pointerSensitivity), { try settings.change(.pointerSensitivity, .number(49)) }, "49%")
+expectError(.invalid(.tapToClick), { try settings.change(.tapToClick, .number(1)) }, "number for a flag")
+expectError(.unavailable(.flickScroll, "Use Control V1."), { try settings.change(.flickScroll, .flag(false)) }, "flick in V3")
+precondition(WandSettingError.invalid(.pointerSensitivity).message == "Use a whole number from 50 to 200.")
+precondition(WandSettingError.invalid(.controlVersion).message == "Use 1, 2 or 3.")
+let puck = WandSettingsState(facts: WandSettingsFacts(isSense: false, controlVersion: .scrollV2, flickScroll: false,
+    orientationCompensation: true, reviewAxisGestures: false, pointerFiltering: false, tapToClick: false,
+    pointerGain: 1.1725, wandGuide: false, connection: .searching, touchOnly: nil))
+for setting in [WandSetting.pointerSensitivity, .pointerFiltering, .tapToClick] {
+    precondition(puck.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
+}
+precondition(owner.saved.isEmpty, "refused changes save nothing")
+print("PASS: validation and availability")
+
+// Unchanged values save nothing; a real change saves once and notifies once, later.
+try settings.change(.tapToClick, .flag(true))
+precondition(owner.saved.isEmpty && scheduled.isEmpty)
+try settings.change(.pointerSensitivity, .number(105))
+precondition(owner.saved == ["pointerSensitivity"] && owner.settingsFacts.pointerGain == 1.231125)
+settings.stateMayHaveChanged()
+precondition(scheduled.count == 1 && notified == 0, "coalesced and never synchronous")
+scheduled.removeFirst()()
+precondition(notified == 1)
+settings.stateMayHaveChanged(); scheduled.removeFirst()()
+precondition(notified == 1, "no notification without a real change")
+print("PASS: unchanged values and notifications")
+
+// A failed save keeps the last working value and says why.
+owner.failure = CocoaError(.fileWriteNoPermission)
+do { try settings.change(.reviewAxisGestures, .flag(true)); preconditionFailure("save failure hidden") }
+catch let error as WandSettingError {
+    guard case .saveFailed(.reviewAxisGestures, _) = error else { preconditionFailure("\(error)") }
+    precondition(error.message.hasPrefix("Couldn’t save. "))
+}
+precondition(!settings.state.flag(.reviewAxisGestures))
+owner.failure = nil
+print("PASS: save failures")
+
+// Agent values are strict JSON types.
+let guideValue = try WandSettingsState.parse(.wandGuide, json: true)
+let percentValue = try WandSettingsState.parse(.pointerSensitivity, json: NSNumber(value: 110))
+precondition(guideValue == .flag(true) && percentValue == .number(110))
+for (setting, json) in [(WandSetting.wandGuide, NSNumber(value: 1) as Any), (.wandGuide, "true"),
+                        (.pointerSensitivity, NSNumber(value: 100.5)), (.pointerSensitivity, true), (.controlVersion, "2")] {
+    expectError(.invalid(setting), { _ = try WandSettingsState.parse(setting, json: json) }, "\(setting.rawValue) \(json)")
+}
+print("PASS: strict agent values")
+
+// Requests: one exact shape; known settings in catalogue order, unknown last.
+let id = String(repeating: "a1", count: 16)
+func request(_ text: String) -> WandSettingsRequest? { WandSettingsRequest.parse(Data(text.utf8)) }
+let ordered = request(#"{"version":1,"id":"\#(id)","settings":{"zeta":1,"wandGuide":true,"alpha":2,"controlVersion":1}}"#)
+precondition(ordered?.settings.map(\.key) == ["controlVersion", "wandGuide", "alpha", "zeta"])
+for bad in [#"{"version":2,"id":"\#(id)","settings":{"wandGuide":true}}"#,
+            #"{"version":true,"id":"\#(id)","settings":{"wandGuide":true}}"#,
+            #"{"version":1,"id":"\#(id.uppercased())","settings":{"wandGuide":true}}"#,
+            #"{"version":1,"id":"abc","settings":{"wandGuide":true}}"#,
+            #"{"version":1,"id":"\#(id)","settings":{}}"#,
+            #"{"version":1,"id":"\#(id)","settings":{"wandGuide":true},"run":"x"}"#,
+            #"{"version":1,"id":"\#(id)","settings":{"label":""#+String(repeating: "x", count: 1100)+#""}}"#] {
+    precondition(request(bad) == nil, bad.prefix(60) + "…")
+}
+print("PASS: request shape")
+
+// Each key succeeds or fails alone; V1 applies first, so Flick to scroll becomes available.
+owner.saved = []
+if let ordered = request(#"{"version":1,"id":"\#(id)","settings":{"flickScroll":false,"controlVersion":1,"pointerSensitivity":300,"bogus":true}}"#) {
+    settings.apply(ordered)
+} else { preconditionFailure("valid request refused") }
+let result = settings.lastRequest
+precondition(result?.id == id && result?.applied == ["controlVersion", "flickScroll"], "\(String(describing: result))")
+precondition(result?.errors == ["pointerSensitivity": "Use a whole number from 50 to 200.", "bogus": "Unknown setting."])
+precondition(owner.saved == ["controlVersion", "flickScroll"] && settings.state.number(.pointerSensitivity) == 105)
+precondition(settings.state.unavailableReason(.tapToClick) == "Use Control V2 or V3.")
+print("PASS: request results")
+
+// Taking a request: private regular files only, always consumed, links never followed.
+let requestPath = folder.appendingPathComponent(WandSettingsRequest.fileName).path
+let body = Data(#"{"version":1,"id":"\#(id)","settings":{"wandGuide":true}}"#.utf8)
+func place(_ mode: Int) throws {
+    try body.write(to: URL(fileURLWithPath: requestPath))
+    try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: requestPath)
+}
+try place(0o600)
+precondition(WandSettingsRequest.take(at: requestPath)?.settings.map(\.key) == ["wandGuide"])
+precondition(!FileManager.default.fileExists(atPath: requestPath), "consumed")
+try place(0o644)
+precondition(WandSettingsRequest.take(at: requestPath) == nil && !FileManager.default.fileExists(atPath: requestPath), "shared file refused")
+let target = folder.appendingPathComponent("target.request")
+try body.write(to: target)
+try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: target.path)
+try FileManager.default.createSymbolicLink(atPath: requestPath, withDestinationPath: target.path)
+precondition(WandSettingsRequest.take(at: requestPath) == nil, "link refused")
+precondition((try? FileManager.default.destinationOfSymbolicLink(atPath: requestPath)) == nil, "link removed")
+precondition(FileManager.default.fileExists(atPath: target.path), "link target untouched")
+precondition(WandSettingsRequest.take(at: requestPath) == nil, "nothing pending")
+print("PASS: request files")
+
+// device.json: only the gain changes; the board, axes, retired inversion and private fields stay.
+let device = folder.appendingPathComponent("device.json")
+let deviceValue: [String: Any] = ["profile": "sense", "name": "", "note": "kept",
+    "sense": ["id": "0123456789abcdef", "axes": ["-y", "+x", "+z"], "pointerGain": 1.1725, "hasVerticalInversion": true]]
+try JSONSerialization.data(withJSONObject: deviceValue).write(to: device)
+try WandDeviceConfiguration.savePointerGain(WandPointerSensitivity.gain(percent: 110), to: device)
+let savedDevice = try JSONSerialization.jsonObject(with: Data(contentsOf: device)) as? [String: Any]
+let savedSense = savedDevice?["sense"] as? [String: Any]
+precondition(savedSense?["pointerGain"] as? Double == 1.28975 && savedSense?["hasVerticalInversion"] as? Bool == true)
+precondition(savedSense?["id"] as? String == "0123456789abcdef" && savedSense?["axes"] as? [String] == ["-y", "+x", "+z"])
+precondition(savedDevice?["note"] as? String == "kept")
+precondition(mode(device) == 0o600)
+let reloaded = WandDeviceConfiguration.load(from: device)
+precondition(reloaded.sensePointerGain == 1.28975 && !reloaded.hasVerticalInversion, "vertical direction stays fixed")
+for (name, original) in [("puck", #"{"profile":"puck","name":"Puck.js"}"#), ("corrupt", "{not json"),
+                         ("damaged-sense", #"{"profile":"sense","sense":"damaged"}"#)] {
+    let file = folder.appendingPathComponent(name + ".json")
+    try Data(original.utf8).write(to: file)
+    do { try WandDeviceConfiguration.savePointerGain(1.2, to: file); preconditionFailure(name + " rewritten") } catch {}
+    precondition(text(file) == original, name + " unchanged")
+}
+do { try WandDeviceConfiguration.savePointerGain(5, to: device); preconditionFailure("out-of-range gain saved") } catch {}
+print("PASS: device.json gain")
+
+// feature-flags.json: other flags survive; a damaged file is refused, never replaced.
+let flags = folder.appendingPathComponent("feature-flags.json")
+let options = WandUserOptions(url: flags)
+try Data(#"{"controlVersion":3,"flickScroll":true,"future":"kept"}"#.utf8).write(to: flags)
+try options.set("reviewAxisGestures", true)
+let savedFlags = try JSONSerialization.jsonObject(with: Data(contentsOf: flags)) as? [String: Any]
+precondition(savedFlags?["future"] as? String == "kept" && savedFlags?["controlVersion"] as? Int == 3 && options.enabled("reviewAxisGestures"))
+try Data("{damaged".utf8).write(to: flags)
+do { try options.set("flickScroll", false); preconditionFailure("damaged flags replaced") } catch {}
+precondition(text(flags) == "{damaged")
+print("PASS: feature flags")
+
+// experiment.json: Tap to click keeps the 416 Hz request and hidden panel, even
+// before the receiver's first housekeeping tick has read the file.
+let experimentURL = folder.appendingPathComponent("experiment.json")
+try Data(#"{"version":1,"visible":false,"label":"Tap to click","sensorHz":416,"manualClick":true}"#.utf8).write(to: experimentURL)
+let experiment = WandExperiment(url: experimentURL)
+var experimentChanges = 0
+experiment.onChange = { experimentChanges += 1 }
+try experiment.setManualClick(false)
+let savedExperiment = try JSONSerialization.jsonObject(with: Data(contentsOf: experimentURL)) as? [String: Any]
+precondition(savedExperiment?["sensorHz"] as? Int == 416 && savedExperiment?["visible"] as? Bool == false)
+precondition(savedExperiment?["label"] as? String == "Tap to click" && savedExperiment?["manualClick"] as? Bool == false)
+precondition(!experiment.manualClick && experimentChanges == 1)
+try Data("{damaged".utf8).write(to: experimentURL)
+do { try experiment.setManualClick(true); preconditionFailure("damaged experiment replaced") } catch {}
+precondition(text(experimentURL) == "{damaged" && !experiment.manualClick)
+try FileManager.default.removeItem(at: experimentURL)
+try experiment.setManualClick(true)
+let created = try JSONSerialization.jsonObject(with: Data(contentsOf: experimentURL)) as? [String: Any]
+precondition(created?["visible"] as? Bool == false && created?["sensorHz"] == nil && experiment.manualClick)
+precondition(mode(experimentURL) == 0o600)
+print("PASS: experiment Tap to click")

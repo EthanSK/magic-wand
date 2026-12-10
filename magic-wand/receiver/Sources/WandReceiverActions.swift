@@ -16,10 +16,11 @@ extension WandReceiver {
         // Update permissions are scoped to this receiver run, including failure acknowledgement.
         unlink(firmwareUpdateRequestPath)
         unlink(support.appendingPathComponent(WandSenseUpdateReconcileRequest.fileName).path)
+        unlink(settingsRequestPath) // A settings change left while stopped is stale (WandReceiverSettings.swift).
         let fd = open(support.path, O_EVTONLY)
         guard fd >= 0 else { log("ACTIONS_REQUESTS_UNAVAILABLE"); return }
         let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write], queue: .main)
-        source.setEventHandler { [weak self] in self?.readActionRequest(); self?.readGuideRequest(); self?.readFirmwareUpdateRequest(); self?.readLightDemoRequest(); self?.refreshUpdateWork() }
+        source.setEventHandler { [weak self] in self?.readActionRequest(); self?.readGuideRequest(); self?.readFirmwareUpdateRequest(); self?.readLightDemoRequest(); self?.readSettingsRequest(); self?.refreshUpdateWork() }
         source.setCancelHandler { close(fd) }
         source.resume(); actionRequestSource = source
     }

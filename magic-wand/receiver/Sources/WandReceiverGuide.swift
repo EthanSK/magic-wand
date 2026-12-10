@@ -30,5 +30,6 @@ extension WandReceiver {
         status()
     }
 
-    @objc func toggleGuide() { guide?.set(!(guide?.visible ?? false)) }
+    /// The menu item shares the Settings window’s Wand Guide switch and saving path. — Claude Opus 5.5
+    @objc func toggleGuide() { changeSetting(.wandGuide, .flag(!(guide?.visible ?? false))) }
 }

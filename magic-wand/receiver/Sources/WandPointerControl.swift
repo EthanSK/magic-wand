@@ -902,6 +902,9 @@ final class WandMotionFilter {
         return (result.x*sx,result.y*sy)
     }
     var configured:Bool {values.count==13}
+    /// The gain the native pointer actually accepted from the running program,
+    /// for settings readback without touching input processing. — GPT-6.1 Sol
+    var configuredPointerGain:Double? {configured ? values[2] : nil}
     func configure(_ v:[Double])->Bool {
         guard v.count==13,v.allSatisfy({$0.isFinite}),abs(v[0])<=32768,abs(v[1])<=32768,
               (0...1000).contains(v[2]),(0.1...10).contains(v[3]),(0...1).contains(v[4]),
@@ -1333,8 +1336,20 @@ final class WandUserOptions {
     }
     func enabled(_ key:String)->Bool {(read()[key] as? Bool)==true}
     func set(_ key:String,_ enabled:Bool)throws {try setValue(key,enabled)}
+    /// Reads stay forgiving (a damaged file means defaults), but a write never
+    /// replaces an existing file it can't parse: that would silently drop
+    /// Ethan's other saved flags. The error reaches the Settings window instead.
+    /// — Claude Opus 5.5
     func setValue(_ key:String,_ setting:Any)throws {
-        var value=read();value[key]=setting
+        var value:[String:Any]=[:]
+        if FileManager.default.fileExists(atPath:url.path) {
+            let data=try Data(contentsOf:url)
+            guard data.count<4096,let saved=(try? JSONSerialization.jsonObject(with:data)) as? [String:Any] else{
+                throw CocoaError(.fileReadCorruptFile,userInfo:[NSFilePathErrorKey:url.path])
+            }
+            value=saved
+        }
+        value[key]=setting
         let data=try JSONSerialization.data(withJSONObject:value,options:[.sortedKeys])
         try data.write(to:url,options:.atomic)
     }

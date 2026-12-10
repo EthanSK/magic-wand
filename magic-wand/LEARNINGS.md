@@ -25,6 +25,15 @@ one. Native open, close and reopen were checked with the same running receiver p
 2 December 2026. No wand was connected during that check, so live sensor acceptance remains
 separate.
 
+Self-improved — 2026-12-10. The window now defaults to native Settings and keeps that
+dashboard in Diagnostics. The window, Options menu and MCP settings requests share
+`WandSettingsController`; each setting keeps its existing private file owner. Save before
+applying a change, refuse damaged files, and retain the last working value on failure.
+Installed UI checks changed and restored all eight choices, and close/reopen retained the
+same receiver. The MCP adapter confirmed a native receipt and restored the Guide choice.
+These checks establish settings application and persistence, not physical pointer feel or
+real speech-key acceptance. Keep those hardware checks separate.
+
 ## Receiver replacement needs a maintained transaction, not a copied receipt
 
 Self-improved — 2026-12-02. The public Receiver command only builds/signs; prior private

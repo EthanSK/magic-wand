@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Installed Receiver 1.3.0 (211) adds native Settings alongside Diagnostics. Sensitivity, click style, control version, filtering, rotation, review gestures and Wand Guide save through their existing owners and apply to the receiver. UI save/restore, window and native agent-request checks passed. The adopted wire-side-up direction, touch-only following and temporary direct-pointer smoothing bypass remain. Firmware 17’s bottom-right D6 key shares the existing Agent Flow speech action; real key activation and pointer feel still need physical use.
 - Installed Receiver 1.2.204 (209) temporarily bypasses the direct Sense pointer-rate average for comparison. Click/stillness evidence and held-scroll/HUD rates keep their prior smoothing; the tuned Puck path is unchanged. Vertical correction, touch-follow, axes, gain and saved settings are preserved. Six focused checks passed. Physical accuracy and feel remain for comparison; restoring the source trial flag returns the prior averaging.
 - Installed Receiver 1.2.203 (208) removes the old saved vertical reversal for the adopted wire-side-up Sense mounting. Horizontal direction, gain, axes and touch-follow are preserved. The active receiver reports vertical inversion off; four focused native checks passed. Physical up/down acceptance remains pending.
 - Installed Receiver 1.2.202 (207): the live debug view shows firmware, receiver/build, shared control code, control mode, bootloader, updater and data-format versions near the top. Values come from current receiver status and accepted device packets; old firmware is marked last seen. Mouse processing, physical wiring and firmware 17 are unchanged from the installed listener fix. Signed installation, live Bluetooth firmware 17, enabled passive observer and browser version-row readback were verified; settings and action state were preserved.
@@ -319,7 +320,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.2.204 (209) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 10 December 2026.
+Receiver 1.3.0 (211) · device code `wand-7e734a872bfe` · bridge `d66cc48b` · updated 10 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
