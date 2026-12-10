@@ -96,7 +96,7 @@
   {
     "id": "op1-independent-retention",
     "status": "active",
-    "text": "Secure the OP1 board directly to the fixed carrier, with an integral, removable-by-hand fit. The moving paddle may swing freely on its pin. Remove the sliding retainer and keep board retention clear of the paddle throughout pressing, release and opening.",
+    "text": "Secure the OP1 board directly to the fixed carrier with its removable cylindrical posts. Keep board retention clear of the paddle throughout pressing, return and deliberate opening. Any separate slide-in paddle lift stop must leave the board captured by its posts and preserve clear switch travel.",
     "supersedes": [
       "op1-slide-retainer",
       "op1-retainer-strength",
