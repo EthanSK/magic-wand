@@ -119,3 +119,28 @@ print("PASS")`);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test('wire-side-up Sense ignores the retired saved inversion and preserves gain, axes and touch gating',{skip:process.platform!=='darwin'},()=>{
+ const dir=mkdtempSync(join(tmpdir(),'wand-mounting-'));
+ try {
+  writeFileSync(join(dir,'device.json'),JSON.stringify({profile:'sense',sense:{hasVerticalInversion:true,pointerGain:1.1725,axes:['-y','+x','+z']}}));
+  writeFileSync(join(dir,'main.swift'),`import Foundation
+func log(_ values:Any...) {}
+let settings=WandDeviceConfiguration.load(from:URL(fileURLWithPath:CommandLine.arguments[1]))
+precondition(settings.profile == .sense && !settings.hasVerticalInversion)
+precondition(settings.sensePointerGain == 1.1725)
+precondition(settings.senseAxes == WandSenseAxes(text:["-y","+x","+z"])!)
+var policy=WandPointerInputPolicy()
+policy.requiresTouch=true;policy.hasVerticalInversion=settings.hasVerticalInversion
+precondition(policy.delta(x:3,y:4,at:1)==nil)
+precondition(policy.observe("in D4=1:1",at:1))
+let delta=policy.delta(x:3,y:4,at:1)!
+precondition(delta.x==3 && delta.y==4)
+precondition(policy.observe("in D4=0:2",at:2))
+precondition(policy.delta(x:3,y:4,at:2)==nil)
+print("PASS")`);
+  const sources=['WandDeviceConfiguration.swift','WandSenseProtocol.swift','WandSenseUpdate.swift','WandRunLoop.swift','WandCalibration.swift','WandPointerInputPolicy.swift'].map(name=>fileURLToPath(new URL('../receiver/Sources/'+name,import.meta.url)));
+  const built=spawnSync('swiftc',[...sources,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
+  const run=spawnSync(join(dir,'check'),[join(dir,'device.json')],{encoding:'utf8'});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});

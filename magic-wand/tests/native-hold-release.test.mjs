@@ -21,6 +21,7 @@ final class SwitchAppContext {var switchAppAdjusting=false}
 final class Harness {
  func invalidatePointerMotion(){}
  var tripleClick=WandTripleClick(),pendingRecenter:Timer?
+ var pointerInputPolicy=WandPointerInputPolicy()
  var scrollFollowBefore=false,manualClickExperiment=false
  struct NativeStub {var active=false};var nativeScroll=NativeStub()
  final class VirtualStub {var clicks=0;func clickLight(){clicks+=1}};var senseVirtual:VirtualStub?=VirtualStub()
@@ -293,5 +294,5 @@ precondition(!quietLog.heldScroll.active && !logged.contains{$0.hasPrefix("V3_SC
 print("PASS: missing release, native drag release, stale telemetry and scroll-to-mouse from both prior states")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-release-'));
- try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),'-O',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,JSON.stringify({signal:run.signal,error:run.error,stdout:run.stdout,stderr:run.stderr}));}finally{rmSync(dir,{recursive:true,force:true});}
+ try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),'-O',new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,JSON.stringify({signal:run.signal,error:run.error,stdout:run.stdout,stderr:run.stderr}));}finally{rmSync(dir,{recursive:true,force:true});}
 });
