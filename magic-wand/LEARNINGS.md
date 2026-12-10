@@ -3125,6 +3125,10 @@ A native profile of choppy Sense pointing spent most sampled main-thread time in
 
 Read the running Receiver bundle version and build from its own status, firmware from accepted board packets, and bootloader/updater from the existing receiver identity report. Mark retained firmware as last seen after a disconnect. The desired version in the repository is not evidence that it is installed. Keep the compact version row near the live controls without expanding input details.
 
+The read-only dashboard can be a separately running observer which the app reuses. Updating the app bundle does not update that observer's loaded code or served assets. Verify the actual listening process and asset bytes, and update the existing private observer through its normal workflow without creating another hardware connection or enabling recording.
+
+Native diagnostic status is written only when its contents change. Its `updatedAt` marks the last change, not a heartbeat; an unchanged flag must not become unknown just because the wand rests. Verify the exact running receiver process and expire a browser's failed or stalled state requests instead. Keep absent fields unknown. Bridge and display fixtures plus installed browser checks cover this distinction; they do not establish physical pointer feel. — GPT-6.1 Sol, 2026-12-10
+
 ## Native input isolation includes the updater and control notifications
 
 Keep mutable input, JavaScript and their timers on the same native run loop, including the DFU peripheral delegate after it takes ownership of the existing Bluetooth manager. A dispatch callback thread has no running run loop for a Foundation timer. Test real timer expiry with the input owner active and the UI thread blocked; an inert fake timer does not check that ownership. Keep AppKit and process-lifecycle metadata queries on main, passing cached values to input without synchronously waiting for main.

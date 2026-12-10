@@ -451,7 +451,29 @@ class ActionControl:
         path=status.get('pointerPath')
         return {'available':True,'paused':paused,'since':since if paused and type(since) in (int,float) else None,'ready':status.get('ready') is True,
                 'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
-                'versions':self.versions(status)}
+                'versions':self.versions(status),'features':self.features(status)}
+    def features(self,status):
+        """Read-only runtime facts for Ethan's feature flags, never private configuration. — GPT-6.1 Sol"""
+        try:age=self.wall()-calendar.timegm(time.strptime(status.get('updatedAt',''),'%Y-%m-%dT%H:%M:%SZ'))
+        except (ValueError,TypeError,OverflowError):return None
+        # Status is published only on change. Its age is not a heartbeat;
+        # state() already verifies the exact receiver PID is still running.
+        # Found and fixed by GPT-6.1 Sol.
+        if age < -2:return None
+        result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
+        for key in ('directPointerSmoothing','directPointerStillnessRejection','nativeMouseDrag','hasDoubleClickHoldScroll','guideVisible'):
+            value=status.get(key)
+            if type(value) is bool:result[key]=value
+        for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
+            source=status.get(group)
+            result[group]={key:source[key] for key in keys if isinstance(source,dict) and type(source.get(key)) is bool}
+        options=status.get('options')
+        if isinstance(options,dict) and type(options.get('controlVersion')) is int and options['controlVersion'] in (1,2,3):result['controlVersion']=options['controlVersion']
+        experiment=status.get('experiment')
+        if isinstance(experiment,dict):
+            if type(experiment.get('manualClickApplied')) is bool:result['manualClickApplied']=experiment['manualClickApplied']
+            result['rates']={key:experiment[key] for key in ('sensorHz','readingsPerSecond','reportsPerSecond','pointerEventsPerSecond') if type(experiment.get(key)) in (int,float) and math.isfinite(experiment[key]) and 0<=experiment[key]<=100000}
+        return result
     def versions(self,status):
         # Running receiver status, never the repository's desired release.
         result={}

@@ -4,8 +4,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
+import {receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
+test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,directPointerSmoothing:true,directPointerStillnessRejection:true,nativeMouseDrag:true,hasDoubleClickHoldScroll:true,touchFollow:{required:true,hasVerticalInversion:false},options:{orientationCompensation:true,flickScroll:false,quietMouseHold:false,reviewAxisGestures:false},manualClickApplied:true,guideVisible:false,rates:{sensorHz:416,reportsPerSecond:224,pointerEventsPerSecond:170}}};
+ const view=receiverFeatures(actions),flags=Object.fromEntries(view.flags.map(f=>[f.id,f.state]));
+ assert.equal(flags.smoothing,'on');assert.equal(flags.stillness,'on');assert.equal(flags.filtering,'off');assert.equal(flags.flick,'inactive');assert.equal(flags['quiet-hold'],'off');assert.equal(flags['auto-click'],'off');assert.equal(flags.scroll,'on');assert.equal(flags['hud-touch'],'on');assert.match(view.rates,/Sensor: 416 Hz · Motion reports: 224 \/s · Pointer events: 170 \/s/);
+ for(const result of [receiverFeatures(null),receiverFeatures(actions,3000),receiverFeatures({...actions,connected:false}),receiverFeatures({...actions,features:null})])assert(result.flags.every(f=>f.state==='unknown'));
+ const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
+ const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
+ const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
+});
 test('Sense dashboard pin mapping matches the wiring plan and stays separate from Puck',()=>{
  const plan=JSON.parse(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/pin-plan.json',import.meta.url)));
  assert.deepEqual(BUTTONS.map(b=>b.pin),plan.buttons.map(b=>b.board_pin));

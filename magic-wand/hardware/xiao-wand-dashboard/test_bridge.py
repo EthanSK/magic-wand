@@ -1,7 +1,8 @@
+# Test the local observer and read-only state without connecting to hardware. — GPT-6.1 Sol
 import unittest,json
 from types import SimpleNamespace
 from bridge import Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
-import calendar
+import calendar,time
 import os,tempfile,socket,threading,subprocess,sys
 from pathlib import Path
 
@@ -78,13 +79,23 @@ class BridgeTests(unittest.TestCase):
  def test_actions_unavailable_without_a_live_current_receiver(self):
   for status,alive in [(None,lambda pid:True),({'pid':4242,'actionsPaused':True},lambda pid:False),({'pid':4242},lambda pid:True),({'pid':'4242','actionsPaused':False},lambda pid:True)]:
    _,a=self.actions(status,alive);self.assertEqual(a.state(),{'available':False,'paused':None},status)
-  _,a=self.actions({'pid':4242,'actionsPaused':True,'actionsPausedAt':12.5,'ready':True,'pointerPath':'direct'});self.assertEqual(a.state(),{'available':True,'paused':True,'since':12.5,'ready':True,'pointerPath':'direct','connected':False,'battery':None,'versions':{}})
+  _,a=self.actions({'pid':4242,'actionsPaused':True,'actionsPausedAt':12.5,'ready':True,'pointerPath':'direct'});self.assertEqual(a.state(),{'available':True,'paused':True,'since':12.5,'ready':True,'pointerPath':'direct','connected':False,'battery':None,'versions':{},'features':None})
   _,a=self.actions({'pid':4242,'actionsPaused':False,'pointerPath':'smoothed'});self.assertIsNone(a.state()['pointerPath'],'unknown path is never shown as a real mode')
  def test_versions_are_read_from_live_receiver_not_desired_firmware(self):
   _,a=self.actions({'pid':4242,'actionsPaused':False,'versions':{'receiver':'1.2.202','build':'207','controlCode':'wand-abc','privatePath':'never'},'options':{'controlVersion':3},'senseFirmwareUpdate':{'installed':17,'firmware':99,'bootloader':'0.6.1','updater':1}})
   self.assertEqual(a.state()['versions'],{'receiver':'1.2.202','build':'207','controlCode':'wand-abc','controls':3,'firmware':17,'bootloader':'0.6.1','updater':1})
   _,gone=self.actions({'pid':4242,'actionsPaused':False,'versions':{'receiver':'1.2.202'}},alive=lambda pid:False)
   self.assertNotIn('versions',gone.state())
+ def test_feature_flags_are_current_applied_facts_without_private_values(self):
+  status={'pid':4242,'actionsPaused':False,'updatedAt':'2026-12-10T20:00:00Z','device':'sense','directPointerSmoothing':True,'directPointerStillnessRejection':False,'nativeMouseDrag':True,'hasDoubleClickHoldScroll':True,'guideVisible':False,'devicePath':'private','experiment':{'sensorHz':416,'reportsPerSecond':225.5,'pointerEventsPerSecond':0,'label':'private'},'options':{'controlVersion':3,'quietMouseHold':False,'flickScroll':False,'private':'secret'},'touchFollow':{'required':True,'hasVerticalInversion':False},'settings':{'values':{'flickScroll':True}}}
+  _,a=self.actions(status);a.wall=lambda:calendar.timegm(time.strptime('2026-12-10T20:00:02Z','%Y-%m-%dT%H:%M:%SZ'))
+  result=a.state()['features'];self.assertTrue(result['directPointerSmoothing']);self.assertFalse(result['options']['flickScroll']);self.assertEqual(result['rates']['sensorHz'],416);self.assertEqual(result['ageSeconds'],2)
+  self.assertNotIn('private',json.dumps(result));self.assertNotIn('settings',result)
+  a.wall=lambda:calendar.timegm(time.strptime('2026-12-10T20:00:06Z','%Y-%m-%dT%H:%M:%SZ'));self.assertTrue(a.state()['features']['directPointerSmoothing'],'unchanged state stays current while its exact receiver process lives')
+  a.alive=lambda pid:False;self.assertNotIn('features',a.state());a.alive=lambda pid:True
+  status['updatedAt']='bad';self.assertIsNone(a.features(status))
+  status['updatedAt']='2026-12-10T20:00:06Z';status['directPointerSmoothing']=1;status['experiment']['reportsPerSecond']=float('inf')
+  result=a.features(status);self.assertNotIn('directPointerSmoothing',result);self.assertNotIn('reportsPerSecond',result['rates'])
  def test_battery_is_the_receivers_voltage_estimate_with_its_age_only(self):
   root,a=self.actions({'pid':4242,'actionsPaused':False,'connected':True,'battery':{'percent':81,'volts':3.987,'measuredAt':1000}})
   a.wall=lambda:1090

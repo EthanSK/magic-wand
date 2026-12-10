@@ -57,14 +57,12 @@ extension WandReceiver {
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasNativeMouseDrag = pointerInputPolicy.requiresTouch
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
-        // Temporary trial requested by Ethan: restore true here to compare the
-        // previous 8 ms pointer average. Other devices and gesture evidence stay unchanged.
-        motionFilter.hasDirectPointerSmoothing = false
-        // Ethan: flag off "the small movement rejection thing" for comparison.
-        // Restore true to reinstate visible-pointer stillness/tremor rejection.
-        // Click/scroll/HUD evidence and the separate averaging trial stay intact.
-        // Written by GPT-6.1 Sol.
-        motionFilter.hasDirectPointerStillnessRejection = false
+        // Ethan restored the 8 ms pointer average and holding-still detection
+        // after comparing both bypasses. These independent flags remain reversible;
+        // neither changes sensor/report rate, gesture evidence or the Puck path.
+        // — GPT-6.1 Sol
+        motionFilter.hasDirectPointerSmoothing = true
+        motionFilter.hasDirectPointerStillnessRejection = true
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = info; senseTransport = transport; senseSession.reset(); senseClock.reset(); senseLastReading = -.infinity; senseStaleReadings = 0; senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         // Ethan (2026-11-01): a still pointer repeats its stop-to-click about
