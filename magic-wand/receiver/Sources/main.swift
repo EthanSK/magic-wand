@@ -2446,7 +2446,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // This neither skips nor combines motion, nor changes click timing.
         let sampledAt=sampleTime.flatMap{$0.isFinite ? $0:nil} ?? now
         let sensorGap=rawLastSample>0 ? sampledAt-rawLastSample : 0
-        guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:v[3]&1 != 0,resetState:v[3]&2 != 0 || sensorGap>0.25) else{return}
+        // Keep the physical held bit for scroll/click ownership above and below.
+        // Ethan's native mouse drag uses normal aiming speed and processing;
+        // the legacy LOW precision multiplier belongs only to older profiles.
+        let heldPrecision=pointerInputPolicy.usesHeldPointerPrecision(mouseButtonDown:v[3]&1 != 0)
+        guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,resetState:v[3]&2 != 0 || sensorGap>0.25) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
         // HIGH motion, reversals included. Ethan removed its circular latch:

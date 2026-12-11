@@ -237,11 +237,13 @@ recording light is still drawn.
 
 ## Held pointer precision
 
-Apply held sensitivity to the existing pointer scale before fractional counts are accumulated.
+For legacy held-precision profiles, apply held sensitivity to the existing pointer scale before fractional counts are accumulated.
 Scaling integer reports instead drops small movements. The pointer path runs after the HUD and
 scroll branches, so a held Bottom gain leaves their angular navigation and wheel gains alone.
 The gesture tests compare both pointer axes across temporary entry, clutch and real dragging at
 fine, medium, fast and reverse speeds; released-button follow retains its original gain.
+
+Receiver230 deliberately bypasses that legacy LOW gain for the current touch-pad Sense mouse. Ethan wants native dragging to use the exact same gain, speed curve, smoothing and stillness processing as normal aiming. Preserve the physical held bit for button, scroll and gesture ownership; select precision independently at the pointer-input policy. A real handleRaw fixture compares600 identical signed/rest samples during aiming and second-press native dragging on both pointer paths; older profiles still retain one-third held sensitivity.
 
 ## HIGH and LOW pointer gestures
 
@@ -3205,3 +3207,19 @@ a new diagnostic capture when that recording was not authorized. Rollback to an
 older receiver must restore its known capture receipt too: newer opt-out fields
 cannot affect code which predates them. Inert tests cover rollback/capture and
 asleep acceptance; actual native readback proves installed settings, not gestures.
+
+
+## The debug endpoint belongs to receiver lifetime (2026-12-11)
+
+An on-demand observer started only when the native Diagnostics pane opened. A
+browser tab could therefore show connection refused while the same receiver
+process kept accepting the wand. Starting that pane brought the endpoint back;
+this was not evidence of a receiver crash. Ethan now requires the debug view
+available throughout reception and Diagnostics opening Chrome. The app owns one
+read-only observer from background startup, recovers its exit and checks reused
+server health off the input lane. Window closure must not stop it; Quit must.
+A startup readiness boundary prevents health checks from terminating an
+interpreter before it binds HTTP. Disposable real-HTTP peers verify headless
+startup, slow startup, one owner, owned/reused observer recovery, stop and
+foreign-port preservation. Installation and the actual Chrome action are separate
+checks; these fixtures never connect to a sensor or start recording.

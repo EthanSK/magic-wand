@@ -24,6 +24,7 @@ final class Harness {
  var ready=true,restoring=false,scrollActive=false
  var rawLastArrival=0.0,rawLastSample=0.0,hostTime=1.0
  var recorded:[WandMotionFilter.Result]=[]
+ let pointerInputPolicy=WandPointerInputPolicy()
  let motionFilter=WandMotionFilter(),heldScroll=WandHeldScroll(),screenshot=WandScreenshotGesture()
  var deliveryPoint:CGPoint?
  func reconcileMouseButtonHold(down:Bool,now:Double,reason:String){}
@@ -63,7 +64,7 @@ print("PASS continuous Sense timing, stillness, screenshot, real gaps and Puck")
  const dir=mkdtempSync(join(tmpdir(),'wand-raw-continuity.noindex-'));
  try {
  writeFileSync(join(dir,'main.swift'),code);
- const built=spawnSync('swiftc',['-Onone',new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+ const built=spawnSync('swiftc',['-Onone',new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
  assert.equal(built.status,0,built.stderr);
  const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);
  }finally{rmSync(dir,{recursive:true,force:true});}
