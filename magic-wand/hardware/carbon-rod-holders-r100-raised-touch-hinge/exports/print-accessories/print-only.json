@@ -1,0 +1,23 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "199330213d17f5ea18c2fe65dfc7e4e4629f7375fd7a4cf2b3a85ac4b128f7b9",
+  "file": "R100-Eight-Hinge-and-Slide-Accessories-A1-mini-PETG-print-only.3mf",
+  "sha256": "d959c48547f5f31d5dacf874be7396279481d68b6fcf08b5854796455ba693e1",
+  "gcode_sha256": "b45a7dffadf80e33485a720a82266044d540b445cc325a59e8d707f6e7ef1525",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Lift_Stop_Bar",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "qualification.json": "db9d3859ef1ae87c36e455d58975e7b520ef7f8c1de538724bd15561f4175f9d"
+  },
+  "editable_file": "R100-Eight-Hinge-and-Slide-Accessories-editable.3mf",
+  "editable_sha256": "002b11d023ae151bebfd5af58fe07b7a0ac8c47a6083345b26028b1b90473300"
+}

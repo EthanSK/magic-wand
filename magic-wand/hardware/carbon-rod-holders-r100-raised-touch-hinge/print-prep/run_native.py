@@ -5,6 +5,7 @@ import argparse, hashlib, json, os, subprocess, sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
+from accessories100 import ACCESSORIES, select_accessories
 from inventory100 import EXPECTED, native_plate
 
 ap = argparse.ArgumentParser(description=__doc__)
@@ -15,7 +16,13 @@ ap.add_argument("--stage", choices=["primary", "reopened"], required=True)
 ap.add_argument("--no-support-trial", action="store_true")
 ap.add_argument("--carrier-brim", type=float, default=16.0)
 ap.add_argument("--tower-brim", type=float, default=12.0)
-ap.add_argument(
+selection = ap.add_mutually_exclusive_group()
+selection.add_argument(
+    "--accessories-only",
+    action="store_true",
+    help="Print the eight companion parts with their original pads, two paddle ties and a 6 mm Smooth tower brim.",
+)
+selection.add_argument(
     "--stabilized-carrier-only",
     action="store_true",
     help="Keep the original carrier and add the checked removable foot and shell braces.",
@@ -46,7 +53,9 @@ frame = out / "layout.frame.json"
 if a.stage == "primary":
     if layout.exists() or (out / "native").exists():
         raise FileExistsError(out)
-    kit_dir = out / "base-kit" if a.stabilized_carrier_only else out
+    kit_dir = (
+        out / "base-kit" if a.stabilized_carrier_only or a.accessories_only else out
+    )
     sources = {
         n: (a.models / f).resolve(strict=True)
         for n, f in [
@@ -80,6 +89,8 @@ if a.stage == "primary":
     f["layout_sha256"] = sha(kit_layout)
     kit_frame = kit_dir / "layout.frame.json"
     write(kit_frame, f)
+    if a.accessories_only:
+        select_accessories(kit_layout, f, out)
     if a.stabilized_carrier_only:
         run(
             [
@@ -117,6 +128,8 @@ run(
 )
 with ZipFile(target / "OP1-hinge.gcode.3mf") as job:
     expected = ("Key_Carrier",) if a.stabilized_carrier_only else EXPECTED
+    if a.accessories_only:
+        expected = ACCESSORIES
     native_plate(
         ET.fromstring(job.read("Metadata/slice_info.config")), expected=expected
     )

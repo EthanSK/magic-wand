@@ -32,3 +32,15 @@ The carrier-only trial completed all 329 layers on 11 December 2026. Camera chec
 **Removal.** Let the plate cool and flex it under the broad feet. Support the shell while cutting the narrow neck on each side. From the former plate side, cut the two thin tabs where the fork meets the underside of the deck. The fixture can then move straight toward the former plate. The model clears that 20 mm withdrawal throughout the movement.
 
 To rebuild this variant, add `--stabilized-carrier-only` to both stages of the native build command above. The carrier uses the same original mesh, seam painting and orientation. The variant adds its disposable fixture in print preparation and leaves the nine-part build available.
+
+### Eight matching companions
+
+The [accessory plate](exports/print-accessories/R100-Eight-Hinge-and-Slide-Accessories-A1-mini-PETG-print-only.3mf) supplies the raised touch paddle, slide-in lift stop, one standard hinge pin, its retaining clip and spare, the DFRobot two-post bar and both touch-board clips. It completes the separately printed carrier without printing that carrier again. Reuse the existing rounded lower and short connector-end OP1 plugs. The [editable project](exports/print-accessories/R100-Eight-Hinge-and-Slide-Accessories-editable.3mf) retains the original meshes, placements and object settings; [qualification](exports/print-accessories/qualification.json) binds both native slices and their checks to the delivered archive.
+
+The raised board already leaves about 10.48 mm of moving plastic exposed below its lower edge, toward the lower keys. This existing press surface sits about 1.76 mm below the gold touch face and still operates the OP1 switch. It provides the requested lower click area without adding a new lip or changing the carrier, hinge or stop. Thumb reach, comfort and assembled click feel still require a fitted trial.
+
+The eight-part slice has 49 layers, a 9.8 mm maximum height, a 53 minute 41 second estimate and 5.77 g of PETG. The primary and reopened G-code match. The audit found no unsupported extrusion starts or generated support paths; the paddle's four short bridges are anchored at both ends. The camera tower uses a 6 mm rim, reducing its connected first-layer area from 1,169 to 831 mm² compared with the earlier 8 mm rim. Its second layer and fourteen root connections remain backed by deposited material. Easier physical removal is not yet established.
+
+Let the plate cool and flex it under each pad. Support the paddle while cutting its two exposed, one-layer tip tabs. Separate the small fittings from their own pads without pulling on the hinge or spring tines. These instructions apply to this accessory plate; the carrier's brace-cutting instructions above apply only to its separate fixture.
+
+To rebuild, add `--accessories-only` to both native build stages. This option and `--stabilized-carrier-only` are mutually exclusive. The selection preserves the paddle's layer-specific bridge settings while removing the carrier. Run `print-prep/check_accessories100.py --help` for the comparison and packaging inputs.

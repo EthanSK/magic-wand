@@ -10,6 +10,11 @@
     "text": "Use a flat thumb contact area on the centre mouse paddle so the same thumb can touch it and click the mouse switch."
   },
   {
+    "id": "touch-lower-click-lip",
+    "status": "active",
+    "text": "Provide a small rounded plastic press lip on the moving paddle below the raised touch area, toward the lower keys, so the thumb can still click lower down while the touch area stays higher. Keep the lip integral and comfortable, and preserve the current carrier, hinge, touch-board seat, OP1 posts, sliding lift stop and free press, return and deliberate opening. Choose its dimensions from the actual assembly clearances; physical reach and feel need a fitted trial."
+  },
+  {
     "id": "dfrobot-post-fit",
     "status": "active",
     "text": "Make the part of each locating post that passes through the DFR0030 V2 mounting hole thicker so the board cannot rock. Keep the narrower neck at the top for the easy flat clips and preserve the successful post height. Allow for hole pitch, board tolerance and printed PETG fit so the board seats without damaging it."
