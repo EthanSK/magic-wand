@@ -21,6 +21,7 @@ func log(_ parts:Any...) {}
 struct Pause {var paused=false;func admit(_ button:Button,down:Bool)->Bool{!paused};enum Button{case mouseButton}}
 final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
+ var hasNativeDragging=true,hasHeldScrolling=true
  var hasContextualMouseHold=false
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.

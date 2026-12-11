@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.14 (225) makes Agent Flow exclusive to the bottom-right D6 key on the current Sense layout; older layouts retain their speech bindings. Native title-bar geometry restores single-hold window dragging without classifying custom lists as draggable. The dashboard supplies session switches and app defaults for independent pointer and held-control trials, including speed response and scroll-speed averaging. Pointer filtering defaults on. Existing live smoothing choices, firmware and calibration are preserved; physical acceptance remains separate.
 - Receiver 1.3.13 (224) restores tap-then-hold native dragging over scrollable content while a first hold scrolls without an initial click. A positively identified non-scroll target falls back to dragging; failed or late target detection keeps the safe scroll behavior. Touch-controlled pointer movement remains available while the widgets HUD is open or held. Already-arrived overdue pointer steps in one transport delivery are summed into a net endpoint without a new timer or fresh-input wait; raw classification and button boundaries remain ordered. Catch-up is a separate reversible flag. The dashboard distinguishes inactive direct-pointer options from their retained selected values. Firmware, gains, calibration and the separate smoothing trials are preserved; physical acceptance is pending.
 - Receiver 1.3.12 (223) restores the earlier single-hold target detection for the current touch setup: scroll areas scroll without an initial click, identified drag targets drag, and a short tap clicks once on release. The earlier target-probe budget and hold threshold are retained. A legacy HUD stream ending cannot park a still-held bottom-left selection. Supported temporary feature switches remain usable during Agent Flow dictation because they do not restart either app or control speech capture. Pointer smoothing and output interpolation remain separate, and physical control acceptance is pending.
 - Installed receiver 1.3.11 (222) adds the explicitly approved output-interpolation trial, default off, with a 2 ms known-movement ramp and a 3 ms expiry. Late or cancelled output is discarded. The dashboard identifies the existing 8 ms pointer average, provides temporary controls for supported compact flags and lists other movement processing separately. The current comparison keeps pointer averaging and filtering off and holding-still detection on. Native click, drag, double-click hold scrolling, touch-to-aim HUD, gains, calibration and firmware are preserved; physical smoothness remains unverified.
@@ -330,7 +331,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.13 (224) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 11 December 2026.
+Receiver 1.3.14 (225) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 11 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -13,6 +13,8 @@ final class FakeOwner: WandSettingsOwner {
     var settingsFacts: WandSettingsFacts
     var saved: [String] = []
     var failure: Error?
+    var resetCalled=false
+    func restoreSavedSettings() throws {resetCalled=true}
     init(_ facts: WandSettingsFacts) { settingsFacts = facts }
     func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws {
         if let failure { throw failure }
@@ -71,7 +73,7 @@ precondition(state.unavailableReason(.flickScroll) == "Use Control V1.", "V3 ign
 precondition(state.unavailableReason(.tapToClick) == nil && state.unavailableReason(.pointerSensitivity) == nil)
 let status = state.status
 precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
-precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["flickScroll"])
+precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["flickScroll", "quietMouseHold"])
 print("PASS: current values and availability")
 
 // Trials have no save; an explicit saved choice wins even if the effective

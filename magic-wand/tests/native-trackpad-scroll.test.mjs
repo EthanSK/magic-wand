@@ -71,6 +71,7 @@ func log(_ v:Any...) {}
 ${source.slice(start,end)}
 struct PauseStub {var paused=false}
 final class Harness {
+ var hasNativeDragging=true,hasHeldScrolling=true
  var pointerInputPolicy=WandPointerInputPolicy()
  var tripleClick=WandTripleClick(),pendingRecenter:Timer?
  let recenterGesture=WandRecenterGesture()

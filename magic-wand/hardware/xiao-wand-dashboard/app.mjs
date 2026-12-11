@@ -227,7 +227,7 @@ async function toggleFeature(flag){
   featureBusy=true;renderedFeatures=null;renderFeatures(performance.now());
   $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
   try{
-    const response=await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({setting:flag.setting,enabled:flag.state!=='on'})});
+    const response=await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:{setting:flag.setting,enabled:flag.inverted?flag.state==='on':flag.state!=='on'})});
     const result=await response.json();
     if(result.confirmed!==true){
       featureUnknown=result.outcome==='unknown';
@@ -235,14 +235,16 @@ async function toggleFeature(flag){
       throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
     actions=result.state;actionsReceived=performance.now();
-    $('feature-result').textContent=result.error??`${flag.label} ${flag.state==='on'?'off':'on'} for this receiver session.`;
+    $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':`${flag.label} ${flag.state==='on'?'off':'on'} for this receiver session.`);
   }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
   finally{featureBusy=false;renderedFeatures=null;renderFeatures(performance.now());}
 }
+$('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.ready===true,label:'Session overrides'}));
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;
   if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.summary,featureBusy,featureUnknown]);
+  $('feature-reset').disabled=!view.live||featureBusy||featureUnknown;
   $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;renderedFeatures=key;
   const cards=view.flags.map(flag=>{
@@ -250,13 +252,15 @@ function renderFeatures(now){
     card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.state=flag.state;card.dataset.feature=flag.id;
     label.textContent=flag.label;value.textContent=flag.state==='inactive'&&typeof flag.selected==='boolean'?`INACTIVE · selected ${flag.selected?'ON':'OFF'}`:flag.state.toUpperCase();
     card.append(label,value);
+    const baseline=document.createElement('p');baseline.className='feature-default';baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):flag.setting?'Unknown':'Fixed'} · Session: ${flag.state.toUpperCase()}`;card.append(baseline);
+    if(flag.canToggle){card.classList.add('feature-clickable');card.addEventListener('click',event=>{if(!event.target.closest('button'))toggleFeature(flag);});}
     if(flag.questioning){const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';card.append(review);}
     // Ethan wants every flag explained in the debug view. Keep one owning
     // description in the model, including compact flags and status-only rows.
     const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;note.textContent=flag.note+(flag.questioning?' Try both; tell the agent which to keep.':'');card.append(note);
-    if(flag.setting){const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.textContent=featureBusy?'Wait…':!flag.canToggle?'Unavailable':flag.state==='on'?'Turn off':'Turn on';button.setAttribute('aria-label',`${flag.label}: ${button.textContent.toLowerCase()} for this session`);button.setAttribute('aria-describedby',note.id);button.disabled=!flag.canToggle||featureBusy||featureUnknown;button.addEventListener('click',()=>toggleFeature(flag));card.append(button);}
+    if(flag.setting){const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.textContent=featureBusy?'Wait…':!flag.canToggle?'Unavailable':flag.state==='on'?'Turn off':'Turn on';button.setAttribute('aria-label',`${flag.label}: ${button.textContent.toLowerCase()} for this session`);button.setAttribute('aria-describedby',note.id);button.disabled=!flag.canToggle||featureBusy||featureUnknown;button.addEventListener('click',event=>{event.stopPropagation();toggleFeature(flag);});card.append(button);}
     if(flag.sessionOnly){const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';card.append(trial);}
-    if(flag.setting&&flag.reason){const reason=document.createElement('p');reason.className='feature-reason';reason.textContent=flag.reason;card.append(reason);}
+    if(flag.reason){const reason=document.createElement('p');reason.className='feature-reason';reason.textContent=flag.reason;card.append(reason);}
     return {card,large:flag.large,setting:flag.setting};
   });
   $('feature-flags').replaceChildren(...cards.filter(row=>row.large).map(row=>row.card));

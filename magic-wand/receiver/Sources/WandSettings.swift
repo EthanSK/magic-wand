@@ -31,6 +31,8 @@ enum WandSetting: String, CaseIterable {
     case pointerCatchup
     /// Ethan's approved, default-off output trial: up to3ms intentional delay. — GPT-6.1 Sol
     case pointerOutputInterpolation
+    /// Independent development trials requested in the dashboard. — GPT-6.1 Sol
+    case touchToMove, nativeDragging, heldScrolling, pointerAcceleration, heldScrollSmoothing, quietMouseHold
     /// feature-flags.json `flickScroll`; only Control V1 uses it. — Claude Opus 5.5
     case flickScroll
     /// feature-flags.json `orientationCompensation` ("Rotation-independent controls"). — Claude Opus 5.5
@@ -41,10 +43,11 @@ enum WandSetting: String, CaseIterable {
     case wandGuide
 
     /// Only independent, immediately applicable flags have session switches.
-    /// Touch following and native drag/held scroll remain one control policy. — GPT-6.1 Sol
+    /// Each trial restores its existing saved owner on reset. — GPT-6.1 Sol
     var supportsSession: Bool {
         switch self {
-        case .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
+        case .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
+             .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
              .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
         default: return false
         }
@@ -90,6 +93,9 @@ struct WandSettingsFacts: Equatable {
     var touchToAimHUD = true
     var pointerCatchup = true
     var pointerOutputInterpolation = false
+    var touchToMove = true, nativeDragging = true, heldScrolling = true
+    var pointerAcceleration = true, heldScrollSmoothing = true, quietMouseHold = false
+    var mouseHoldActive = false
 }
 
 enum WandSettingsConnection: Equatable {
@@ -107,6 +113,12 @@ struct WandSettingsState: Equatable {
 
     func value(_ setting: WandSetting) -> WandSettingValue {
         switch setting {
+        case .touchToMove: return .flag(facts.touchToMove)
+        case .nativeDragging: return .flag(facts.nativeDragging)
+        case .heldScrolling: return .flag(facts.heldScrolling)
+        case .pointerAcceleration: return .flag(facts.pointerAcceleration)
+        case .heldScrollSmoothing: return .flag(facts.heldScrollSmoothing)
+        case .quietMouseHold: return .flag(facts.quietMouseHold)
         case .controlVersion: return .number(facts.controlVersion.rawValue)
         case .pointerSensitivity: return .number(WandPointerSensitivity.percent(gain: facts.pointerGain))
         case .tapToClick: return .flag(facts.tapToClick)
@@ -137,6 +149,16 @@ struct WandSettingsState: Equatable {
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
         switch setting {
+        case .touchToMove, .nativeDragging, .heldScrolling:
+            if facts.mouseHoldActive { return "Release the mouse button first." }
+            return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
+        case .pointerAcceleration:
+            if !facts.isSense { return "Needs a Sense wand." }
+            return facts.pointerFiltering ? "Use the direct pointer path." : nil
+        case .heldScrollSmoothing:
+            return facts.controlVersion == .sustainedV3 ? nil : "Use Control V3."
+        case .quietMouseHold:
+            return facts.touchOnly == true ? "Touch release owns stopping on this wand." : nil
         case .pointerSensitivity, .pointerFiltering, .touchToAimHUD, .pointerCatchup:
             return facts.isSense ? nil : "Needs a Sense wand."
         case .pointerSmoothing, .pointerOutputInterpolation, .holdingStillDetection:
@@ -162,7 +184,8 @@ struct WandSettingsState: Equatable {
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
         case (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
-        case (.pointerSmoothing, .flag), (.pointerCatchup, .flag), (.pointerOutputInterpolation, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
+        case (.touchToMove, .flag), (.nativeDragging, .flag), (.heldScrolling, .flag), (.pointerAcceleration, .flag), (.heldScrollSmoothing, .flag), (.quietMouseHold, .flag),
+             (.pointerSmoothing, .flag), (.pointerCatchup, .flag), (.pointerOutputInterpolation, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
              (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
              (.orientationCompensation, .flag), (.reviewAxisGestures, .flag), (.wandGuide, .flag):
             break
@@ -181,7 +204,8 @@ struct WandSettingsState: Equatable {
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
-        case .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
+        case .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
+             .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
              .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
             guard isBoolean else { throw WandSettingError.invalid(setting) }
             return .flag(number.boolValue)
@@ -195,9 +219,27 @@ struct WandSettingsState: Equatable {
             values[setting.rawValue] = value(setting).json
             if let reason = unavailableReason(setting) { unavailable[setting.rawValue] = reason }
         }
-        return ["values": values, "unavailable": unavailable,
+        return ["values": values, "unavailable": unavailable, "defaults": defaults,
                 "sessionSupported": WandSetting.allCases.filter(\.supportsSession).map(\.rawValue),
                 "sessionOnly": WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue)]
+    }
+
+    /// App defaults are separate from live session values and saved overrides. — GPT-6.1 Sol
+    var defaults: [String:Any] {
+        var result:[String:Any]=[:]
+        for setting in WandSetting.allCases {
+            let value:Any
+            switch setting {
+            case .controlVersion: value=1
+            case .pointerSensitivity: value=100
+            case .tapToClick: value=facts.isSense && facts.touchOnly != nil
+            case .pointerOutputInterpolation, .flickScroll, .orientationCompensation,
+                 .reviewAxisGestures, .wandGuide, .quietMouseHold: value=false
+            default: value=true
+            }
+            result[setting.rawValue]=value
+        }
+        return result
     }
 
     /// A compact change key for status.json's write-once-per-change guard. — Claude Opus 5.5
@@ -217,6 +259,7 @@ protocol WandSettingsOwner: AnyObject {
     /// last working value stays in place. — Claude Opus 5.5
     func persistAndApply(_ setting: WandSetting, _ value: WandSettingValue) throws
     /// Apply a supported flag from the controller's memory-only overlay. — GPT-6.1 Sol
+    func restoreSavedSettings() throws
     func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws
 }
 
@@ -279,8 +322,23 @@ final class WandSettingsController {
 
     /// Apply an agent request in catalogue order. Each key succeeds or fails on
     /// its own; failures leave that setting's last working value unchanged. — Claude Opus 5.5
+    /// Clear temporary trials together, then reload their normal saved owners. — GPT-6.1 Sol
+    func resetSession() throws {
+        guard !owner.settingsFacts.mouseHoldActive else { throw WandSettingError.unavailable(.nativeDragging,"Release the mouse button first.") }
+        let previous=sessionValues
+        sessionValues=[:]
+        do {try owner.restoreSavedSettings()}
+        catch {sessionValues=previous;try? owner.restoreSavedSettings();throw error}
+        stateMayHaveChanged()
+    }
+
     func apply(_ request: WandSettingsRequest) {
         if !WandInputLane.shared.isCurrent { return WandInputLane.shared.sync { self.apply(request) } }
+        if request.resetSession {
+            do {try resetSession();lastRequest = .init(id:request.id,applied:["resetSession"],errors:[:])}
+            catch {lastRequest = .init(id:request.id,applied:[],errors:["resetSession":(error as? WandSettingError)?.message ?? "Could not reset session."])}
+            stateMayHaveChanged();return
+        }
         var applied: [String] = [], errors: [String: String] = [:]
         for entry in request.settings {
             guard let setting = WandSetting(rawValue: entry.key) else { errors[entry.key] = "Unknown setting."; continue }
@@ -330,7 +388,8 @@ enum WandSettingError: Error, Equatable {
             case .controlVersion: return "Use 1, 2 or 3."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
-            case .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
+            case .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
+             .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
                  .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
                 return "Use true or false."
             }
@@ -353,14 +412,20 @@ struct WandSettingsRequest {
     /// Known settings in catalogue order, then unknown keys (reported as errors). — Claude Opus 5.5
     let settings: [(key: String, value: Any)]
     var scope: WandSettingsScope = .saved
+    var resetSession = false
 
     static func parse(_ data: Data) -> WandSettingsRequest? {
         guard data.count <= byteLimit, let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              Set(value.keys).isSubset(of: ["version", "id", "settings", "scope"]), let version = value["version"] as? NSNumber,
+              Set(value.keys).isSubset(of: ["version", "id", "settings", "scope", "resetSession"]), let version = value["version"] as? NSNumber,
               CFGetTypeID(version) != CFBooleanGetTypeID(), version == 1,
               let id = value["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }),
-              let settings = value["settings"] as? [String: Any], !settings.isEmpty, settings.count <= 16,
               value["scope"] == nil || (value["scope"] as? String).flatMap(WandSettingsScope.init(rawValue:)) != nil else { return nil }
+        if value["resetSession"] != nil {
+            guard let reset=value["resetSession"] as? NSNumber,CFGetTypeID(reset)==CFBooleanGetTypeID(),reset.boolValue,
+                  value["scope"] as? String == "session",value["settings"] == nil else{return nil}
+            return .init(id:id,settings:[],scope:.session,resetSession:true)
+        }
+        guard let settings=value["settings"] as? [String:Any],!settings.isEmpty,settings.count<=32 else{return nil}
         let known = WandSetting.allCases.compactMap { setting in settings[setting.rawValue].map { (key: setting.rawValue, value: $0) } }
         let unknown = settings.filter { WandSetting(rawValue: $0.key) == nil }.sorted { $0.key < $1.key }.map { (key: $0.key, value: $0.value) }
         return .init(id: id, settings: known + unknown, scope: (value["scope"] as? String).flatMap(WandSettingsScope.init(rawValue:)) ?? .saved)

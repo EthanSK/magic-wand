@@ -475,9 +475,10 @@ class ActionControl:
             result['rates']={key:experiment[key] for key in ('sensorHz','readingsPerSecond','reportsPerSecond','pointerEventsPerSecond') if type(experiment.get(key)) in (int,float) and math.isfinite(experiment[key]) and 0<=experiment[key]<=100000}
         settings=status.get('settings')
         if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
-            keys=[key for key in settings['sessionSupported'][:16] if isinstance(key,str) and re.fullmatch(r'[A-Za-z]{1,64}',key)]
+            keys=[key for key in settings['sessionSupported'][:64] if isinstance(key,str) and re.fullmatch(r'[A-Za-z]{1,64}',key)]
             values=settings.get('values',{});unavailable=settings.get('unavailable',{});trials=settings.get('sessionOnly',[])
             result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) is bool},
+                'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) is bool},
                 'unavailable':{key:unavailable[key][:160] for key in keys if isinstance(unavailable,dict) and isinstance(unavailable.get(key),str)},
                 'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials]}
         return result
@@ -513,7 +514,7 @@ class ActionControl:
         # Puck or before the first Sense reading; never guessed from the voltage.
         update=status.get('senseFirmwareUpdate');charging=update.get('charging') if isinstance(update,dict) else None
         return {'percent':percent,'volts':round(volts,2),'ageSeconds':max(0,round(self.wall()-measured)),'charging':charging if type(charging) is bool else None}
-    def trial(self,setting,enabled,timeout=3.0):
+    def trial(self,setting=None,enabled=None,timeout=3.0,reset=False):
         """Forward a session-only flag to the native owner, sharing the MCP lock.
         A matching native receipt is the only success evidence. — GPT-6.1 Sol"""
         with self.lock:
@@ -523,14 +524,16 @@ class ActionControl:
                 return 503,{'confirmed':False,'reason':'Waiting for a connected receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
-            if setting not in controls.get('sessionSupported',[]) or setting in controls.get('unavailable',{}):
+            if not reset and (setting not in controls.get('sessionSupported',[]) or setting in controls.get('unavailable',{})):
                 return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
             info=self.support.stat()
             if info.st_uid!=os.geteuid() or info.st_mode&0o022:return 503,{'confirmed':False,'reason':'Receiver controls unavailable.'}
             request=uuid.uuid4().hex;lock=self.support/'settings.mcp.lock';temporary=self.support/f'.settings-{request}';target=self.support/'settings.request'
             try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
             except OSError:return 409,{'confirmed':False,'reason':'Another settings request is pending.'}
-            data=json.dumps({'version':1,'id':request,'scope':'session','settings':{setting:enabled}},separators=(',',':')).encode()
+            key='resetSession' if reset else setting
+            payload={'version':1,'id':request,'scope':'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
+            data=json.dumps(payload,separators=(',',':')).encode()
             try:
                 os.write(fd,json.dumps({'id':request,'pid':os.getpid()}).encode())
                 out=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
@@ -543,8 +546,8 @@ class ActionControl:
                     if not status or status.get('pid')!=before['pid'] or not self.alive(before['pid']):break
                     receipt=status.get('settingsRequest')
                     if isinstance(receipt,dict) and receipt.get('id')==request:
-                        error=receipt.get('errors',{}).get(setting)
-                        if not error and setting not in receipt.get('applied',[]):break
+                        error=receipt.get('errors',{}).get(key)
+                        if not error and key not in receipt.get('applied',[]):break
                         return 200,{'confirmed':True,'error':str(error)[:200] if error else None,'state':self.state(status)}
                     self.sleep(.05)
                 return 504,{'confirmed':False,'outcome':'unknown','id':request,'reason':'No matching receiver receipt. Ask the agent to check this request before trying again.'}
@@ -606,6 +609,7 @@ def parse_feature_post(headers,body,port):
     """Only one boolean trial, never a saved setting or executable text. — GPT-6.1 Sol"""
     code,value=parse_local_post(headers,body,port,160)
     if code!=200:return code,value
+    if isinstance(value,dict) and value=={'resetSession':True} and type(value.get('resetSession')) is bool:return 200,value
     if not isinstance(value,dict) or set(value)!={'setting','enabled'} or type(value['enabled']) is not bool or not isinstance(value['setting'],str) or not re.fullmatch(r'[A-Za-z]{1,64}',value['setting']):return 400,'shape'
     return 200,value
 
@@ -646,7 +650,7 @@ def make_handler(store,assets,port,actions=None):
             body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
             code,value=(parse_action_post if path=='/api/actions' else parse_feature_post)(self.headers,body,port)
             if code!=200:self.send_error(code);return
-            self.reply(*(actions.request(value) if path=='/api/actions' else actions.trial(value['setting'],value['enabled'])))
+            self.reply(*(actions.request(value) if path=='/api/actions' else actions.trial(reset=True) if value.get('resetSession') is True else actions.trial(value['setting'],value['enabled'])))
         def do_PUT(self):self.send_error(405)
         do_PATCH=do_DELETE=do_PUT
         def log_message(self,*_):pass

@@ -43,6 +43,7 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ var hasNativeDragging=true,hasHeldScrolling=true
  var hasContextualMouseHold=false
  var manualClickExperiment=false;func refreshManualClickExperiment(){}
 

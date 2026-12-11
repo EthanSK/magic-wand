@@ -29,6 +29,7 @@ final class CGEvent {var location=CGPoint.zero;init?(source:Int?){ };func post(t
 final class Rest {var activated=false;func pointerActivated(){activated=true};func pointerStopped(){activated=false}}
 final class SwitchAppContext {var switchAppAdjusting=false}
 final class Harness {
+ var hasNativeDragging=true,hasHeldScrolling=true
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
  var hasContextualMouseHold=false
@@ -95,6 +96,12 @@ func press(_ roles:[String],delay:Double=0)->Harness {
  return h
 }
 
+// Title bars need positive native geometry; custom lists remain unknown.
+let titleWindow=CGRect(x:100,y:100,width:800,height:600),closeButton=CGRect(x:112,y:110,width:14,height:14)
+precondition(WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,closeButton:closeButton))
+precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:300),window:titleWindow,closeButton:closeButton))
+precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,closeButton:CGRect(x:112,y:210,width:14,height:14)))
+precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .drag)
 // Classification: only a positive answer can drag.
 precondition(WandHoldTarget.classify(roles:["AXStaticText","AXGroup","AXScrollArea"]) == .scroll)
 precondition(WandHoldTarget.classify(roles:["AXGroup","AXWebArea"]) == .scroll,"web documents scroll")

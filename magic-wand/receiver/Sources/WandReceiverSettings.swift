@@ -16,13 +16,16 @@ extension WandReceiver: WandSettingsOwner {
         return WandSettingsFacts(
             isSense: isSense, controlVersion: controlVersion, flickScroll: flickScrollChoice,
             orientationCompensation: motionFilter.orientationCompensation, reviewAxisGestures: reviewAxisEnabled,
-            pointerFiltering: motionFilter.path == .tuned, tapToClick: experiment.manualClick,
+            pointerFiltering: motionFilter.path == .tuned, tapToClick: manualClickExperiment,
             pointerGain: sensePointerGain, wandGuide: guide?.visible ?? false,
             connection: connection, touchOnly: senseTransport == nil ? nil : pointerInputPolicy.requiresTouch,
             pointerSmoothing: motionFilter.hasDirectPointerSmoothing,
             holdingStillDetection: motionFilter.hasDirectPointerStillnessRejection,
             touchToAimHUD: hasTouchGatedHUDAim,
-            pointerCatchup: hasPointerCatchup, pointerOutputInterpolation: hasPointerOutputInterpolation)
+            pointerCatchup: hasPointerCatchup, pointerOutputInterpolation: hasPointerOutputInterpolation,
+            touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
+            pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
+            quietMouseHold: heldScroll.quietStopEnabled, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld)
     }
 
     /// Each setting saves through its existing owner, then reuses the receiver's
@@ -41,7 +44,9 @@ extension WandReceiver: WandSettingsOwner {
         case (.pointerFiltering, .flag(let tuned)):
             try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
-        case (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
+        case (.touchToMove, .flag(let enabled)), (.nativeDragging, .flag(let enabled)), (.heldScrolling, .flag(let enabled)),
+             (.pointerAcceleration, .flag(let enabled)), (.heldScrollSmoothing, .flag(let enabled)), (.quietMouseHold, .flag(let enabled)),
+             (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
              (.reviewAxisGestures, .flag(let enabled)), (.pointerSmoothing, .flag(let enabled)),
              (.holdingStillDetection, .flag(let enabled)), (.touchToAimHUD, .flag(let enabled)),
              (.pointerCatchup, .flag(let enabled)), (.pointerOutputInterpolation, .flag(let enabled)):
@@ -68,6 +73,13 @@ extension WandReceiver: WandSettingsOwner {
         } else {refreshFeatureFlags()}
         status()
         log("SETTING_SESSION", setting.rawValue, value.json)
+    }
+
+    /// Reload saved choices without writing them; restart and Reset agree. — GPT-6.1 Sol
+    func restoreSavedSettings() throws {
+        refreshFeatureFlags()
+        if let guide {guide.restoreSavedChoice()}
+        status()
     }
 
     /// Menu-bar Options actions. Same validation and saving as the window. — Claude Opus 5.5

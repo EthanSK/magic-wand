@@ -3,12 +3,13 @@ import Foundation
 /// Ethan's bottom-right key is D6 in firmware 17/18; the adopted next layout
 /// moves it to D5 in firmware 19 to keep its joint clear of the clip. Firmware20
 /// is the updater-compatibility build for the still-fitted D6 loom. — GPT-6.1 Sol
-/// Its existing debounced input reports join the normal speech lane; D9 keeps
-/// its old action. Neither key can release the other while both are held.
+/// Ethan's current D6 layout uses only the bottom-right key for Agent Flow.
+/// Older layouts retain their existing wire speech channel. — GPT-6.1 Sol
 struct WandSenseSpeechButtons {
     enum Pin: String { case d5 = "D5", d6 = "D6" }
     let bottomRightPin: Pin
     var hasBottomRightKey = false
+    var hasWireSpeech: Bool { !hasBottomRightKey || bottomRightPin != .d6 }
     private var wireDown = false, extraDown = false, outputDown = false
     private var level: Bool?, changes: UInt32?, receivedAt: Double?
     private var masked = true
@@ -25,6 +26,7 @@ struct WandSenseSpeechButtons {
     }
 
     mutating func wire(down: Bool) -> [Bool] {
+        guard hasWireSpeech else { return [] }
         wireDown = down
         return update()
     }
