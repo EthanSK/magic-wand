@@ -1,0 +1,396 @@
+{
+  "reference_gcode_sha256": "988f04b92151b16a62bf098d318c58179772cdd36c9335af7af01d47b8e06219",
+  "inventory": [
+    "Touch_Paddle",
+    "Lift_Stop_Bar",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Post_Bar",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right"
+  ],
+  "source_sha256": {
+    "Touch_Paddle": "a6311f7ddf8274274e006dd541f540da644d9c0e34afe0d92e88adc70da43e24",
+    "Lift_Stop_Bar": "d7cfb06f8bbb3c70e1a2cdb477e202de949809379db3a70ea937226777af7bd7",
+    "Hinge_Pin": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+    "Pin_Clip": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+    "Pin_Clip_Spare": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+    "DFR_Post_Bar": "fe20a620a2a5edae271d8b342f38edaf9fd35609370f62c540141c315ed49feb",
+    "DFR_Clip_Left": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+    "DFR_Clip_Right": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c"
+  },
+  "unchanged_editable_objects": {
+    "Touch_Paddle": {
+      "mesh_sha256": [
+        "68ff4f68a8e3ee7c3ca5e02d279691df89dfcc3229bb58eee300e54b72b77f95"
+      ],
+      "build_sha256": "6e6a3ab0dc3aa7a482db9fbe726f6ee56029fba35959b8a7cf40feb9265c3abf",
+      "components_sha256": "21b93da91a1d4bae3cf3cdd659eeacfd79f70efad20a5c3d4bea3b9adf7b9c02",
+      "object_settings_sha256": "034d36c490fb5b87b007dfc0c976da8f7ac6790eb3d989cde18d8363a35e8bd1",
+      "layer_settings_sha256": "36418c660ae6d819cd50400a661132b83f143f143cbc0a8f2b973d4fd475d780"
+    },
+    "Lift_Stop_Bar": {
+      "mesh_sha256": [
+        "9514131a5f34721251801fd7d9dfb64c967098454d2e8eae7f746d3793cf1a5c"
+      ],
+      "build_sha256": "bba5eb02af4639e6261edfff77273419e7fbff159e98976a6cd6a9c0c35413f2",
+      "components_sha256": "d2d41c0f8f71c2b7c2023de88f907ef27bc5c95aefe237e0c3bae784f1601e5c",
+      "object_settings_sha256": "cf79155b33da4398fa77ee65bfb562c55613ad1888dd3929a2e461d2b6861ec5",
+      "layer_settings_sha256": null
+    },
+    "Hinge_Pin": {
+      "mesh_sha256": [
+        "6f23a1fadacee46c9395b5c36914974b58d3aacad4a66d778c2d5c029f50e1a1"
+      ],
+      "build_sha256": "167678b152d5cff82ef40b0d185b568301f9851801f273f37d3aeaa8c52d9b3d",
+      "components_sha256": "7f830b58b2a0f991034656900d2ae15c23c648918ac840f781bc3b1a2a16b55e",
+      "object_settings_sha256": "9292c414a7f0e11689dbf2db2c7840db6812896d368a1cb33b61de7bd8be1d65",
+      "layer_settings_sha256": null
+    },
+    "Pin_Clip": {
+      "mesh_sha256": [
+        "4325bffe714121aaf863a1b11eaba0a197f0605a4e073a35bec4159d1134f27b"
+      ],
+      "build_sha256": "9c4285dcb40a4e64cc5a11e6f8bb2cd763f43ef2f45375731e9ee9f19a524edb",
+      "components_sha256": "af3a711eab647e7c9ba1e1b3acf8521bb72d07631e4ef39ab350054aed298dc2",
+      "object_settings_sha256": "7d33e68b62815f1cb58f90a44713baa5212f73ab2f4725bbc0dafe0e6ff97b95",
+      "layer_settings_sha256": "36e37c5b484c1bc3fe9ecee2623785a1ce7b81e79aa65ec049d35f1641b43e71"
+    },
+    "Pin_Clip_Spare": {
+      "mesh_sha256": [
+        "de9295e2259752da44b7a9168815bf5daf403a48f3f8e6811f880f6b20b5b198"
+      ],
+      "build_sha256": "d68ab29e4b8c53aeba0a64789ce38eb009a476f00c1af1e77ef30ee0c06a39b9",
+      "components_sha256": "51ce3991772dc9cf3300655a6f7cec3b3ced1c4c553f167edf4558b6b27d5dfe",
+      "object_settings_sha256": "0b30a428ed43205b85fbb9f1069b009e5122c4fe094e64e0f6aac1c19c611c98",
+      "layer_settings_sha256": "36e37c5b484c1bc3fe9ecee2623785a1ce7b81e79aa65ec049d35f1641b43e71"
+    },
+    "DFR_Post_Bar": {
+      "mesh_sha256": [
+        "ad7fb6e033111692b14949aee5072513cb480c87e5349ff2262c1b2a32133965"
+      ],
+      "build_sha256": "d0d99cdff508bd32f3cd75dd4a1306b5b4f8610b890e757e72dc681268e54237",
+      "components_sha256": "1d40b3ac468f248b18d24bbfe46160bb40d5c8f5888688b633e086a81bc1c97a",
+      "object_settings_sha256": "aebb9f305d06e124a08f77e060c65d3a657e2f3695534f5daf9c4ea18185cf8f",
+      "layer_settings_sha256": null
+    },
+    "DFR_Clip_Left": {
+      "mesh_sha256": [
+        "91672247cd622c072a93cc2dbd84aa29e45a74ea1102b049f5e53f305f6364dd"
+      ],
+      "build_sha256": "a1cc4aab16ef0e30ea9cabd36d6d974a4e8cd1f8240295ca3e807798a32ebfa0",
+      "components_sha256": "94c0aa7a5970b03b2984fc9a2ed996a279f88f90299f53f25330573f04f5317c",
+      "object_settings_sha256": "52b8b2a8b00bd7572be3b5ffc2b6adb228b6f20dd13e17b7498443b66d0bb5c1",
+      "layer_settings_sha256": null
+    },
+    "DFR_Clip_Right": {
+      "mesh_sha256": [
+        "440598f9f2775d4a10d14d02327331854fd257b834b3e44443b210680a1e3177"
+      ],
+      "build_sha256": "a55ff0ea84ac74a86fb98973506fd080d138e721accbb0f7a3157ed09e0a7a85",
+      "components_sha256": "fed4cd0679ec4266c2187933b6f4048b27778d3418944eb60ed34bddad7c226e",
+      "object_settings_sha256": "2f0a8a26e484948356ce1ff0a3c6fae8161f09ec636c3ef71be89fea77c7f695",
+      "layer_settings_sha256": null
+    }
+  },
+  "previous_tall_tower_connected_bed_mm2": 2369.42,
+  "native": {
+    "primary": {
+      "archive_sha256": "199330213d17f5ea18c2fe65dfc7e4e4629f7375fd7a4cf2b3a85ac4b128f7b9",
+      "gcode_sha256": "b45a7dffadf80e33485a720a82266044d540b445cc325a59e8d707f6e7ef1525",
+      "estimated_seconds": 3221.5458984375,
+      "weight_g": 5.77,
+      "layer_count": 49,
+      "height_mm": 9.8,
+      "minimum_part_gap_mm": 4.799,
+      "checked_accessory_strokes": {
+        "Touch_Paddle": 12564,
+        "Lift_Stop_Bar": 715,
+        "Hinge_Pin": 957,
+        "Pin_Clip": 605,
+        "Pin_Clip_Spare": 605,
+        "DFR_Post_Bar": 3170,
+        "DFR_Clip_Left": 430,
+        "DFR_Clip_Right": 462
+      },
+      "paddle_seam_differences_by_height_mm": {
+        "8.0": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.0053
+        },
+        "8.6": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.1027
+        },
+        "8.8": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.0459
+        },
+        "9.0": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.06
+        },
+        "9.2": {
+          "changed_strokes": 11,
+          "bead_boundary_shift_mm": 0.06
+        }
+      },
+      "deposited_layers": {
+        "Touch_Paddle": {
+          "layers": 49,
+          "unsupported_starts": 0,
+          "anchored_spans": [
+            {
+              "layer": 19,
+              "length_mm": 2.698
+            },
+            {
+              "layer": 19,
+              "length_mm": 2.698
+            },
+            {
+              "layer": 43,
+              "length_mm": 3.54
+            },
+            {
+              "layer": 43,
+              "length_mm": 3.432
+            }
+          ]
+        },
+        "Lift_Stop_Bar": {
+          "layers": 12,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "Hinge_Pin": {
+          "layers": 13,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "Pin_Clip": {
+          "layers": 6,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "Pin_Clip_Spare": {
+          "layers": 6,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "DFR_Post_Bar": {
+          "layers": 40,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "DFR_Clip_Left": {
+          "layers": 7,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "DFR_Clip_Right": {
+          "layers": 7,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        }
+      },
+      "support_extrusion_count": 0,
+      "part_first_layer_mm2": {
+        "Touch_Paddle": 3762.86,
+        "Lift_Stop_Bar": 298.62,
+        "Hinge_Pin": 310.29,
+        "Pin_Clip": 180.0,
+        "Pin_Clip_Spare": 179.45,
+        "DFR_Post_Bar": 516.8,
+        "DFR_Clip_Left": 107.96,
+        "DFR_Clip_Right": 107.83
+      },
+      "clip_min_throat_mm": {
+        "Pin_Clip": 1.6001,
+        "Pin_Clip_Spare": 1.6001
+      },
+      "clip_six_layer_section_mm2": {
+        "Pin_Clip": 0.55,
+        "Pin_Clip_Spare": 0.55
+      },
+      "touch_clip_clear_routes": {
+        "DFR_Clip_Left": [
+          "open_throat_and_seated_neck"
+        ],
+        "DFR_Clip_Right": [
+          "open_throat_and_seated_neck"
+        ]
+      },
+      "tower": {
+        "width_setting_mm": 6.0,
+        "tower_and_brim_bounds_mm": [
+          [
+            16.45354,
+            16.45354
+          ],
+          [
+            50.243190000000006,
+            50.243190000000006
+          ]
+        ],
+        "connected_bed_area_mm2": 831.45,
+        "total_deposited_bed_area_mm2": 831.45,
+        "second_layer_area_mm2": 338.23,
+        "second_layer_overlap_with_connected_base_mm2": 335.84,
+        "minimum_bed_edge_mm": 16.21,
+        "minimum_other_part_gap_first_two_layers_mm": 35.74
+      },
+      "tower_root_joints_checked": 14,
+      "all_tower_root_joints_backed": true
+    },
+    "reopened": {
+      "archive_sha256": "d6868a8d5c6caceab3ff9267ec9564c7d29c0b99e3518c389c6c47819f342451",
+      "gcode_sha256": "b45a7dffadf80e33485a720a82266044d540b445cc325a59e8d707f6e7ef1525",
+      "estimated_seconds": 3221.5458984375,
+      "weight_g": 5.77,
+      "layer_count": 49,
+      "height_mm": 9.8,
+      "minimum_part_gap_mm": 4.799,
+      "checked_accessory_strokes": {
+        "Touch_Paddle": 12564,
+        "Lift_Stop_Bar": 715,
+        "Hinge_Pin": 957,
+        "Pin_Clip": 605,
+        "Pin_Clip_Spare": 605,
+        "DFR_Post_Bar": 3170,
+        "DFR_Clip_Left": 430,
+        "DFR_Clip_Right": 462
+      },
+      "paddle_seam_differences_by_height_mm": {
+        "8.0": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.0053
+        },
+        "8.6": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.1027
+        },
+        "8.8": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.0459
+        },
+        "9.0": {
+          "changed_strokes": 5,
+          "bead_boundary_shift_mm": 0.06
+        },
+        "9.2": {
+          "changed_strokes": 11,
+          "bead_boundary_shift_mm": 0.06
+        }
+      },
+      "deposited_layers": {
+        "Touch_Paddle": {
+          "layers": 49,
+          "unsupported_starts": 0,
+          "anchored_spans": [
+            {
+              "layer": 19,
+              "length_mm": 2.698
+            },
+            {
+              "layer": 19,
+              "length_mm": 2.698
+            },
+            {
+              "layer": 43,
+              "length_mm": 3.54
+            },
+            {
+              "layer": 43,
+              "length_mm": 3.432
+            }
+          ]
+        },
+        "Lift_Stop_Bar": {
+          "layers": 12,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "Hinge_Pin": {
+          "layers": 13,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "Pin_Clip": {
+          "layers": 6,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "Pin_Clip_Spare": {
+          "layers": 6,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "DFR_Post_Bar": {
+          "layers": 40,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "DFR_Clip_Left": {
+          "layers": 7,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        },
+        "DFR_Clip_Right": {
+          "layers": 7,
+          "unsupported_starts": 0,
+          "anchored_spans": []
+        }
+      },
+      "support_extrusion_count": 0,
+      "part_first_layer_mm2": {
+        "Touch_Paddle": 3762.86,
+        "Lift_Stop_Bar": 298.62,
+        "Hinge_Pin": 310.29,
+        "Pin_Clip": 180.0,
+        "Pin_Clip_Spare": 179.45,
+        "DFR_Post_Bar": 516.8,
+        "DFR_Clip_Left": 107.96,
+        "DFR_Clip_Right": 107.83
+      },
+      "clip_min_throat_mm": {
+        "Pin_Clip": 1.6001,
+        "Pin_Clip_Spare": 1.6001
+      },
+      "clip_six_layer_section_mm2": {
+        "Pin_Clip": 0.55,
+        "Pin_Clip_Spare": 0.55
+      },
+      "touch_clip_clear_routes": {
+        "DFR_Clip_Left": [
+          "open_throat_and_seated_neck"
+        ],
+        "DFR_Clip_Right": [
+          "open_throat_and_seated_neck"
+        ]
+      },
+      "tower": {
+        "width_setting_mm": 6.0,
+        "tower_and_brim_bounds_mm": [
+          [
+            16.45354,
+            16.45354
+          ],
+          [
+            50.243190000000006,
+            50.243190000000006
+          ]
+        ],
+        "connected_bed_area_mm2": 831.45,
+        "total_deposited_bed_area_mm2": 831.45,
+        "second_layer_area_mm2": 338.23,
+        "second_layer_overlap_with_connected_base_mm2": 335.84,
+        "minimum_bed_edge_mm": 16.21,
+        "minimum_other_part_gap_first_two_layers_mm": 35.74
+      },
+      "tower_root_joints_checked": 14,
+      "all_tower_root_joints_backed": true
+    }
+  }
+}
