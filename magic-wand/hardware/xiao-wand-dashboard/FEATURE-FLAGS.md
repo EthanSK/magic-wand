@@ -1,43 +1,62 @@
 # Feature flags
 
-The four large cards are Pointer smoothing, Holding still detection, Pointer
-filtering and Touch to aim HUD. Other flags stay in compact wrapping rows below.
-Smoothing has a purple **? Questioning** marker while Ethan compares it; the
-separate ON/OFF value always comes from the running receiver.
+The large cards show pointer smoothing, output-rate smoothing, holding-still
+detection and pointer filtering. The other flags are compact wrapping controls.
+Every card has a native-owned session switch, its selected value and compiled app
+default. Hover for the behavior and the effect of ON on its processing path.
+A longer calculation is not a measured latency result. The purple question mark
+on pointer smoothing remains separate from its ON/OFF choice.
 
-Supported switches make a **temporary receiver-session trial** through the same
-native settings controller as Settings and the MCP adapter. They do not edit saved
-configuration. Reconnecting retains a trial; restarting Wand Receiver clears it.
-Ask the agent to save a setting to keep it. A saved change clears that setting's
-trial, including when its current effective value already matches.
+Session changes use the same controller as native Settings and MCP. They survive
+reconnection, but receiver restart or Reset session overrides restores the saved
+settings. Inactive choices can be selected; their displayed inactive state says
+that the current path bypasses them. A held mouse or role button must be released
+before changing that ownership. Permanent changes remain agent-mediated: there is
+no global Save Defaults control or dashboard Git writer.
 
-Available trials are smoothing, holding still detection, pointer filtering,
-rotation compensation, touch to aim HUD, nod/shake review gestures and V1 flick
-scrolling when Control V1 is selected. The receiver supplies availability. Fixed
-touch-follow, native drag/held-scroll ownership, vertical direction and the
-automatic-click profile have no independent session switch. Wand Guide visibility
-continues to use its normal saved Settings control.
+Pointer filtering, pointer smoothing, output interpolation, catch-up and
+scroll-speed smoothing default OFF. Touch to move and holding-still detection
+default ON. Explicit saved and session choices remain distinct from these app
+defaults. The existing private settings owners are retained; no defaults JSON
+migration was added.
 
-The local observer forwards a bounded, same-origin boolean request through the
-existing private settings mailbox. It shares the MCP request lock, refuses to
-overwrite pending requests and waits for the matching native receipt. Missing
-receipts stay unknown and are never automatically retried. Agent Flow recording
-blocks dashboard trials. The observer does not open hardware or inject input.
+The independent direct-pointer comparisons include speed response, small-motion
+rejection, fractional movement and long-gap protection. Fractional movement ON
+carries less than one unit per axis; OFF truncates each direct cursor step toward
+zero and loses tiny motion. Changing the setting clears its cursor remainder and
+leaves gesture/click evidence and wheel fractions unchanged. Long-gap protection
+ON caps integration at25ms by default, adjustable from1 to50ms. OFF removes this
+cap but retains the accepted1–50ms input bound. It does not drop old packets.
 
-Pointer smoothing is an 8 ms average of direct Sense movement. Holding still
-detection rejects small shaky motion. Pointer filtering is the separate older
-tuned path, with extra averaging, small-movement slack and a speed curve. Switching
-that path off uses direct gyro movement. None changes the sensor report rate.
+Button jolt guards retain the existing50ms press and70ms release suppression;
+they are now independently switchable. Touch double-tap centering, HUD double
+right-click, triple-click screenshot, pointer during held HUD, sustained scroll,
+vertical inversion, flick/review/guide and quiet-hold choices are also exposed.
+Inactive modes retain a selected choice instead of an inert switch.
 
-Current V3 scrolling is **hold to continue scrolling**: double click and hold the
-second press, make a stroke to set scrolling speed, keep holding to continue, then
-release to stop. A single press and hold remains native mouse dragging. The
-separate V1 **Flick scrolling** uses an upward flick followed by a slow return,
-without holding the mouse button; it is inactive under V3.
+The default current Sense roles remain bottom-left HUD and bottom-right Agent
+Flow. Swap bottom keys is an optional OFF-default comparison. It moves the entire
+HUD role and Agent Flow role together; D9 sends no Agent Flow command. Roles come
+from wand.json and physical identities from replacement-keys.json, composed by
+scripts/control_roles_build.py for native and dashboard consumers. Firmware19
+retains its historical bottom-rightD5 identity; current firmware25 remainsD6.
+No firmware flash or electrical rewiring is required.
 
-Sensor Hz, received motion reports per second and posted pointer events per second
-are different counters. Resting or untouched pointer events can be zero while the
-sensor is configured for 416 Hz. Periodic status reports keep the quiet connection
-and button state known; they are not pointer moves. The receiver posts ordinary
-macOS mouse events from accepted movement, without adding an output pacing timer
-or inventing intermediate positions.
+V3 first hold scrolls a real scroll area and drags a proven non-scroll target,
+including a native window title bar. A tap followed by a second held press is an
+explicit selection drag. A sustained scroll continues while still and held;
+release stops. The separate V1 flick gesture stays inactive inV3.
+
+Check buttons temporarily pauses outward wand commands and observes the existing
+pin reports. Fresh full cycles for four fitted keys, both OP1 contacts and touch
+complete the check once all controls are released. Completion, Cancel, disconnect
+or the three-minute timeout restores the prior pause. A test pause is not saved,
+so a receiver restart restores the normal saved pause. No diagnostic recording is
+started, and an ongoing Agent Flow recording is not stopped.
+
+The loopback observer accepts only bounded same-origin requests, shares the MCP
+mailbox lock for trials, waits for native receipts and never retries an unknown
+result. It opens no hardware. Sensor Hz, received motion reports per second and
+posted pointer events per second remain separate. Smoothing does not increase any
+of these rates. Ordinary direct output posts macOS mouse events without pacing;
+the optional3ms interpolation trial is a separate OFF-default path.

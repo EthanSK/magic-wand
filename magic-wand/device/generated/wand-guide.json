@@ -6,7 +6,9 @@
       "button": "middle",
       "role": "Agentic Mouse HUD",
       "puckLabel": "HUD button",
-      "senseLabel": "Button 1 · left",
+      "legacySenseLabel": "Button 1 · left",
+      "senseSwappedLabel": "Bottom right",
+      "senseLabel": "Bottom left",
       "rows": [
         [
           "Quick tap from closed",
@@ -58,6 +60,8 @@
       "button": "bottom",
       "role": "Mouse",
       "puckLabel": "Mouse button",
+      "legacySenseLabel": "Button 2 · centre",
+      "senseSwappedLabel": "Button 2 · centre",
       "senseLabel": "Button 2 · centre",
       "rows": [
         [
@@ -98,7 +102,9 @@
       "button": "top",
       "role": "Speech to text",
       "puckLabel": "Speech button",
-      "senseLabel": "Button 3 · right",
+      "legacySenseLabel": "Button 3 · right",
+      "senseSwappedLabel": "Bottom left",
+      "senseLabel": "Bottom right",
       "rows": [
         [
           "Tap",

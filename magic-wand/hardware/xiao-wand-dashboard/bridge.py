@@ -451,7 +451,11 @@ class ActionControl:
         path=status.get('pointerPath')
         return {'available':True,'paused':paused,'since':since if paused and type(since) in (int,float) else None,'ready':status.get('ready') is True,
                 'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
-                'versions':self.versions(status),'features':self.features(status)}
+                'versions':self.versions(status),'features':self.features(status),'buttonCheck':self.button_check(status)}
+    def button_check(self,status):
+        value=status.get('buttonCheck')
+        if not isinstance(value,dict) or type(value.get('active')) is not bool:return None
+        return {key:value[key] for key in ('active','phase','previouslyPaused','completed','total','inputs') if key in value}
     def features(self,status):
         """Read-only runtime facts for Ethan's feature flags, never private configuration. — GPT-6.1 Sol"""
         try:age=self.wall()-calendar.timegm(time.strptime(status.get('updatedAt',''),'%Y-%m-%dT%H:%M:%SZ'))
@@ -477,10 +481,11 @@ class ActionControl:
         if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
             keys=[key for key in settings['sessionSupported'][:64] if isinstance(key,str) and re.fullmatch(r'[A-Za-z]{1,64}',key)]
             values=settings.get('values',{});unavailable=settings.get('unavailable',{});trials=settings.get('sessionOnly',[])
-            result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) is bool},
-                'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) is bool},
+            result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) in (bool,int)},
+                'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) in (bool,int)},
                 'unavailable':{key:unavailable[key][:160] for key in keys if isinstance(unavailable,dict) and isinstance(unavailable.get(key),str)},
-                'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials]}
+                'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials],
+                'sessionSelectable':[key for key in keys if key in settings.get('sessionSelectable',[key for key in keys if key not in unavailable])]}
         return result
     def versions(self,status):
         # Running receiver status, never the repository's desired release.
@@ -524,7 +529,7 @@ class ActionControl:
                 return 503,{'confirmed':False,'reason':'Waiting for a connected receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
-            if not reset and (setting not in controls.get('sessionSupported',[]) or setting in controls.get('unavailable',{})):
+            if not reset and (setting not in controls.get('sessionSelectable',controls.get('sessionSupported',[]))):
                 return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
             info=self.support.stat()
             if info.st_uid!=os.geteuid() or info.st_mode&0o022:return 503,{'confirmed':False,'reason':'Receiver controls unavailable.'}
@@ -564,7 +569,8 @@ class ActionControl:
         with self.lock:
             if not self.state()['available']:return 503,{'available':False,'paused':None,'confirmed':False}
             request=uuid.uuid4().hex
-            data=json.dumps({'version':1,'paused':paused,'id':request},separators=(',',':')).encode()
+            choice={'checking':paused['checking']} if isinstance(paused,dict) else {'paused':paused}
+            data=json.dumps({'version':1,**choice,'id':request},separators=(',',':')).encode()
             target=self.support/ACTION_REQUEST;temporary=self.support/f'.{ACTION_REQUEST}.{request}'
             try:
                 fd=os.open(temporary,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
@@ -602,15 +608,19 @@ def parse_action_post(headers,body,port):
     """Validate one same-origin pause request. Returns (status, paused or error)."""
     code,value=parse_local_post(headers,body,port,64)
     if code!=200:return code,value
+    if isinstance(value,dict) and set(value)=={'checking'} and type(value['checking']) is bool:return 200,value
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']
 
 def parse_feature_post(headers,body,port):
-    """Only one boolean trial, never a saved setting or executable text. — GPT-6.1 Sol"""
+    """One native-validated session trial, never a saved setting or executable text. — GPT-6.1 Sol"""
     code,value=parse_local_post(headers,body,port,160)
     if code!=200:return code,value
     if isinstance(value,dict) and value=={'resetSession':True} and type(value.get('resetSession')) is bool:return 200,value
-    if not isinstance(value,dict) or set(value)!={'setting','enabled'} or type(value['enabled']) is not bool or not isinstance(value['setting'],str) or not re.fullmatch(r'[A-Za-z]{1,64}',value['setting']):return 400,'shape'
+    if not isinstance(value,dict) or not isinstance(value.get('setting'),str) or not re.fullmatch(r'[A-Za-z]{1,64}',value['setting']):return 400,'shape'
+    if set(value)=={'setting','enabled'} and type(value['enabled']) is bool:return 200,value
+    if set(value)=={'setting','value'} and value['setting']=='maximumPointerStepMilliseconds' and type(value['value']) is int and 1<=value['value']<=50:return 200,{'setting':value['setting'],'enabled':value['value']}
+    return 400,'shape'
     return 200,value
 
 def make_handler(store,assets,port,actions=None):

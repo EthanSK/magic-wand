@@ -12,7 +12,7 @@ extension WandReceiver {
             content: { [weak self] in
                 guard let self, let url = Bundle.main.url(forResource: "wand-guide", withExtension: "json"),
                       let data = try? Data(contentsOf: url) else { return nil }
-                return WandGuideContent.parse(data, sense: self.isSense)
+                return WandGuideContent.parse(data, sense: self.isSense,swapped:self.senseRoleRouter.hasSwappedControls,hasReplacementKeys:self.senseRoleRouter.hasReplacementKeys)
             })
         controller.deliverUserClose = WandInputLane.shared.async
         controller.onChange = { [weak self] in self?.guideChanged() }

@@ -162,6 +162,36 @@ precondition(lights.last == [0, 0, 0], "ready idle is dark")
 var t = ProcessInfo.processInfo.systemUptime
 func deliver(_ mask: Int, gyro: [Int]? = [0, 0, 0]) { t = max(t + 1 / 104, ProcessInfo.processInfo.systemUptime); puck.deliver(time: t, mask: mask, accel: [0, 0, 8192], gyro: gyro) }
 lines.removeAll()
+// Route the real program through the canonical replacement-key roles. D2 must
+// emit only Agent Flow; D6 must emit immediate HUD edges, without the old80ms.
+var roles=WandSenseRoleRouter(firmware:25,swapped:true)
+deliver(roles.frame(0),gyro:nil)
+deliver(roles.frame(WandSenseButtons.hudButton),gyro:nil)
+precondition(lines.contains("@STT 1") && !lines.contains("@MIDDLE 1"))
+deliver(roles.frame(0),gyro:nil)
+precondition(lines.contains("@STT 0"))
+lines.removeAll()
+deliver(roles.frame(WandSenseButtons.speechButton),gyro:nil)
+precondition(!lines.contains(where:{$0.hasPrefix("@STT ")}),"D9 has no Agent Flow binding")
+deliver(roles.frame(0),gyro:nil)
+_ = roles.observe("in D6=1:0",at:t)
+for mask in roles.observe("in D6=0:1",at:t+0.01) {deliver(mask,gyro:nil)}
+precondition(lines.contains("@MIDDLE 1"),"HUD down arrives in the same input turn")
+precondition(!lines.contains(where:{$0.hasPrefix("@STT ")}))
+for mask in roles.observe("in D6=1:2",at:t+0.02) {deliver(mask,gyro:nil)}
+precondition(lines.contains("@MIDDLE 0"))
+// OFF is the original physical layout, including every HUD control marker.
+roles=WandSenseRoleRouter(firmware:25)
+deliver(roles.frame(0),gyro:nil);lines.removeAll()
+deliver(roles.frame(WandSenseButtons.hudButton),gyro:nil)
+precondition(lines.contains("@MIDDLE 1") && !lines.contains("@STT 1"))
+deliver(roles.frame(0),gyro:nil);precondition(lines.contains("@MIDDLE 0"))
+lines.removeAll();_=roles.observe("in D6=1:0",at:t)
+for mask in roles.observe("in D6=0:1",at:t+0.01) {deliver(mask,gyro:nil)}
+precondition(lines.contains("@STT 1") && !lines.contains("@MIDDLE 1"))
+for mask in roles.observe("in D6=1:2",at:t+0.02) {deliver(mask,gyro:nil)}
+precondition(lines.contains("@STT 0"))
+lines.removeAll()
 deliver(1)
 precondition(lines.contains("@BOTTOM 1"), "input output arrives after JS returns, without another run-loop turn")
 spin(0.03); deliver(0)

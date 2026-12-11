@@ -97,6 +97,7 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  var reviewOriginY=0.0,navX=0.0,navY=0.0,navOriginX=0.0,navOriginY=0.0,operationOriginX=0.0,operationOriginY=0.0,hudButtonX=0.0,hudButtonY=0.0
  var navStream=WandAngularStream(),moveStream=WandAngularStream(),legacyHUDStream=WandAngularStream()
  var hasTouchGatedHUDAim=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var hudLastUpdate=Date.distantPast,commands:[String]=[]
  var hudDoubleClickInterval:Double {0.3}
  func queue(_ s:String){commands.append(s)}

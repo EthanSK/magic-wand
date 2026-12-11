@@ -346,3 +346,32 @@ let ta=tunedA.sample(rawX:10000,rawY:8000,microseconds:9615,held:true,resetState
 let tb=tunedB.sample(rawX:10000,rawY:8000,microseconds:9615,held:true,resetState:false)!
 precondition(ta.x==tb.x && ta.y==tb.y, "tuned/Puck path is unchanged")
 print("PASS: direct no-average trial, preserved gestures, exact revert and unchanged tuned path")
+
+// Requested cursor-only comparison: current steps, no smoothing, stillness,
+// acceleration, output timer or catch-up. Shared gesture/click evidence stays on.
+func comparison(_ fractions:Bool)->WandMotionFilter {
+ let f=WandMotionFilter();precondition(f.configure([0,0,134,1,1,2,18,1,0.2,0.35,1,1,1]))
+ f.path = .direct;f.hasDirectPointerSmoothing=false;f.hasDirectPointerStillnessRejection=false;f.hasPointerAcceleration=false;f.hasFractionalPointer=fractions;return f
+}
+func step(_ f:WandMotionFilter,_ raw:Int,_ us:Int=10000)->WandMotionFilter.Result {f.sample(rawX:raw,rawY:0,microseconds:us,held:false,resetState:false)!}
+let fractionsOn=comparison(true),fractionsOff=comparison(false)
+precondition((0..<4).map{_ in step(fractionsOn,25).x} == [0,0,0,1])
+precondition((0..<4).map{_ in step(fractionsOff,25).x} == [0,0,0,0])
+for _ in 0..<100 {precondition(step(fractionsOn,1000).x==10 && step(fractionsOff,1000).x==10)}
+_ = step(fractionsOn,75);fractionsOn.hasFractionalPointer=false;fractionsOn.hasFractionalPointer=true
+precondition(step(fractionsOn,25).x==0,"a toggle cannot release the old fraction")
+let varied=comparison(false),reference=comparison(true)
+for index in 0..<20000 {
+ let raw=(index*31)%2401-1200,us=1000+(index*13)%14000
+ let a=step(varied,raw,us),b=step(reference,raw,us)
+ precondition(a.x==Int(Double(raw)*Double(us)/1_000_000),"OFF truncates this current step toward zero")
+ precondition(a.stopX==b.stopX && a.stopY==b.stopY && a.highX==b.highX,"click and HUD evidence stay unchanged")
+ if index%53==0 {varied.hasFractionalPointer=true;varied.hasFractionalPointer=false}
+}
+for f in [fractionsOn,fractionsOff,varied,reference] {for _ in 0..<10000 {precondition(step(f,0).x==0,"zero input cannot drive a tail")}}
+let reverse=comparison(true);_=step(reverse,75);precondition(step(reverse,-50).x==0);precondition(step(reverse,-125).x == -1)
+let capped=comparison(true);precondition(step(capped,1000,50000).x==25)
+capped.maximumPointerStep=0.01;precondition(step(capped,1000,50000).x==10)
+capped.hasLongGapProtection=false;precondition(step(capped,1000,50000).x==50)
+precondition(capped.sample(rawX:1000,rawY:0,microseconds:50001,held:false,resetState:false)==nil,"OFF retains accepted-input bound")
+print("PASS: fractional comparison, slow/ordinary movement, reversal, zero tail, toggles and variable long-gap cap")

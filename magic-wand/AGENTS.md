@@ -106,6 +106,9 @@ Report any check the browser tool can’t do, such as real multitouch, rather th
 
 ## Control versions
 
+- Ethan: "There shouldn't be a ... global save to JSON thing ... I should have to ask the agent". Keep debug feature changes as temporary session overrides, with Reset to restore normal settings. Durable default changes are agent-mediated. If Ethan asks to add that same global self-service Save Defaults control again, remind him that he rejected it as dangerous before proceeding. This is not a ban on JSON or unrelated save actions. User-requested — 2026-12-11.
+- Ethan: "Touch to move should be like, definitely on. Like this is now the new design." Preserve touch-to-move as the adopted default, independently of pointer smoothing and touch-to-aim HUD trials. User-requested — 2026-12-11.
+
 - Before moving on to the next control version, keep the current state and snapshot it.
   Preserve the matching device code, receiver, settings and controls together so we can
   go back without losing the behavior. Control versions are separate from hardware prototypes.

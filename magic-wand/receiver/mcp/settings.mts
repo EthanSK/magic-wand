@@ -161,8 +161,8 @@ const runtimeSchema = z.object({
     experiment: z.object({ sensorHz: z.number().optional(), readingsPerSecond: z.number().optional(),
         reportsPerSecond: z.number().optional(), pointerEventsPerSecond: z.number().optional(), manualClickApplied: z.boolean().optional() }).optional(),
     inputExecution: z.object({ dedicated: z.boolean() }).optional(),
-    speechInputs: z.object({ hasBottomRightD6: z.boolean(), hasWireSpeech: z.boolean() }),
-    settings: z.object({ values: z.record(z.string(), z.union([z.boolean(), z.number().int()])), unavailable: z.record(z.string(), z.string()), sessionSupported: z.array(z.string()).optional(), sessionOnly: z.array(z.string()).optional() }),
+    speechInputs: z.object({ hasBottomRightD6: z.boolean(), hasWireSpeech: z.boolean(), speechPin: z.string().optional(), hudPin: z.string().optional() }),
+    settings: z.object({ values: z.record(z.string(), z.union([z.boolean(), z.number().int()])), unavailable: z.record(z.string(), z.string()), defaults: z.record(z.string(), z.union([z.boolean(),z.number().int()])).optional(), sessionSelectable: z.array(z.string()).optional(), sessionSupported: z.array(z.string()).optional(), sessionOnly: z.array(z.string()).optional() }),
     settingsRequest: z.object({ id: z.string(), applied: z.array(z.string()), errors: z.record(z.string(), z.string()) }).optional(),
 });
 

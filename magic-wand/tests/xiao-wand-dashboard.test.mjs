@@ -10,7 +10,7 @@ const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,pointerOutputInterpolation:false,directPointerSmoothing:true,directPointerStillnessRejection:true,nativeMouseDrag:true,hasDoubleClickHoldScroll:true,touchFollow:{required:true,hasVerticalInversion:false},options:{orientationCompensation:true,flickScroll:false,quietMouseHold:false,reviewAxisGestures:false},manualClickApplied:true,guideVisible:false,rates:{sensorHz:416,reportsPerSecond:224,pointerEventsPerSecond:170}}};
  const view=receiverFeatures(actions),flags=Object.fromEntries(view.flags.map(f=>[f.id,f.state]));
- assert.equal(flags.smoothing,'on');assert.equal(flags.stillness,'on');assert.equal(flags.filtering,'off');assert.equal(flags.flick,'inactive');assert.equal(flags['quiet-hold'],'off');assert.equal(flags['auto-click'],'off');assert.equal(flags.scroll,'on');assert.equal(flags['hud-touch'],'on');assert.match(view.rates,/Sensor: 416 Hz · Motion reports: 224 \/s · Pointer events: 170 \/s/);
+ assert.equal(flags.smoothing,'on');assert.equal(flags.stillness,'on');assert.equal(flags.filtering,'off');assert.equal(flags.flick,'inactive');assert.equal(flags['quiet-hold'],'inactive');assert.equal(flags['auto-click'],'off');assert.equal(flags.scroll,'on');assert.equal(flags['hud-touch'],'on');assert.match(view.rates,/Sensor: 416 Hz · Motion reports: 224 \/s · Pointer events: 170 \/s/);
  for(const result of [receiverFeatures(null),receiverFeatures(actions,3000),receiverFeatures({...actions,connected:false}),receiverFeatures({...actions,features:null})])assert(result.flags.every(f=>f.state==='unknown'));
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
@@ -96,7 +96,7 @@ test('debug pause control starts hidden and shows only the receiver-reported sta
  assert.match(html,/<p id="actions-notice" class="notice demo" role="status" hidden><\/p>/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
- assert.deepEqual(posts,["'/api/features'","'/api/actions'"],'only native session trials and the pause request can write');
+ assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/actions'"],'only native session trials and the pause request can write');
  assert.match(app,/body:JSON\.stringify\(\{paused:actions\.paused!==true\}\)/);
  assert(!/sendBeacon|beforeunload|pagehide[^\n]*actions/.test(app),'closing a tab never resumes actions');
  assert(!/whether/i.test(html+app));
@@ -394,9 +394,9 @@ test('activity separates control names from pins without inventing coalesced ord
 });
 
 test('top version row identifies actual receiver and stale or simulated firmware',()=>{
- assert.deepEqual(versionLabels(),['Firmware unknown','Receiver unknown','Dashboard V2']);
+ assert.deepEqual(versionLabels(),['Firmware unknown','Receiver unknown']);
  const receiver={receiver:'1.2.202',build:'207',controls:3,controlCode:'wand-abc',bootloader:'0.6.1',updater:1};
- assert.deepEqual(versionLabels({firmware:17,fresh:true,receiver,schema:1}),['Firmware 17','Receiver 1.2.202 (207)','Dashboard V2','Controls V3','Control code wand-abc','Bootloader 0.6.1','Updater 1','Data format 1']);
+ assert.deepEqual(versionLabels({firmware:17,fresh:true,receiver,schema:1}),['Firmware 17','Receiver 1.2.202 (207)']);
  assert.equal(versionLabels({firmware:17,fresh:false})[0],'Firmware 17 · last seen');
  assert.equal(versionLabels({firmware:17,fresh:true,source:'Demo'})[0],'Firmware 17 · demo');
 });

@@ -25,6 +25,7 @@ final class Harness {
  func flushPointerCatchup(){}
  let motionFilter=WandMotionFilter()
  var pointerInputPolicy=WandPointerInputPolicy(),actionPause=WandActionPause(),screenshot=WandScreenshotGesture()
+ var hasPointerDuringHUD=true
  var hasPointerOutputInterpolation=true,isSense=true,ready=true,restoring=false,recordingPointerPaused=false,scrollActive=false
  var hudSession=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false
  var buttons=0,pointerTravel=0.0,pointerEventsPosted=0,movementCount=0

@@ -45,6 +45,7 @@ final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var hasContextualMouseHold=false
  var manualClickExperiment=false;func refreshManualClickExperiment(){}
 

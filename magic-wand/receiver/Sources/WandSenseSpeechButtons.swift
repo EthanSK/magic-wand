@@ -22,7 +22,7 @@ struct WandSenseSpeechButtons {
     static func bottomRightPin(firmwareNumber: Int) -> Pin {
         // Firmware19 is the historical D5 image; the current D6 source also
         // remains D6 after its next ordinary version bump. Gemini 4 Neon review.
-        firmwareNumber == 19 ? .d5 : .d6
+        WandSenseControlRoles.reportedKeyPin(firmware:firmwareNumber) == "D5" ? .d5:.d6
     }
 
     mutating func wire(down: Bool) -> [Bool] {
@@ -68,5 +68,45 @@ struct WandSenseSpeechButtons {
         guard down != outputDown else { return [] }
         outputDown = down
         return [down]
+    }
+}
+
+/// Ethan's optional full role swap (2026-12-11), OFF by default.
+/// The firmware's three historical channels remain electrical identities. Map
+/// them once, before the canonical virtual controls, so every HUD gesture and
+/// light follows the same role. D9 retains raw diagnostics, with no speech action.
+struct WandSenseRoleRouter {
+    let firmware: Int
+    var hasSwappedControls = false
+    private var sourceMask = 0, reportedDown = false
+    private var reportedKey: WandSenseSpeechButtons
+    private(set) var eventTime: Double?
+    var hasReplacementKeys: Bool {firmware >= WandSenseControlRoles.minimumFirmware}
+    var hudPin: String? {WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
+    var speechPin: String? {WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
+    var hasHeldControls: Bool {sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
+    init(firmware: Int = 0, swapped: Bool = false) {
+        self.firmware=firmware
+        hasSwappedControls=swapped
+        let pin=WandSenseControlRoles.reportedKeyPin(firmware:firmware)
+        reportedKey=WandSenseSpeechButtons(hasBottomRightKey:pin != nil,
+            bottomRightPin:pin == "D5" ? .d5:.d6)
+    }
+    private var mask: Int {
+        guard hasReplacementKeys else{return sourceMask}
+        func down(_ pin:String?) -> Bool {
+            let source=WandSenseButtons.sourceBit(pin:pin,firmware:firmware)
+            return source == 0 ? reportedDown:sourceMask & source != 0
+        }
+        return sourceMask & WandSenseButtons.mouseButton |
+            (down(speechPin) ? WandSenseButtons.speechButton:0) |
+            (down(hudPin) ? WandSenseButtons.hudButton:0)
+    }
+    mutating func frame(_ legacyMask: Int) -> Int {sourceMask=legacyMask;return mask}
+    mutating func observe(_ text: String, at now: Double) -> [Int] {
+        guard hasReplacementKeys else{return []}
+        return reportedKey.observe(text,at:now).map {down in
+            reportedDown=down;eventTime=now;return mask
+        }
     }
 }

@@ -6,8 +6,8 @@ let generated = URL(fileURLWithPath: CommandLine.arguments[1])
 let data = try! Data(contentsOf: generated)
 let sense = WandGuideContent.parse(data, sense: true)!, puck = WandGuideContent.parse(data, sense: false)!
 let headings = sense.sections.map(\.heading)
-precondition(headings[0] == "Button 1 · left · HUD button · Agentic Mouse HUD" && headings[1] == "Button 2 · centre · Mouse button · Mouse"
-             && headings[2] == "Button 3 · right · Speech button · Speech to text", "physical Sense buttons, not finger names: \(headings)")
+precondition(headings[0] == "Bottom left · HUD button · Agentic Mouse HUD" && headings[1] == "Button 2 · centre · Mouse button · Mouse"
+             && headings[2] == "Bottom right · Speech button · Speech to text", "physical Sense buttons, not finger names: \(headings)")
 precondition(puck.sections[0].heading == "HUD button · Agentic Mouse HUD", "the Puck uses the same button names")
 let all = sense.sections.flatMap(\.rows).map { $0.joined(separator: " ") }.joined(separator: "\n")
 for needle in ["submenu", "select it (dots)", "hold the HUD button and move to adjust", "release to capture", "Triple tap", "screenshot", "Stage files", "dictation", "mouse follow", "flashes twice", "All three buttons", "Recording"] {
@@ -107,3 +107,9 @@ try controller.setPersisted(true)
 fake.onUserClose?()
 precondition(!controller.savedVisible, "a later explicit saved choice restores normal close persistence")
 print("PASS: session Guide and close leave saved bytes unchanged")
+
+let swapped=WandGuideContent.parse(data,sense:true,swapped:true)!
+precondition(swapped.sections[0].heading.hasPrefix("Bottom right · HUD button") && swapped.sections[2].heading.hasPrefix("Bottom left · Speech button"))
+let legacy=WandGuideContent.parse(data,sense:true,hasReplacementKeys:false)!
+precondition(legacy.sections[0].heading.hasPrefix("Button 1 · left"))
+print("PASS: complete normal/swapped role labels and legacy guide")

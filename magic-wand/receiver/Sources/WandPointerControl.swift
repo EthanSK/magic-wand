@@ -875,6 +875,13 @@ final class WandMotionFilter {
     // Keep click/stillness evidence and held-scroll/HUD rates on their existing path.
     var hasDirectPointerSmoothing = true
     var hasPointerAcceleration = true
+    /// ON retains sub-unit cursor travel; OFF truncates each current step.
+    /// Switching cannot release a remainder from the previous choice.
+    var hasFractionalPointer = true {
+        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0}}
+    }
+    var hasLongGapProtection = true
+    var maximumPointerStep = WandMotionFilter.directMaxStep
     // Reversible output-only trial: keep stillness evidence for gestures/clicks.
     // Written by GPT-6.1 Sol.
     var hasDirectPointerStillnessRejection = true
@@ -976,7 +983,7 @@ final class WandMotionFilter {
         // Restore the original speed-based sensitivity curve, not its radial
         // slack or drift decay: fine aiming is precise, broad travel is fast.
         let response=hasPointerAcceleration ? v[4]+(1-v[4])*blend*blend*(3-2*blend):1
-        let step=min(dt,Self.directMaxStep)*response
+        let step=(hasLongGapProtection ? min(dt,maximumPointerStep):dt)*response
         if held || !applyStillness {postClickStillness.reset()}
         let permitted=held || !applyStillness || postClickStillness.permits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5])
         let fineMoving=permitted && postClickStillness.coherentMotion && smoothSpeed<=v[5] && smoothSpeed>0.01
@@ -1001,6 +1008,7 @@ final class WandMotionFilter {
         }
         let directCountX=Int(directX.rounded(.towardZero)),directCountY=Int(directY.rounded(.towardZero))
         directX-=Double(directCountX);directY-=Double(directCountY)
+        if !hasFractionalPointer {directX=0;directY=0}
         return .init(x:max(-4095,min(4095,directCountX)),y:max(-4095,min(4095,directCountY)),intent:active,
                      angularX:x*v[11],angularY:y*v[12],highX:smoothX*step*v[2]*v[11],stopX:permitted ? tunedX:0,stopY:permitted ? tunedY:0,
                      highY:smoothY*step*v[2]*v[3]*v[12],quietForClick:quietForClick,fineMoving:fineMoving,resting:!permitted)
