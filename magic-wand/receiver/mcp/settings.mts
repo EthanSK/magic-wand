@@ -147,6 +147,7 @@ const runtimeSchema = z.object({
     accessibility: z.boolean(), bluetoothAuthorization: z.number(), actionsPaused: z.boolean(),
     touchFollow: z.object({ required: z.boolean(), hasVerticalInversion: z.boolean() }),
     directPointerSmoothing: z.boolean(),
+    pointerCatchup: z.boolean().optional(),
     pointerOutputInterpolation: z.boolean().optional(),
     // Read the same runtime flags shown in Diagnostics. Older receivers may omit
     // them; absence is unknown, never an invented false default. — GPT-6.1 Sol

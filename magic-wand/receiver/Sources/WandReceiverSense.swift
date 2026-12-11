@@ -43,6 +43,11 @@ extension WandReceiver {
             link.hasUpdateAuthorizationInProgress = { [weak self] in self?.senseUpdate.flow.state == .authorizing }
             link.onReady = { [weak self] info, transport in self?.senseReady(info, transport) }
             link.onLost = { [weak self] transport, reason in log("SENSE_DISCONNECTED", transport.rawValue, reason); self?.senseUpdateConnectionLost(); self?.endSenseSession() }
+            link.onBatchBegin = { [weak self] in self?.pointerCatchup.begin() }
+            link.onBatchEnd = { [weak self] in
+                guard let self else { return }
+                if self.pointerCatchup.end() { self.flushPointerCatchup() }
+            }
             link.onLine = { [weak self] line, arrival in self?.senseLine(line, arrival) }
             senseLink = link
         }

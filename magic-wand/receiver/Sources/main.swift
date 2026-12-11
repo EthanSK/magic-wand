@@ -460,6 +460,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let smoothing=settings.sessionFlag(.pointerSmoothing, otherwise: saved["pointerSmoothing"] as? Bool ?? true)
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
+        let catchup=settings.sessionFlag(.pointerCatchup, otherwise: saved["pointerCatchup"] as? Bool ?? true)
+        if hasPointerCatchup != catchup {cancelPointerCatchup();hasPointerCatchup=catchup}
         let interpolation=settings.sessionFlag(.pointerOutputInterpolation, otherwise: saved["pointerOutputInterpolation"] as? Bool ?? false)
         if hasPointerOutputInterpolation != interpolation {
             cancelPointerInterpolation();hasPointerOutputInterpolation=interpolation
@@ -642,6 +644,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // The ordinary pointer conversion actually in use (WandPointerPath).
             "pointerPath":motionFilter.path.rawValue,
             "directPointerSmoothing":motionFilter.hasDirectPointerSmoothing,
+            "pointerCatchup":hasPointerCatchup,"pointerCatchupCombined":pointerCatchupCombined,
             "pointerOutputInterpolation":hasPointerOutputInterpolation,
             "directPointerStillnessRejection":motionFilter.hasDirectPointerStillnessRejection,
             "touchToAimHUD":hasTouchGatedHUDAim,
@@ -878,11 +881,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Extraction of the existing Puck UART line handler, unchanged, so the
     /// Sense profile's virtual Puck output reaches exactly the same code.
     func receiveText(_ text:String,eventTimes:[Double]=[]) {
-        // Keep the cursor origin through this receive turn, but post every
-        // accepted movement immediately. Never combine a backlog into a jump.
+        // Keep fresh movement immediate. Ethan later requested net output for
+        // overdue movement already present in the same transport delivery.
+        // No new input queue, timer, history replay or fresh-input wait.
         let pointerEpochAtEntry=pointerMotionEpoch
         deliveryPoint=currentPointerOrigin()
-        defer {deliveryPoint=nil}
+        if let target=pointerCatchup.targetPoint {deliveryPoint=target}
+        defer {deliveryPoint=nil;pointerCatchupSampleTime=nil}
         input += text.replacingOccurrences(of: "\r", with: "")
         if input.count > 16384 { input = String(input.suffix(4096)) }
         var eventIndex=0
@@ -892,6 +897,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Main-queue delay must not turn separate taps into a double click.
             let eventTime=eventIndex<eventTimes.count ? eventTimes[eventIndex] : ProcessInfo.processInfo.systemUptime
             eventIndex+=1
+            pointerCatchupSampleTime=eventTimes.isEmpty ? nil:eventTime
+            // Discrete controls keep their exact position and ordering.
+            if ["@BOTTOM ","@MIDDLE ","@FOLLOW ","@ZERO ","@HUD ","@STT ","@WAND ","@POINTER_MODE","@SCROLL "].contains(where:line.contains) {flushPointerCatchup()}
             if line.contains("Error") || line.contains("OUT OF MEMORY") || line.contains("Uncaught") { log("DEVICE_ERROR", line) }
             // Source echo may contain the word Error. Only actual runtime failures
             // invalidate a bridge load; a later ready marker cannot hide one.
@@ -976,17 +984,24 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     // a drag target drags, and scrolling never sends a first click.
                     // Touch keeps recentering; other native profiles keep their trial.
                     // Written by GPT-6.1 Sol.
+                    // Ethan, 2026-12-11: "double click to do the normal click and
+                    // drag action, and single click and hold to do scroll". The
+                    // first tap clicks as usual ("that's how a drag action begins"),
+                    // then a held second press is an immediate native press, even
+                    // over a scroll area, with no target probe. Reuse the physical-
+                    // time tap recogniser, never its recenter action. — Claude Opus 5.5
                     if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
                         if value=="1" {
                             guard ready,!restoring,AXIsProcessTrusted() else{continue}
-                            if hasContextualMouseHold {recenterGesture.cancel()}
-                            else {_=recenterGesture.edge(down:true,now:eventTime)}
+                            _=recenterGesture.edge(down:true,now:eventTime)
+                            let secondPress=recenterGesture.isSecondPress
                             manualPointerDuringRecording()
-                            beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:!hasContextualMouseHold && recenterGesture.isSecondPress,contextual:hasContextualMouseHold)
+                            beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:!hasContextualMouseHold && secondPress,contextual:hasContextualMouseHold && !secondPress)
+                            if hasContextualMouseHold && secondPress {log("DOUBLE_CLICK_HOLD_DRAG_DOWN")}
                             if heldScroll.resolving {probeHoldTarget(at:heldScrollAnchor ?? .zero,token:heldTargetToken)}
                         } else {
                             finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
-                            if !hasContextualMouseHold {_=recenterGesture.edge(down:false,now:eventTime)}
+                            _=recenterGesture.edge(down:false,now:eventTime)
                         }
                         dwell.reset();scheduleDwell()
                         performPointer(pointerRouter.mouseButton(down:value=="1"))
@@ -1586,7 +1601,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// over a draggable target it becomes a native drag. Until the bounded
     /// target probe answers it behaves as a scroll and can never drag, and an
     /// unknown answer keeps scrolling. Tap-then-hold is always a native drag.
-    /// Previously beginBottomHold.
+    /// On the touch wand a target proven to have no scroll at all also drags,
+    /// at the same existing hold decision. Previously beginBottomHold.
     var hasContextualMouseHold:Bool {isSense && pointerInputPolicy.hasNativeMouseDrag && controlVersion.usesHeldScroll}
     func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false) {
         scrollFollowBefore=following ?? dwell.following
@@ -1639,7 +1655,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
-                let applied=current && self.heldScroll.setTarget(scrollable:probe.target != .drag,now:ProcessInfo.processInfo.systemUptime)
+                // Only the touch wand's contextual hold drags where there is no
+                // scroll at all; unknown and older profiles keep scrolling.
+                let drags=probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
+                let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime)
                 // One result per request, even when released or too late. No chat content.
                 let disposition = applied ? "applied" : current ? "late (scroll)" : "discarded"
                 log("BOTTOM_HOLD_TARGET",probe.target.rawValue,"id="+token.uuidString,disposition,probe.diagnostic)
@@ -1864,6 +1883,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
     func invalidatePointerMotion() {
+        cancelPointerCatchup()
         cancelPointerInterpolation()
         // A fresh follow/cancel/recenter boundary must not inherit a prior click hold.
         motionFilter.cancelPostClickHold()
@@ -2112,17 +2132,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let delta=pointerInputPolicy.delta(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) else{return point}
         let dx=delta.x,dy=delta.y
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
-        // Ethan's "switch app button": the HUD button operates the selected HUD card.
-        // Keep horizontal card input, but drop concurrent mouse-mode movement
-        // for the whole press, including entry and the card's hold threshold.
-        // Returning the unchanged point discards motion instead of replaying it
-        // on release; an open, unheld HUD and independent review stay separate.
-        guard !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)) else{return point}
-        // Ethan (2026-10-29): "it should not block me from using the mouse
-        // ever in any HUD." An open HUD no longer freezes the pointer: when
-        // mouse follow is on, unheld motion moves it while the HUD's outline
-        // follows too. Follow-on stop-to-click also stays available with an
-        // open, unheld HUD; operating a HUD card still owns that press.
+        // Older non-touch devices retain their existing HUD ownership.
+        guard pointerInputPolicy.requiresTouch || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)) else{return point}
+        // Ethan's latest rule: touch keeps ordinary mouse movement available
+        // even while the widgets HUD is open or its button is held.
+        let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
+        if delivery.handled {return delivery.point}
+        let point=delivery.point
         let newPoint=WandPointerBounds.clamp(CGPoint(x:point.x+CGFloat(dx),y:point.y+CGFloat(dy)),to:pointerDisplays)
         if hasPointerOutputInterpolation && isSense && motionFilter.path == .direct && !screenshot.ownsPointer {
             return queueInterpolatedPointerMove(dx:dx,dy:dy)
@@ -2133,9 +2149,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// The same event emitter serves direct input and the approved interpolation
     /// trial. Only actual posts update own-position history and counters. — GPT-6.1 Sol
     func emitPointerMovement(from point:CGPoint,to newPoint:CGPoint) {
-        // Direct delivery keeps one event per accepted movement. The approved,
-        // optional interpolation trial divides only a fresh current step; both
-        // paths record actual posts, never an unposted click target. — GPT-6.1 Sol
+        // Fresh delivery keeps each accepted movement. Already-arrived overdue
+        // steps may share one net event; optional interpolation divides only a
+        // current step. Record actual posts, never an unposted click target. — GPT-6.1 Sol
         if let event=Self.mouseMovementEvent(buttons:buttons,from:point,to:newPoint) {
             event.post(tap:.cghidEventTap)
             pointerOrigin.moved(from:point,to:newPoint,now:ProcessInfo.processInfo.systemUptime)
@@ -2146,6 +2162,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         movementCount += 1
         if movementCount == 1 || movementCount % 100 == 0 { log("MOVEMENT_REPORTS_POSTED", movementCount, "events", pointerEventsPosted) }
     }
+    var hasPointerCatchup = true
+    var pointerCatchup = WandPointerCatchup()
+    var pointerCatchupSampleTime: Double?
+    var pointerCatchupCombined = 0
     var hasPointerOutputInterpolation = false
     var pointerInterpolation = WandPointerInterpolation()
     var pointerInterpolationTimer: Timer?
@@ -2181,7 +2201,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard hasPointerOutputInterpolation,isSense,motionFilter.path == .direct,ready,!restoring,
               !actionPause.paused,!recordingPointerPaused,!scrollActive,!screenshot.ownsPointer,
               pointerInputPolicy.allowsPointer(at:now),
-              !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
+              pointerInputPolicy.requiresTouch || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
               pointerInterpolation.lastPoint == actual else {cancelPointerInterpolation();return}
         guard let next=pointerInterpolation.next(at:now,buttons:buttons) else {cancelPointerInterpolation();return}
         let bounded=WandPointerBounds.clamp(next,to:pointerDisplays)
@@ -2404,8 +2424,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             }
             return
         }
-        // Unheld HUD-only samples still never move or click the pointer.
-        if v[3]&4 != 0 {return}
+        // The touch pad owns Sense following, including a held widgets HUD.
+        // Older profiles retain their HUD-only sample behavior. — GPT-6.1 Sol
+        if v[3]&4 != 0 && !(pointerInputPolicy.requiresTouch && pointerInputPolicy.allowsPointer(at:now)) {return}
         if !heldScroll.hasNativeMouseDrag && (controlVersion.usesHeldScroll || heldScroll.hasExplicitMouseScroll) && pointerRouter.mouseButtonHeld {return}
         let wasFlick=flickScroll.active
         let flick=flickScroll.sample(x:sample.angularX,y:sample.angularY,dt:Double(v[0])/1_000_000,now:now,
@@ -2413,6 +2434,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if flick.consumesPointer {
             // A flick turns motion readings into wheel lines mid-turn: show the
             // pointer motion before it first (currentPointerOrigin), then scroll there.
+            flushPointerCatchup()
             if flickAnchor==nil {flickAnchor=currentPointerOrigin();setCircleLight(true)}
             dwell.reset();scheduleDwell()
             if flick.lines != 0 {for event in Self.wheelEvents(x:0,y:flick.lines,at:flickAnchor){event.post(tap:.cghidEventTap)}}
@@ -2568,7 +2590,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func transition(to next: Int, at point: CGPoint) {
         // Paused: a held native button may still be released, never pressed.
         let next = actionPause.paused ? next & buttons : next
-        var point=point
+        var point=pointerCatchupButtonPoint(next:next) ?? point
         if next != buttons && pointerInterpolation.pending {
             point=currentPointerOrigin();cancelPointerInterpolation()
         }
@@ -2589,6 +2611,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             stopAfterSenseUpdate = true; log("STOP_DEFERRED_FOR_FIRMWARE_UPDATE"); return
         }
         receiverApplication.stopDashboard()
+        cancelPointerCatchup()
         cancelPointerInterpolation()
         experimentTimer?.invalidate();experimentTimer=nil;experiment.stop()
         stopPointerObservation()

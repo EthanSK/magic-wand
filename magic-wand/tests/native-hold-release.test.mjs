@@ -48,6 +48,7 @@ final class Harness {
  func performPointer(_ a:[WandPointerRouter.Action]){}
  func scheduleDwell(){}
  func releaseButtons(){buttons=0}
+ func flushPointerCatchup(){}
  func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{p}
  func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1}
  static var wheelPairs:[(Int32,Int32)]=[]
