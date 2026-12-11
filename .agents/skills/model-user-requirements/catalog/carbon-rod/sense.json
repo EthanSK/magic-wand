@@ -73,5 +73,15 @@
     "id": "sense-wire-side-up",
     "status": "active",
     "text": "For the current wired Sense build, adopt the flipped mounting with the soldered wire side facing upward, away from the rod. Preserve easy installation and removal and the visible vein-like wiring. Earlier label-side-up fitting records remain historical evidence; do not apply their orientation to this adopted build or infer unmeasured wiring clearance."
+  },
+  {
+    "id": "sense-keeper-outward-spring",
+    "status": "active",
+    "text": "Make the sliding XIAO holder keeper engage its intended clips without bending upward or bypassing the catch, and give its clips a little more flexible outward spring pressure so it stays retained. Preserve deliberate insertion and removal, the holder's board fit, the current wire-side-up assembly and clearance from wires and solder joints. Check the exact keeper, holder, engagement path and flex direction before changing clip geometry."
+  },
+  {
+    "id": "sense-keeper-falls-out-report",
+    "status": "evidence",
+    "text": "On 11 December the user first tentatively reported that the piece clipping into the XIAO holder falls out, then clarified that it bends upward and does not clip onto the holder as intended. He asked for a little more bendy outward spring friction and a redesign. The current model pair is the R99 holder and reused R83 sliding keeper. The exact printed copy, amount of play and physical cause are unmeasured; successful catch engagement was not reported."
   }
 ]

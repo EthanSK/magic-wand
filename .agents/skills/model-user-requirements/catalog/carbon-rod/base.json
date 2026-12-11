@@ -89,5 +89,10 @@
     "id": "r91-early-layer-detachment",
     "status": "evidence",
     "text": "The first R91 complete key-holder trial showed a raised filament loop on layer two, followed by a growing tangle and a displaced part on layer three. The user reported that the key holder came away from the build plate. The camera does not establish which connection failed first. The retry slows the earliest layers while retaining the functional shapes and release ties. Verify adhesion through the same early layers before treating the change as effective."
+  },
+  {
+    "id": "r100-carrier-retry-failure",
+    "status": "evidence",
+    "text": "The R100 two-paddle-tab retry was canceled after carrier failure, with heater targets off. Saved camera images show the carrier standing on layer 177 and a substantial printed body lying horizontally beside its round pad by layer 183; the intermediate view is occluded. Loose filament later accumulated at that location. The paddle and small fitting pads and the timelapse tower remain visible. The initiating event and whether the plate bond, sacrificial fixture connection or another section failed first are unverified. Cancellation at layer 201 is later than the first observed failure."
   }
 ]
