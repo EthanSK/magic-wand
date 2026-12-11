@@ -21,6 +21,7 @@ func log(_ args:Any...){}
 ${source.slice(a,b)}
 struct Pause {var paused=false}
 final class Harness {
+ var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
  var actionPause=Pause(),nativeScroll=WandNativeScrollGesture()
  let heldScroll=WandHeldScroll()
