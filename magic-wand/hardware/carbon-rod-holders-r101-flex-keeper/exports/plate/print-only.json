@@ -1,0 +1,14 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "3de9808c2da4d8a6e77e0af3c96c2675750fec9f6a4cb1c75c832fccb44f88b5",
+  "file": "R101-XIAO-Spring-Keeper-A1-mini-PETG-print-only.3mf",
+  "sha256": "1c731a4d67442ca0e4d221715346b4f6944461f64de0e222a7017da60f1dc2c8",
+  "gcode_sha256": "132307b2e50392b9ee28781f040e2d00b3460302375674892d99ab333d1c7b68",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Near_Keeper"
+  ],
+  "reviewed_reports_sha256": {
+    "native-slice101.json": "e6f463ac4df49d00386168926110025f47b471430e92aef725f76cc5328cbdef"
+  }
+}

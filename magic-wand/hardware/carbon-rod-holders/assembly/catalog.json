@@ -1,6 +1,12 @@
 {
-  "current": "r100",
+  "current": "r101",
   "versions": [
+    {
+      "id": "r101",
+      "label": "R101 XIAO keeper trial",
+      "guide": "../../carbon-rod-holders-r101-flex-keeper/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r100",
       "label": "R100 \u00b7 raised touch paddle",

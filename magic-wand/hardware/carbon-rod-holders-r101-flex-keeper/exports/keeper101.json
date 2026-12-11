@@ -1,0 +1,1305 @@
+{
+ "revision": "R101",
+ "part": "XIAO_Near_Keeper",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "inputs": {
+  "r83_keeper_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+  "r99_holder_sha256": "d24e05ed9b6a7061cfe532bb146cecd423ec45224a041df487cbccf771abeaeb",
+  "as_measured": true
+ },
+ "outputs": {
+  "assembly": {
+   "file": "XIAO_Near_Keeper-assembly.stl",
+   "sha256": "d8979b471d6f464f1a375cc6def347bf17fe32b6a369e27b577eec2c155fc535"
+  },
+  "print_pose": {
+   "file": "XIAO_Near_Keeper-SOURCE-REQUIRES-PREPARATION.stl",
+   "sha256": "084a069a6e7f39cd2e1c41f3bd47fd2cbc69b835bcf9a4788cbbd728514fb5e6"
+  }
+ },
+ "frames": {
+  "assembly_file": "the R17 to R83 frame, as the R83 keeper file: X across the board, +Y toward USB, +Z above the board",
+  "installed_offset_mm": [
+   0.0,
+   0.0,
+   3.3
+  ],
+  "installed_note": "R84 and later holders carry the board and keeper 3.30 mm higher: add this to the assembly file",
+  "print_pose": "top face on the bed, as R25 and R83",
+  "print_to_assembly": [
+   [
+    1.0,
+    0.0,
+    0.0,
+    -13.300000190734863
+   ],
+   [
+    -0.0,
+    -1.0,
+    1.2246467991473532e-16,
+    3.0
+   ],
+   [
+    -0.0,
+    -1.2246467991473532e-16,
+    -1.0,
+    11.949999809265138
+   ],
+   [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  ]
+ },
+ "source_sha256": {
+  "design101.py": "e39a400dd5101c597408ef63d2fab4df1dfadf7239f49bb40bd61ccac77ecf1f",
+  "check101.py": "58041c50c6edc1d57866eabf30fd768894111b9461e4e5cf848b7320cc461a45"
+ },
+ "solid": {
+  "pieces": 1,
+  "box_mm": [
+   -13.3,
+   -8.0,
+   8.75,
+   13.3,
+   3.0,
+   11.95
+  ],
+  "r83_box_mm": [
+   -13.0,
+   -8.0,
+   8.75,
+   13.0,
+   3.0,
+   11.95
+  ],
+  "volume_mm3": 292.39,
+  "r83_volume_mm3": 319.3,
+  "added_mm3": 1.219,
+  "removed_mm3": 28.129,
+  "changed_outside_the_tooth_and_ear_zones_mm3": 0.0,
+  "changed_outside_those_zones_where": [],
+  "added_outside_the_two_crowns_and_the_tooth_mm3": 0.0,
+  "right_ear_plan_at_z_11p5": [
+   [
+    13.0,
+    -7.21
+   ],
+   [
+    13.0,
+    -6.57
+   ],
+   [
+    13.0,
+    -2.91
+   ],
+   [
+    13.01,
+    -2.9
+   ],
+   [
+    13.01,
+    -2.9
+   ],
+   [
+    13.02,
+    -2.89
+   ],
+   [
+    13.02,
+    -2.88
+   ],
+   [
+    13.03,
+    -2.87
+   ],
+   [
+    13.03,
+    -2.87
+   ],
+   [
+    13.1,
+    -2.64
+   ],
+   [
+    13.16,
+    -2.47
+   ],
+   [
+    13.29,
+    -2.07
+   ],
+   [
+    13.29,
+    -2.06
+   ],
+   [
+    13.3,
+    -2.05
+   ],
+   [
+    13.3,
+    -2.04
+   ],
+   [
+    13.3,
+    -2.03
+   ],
+   [
+    13.3,
+    -1.99
+   ],
+   [
+    13.3,
+    -1.78
+   ],
+   [
+    13.3,
+    -1.77
+   ],
+   [
+    13.3,
+    -1.75
+   ],
+   [
+    13.3,
+    -1.75
+   ],
+   [
+    13.29,
+    -1.73
+   ],
+   [
+    13.29,
+    -1.73
+   ],
+   [
+    13.29,
+    -1.72
+   ],
+   [
+    13.24,
+    -1.63
+   ],
+   [
+    13.09,
+    -1.33
+   ],
+   [
+    13.03,
+    -1.22
+   ],
+   [
+    13.03,
+    -1.21
+   ],
+   [
+    13.02,
+    -1.2
+   ],
+   [
+    13.02,
+    -1.19
+   ],
+   [
+    13.0,
+    -1.18
+   ],
+   [
+    13.0,
+    -1.18
+   ],
+   [
+    13.0,
+    -1.18
+   ],
+   [
+    13.0,
+    -1.17
+   ],
+   [
+    13.0,
+    -1.15
+   ],
+   [
+    12.82,
+    -0.9
+   ],
+   [
+    12.75,
+    -0.8
+   ],
+   [
+    12.28,
+    -0.8
+   ],
+   [
+    12.1,
+    -0.8
+   ],
+   [
+    12.1,
+    -4.97
+   ],
+   [
+    12.1,
+    -6.21
+   ],
+   [
+    12.1,
+    -6.6
+   ],
+   [
+    12.1,
+    -6.63
+   ],
+   [
+    12.1,
+    -6.64
+   ],
+   [
+    12.09,
+    -6.67
+   ],
+   [
+    12.09,
+    -6.68
+   ],
+   [
+    12.08,
+    -6.7
+   ],
+   [
+    12.08,
+    -6.71
+   ],
+   [
+    12.06,
+    -6.74
+   ],
+   [
+    12.06,
+    -6.75
+   ],
+   [
+    12.04,
+    -6.77
+   ],
+   [
+    12.04,
+    -6.78
+   ],
+   [
+    12.02,
+    -6.8
+   ],
+   [
+    12.01,
+    -6.81
+   ],
+   [
+    11.99,
+    -6.83
+   ],
+   [
+    11.98,
+    -6.84
+   ],
+   [
+    11.96,
+    -6.85
+   ],
+   [
+    11.95,
+    -6.86
+   ],
+   [
+    11.92,
+    -6.87
+   ],
+   [
+    11.91,
+    -6.88
+   ],
+   [
+    11.89,
+    -6.89
+   ],
+   [
+    11.88,
+    -6.89
+   ],
+   [
+    11.85,
+    -6.9
+   ],
+   [
+    11.84,
+    -6.9
+   ],
+   [
+    11.81,
+    -6.9
+   ],
+   [
+    11.8,
+    -6.9
+   ],
+   [
+    11.77,
+    -6.9
+   ],
+   [
+    11.76,
+    -6.9
+   ],
+   [
+    11.73,
+    -6.89
+   ],
+   [
+    11.72,
+    -6.89
+   ],
+   [
+    11.7,
+    -6.88
+   ],
+   [
+    11.69,
+    -6.88
+   ],
+   [
+    11.66,
+    -6.86
+   ],
+   [
+    11.65,
+    -6.86
+   ],
+   [
+    11.63,
+    -6.84
+   ],
+   [
+    11.62,
+    -6.84
+   ],
+   [
+    11.6,
+    -6.82
+   ],
+   [
+    11.59,
+    -6.81
+   ],
+   [
+    11.57,
+    -6.79
+   ],
+   [
+    11.56,
+    -6.78
+   ],
+   [
+    11.55,
+    -6.76
+   ],
+   [
+    11.54,
+    -6.75
+   ],
+   [
+    11.53,
+    -6.72
+   ],
+   [
+    11.52,
+    -6.71
+   ],
+   [
+    11.51,
+    -6.69
+   ],
+   [
+    11.51,
+    -6.68
+   ],
+   [
+    11.5,
+    -6.65
+   ],
+   [
+    11.5,
+    -6.64
+   ],
+   [
+    11.5,
+    -6.61
+   ],
+   [
+    11.5,
+    -6.6
+   ],
+   [
+    11.5,
+    -2.35
+   ],
+   [
+    11.5,
+    -1.96
+   ],
+   [
+    11.5,
+    -0.69
+   ],
+   [
+    11.45,
+    -0.64
+   ],
+   [
+    11.31,
+    -0.5
+   ],
+   [
+    11.02,
+    -0.5
+   ],
+   [
+    10.9,
+    -0.5
+   ],
+   [
+    10.82,
+    -0.58
+   ],
+   [
+    10.6,
+    -0.8
+   ],
+   [
+    10.6,
+    -0.82
+   ],
+   [
+    10.6,
+    -0.88
+   ],
+   [
+    10.48,
+    -1.0
+   ],
+   [
+    13.0,
+    -8.0
+   ]
+  ],
+  "unchanged_mm3": {
+   "corner_paws": 0.0,
+   "tongue_and_nail_tab": 0.0,
+   "strap_between_its_ends": 0.0,
+   "rigid_part_of_each_ear": 0.0
+  },
+  "above_the_wires_mm3": 0.0,
+  "open_right_band_mm3": 0.0,
+  "plate_z_mm": [
+   10.35,
+   11.95
+  ],
+  "ear_under_the_roof_mm": {
+   "rigid_part": [
+    10.9,
+    11.5
+   ],
+   "rail": [
+    12.1,
+    13.0
+   ]
+  },
+  "gaps_in_the_groove_mm": {
+   "below": 0.1,
+   "above": 0.2,
+   "rail_to_wall_away_from_the_crown": 0.2,
+   "nose_to_closed_end": 0.2,
+   "all": "as R83"
+  }
+ },
+ "slide": {
+  "r101": {
+   "poses": 109,
+   "cannot_pass_at_dy_mm": [],
+   "worst_overlap_mm3": {
+    "holder": 6e-06,
+    "board": 0.0
+   },
+   "tongue": {
+    "first_lifted_at_dy_mm": -2.4,
+    "most_blend": 0.789,
+    "most_at_dy_mm": -1.4,
+    "most_lift_at_tooth_root_side_edge_mm": 0.315,
+    "last_lifted_at_dy_mm": -0.4,
+    "relaxed_from_dy_mm": -0.3
+   },
+   "rails": {
+    "first_bent_at_dy_mm": -3.4,
+    "seated_blend": 0.367,
+    "seated_crown_moved_in_mm": 0.11
+   },
+   "release_overlap_mm3": {
+    "pull_to_stop": 0.0,
+    "lift": 0.0,
+    "remove": 0.0,
+    "relax": 0.0
+   },
+   "release_starts_at_dy_mm": -0.43,
+   "tongue_blend_riding_the_slope_at_the_stop": 0.072
+  },
+  "r83_as_drawn": {
+   "poses": 109,
+   "cannot_pass_at_dy_mm": [],
+   "worst_overlap_mm3": {
+    "holder": 6e-06,
+    "board": 0.0
+   },
+   "tongue": {
+    "first_lifted_at_dy_mm": -2.0,
+    "most_blend": 0.664,
+    "most_at_dy_mm": -1.4,
+    "most_lift_at_tooth_root_side_edge_mm": 0.266,
+    "last_lifted_at_dy_mm": -0.191,
+    "relaxed_from_dy_mm": -0.189
+   },
+   "rails": {
+    "first_bent_at_dy_mm": null,
+    "seated_blend": 0.0,
+    "seated_crown_moved_in_mm": 0.0
+   },
+   "release_overlap_mm3": {
+    "pull_to_stop": 0.0,
+    "lift": 0.0,
+    "remove": 0.0,
+    "relax": 0.0
+   },
+   "release_starts_at_dy_mm": -0.18,
+   "tongue_blend_riding_the_slope_at_the_stop": 0.0
+  },
+  "r83_as_printed_at_0p2_layers": {
+   "poses": 109,
+   "cannot_pass_at_dy_mm": [],
+   "worst_overlap_mm3": {
+    "holder": 6e-06,
+    "board": 0.0
+   },
+   "tongue": {
+    "first_lifted_at_dy_mm": -2.1,
+    "most_blend": 0.789,
+    "most_at_dy_mm": -1.4,
+    "most_lift_at_tooth_root_side_edge_mm": 0.315,
+    "last_lifted_at_dy_mm": -0.15,
+    "relaxed_from_dy_mm": -0.1
+   },
+   "rails": {
+    "first_bent_at_dy_mm": null,
+    "seated_blend": 0.0,
+    "seated_crown_moved_in_mm": 0.0
+   },
+   "release_overlap_mm3": {
+    "pull_to_stop": 0.0,
+    "lift": 0.0,
+    "remove": 0.0,
+    "relax": 0.0
+   },
+   "release_starts_at_dy_mm": -0.18,
+   "tongue_blend_riding_the_slope_at_the_stop": 0.072
+  }
+ },
+ "seated": {
+  "rails_bent_in_at_the_crown_mm": 0.11,
+  "into_the_holder_mm3": 0.0,
+  "to_the_holder_mm": 0.006,
+  "r83_to_the_holder_mm": 0.088,
+  "unbent_crowns_into_the_groove_walls_mm3": 0.1604,
+  "into_the_board_mm3": 0.0,
+  "board_positions": 18,
+  "into_board_components_mm3": 0.0,
+  "to_the_board_mm": {
+   "r101": 0.3,
+   "r83": 0.3
+  },
+  "paw_over_the_board_mm": 0.3,
+  "slit_left_beside_the_bent_rail_mm": 0.452,
+  "tooth_rear_corner_to_the_floor_mm": {
+   "r101": 0.143,
+   "r83_as_drawn": 0.095,
+   "r83_as_printed_at_0p2_layers": 0.045
+  },
+  "under_the_land": "nothing: it lies in front of the ridge's end at Y 0.20",
+  "keeper_sitting_low_in_its_grooves_into_the_holder_mm3": 0.0,
+  "keeper_sitting_high_in_its_grooves_into_the_holder_mm3": 0.0
+ },
+ "catch": {
+  "holder_stop": {
+   "face_y_mm": -0.64,
+   "crest_z_mm": 10.06,
+   "root_z_mm": 9.78,
+   "face_height_mm": 0.28,
+   "unchanged": true
+  },
+  "tooth": {
+   "rear_face_y_mm": {
+    "r101": -0.2,
+    "r83": -0.45
+   },
+   "underside_z_mm": {
+    "r101": 9.75,
+    "r83_as_drawn": 9.8,
+    "r83_as_printed_at_0p2_layers": 9.75
+   },
+   "below_the_crest_mm": {
+    "r101": 0.31,
+    "r83_as_drawn": 0.26,
+    "r83_as_printed_at_0p2_layers": 0.31
+   },
+   "below_the_stop_root_mm": 0.03,
+   "drops_this_far_before_home_mm": {
+    "r101": 0.44,
+    "r83": 0.19
+   },
+   "can_come_back_before_the_stop_mm": {
+    "r101": 0.44,
+    "r83": 0.19
+   },
+   "length_y_mm": {
+    "r101": 0.95,
+    "r83": 1.2
+   },
+   "layers_from_the_bed_face": {
+    "tooth": 11.0,
+    "land": 12.0,
+    "r83_as_drawn": 10.75
+   }
+  },
+  "land": {
+   "x_mm": [
+    0.45,
+    1.5
+   ],
+   "y_mm": [
+    0.3,
+    0.75
+   ],
+   "underside_z_mm": 9.549999999999999,
+   "below_the_crest_mm": 0.51,
+   "meets_the_stop_this_far_back_mm": 0.94,
+   "bent_tongue_is_higher_here_than_at_the_tooth_edge_by_mm": 0.208
+  },
+  "straight_pull_blocked_mm3": {
+   "r101": 0.1441,
+   "r83_as_drawn": 0.1092
+  },
+  "mm_of_face_below_the_crest": [
+   {
+    "keeper_lifted_mm": 0.0,
+    "within_the_grooves": true,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.28,
+      "land_mm": 0.28
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.27,
+      "land_mm": 0.28
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.23,
+      "land_mm": 0.28
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.26,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.22,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.18,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.28,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.27,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.23,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.1,
+    "within_the_grooves": true,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.21,
+      "land_mm": 0.28
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.17,
+      "land_mm": 0.28
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.13,
+      "land_mm": 0.277
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0021
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.16,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.12,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.08,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.21,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.17,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.13,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.2,
+    "within_the_grooves": true,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.11,
+      "land_mm": 0.28
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.07,
+      "land_mm": 0.244
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.03,
+      "land_mm": 0.177
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0106
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.06,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.02,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.11,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.07,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.03,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.26,
+    "within_the_grooves": false,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.05,
+      "land_mm": 0.25
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.01,
+      "land_mm": 0.184
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.117
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0158
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.05,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.01,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.31,
+    "within_the_grooves": false,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.2
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.134
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.067
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0202
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.4,
+    "within_the_grooves": false,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.11
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.044
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0108
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.51,
+    "within_the_grooves": false,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   },
+   {
+    "keeper_lifted_mm": 0.55,
+    "within_the_grooves": false,
+    "r101": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": 0.0
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_drawn": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    },
+    "r83_as_printed_at_0p2_layers": {
+     "tongue_blend_0.00": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.10": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "tongue_blend_0.20": {
+      "shallow_face_mm": 0.0,
+      "land_mm": null
+     },
+     "into_the_stop_0p10_past_the_land_after_the_shallow_face_slips_mm3": 0.0
+    }
+   }
+  ],
+  "highest_lift_still_held_mm": {
+   "note": "of the lifts tried: 0.00, 0.10, 0.20, 0.26, 0.31, 0.40, 0.51, 0.55; the grooves allow 0.20",
+   "tongue_blend_0.00": {
+    "r101": 0.4,
+    "r83_as_drawn": 0.2,
+    "r83_as_printed_at_0p2_layers": 0.26
+   },
+   "tongue_blend_0.10": {
+    "r101": 0.4,
+    "r83_as_drawn": 0.2,
+    "r83_as_printed_at_0p2_layers": 0.26
+   },
+   "tongue_blend_0.20": {
+    "r101": 0.31,
+    "r83_as_drawn": 0.1,
+    "r83_as_printed_at_0p2_layers": 0.2
+   }
+  },
+  "tongue_blend_needed_when_held_short_of_home": {
+   "by_dy_mm": {
+    "-0.60": {
+     "r101": 0.766,
+     "r83_as_drawn": 0.644,
+     "r83_as_printed_at_0p2_layers": 0.769
+    },
+    "-0.50": {
+     "r101": 0.761,
+     "r83_as_drawn": 0.644,
+     "r83_as_printed_at_0p2_layers": 0.769
+    },
+    "-0.45": {
+     "r101": 0.74,
+     "r83_as_drawn": 0.644,
+     "r83_as_printed_at_0p2_layers": 0.768
+    },
+    "-0.43": {
+     "r101": 0.052,
+     "r83_as_drawn": 0.644,
+     "r83_as_printed_at_0p2_layers": 0.768
+    },
+    "-0.30": {
+     "r101": 0.0,
+     "r83_as_drawn": 0.64,
+     "r83_as_printed_at_0p2_layers": 0.764
+    },
+    "-0.20": {
+     "r101": 0.0,
+     "r83_as_drawn": 0.618,
+     "r83_as_printed_at_0p2_layers": 0.74
+    },
+    "-0.18": {
+     "r101": 0.0,
+     "r83_as_drawn": 0.0,
+     "r83_as_printed_at_0p2_layers": 0.052
+    },
+    "-0.10": {
+     "r101": 0.0,
+     "r83_as_drawn": 0.0,
+     "r83_as_printed_at_0p2_layers": 0.0
+    },
+    "+0.00": {
+     "r101": 0.0,
+     "r83_as_drawn": 0.0,
+     "r83_as_printed_at_0p2_layers": 0.0
+    }
+   },
+   "reading": "0 means the tooth has dropped and the tongue is relaxed; above 0 it is still held up on the crest"
+  },
+  "what_the_land_does_not_do": {
+   "case": "the ears stay at their drawn height and only the tongue is pushed up until the shallow face is level with the crest",
+   "land_left_below_the_crest_mm": 0.0,
+   "reading": "the land is lifted with the tongue. It answers a keeper sitting high, not a tongue held up"
+  }
+ },
+ "rails": {
+  "rail_mm": {
+   "wide": 0.9,
+   "deep": 1.6,
+   "root_y": -6.75,
+   "tip_y": -0.8,
+   "root_to_crown": 4.85,
+   "slit": 0.6,
+   "slit_ends_y": -6.9,
+   "root_block_behind_the_slit": 1.1
+  },
+  "crown_mm": {
+   "top_x": 13.299999999999999,
+   "groove_wall_x": 13.2,
+   "preload": 0.1,
+   "flat_top_y": [
+    -2.05,
+    -1.75
+   ],
+   "front_slope_deg": 26.6,
+   "rear_slope_deg": 18.4,
+   "bed_face_relief": 0.2,
+   "in_the_groove_from_the_mouth": 2.95
+  },
+  "begins_to_press_this_far_before_home_mm": 3.4,
+  "ears_enter_the_roofed_grooves_before_home_mm": 4.5,
+  "tooth_first_meets_the_ramp_before_home_mm": 2.4,
+  "arithmetic": {
+   "assumed": {
+    "stiffness_mpa": 2000.0,
+    "friction": 0.3,
+    "model": "point-load cantilever, as the tongue is drawn"
+   },
+   "rail_stiffness_n_per_mm": 5.11,
+   "cases": {
+    "as_drawn": {
+     "bent_in_mm": 0.1,
+     "push_per_rail_n": 0.51,
+     "friction_both_rails_n": 0.31,
+     "root_strain_percent": 0.57
+    },
+    "parts_0p10_looser": {
+     "bent_in_mm": 0.0,
+     "push_per_rail_n": 0.0,
+     "friction_both_rails_n": 0.0,
+     "root_strain_percent": 0.0
+    },
+    "parts_0p15_tighter": {
+     "bent_in_mm": 0.25,
+     "push_per_rail_n": 1.28,
+     "friction_both_rails_n": 0.77,
+     "root_strain_percent": 1.43
+    },
+    "keeper_pushed_hard_to_one_side": {
+     "bent_in_mm": 0.3,
+     "push_per_rail_n": 1.53,
+     "friction_both_rails_n": 0.92,
+     "root_strain_percent": 1.72
+    }
+   },
+   "keeper_weight_n": 0.0036,
+   "tongue_root_strain_percent": {
+    "passing_the_crest": {
+     "r101": 1.96,
+     "r83_as_drawn": 1.65,
+     "r83_as_printed_at_0p2_layers": 1.96
+    },
+    "lifted_by_the_nail_tab": 2.49
+   }
+  },
+  "not_known": "the real stiffness of the printed PETG, how much preload is left after it has sat bent (PETG relaxes), friction on these surfaces, and wear"
+ },
+ "wires_and_print": {
+  "added_material": "two crowns inside the grooves (X beyond 13.0) and the land under the tongue (0.2 mm deeper over 1.05 x 0.45 mm); nowhere else",
+  "r83_gauge_lead_met_on_the_way_in_mm3": {
+   "r101": 0.0,
+   "r83": 0.0
+  },
+  "lower_loom_sleeve_to_the_seated_keeper_mm": {
+   "r101": 1.133,
+   "r83": 1.133
+  },
+  "land_sweeps": "the strip X 0.45 to 1.50, Z 9.55 to 9.75, under the tongue from behind the holder to the catch: 0.2 mm below where the tooth runs",
+  "wire_touching_edges": "none new: the strap's chamfered edges, the paws and the tongue are R83's; the rails and slits are in the ears, outside both paws",
+  "printed": {
+   "pose": "top face on the bed, as R25 and R83",
+   "height_mm": 3.2,
+   "layer_assumed_mm": 0.2,
+   "layers": 16,
+   "islands_starting_on_nothing": [],
+   "printed_over_air": [
+    {
+     "print_z_mm": 1.6,
+     "size_mm": [
+      12.5,
+      2.22
+     ]
+    }
+   ],
+   "r83_printed_over_air": [
+    {
+     "print_z_mm": 1.6,
+     "size_mm": [
+      12.5,
+      2.22
+     ]
+    }
+   ],
+   "tooth_and_land_from_the_bed_mm": {
+    "tooth": 2.2,
+    "land": 2.4,
+    "r83_tooth_as_drawn": 2.15,
+    "note": "both on 0.2 mm layer planes from the bed face: 11 and 12 layers. Astra's slice decides"
+   },
+   "smallest_features_mm": {
+    "rail": 0.9,
+    "slit": 0.6,
+    "land": [
+     1.05,
+     0.45
+    ],
+    "root_block": 1.1
+   }
+  }
+ },
+ "not_known": [
+  "what bends on Ethan's printed keeper, and where his wires touch it",
+  "the printed keeper's real tooth height and the holder's real stop face (both fall between 0.2 mm layers)",
+  "rail preload, friction and how they last",
+  "latch and release force",
+  "fit of the crowns in the printed grooves"
+ ],
+ "failed": [],
+ "passes": true
+}
