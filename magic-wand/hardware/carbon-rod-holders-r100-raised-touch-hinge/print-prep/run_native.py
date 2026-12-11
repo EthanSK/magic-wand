@@ -5,7 +5,7 @@ import argparse, hashlib, json, os, subprocess, sys
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
-from inventory100 import native_plate
+from inventory100 import EXPECTED, native_plate
 
 ap = argparse.ArgumentParser(description=__doc__)
 ap.add_argument("--hardware", type=Path, required=True)
@@ -15,7 +15,14 @@ ap.add_argument("--stage", choices=["primary", "reopened"], required=True)
 ap.add_argument("--no-support-trial", action="store_true")
 ap.add_argument("--carrier-brim", type=float, default=16.0)
 ap.add_argument("--tower-brim", type=float, default=12.0)
+ap.add_argument(
+    "--stabilized-carrier-only",
+    action="store_true",
+    help="Keep the original carrier and add the checked removable foot and shell braces.",
+)
 a = ap.parse_args()
+if a.stabilized_carrier_only and a.no_support_trial:
+    ap.error("The stabilized carrier requires the original R100 rear landing supports.")
 local = Path(__file__).parent
 out = a.out.resolve()
 h = a.hardware.resolve()
@@ -39,6 +46,7 @@ frame = out / "layout.frame.json"
 if a.stage == "primary":
     if layout.exists() or (out / "native").exists():
         raise FileExistsError(out)
+    kit_dir = out / "base-kit" if a.stabilized_carrier_only else out
     sources = {
         n: (a.models / f).resolve(strict=True)
         for n, f in [
@@ -53,7 +61,7 @@ if a.stage == "primary":
         "--hardware",
         h,
         "--out",
-        out,
+        kit_dir,
         "--tower-brim",
         a.tower_brim,
         "--carrier-brim",
@@ -64,12 +72,31 @@ if a.stage == "primary":
     if a.no_support_trial:
         cmd.append("--no-support-trial")
     run(cmd)
-    rough = out / "layout-before-seam.3mf"
+    rough = kit_dir / "layout-before-seam.3mf"
     rough_frame = rough.with_suffix(".frame.json")
-    run([sys.executable, local / "paint_guard.py", rough, rough_frame, layout])
+    kit_layout = kit_dir / "layout.3mf"
+    run([sys.executable, local / "paint_guard.py", rough, rough_frame, kit_layout])
     f = json.loads(rough_frame.read_text())
-    f["layout_sha256"] = sha(layout)
-    write(frame, f)
+    f["layout_sha256"] = sha(kit_layout)
+    kit_frame = kit_dir / "layout.frame.json"
+    write(kit_frame, f)
+    if a.stabilized_carrier_only:
+        run(
+            [
+                sys.executable,
+                local / "carrier_stabilizer.py",
+                "--hardware",
+                h,
+                "--models",
+                a.models,
+                "--layout",
+                kit_layout,
+                "--frame",
+                kit_frame,
+                "--out",
+                out,
+            ]
+        )
     write(out / "source-hashes.json", {n: sha(p) for n, p in sources.items()})
     project = layout
     target = out
@@ -89,7 +116,10 @@ run(
     env={**os.environ, "AGENT_SCRATCH_DIR": str(target)},
 )
 with ZipFile(target / "OP1-hinge.gcode.3mf") as job:
-    native_plate(ET.fromstring(job.read("Metadata/slice_info.config")))
+    expected = ("Key_Carrier",) if a.stabilized_carrier_only else EXPECTED
+    native_plate(
+        ET.fromstring(job.read("Metadata/slice_info.config")), expected=expected
+    )
 receipt = json.loads((target / "OP1-hinge.gcode.native.json").read_text())
 assert receipt["return_code"] == 0 and len(receipt["plates"]) == 1, receipt
 native_log = (target / "native/slice.log").read_text()
