@@ -106,7 +106,7 @@ final class Harness {
  func finishMouseButtonHold(now:Double,released:Bool=true){}
  func probeHoldTarget(at:CGPoint,token:UUID){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){}
- func receive(_ line:String){let eventTime=ProcessInfo.processInfo.systemUptime;for _ in [0] {
+ func receive(_ line:String,at timestamp:Double?=nil){let eventTime=timestamp ?? ProcessInfo.processInfo.systemUptime;for _ in [0] {
  let paused=actionPause.paused
 ${bottom}
 ${follow}
@@ -226,7 +226,12 @@ let d=make(follow:false);tap(d);wait(0.1);tap(d)
 precondition(warps==0 && d.pendingRecenter != nil);wait(0.35)
 precondition(warps==1 && d.dwell.following && d.controls.starts==0 && d.commands.last!.contains("setMouseFollow(true)"),"double click centres once its window passes")
 // A later unrelated press after a double click centres first, as before.
-let early=make(follow:false);tap(early);wait(0.1);tap(early);wait(0.01);early.receive("@BOTTOM 1")
+// Device timestamps define bounce spacing; a loaded host can oversleep10ms
+// beyond the30ms threshold and must not change this fixture's input gesture.
+let early=make(follow:false),bounceTime=ProcessInfo.processInfo.systemUptime
+early.receive("@BOTTOM 1",at:bounceTime);early.receive("@BOTTOM 0",at:bounceTime+0.06)
+early.receive("@BOTTOM 1",at:bounceTime+0.16);early.receive("@BOTTOM 0",at:bounceTime+0.22)
+early.receive("@BOTTOM 1",at:bounceTime+0.23)
 precondition(warps==2 && early.controls.starts==0,"a bounce-fast third press is not the shortcut; the centre runs at once")
 early.receive("@BOTTOM 0")
 // A held second press is the explicit drag, never a screenshot.
