@@ -94,5 +94,10 @@
     "id": "r100-carrier-retry-failure",
     "status": "evidence",
     "text": "The R100 two-paddle-tab retry was canceled after the standing carrier tipped and loose filament accumulated, with heater targets off at cancellation on layer 201. Camera views show it upright on layer 177 and fallen by layer 183; native timelapse shows the foot shifting before it tips. The broad circular rim stays on the sheet, but exact source and G-code identify it as a one-layer native brim, not a connected structural base. About 117 square millimetres of first-layer material belongs to the carrier itself; its removable risers do not form positive braces. The eight other functional pieces finished their programmed paths before the fall, but physical condition and fit remain unverified. The initiating force and exact carrier-to-sheet separation remain unconfirmed; wider brim alone is not established as the remedy."
+  },
+  {
+    "id": "r100-stabilized-carrier-trial",
+    "status": "evidence",
+    "text": "The R100 carrier-only trial with a connected two-layer foot, two low tabs and opposing side braces completed all 329 layers on 11 December 2026. Camera checkpoints showed the carrier upright and its visible feet and braces attached through the finish; terminal status reported completion without a fault and both heater targets off. Fine hair-like stringing remained. This establishes attachment through one full trial, not support-release force, cleaned opening dimensions, strength or physical assembly fit. The functional carrier mesh was unchanged from the failed retry."
   }
 ]

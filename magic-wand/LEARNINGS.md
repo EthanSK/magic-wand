@@ -2456,6 +2456,8 @@ cleanup, strength or physical fit.
 
 R100 provided a recorded example with the exact slice available. The carrier rocked before it fell while the round brim stayed on the plate. The native first layer contained about 117 mm² of functional carrier and 2,446 mm² of brim alone. The carrier-level brim gap was zero even though the global profile specified 0.10 mm. The revised fixture has continuous roads from the carrier into each of its four cut sites. The recording does not identify the first force, and sliced connections do not establish removal force. [Carrier-only R100 trial](hardware/carbon-rod-holders-r100-raised-touch-hinge/README.md#carrier-only-stability-trial)
 
+The stabilized R100 carrier completed all 329 layers with its visible feet and braces still attached. This is one successful attachment trial, not proof of release force or assembly fit. Fine stringing remained and needs clearing before the hinge, rod and board openings are tested. Preserve the four accessible cut sites and support the shell during release instead of levering on the functional hinge.
+
 The R17 trial completed, but physical cleanup failed: Ethan reported breaking the
 XIAO holder while removing its base, and the battery base was also too difficult
 to remove. The main anchors used six 2.2 mm wide necks, fused through four 0.2 mm
