@@ -1,0 +1,283 @@
+{
+  "parts": [
+    "Key_Carrier"
+  ],
+  "file": "R100-Carrier-Only-Stabilized-A1-mini-PETG-print-only.3mf",
+  "print_only_sha256": "c1485076d735697e94c30e34c8da3b3b91e2f093b1deb1a307fe91f5229b2bc5",
+  "source_sha256": {
+    "carrier_stl": "61ca4eb1279242b7edbe8de72a66a77b8d0678d31ae493fe19c63b716702c651",
+    "painted_carrier_native_resource": "0aafda0b3e3cd26871f474c6e8d90e7e9e1d5b835154b830b1209537244a41ed"
+  },
+  "native_input_rebuild": {
+    "every_native_input_member_byte_identical": true,
+    "matched_member_sha256": {
+      "[Content_Types].xml": "ccb5be69ca50ec02131d97263bd10ac021b7bf856e57604b5a7cddbbec41798e",
+      "_rels/.rels": "16320c5e9ae02d96c5be0452dda9c06b74425de791265c66dd4e8618cb2a43d7",
+      "3D/3dmodel.model": "3967faba832c317e8fa014cc1001dcbbed06893f986ca3cc5ec2f1b22dc3bec0",
+      "Metadata/model_settings.config": "ed06d6c944d991cb4aad4d2abf839eed7bef0b9c7554d552f23c87419d8f2237",
+      "Metadata/project_settings.config": "212b5ff39db9136aef3a86c4a8b20ae7fd8146b00339a2a865b3d52cc7904865",
+      "Metadata/layer_config_ranges.xml": "60aadd09cd43d4f4aaeb0d47e62f30ca6aff7d6703722d65c4634f765d803931"
+    },
+    "matched_assembly_to_machine": [
+      [
+        1.0,
+        -0.0,
+        -0.0,
+        94.0
+      ],
+      [
+        0.0,
+        0.0,
+        1.0,
+        105.0
+      ],
+      [
+        0.0,
+        -1.0,
+        0.0,
+        47.05017852783203
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "stabilizer": {
+    "low_ties_x": [
+      6.85,
+      8.75
+    ],
+    "low_tie_y_face": 7.27,
+    "low_width": 0.84,
+    "low_height": 0.4,
+    "high_ties_abs_x": 29.9,
+    "high_tie_y": 9.5,
+    "high_width": 0.84,
+    "high_height_band": [
+      19.0,
+      19.8
+    ],
+    "high_brace_nose_abs_x": 30.82,
+    "foot_mm2_excluding_ties": 1759.857,
+    "two_layer_height": 0.4,
+    "solid_volume_mm3": 1674.976,
+    "coordinates": "Print-local X and Y are assembly X and Z. The third coordinate is height above the plate.",
+    "release_geometry": {
+      "intended_joint_volumes_mm3": [
+        0.1008,
+        0.1008,
+        0.220849,
+        0.220849
+      ],
+      "other_intersection_with_carrier_mm3": 0.0,
+      "new_fixture_to_old_risers_gap_mm": 0.69,
+      "continuous_withdrawal_20_mm_after_four_cuts": {
+        "xy_expansion_each_side_mm": 0.001,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      }
+    }
+  },
+  "settings": {
+    "printer": "Bambu Lab A1 mini",
+    "nozzle_mm": 0.4,
+    "plate": "Textured PEI Plate",
+    "layer_height_mm": 0.2,
+    "initial_nozzle_bed_c": [
+      245,
+      60
+    ],
+    "ending_nozzle_bed_c": [
+      0,
+      0
+    ],
+    "main_carrier_brim_mm": 3,
+    "carrier_brim_object_gap_mm": 0,
+    "tower_brim_mm": 12,
+    "normal_travel_speed_mm_s": 220,
+    "travel_and_default_acceleration_mm_s2": 1500
+  },
+  "slices": {
+    "primary": {
+      "native_archive_sha256": "00849779574a73096d4f0af458365901c88954c99ee97ec639f36862c2ba496e",
+      "gcode_sha256": "f80e75eabe7bca0d84cd8cffc7f97f98bb391108dd5a31ea567daf7dde40fe8c",
+      "time_s": 12396.65,
+      "PETG_g": 22.66,
+      "layers": 329,
+      "without_brim_layer_1_and_2_connected_to_carrier_mm2": [
+        1882.67,
+        1864.19
+      ],
+      "low_ties_width_mm_by_layer": {
+        "1": [
+          0.8,
+          0.8
+        ],
+        "2": [
+          0.8,
+          0.8
+        ]
+      },
+      "upper_ties_width_mm_by_layer": {
+        "96": [
+          0.9,
+          0.9
+        ],
+        "97": [
+          0.9,
+          0.9
+        ],
+        "98": [
+          0.9,
+          0.9
+        ],
+        "99": [
+          0.9,
+          0.9
+        ]
+      },
+      "continuous_extruding_paths_through_each_tie_by_layer": {
+        "1": [
+          2,
+          2
+        ],
+        "2": [
+          2,
+          2
+        ],
+        "96": [
+          2,
+          2
+        ],
+        "97": [
+          2,
+          2
+        ],
+        "98": [
+          2,
+          2
+        ],
+        "99": [
+          2,
+          2
+        ]
+      },
+      "generated_support_conflict_sample_counts": {
+        "rod_8mm": 0,
+        "hinge_pin": 0,
+        "centre_pin_clip": 0,
+        "bought_pouch": 0,
+        "left_hand_finger_rest": 0,
+        "contact_guard": 0,
+        "functional_parts_downstream_of_rear_landing": 0
+      },
+      "free_riser_roof_gap_mm": 0.2,
+      "riser_rod_and_pouch_minimum_clearance_mm": [
+        0.272,
+        0.329
+      ],
+      "minimum_plate_edge_mm": {
+        "Key_Carrier": 28.23,
+        "wipe_tower": 10.23
+      },
+      "carrier_tower_footprint_gap_mm": 33.7,
+      "layer182_one_ended_spans_mm": [
+        3.664,
+        6.347
+      ]
+    },
+    "reopened": {
+      "native_archive_sha256": "2082efb7217a641d8c94fcd380d0e5ba2f9f61ec3a72272a9e6c6d6884892e07",
+      "gcode_sha256": "651b0f1253e6e034f7fccce6971bab2b25586ff29f17d333c28ffc67408f3f30",
+      "time_s": 12381.63,
+      "PETG_g": 22.66,
+      "layers": 329,
+      "without_brim_layer_1_and_2_connected_to_carrier_mm2": [
+        1882.67,
+        1864.19
+      ],
+      "low_ties_width_mm_by_layer": {
+        "1": [
+          0.8,
+          0.8
+        ],
+        "2": [
+          0.8,
+          0.8
+        ]
+      },
+      "upper_ties_width_mm_by_layer": {
+        "96": [
+          0.9,
+          0.9
+        ],
+        "97": [
+          0.9,
+          0.9
+        ],
+        "98": [
+          0.9,
+          0.9
+        ],
+        "99": [
+          0.9,
+          0.9
+        ]
+      },
+      "continuous_extruding_paths_through_each_tie_by_layer": {
+        "1": [
+          2,
+          2
+        ],
+        "2": [
+          2,
+          2
+        ],
+        "96": [
+          2,
+          2
+        ],
+        "97": [
+          2,
+          2
+        ],
+        "98": [
+          2,
+          2
+        ],
+        "99": [
+          2,
+          2
+        ]
+      },
+      "generated_support_conflict_sample_counts": {
+        "rod_8mm": 0,
+        "hinge_pin": 0,
+        "centre_pin_clip": 0,
+        "bought_pouch": 0,
+        "left_hand_finger_rest": 0,
+        "contact_guard": 0,
+        "functional_parts_downstream_of_rear_landing": 0
+      },
+      "free_riser_roof_gap_mm": 0.2,
+      "riser_rod_and_pouch_minimum_clearance_mm": [
+        0.272,
+        0.329
+      ],
+      "minimum_plate_edge_mm": {
+        "Key_Carrier": 28.23,
+        "wipe_tower": 10.23
+      },
+      "carrier_tower_footprint_gap_mm": 33.7,
+      "layer182_one_ended_spans_mm": [
+        3.664,
+        6.347
+      ]
+    }
+  },
+  "digital_evidence": "Matching native input contents, geometry, poses and settings are checked. The independently regenerated slices agree on the measured connections and clearances. Their G-code hashes and some seam positions differ. The print-only export contains the primary native G-code byte-for-byte.",
+  "physical_trial": "Adhesion, release force and assembled fit are unverified at qualification."
+}

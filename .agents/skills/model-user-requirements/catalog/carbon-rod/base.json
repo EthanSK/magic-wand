@@ -93,6 +93,6 @@
   {
     "id": "r100-carrier-retry-failure",
     "status": "evidence",
-    "text": "The R100 two-paddle-tab retry was canceled after carrier failure, with heater targets off. Saved camera images show the carrier standing on layer 177 and a substantial printed body lying horizontally beside its round pad by layer 183; the intermediate view is occluded. Loose filament later accumulated at that location. The paddle and small fitting pads and the timelapse tower remain visible. The initiating event and whether the plate bond, sacrificial fixture connection or another section failed first are unverified. Cancellation at layer 201 is later than the first observed failure."
+    "text": "The R100 two-paddle-tab retry was canceled after the standing carrier tipped and loose filament accumulated, with heater targets off at cancellation on layer 201. Camera views show it upright on layer 177 and fallen by layer 183; native timelapse shows the foot shifting before it tips. The broad circular rim stays on the sheet, but exact source and G-code identify it as a one-layer native brim, not a connected structural base. About 117 square millimetres of first-layer material belongs to the carrier itself; its removable risers do not form positive braces. The eight other functional pieces finished their programmed paths before the fall, but physical condition and fit remain unverified. The initiating force and exact carrier-to-sheet separation remain unconfirmed; wider brim alone is not established as the remedy."
   }
 ]
