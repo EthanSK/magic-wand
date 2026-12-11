@@ -44,21 +44,21 @@ export function receiverFeatures(actions,ageMs=0){
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const flags=[
-    flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'The 8 ms movement average · Mac receiver',!direct),
-    flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Trial · up to 3 ms added delay · no prediction',!direct),
-    flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Separate wobble rejection · tiny motion may need up to 60 ms',!direct),
-    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Separate from the 8 ms average'),
-    flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps aim aligned as the wand rolls'),
-    flag('touch','Touch to move',touch,'Release the touchpad to stop aiming'),
-    flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'HUD selection moves only while touching'),
-    flag('drag',contextual?'Hold to drag · drag targets':'Single hold to drag',native,'Normal mouse down, drag and release'),
-    flag('scroll',contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll',sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,contextual?'One hold chooses from the pointer target':'Hold the second click; release to stop'),
-    flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'Fast upward flick, then lower slowly',facts?.controlVersion!==1),
-    flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'Off with touch to move'),
-    flag('auto-click','Stop to click',typeof native==='boolean'&&(native||typeof facts?.manualClickApplied==='boolean')?!(native||facts.manualClickApplied):undefined,'Automatic click after holding still'),
-    flag('review-axis','Nod/shake review gestures',facts?.options?.reviewAxisGestures,'Separate from normal review circles'),
-    flag('guide','Wand Guide',facts?.guideVisible,'Always-visible instructions panel'),
-    flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Reverses pointer up and down'),
+    flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
+    flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct),
+    flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Keeps tiny hand wobble from moving the pointer. Small deliberate restarts may need up to 60 ms; larger movement passes immediately.',!direct),
+    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck tuning to soften jitter and slow small movements. Can feel steadier but less immediate. On makes the three direct-pointer options inactive.'),
+    flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps pointer, HUD and scrolling directions upright as you roll the wand.'),
+    flag('touch','Touch to move',touch,'The pointer follows only while your finger touches the pad. Lifting your finger stops it.'),
+    flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'On: touch the pad to move the HUD selection. Off: HUD selection can move without touch.'),
+    flag('drag',contextual?'Hold to drag · drag targets':'Single hold to drag',native,contextual?'Hold the mouse button over a recognized draggable item to drag it. Release to drop.':'Hold the mouse button to drag; release to drop.'),
+    flag('scroll',contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll',sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,contextual?'Hold the mouse button over a scroll area, then move the wand to scroll. Release stops.':'Click, then hold the second press and move the wand to scroll. Release stops.'),
+    flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'In Control V1, flick up then lower slowly to scroll up. No buttons needed.',facts?.controlVersion!==1),
+    flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'While following, hold the mouse button still then release to stop following. Kept off with touch to move.'),
+    flag('auto-click','Stop to click',typeof native==='boolean'&&(native||typeof facts?.manualClickApplied==='boolean')?!(native||facts.manualClickApplied):undefined,'Automatically clicks when pointer movement settles. Off: use the mouse button to click.'),
+    flag('review-axis','Nod/shake review gestures',facts?.options?.reviewAxisGestures,'In VS Code review, nod up/down for next and shake sideways for previous. Replaces review circles.'),
+    flag('guide','Wand Guide',facts?.guideVisible,'Shows wand controls in a small panel at the top right.'),
+    flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Flips pointer movement up and down. Left and right stay the same.'),
   ];
   // These are processing explanations, not invented on/off runtime flags.
   // Actual independently switchable features remain above. — GPT-6.1 Sol

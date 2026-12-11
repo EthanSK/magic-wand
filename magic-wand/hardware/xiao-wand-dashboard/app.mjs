@@ -1,5 +1,5 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
-// app.mjs runs in the dashboard; receiver-owned feature flags are display-only. — GPT-6.1 Sol
+// The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {receiverFeatures} from './model.mjs';
 import {versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
@@ -246,19 +246,17 @@ function renderFeatures(now){
   $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;renderedFeatures=key;
   const cards=view.flags.map(flag=>{
-    const compactSwitch=!flag.large&&flag.canToggle;
-    const card=document.createElement(compactSwitch?'button':'article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
+    const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
     card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.state=flag.state;card.dataset.feature=flag.id;
     label.textContent=flag.label;value.textContent=flag.state.toUpperCase();
     card.append(label,value);
     if(flag.questioning){const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';card.append(review);}
-    if(flag.large){const note=document.createElement('p');note.textContent=flag.note+(flag.questioning?' · Try both; tell the agent which to keep.':'');card.append(note);}
-    if(compactSwitch){card.type='button';card.disabled=featureBusy||featureUnknown;card.setAttribute('aria-label',`${flag.label}: turn ${flag.state==='on'?'off':'on'} for this session`);card.addEventListener('click',()=>toggleFeature(flag));}
-    if(compactSwitch){const action=document.createElement('span');action.className='feature-action';action.textContent=flag.state==='on'?'Turn off':'Turn on';card.append(action);}
-    if(!flag.large&&flag.setting&&!flag.canToggle){const unavailable=document.createElement('span');unavailable.className='feature-fixed';unavailable.textContent=flag.state==='inactive'?'V1 only':'Unavailable';card.append(unavailable);}
-    if(flag.large&&flag.setting){const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.textContent=featureBusy?'Wait…':!flag.canToggle?'Unavailable':flag.state==='on'?'Turn off':'Turn on';button.setAttribute('aria-label',`${flag.label}: ${button.textContent.toLowerCase()} for this session`);button.disabled=!flag.canToggle||featureBusy||featureUnknown;button.addEventListener('click',()=>toggleFeature(flag));card.append(button);}
+    // Ethan wants every flag explained in the debug view. Keep one owning
+    // description in the model, including compact flags and status-only rows.
+    const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;note.textContent=flag.note+(flag.questioning?' Try both; tell the agent which to keep.':'');card.append(note);
+    if(flag.setting){const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.textContent=featureBusy?'Wait…':!flag.canToggle?'Unavailable':flag.state==='on'?'Turn off':'Turn on';button.setAttribute('aria-label',`${flag.label}: ${button.textContent.toLowerCase()} for this session`);button.setAttribute('aria-describedby',note.id);button.disabled=!flag.canToggle||featureBusy||featureUnknown;button.addEventListener('click',()=>toggleFeature(flag));card.append(button);}
     if(flag.sessionOnly){const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';card.append(trial);}
-    if(flag.large&&flag.reason){const reason=document.createElement('p');reason.className='feature-reason';reason.textContent=flag.reason;card.append(reason);}
+    if(flag.setting&&flag.reason){const reason=document.createElement('p');reason.className='feature-reason';reason.textContent=flag.reason;card.append(reason);}
     return {card,large:flag.large,setting:flag.setting};
   });
   $('feature-flags').replaceChildren(...cards.filter(row=>row.large).map(row=>row.card));
