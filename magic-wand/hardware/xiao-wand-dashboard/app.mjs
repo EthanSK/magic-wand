@@ -239,7 +239,7 @@ async function toggleFeature(flag){
   }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
   finally{featureBusy=false;renderedFeatures=null;renderFeatures(performance.now());}
 }
-$('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.ready===true,label:'Session overrides'}));
+$('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.available===true,label:'Session overrides'}));
 // Keep card nodes and their geometry across telemetry updates. Replacing the
 // whole list removed the browser's scroll anchor and the focused control.
 const featureNodes=new Map();
@@ -265,7 +265,7 @@ function createFeatureCard(flag){
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.summary,featureBusy,featureUnknown]);
-  $('feature-reset').disabled=!view.live||featureBusy||featureUnknown;
+  $('feature-reset').disabled=!view.available||featureBusy||featureUnknown;
   $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;renderedFeatures=key;
   for(const flag of view.flags){
@@ -362,6 +362,7 @@ function renderActions(){
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
   checkButton.disabled=actionsBusy||!available||!actions?.connected||!check;
   checkButton.textContent=check?.active?'Cancel button check':'Check buttons';
+  checkButton.title=!actions?.connected?'Wake the wand to check its physical controls.':'';
   $('button-check-panel').hidden=!check||check.phase==='idle';
   if(check){
     const message=check.active?`${check.completed} / ${check.total} checked · Wand actions paused. Press and release each key, click the mouse button and touch the pad. Finishes when every control is released.`:check.phase==='complete'?'All controls checked. Previous pause setting restored.':check.phase==='timedOut'?'Button check timed out after 3 minutes. Previous pause setting restored.':check.phase==='pauseChanged'?'Button check ended. Your latest pause choice is active.':`Button check ${check.phase}. Previous pause setting restored.`;

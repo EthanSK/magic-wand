@@ -65,7 +65,8 @@ export const FEATURE_PROCESSING_PATHS = {
 // facts stay unknown; a saved choice never substitutes for effective behavior. — GPT-6.1 Sol
 export function receiverFeatures(actions,ageMs=0){
   const facts=actions?.features;
-  const live=actions?.available===true&&actions.ready===true&&actions.connected===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
+  const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
+  const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
   const large=new Set(['smoothing','output-interpolation','stillness','filtering']);
   const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
@@ -73,9 +74,9 @@ export function receiverFeatures(actions,ageMs=0){
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
-    const state=!live||typeof value!=='boolean'?'unknown':inactive?'inactive':value?'on':'off';
-    const reason=!live?'Waiting for live receiver state':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':control.unavailable?.[setting]??(inactive?'Inactive in this control setup':'');
-    return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:live&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
+    const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
+    const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':control.unavailable?.[setting]??(inactive?'Inactive in this control setup':'');
+    return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const flags=[
@@ -121,7 +122,7 @@ export function receiverFeatures(actions,ageMs=0){
     'Output-rate smoothing is the optional 3 ms interpolation trial, not a faster sensor. Direct output adds no output pacing. Late or cancelled interpolation is discarded.'
   ];
   const rate=(key,suffix)=>typeof facts?.rates?.[key]==='number'?`${Math.round(facts.rates[key])} ${suffix}`:'Unknown';
-  return {live:!!live,flags,processing,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:'Waiting for live receiver state',
+  return {live:!!live,available:!!available,flags,processing,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:available?'Receiver available · Waiting for wand':'Waiting for live receiver state',
     rates:live?`Sensor: ${rate('sensorHz','Hz')} · Motion reports: ${rate('reportsPerSecond','/s')} · Pointer events: ${rate('pointerEventsPerSecond','/s')}`:'Motion rate unknown'};
 }
 

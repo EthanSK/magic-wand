@@ -525,8 +525,8 @@ class ActionControl:
         with self.lock:
             before=read_receiver_status(self.support);state=self.state(before)
             controls=(state.get('features') or {}).get('settings') or {}
-            if not state.get('available') or not state.get('ready') or not state.get('connected'):
-                return 503,{'confirmed':False,'reason':'Waiting for a connected receiver.'}
+            if not state.get('available'):
+                return 503,{'confirmed':False,'reason':'Waiting for the receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
             if not reset and (setting not in controls.get('sessionSelectable',controls.get('sessionSupported',[]))):
