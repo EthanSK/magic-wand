@@ -125,6 +125,7 @@ final class WandGuideController {
     }
 
     func restore() { if savedVisible { set(true, save: false) } }
+    func restoreSavedChoice() {sessionOnly=false;set(savedVisible,save:false)}
 
     func apply(_ request: WandGuideRequest) { lastRequest = request.id; set(request.visible) }
 

@@ -120,6 +120,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let navigationFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
     var experimentTimer:Timer?
+    var hasNativeDragging=true,hasHeldScrolling=true
     var manualClickExperiment=false
     var scrollFollowBefore=false
     var heldScrollAnchor:CGPoint?
@@ -458,6 +459,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
         let smoothing=settings.sessionFlag(.pointerSmoothing, otherwise: saved["pointerSmoothing"] as? Bool ?? true)
+        hasNativeDragging=settings.sessionFlag(.nativeDragging, otherwise: saved["nativeDragging"] as? Bool ?? true)
+        hasHeldScrolling=settings.sessionFlag(.heldScrolling, otherwise: saved["heldScrolling"] as? Bool ?? true)
+        motionFilter.hasPointerAcceleration=settings.sessionFlag(.pointerAcceleration, otherwise: saved["pointerAcceleration"] as? Bool ?? true)
+        heldScroll.sustained.hasSmoothing=settings.sessionFlag(.heldScrollSmoothing, otherwise: saved["heldScrollSmoothing"] as? Bool ?? true)
+        let touch=settings.sessionFlag(.touchToMove, otherwise: saved["touchToMove"] as? Bool ?? true)
+        if pointerInputPolicy.touchGateEnabled != touch {
+            pointerInputPolicy.touchGateEnabled=touch;appliedSenseTouch=nil
+            refreshSenseTouchFollowing()
+        }
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
         let catchup=settings.sessionFlag(.pointerCatchup, otherwise: saved["pointerCatchup"] as? Bool ?? true)
@@ -484,10 +494,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
         heldScrollDiagnostics=options.enabled("heldScrollDiagnostics")
         refreshManualClickExperiment()
-        heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && (manualClickExperiment || options.enabled("quietMouseHold"))
+        heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && settings.sessionFlag(.quietMouseHold, otherwise: manualClickExperiment || options.enabled("quietMouseHold"))
         // Sense only: the direct pointer is the default; "sensePointer":"tuned"
         // returns to the Puck filter. A Puck always keeps the tuned filter.
-        let hasFiltering=settings.sessionFlag(.pointerFiltering, otherwise: WandPointerPath.read(saved["sensePointer"],default:.direct) == .tuned)
+        let hasFiltering=settings.sessionFlag(.pointerFiltering, otherwise: WandPointerPath.read(saved["sensePointer"],default:.tuned) == .tuned)
         let pointerPath:WandPointerPath = isSense ? (hasFiltering ? .tuned : .direct) : .tuned
         if motionFilter.path != pointerPath {
             cancelPointerInterpolation()
@@ -526,10 +536,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // native manual tap/quiet hold owner exists only in ControlV2/V3.
         let supported=isSense && controlVersion.usesHeldScroll
         experiment.setManualClickSupport(supported,reason:isSense ? "Use Control V2 or V3 for Tap to click":"Tap to click needs a Sense wand")
-        let manual=supported && experiment.manualClick
+        let manual=supported && settings.sessionFlag(.tapToClick, otherwise: experiment.manualClick)
         if manual != manualClickExperiment && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons==0 {
             manualClickExperiment=manual;dwell.reset();scheduleDwell()
-            heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && (manual || options.enabled("quietMouseHold"))
+            heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && settings.sessionFlag(.quietMouseHold, otherwise: manual || options.enabled("quietMouseHold"))
             if ready {queue("global.wandManualClickExperiment="+(manual ? "true":"false")+";")}
             log("MANUAL_CLICK_EXPERIMENT",manual)
         }
@@ -632,9 +642,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "versions": ["receiver":Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? "unknown", "build":receiverBuild, "controlCode":runtimeVersion],
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
             "senseHardware": hardwareStatus,
-            "touchFollow": ["required":pointerInputPolicy.requiresTouch,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
+            "touchFollow": ["required":pointerInputPolicy.requiresTouch && pointerInputPolicy.touchGateEnabled,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
             "speechInputs": ["hasBottomRightD6":senseSpeechButtons.hasBottomRightKey && senseSpeechButtons.bottomRightPin == .d6,
-                "hasBottomRightKey":senseSpeechButtons.hasBottomRightKey,"bottomRightPin":senseSpeechButtons.bottomRightPin.rawValue,"hasWireSpeech":true],
+                "hasBottomRightKey":senseSpeechButtons.hasBottomRightKey,"bottomRightPin":senseSpeechButtons.bottomRightPin.rawValue,"hasWireSpeech":senseSpeechButtons.hasWireSpeech],
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,
             "ready": ready, "options":["controlVersion":controlVersion.rawValue,"flickScroll":flickScrollEnabled,"quietMouseHold":heldScroll.quietStopEnabled,"reviewAxisGestures":reviewAxisEnabled,"orientationCompensation":motionFilter.orientationCompensation], "recording":recording.isRecording,"deskSleeping":deskSleep.sleeping, "lightMode":lightMode, "accessibility": AXIsProcessTrusted(), "bluetoothAuthorization": CBCentralManager.authorization.rawValue,
             "reviewTrace":traceState,
@@ -996,7 +1006,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                             _=recenterGesture.edge(down:true,now:eventTime)
                             let secondPress=recenterGesture.isSecondPress
                             manualPointerDuringRecording()
-                            beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:!hasContextualMouseHold && secondPress,contextual:hasContextualMouseHold && !secondPress)
+                            beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:!hasContextualMouseHold && hasHeldScrolling && secondPress,contextual:hasContextualMouseHold && (!secondPress || !hasNativeDragging))
                             if hasContextualMouseHold && secondPress {log("DOUBLE_CLICK_HOLD_DRAG_DOWN")}
                             if heldScroll.resolving {probeHoldTarget(at:heldScrollAnchor ?? .zero,token:heldTargetToken)}
                         } else {
@@ -1603,15 +1613,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// unknown answer keeps scrolling. Tap-then-hold is always a native drag.
     /// On the touch wand a target proven to have no scroll at all also drags,
     /// at the same existing hold decision. Previously beginBottomHold.
-    var hasContextualMouseHold:Bool {isSense && pointerInputPolicy.hasNativeMouseDrag && controlVersion.usesHeldScroll}
+    var hasContextualMouseHold:Bool {isSense && pointerInputPolicy.hasNativeMouseDrag && controlVersion.usesHeldScroll && hasHeldScrolling}
     func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false) {
         scrollFollowBefore=following ?? dwell.following
         finishNativeScroll(cancelled:true)
         heldScrollAnchor=deliveryPoint ?? currentPointerOrigin()
         heldTargetToken=UUID()
-        let native=pointerInputPolicy.hasNativeMouseDrag && !hudSession && !explicitScroll && !contextual
-        let explicitDrag = !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
-        heldScroll.begin(now:now,scrollable:!explicitDrag,sustain:controlVersion == .sustainedV3 && !native,resolving:!explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
+        let native=pointerInputPolicy.hasNativeMouseDrag && hasNativeDragging && !hudSession && !explicitScroll && !contextual
+        let explicitDrag = hasNativeDragging && !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
+        heldScroll.begin(now:now,scrollable:hasHeldScrolling && !explicitDrag,sustain:controlVersion == .sustainedV3 && !native,resolving:hasHeldScrolling && !explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
         heldSafetyTimer?.invalidate()
         heldSafetyTimer=WandRunLoop.commonTimer(interval:0.02,repeats:true){[weak self] _ in
             guard let self else{return};let now=ProcessInfo.processInfo.systemUptime
@@ -1657,7 +1667,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let current=self.heldTargetToken==token && self.heldScroll.active
                 // Only the touch wand's contextual hold drags where there is no
                 // scroll at all; unknown and older profiles keep scrolling.
-                let drags=probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
+                let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
                 let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime)
                 // One result per request, even when released or too late. No chat content.
                 let disposition = applied ? "applied" : current ? "late (scroll)" : "discarded"
@@ -1708,7 +1718,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     probe.roles.append(notification);return finished("decisive-role")
                 }
             }
-            if WandHoldTarget.ends(at:name) {return finished("boundary")}
+            if WandHoldTarget.ends(at:name) {
+                // Ethan: single-hold a native window header should move it.
+                // Only generic wrappers need this positive geometry check;
+                // custom collections and actual scroll surfaces keep their policy.
+                if name=="AXWindow",probe.roles.dropLast().allSatisfy({WandHoldTarget.genericRoles.contains($0)}),
+                   ProcessInfo.processInfo.systemUptime<deadline {
+                    probe.nativeTitleBar=nativeTitleBarHit(at:point,window:item,deadline:deadline)
+                }
+                return finished("boundary")
+            }
             let parentRemaining=deadline-ProcessInfo.processInfo.systemUptime
             guard parentRemaining>0 else{return finished("budget")}
             AXUIElementSetMessagingTimeout(item,Float(max(0.001,min(0.01,parentRemaining))))
@@ -1718,6 +1737,28 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             current=(value as! AXUIElement)
         }
         return finished("depth")
+    }
+    /// Read geometry only; let normal mouse events perform the window drag.
+    /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
+    static func nativeTitleBarHit(at point:CGPoint,window:AXUIElement,deadline:Double)->Bool {
+        func attribute(_ item:AXUIElement,_ name:CFString)->CFTypeRef? {
+            let remaining=deadline-ProcessInfo.processInfo.systemUptime
+            guard remaining>0 else{return nil}
+            AXUIElementSetMessagingTimeout(item,Float(max(0.001,min(0.01,remaining))))
+            var value:CFTypeRef?
+            return AXUIElementCopyAttributeValue(item,name,&value) == .success ? value:nil
+        }
+        func rect(_ item:AXUIElement)->CGRect? {
+            guard let p=attribute(item,kAXPositionAttribute as CFString),CFGetTypeID(p)==AXValueGetTypeID(),
+                  let s=attribute(item,kAXSizeAttribute as CFString),CFGetTypeID(s)==AXValueGetTypeID() else{return nil}
+            var origin=CGPoint.zero,size=CGSize.zero
+            guard AXValueGetValue(p as! AXValue,.cgPoint,&origin),AXValueGetValue(s as! AXValue,.cgSize,&size) else{return nil}
+            return CGRect(origin:origin,size:size)
+        }
+        guard let close=attribute(window,kAXCloseButtonAttribute as CFString),CFGetTypeID(close)==AXUIElementGetTypeID(),
+              let frame=rect(window),let button=rect(close as! AXUIElement),
+              ProcessInfo.processInfo.systemUptime<deadline else{return false}
+        return WandTitleBarHit.contains(point,window:frame,closeButton:button)
     }
     // Ordinary mice deliver one wheel axis at a time. Mixed-axis line events
     // can be reduced to the dominant direction by native scrolling views.
@@ -2415,7 +2456,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             } else {
                 // A native drag never starts inside an open scroll gesture.
-                if heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true);transition(to:1,at:heldScrollAnchor ?? deliveryPoint ?? .zero)}
+                if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true);transition(to:1,at:heldScrollAnchor ?? deliveryPoint ?? .zero)}
                 if heldScroll.dragging {
                     let point=deliveryPoint ?? currentPointerOrigin()
                     let moved=postPointerMove(dx:sample.x,dy:sample.y,from:point)

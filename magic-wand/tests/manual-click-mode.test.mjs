@@ -21,12 +21,14 @@ final class Experiment {
  func setAppliedManualClick(_ value:Bool){applied=value}
 }
 struct Options {func enabled(_ key:String)->Bool{false}}
+enum Setting {case tapToClick,quietMouseHold}
+struct Settings {func sessionFlag(_ setting:Setting,otherwise value:Bool)->Bool{value}}
 final class Harness {
  var isSense=true,manualClickExperiment=false,ready=true,buttons=0
  var pointerInputPolicy=WandPointerInputPolicy()
  var controlVersion=WandControlVersion.sustainedV3
  let heldScroll=WandHeldScroll(),pointerRouter=WandPointerRouter(),dwell=WandDwellClick()
- let options=Options(),experiment=Experiment()
+ let options=Options(),experiment=Experiment(),settings=Settings()
  var commands:[String]=[]
  func queue(_ text:String){commands.append(text)}
  func scheduleDwell(){}

@@ -59,3 +59,5 @@
 .feature-review{display:inline-block;font-size:12px;color:#e0b9ff;border:1px solid #9364b5;background:#34213f;border-radius:5px;padding:3px 6px;margin:7px 0 0}.feature-toggle{margin-top:10px;padding:6px 9px;font-size:12px}.feature-trial{font-size:11px;color:#edc785;margin-left:6px}.feature-session-banner{background:#1b2b35;border:1px solid #3c6379;border-radius:7px;padding:9px 12px;font-size:12px;line-height:1.4;margin:12px 0 0}.feature-reason{font-size:11px!important}#feature-result:empty{display:none}
 @media(max-width:700px){.feature-flags{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-panel .card-head{align-items:flex-start}.feature-flag{padding:11px}.feature-flag strong{font-size:22px}}
 @media(max-width:360px){.feature-flags{grid-template-columns:1fr}}
+
+.feature-clickable{cursor:pointer}.feature-clickable:hover{border-color:#78b9fa}.feature-default{font-size:.78rem;color:#c9a7f5;margin:.35rem 0}.feature-chip .feature-default{flex-basis:100%}

@@ -4,6 +4,7 @@ import Foundation
 /// Touch gates output; it never accumulates motion to replay on re-entry.
 struct WandPointerInputPolicy {
     var requiresTouch = false
+    var touchGateEnabled = true
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.
     // Written by GPT-6.1 Sol.
     var hasNativeMouseDrag = false
@@ -24,7 +25,7 @@ struct WandPointerInputPolicy {
         return true
     }
     func allowsPointer(at now: Double) -> Bool {
-        guard requiresTouch else { return true }
+        guard requiresTouch && touchGateEnabled else { return true }
         guard touched == true, let touchedAt, now >= touchedAt else { return false }
         return now - touchedAt <= Self.touchLifetime
     }

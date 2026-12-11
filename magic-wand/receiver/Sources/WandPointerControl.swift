@@ -874,6 +874,7 @@ final class WandMotionFilter {
     // Ethan's temporary no-smoothing comparison affects pointer output only.
     // Keep click/stillness evidence and held-scroll/HUD rates on their existing path.
     var hasDirectPointerSmoothing = true
+    var hasPointerAcceleration = true
     // Reversible output-only trial: keep stillness evidence for gestures/clicks.
     // Written by GPT-6.1 Sol.
     var hasDirectPointerStillnessRejection = true
@@ -974,7 +975,7 @@ final class WandMotionFilter {
         let smoothSpeed=sqrt(smoothX*smoothX+smoothY*smoothY)
         // Restore the original speed-based sensitivity curve, not its radial
         // slack or drift decay: fine aiming is precise, broad travel is fast.
-        let response=v[4]+(1-v[4])*blend*blend*(3-2*blend)
+        let response=hasPointerAcceleration ? v[4]+(1-v[4])*blend*blend*(3-2*blend):1
         let step=min(dt,Self.directMaxStep)*response
         if held || !applyStillness {postClickStillness.reset()}
         let permitted=held || !applyStillness || postClickStillness.permits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5])
@@ -1494,6 +1495,7 @@ final class WandSustainedScroll {
     // for the existing default/horizontal path. It must not become a page jump.
     private var initialX=0.0,initialY=0.0
     // Averaged angular rate, device-sample clock and last receiver arrival.
+    var hasSmoothing=true
     private var rateX=0.0,rateY=0.0,averaging=false,clock=0.0,lastArrival:Double?
     private var latestInputX=0.0,latestInputY=0.0
     // Candidate movement since it last started, restarted or turned.
@@ -1526,7 +1528,7 @@ final class WandSustainedScroll {
         }
         latestInputX=x;latestInputY=y
         clock+=dt
-        if averaging {let a=1-exp(-dt/tuning.smoothing);rateX+=a*(x-rateX);rateY+=a*(y-rateY)}
+        if averaging && hasSmoothing {let a=1-exp(-dt/tuning.smoothing);rateX+=a*(x-rateX);rateY+=a*(y-rateY)}
         else {rateX=x;rateY=y;averaging=true}
         let speed=hypot(rateX,rateY)
         if stroking {
@@ -1998,15 +2000,32 @@ struct WandHoldTargetProbe {
     var stop:String="unavailable"
     var error:Int=0
     var milliseconds:Int=0
+    var nativeTitleBar=false
     /// "No scroll at all" also requires that traversal actually stopped at
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
+        if nativeTitleBar {return .drag}
         let target=WandHoldTarget.classify(roles:roles)
         return target == .noScroll && stop != "boundary" ? .unknown : target
     }
     var diagnostic:String {
         let chain=roles.prefix(24).map{String($0.prefix(64))}.joined(separator:">")
-        return "app=\(bundleIdentifier.prefix(128)) roles=\(chain) stop=\(stop) error=\(error) ms=\(milliseconds)"
+        return "app=\(bundleIdentifier.prefix(128)) roles=\(chain) stop=\(stop) error=\(error) ms=\(milliseconds) titleBar=\(nativeTitleBar)"
+    }
+}
+
+/// Native traffic-light geometry identifies an otherwise role-less title bar.
+/// A generic window or custom list alone must still keep scrolling. — GPT-6.1 Sol
+enum WandTitleBarHit {
+    static func contains(_ point:CGPoint,window:CGRect,closeButton:CGRect)->Bool {
+        guard !window.isEmpty,!closeButton.isEmpty,
+              [point.x,point.y,window.minX,window.minY,window.width,window.height,
+               closeButton.minX,closeButton.minY,closeButton.width,closeButton.height].allSatisfy(\.isFinite),
+              window.contains(point),window.contains(closeButton),closeButton.height<=32 else{return false}
+        let inset=closeButton.minY-window.minY
+        guard inset>=0,inset<=24 else{return false}
+        let bottom=min(window.minY+64,closeButton.maxY+inset)
+        return point.y<bottom
     }
 }
 
