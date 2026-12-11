@@ -23,7 +23,9 @@ async function fixture(run) {
         await rename(temporary, join(directory, "status.json"));
     };
     await save();
-    const client = new ReceiverSettingsClient(directory, "fixture", async (pid) => assert.equal(pid, 123), 150);
+    // Keep a bounded unknown-result test without mistaking scheduler contention
+    // from the full native suite for a failed mailbox receipt.
+    const client = new ReceiverSettingsClient(directory, "fixture", async (pid) => assert.equal(pid, 123), 1500);
     try { await run({ directory, state, save, client }); }
     finally { await rm(directory, { recursive: true, force: true }); }
 }

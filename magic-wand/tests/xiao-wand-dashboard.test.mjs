@@ -446,3 +446,15 @@ test('known native session choices remain editable while the wand sleeps without
  assert.equal(view.live,false);assert.equal(flag.state,'inactive');assert.equal(flag.selected,false);assert(flag.canToggle);assert.match(flag.reason,/when the wand connects/);
  assert.equal(receiverFeatures(actions,3000).flags.find(f=>f.id==='smoothing').canToggle,false);
 });
+
+
+test('offline feature labels do not promise a live scroll gesture or invert stop-to-click costs',()=>{
+ const actions={available:true,ready:false,connected:false,features:{device:'sense',settings:{values:{heldScrolling:true,nativeDragging:true,tapToClick:true},defaults:{},sessionSelectable:['heldScrolling','nativeDragging','tapToClick']}}};
+ const flags=receiverFeatures(actions).flags;
+ assert.equal(flags.find(f=>f.id==='scroll').label,'Hold to scroll');
+ assert.equal(flags.find(f=>f.id==='drag').label,'Hold to drag');
+ assert.equal(flags.find(f=>f.id==='auto-click').selected,false);
+ assert.match(flags.find(f=>f.id==='auto-click').processingPath,/ON:.*enables automatic stop-to-click/);
+ const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
+ assert.match(app,/versionLabels\(\{firmware:state\.latest\?firmwareNumber\(state\.latest\):lastKnownFirmware/,'version row must not turn a pin-layout fallback into an observed firmware number');
+});

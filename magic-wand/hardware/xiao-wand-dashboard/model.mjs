@@ -46,7 +46,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "heldScrolling": "ON: different path · resolves the scroll target and sends holds as wheel events. OFF sends allowed holds as normal dragging.",
   "flickScroll": "ON: longer path · runs the V1 flick classifier. OFF bypasses flick behavior. No effect in V3.",
   "quietMouseHold": "ON: longer path · checks for a quiet hold on older follow controls. OFF skips that stop action. Not used on touch-owned follow.",
-  "tapToClick": "ON: different path · uses manual mouse clicks and skips automatic dwell click. OFF enables stop-to-click. Movement conversion is the same.",
+  "tapToClick": "ON: different path · enables automatic stop-to-click. OFF uses manual mouse clicks. Movement conversion is the same.",
   "reviewAxisGestures": "ON: different path · chooses nod/shake instead of the existing review circles. Applies only in review.",
   "wandGuide": "Same movement path · ON shows an instruction panel. Movement processing does not change.",
   "verticalInversion": "Same movement path · ON reverses vertical direction from the adopted mounting. OFF is normal.",
@@ -79,6 +79,8 @@ export function receiverFeatures(actions,ageMs=0){
     return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
+  const dragLabel=!live?'Hold to drag':contextual?'Tap + hold second click to drag':'Single hold to drag';
+  const scrollLabel=!live?'Hold to scroll':contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll';
   const flags=[
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct),
@@ -90,8 +92,8 @@ export function receiverFeatures(actions,ageMs=0){
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps pointer, HUD and scrolling directions upright as you roll the wand.'),
     flag('touch','Touch to move',touch,'On: touch the pad to move; lifting stops the pointer. Off: the pointer follows without touch.'),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'On: touch the pad to move the HUD selection. Off: HUD selection can move without touch.'),
-    flag('drag',contextual?'Tap + hold second click to drag':'Single hold to drag',native,contextual?'Click, then hold the second press to drag or select, including over scroll areas. A first hold also drags a proven non-scroll target. Off: holds do not drag. Release to drop.':'Hold the mouse button to drag; release to drop. Off: holds do not drag.'),
-    flag('scroll',contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll',sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,contextual?'On: a first hold scrolls over a scroll area. Off: holds use normal dragging. Release stops.':'Click, then hold the second press and move the wand to scroll. Release stops.'),
+    flag('drag',dragLabel,native,!live?'Allows normal dragging when connected. The live wand reports which hold gesture applies.':contextual?'Click, then hold the second press to drag or select, including over scroll areas. A first hold also drags a proven non-scroll target. Off: holds do not drag. Release to drop.':'Hold the mouse button to drag; release to drop. Off: holds do not drag.'),
+    flag('scroll',scrollLabel,sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,!live?'Allows held scrolling when connected. The live wand reports which hold gesture applies.':contextual?'On: a first hold scrolls over a scroll area. Off: holds use normal dragging. Release stops.':'Click, then hold the second press and move the wand to scroll. Release stops.'),
     flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'In Control V1, flick up then lower slowly to scroll up. No buttons needed.',facts?.controlVersion!==1),
     flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'While following, hold the mouse button still then release to stop following. Kept off with touch to move.',sense&&touch===true),
     flag('auto-click','Stop to click',typeof facts?.manualClickApplied==='boolean'?!facts.manualClickApplied:undefined,'Automatically clicks when pointer movement settles. Off: use the mouse button to click.',facts?.controlVersion===1),

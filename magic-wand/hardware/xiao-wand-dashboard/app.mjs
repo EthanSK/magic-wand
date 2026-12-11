@@ -295,7 +295,8 @@ function render(){
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
   renderHardware();
-  const versions=versionLabels({firmware,fresh,source:state.source,receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
+  // Pin layout inference is not a verified firmware version after a cold load.
+  const versions=versionLabels({firmware:state.latest?firmwareNumber(state.latest):lastKnownFirmware,fresh,source:state.source,receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
   const technical=technicalVersionLabels({receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
   const technicalRow=$('technical-versions');
   if(technicalRow.textContent!==technical.join(''))technicalRow.replaceChildren(...technical.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
