@@ -20,6 +20,9 @@ final class Harness {
  static var events:[Posted]=[]
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
+ func pointerCatchupButtonPoint(next:Int)->CGPoint?{nil}
+ func flushPointerCatchup(){}
  let motionFilter=WandMotionFilter()
  var pointerInputPolicy=WandPointerInputPolicy(),actionPause=WandActionPause(),screenshot=WandScreenshotGesture()
  var hasPointerOutputInterpolation=true,isSense=true,ready=true,restoring=false,recordingPointerPaused=false,scrollActive=false
@@ -84,7 +87,7 @@ edge.transition(to:0,at:p(113))
 edge.tickPointerInterpolation(now:1.002)
 precondition(Array(Harness.events.suffix(2)).map{$0.kind} == ["drag","up"] && Harness.events.last?.to == p(109))
 // Native gates cancel instead of replaying when reopened; no idle timer survives.
-for gate in 0..<7 {
+for gate in 0..<6 {
  let g=Harness();Harness.events=[]
  _=g.queueInterpolatedPointerMove(dx:30,dy:0,now:0)
  switch gate {
@@ -92,13 +95,17 @@ for gate in 0..<7 {
  case 1:g.restoring=true
  case 2:g.scrollActive=true
  case 3:g.recordingPointerPaused=true
- case 4:g.hudSession=true;g.hudButtonHeld=true
- case 5:g.hasPointerOutputInterpolation=false
+ case 4:g.hasPointerOutputInterpolation=false
  default:g.external=p(700)
  }
  g.tickPointerInterpolation(now:0.001)
  precondition(Harness.events.isEmpty && !g.pointerInterpolation.pending && g.pointerInterpolationTimer == nil)
 }
+let widgets=Harness();Harness.events=[]
+widgets.hudSession=true;widgets.hudButtonHeld=true
+widgets.pointerInputPolicy.requiresTouch=true;widgets.pointerInputPolicy.observe("in D4=1:1",at:0)
+_=widgets.queueInterpolatedPointerMove(dx:8,dy:0,now:0);widgets.tickPointerInterpolation(now:0.002)
+precondition(Harness.events.last?.to==p(108),"held widgets HUD does not suppress touch pointing")
 let touch=Harness();Harness.events=[]
 touch.pointerInputPolicy.requiresTouch=true;touch.pointerInputPolicy.observe("in D4=1:1",at:0)
 _=touch.queueInterpolatedPointerMove(dx:15,dy:0,now:0)

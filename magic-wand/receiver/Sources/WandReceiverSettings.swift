@@ -22,7 +22,7 @@ extension WandReceiver: WandSettingsOwner {
             pointerSmoothing: motionFilter.hasDirectPointerSmoothing,
             holdingStillDetection: motionFilter.hasDirectPointerStillnessRejection,
             touchToAimHUD: hasTouchGatedHUDAim,
-            pointerOutputInterpolation: hasPointerOutputInterpolation)
+            pointerCatchup: hasPointerCatchup, pointerOutputInterpolation: hasPointerOutputInterpolation)
     }
 
     /// Each setting saves through its existing owner, then reuses the receiver's
@@ -44,7 +44,7 @@ extension WandReceiver: WandSettingsOwner {
         case (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
              (.reviewAxisGestures, .flag(let enabled)), (.pointerSmoothing, .flag(let enabled)),
              (.holdingStillDetection, .flag(let enabled)), (.touchToAimHUD, .flag(let enabled)),
-             (.pointerOutputInterpolation, .flag(let enabled)):
+             (.pointerCatchup, .flag(let enabled)), (.pointerOutputInterpolation, .flag(let enabled)):
             // These feature-flags.json keys already share the setting's name.
             try options.set(setting.rawValue, enabled)
             refreshFeatureFlags(); log("OPTION_CHANGED", setting.rawValue, enabled)

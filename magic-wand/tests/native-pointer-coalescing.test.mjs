@@ -1,4 +1,4 @@
-// Verify that the withdrawn coalescing path stays removed and native moves keep their order.
+// Fresh input stays immediate. Ethan's later request permits net output only for overdue movement already delivered together.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -13,8 +13,10 @@ test('accepted movements stay separate through burst, drag, reversal and click',
  const source=readFileSync(new URL('../receiver/Sources/main.swift',import.meta.url),'utf8');
  function method(name){const a=source.indexOf('    func '+name+'(');assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
  const receive=method('receiveText');
- assert(receive.includes('deliveryPoint=currentPointerOrigin()') && receive.includes('defer {deliveryPoint=nil}'));
- assert(!/pendingMove|moveCoalescing|flushPendingMove/.test(source),'no combining queue survives');
+ assert(receive.includes('deliveryPoint=currentPointerOrigin()') && receive.includes('defer {deliveryPoint=nil;pointerCatchupSampleTime=nil}'));
+ assert(!/pendingMove|moveCoalescing|flushPendingMove/.test(source),'the withdrawn general combining queue stays removed');
+ const catchup=readFileSync(new URL('../receiver/Sources/WandReceiverPointerCatchup.swift',import.meta.url),'utf8');
+ function catchupMethod(name){const a=catchup.indexOf('    func '+name+'(');assert(a>=0,name);let b=catchup.indexOf('{',a)+1,depth=1;while(depth){if(catchup[b]==='{')depth++;if(catchup[b]==='}')depth--;b++;}return catchup.slice(a,b);}
  const code=`import Foundation
 import CoreGraphics
 func log(_ v:Any...) {}
@@ -34,6 +36,7 @@ final class Harness {
  struct Interpolation {var pending=false}
  var pointerInterpolation=Interpolation()
  func cancelPointerInterpolation(){}
+ var hasPointerCatchup=true,pointerCatchup=WandPointerCatchup(),pointerCatchupSampleTime:Double?,pointerCatchupCombined=0
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var posted:[Posted]=[]
@@ -48,12 +51,13 @@ final class Harness {
  }
  static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint)->Event? {Event(Posted(kind:down ? "down":"up",at:point,dx:0,dy:0))}
  ${method('currentPointerOrigin')}
+ ${['catchUpPointerMove','flushPointerCatchup','cancelPointerCatchup','pointerCatchupButtonPoint'].map(catchupMethod).join('\n')}
  ${method('postPointerMove')}
  ${method('emitPointerMovement')}
  ${method('transition')}
  /// One receive turn exactly as receiveText wraps it (pinned above).
  func turn(_ body:()->Void){
-  deliveryPoint=currentPointerOrigin()
+  deliveryPoint=pointerCatchup.targetPoint ?? currentPointerOrigin()
   defer {deliveryPoint=nil}
   body()
  }
@@ -93,12 +97,16 @@ precondition(Harness.posted.count==2 && Harness.posted.allSatisfy{event in g.poi
 let z=Harness();CGEvent.system=p(300,300);Harness.posted=[]
 z.turn {z.move(5,0);z.move(-5,0)}
 precondition(Harness.posted.map{$0.at}==[p(305,300),p(300,300)] && z.movementCount==2,"both directions survive")
-// 5. A held HUD button still freezes the pointer; nothing is queued for later.
+// 5. Latest instruction: touching keeps pointer motion available with HUD held.
 let u=Harness();CGEvent.system=p(400,400);Harness.posted=[];u.hudSession=true;u.hudButtonHeld=true
+u.pointerInputPolicy.requiresTouch=true;u.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
 u.turn {u.move(30,0);u.move(30,0)}
 u.hudButtonHeld=false
 u.turn {u.move(2,0)}
-precondition(Harness.posted==[Posted(kind:"move",at:p(402,400),dx:2,dy:0)],"held HUD motion is dropped, never replayed: \\(Harness.posted)")
+precondition(Harness.posted.count==3 && Harness.posted.last?.at==p(462,400),"HUD state never blocks pointer output")
+// Older Puck/non-touch profiles keep their previous held-HUD ownership.
+let legacy=Harness();CGEvent.system=p(400,400);Harness.posted=[];legacy.hudSession=true;legacy.hudButtonHeld=true
+legacy.turn {legacy.move(30,0)};precondition(Harness.posted.isEmpty)
 // 6. A stop-to-click after the turn presses where the combined move ended.
 let c=Harness();CGEvent.system=p(500,500);Harness.posted=[]
 c.turn {c.move(10,0);c.move(10,0)}
@@ -110,13 +118,43 @@ let o=Harness();CGEvent.system=p(50,50);Harness.posted=[]
 o.deliveryPoint=o.currentPointerOrigin()
 o.move(1,0);o.move(1,0)
 precondition(Harness.posted.count==2,"no combining outside a receive turn")
-print("PASS: separate motion keeps destination, order, clamping, HUD and click placement")
+// 8. One overdue delivery combines all accepted endpoints; no timer or replay.
+let late=Harness();late.isSense=true;CGEvent.system=p(100,100);Harness.posted=[]
+late.pointerCatchup.begin();late.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
+late.turn {late.move(10,0)}
+late.turn {late.move(-3,4)}
+precondition(Harness.posted.isEmpty && late.pointerCatchup.targetPoint==p(107,104))
+precondition(late.pointerCatchup.end());late.flushPointerCatchup()
+precondition(Harness.posted.map{$0.at}==[p(107,104)] && late.pointerCatchupCombined==1)
+// Flush movement before down/up; combine held movement as drag, not plain move.
+let edge=Harness();edge.isSense=true;CGEvent.system=p(200,200);Harness.posted=[]
+edge.pointerCatchup.begin();edge.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
+edge.turn {edge.move(5,0);edge.transition(to:1,at:edge.deliveryPoint!);edge.move(0,4);edge.move(0,3);edge.transition(to:0,at:edge.deliveryPoint!)}
+_=edge.pointerCatchup.end();edge.flushPointerCatchup()
+precondition(Harness.posted.map{$0.kind}==["move","down","drag","up"])
+precondition(Harness.posted.map{$0.at}==[p(205,200),p(205,200),p(205,207),p(205,207)])
+// Sequential display clamping and reversals still determine the net endpoint.
+let bounds=Harness();bounds.isSense=true;CGEvent.system=p(990,700);Harness.posted=[]
+bounds.pointerCatchup.begin();bounds.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
+bounds.turn {bounds.move(30,0);bounds.move(-5,0)}
+_=bounds.pointerCatchup.end();bounds.flushPointerCatchup()
+precondition(Harness.posted.map{$0.at}==[p(994,700)])
+// Cancellation discards unposted movement and never overwrites another mouse.
+let cancel=Harness();cancel.isSense=true;CGEvent.system=p(400,400);Harness.posted=[]
+cancel.pointerCatchup.begin();cancel.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
+cancel.turn {cancel.move(30,0)};cancel.cancelPointerCatchup();_=cancel.pointerCatchup.end();cancel.flushPointerCatchup()
+precondition(Harness.posted.isEmpty)
+let other=Harness();other.isSense=true;CGEvent.system=p(500,500)
+other.pointerCatchup.begin();other.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
+other.turn {other.move(30,0)};CGEvent.system=p(800,600);_=other.pointerCatchup.end();other.flushPointerCatchup()
+precondition(Harness.posted.isEmpty)
+print("PASS: fresh immediate input; late net movement, edges, clamping, HUD and cancellation")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-pointer-coalescing-'));
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
-  const built=spawnSync('swiftc',['-Onone',S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-Onone',S('WandPointerCatchup.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);

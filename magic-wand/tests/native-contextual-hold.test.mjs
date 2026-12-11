@@ -73,6 +73,7 @@ final class Harness {
  func releaseButtons(){buttons=0}
  func manualPointerDuringRecording(){}
  func receiveNativeEdge(_ value:String,at eventTime:Double=ProcessInfo.processInfo.systemUptime){for _ in 0..<1 {${nativeEdge}}}
+ func flushPointerCatchup(){}
  func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{p}
  func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1}
  static var wheelPairs:[(Int32,Int32)]=[]
@@ -99,11 +100,29 @@ precondition(WandHoldTarget.classify(roles:["AXStaticText","AXGroup","AXScrollAr
 precondition(WandHoldTarget.classify(roles:["AXGroup","AXWebArea"]) == .scroll,"web documents scroll")
 precondition(WandHoldTarget.classify(roles:["AXValueIndicator","AXScrollBar","AXScrollArea"]) == .drag,"a scroll bar thumb drags")
 precondition(WandHoldTarget.classify(roles:["AXSlider"]) == .drag && WandHoldTarget.classify(roles:["AXSplitter"]) == .drag)
-for roles in [["AXList","AXWindow"],["AXStaticText","AXGroup","AXWindow"],["AXToolbar","AXWindow"],["AXDockItem","AXList","AXApplication"]] {
- precondition(WandHoldTarget.classify(roles:roles) == .unknown,"an ancestor window or application does not prove dragging")
+// List-like containers, a bare window/app hit and layout-only chains stay unknown.
+for roles in [["AXList","AXWindow"],["AXDockItem","AXList","AXApplication"],["AXStaticText","AXCell","AXRow","AXWindow"],["AXWindow"],["AXApplication"],["AXGroup","AXWindow"],["AXGroup","AXSplitGroup","AXWindow"]] {
+ precondition(WandHoldTarget.classify(roles:roles) == .unknown,"an ancestor window alone does not prove there is no scroll: \\(roles)")
 }
+// Ethan, 2026-12-11: "Unless there's no scroll at all ... default naturally to
+// the click and drag." A concrete element reaching the window without any
+// scroll area, web document or list is that positive no-scroll evidence.
+for roles in [["AXStaticText","AXGroup","AXWindow"],["AXTextField","AXGroup","AXWindow"],["AXToolbar","AXWindow"],["AXMenuBarItem","AXMenuBar"],["AXTextArea","AXSheet"]] {
+ precondition(WandHoldTarget.classify(roles:roles) == .noScroll,"a concrete target with no scroll surface: \\(roles)")
+}
+precondition(WandHoldTarget.classify(roles:["AXTextField","AXGroup","AXWebArea","AXWindow"]) == .scroll,"a web document still scrolls")
+precondition(WandHoldTarget.classify(roles:["AXTextArea","AXScrollArea","AXWindow"]) == .scroll,"a scrolling text view still scrolls")
 precondition(WandHoldTarget.classify(roles:[]) == .unknown,"a failed hit test proves nothing")
 precondition(WandHoldTarget.classify(roles:["AXTextField","AXGroup"]) == .unknown,"a broken chain proves nothing")
+// A chain must have actually stopped at its boundary to prove "no scroll".
+precondition(WandHoldTargetProbe(roles:["AXTextField","AXWindow"],stop:"boundary").target == .noScroll)
+for stop in ["budget","role-error","parent-error","depth","hit-error","unavailable"] {
+ precondition(WandHoldTargetProbe(roles:["AXTextField","AXWindow"],stop:stop).target == .unknown,"a failed or timed-out probe is never no-scroll: \\(stop)")
+}
+// Only the touch wand's contextual hold drags a no-scroll target.
+precondition(WandHoldTarget.drag.startsNativeDrag(contextual:false) && WandHoldTarget.drag.startsNativeDrag(contextual:true))
+precondition(WandHoldTarget.noScroll.startsNativeDrag(contextual:true) && !WandHoldTarget.noScroll.startsNativeDrag(contextual:false))
+precondition(!WandHoldTarget.scroll.startsNativeDrag(contextual:true) && !WandHoldTarget.unknown.startsNativeDrag(contextual:true))
 
 precondition(WandHoldTarget.classify(roles:["AXStaticText","AXGroup","AXNotificationCenterAlert","AXScrollArea"]) == .drag,"a notification is a native drag target")
 
@@ -158,6 +177,13 @@ for _ in 0..<30 {custom.handleRaw("10000,0,2680,1")}
 precondition(custom.heldScroll.scrollable && custom.downs==0 && !Harness.wheelPairs.isEmpty,"a custom list scrolls without AXScrollArea")
 precondition(logged.contains{$0.contains("app=test.custom-list") && $0.contains("roles=AXList>AXWindow") && $0.contains("stop=boundary") && $0.contains("applied")},"one bounded role/app result explains the decision")
 custom.handleRaw("10000,0,2680,0")
+
+// Older profiles keep scrolling where there is no scroll surface.
+let legacyPlain=press(["AXTextField","AXGroup","AXWindow"]);wait(0.27)
+Harness.wheelPairs=[]
+for _ in 0..<30 {legacyPlain.handleRaw("10000,0,2680,1")}
+precondition(legacyPlain.heldScroll.scrollable && legacyPlain.downs==0 && !Harness.wheelPairs.isEmpty,"a non-contextual hold never drags a no-scroll target")
+legacyPlain.handleRaw("10000,0,2680,0")
 
 // Unknown answer: keeps scrolling, never selects text.
 let unknown=press([]);wait(0.27)
@@ -251,21 +277,119 @@ precondition(late.heldScroll.hasNativeMouseDrag && late.downs==2,"a later ordina
 late.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"test lost telemetry",released:false)
 precondition(late.buttons==0 && !late.recenterGesture.isSecondPress,"cancellation clears the pending second-press choice")
 // Current touch setup restores the earlier target probe on the first press.
-for (roles,scrolls) in [(["AXStaticText","AXScrollArea"],true),(["AXSlider"],false)] {
- let smart=Harness();smart.hasContextualMouseHold=true;smart.pointerInputPolicy.hasNativeMouseDrag=true;smart.pointerInputPolicy.requiresTouch=true
- smart.controlVersion = .sustainedV3;Harness.scriptedRoles=roles;Harness.probeDelay=0
- precondition(smart.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+// Ethan, 2026-12-11: "single click and hold to do scroll. Unless there's no
+// scroll at all, in which case it will just default naturally to the click and drag."
+func touchWand(_ roles:[String],delay:Double=0)->Harness {
+ let h=Harness();h.hasContextualMouseHold=true;h.pointerInputPolicy.hasNativeMouseDrag=true;h.pointerInputPolicy.requiresTouch=true
+ h.controlVersion = .sustainedV3;Harness.scriptedRoles=roles;Harness.probeDelay=delay
+ precondition(h.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+ return h
+}
+let scrollArea=["AXStaticText","AXScrollArea"],plainText=["AXStaticText","AXTextField","AXGroup","AXWindow"]
+for (roles,scrolls) in [(scrollArea,true),(["AXSlider"],false),(plainText,false),(["AXList","AXWindow"],true),([],true),(["AXGroup","AXWindow"],true)] {
+ let smart=touchWand(roles)
  smart.receiveNativeEdge("1")
  precondition(smart.downs==0 && smart.heldScroll.hasContextualMouseHold,"a smart hold cannot click the app before choosing scroll/drag")
- wait(0.25)
+ wait(0.05)
+ smart.handleRaw("10000,0,2680,1")
+ precondition(smart.downs==0,"nothing is pressed before the existing hold decision, even after a drag answer")
+ wait(0.2)
  Harness.wheelPairs=[]
  for _ in 0..<30 {smart.handleRaw("10000,0,2680,1")}
  wait(0.04)
- precondition(scrolls ? (!Harness.wheelPairs.isEmpty && smart.downs==0) : (smart.downs==1 && smart.heldScroll.dragging),"first hold uses its actual target")
+ precondition(scrolls ? (!Harness.wheelPairs.isEmpty && smart.downs==0 && !smart.heldScroll.dragging) : (smart.downs==1 && smart.buttons==1 && smart.heldScroll.dragging && Harness.wheelPairs.isEmpty),"first hold uses its actual target: \\(roles)")
  smart.hudSession=true
  smart.receiveNativeEdge("0")
  precondition(smart.buttons==0 && !smart.heldScroll.active && smart.downs == (scrolls ? 0:1),"HUD entry and release never add an endpoint click")
 }
+precondition(logged.contains{$0.contains("BOTTOM_HOLD_TARGET noScroll") && $0.contains("applied")},"a no-scroll answer is logged apart from unknown")
+
+// A short tap clicks exactly once on every target, with no follow stop-state.
+for roles in [scrollArea,plainText,["AXSlider"],[]] {
+ let tap=touchWand(roles);let t=ProcessInfo.processInfo.systemUptime
+ tap.receiveNativeEdge("1",at:t);wait(0.03)
+ tap.receiveNativeEdge("0",at:t+0.05)
+ precondition(tap.downs==1 && tap.buttons==0 && !tap.heldScroll.active,"a short tap clicks exactly once: \\(roles)")
+ wait(0.25);tap.handleRaw("10000,0,0,0")
+ precondition(tap.downs==1 && tap.buttons==0,"no late timer, answer or frame adds a second click")
+ precondition(!tap.commands.contains{$0.contains("setMouseFollow(false)")},"a touch-wand tap never stops follow")
+}
+
+// Ethan: "double click to do the normal click and drag action". The first tap
+// clicks; a held second press is an immediate native press, even over a
+// scroll area, with no target probe and no wheel output.
+for roles in [scrollArea,plainText] {
+ let sel=touchWand(roles);let t=ProcessInfo.processInfo.systemUptime
+ sel.receiveNativeEdge("1",at:t);wait(0.02);sel.receiveNativeEdge("0",at:t+0.05)
+ precondition(sel.downs==1 && sel.buttons==0,"the first tap clicks")
+ let probesBefore=Harness.probes
+ sel.receiveNativeEdge("1",at:t+0.15)
+ precondition(sel.downs==2 && sel.buttons==1 && sel.heldScroll.hasNativeMouseDrag && !sel.heldScroll.hasContextualMouseHold && !sel.heldScroll.resolving,"the held second press presses at once")
+ wait(0.05)
+ precondition(Harness.probes==probesBefore,"the second press never asks the target")
+ Harness.wheelPairs=[];let framesBefore=sel.frames
+ for _ in 0..<30 {sel.handleRaw("10000,0,2680,1")}
+ wait(0.25)
+ for _ in 0..<10 {sel.handleRaw("10000,0,2680,1")}
+ precondition(Harness.wheelPairs.isEmpty && sel.frames>framesBefore && sel.buttons==1 && sel.downs==2,"held motion drags the selection and never scrolls")
+ sel.hudSession=true // A HUD opening mid-drag keeps its release owner.
+ sel.receiveNativeEdge("0",at:t+0.8)
+ precondition(sel.buttons==0 && sel.downs==2 && !sel.heldScroll.active,"release lifts once, with no endpoint click")
+}
+precondition(logged.contains{$0.contains("DOUBLE_CLICK_HOLD_DRAG_DOWN")},"the explicit selection drag is attributable")
+
+// A quick double tap is two ordinary clicks: no scroll, drag or recenter.
+let double=touchWand(scrollArea);let dt=ProcessInfo.processInfo.systemUptime
+double.receiveNativeEdge("1",at:dt);double.receiveNativeEdge("0",at:dt+0.04)
+double.receiveNativeEdge("1",at:dt+0.12);double.receiveNativeEdge("0",at:dt+0.16)
+precondition(double.downs==2 && double.buttons==0 && !double.heldScroll.active,"a double tap clicks twice")
+wait(0.05)
+
+// Outside the double-click window, or after a long first hold, the next press
+// is an ordinary contextual hold again: no immediate press.
+let slowSecond=touchWand(scrollArea);let st=ProcessInfo.processInfo.systemUptime
+slowSecond.receiveNativeEdge("1",at:st);slowSecond.receiveNativeEdge("0",at:st+0.05)
+slowSecond.receiveNativeEdge("1",at:st+0.5)
+precondition(slowSecond.downs==1 && slowSecond.heldScroll.hasContextualMouseHold && !slowSecond.heldScroll.hasNativeMouseDrag,"a press after 300 ms scrolls contextually")
+wait(0.05);slowSecond.receiveNativeEdge("0",at:st+0.9)
+let afterScroll=touchWand(scrollArea);let at=ProcessInfo.processInfo.systemUptime
+afterScroll.receiveNativeEdge("1",at:at);wait(0.25)
+for _ in 0..<30 {afterScroll.handleRaw("10000,0,2680,1")}
+afterScroll.receiveNativeEdge("0",at:at+0.5)
+afterScroll.receiveNativeEdge("1",at:at+0.6)
+precondition(afterScroll.downs==0 && afterScroll.heldScroll.hasContextualMouseHold,"a long first hold never arms the explicit drag")
+wait(0.05);afterScroll.receiveNativeEdge("0",at:at+1)
+
+// Lost telemetry ends a selection drag and clears the pending second press.
+let lost=touchWand(scrollArea);let lt=ProcessInfo.processInfo.systemUptime
+lost.receiveNativeEdge("1",at:lt);wait(0.02);lost.receiveNativeEdge("0",at:lt+0.05)
+lost.receiveNativeEdge("1",at:lt+0.15)
+precondition(lost.buttons==1 && lost.recenterGesture.isSecondPress)
+lost.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"test lost telemetry",released:false)
+precondition(lost.buttons==0 && !lost.heldScroll.active && !lost.recenterGesture.isSecondPress,"lost telemetry lifts the native button")
+lost.receiveNativeEdge("1",at:lt+0.2)
+precondition(lost.downs==2 && lost.heldScroll.hasContextualMouseHold,"after cancellation the next press is contextual again")
+wait(0.05);lost.receiveNativeEdge("0",at:lt+0.6)
+
+// A no-scroll drag whose button samples stop is released by the existing lease.
+let lease=touchWand(plainText);lease.receiveNativeEdge("1");wait(0.27)
+lease.handleRaw("10000,0,2680,1")
+precondition(lease.heldScroll.dragging && lease.buttons==1)
+wait(0.95)
+precondition(lease.buttons==0 && !lease.heldScroll.active,"stale button telemetry releases a no-scroll drag")
+
+// A slow no-scroll answer settles on scrolling and is never applied later.
+let slowPlain=touchWand(plainText,delay:0.35);slowPlain.receiveNativeEdge("1");wait(0.25)
+for _ in 0..<10 {slowPlain.handleRaw("10000,0,2680,1")}
+wait(0.2);slowPlain.handleRaw("10000,0,2680,1")
+precondition(slowPlain.heldScroll.scrollable && slowPlain.downs==0,"a timed-out probe scrolls; its late answer never drags")
+slowPlain.receiveNativeEdge("0")
+// An answer after a short tap is discarded; the tap still clicks once.
+let tapped=touchWand(plainText,delay:0.1);let tt=ProcessInfo.processInfo.systemUptime
+tapped.receiveNativeEdge("1",at:tt);tapped.receiveNativeEdge("0",at:tt+0.05)
+wait(0.2)
+precondition(tapped.downs==1 && tapped.buttons==0 && !tapped.heldScroll.active,"a released tap cannot be turned into a drag by its answer")
+Harness.probeDelay=0
 print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));

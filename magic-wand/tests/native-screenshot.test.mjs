@@ -43,11 +43,14 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ var hasContextualMouseHold=false
  var manualClickExperiment=false;func refreshManualClickExperiment(){}
 
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ func flushPointerCatchup(){}
+ func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  func invalidatePointerMotion(){}
@@ -96,7 +99,7 @@ final class Harness {
  func cancelCircleScroll(){}
  func finishScroll(){}
  func stopHUDWatchdog(){}
- func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false){holds+=1}
+ func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false){holds+=1}
  func finishMouseButtonHold(now:Double,released:Bool=true){}
  func probeHoldTarget(at:CGPoint,token:UUID){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){}
@@ -270,6 +273,18 @@ precondition(operating.downs==0 && operating.clickGate=="hud operating","held HU
 let off=make(follow:false);off.hudSession=true;off.context.isActive=true
 for _ in 0..<5 {off.handleRaw(move)};wait(0.35)
 precondition(off.downs==0,"HUD-only motion with follow off never clicks")
+// Latest correction: current touch profile points even when legacy HUD flags
+// say follow is off. Releasing touch still stops it; HUD ownership blocks clicks.
+let widgetTouch=make(follow:false);widgetTouch.hudSession=true;widgetTouch.context.isActive=true;widgetTouch.hudButtonHeld=true
+widgetTouch.pointerInputPolicy.requiresTouch=true
+widgetTouch.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+for _ in 0..<10 {widgetTouch.handleRaw(move)}
+precondition(widgetTouch.movementCount>0 && widgetTouch.downs==0,"touch moves pointer with widgets held, without automatic clicks")
+let afterTouch=widgetTouch.movementCount
+widgetTouch.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
+for _ in 0..<10 {widgetTouch.handleRaw(move)}
+precondition(widgetTouch.movementCount==afterTouch,"touch release still stops pointer output")
+
 precondition(WandClickGate.blocker(recordingPaused:false,mouseButtonHeld:false,buttons:0,hudSession:true,hudShown:false,scrollActive:false)==nil)
 precondition(WandClickGate.blocker(recordingPaused:false,mouseButtonHeld:false,buttons:0,hudSession:false,hudShown:false,scrollActive:false)==nil)
 // A mouse-button hold still reaches native scrolling when the packet is HUD-only.

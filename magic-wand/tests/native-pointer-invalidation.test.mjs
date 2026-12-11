@@ -18,6 +18,7 @@ final class Virtual {var cancelled=0;func discardPendingPointerMotion(){cancelle
 final class Harness {
  static var events:[CGPoint]=[]
  func cancelPointerInterpolation(){}
+ func cancelPointerCatchup(){}
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->E? {E(p:to)}
  var pointerMotionEpoch:UInt64=0,pointerMotionCutoff = -Double.infinity
  let motionFilter=WandMotionFilter()

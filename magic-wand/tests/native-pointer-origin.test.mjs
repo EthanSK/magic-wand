@@ -53,6 +53,9 @@ final class Harness {
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
+ func pointerCatchupButtonPoint(next:Int)->CGPoint?{nil}
+ func flushPointerCatchup(){}
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var landed:[CGPoint]=[]

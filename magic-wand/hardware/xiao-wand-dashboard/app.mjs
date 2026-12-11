@@ -248,7 +248,7 @@ function renderFeatures(now){
   const cards=view.flags.map(flag=>{
     const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
     card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.state=flag.state;card.dataset.feature=flag.id;
-    label.textContent=flag.label;value.textContent=flag.state.toUpperCase();
+    label.textContent=flag.label;value.textContent=flag.state==='inactive'&&typeof flag.selected==='boolean'?`INACTIVE · selected ${flag.selected?'ON':'OFF'}`:flag.state.toUpperCase();
     card.append(label,value);
     if(flag.questioning){const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';card.append(review);}
     // Ethan wants every flag explained in the debug view. Keep one owning

@@ -25,6 +25,7 @@ final class Harness {
  var deliveryPoint:CGPoint?
  func reconcileMouseButtonHold(down:Bool,now:Double,reason:String){}
  func currentPointerOrigin()->CGPoint{.zero}
+ func flushPointerCatchup(){}
  func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{p}
  ${raw}
  ${shot}

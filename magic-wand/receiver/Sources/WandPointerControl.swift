@@ -1930,8 +1930,18 @@ final class WandHeldScroll {
 /// judged from the Accessibility roles of the hit element and its ancestors
 /// (nearest first). Restored from the earlier contextual hold, with safer
 /// failure handling: only a positive answer can produce a native drag.
+///
+/// Ethan, 2026-12-11: "single click and hold to do scroll. Unless there's no
+/// scroll at all, in which case it will just default naturally to the click and
+/// drag." `noScroll` is that positive "no scroll at all" evidence: a concrete
+/// element whose ancestors reach the window/app boundary with no scroll area,
+/// web document or list-like container between them. It is not the same as
+/// `unknown` (hit-test failure, timeout, broken chain or a bare window), which
+/// keeps the safe scrolling fallback so doubt never becomes a surprise drag.
+/// Only the current touch wand's contextual hold turns `noScroll` into a
+/// native drag; older profiles keep scrolling there. Written by Claude Opus 5.5.
 enum WandHoldTarget:String,Equatable {
-    case scroll,drag,unknown
+    case scroll,drag,noScroll,unknown
     /// Explicitly draggable controls and notification subroles win inside a scroll area.
     static let notificationSubroles:Set<String>=["AXNotificationCenterAlert","AXNotificationCenterBanner","AXNotificationCenterAlertStack"]
     static let draggableRoles:Set<String>=Set(["AXScrollBar","AXValueIndicator","AXSlider","AXSplitter"]).union(notificationSubroles)
@@ -1944,23 +1954,40 @@ enum WandHoldTarget:String,Equatable {
     }
     /// A real scrolling surface: native scroll views and web documents.
     static let scrollRoles:Set<String>=["AXScrollArea","AXWebArea"]
-    /// A window/app boundary ends the search but does not prove a drag target.
+    /// A window/app boundary ends the search. On its own it proves nothing;
+    /// reached from a concrete element it proves there is no scroll (`noScroll`).
     /// Custom message lists can expose AXList -> AXWindow with no AXScrollArea.
     /// Keep their ordinary hold scrolling; tap-then-hold still drags deliberately.
     static let surfaceRoles:Set<String>=["AXWindow","AXSheet","AXDrawer","AXApplication","AXMenuBar"]
+    /// Lists, tables and outlines often scroll without exposing AXScrollArea
+    /// (the 2026-10-31 custom message list). Seeing one keeps the scroll fallback.
+    static let collectionRoles:Set<String>=["AXList","AXTable","AXOutline","AXBrowser","AXGrid","AXRow","AXCell","AXColumn"]
+    /// Layout wrappers say nothing about the content under the pointer. A web
+    /// view whose page is not yet exposed can look like AXGroup -> AXWindow;
+    /// that chain alone must stay unknown, so page scrolling keeps working.
+    static let genericRoles:Set<String>=["AXGroup","AXSplitGroup","AXLayoutArea","AXLayoutItem","AXUnknown","AXMatte","AXGrowArea"]
     static func ends(at role:String)->Bool {
         draggableRoles.contains(role) || scrollRoles.contains(role) || surfaceRoles.contains(role)
     }
     static func classify(roles:[String])->WandHoldTarget {
+        var collection=false,content=false
         for role in roles {
             if draggableRoles.contains(role) {return .drag}
             if scrollRoles.contains(role) {return .scroll}
-            if surfaceRoles.contains(role) {return .unknown}
+            // Reaching the window from a concrete element proves there is no
+            // scroll surface under it. A hit on the window itself, a list-like
+            // container or only layout wrappers proves nothing.
+            if surfaceRoles.contains(role) {return content && !collection ? .noScroll : .unknown}
+            if collectionRoles.contains(role) {collection=true}
+            else if !genericRoles.contains(role) {content=true}
         }
         // Empty, broken or timed-out chains prove nothing. Keep scrolling:
         // an unknown answer must never select text or move a window.
         return .unknown
     }
+    /// The touch wand's contextual first hold drags a draggable control or a
+    /// target proven to have no scroll at all; other profiles drag only the former.
+    func startsNativeDrag(contextual:Bool)->Bool {self == .drag || (contextual && self == .noScroll)}
 }
 
 /// One bounded Accessibility probe, deliberately excluding titles, values and text.
@@ -1971,7 +1998,12 @@ struct WandHoldTargetProbe {
     var stop:String="unavailable"
     var error:Int=0
     var milliseconds:Int=0
-    var target:WandHoldTarget {WandHoldTarget.classify(roles:roles)}
+    /// "No scroll at all" also requires that traversal actually stopped at
+    /// that boundary; a budget, depth or attribute failure stays unknown.
+    var target:WandHoldTarget {
+        let target=WandHoldTarget.classify(roles:roles)
+        return target == .noScroll && stop != "boundary" ? .unknown : target
+    }
     var diagnostic:String {
         let chain=roles.prefix(24).map{String($0.prefix(64))}.joined(separator:">")
         return "app=\(bundleIdentifier.prefix(128)) roles=\(chain) stop=\(stop) error=\(error) ms=\(milliseconds)"

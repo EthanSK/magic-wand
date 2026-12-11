@@ -4,6 +4,16 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Contextual first holds must preserve the explicit second-press drag
+
+Self-improved — 2026-12-11. A touch-profile branch that cancelled the existing physical-time
+tap recognizer removed tap-then-hold dragging over scrollable content, even though contextual
+scrolling worked. Feed the recognizer on both edges and give the second press immediate native
+drag ownership without a target probe. A proved no-scroll target is different from failed or
+late Accessibility detection; only the former adds a first-hold drag fallback. Inert native
+regressions and deliberate old-code mutations cover these distinctions. Real app coverage and
+physical feel remain separate from those fixtures.
+
 ## The OP1 connector-end post can block the paddle before it clicks
 
 On the printed R95 key holder, the moving DFRobot cover hit the upper OP1 through-board

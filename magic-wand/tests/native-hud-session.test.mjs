@@ -48,6 +48,9 @@ final class Harness {
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
+ func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
+ func pointerCatchupButtonPoint(next:Int)->CGPoint?{nil}
+ func flushPointerCatchup(){}
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  var physicalHUDDuration:Double?
@@ -336,22 +339,24 @@ asleep.deskSleep.reset();asleep.closeHUD(reason:"test done")
 let independent=Harness();independent.hudSession=true;independent.enterPointerMode();precondition(independent.hudSession,"the mouse button leaves the HUD alone")
 
 // Every HUD-button hold, including the second hold that adjusts an armed card
-// such as Switch App, freezes the mouse-button pointer lane for its length only.
+// such as Switch App, preserves the touch-controlled pointer lane.
 // Use the real pointer posting and the HUD button/navigation handlers with inert events.
 let switching=Harness(),anchor=CGPoint(x:400,y:400)
+switching.pointerInputPolicy.requiresTouch=true
+switching.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
 precondition(switching.postPointerMove(dx:20,dy:10,from:anchor)==CGPoint(x:420,y:410))
 switching.handleHUDButton("1")
 let entryPosts=CGEvent.posted
-for _ in 0..<100 {precondition(switching.postPointerMove(dx:30,dy:-15,from:anchor)==anchor,"a HUD-button hold freezes an already-following pointer")}
+for _ in 0..<100 {precondition(switching.postPointerMove(dx:30,dy:-15,from:anchor)==CGPoint(x:430,y:385),"touch pointing remains available during a held widgets HUD")}
 switching.handleNavigation("10000,0")
-precondition(CGEvent.posted==entryPosts && switching.controls.phases.last=="motion","the hold still steers the HUD without moving the pointer")
+precondition(CGEvent.posted==entryPosts+100 && switching.controls.phases.last=="motion","the hold steers the HUD and also permits touch pointing")
 switching.context.set(true);switching.hudButtonPressedAt-=0.3;switching.handleHUDButton("0")
 precondition(switching.postPointerMove(dx:-20,dy:10,from:anchor)==CGPoint(x:380,y:410),"release resumes new pointer movement without replaying the held sweep")
 switching.handleHUDButton("1")
 let pressPosts=CGEvent.posted
-precondition(switching.postPointerMove(dx:60,dy:40,from:anchor)==anchor,"the second hold freezes the pointer too")
+precondition(switching.postPointerMove(dx:60,dy:40,from:anchor)==CGPoint(x:460,y:440),"a second held widgets HUD still permits pointer motion")
 switching.handleNavigation("-20000,0");switching.handleNavigation("20000,0")
-precondition(switching.controls.phases.last=="motion" && CGEvent.posted==pressPosts,"left and right reach the armed card without moving the pointer")
+precondition(switching.controls.phases.last=="motion" && CGEvent.posted==pressPosts+1,"left and right reach the armed card alongside touch pointing")
 switching.hudButtonPressedAt-=0.3;switching.handleHUDButton("0")
 precondition(switching.postPointerMove(dx:5,dy:0,from:anchor)==CGPoint(x:405,y:400),"HUD-button release restores pointing even while the HUD stays open")
 switching.handleHUDButton("1");switching.closeHUD(reason:"context ended")

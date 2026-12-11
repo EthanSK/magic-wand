@@ -20,6 +20,9 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
 
     var onReady: ((WandSenseInfo, Transport) -> Void)?
     var onLine: ((WandSenseLine, Double) -> Void)?
+    /// Bound already-arrived lines; no scheduling or additional input wait. — GPT-6.1 Sol
+    var onBatchBegin: (() -> Void)?
+    var onBatchEnd: (() -> Void)?
     var onLost: ((Transport, String) -> Void)?
     var onPin: ((String) -> Void)?
     var onHardware: (([String: Any]) -> Void)?
@@ -271,6 +274,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             buffer.withUnsafeBytes { bytes in
                 usbFramer.feed(UnsafeRawBufferPointer(rebasing: bytes[0..<n])) { lines.append($0) }
             }
+            onBatchBegin?(); defer { onBatchEnd?() }
             for line in lines { guard fd >= 0 else { break }; handle(line, from: .usb) }
         } else if n == 0 || (errno != EAGAIN && errno != EINTR) {
             fail(.usb, reason: "USB removed")
@@ -404,6 +408,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         guard p === peripheral, error == nil, let value = c.value else { return }
         var lines: [String] = []
         bleFramer.feed(value) { lines.append($0) }
+        onBatchBegin?(); defer { onBatchEnd?() }
         for line in lines { guard p === peripheral else { break }; handle(line, from: .bluetooth) }
     }
 
