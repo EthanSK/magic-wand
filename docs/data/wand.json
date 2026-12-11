@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.19",
-    "receiverBuild": "230",
+    "receiver": "1.3.20",
+    "receiverBuild": "231",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",

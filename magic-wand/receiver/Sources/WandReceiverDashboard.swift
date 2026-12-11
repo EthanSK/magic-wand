@@ -84,11 +84,12 @@ final class WandReceiverDashboard {
             let process = try makeProcess(), pipe = Pipe()
             process.standardOutput = pipe; process.standardError = FileHandle.nullDevice
             output = pipe; pendingOutput.removeAll()
-            pipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
+            pipe.fileHandleForReading.readabilityHandler = { [weak self, weak process] handle in
                 let data = handle.availableData
                 if data.isEmpty { handle.readabilityHandler = nil; return }
-                DispatchQueue.main.async { [weak self] in
-                    guard let self, self.required, !data.isEmpty else { return }
+                DispatchQueue.main.async { [weak self, weak process] in
+                    // A replaced observer cannot release its successor's startup guard.
+                    guard let self, let process, self.required, self.reader === process, !data.isEmpty else { return }
                     self.pendingOutput.append(data)
                     if self.pendingOutput.count > 4096 { self.pendingOutput = self.pendingOutput.suffix(4096) }
                     if String(decoding: self.pendingOutput, as: UTF8.self).contains("Magic Wand live dashboard:") {
