@@ -23,9 +23,10 @@ async function fixture(run) {
         await rename(temporary, join(directory, "status.json"));
     };
     await save();
-    // Keep a bounded unknown-result test without mistaking scheduler contention
-    // from the full native suite for a failed mailbox receipt.
-    const client = new ReceiverSettingsClient(directory, "fixture", async (pid) => assert.equal(pid, 123), 1500);
+    // Use the real five-second receipt budget while native compilers contend
+    // for the scheduler. A shorter fixture deadline creates false failures.
+    // This changes no production wait. Found and fixed by GPT-6.1 Sol.
+    const client = new ReceiverSettingsClient(directory, "fixture", async (pid) => assert.equal(pid, 123));
     try { await run({ directory, state, save, client }); }
     finally { await rm(directory, { recursive: true, force: true }); }
 }
@@ -69,11 +70,33 @@ test("native receipt confirms the action through directory events", async () => 
     });
     try {
         const changed = await client.change({ wandGuide: true });
-        assert.equal(changed.outcome, "confirmed");
+        assert.equal(changed.outcome, "confirmed",JSON.stringify(changed));
         assert.equal(changed.state.settings.values.wandGuide, true);
         assert.deepEqual(changed.receipt.applied, ["wandGuide"]);
         await assert.rejects(access(join(directory, "settings.mcp.lock")));
     } finally { listener.close(); }
+}));
+
+for (const restarted of [false,true]) test(restarted ? "a final receipt from a restarted native owner stays unknown" : "a matching final native receipt is confirmed when its directory notification was missed", async () => fixture(async ({directory,client})=>{
+    const ordinaryRead=client.read.bind(client);
+    const began=performance.now();
+    // Model a native status publication visible to the final read without a
+    // corresponding directory event. The request is still published normally.
+    // Found and fixed by GPT-6.1 Sol.
+    client.read=async()=>{
+        const state=await ordinaryRead();
+        if(performance.now()-began<4990)return state;
+        const request=JSON.parse(await readFile(join(directory,'settings.request'),'utf8'));
+        return {...state,pid:restarted ? state.pid+1:state.pid,settings:{...state.settings,values:{...state.settings.values,wandGuide:true}},
+            settingsRequest:{id:request.id,applied:['wandGuide'],errors:{}}};
+    };
+    const changed=await client.change({wandGuide:true});
+    assert.equal(changed.outcome,restarted ? 'unknown':'confirmed');
+    if(restarted)assert.match(changed.reason,/Receiver restarted/);
+    else {
+        assert.deepEqual(changed.receipt.applied,['wandGuide']);
+        assert.equal(changed.state.settings.values.wandGuide,true);
+    }
 }));
 
 test("existing request is not overwritten; timeouts remain unknown without replay", async () => fixture(async ({ directory, client }) => {
@@ -103,7 +126,7 @@ test("MCP session scope reaches the native mailbox and returns session readback"
     });
     try{
         const changed=await agent.callTool({name:'settings_change',arguments:{settings:{pointerSmoothing:false},scope:'session'}});
-        assert.equal(changed.isError,false);const value=JSON.parse(changed.content[0].text);
+        assert.equal(changed.isError,false,JSON.stringify(changed));const value=JSON.parse(changed.content[0].text);
         assert.equal(value.outcome,'confirmed');assert.deepEqual(value.state.settings.sessionOnly,['pointerSmoothing']);
     }finally{listener.close();await agent.close();await server.close();}
 }));

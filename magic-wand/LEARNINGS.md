@@ -3225,3 +3225,11 @@ foreign-port preservation. Installation and the actual Chrome action are separat
 checks; these fixtures never connect to a sensor or start recording.
 
 Observer stdout callbacks must check the same Process identity as termination callbacks before changing startup readiness. A queued notification from a replaced child must not clear its successor's startup guard. Receiver231 adds this ownership check; the real-HTTP lifecycle fixtures still pass.
+
+### Slow held-scroll intent is distance, not a minimum speed
+
+The V3 tracker rejected movement below2.5degrees/s and required a6degrees/s peak, so coherent slow travel could never start scrolling. Preserve signed travel through quiet/zero readings and qualify the existing distance, with stricter slow net/path agreement to reject stationary wander. Keep recoil, single-knock, tap/hold, release and telemetry guards, the speed curve and independent pointer stillness unchanged. Inert production-controller profiles cover slow rates/cadences, tremor, reversal, fresh holds and existing ordinary/fast gestures; physical scrolling comfort remains a separate acceptance check. Found and fixed by GPT-6.1 Sol,2026-12-11.
+
+### A settings deadline still has to inspect its final receipt
+
+A directory event can be missed while the native confirmation is already readable. Run the same process/request-identity check on the deadline read instead of unconditionally returning unknown. Keep a missing receipt or changed receiver owner unknown and never repeat the action. Inert regressions cover a known final receipt without a notification, missing receipts and owner changes; they do not establish the cause of a prior dashboard or physical pointer symptom. Found and fixed by GPT-6.1 Sol,2026-12-11.

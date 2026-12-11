@@ -70,13 +70,16 @@ export class ReceiverSettingsClient {
                 settled = true; clearTimeout(timer); listener.close();
                 if (error) reject(error); else if (result) resolveResult(result);
             };
-            const inspect = async () => {
+            const inspect = async (atDeadline = false) => {
                 if (settled) return;
                 const state = await this.read();
                 if (state.pid !== pid) {
                     finish({ outcome: "unknown", id, reason: "Receiver restarted. Read the receipt before any retry.", state });
                 } else if (state.settingsRequest?.id === id) {
                     finish({ outcome: "confirmed", receipt: state.settingsRequest, state });
+                } else if (atDeadline) {
+                    finish({ outcome: "unknown", id,
+                        reason: "No matching receipt arrived before the deadline. Read the receipt; do not repeat the action.", state });
                 }
             };
             const listener = watch(this.support, (_event, name) => {
@@ -84,12 +87,13 @@ export class ReceiverSettingsClient {
             });
             listener.on("error", (error) => finish(undefined, error));
             const timer = setTimeout(() => {
-                void this.read().then((state) => finish({ outcome: "unknown", id,
-                    reason: "No matching receipt arrived before the deadline. Read the receipt; do not repeat the action.", state }),
-                    (error: unknown) => finish(undefined, error));
+                // A missed directory event cannot erase a matching final receipt.
+                // Use the same owner/ID checks; never replay the action.
+                // Found and fixed by GPT-6.1 Sol.
+                void inspect(true).catch((error: unknown) => finish(undefined, error));
             }, this.timeoutMs);
             void link(temporaryPath, join(this.support, "settings.request"))
-                .then(inspect).catch((error: unknown) => finish(undefined, error));
+                .then(() => inspect()).catch((error: unknown) => finish(undefined, error));
         });
     }
 }

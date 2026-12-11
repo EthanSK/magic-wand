@@ -67,7 +67,7 @@ extension WandReceiver {
         pointerInputPolicy.hasNativeMouseDrag = pointerInputPolicy.requiresTouch
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
         // Reconnection retains the native controller's session trials. Defaults
-        // remain Ethan's restored 8 ms average and holding-still detection;
+        // keep smoothing/filtering/catch-up OFF and holding-still detection ON;
         // sensor/report rate and the Puck path stay independent. — GPT-6.1 Sol
         refreshPointerTrials()
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()

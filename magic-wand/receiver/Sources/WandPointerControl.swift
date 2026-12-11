@@ -1405,7 +1405,8 @@ final class WandSustainedScroll {
         var smoothing=0.04
         /// Averaged degrees per second below which the hand is resting.
         var restSpeed=2.5
-        /// Averaged peak degrees per second that a stroke must reach.
+        /// Degrees per second used for brisk reversal/recoil evidence. Slow
+        /// held strokes qualify by coherent distance, without a minimum speed. — GPT-6.1 Sol
         var strokeSpeed=6.0
         /// Degrees of straight travel for the first stroke, then for any stroke
         /// that changes an established velocity.
@@ -1413,6 +1414,9 @@ final class WandSustainedScroll {
         var minimumSeconds=0.03
         /// Net travel / path length: wobble goes back and forth.
         var straightness=0.6
+        /// Without a speed floor, slow travel must be more consistently straight
+        /// so a resting hand's wandering/tremor cannot choose a scroll direction. — GPT-6.1 Sol
+        var slowStraightness=0.9
         /// cos(60 degrees): turning further from a stroke's direction ends it.
         var turnCosine=0.5
         /// A stroke ends when its averaged rate falls below this share of its peak.
@@ -1641,16 +1645,22 @@ final class WandSustainedScroll {
         summary.peakRate=max(summary.peakRate,magnitude)
     }
     private func track(x:Double,y:Double,dt:Double,speed:Double){
-        guard speed>=tuning.restSpeed else{moving=false;return}
+        // Ethan: "if they're going really slowly" the scroll should simply be
+        // slower. Accumulate the existing straight-travel evidence below the
+        // old 2.5/6 deg/s gates too; balanced wobble still fails straightness.
+        // No extra timer, input average or pointer-stillness change is needed.
+        // Found and fixed by GPT-6.1 Sol.
+        guard speed>0 else{return}
         let velocity=hypot(velocityX,velocityY)
         let forward=velocity>0 && rateX*velocityX+rateY*velocityY>=tuning.forwardCosine*speed*velocity
         if moving {
             let distance=hypot(moveX,moveY)
             let turned=distance>0.1 && rateX*moveX+rateY*moveY<tuning.turnCosine*speed*distance
-            // Restart at each new low so a candidate measures a fresh rise, not
-            // drift banked while resting. Along the current scroll this applies
-            // throughout, so the previous stroke's tail never sets a new speed.
-            if turned || (speed<moveFloor && (forward || movePeak<tuning.strokeSpeed)) {moving=false}
+            // Brisk follow-through restarts at a new low, so a decaying tail
+            // cannot set a new speed. A slow candidate instead keeps its travel
+            // through small rate fluctuations; coherence rejects wandering.
+            // Found and fixed by GPT-6.1 Sol.
+            if turned || (speed<moveFloor && forward && movePeak>=tuning.strokeSpeed) {moving=false}
         }
         if !moving {
             moving=true;moveX=0;moveY=0;movePath=0;moveTime=0;movePeak=0
@@ -1661,7 +1671,8 @@ final class WandSustainedScroll {
         let distance=hypot(moveX,moveY)
         guard distance>0 else{return}
         movePeak=max(movePeak,(rateX*moveX+rateY*moveY)/distance)
-        guard moveTime>=tuning.minimumSeconds,movePeak>=tuning.strokeSpeed,distance>=tuning.straightness*movePath else{return}
+        let straightness=movePeak<tuning.strokeSpeed ? tuning.slowStraightness:tuning.straightness
+        guard moveTime>=tuning.minimumSeconds,distance>=straightness*movePath else{return}
         let unitX=moveX/distance,unitY=moveY/distance
         let output=snapped(unitX,unitY)
         let same=velocity>0 && (output.x*velocityX+output.y*velocityY)/velocity>=tuning.sameDirectionCosine
