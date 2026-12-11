@@ -439,3 +439,10 @@ test('reported pins without an app mapping still produce activity and electrical
  assert.equal(row.level,'LOW (0)');assert.equal(row.meaning,'Unknown command');assert.equal(row.active,null);
  assert.deepEqual(pins.accept({D3:{level:0,changes:7}},1300+PIN_REPORT_STALE_MS+1),[],'a stale gap is a new baseline, not replayed activity');
 });
+
+test('known native session choices remain editable while the wand sleeps without claiming live effects',()=>{
+ const actions={available:true,ready:false,connected:false,pointerPath:'direct',features:{device:'sense',settings:{sessionSupported:['pointerSmoothing'],sessionSelectable:['pointerSmoothing'],values:{pointerSmoothing:false},defaults:{pointerSmoothing:false},unavailable:{}}}};
+ const view=receiverFeatures(actions),flag=view.flags.find(f=>f.id==='smoothing');
+ assert.equal(view.live,false);assert.equal(flag.state,'inactive');assert.equal(flag.selected,false);assert(flag.canToggle);assert.match(flag.reason,/when the wand connects/);
+ assert.equal(receiverFeatures(actions,3000).flags.find(f=>f.id==='smoothing').canToggle,false);
+});

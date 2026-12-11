@@ -7,6 +7,10 @@ default. Hover for the behavior and the effect of ON on its processing path.
 A longer calculation is not a measured latency result. The purple question mark
 on pointer smoothing remains separate from its ON/OFF choice.
 
+Session selections remain editable while the receiver is running and the wand
+is asleep. They show Inactive until the wand connects; no live physical effect
+is claimed while disconnected.
+
 Session changes use the same controller as native Settings and MCP. They survive
 reconnection, but receiver restart or Reset session overrides restores the saved
 settings. Inactive choices can be selected; their displayed inactive state says
