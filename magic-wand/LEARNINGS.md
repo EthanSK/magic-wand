@@ -3223,3 +3223,5 @@ interpreter before it binds HTTP. Disposable real-HTTP peers verify headless
 startup, slow startup, one owner, owned/reused observer recovery, stop and
 foreign-port preservation. Installation and the actual Chrome action are separate
 checks; these fixtures never connect to a sensor or start recording.
+
+Observer stdout callbacks must check the same Process identity as termination callbacks before changing startup readiness. A queued notification from a replaced child must not clear its successor's startup guard. Receiver231 adds this ownership check; the real-HTTP lifecycle fixtures still pass.
