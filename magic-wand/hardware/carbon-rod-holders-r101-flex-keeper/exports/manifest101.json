@@ -1,0 +1,102 @@
+{
+  "revision": "R101",
+  "part": "XIAO_Near_Keeper",
+  "physical_fit_verified": false,
+  "sliced": false,
+  "files": {
+    "assembly": "XIAO_Near_Keeper-assembly.stl",
+    "print_pose": "XIAO_Near_Keeper-SOURCE-REQUIRES-PREPARATION.stl"
+  },
+  "frames": {
+    "assembly_file": "the R17 to R83 frame, as the R83 keeper file: X across the board, +Y toward USB, +Z above the board",
+    "installed_offset_mm": [
+      0.0,
+      0.0,
+      3.3
+    ],
+    "installed_note": "R84 and later holders carry the board and keeper 3.30 mm higher: add this to the assembly file",
+    "print_pose": "top face on the bed, as R25 and R83",
+    "print_to_assembly": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        -13.300000190734863
+      ],
+      [
+        -0.0,
+        -1.0,
+        1.2246467991473532e-16,
+        3.0
+      ],
+      [
+        -0.0,
+        -1.2246467991473532e-16,
+        -1.0,
+        11.949999809265138
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "record": {
+    "bounds_mm": [
+      [
+        -13.300000190734863,
+        -8.0,
+        8.75
+      ],
+      [
+        13.300000190734863,
+        3.0,
+        11.949999809265137
+      ]
+    ],
+    "volume_mm3": 292.39315129863945,
+    "solid_PETG_g": 0.37133930214927213,
+    "print_height_mm": 3.200000047683716,
+    "body_count": 1,
+    "watertight": true,
+    "export_drift_mm3": 5e-05,
+    "stl_sha256": "084a069a6e7f39cd2e1c41f3bd47fd2cbc69b835bcf9a4788cbbd728514fb5e6",
+    "assembly_stl_sha256": "d8979b471d6f464f1a375cc6def347bf17fe32b6a369e27b577eec2c155fc535",
+    "print_to_assembly": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        -13.300000190734863
+      ],
+      [
+        -0.0,
+        -1.0,
+        1.2246467991473532e-16,
+        3.0
+      ],
+      [
+        -0.0,
+        -1.2246467991473532e-16,
+        -1.0,
+        11.949999809265138
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ]
+  },
+  "built_from": {
+    "r83_keeper_sha256": "94e8d294c2c931e6883e1be54726cd9ffce96098de4b3a7915bdad72954738ef",
+    "fits_r99_holder_sha256": "d24e05ed9b6a7061cfe532bb146cecd423ec45224a041df487cbccf771abeaeb",
+    "holder_changed": false
+  },
+  "source_sha256": {
+    "design101.py": "e39a400dd5101c597408ef63d2fab4df1dfadf7239f49bb40bd61ccac77ecf1f"
+  }
+}

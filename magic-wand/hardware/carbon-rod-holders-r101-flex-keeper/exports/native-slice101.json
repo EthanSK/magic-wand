@@ -1,0 +1,169 @@
+{
+  "revision": "R101",
+  "part": "XIAO_Near_Keeper",
+  "outcome": "CAD plus native paths checked for a keeper-only fit trial",
+  "physical_fit_verified": false,
+  "mesh_sha256": {
+    "XIAO_Near_Keeper-SOURCE-REQUIRES-PREPARATION.stl": "084a069a6e7f39cd2e1c41f3bd47fd2cbc69b835bcf9a4788cbbd728514fb5e6",
+    "XIAO_Near_Keeper-assembly.stl": "d8979b471d6f464f1a375cc6def347bf17fe32b6a369e27b577eec2c155fc535"
+  },
+  "reference_R99_holder_sha256": "d24e05ed9b6a7061cfe532bb146cecd423ec45224a041df487cbccf771abeaeb",
+  "native_job": {
+    "machine": "Bambu Lab A1 mini",
+    "nozzle_mm": 0.4,
+    "material": "PETG",
+    "layer_mm": 0.2,
+    "layers": 16,
+    "height_mm": 3.2,
+    "part_objects": 1,
+    "support_moves": 0,
+    "warning_messages": [],
+    "time_seconds": 881.13,
+    "filament_grams_including_tower": 1.13,
+    "part_brim_width_mm": 6,
+    "part_brim_gap_setting_mm": 0.1,
+    "smooth_tower_brim_width_mm": 8,
+    "connected_first_layer_mm2": 704.73,
+    "native_gcode_sha256": "132307b2e50392b9ee28781f040e2d00b3460302375674892d99ab333d1c7b68",
+    "independent_reopen_identical_gcode": true,
+    "old_R83_cap_gcode_sha256": "a37854d611bf363a363c732daed763fa30c23e57b1ad7e9171692d7b326949a7",
+    "fitted_R99_reference_job_gcode_sha256": "d09f992aa9cde29489b82d3c0dfb1c224434963bf84d4e165d0214dc45b70e40"
+  },
+  "method": "Samples include straight and arc extrusion with declared bead width, layer height and machine frame. Keeper at 0.04 mm intervals, holder at 0.035 mm; dimensions are programmed bead envelopes. The as-printed shape, squeeze and stiffness require a physical trial.",
+  "catch": {
+    "assembly_frame": "R84/R99 installed with the R101 mesh translated +3.30 mm in Z. +Y is insertion, +Z is away from the rod.",
+    "installed_crest_z_mm": 13.36,
+    "holder_actual_stop_y_mm": -0.6,
+    "holder_actual_flat_crest_y_mm": [
+      -1.0,
+      -0.6
+    ],
+    "old_and_new_primary_layers": 11,
+    "primary_height_from_bed_mm": 2.2,
+    "primary_lower_installed_z_mm": 13.05,
+    "backup_layers": 12,
+    "backup_lower_installed_z_mm": 12.85,
+    "seated_positive_drop_window_mm": {
+      "R83": 0.15,
+      "R101": 0.4
+    },
+    "backup_reverse_face_at_mm_back_from_home": 0.9,
+    "nominal_tooth_tip_depths_below_crest_mm": [
+      0.31,
+      0.51
+    ],
+    "relaxed_tip_depths_below_crest_at_max_0p20mm_groove_rise_mm": [
+      0.11,
+      0.31
+    ],
+    "backup_sliced_bounds_xy_mm": [
+      0.4497,
+      0.2997,
+      1.5002,
+      0.7503
+    ],
+    "backup_single_bead_mm2": 0.4417,
+    "backup_bonded_footprint_mm2": 0.4241,
+    "physical_limit": "Both stops move with the central tongue. A wire holding it up can defeat both. The backup is a one-layer bead and may wear; confirm seating, capture and repeatable removal with the actual wires.",
+    "release": {
+      "instruction": "Ease the straight pull, keep both ears level and lift the rounded nail tab before sliding back.",
+      "full_drawn_lift_clearance_over_native_crest_at_normal_height_mm": [
+        0.09,
+        0.153
+      ],
+      "conservative_lower_groove_extreme_mm": [
+        -0.01,
+        0.053
+      ],
+      "lower_limit_note": "The root-side corner is marginal if the keeper is held down against the groove floor. Available 0.30 mm vertical clearance permits leveling. Actual required lift and release force are unknown."
+    }
+  },
+  "side_rails": {
+    "wall_abs_x_mm": 13.2,
+    "crown_abs_x_mm": 13.308,
+    "nominal_per_side_preload_as_sliced_mm": 0.108,
+    "slit_unloaded_mm": 0.6,
+    "smallest_full_working_section_width_mm": 0.899,
+    "slit_root_approach_width_mm": 0.9,
+    "working_section_layers": 8,
+    "unloaded_root_to_crown_mm": 4.85,
+    "first_layer_slit_clearance": "No brim spans a slit. A 0.0039 mm2 skim reaches 0.026 mm into the outermost end of the left tip. Remove the external brim and check the two tips move freely.",
+    "per_layer_sections_mm": [
+      [
+        0.899,
+        0.899
+      ],
+      [
+        0.899,
+        0.9
+      ],
+      [
+        0.899,
+        0.899
+      ],
+      [
+        0.9,
+        0.899
+      ],
+      [
+        0.899,
+        0.9
+      ],
+      [
+        0.899,
+        0.9
+      ],
+      [
+        0.899,
+        0.899
+      ],
+      [
+        0.899,
+        0.9
+      ]
+    ],
+    "load_limit": "Friction, fatigue, force and printed preload are unmeasured."
+  },
+  "layer_support": {
+    "unbacked_starts": [],
+    "bridge_paths": 5,
+    "layer": 9,
+    "max_bridge_mm": 12.6,
+    "all_bridges_two_anchors": true,
+    "max_long_bridge_move_mm_s": 16.0,
+    "bridge_fill_wall_overlap_mm": [
+      0.0429,
+      0.0429
+    ],
+    "shoulder_weld_area_by_side_and_layer_mm2": {
+      "-1": [
+        {
+          "layer": 8,
+          "area_mm2": 8.806,
+          "probe_mm2": 9.5
+        },
+        {
+          "layer": 9,
+          "area_mm2": 8.342,
+          "probe_mm2": 9.5
+        }
+      ],
+      "1": [
+        {
+          "layer": 8,
+          "area_mm2": 8.775,
+          "probe_mm2": 9.5
+        },
+        {
+          "layer": 9,
+          "area_mm2": 8.342,
+          "probe_mm2": 9.5
+        }
+      ]
+    },
+    "minimum_right_paw_and_ear_envelope_section_mm2": 3.1038,
+    "same_R83_probe_mm2": 4.7416,
+    "note": "The X6.5\u201313.0 mm area probe includes the spring slit. The solid board-contact paws, central strap and tongue root stay in their original position. Their strength in the printed material is untested."
+  },
+  "wire_side_up": "R99 holder, USB, rod, board seats, corner paws and main wire opening are retained. The example wiring leaves clearance; the actual bulky splice and repaired D7/D8 are unmeasured. Keep them clear of the tongue and check that the board seats without loading a joint."
+}
