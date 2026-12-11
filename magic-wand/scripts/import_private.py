@@ -56,6 +56,7 @@ FILES = {
     "wand-main-queue-probe.swift": ("receiver/Sources/WandMainQueueProbe.swift", "verbatim"),
     "wand-pointer-observation.swift": ("receiver/Sources/WandPointerObservation.swift", "verbatim"),
     "wand-receiver-application.swift": ("receiver/Sources/WandReceiverApplication.swift", "verbatim"),
+    "wand-receiver-dashboard.swift": ("receiver/Sources/WandReceiverDashboard.swift", "verbatim"),
     "wand-receiver-guide.swift": ("receiver/Sources/WandReceiverGuide.swift", "verbatim"),
     "wand-receiver-settings.swift": ("receiver/Sources/WandReceiverSettings.swift", "verbatim"),
     "wand-run-loop.swift": ("receiver/Sources/WandRunLoop.swift", "verbatim"),

@@ -77,8 +77,9 @@ final class Harness {
  func manualPointerDuringRecording(){}
  func receiveNativeEdge(_ value:String,at eventTime:Double=ProcessInfo.processInfo.systemUptime){for _ in 0..<1 {${nativeEdge}}}
  func flushPointerCatchup(){}
- func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{p}
- func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1}
+ var emitted:[String]=[]
+ func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{emitted.append("\\(dx),\\(dy)");return p}
+ func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1;emitted.append("\\(x),\\(y)")}
  static var wheelPairs:[(Int32,Int32)]=[]
  func finishNativeScroll(cancelled:Bool){}
  func postNativeScroll(x:Int32,y:Int32,at:CGPoint?){_ = Self.wheelEvents(x:x,y:y,at:at)}
@@ -354,6 +355,25 @@ for roles in [scrollArea,plainText] {
  precondition(sel.buttons==0 && sel.downs==2 && !sel.heldScroll.active,"release lifts once, with no endpoint click")
 }
 precondition(logged.contains{$0.contains("DOUBLE_CLICK_HOLD_DRAG_DOWN")},"the explicit selection drag is attributable")
+
+// Native dragging and ordinary aiming consume the identical raw movement
+// sequence at identical gain, acceleration, stillness and fractional response.
+for path in [WandPointerPath.direct,.tuned] {
+ let free=touchWand(plainText),drag=touchWand(plainText)
+ let t=ProcessInfo.processInfo.systemUptime
+ drag.receiveNativeEdge("1",at:t);drag.receiveNativeEdge("0",at:t+0.04)
+ drag.receiveNativeEdge("1",at:t+0.12)
+ precondition(drag.heldScroll.hasNativeMouseDrag && drag.buttons==1)
+ for h in [free,drag] {h.motionFilter.path=path;h.motionFilter.hasDirectPointerSmoothing=false;h.emitted=[]}
+ for i in 0..<600 {
+  let x=i<400 ? Int(2600*sin(Double(i)*0.037)):0
+  let y=i<400 ? Int(1700*cos(Double(i)*0.051)):0
+  free.handleRaw("10000,\\(x),\\(y),0")
+  drag.handleRaw("10000,\\(x),\\(y),1")
+ }
+ precondition(free.emitted.count==600 && free.emitted==drag.emitted,"native drag must exactly match aiming for \\(path)")
+ drag.receiveNativeEdge("0",at:t+0.8)
+}
 
 // A quick double tap is two ordinary clicks: no scroll, drag or recenter.
 let double=touchWand(scrollArea);let dt=ProcessInfo.processInfo.systemUptime

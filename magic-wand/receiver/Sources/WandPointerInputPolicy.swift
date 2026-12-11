@@ -8,6 +8,12 @@ struct WandPointerInputPolicy {
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.
     // Written by GPT-6.1 Sol.
     var hasNativeMouseDrag = false
+    /// Ethan: dragging should use the exact same movement as normal aiming.
+    /// The current touch-pad mouse must not inherit the old one-third LOW gain.
+    /// Other device/control profiles retain their deliberate held precision.
+    func usesHeldPointerPrecision(mouseButtonDown: Bool) -> Bool {
+        mouseButtonDown && !hasNativeMouseDrag
+    }
     var hasVerticalInversion = false
     private(set) var touched: Bool?
     private(set) var touchedAt: Double?
