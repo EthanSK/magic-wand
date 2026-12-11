@@ -75,6 +75,7 @@ struct Delivery {
 
 struct Trace {
     var ticks:[(t:Double,p:Int32,s:Int32)]=[]
+    var velocities:[(t:Double,p:Double,s:Double)]=[]
     var dropClick=false,afterRelease:(Int32,Int32)=(0,0)
     func lines(_ a:Double,_ b:Double)->(p:Double,s:Double) {
         var p=0.0,s=0.0
@@ -127,6 +128,8 @@ func simulate(_ hand:Hand,_ delivery:Delivery=Delivery(),axis:Axis,sign:Double,s
         if tick>=end {break}
         let r=hold.continuation(now:tick)
         trace.ticks.append(axis == .vertical ? (tick,r.y,r.x) : (tick,r.x,r.y))
+        let v=hold.sustained
+        trace.velocities.append(axis == .vertical ? (tick,v.velocityY,v.velocityX):(tick,v.velocityX,v.velocityY))
         tick+=0.02
     }
     precondition(!hold.circular,"V3 never runs the circle classifier")

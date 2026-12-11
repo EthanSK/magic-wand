@@ -308,7 +308,10 @@ for seed in seeds {
         let t=simulate(Hand(parts:parts),axis:.vertical,sign:sign,seed:seed)
         let first=sign*t.rate(0.85,1.35).p,second=sign*t.rate(1.95,2.45).p,third=sign*t.rate(3.05,4.0).p
         check(first>0 && second>first*1.6 && third>second*1.25,"repeated equal page flicks progressively increase", "\(first), \(second), \(third)")
-        check(abs(t.rate(3.05,3.45).p-t.rate(3.55,4.0).p)<4,"flick speed remains after deceleration")
+        // Compare the actual selected rate: two short, unequal windows of
+        // whole lines also differ with wheel-tick alignment and quantization.
+        let settled=t.velocities.filter{$0.t>=3.05 && $0.t<4.0}.map{$0.p}
+        check(!settled.isEmpty && (settled.max()!-settled.min()!)<1e-8,"flick speed remains after deceleration","seed \(seed) sign \(sign): \(settled.min() ?? 0)...\(settled.max() ?? 0)")
     }
 }
 var many:[Part]=[.rest(0.35)]
