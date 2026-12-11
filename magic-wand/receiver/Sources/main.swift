@@ -2421,7 +2421,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // "Just do normal scroll forward and backwards for the switch app
         // thing" (2026-10-29).
         if hudButtonHeld && !pointerRouter.mouseButtonHeld {
-            if pointerInputPolicy.allowsPointer(at:now) {hudButtonMouseX+=sample.highX}
+            if !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:now) {hudButtonMouseX+=sample.highX}
             hudButtonMouseSampleAt=now
         }
         let startsWindow = rawWindowStart==0 || gap>0.25

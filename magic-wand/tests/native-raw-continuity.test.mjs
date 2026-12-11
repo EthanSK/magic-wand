@@ -18,6 +18,7 @@ test('continuous physical readings preserve smoothing and stillness across a hos
  const code=`import Foundation
 func AXIsProcessTrusted()->Bool {true}
 final class Harness {
+ var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
  var ready=true,restoring=false,scrollActive=false
  var rawLastArrival=0.0,rawLastSample=0.0,hostTime=1.0
