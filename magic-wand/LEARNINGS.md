@@ -3184,3 +3184,22 @@ Full firmware24 application readback matched all568 reviewed UF2 payload blocks.
 ## Optional output pacing must keep its original expiry (2026-12-10)
 
 An approved interpolation trial needs a deadline for the original unfinished movement, not a deadline restarted by every new sample. Receiver 222 keeps one known endpoint, a 2 ms ramp and a 3 ms expiry, and discards late or cancelled movement. Fresh deltas arriving across receive turns add once to that endpoint. Native button edges use the actual posted point and cancel the unfinished target. Keep the default-off path immediate and separate, and run no interpolation timer at rest. Inert production-method replays cover these cases; installed dashboard toggles and unchanged saved-file hashes establish switching, not physical smoothness or end-to-end latency. — GPT-6.1 Sol
+
+
+## Verify the served browser dependency graph (2026-12-11)
+
+Packaging a generated module is insufficient when the loopback observer serves
+only an explicit route list. A missing role-map route prevented the dashboard
+module from starting, leaving static fallback controls visible. Follow the actual
+browser import graph through the observer HTTP handler in a disposable test,
+then load and operate the installed page. Preserve keyed card nodes across live
+updates so the browser retains focus and scroll anchors. A pin-layout fallback
+is not a verified firmware version and must not appear as one in the version row.
+
+Cold-start installation while the wand sleeps must preserve settings without
+claiming physical readiness. Restore session choices through the same native
+controller, distinguish selected from effective state, and explicitly suppress
+a new diagnostic capture when that recording was not authorized. Rollback to an
+older receiver must restore its known capture receipt too: newer opt-out fields
+cannot affect code which predates them. Inert tests cover rollback/capture and
+asleep acceptance; actual native readback proves installed settings, not gestures.

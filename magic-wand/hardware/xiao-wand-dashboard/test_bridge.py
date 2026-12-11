@@ -8,6 +8,31 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_browser_module_imports_are_served_by_observer(self):
+  # Follow the real browser import graph: a packaged file alone does not prove
+  # the observer serves it. No receiver, hardware or recording is involved.
+  import re,urllib.request
+  from http.server import ThreadingHTTPServer
+  from bridge import make_handler
+  assets=Path(__file__).parent
+  server=ThreadingHTTPServer(('127.0.0.1',0),make_handler(Store(),assets,0))
+  port=server.server_port
+  server.RequestHandlerClass=make_handler(Store(),assets,port)
+  worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
+  try:
+   def read(name):
+    with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
+     return response.headers.get_content_type(),response.read().decode()
+   mime,html=read('');self.assertIn('data-local-bridge="1"',html)
+   pending=['app.mjs'];seen=set()
+   while pending:
+    name=pending.pop()
+    if name in seen:continue
+    seen.add(name);mime,source=read(name)
+    self.assertEqual(mime,'text/javascript',name)
+    pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
+   self.assertIn('control-roles.mjs',seen)
+  finally:server.shutdown();server.server_close();worker.join()
  def test_second_dashboard_preserves_active_observer_socket(self):
   with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:
    path=Path(d)/'observer.sock';owner=socket.socket(socket.AF_UNIX,socket.SOCK_DGRAM);owner.bind(str(path));inode=path.stat().st_ino
