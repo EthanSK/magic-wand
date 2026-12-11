@@ -20,6 +20,7 @@ import device_build  # noqa: E402
 import guide_build  # noqa: E402
 import site_build  # noqa: E402
 import tutorials_build  # noqa: E402
+import control_roles_build  # noqa: E402
 
 from paths import ROOT, REPOSITORY, DOCS
 
@@ -29,6 +30,7 @@ def outputs() -> dict[Path, str | bytes]:
     files.update(guide_build.artifacts())
     files.update(site_build.artifacts(device_build.identifiers()))
     files.update(tutorials_build.artifacts(files))
+    files.update(control_roles_build.artifacts())
     return {**files, **assembly_publish.artifacts()}
 
 

@@ -114,6 +114,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     lazy var settings=WandSettingsController(owner:self)
     /// The saved Flick to scroll choice; flickScrollEnabled is its effective V1-only value. — Claude Opus 5.5
     var flickScrollChoice=false
+    var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
     var nativeScroll=WandNativeScrollGesture()
@@ -242,6 +243,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var senseSession=WandSenseSession(),senseClock=WandSenseClock(),senseSessionNumber=0,senseLastReading = -Double.infinity
     var senseMouseButtonTimer=WandSenseMouseButtonTimer()
     var senseSpeechButtons=WandSenseSpeechButtons()
+    var senseRoleRouter=WandSenseRoleRouter()
+    var debugControlFlags: [WandSetting:Bool] = [:]
+    var hasTouchRecenter=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
+    var hasPointerDuringHUD=true, hasSustainedScrolling=true
+    var buttonCheck=WandButtonCheck()
+    var buttonCheckTimer:Timer?
+    var senseLatestInput:(text:String,time:Double)?
     var senseHUDButtonTimer=WandSenseMouseButtonTimer(logicalButton:WandSenseButtons.hudButton) // Previously senseBottomTimer.
     // Wireless Sense updates (WandReceiverSenseUpdate.swift).
     let senseUpdate=WandSenseUpdateSession()
@@ -458,11 +466,32 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// do not refresh click ownership before its virtual program boots. — GPT-6.1 Sol
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
-        let smoothing=settings.sessionFlag(.pointerSmoothing, otherwise: saved["pointerSmoothing"] as? Bool ?? true)
+        for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,
+            .screenshotTripleClick,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
+        }
+        let oldSwap=senseRoleRouter.hasSwappedControls
+        senseRoleRouter.hasSwappedControls=debugControlFlags[.swapBottomKeys] == true
+        if oldSwap != senseRoleRouter.hasSwappedControls {DispatchQueue.main.async { [weak self] in if let guide=self?.guide,guide.visible {guide.set(true,save:false)} }}
+        pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
+        hasTouchRecenter=debugControlFlags[.touchRecenter] == true
+        hasHUDRightClick=debugControlFlags[.hudRightClick] == true
+        hasScreenshotTripleClick=debugControlFlags[.screenshotTripleClick] == true
+        hasPointerDuringHUD=debugControlFlags[.pointerDuringHUD] == true
+        hasSustainedScrolling=debugControlFlags[.sustainedScroll] == true
+        motionFilter.hasFractionalPointer=debugControlFlags[.fractionalPointer] == true
+        motionFilter.hasLongGapProtection=debugControlFlags[.longGapProtection] == true
+        let savedStep=saved["maximumPointerStepMilliseconds"] as? Int ?? 25
+        let step=settings.sessionNumber(.maximumPointerStepMilliseconds,otherwise:(1...50).contains(savedStep) ? savedStep:25)
+        motionFilter.maximumPointerStep=Double(step)/1000
+        if let virtual=senseVirtual {
+            virtual.send("global.wandHasButtonJoltGuard="+(debugControlFlags[.buttonJoltGuard] == true ? "true":"false")+";if(!global.wandHasButtonJoltGuard)global.wandSettleUntil=0;")
+        }
+        let smoothing=settings.sessionFlag(.pointerSmoothing, otherwise: saved["pointerSmoothing"] as? Bool ?? WandSetting.pointerSmoothing.defaultFlag)
         hasNativeDragging=settings.sessionFlag(.nativeDragging, otherwise: saved["nativeDragging"] as? Bool ?? true)
         hasHeldScrolling=settings.sessionFlag(.heldScrolling, otherwise: saved["heldScrolling"] as? Bool ?? true)
         motionFilter.hasPointerAcceleration=settings.sessionFlag(.pointerAcceleration, otherwise: saved["pointerAcceleration"] as? Bool ?? true)
-        heldScroll.sustained.hasSmoothing=settings.sessionFlag(.heldScrollSmoothing, otherwise: saved["heldScrollSmoothing"] as? Bool ?? true)
+        heldScroll.sustained.hasSmoothing=settings.sessionFlag(.heldScrollSmoothing, otherwise: saved["heldScrollSmoothing"] as? Bool ?? WandSetting.heldScrollSmoothing.defaultFlag)
         let touch=settings.sessionFlag(.touchToMove, otherwise: saved["touchToMove"] as? Bool ?? true)
         if pointerInputPolicy.touchGateEnabled != touch {
             pointerInputPolicy.touchGateEnabled=touch;appliedSenseTouch=nil
@@ -470,7 +499,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
-        let catchup=settings.sessionFlag(.pointerCatchup, otherwise: saved["pointerCatchup"] as? Bool ?? true)
+        let catchup=settings.sessionFlag(.pointerCatchup, otherwise: saved["pointerCatchup"] as? Bool ?? WandSetting.pointerCatchup.defaultFlag)
         if hasPointerCatchup != catchup {cancelPointerCatchup();hasPointerCatchup=catchup}
         let interpolation=settings.sessionFlag(.pointerOutputInterpolation, otherwise: saved["pointerOutputInterpolation"] as? Bool ?? false)
         if hasPointerOutputInterpolation != interpolation {
@@ -494,10 +523,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if flickScrollEnabled != flick {if flickScroll.active {setCircleLight(false);motionFilter.reset()};flickScrollEnabled=flick;flickScroll.reset();flickAnchor=nil}
         heldScrollDiagnostics=options.enabled("heldScrollDiagnostics")
         refreshManualClickExperiment()
-        heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && settings.sessionFlag(.quietMouseHold, otherwise: manualClickExperiment || options.enabled("quietMouseHold"))
+        quietMouseHoldChoice=settings.sessionFlag(.quietMouseHold,otherwise:saved["quietMouseHold"] as? Bool ?? (pointerInputPolicy.requiresTouch ? false:manualClickExperiment))
+        heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && quietMouseHoldChoice
         // Sense only: the direct pointer is the default; "sensePointer":"tuned"
         // returns to the Puck filter. A Puck always keeps the tuned filter.
-        let hasFiltering=settings.sessionFlag(.pointerFiltering, otherwise: WandPointerPath.read(saved["sensePointer"],default:.tuned) == .tuned)
+        let hasFiltering=settings.sessionFlag(.pointerFiltering, otherwise: WandPointerPath.read(saved["sensePointer"],default:WandSetting.pointerFiltering.defaultFlag ? .tuned:.direct) == .tuned)
         let pointerPath:WandPointerPath = isSense ? (hasFiltering ? .tuned : .direct) : .tuned
         if motionFilter.path != pointerPath {
             cancelPointerInterpolation()
@@ -539,7 +569,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let manual=supported && settings.sessionFlag(.tapToClick, otherwise: experiment.manualClick)
         if manual != manualClickExperiment && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons==0 {
             manualClickExperiment=manual;dwell.reset();scheduleDwell()
-            heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && settings.sessionFlag(.quietMouseHold, otherwise: manual || options.enabled("quietMouseHold"))
+            heldScroll.quietStopEnabled = !pointerInputPolicy.requiresTouch && settings.sessionFlag(.quietMouseHold, otherwise: pointerInputPolicy.requiresTouch ? false:manual || options.enabled("quietMouseHold"))
             if ready {queue("global.wandManualClickExperiment="+(manual ? "true":"false")+";")}
             log("MANUAL_CLICK_EXPERIMENT",manual)
         }
@@ -643,8 +673,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
             "senseHardware": hardwareStatus,
             "touchFollow": ["required":pointerInputPolicy.requiresTouch && pointerInputPolicy.touchGateEnabled,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
-            "speechInputs": ["hasBottomRightD6":senseSpeechButtons.hasBottomRightKey && senseSpeechButtons.bottomRightPin == .d6,
-                "hasBottomRightKey":senseSpeechButtons.hasBottomRightKey,"bottomRightPin":senseSpeechButtons.bottomRightPin.rawValue,"hasWireSpeech":senseSpeechButtons.hasWireSpeech],
+            "speechInputs": ["hasBottomRightD6":senseRoleRouter.speechPin == "D6","hasWireSpeech":!senseRoleRouter.hasReplacementKeys,
+                "speechPin":senseRoleRouter.speechPin ?? "legacy","hudPin":senseRoleRouter.hudPin ?? "legacy"],
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,
             "ready": ready, "options":["controlVersion":controlVersion.rawValue,"flickScroll":flickScrollEnabled,"quietMouseHold":heldScroll.quietStopEnabled,"reviewAxisGestures":reviewAxisEnabled,"orientationCompensation":motionFilter.orientationCompensation], "recording":recording.isRecording,"deskSleeping":deskSleep.sleeping, "lightMode":lightMode, "accessibility": AXIsProcessTrusted(), "bluetoothAuthorization": CBCentralManager.authorization.rawValue,
             "reviewTrace":traceState,
@@ -664,6 +694,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
+        value["buttonCheck"]=buttonCheck.status
         // The instruction panel's actual visibility; an agent's request id once applied.
         value["guideVisible"]=guide?.visible ?? false
         value["experiment"]=experiment.status
@@ -1058,7 +1089,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let value=String(line[marker.upperBound...]).trimmingCharacters(in: .whitespaces)
                 // Paused: nothing reaches Agent Flow, so a running recording keeps going.
                 if value == "0" || value == "1" {
-                    let edges=isSense ? senseSpeechButtons.wire(down:value=="1") : [value=="1"]
+                    let edges=isSense && !senseRoleRouter.hasReplacementKeys ? senseSpeechButtons.wire(down:value=="1") : [value=="1"]
                     for down in edges {sendSpeechButton(down:down)}
                 }
             }
@@ -1204,6 +1235,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         case .release: tripleClick.cancel();finishScreenshotDrag(reason:"Bottom release");return true
         case .pass: break
         }
+        if !hasScreenshotTripleClick {tripleClick.cancel();return false}
         switch tripleClick.edge(down:down,now:now) {
         case .first: clickFollowChoice=(dwell.following,recordingPointerPaused,recordingRestoreFollow,restFollow)
         case .third: startScreenshotShortcut(now:now);return true
@@ -1334,7 +1366,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // Double click still dismisses, cancelling the first tap's pending use.
                 // Started from a closed HUD it is Ethan's right click instead
                 // (2026-10-30); its first press only showed the HUD, so close that.
-                let rightClick=hudButtonClosedTap && hudButtonTap != nil
+                let rightClick=hasHUDRightClick && hudButtonClosedTap && hudButtonTap != nil
                 hudButtonLastRelease = -100;hudButtonDoubleConsumed=true;hudButtonClosedTap=false
                 hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
                 closeHUD(reason:rightClick ? "middle double click from closed" : "middle double click")
@@ -1621,7 +1653,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldTargetToken=UUID()
         let native=pointerInputPolicy.hasNativeMouseDrag && hasNativeDragging && !hudSession && !explicitScroll && !contextual
         let explicitDrag = hasNativeDragging && !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
-        heldScroll.begin(now:now,scrollable:hasHeldScrolling && !explicitDrag,sustain:controlVersion == .sustainedV3 && !native,resolving:hasHeldScrolling && !explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
+        heldScroll.begin(now:now,scrollable:hasHeldScrolling && !explicitDrag,sustain:hasSustainedScrolling && controlVersion == .sustainedV3 && !native,resolving:hasHeldScrolling && !explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
         heldSafetyTimer?.invalidate()
         heldSafetyTimer=WandRunLoop.commonTimer(interval:0.02,repeats:true){[weak self] _ in
             guard let self else{return};let now=ProcessInfo.processInfo.systemUptime
@@ -2174,7 +2206,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let dx=delta.x,dy=delta.y
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Older non-touch devices retain their existing HUD ownership.
-        guard pointerInputPolicy.requiresTouch || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)) else{return point}
+        guard (pointerInputPolicy.requiresTouch && hasPointerDuringHUD) || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)) else{return point}
         // Ethan's latest rule: touch keeps ordinary mouse movement available
         // even while the widgets HUD is open or its button is held.
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
@@ -2203,7 +2235,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         movementCount += 1
         if movementCount == 1 || movementCount % 100 == 0 { log("MOVEMENT_REPORTS_POSTED", movementCount, "events", pointerEventsPosted) }
     }
-    var hasPointerCatchup = true
+    var hasPointerCatchup = false
     var pointerCatchup = WandPointerCatchup()
     var pointerCatchupSampleTime: Double?
     var pointerCatchupCombined = 0
@@ -2242,7 +2274,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard hasPointerOutputInterpolation,isSense,motionFilter.path == .direct,ready,!restoring,
               !actionPause.paused,!recordingPointerPaused,!scrollActive,!screenshot.ownsPointer,
               pointerInputPolicy.allowsPointer(at:now),
-              pointerInputPolicy.requiresTouch || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
+              (pointerInputPolicy.requiresTouch && hasPointerDuringHUD) || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
               pointerInterpolation.lastPoint == actual else {cancelPointerInterpolation();return}
         guard let next=pointerInterpolation.next(at:now,buttons:buttons) else {cancelPointerInterpolation();return}
         let bounded=WandPointerBounds.clamp(next,to:pointerDisplays)

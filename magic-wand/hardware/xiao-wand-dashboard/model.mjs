@@ -1,5 +1,7 @@
 // Hardware-independent wire protocol and display state. No device access.
 // Read by app.mjs and the dashboard tests. — author unverified; GPT-6.1 Sol
+import {senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
+export {senseRolePin,sensePinRole};
 export const BUTTONS = [
   // Ethan: "They no longer have specific fingers, just have them like one,
   // two, and three going left to right." Visible names are numbers only.
@@ -28,6 +30,37 @@ export const buttonPin = (button, firmware) => button.key==='middle' && firmware
 // during sleep showed the stale D8 mouse label next to the R58 panel.
 export const labelFirmware = (packetFirmware, hasPinReports, previous=null) => packetFirmware ?? previous ?? (hasPinReports ? 14 : null);
 
+// Sonnet 5.5 drafted these hover explanations; code limits verified by GPT-6.1 Sol.
+export const FEATURE_PROCESSING_PATHS = {
+  "pointerSmoothing": "ON: longer path · smooths Sense movement with an 8 ms average. OFF uses the current rate.",
+  "pointerOutputInterpolation": "ON: longer path · splits output into smaller steps over a 2 ms ramp (3 ms expiry). OFF posts immediately. The delay is intentional.",
+  "holdingStillDetection": "ON: longer path · checks small motion against averaged evidence and short windows (up to 60 ms for small restarts). OFF passes pointer rates through. Brisk motion passes straight away.",
+  "pointerFiltering": "ON: different path · uses the older Puck averaging and intent filter. OFF converts Sense movement directly. Both still compute gesture and click evidence.",
+  "pointerAcceleration": "ON: longer path · applies a slow/fast gain curve. OFF uses constant gain. It does not wait.",
+  "heldScrollSmoothing": "ON: longer path · averages scroll rates over 40 ms before the stroke classifier. OFF uses the current rate. V3 only.",
+  "pointerCatchup": "ON: different path · combines overdue steps already in one delivery into one net move. OFF delivers each step. It does not clear OS or Bluetooth queues or add a timer wait.",
+  "orientationCompensation": "ON: longer path · projects the axes using the measured roll. OFF uses the fixed mounting axes. It does not wait.",
+  "touchToMove": "ON: different path · skips pointer output while untouched. OFF allows movement without pad touch.",
+  "touchToAimHUD": "ON: different path · blocks HUD navigation while untouched. OFF allows it without touch. The pointer touch setting is separate.",
+  "nativeDragging": "ON: different path · allows native mouse drag after target classification. OFF suppresses dragging.",
+  "heldScrolling": "ON: different path · resolves the scroll target and sends holds as wheel events. OFF sends allowed holds as normal dragging.",
+  "flickScroll": "ON: longer path · runs the V1 flick classifier. OFF bypasses flick behavior. No effect in V3.",
+  "quietMouseHold": "ON: longer path · checks for a quiet hold on older follow controls. OFF skips that stop action. Not used on touch-owned follow.",
+  "tapToClick": "ON: different path · uses manual mouse clicks and skips automatic dwell click. OFF enables stop-to-click. Movement conversion is the same.",
+  "reviewAxisGestures": "ON: different path · chooses nod/shake instead of the existing review circles. Applies only in review.",
+  "wandGuide": "Same movement path · ON shows an instruction panel. Movement processing does not change.",
+  "verticalInversion": "Same movement path · ON reverses vertical direction from the adopted mounting. OFF is normal.",
+  "touchRecenter": "Same movement path · ON watches touch double taps for the centre command. OFF skips that command.",
+  "hudRightClick": "Same movement path · ON treats a closed-HUD double press as a native right click. OFF: the double press only closes.",
+  "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
+  "pointerDuringHUD": "ON: different path · allows pointer output during held HUD selection if touch allows. OFF suppresses it. No intentional wait.",
+  "sustainedScroll": "ON: different path · in V3, keeps wheel speed while still and held. OFF uses held angular-rate scrolling.",
+  "fractionalPointer": "ON: longer path · carries a direct-pointer remainder under 1 movement unit per axis until whole units form. OFF drops each step's fraction. No timer or queue.",
+  "longGapProtection": "ON: different path · caps each movement step at the chosen maximum (25 ms default). OFF uses the accepted input interval (1–50 ms). It does not drop old packets or wait.",
+  "buttonJoltGuard": "ON: different path · ignores raw movement for 50 ms after a press and 70 ms after a release. OFF removes this guard. Startup calibration safety is separate.",
+  "swapBottomKeys": "Same movement path · ON sends bottom-left to Agent Flow and bottom-right to HUD. OFF is the original: bottom-left HUD, bottom-right Agent Flow."
+};
+
 // Display Ethan's feature flags from applied receiver facts. Missing or stale
 // facts stay unknown; a saved choice never substitutes for effective behavior. — GPT-6.1 Sol
 export function receiverFeatures(actions,ageMs=0){
@@ -35,14 +68,14 @@ export function receiverFeatures(actions,ageMs=0){
   const live=actions?.available===true&&actions.ready===true&&actions.connected===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
   const large=new Set(['smoothing','output-interpolation','stillness','filtering']);
-  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick'};
+  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
     const state=!live||typeof value!=='boolean'?'unknown':inactive?'inactive':value?'on':'off';
     const reason=!live?'Waiting for live receiver state':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':control.unavailable?.[setting]??(inactive?'Inactive in this control setup':'');
-    return {id,label,state,selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:!reason&&['on','off'].includes(state)&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
+    return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:live&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const flags=[
@@ -59,20 +92,24 @@ export function receiverFeatures(actions,ageMs=0){
     flag('drag',contextual?'Tap + hold second click to drag':'Single hold to drag',native,contextual?'Click, then hold the second press to drag or select, including over scroll areas. A first hold also drags a proven non-scroll target. Off: holds do not drag. Release to drop.':'Hold the mouse button to drag; release to drop. Off: holds do not drag.'),
     flag('scroll',contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll',sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,contextual?'On: a first hold scrolls over a scroll area. Off: holds use normal dragging. Release stops.':'Click, then hold the second press and move the wand to scroll. Release stops.'),
     flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'In Control V1, flick up then lower slowly to scroll up. No buttons needed.',facts?.controlVersion!==1),
-    flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'While following, hold the mouse button still then release to stop following. Kept off with touch to move.'),
-    flag('auto-click','Stop to click',typeof facts?.manualClickApplied==='boolean'?!facts.manualClickApplied:undefined,'Automatically clicks when pointer movement settles. Off: use the mouse button to click.'),
+    flag('quiet-hold','Quiet hold stops follow',facts?.options?.quietMouseHold,'While following, hold the mouse button still then release to stop following. Kept off with touch to move.',sense&&touch===true),
+    flag('auto-click','Stop to click',typeof facts?.manualClickApplied==='boolean'?!facts.manualClickApplied:undefined,'Automatically clicks when pointer movement settles. Off: use the mouse button to click.',facts?.controlVersion===1),
     flag('review-axis','Nod/shake review gestures',facts?.options?.reviewAxisGestures,'In VS Code review, nod up/down for next and shake sideways for previous. Replaces review circles.'),
     flag('guide','Wand Guide',facts?.guideVisible,'Shows wand controls in a small panel at the top right.'),
-    flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Fixed OFF for the adopted wire-side-up mounting. This is a direction correction, not a trial switch.'),
+    flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Off matches the adopted wire-side-up mounting. On reverses up and down for a session comparison.'),
   ];
-  const fixed=(id,label,value,note)=>flags.push({...flag(id,label,value,note),reason:'Built into the current control setup.'});
+  const fixed=(id,label,value,note,inactive=false)=>flags.push(flag(id,label,value,note,inactive));
   fixed('touch-centre','Touch double-tap to centre',sense&&touch,'Two short touch-pad taps centre the pointer. Held mouse/HUD actions suppress this gesture.');
   fixed('hud-right-click','HUD double-click to right-click',typeof native==='boolean'?true:undefined,'Double-click the HUD button from closed for a normal right-click. With the HUD open, double-click closes it.');
   fixed('screenshot','Screenshot triple-click',typeof native==='boolean'?true:undefined,'Three mouse-button clicks enter screenshot selection. Screenshot HUD controls are also available.');
   fixed('held-hud-pointer','Pointer while HUD is held',sense&&touch,'Touching the pad still moves the pointer while the widgets HUD is open. Holding the HUD key keeps selection mode open.');
-  fixed('scroll-latch','Keep scrolling while held',Number.isInteger(facts?.controlVersion)?facts.controlVersion===3:undefined,'In V3 a stroke sets scroll speed; holding still continues it. Another stroke changes it; release stops.');
-  fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'Keeps subpixel remainders until they form a whole mouse step. It does not replay a movement backlog.');
-  fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Limits each direct sensor step to 25 ms of device time. It does not play back missed readings.');
+  fixed('scroll-latch','Keep scrolling while held',Number.isInteger(facts?.controlVersion)?facts.controlVersion===3:undefined,'In V3 a stroke sets scroll speed; holding still continues it. Another stroke changes it; release stops.',facts?.controlVersion!==3);
+  fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'On keeps fractions until they form a whole step. Off truncates every direct pointer step and loses tiny motion. Switching clears the remainder; no timer or replay queue.',!direct);
+  fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Caps the direct step to the chosen device-time interval (25 ms default). Off uses the accepted interval, still bounded to 50 ms. No packet-age dropping.',!direct);
+  fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press and 70 ms after release. Off removes this guard; startup calibration safety stays.');
+  fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD. D9 stays unassigned.');
+  const gap=flags.find(row=>row.id==='sensor-step-limit');
+  gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};
   // These are processing explanations, not invented on/off runtime flags.
   // Actual independently switchable features remain above. — GPT-6.1 Sol
   const processing=[
@@ -117,8 +154,8 @@ export const inputsForFirmware = (firmware,observedRest=null) => {
   if(!(firmware>=15))return R58_INPUTS;
   // Only firmware 19 used D5; later builds retain Ethan's physically wired D6.
   // Found and fixed by GPT-6.1 Sol.
-  const bottomRight=firmware===19?'D5':'D6';
-  const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,pin:bottomRight,group:'key',name:bottomRight,trace:`Key ${bottomRight}`,colour:'#edc96d'}:input):REPLACEMENT_INPUTS;
+  const bottomRight=sensePositionPin('bottom-right',firmware)??'D6';
+  const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,pin:bottomRight,group:'key',name:bottomRight,trace:`Key ${bottomRight}`,colour:'#edc96d'}:input.pin==='D9'?{...input,role:'Unassigned'}:input):REPLACEMENT_INPUTS;
   return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'&&firmware<17?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
 };
 export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
@@ -426,7 +463,11 @@ export function activityPresentation(text){
 // Ethan wants installed versions beside the live inputs, not desired source values.
 export function versionLabels({firmware=null,fresh=false,source='',receiver=null,schema=null}={}) {
   const labels=[Number.isInteger(firmware)?`Firmware ${firmware}${source==='Demo'?' · demo':fresh?'':' · last seen'}`:'Firmware unknown'];
-  labels.push(receiver?.receiver&&receiver?.build?`Receiver ${receiver.receiver} (${receiver.build})`:'Receiver unknown','Dashboard V2');
+  labels.push(receiver?.receiver&&receiver?.build?`Receiver ${receiver.receiver} (${receiver.build})`:'Receiver unknown');
+  return labels;
+}
+export function technicalVersionLabels({receiver=null,schema=null}={}) {
+  const labels=['Dashboard V2'];
   if(Number.isInteger(receiver?.controls))labels.push(`Controls V${receiver.controls}`);
   if(receiver?.controlCode)labels.push(`Control code ${receiver.controlCode}`);
   if(receiver?.bootloader)labels.push(`Bootloader ${receiver.bootloader}`);

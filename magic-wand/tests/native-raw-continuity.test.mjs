@@ -20,6 +20,7 @@ func AXIsProcessTrusted()->Bool {true}
 final class Harness {
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var ready=true,restoring=false,scrollActive=false
  var rawLastArrival=0.0,rawLastSample=0.0,hostTime=1.0
  var recorded:[WandMotionFilter.Result]=[]

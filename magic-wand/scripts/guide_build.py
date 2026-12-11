@@ -39,7 +39,9 @@ def guide(manifest: dict) -> dict:
             "button": button_id,
             "role": button["role"],
             "puckLabel": button["name"],
-            "senseLabel": f"Button {sense['number']} · {sense['position']}",
+            "legacySenseLabel": f"Button {sense['number']} · {sense['position']}",
+            "senseSwappedLabel": (manifest["senseControlRoles"]["positions"].get({"top":"hud", "middle":"speech"}.get(button_id, ""), "").replace("-", " ").capitalize()) if button_id in {"top", "middle"} else f"Button {sense['number']} · {sense['position']}",
+            "senseLabel": (manifest["senseControlRoles"]["positions"].get({"top":"speech", "middle":"hud"}.get(button_id, ""), "").replace("-", " ").capitalize()) if button_id in {"top", "middle"} else f"Button {sense['number']} · {sense['position']}",
             "rows": [list(row) for row in button["gestures"]],
         })
     tuning = manifest["tuning"]

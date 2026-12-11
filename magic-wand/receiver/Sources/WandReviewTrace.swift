@@ -111,6 +111,15 @@ final class WandReviewTrace {
         if let bytes = try? Data(contentsOf: receipt),
            let old = try? JSONSerialization.jsonObject(with: bytes) as? [String: String] { versions = old }
         if versions[component.rawValue] == build { return false }
+        // The private installer can honor an explicit no-new-recording request
+        // for this exact receiver build. Existing capture windows are untouched;
+        // acknowledge the build only when its real process reaches startup.
+        if component == .receiver,versions["skipReceiverBuild"] == build {
+            versions[component.rawValue]=build
+            try JSONSerialization.data(withJSONObject:versions).write(to:receipt,options:.atomic)
+            try fm.setAttributes([.posixPermissions:0o600],ofItemAtPath:receipt.path)
+            return false
+        }
         let debug = support.appendingPathComponent("DebugReadings", isDirectory: true)
         if !fm.fileExists(atPath: debug.path) {
             try fm.createDirectory(at: debug, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])

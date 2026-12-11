@@ -37,6 +37,7 @@ final class Harness {
  var pointerInterpolation=Interpolation()
  func cancelPointerInterpolation(){}
  var hasPointerCatchup=true,pointerCatchup=WandPointerCatchup(),pointerCatchupSampleTime:Double?,pointerCatchupCombined=0
+ var hasPointerDuringHUD=true
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var posted:[Posted]=[]

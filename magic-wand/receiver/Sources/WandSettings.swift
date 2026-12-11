@@ -25,7 +25,7 @@ enum WandSetting: String, CaseIterable {
     case tapToClick
     /// feature-flags.json `sensePointer: "tuned"`; Sense only, direct by default. — Claude Opus 5.5
     case pointerFiltering
-    /// Independent direct-Sense processing trials; defaults stay on. — GPT-6.1 Sol
+    /// Independent direct-Sense processing trials. — GPT-6.1 Sol
     case pointerSmoothing, holdingStillDetection, touchToAimHUD
     /// Net output for overdue steps already delivered together; no added wait. — GPT-6.1 Sol
     case pointerCatchup
@@ -41,12 +41,27 @@ enum WandSetting: String, CaseIterable {
     case reviewAxisGestures
     /// The Wand Guide panel's saved visibility (guide.json). — Claude Opus 5.5
     case wandGuide
+    /// Independent debug comparisons, with the existing behavior as their default.
+    case swapBottomKeys, verticalInversion, touchRecenter, hudRightClick, screenshotTripleClick, pointerDuringHUD, sustainedScroll, fractionalPointer, longGapProtection, buttonJoltGuard
+    case maximumPointerStepMilliseconds
+
+    /// Compiled app defaults. Durable changes are agent-mediated; the dashboard
+    /// only supplies temporary session trials and reset. Ethan, 2026-12-11.
+    var defaultFlag: Bool {
+        switch self {
+        case .swapBottomKeys, .verticalInversion, .pointerFiltering, .pointerSmoothing, .pointerCatchup,
+             .pointerOutputInterpolation, .heldScrollSmoothing, .flickScroll,
+             .orientationCompensation, .reviewAxisGestures, .wandGuide, .quietMouseHold: return false
+        default: return true
+        }
+    }
 
     /// Only independent, immediately applicable flags have session switches.
     /// Each trial restores its existing saved owner on reset. — GPT-6.1 Sol
     var supportsSession: Bool {
         switch self {
-        case .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds,
+             .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
              .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
         default: return false
@@ -88,13 +103,16 @@ struct WandSettingsFacts: Equatable {
     /// nil until a connected Sense reports its firmware. Firmware 17 and later
     /// follow only while a finger is on the touch pad. — Claude Opus 5.5
     var touchOnly: Bool?
-    var pointerSmoothing = true
+    var pointerSmoothing = WandSetting.pointerSmoothing.defaultFlag
     var holdingStillDetection = true
     var touchToAimHUD = true
-    var pointerCatchup = true
+    var pointerCatchup = WandSetting.pointerCatchup.defaultFlag
     var pointerOutputInterpolation = false
     var touchToMove = true, nativeDragging = true, heldScrolling = true
-    var pointerAcceleration = true, heldScrollSmoothing = true, quietMouseHold = false
+    var pointerAcceleration = true, heldScrollSmoothing = WandSetting.heldScrollSmoothing.defaultFlag, quietMouseHold = false
+    var controlFlags: [WandSetting:Bool] = [:]
+    var maximumPointerStepMilliseconds = 25
+    var roleButtonHeld = false
     var mouseHoldActive = false
 }
 
@@ -112,7 +130,10 @@ struct WandSettingsState: Equatable {
     var sessionValues: [WandSetting: WandSettingValue] = [:]
 
     func value(_ setting: WandSetting) -> WandSettingValue {
+        if let selected=sessionValues[setting] {return selected}
         switch setting {
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
+        case .maximumPointerStepMilliseconds: return .number(facts.maximumPointerStepMilliseconds)
         case .touchToMove: return .flag(facts.touchToMove)
         case .nativeDragging: return .flag(facts.nativeDragging)
         case .heldScrolling: return .flag(facts.heldScrolling)
@@ -149,6 +170,11 @@ struct WandSettingsState: Equatable {
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
         switch setting {
+        case .swapBottomKeys:
+            if facts.roleButtonHeld { return "Release both bottom keys first." }
+            return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
+        case .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds:
+            return facts.isSense ? nil : "Needs a Sense wand."
         case .touchToMove, .nativeDragging, .heldScrolling:
             if facts.mouseHoldActive { return "Release the mouse button first." }
             return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
@@ -176,15 +202,28 @@ struct WandSettingsState: Equatable {
         }
     }
 
+    /// Inactive choices can still be selected for comparison. Their effective
+    /// mode stays explicitly inactive until its owning path is active.
+    func sessionUnavailableReason(_ setting: WandSetting) -> String? {
+        if !setting.supportsSession {return "This setting needs a saved change."}
+        if facts.mouseHoldActive && [.touchToMove,.nativeDragging,.heldScrolling].contains(setting) {return "Release the mouse button first."}
+        if setting == .swapBottomKeys && facts.roleButtonHeld {return "Release both bottom keys first."}
+        if !facts.isSense && ![.flickScroll,.orientationCompensation,.reviewAxisGestures,.wandGuide].contains(setting) {return "Needs a Sense wand."}
+        return nil
+    }
+
     /// Check a value against the setting's type, range and availability. — Claude Opus 5.5
-    func validate(_ setting: WandSetting, _ value: WandSettingValue) throws {
-        if let reason = unavailableReason(setting) { throw WandSettingError.unavailable(setting, reason) }
+    func validate(_ setting: WandSetting, _ value: WandSettingValue, session: Bool = false) throws {
+        if let reason = session ? sessionUnavailableReason(setting):unavailableReason(setting) { throw WandSettingError.unavailable(setting, reason) }
         switch (setting, value) {
+        case (.maximumPointerStepMilliseconds, .number(let milliseconds)):
+            guard (1...50).contains(milliseconds) else {throw WandSettingError.invalid(setting)}
         case (.controlVersion, .number(let version)):
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
         case (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
-        case (.touchToMove, .flag), (.nativeDragging, .flag), (.heldScrolling, .flag), (.pointerAcceleration, .flag), (.heldScrollSmoothing, .flag), (.quietMouseHold, .flag),
+        case (.swapBottomKeys, .flag), (.verticalInversion, .flag), (.touchRecenter, .flag), (.hudRightClick, .flag), (.screenshotTripleClick, .flag), (.pointerDuringHUD, .flag), (.sustainedScroll, .flag), (.fractionalPointer, .flag), (.longGapProtection, .flag), (.buttonJoltGuard, .flag),
+             (.touchToMove, .flag), (.nativeDragging, .flag), (.heldScrolling, .flag), (.pointerAcceleration, .flag), (.heldScrollSmoothing, .flag), (.quietMouseHold, .flag),
              (.pointerSmoothing, .flag), (.pointerCatchup, .flag), (.pointerOutputInterpolation, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
              (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
              (.orientationCompensation, .flag), (.reviewAxisGestures, .flag), (.wandGuide, .flag):
@@ -200,11 +239,12 @@ struct WandSettingsState: Equatable {
         guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
         let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
         switch setting {
-        case .controlVersion, .pointerSensitivity:
+        case .controlVersion, .pointerSensitivity, .maximumPointerStepMilliseconds:
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
-        case .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,
+             .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
              .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
             guard isBoolean else { throw WandSettingError.invalid(setting) }
@@ -221,6 +261,7 @@ struct WandSettingsState: Equatable {
         }
         return ["values": values, "unavailable": unavailable, "defaults": defaults,
                 "sessionSupported": WandSetting.allCases.filter(\.supportsSession).map(\.rawValue),
+                "sessionSelectable": WandSetting.allCases.filter {$0.supportsSession && sessionUnavailableReason($0)==nil}.map(\.rawValue),
                 "sessionOnly": WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue)]
     }
 
@@ -232,10 +273,9 @@ struct WandSettingsState: Equatable {
             switch setting {
             case .controlVersion: value=1
             case .pointerSensitivity: value=100
+            case .maximumPointerStepMilliseconds: value=25
             case .tapToClick: value=facts.isSense && facts.touchOnly != nil
-            case .pointerOutputInterpolation, .flickScroll, .orientationCompensation,
-                 .reviewAxisGestures, .wandGuide, .quietMouseHold: value=false
-            default: value=true
+            default: value=setting.defaultFlag
             }
             result[setting.rawValue]=value
         }
@@ -293,6 +333,10 @@ final class WandSettingsController {
         if case .flag(let value) = sessionValues[setting] { return value }
         return saved
     }
+    func sessionNumber(_ setting: WandSetting, otherwise saved: Int) -> Int {
+        if case .number(let value) = sessionValues[setting] {return value}
+        return saved
+    }
     /// Closing a temporarily opened Guide updates the same session overlay,
     /// without turning a close into a saved preference change. — GPT-6.1 Sol
     func observeSessionFlag(_ setting: WandSetting, _ value: Bool) {
@@ -304,7 +348,7 @@ final class WandSettingsController {
     func change(_ setting: WandSetting, _ value: WandSettingValue, scope: WandSettingsScope = .saved) throws {
         if !WandInputLane.shared.isCurrent { return try WandInputLane.shared.syncThrowing { try self.change(setting, value, scope: scope) } }
         let current = state
-        try current.validate(setting, value)
+        try current.validate(setting, value, session:scope == .session)
         if scope == .session && !setting.supportsSession { throw WandSettingError.unavailable(setting, "This setting needs a saved change.") }
         let previous = sessionValues[setting]
         guard current.value(setting) != value || (scope == .saved && previous != nil) else { return }
@@ -386,9 +430,11 @@ enum WandSettingError: Error, Equatable {
         case .invalid(let setting):
             switch setting {
             case .controlVersion: return "Use 1, 2 or 3."
+            case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
-            case .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
+            case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,
+             .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
                  .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
                 return "Use true or false."

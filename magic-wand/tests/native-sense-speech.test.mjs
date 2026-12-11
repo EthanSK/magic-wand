@@ -6,7 +6,7 @@ import {join} from "node:path";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
 
-test("bottom-right Sense key uses the existing speech action with safe shared ownership", {skip:process.platform !== "darwin"}, () => {
+test("Sense roles preserve input baselines and route the complete swapped controls", {skip:process.platform !== "darwin"}, () => {
   const dir=mkdtempSync(join(tmpdir(),"wand-speech-"));
   try {
     const source=name=>fileURLToPath(new URL(`../receiver/Sources/${name}`,import.meta.url));
@@ -16,9 +16,9 @@ test("bottom-right Sense key uses the existing speech action with safe shared ow
     const run=spawnSync(join(dir,"check"),[],{encoding:"utf8",timeout:10000});
     assert.equal(run.status,0,run.stdout+run.stderr);
     const receiver=readFileSync(source("WandReceiverSense.swift"),"utf8");
-    assert.match(receiver,/hasBottomRightKey:\(info\.update\.firmwareNumber \?\? 0\) >= 17/);
-    assert.match(receiver,/bottomRightPin:WandSenseSpeechButtons\.bottomRightPin\(firmwareNumber:info\.update\.firmwareNumber \?\? 0\)/,"reported firmware selects its reviewed loom without relabelling legacy input");
-    assert.match(receiver,/senseSpeechButtons\.observe\(text,at:arrival\).*sendSpeechButton/s);
+    assert.match(receiver,/senseRoleRouter=WandSenseRoleRouter\(firmware:info\.update\.firmwareNumber \?\? 0\)/);
+    assert.match(receiver,/senseRoleRouter\.frame\(rawStep\.mask\)/);
+    assert.match(receiver,/senseRoleRouter\.observe\(text,at:arrival\)/);
     assert.match(receiver,/actionPause\.admit\(\.speechButton,down:down\)/);
     assert.match(receiver,/senseSpeechButtons=WandSenseSpeechButtons\(\)/,"disconnect clears the extra input baseline");
   } finally {rmSync(dir,{recursive:true,force:true});}

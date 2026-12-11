@@ -117,7 +117,48 @@ enum WandSenseButtons {
     static func logical(_ wire: Int) -> Int {
         (0..<3).reduce(0) { wire & (1 << $1) != 0 ? $0 | wireToLogical[$1] : $0 }
     }
+    /// Electrical identity of the unchanged firmware lanes, independent of role.
+    static func sourceBit(pin: String?, firmware: Int) -> Int {
+        switch pin {
+        case firmware >= 15 ? "D0" : firmware >= 14 ? "D6" : "D8": return mouseButton
+        case "D9": return speechButton
+        case firmware >= 17 ? "D2" : "D10": return hudButton
+        default: return 0 // Other reported pins use their own raw edge stream.
+        }
+    }
 }
+
+// BEGIN GENERATED SENSE CONTROL ROLES
+// Generated from wand.json roles and replacement-keys.json electrical identities.
+enum WandSenseControlRoles {
+    static let minimumFirmware = 17
+    static func pin(_ requestedRole: String, firmware: Int, swapped: Bool = false) -> String? {
+        guard firmware >= minimumFirmware else {return nil}
+        let role = swapped ? (requestedRole == "hud" ? "speech" : requestedRole == "speech" ? "hud" : requestedRole):requestedRole
+        if firmware == 19 && role == "speech" {return "D5"}
+        switch role {
+        case "speech": return "D6"
+        case "hud": return "D2"
+        default: return nil
+        }
+    }
+    static func reportedKeyPin(firmware: Int) -> String? {
+        guard firmware >= minimumFirmware else {return nil}
+        return firmware == 19 ? "D5" : ("D6")
+    }
+    static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {
+        return [
+            ("D9", "Top Left", 1),
+            ("D8", "Top Right", 1),
+            ("D2", "Bottom Left", 1),
+            (firmware == 19 ? "D5" : ("D6"), "Bottom Right", 1),
+            ("D0", "Mouse button", 1),
+            ("D7", "Mouse rest contact", 0),
+            ("D4", "Touch pad", 0)
+        ]
+    }
+}
+// END GENERATED SENSE CONTROL ROLES
 
 /// Sense IMU axes into the Puck's body frame (x right, y toward the tip, z up),
 /// so the unchanged Puck CONFIG, gains, calibration and gravity logic apply.

@@ -87,3 +87,19 @@ let receiverRestart=try WandReviewTrace.startInstalledCapture(configuration:inst
 let firmwareReconnect=try WandReviewTrace.startInstalledCapture(configuration:installConfig,build:"12",now:2300,component:.firmware)
 precondition(!receiverRestart && !firmwareReconnect,"both component receipts survive; reconnects do not renew")
 print("PASS one ten-minute capture per installed version; restart and manual off preserved")
+
+// An exact-build installation opt-out preserves even an existing active window.
+let installReceipt=installConfig.deletingLastPathComponent().appendingPathComponent("capture-installation.json")
+var receipt=(try JSONSerialization.jsonObject(with:Data(contentsOf:installReceipt))) as! [String:String]
+receipt["skipReceiverBuild"]="170"
+try JSONSerialization.data(withJSONObject:receipt).write(to:installReceipt,options:.atomic)
+try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:installReceipt.path)
+let captureBefore=try Data(contentsOf:installConfig)
+let suppressed=try WandReviewTrace.startInstalledCapture(configuration:installConfig,build:"170",now:2400)
+let captureAfter=try Data(contentsOf:installConfig)
+precondition(!suppressed && captureAfter==captureBefore)
+let acknowledged=(try JSONSerialization.jsonObject(with:Data(contentsOf:installReceipt))) as! [String:String]
+precondition(acknowledged["build"]=="170" && acknowledged["firmware"]=="12")
+let ordinaryNext=try WandReviewTrace.startInstalledCapture(configuration:installConfig,build:"171",now:2500)
+precondition(ordinaryNext,"the opt-out does not disable future automatic capture")
+print("PASS: exact-build no-new-capture boundary preserves current windows")

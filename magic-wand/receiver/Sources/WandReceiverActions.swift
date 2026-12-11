@@ -30,7 +30,44 @@ extension WandReceiver {
 
     func readActionRequest() {
         guard let request = WandActionPauseRequest.take(at: actionRequestPath) else { return }
+        if let checking=request.checking {
+            if !checking,buttonCheck.active {buttonCheck.finish("cancelled");restoreAfterButtonCheck(request:request.id);return}
+            if checking {startButtonCheck()}
+            actionPause.acknowledge(request.id);status();return
+        }
         setActionsPaused(request.paused, request: request.id)
+    }
+
+    func startButtonCheck() {
+        guard ready,isSense,!buttonCheck.active,let firmware=senseInfo?.update.firmwareNumber,
+              firmware>=WandSenseControlRoles.minimumFirmware else{return}
+        let now=ProcessInfo.processInfo.systemUptime
+        let inputs=WandSenseControlRoles.checkInputs(firmware:firmware).map {WandButtonCheck.Input(pin:$0.pin,label:$0.label,rest:$0.rest)}
+        buttonCheck.start(inputs:inputs,paused:actionPause.paused,now:now)
+        if let previous=senseLatestInput,now-previous.time<=3 {_=buttonCheck.observe(previous.text,now:now)}
+        // The test pause is deliberately not persisted: a receiver restart
+        // restores the user's normal saved pause, never a stranded test mode.
+        setActionsPaused(true,persist:false)
+        buttonCheckTimer=WandRunLoop.commonTimer(interval:1,repeats:true){[weak self] _ in
+            guard let self else{return}
+            if self.buttonCheck.tick(now:ProcessInfo.processInfo.systemUptime) {self.restoreAfterButtonCheck()}
+        }
+        log("BUTTON_CHECK","started");status()
+    }
+    func observeButtonCheck(_ event:String,at now:Double) {
+        guard event.hasPrefix("in ") else{return}
+        senseLatestInput=(event,now)
+        guard buttonCheck.active,buttonCheck.observe(event,now:now) else{return}
+        if !buttonCheck.active {restoreAfterButtonCheck()}else{status()}
+    }
+    func finishButtonCheck(_ reason:String) {
+        guard buttonCheck.active else{return}
+        buttonCheck.finish(reason);restoreAfterButtonCheck()
+    }
+    func restoreAfterButtonCheck(request:String? = nil) {
+        buttonCheckTimer?.invalidate();buttonCheckTimer=nil
+        setActionsPaused(buttonCheck.previouslyPaused,request:request,persist:false)
+        log("BUTTON_CHECK",buttonCheck.phase);status()
     }
 
     /// Ethan’s dead-man switch: renew for one hour on wand changes/discussion.
@@ -61,8 +98,11 @@ extension WandReceiver {
         log("LIGHT_DEMO_REQUEST", virtual.lightDemo(request.visible) ? "accepted" : "rejected")
     }
 
-    func setActionsPaused(_ paused: Bool, request: String? = nil) {
-        WandActionPause.save(paused)
+    func setActionsPaused(_ paused: Bool, request: String? = nil, persist:Bool = true) {
+        if persist {
+            if buttonCheck.active {buttonCheck.finish("pauseChanged");buttonCheckTimer?.invalidate();buttonCheckTimer=nil}
+            WandActionPause.save(paused)
+        }
         actionPauseGeneration += 1
         if paused {
             pauseActions()

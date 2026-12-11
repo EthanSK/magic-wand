@@ -61,8 +61,8 @@ extension WandReceiver {
             log("SENSE_PROGRAM_UNAVAILABLE"); senseLink?.drop("program unavailable"); return
         }
         senseSessionNumber += 1
-        senseSpeechButtons=WandSenseSpeechButtons(hasBottomRightKey:(info.update.firmwareNumber ?? 0) >= 17,
-            bottomRightPin:WandSenseSpeechButtons.bottomRightPin(firmwareNumber:info.update.firmwareNumber ?? 0))
+        senseRoleRouter=WandSenseRoleRouter(firmware:info.update.firmwareNumber ?? 0)
+        senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasNativeMouseDrag = pointerInputPolicy.requiresTouch
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion
@@ -92,6 +92,7 @@ extension WandReceiver {
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
                                   hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
+        if booted {virtual.send("global.wandHasButtonJoltGuard="+(debugControlFlags[.buttonJoltGuard] == true ? "true":"false")+";")}
         appliedSensePointerGain = booted ? sensePointerGain : nil
         if actionPause.paused { virtual.holdSensor(true) } // Debug pause keeps full-rate telemetry.
         log("SENSE_CONNECTED", transport.rawValue, info.firmware, "program", booted ? "complete" : "FAILED", "knownZero", zero != nil,
@@ -120,12 +121,14 @@ extension WandReceiver {
     /// its timers. Nothing from this session is replayed into the next.
     func endSenseSession() {
         guard senseVirtual != nil || senseTransport != nil else { return }
+        finishButtonCheck("disconnected");senseLatestInput=nil
         reset()
         senseVirtual?.teardown(); senseVirtual = nil; appliedSensePointerGain = nil
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         senseSpeechButtons=WandSenseSpeechButtons()
+        senseRoleRouter=WandSenseRoleRouter()
         dwell.repeatInterval = nil // A later Puck session stays single-shot.
         senseDashboard.status(["type": "status", "state": "searching", "session": senseSessionNumber])
         status()
@@ -154,7 +157,7 @@ extension WandReceiver {
     func handleSenseTouchEvent(_ text:String, at arrival:Double) {
         let previous=pointerInputPolicy.touched
         guard pointerInputPolicy.observe(text,at:arrival) else{return}
-        let eligible=ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
+        let eligible=hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
             !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
         if !eligible {touchRecenter.cancel()}
         var center=false
@@ -230,9 +233,10 @@ extension WandReceiver {
                 if reading <= pointerMotionCutoff {return nil}
                 return gyro
             }
-            for step in steps {
+            for rawStep in steps {
+                let step=WandSenseSession.Step(mask:senseRoleRouter.frame(rawStep.mask),synthetic:rawStep.synthetic)
                 senseMouseButtonTimer.note(mask: step.mask, at: time, synthetic: step.synthetic)
-                senseHUDButtonTimer.note(mask: step.mask, at: time, synthetic: step.synthetic)
+                senseHUDButtonTimer.note(mask: step.mask, at: max(time,senseRoleRouter.eventTime ?? time), synthetic: step.synthetic)
                 if step.synthetic { log("SENSE_SHORT_PRESS_RESTORED"); virtual.deliver(time: time, mask: step.mask, accel: nil, gyro: nil) }
                 else {
                     for at in times.dropLast() { virtual.deliver(time: at, mask: step.mask, accel: accel, gyro: motion(at: at)) }
@@ -247,7 +251,11 @@ extension WandReceiver {
             virtual.battery(volts: usable ? volts : nil,
                             percent: usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil)
         case .event(let text):
-            for down in senseSpeechButtons.observe(text,at:arrival) {sendSpeechButton(down:down)}
+            observeButtonCheck(text,at:arrival)
+            for mask in senseRoleRouter.observe(text,at:arrival) {
+                senseHUDButtonTimer.note(mask:mask,at:arrival)
+                virtual.deliver(time:arrival,mask:mask,accel:nil,gyro:nil)
+            }
             handleSenseTouchEvent(text,at:arrival)
             experiment.reply(text)
             log("SENSE_EVENT", text)

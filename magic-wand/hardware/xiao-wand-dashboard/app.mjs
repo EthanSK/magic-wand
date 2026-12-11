@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {receiverFeatures} from './model.mjs';
-import {versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
@@ -184,7 +184,7 @@ function renderR58(now,firmware){
       const hasCurrentAssignment=hasCurrentKeyMap||entry.hasCurrentAssignment===true;
       const hasFirmware=firmware>=(entry.minimumFirmware??15);
       const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&hasFirmware&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;
-      tile.querySelector('small').textContent=(!hasCurrentAssignment?'Last verified':entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'');
+      tile.querySelector('small').textContent=(!hasCurrentAssignment?'Last verified':entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'')+(sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true)==='hud'?' · HUD':sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true)==='speech'?' · Agent Flow':' · No app command');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
       tile.classList.toggle('on',level===0);
     }
@@ -227,7 +227,7 @@ async function toggleFeature(flag){
   featureBusy=true;renderedFeatures=null;renderFeatures(performance.now());
   $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
   try{
-    const response=await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:{setting:flag.setting,enabled:flag.inverted?flag.state==='on':flag.state!=='on'})});
+    const response=await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
     const result=await response.json();
     if(result.confirmed!==true){
       featureUnknown=result.outcome==='unknown';
@@ -235,39 +235,56 @@ async function toggleFeature(flag){
       throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
     actions=result.state;actionsReceived=performance.now();
-    $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':`${flag.label} ${flag.state==='on'?'off':'on'} for this receiver session.`);
+    $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
   }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
   finally{featureBusy=false;renderedFeatures=null;renderFeatures(performance.now());}
 }
 $('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.ready===true,label:'Session overrides'}));
+// Keep card nodes and their geometry across telemetry updates. Replacing the
+// whole list removed the browser's scroll anchor and the focused control.
+const featureNodes=new Map();
+function createFeatureCard(flag){
+  const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
+  card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.feature=flag.id;
+  const baseline=document.createElement('p');baseline.className='feature-default';
+  const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';review.hidden=!flag.questioning;
+  const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;
+  const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.setAttribute('aria-describedby',note.id);
+  const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';
+  const reason=document.createElement('span');reason.className='feature-effective';
+  card.append(label,value,baseline,review,note,button,trial,reason);
+  const node={card,label,value,baseline,note,button,trial,reason,flag};
+  card.addEventListener('click',event=>{if(!event.target.closest('button,input,label'))toggleFeature(node.flag);});
+  button.addEventListener('click',event=>{event.stopPropagation();toggleFeature(node.flag);});
+  if(flag.parameter){
+    const field=document.createElement('label'),input=document.createElement('input');field.className='feature-parameter';field.textContent=flag.parameter.label+' ';input.type='number';input.min=flag.parameter.minimum;input.max=flag.parameter.maximum;input.step='1';input.setAttribute('aria-label',flag.parameter.label);field.append(input);card.append(field);node.input=input;
+    input.addEventListener('change',()=>{const number=Number(input.value),parameter=node.flag.parameter;if(!Number.isInteger(number)||number<parameter.minimum||number>parameter.maximum){input.value=parameter.value;return;}toggleFeature({...node.flag,parameterSetting:parameter.setting,parameterValue:number});});
+  }
+  $(flag.large?'feature-flags':'feature-flags-compact').append(card);featureNodes.set(flag.id,node);return node;
+}
 function renderFeatures(now){
-  $('feature-panel').hidden=!localMode;
-  if(!localMode)return;
+  $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.summary,featureBusy,featureUnknown]);
   $('feature-reset').disabled=!view.live||featureBusy||featureUnknown;
   $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;renderedFeatures=key;
-  const cards=view.flags.map(flag=>{
-    const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
-    card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.state=flag.state;card.dataset.feature=flag.id;
-    label.textContent=flag.label;value.textContent=flag.state==='inactive'&&typeof flag.selected==='boolean'?`INACTIVE · selected ${flag.selected?'ON':'OFF'}`:flag.state.toUpperCase();
-    card.append(label,value);
-    const baseline=document.createElement('p');baseline.className='feature-default';baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):flag.setting?'Unknown':'Fixed'} · Session: ${flag.state.toUpperCase()}`;card.append(baseline);
-    if(flag.canToggle){card.classList.add('feature-clickable');card.addEventListener('click',event=>{if(!event.target.closest('button'))toggleFeature(flag);});}
-    if(flag.questioning){const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';card.append(review);}
-    // Ethan wants every flag explained in the debug view. Keep one owning
-    // description in the model, including compact flags and status-only rows.
-    const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;note.textContent=flag.note+(flag.questioning?' Try both; tell the agent which to keep.':'');card.append(note);
-    if(flag.setting){const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.textContent=featureBusy?'Wait…':!flag.canToggle?'Unavailable':flag.state==='on'?'Turn off':'Turn on';button.setAttribute('aria-label',`${flag.label}: ${button.textContent.toLowerCase()} for this session`);button.setAttribute('aria-describedby',note.id);button.disabled=!flag.canToggle||featureBusy||featureUnknown;button.addEventListener('click',event=>{event.stopPropagation();toggleFeature(flag);});card.append(button);}
-    if(flag.sessionOnly){const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';card.append(trial);}
-    if(flag.reason){const reason=document.createElement('p');reason.className='feature-reason';reason.textContent=flag.reason;card.append(reason);}
-    return {card,large:flag.large,setting:flag.setting};
-  });
-  $('feature-flags').replaceChildren(...cards.filter(row=>row.large).map(row=>row.card));
-  $('feature-flags-compact').replaceChildren(...cards.filter(row=>!row.large&&row.setting).map(row=>row.card));
-  $('feature-controls').replaceChildren(...cards.filter(row=>!row.large&&!row.setting).map(row=>row.card));
-  $('feature-processing').replaceChildren(...view.processing.map(text=>{const row=document.createElement('li');row.textContent=text;return row;}));
+  for(const flag of view.flags){
+    const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;
+    const {card,label,value,baseline,note,button,trial,reason}=node;
+    card.dataset.state=flag.state;card.title=[flag.processingPath,flag.reason,flag.note].filter(Boolean).join('\n');
+    card.classList.toggle('feature-clickable',flag.canToggle);if(flag.state!=='unknown'||!label.textContent)label.textContent=flag.label;
+    value.textContent=typeof flag.selected==='boolean'?(flag.selected?'ON':'OFF'):flag.state.toUpperCase();
+    baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):'Unknown'}`;
+    note.textContent=flag.note+(flag.questioning?' Try both; tell the agent which to keep.':'');
+    button.textContent=featureBusy?'…':flag.large?(flag.selected?'Turn off':'Turn on'):'Toggle';
+    button.setAttribute('aria-label',`${flag.label}: turn ${flag.selected?'off':'on'} for this session`);
+    button.disabled=!flag.canToggle||featureBusy||featureUnknown;
+    trial.style.visibility=flag.sessionOnly?'visible':'hidden';reason.textContent=flag.state==='inactive'?'Inactive':flag.state==='unknown'?'Unknown':'';
+    if(node.input){node.input.disabled=!flag.canToggle||featureBusy||featureUnknown;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
+  }
+  if(!$('feature-processing').children.length)$('feature-processing').append(...view.processing.map(text=>{const row=document.createElement('li');row.textContent=text;return row;}));
 }
+
 function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   renderFeatures(now);
@@ -279,6 +296,9 @@ function render(){
   renderR58(now,firmware);
   renderHardware();
   const versions=versionLabels({firmware,fresh,source:state.source,receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
+  const technical=technicalVersionLabels({receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
+  const technicalRow=$('technical-versions');
+  if(technicalRow.textContent!==technical.join(''))technicalRow.replaceChildren(...technical.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
   const versionRow=$('versions');
   if(versionRow.textContent!==versions.join(''))versionRow.replaceChildren(...versions.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
 
@@ -339,6 +359,17 @@ const PAUSED_TEXT='WAND ACTIONS PAUSED · Readings continue, but the wand doesn\
 function renderActions(){
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;
   button.hidden=!localMode;button.disabled=actionsBusy||!available;
+  const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
+  checkButton.disabled=actionsBusy||!available||!actions?.connected||!check;
+  checkButton.textContent=check?.active?'Cancel button check':'Check buttons';
+  $('button-check-panel').hidden=!check||check.phase==='idle';
+  if(check){
+    const message=check.active?`${check.completed} / ${check.total} checked · Wand actions paused. Press and release each key, click the mouse button and touch the pad. Finishes when every control is released.`:check.phase==='complete'?'All controls checked. Previous pause setting restored.':check.phase==='timedOut'?'Button check timed out after 3 minutes. Previous pause setting restored.':check.phase==='pauseChanged'?'Button check ended. Your latest pause choice is active.':`Button check ${check.phase}. Previous pause setting restored.`;
+    $('button-check-state').textContent=message;
+    const container=$('button-check-inputs');
+    for(const input of check.inputs??[]){let row=container.querySelector(`[data-check-pin="${input.pin}"]`);if(!row){row=document.createElement('span');row.dataset.checkPin=input.pin;container.append(row);}row.textContent=`${input.complete?'✓':'○'} ${input.label} · ${input.pin}`;row.classList.toggle('complete',input.complete);}
+  }
+
   button.textContent=paused?'Resume wand actions':'Pause wand actions';
   button.classList.toggle('primary',paused);
   button.title=available?'':'Wand Receiver is unavailable';
@@ -367,6 +398,13 @@ async function pollActions(){
   catch{actions=null;}
   renderActions();setTimeout(pollActions,1000);
 }
+$('button-check').addEventListener('click',async()=>{
+  if(actionsBusy||!actions?.buttonCheck||!actions.connected)return;
+  actionsBusy=true;actionsProblem='';renderActions();
+  try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checking:actions.buttonCheck.active!==true})});const result=await response.json();if(result?.available){actions=result;actionsReceived=performance.now();}if(result?.confirmed!==true)throw Error('unconfirmed');}
+  catch{actionsProblem='Wand Receiver did not confirm the button check. Showing its current state.';actionsProblemUntil=Date.now()+4000;}
+  finally{actionsBusy=false;renderActions();}
+});
 $('actions').addEventListener('click',async()=>{
   if(actionsBusy||actions?.available!==true)return;
   actionsBusy=true;actionsProblem='';renderActions();

@@ -194,6 +194,14 @@
       } : undefined;
       // The saved Puck boot order: base, bridge, power policy, then the stored zero.
       device.loadFragments(bridge.split("\n").filter(function (l) { return l.indexOf("WAND_MODE_ROUTING_READY") < 0; }).join("\n"));
+      // Sense uses independent controls; its legacy80ms chord arbitration is
+      // obsolete. Replace the registered callback in its saved scope, without
+      // growing or changing the Puck's scarce saved program.
+      device.evaluate("onHUDButton.replaceWith(function(){" +
+        "if(global.wandPowerInputGuard&&global.wandPowerInputGuard())return;" +
+        "if(!digitalRead(HUD_PIN)){hudHeld=true;middlePress();}" +
+        "else{if(!hudHeld){updateLights();return;}if(connected)Bluetooth.println('@MIDDLE 0');hudHeld=false;hudReportStarted=false;}" +
+        "updateLights();});");
       // Ethan verified horizontal travel, but vertical travel was inverted on
       // this Sense mounting. Apply the shared vertical direction before the
       // receiver's @ZERO configuration: pointer, HUD and scroll stay aligned.
@@ -224,6 +232,9 @@
       override = time;
       try {
         for (var i = 0; i < PINS.length; i++) device.setPin(PINS[i][0], mask & PINS[i][1] ? 0 : 1);
+        // Only bypass the requested50/70ms jolt window. Cold-start readiness
+        // and every other motion/control decision retain their own guards.
+        if (G.wandHasButtonJoltGuard === false) G.wandSettleUntil = 0;
         if (acc && device.awake) {
           var rate = device.sampleRate || 12.5;
           // Accelerometer-only desk sensing follows the requested low rate.

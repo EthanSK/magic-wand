@@ -66,3 +66,21 @@ precondition(moved.observe(movedReport(true,2),at:0.4).isEmpty)
 precondition(moved.wire(down:false) == [false])
 precondition(moved.observe(movedReport(true,4),at:0.5) == [true,false])
 print("PASS: D5 assignment, D6 isolation and unchanged shared speech ownership")
+
+// A single source routes the complete role, before JavaScript controls.
+for firmware in [17,18,19,20,25,100] {
+ var roles=WandSenseRoleRouter(firmware:firmware,swapped:true)
+ precondition(roles.speechPin == "D2" && roles.hudPin == (firmware == 19 ? "D5":"D6"))
+ precondition(roles.frame(0) == 0)
+ precondition(roles.frame(WandSenseButtons.speechButton) == 0, "D9 is not Agent Flow")
+ precondition(roles.frame(WandSenseButtons.hudButton) == WandSenseButtons.speechButton, "D2 is Agent Flow")
+ _=roles.frame(0)
+ let pin=roles.hudPin!
+ precondition(roles.observe("in \(pin)=1:0",at:1).isEmpty)
+ precondition(roles.observe("in \(pin)=0:1",at:1.1) == [WandSenseButtons.hudButton])
+ precondition(roles.frame(WandSenseButtons.mouseButton) == 3, "HUD and mouse remain independent")
+ precondition(roles.observe("in \(pin)=1:2",at:1.2) == [1])
+}
+var old=WandSenseRoleRouter(firmware:16)
+precondition(old.frame(7) == 7, "legacy three-button controls stay unchanged")
+print("PASS: canonical role swap, legacy D5 electrical identity, D9 exclusion and independent mouse")

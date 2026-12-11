@@ -56,6 +56,7 @@ final class Harness {
  func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
  func pointerCatchupButtonPoint(next:Int)->CGPoint?{nil}
  func flushPointerCatchup(){}
+ var hasPointerDuringHUD=true
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var landed:[CGPoint]=[]

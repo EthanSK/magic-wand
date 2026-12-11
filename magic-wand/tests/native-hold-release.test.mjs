@@ -21,6 +21,7 @@ final class SwitchAppContext {var switchAppAdjusting=false}
 final class Harness {
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  func invalidatePointerMotion(){}
  var tripleClick=WandTripleClick(),pendingRecenter:Timer?
  var pointerInputPolicy=WandPointerInputPolicy()

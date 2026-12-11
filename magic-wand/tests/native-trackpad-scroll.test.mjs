@@ -73,6 +73,7 @@ struct PauseStub {var paused=false}
 final class Harness {
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var pointerInputPolicy=WandPointerInputPolicy()
  var tripleClick=WandTripleClick(),pendingRecenter:Timer?
  let recenterGesture=WandRecenterGesture()

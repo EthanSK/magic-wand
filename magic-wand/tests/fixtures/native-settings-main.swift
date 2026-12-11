@@ -33,6 +33,15 @@ final class FakeOwner: WandSettingsOwner {
         case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
         case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
         case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
+        case (.maximumPointerStepMilliseconds,.number(let value)): settingsFacts.maximumPointerStepMilliseconds=value
+        case (.pointerCatchup,.flag(let value)):settingsFacts.pointerCatchup=value
+        case (.touchToMove,.flag(let value)):settingsFacts.touchToMove=value
+        case (.nativeDragging,.flag(let value)):settingsFacts.nativeDragging=value
+        case (.heldScrolling,.flag(let value)):settingsFacts.heldScrolling=value
+        case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
+        case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
+        case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.hudRightClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -57,7 +66,7 @@ func mode(_ url: URL) -> Int { ((try? FileManager.default.attributesOfItem(atPat
 let current = WandSettingsFacts(isSense: true, controlVersion: .sustainedV3, flickScroll: true,
                                 orientationCompensation: true, reviewAxisGestures: false, pointerFiltering: false,
                                 tapToClick: true, pointerGain: 1.1725, wandGuide: false,
-                                connection: .ready(transport: "USB"), touchOnly: true)
+                                connection: .ready(transport: "USB"), touchOnly: true,pointerSmoothing:true)
 let owner = FakeOwner(current)
 let settings = WandSettingsController(owner: owner)
 var scheduled: [() -> Void] = []
@@ -276,3 +285,22 @@ let created = try JSONSerialization.jsonObject(with: Data(contentsOf: experiment
 precondition(created?["visible"] as? Bool == false && created?["sensorHz"] == nil && experiment.manualClick)
 precondition(mode(experimentURL) == 0o600)
 print("PASS: experiment Tap to click")
+
+// The latest compiled defaults are independent of a user's saved/session values.
+for key in [WandSetting.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys] {precondition(state.defaults[key.rawValue] as? Bool == false)}
+for key in [WandSetting.holdingStillDetection,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,.screenshotTripleClick,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+ let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
+ for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
+ precondition(owner.saved.isEmpty)
+}
+let debugOwner=FakeOwner(current),debug=WandSettingsController(owner:debugOwner)
+try debug.change(.maximumPointerStepMilliseconds,.number(10),scope:.session)
+precondition(debug.state.number(.maximumPointerStepMilliseconds)==10 && debugOwner.saved.isEmpty)
+expectError(.invalid(.maximumPointerStepMilliseconds),{try debug.change(.maximumPointerStepMilliseconds,.number(51),scope:.session)},"accepted input bounds")
+debugOwner.settingsFacts.pointerFiltering=true
+try debug.change(.pointerSmoothing,.flag(false),scope:.session)
+precondition(!debug.state.flag(.pointerSmoothing) && debug.state.unavailableReason(.pointerSmoothing) != nil,"inactive mode retains selectable choice")
+debugOwner.settingsFacts.roleButtonHeld=true
+expectError(.unavailable(.swapBottomKeys,"Release both bottom keys first."),{try debug.change(.swapBottomKeys,.flag(true),scope:.session)},"role change cannot move a held action")
+print("PASS: all debug choices, compiled defaults, inactive session trials and integration bounds")

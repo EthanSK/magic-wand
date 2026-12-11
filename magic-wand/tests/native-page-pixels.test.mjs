@@ -23,6 +23,7 @@ struct Pause {var paused=false}
 final class Harness {
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var actionPause=Pause(),nativeScroll=WandNativeScrollGesture()
  let heldScroll=WandHeldScroll()
  var posted:[CGEvent]=[]

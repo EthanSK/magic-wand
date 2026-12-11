@@ -22,6 +22,7 @@ struct Pause {var paused=false;func admit(_ button:Button,down:Bool)->Bool{!paus
 final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
  var hasNativeDragging=true,hasHeldScrolling=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var hasContextualMouseHold=false
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.

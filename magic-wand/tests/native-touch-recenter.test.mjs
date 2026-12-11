@@ -22,6 +22,7 @@ struct Dwell {var following=false;mutating func follow(_ value:Bool){following=v
 final class Rig {
  var pointerInputPolicy=WandPointerInputPolicy(),touchRecenter=WandRecenterGesture()
  var ready=true,restoring=false,actionPause=Pause(),screenshot=Shot(),heldScroll=Hold(),pointerRouter=Router(),hudSession=false,dwell=Dwell()
+ var hasTouchRecenter=true
  var centers=0,commands:[String]=[]
  var recenterSuppressButtons=false,recenterGesture=WandRecenterGesture();var pendingRecenter:Timer?
  func recenterPointer(){centers+=1;dwell.follow(true)}

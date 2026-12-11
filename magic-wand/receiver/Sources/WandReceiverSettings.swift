@@ -16,7 +16,7 @@ extension WandReceiver: WandSettingsOwner {
         return WandSettingsFacts(
             isSense: isSense, controlVersion: controlVersion, flickScroll: flickScrollChoice,
             orientationCompensation: motionFilter.orientationCompensation, reviewAxisGestures: reviewAxisEnabled,
-            pointerFiltering: motionFilter.path == .tuned, tapToClick: manualClickExperiment,
+            pointerFiltering: motionFilter.path == .tuned, tapToClick: experiment.manualClick,
             pointerGain: sensePointerGain, wandGuide: guide?.visible ?? false,
             connection: connection, touchOnly: senseTransport == nil ? nil : pointerInputPolicy.requiresTouch,
             pointerSmoothing: motionFilter.hasDirectPointerSmoothing,
@@ -25,7 +25,8 @@ extension WandReceiver: WandSettingsOwner {
             pointerCatchup: hasPointerCatchup, pointerOutputInterpolation: hasPointerOutputInterpolation,
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
-            quietMouseHold: heldScroll.quietStopEnabled, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld)
+            quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
+            maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld)
     }
 
     /// Each setting saves through its existing owner, then reuses the receiver's
@@ -36,6 +37,8 @@ extension WandReceiver: WandSettingsOwner {
         case (.controlVersion, .number(let version)):
             try options.setValue("controlVersion", version)
             refreshFeatureFlags(); log("CONTROL_VERSION", version)
+        case (.maximumPointerStepMilliseconds, .number(let milliseconds)):
+            try options.setValue(setting.rawValue, milliseconds);refreshFeatureFlags()
         case (.pointerSensitivity, .number(let percent)):
             try applySensePointerGain(WandPointerSensitivity.gain(percent: percent))
         case (.tapToClick, .flag(let enabled)):
@@ -44,7 +47,8 @@ extension WandReceiver: WandSettingsOwner {
         case (.pointerFiltering, .flag(let tuned)):
             try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
-        case (.touchToMove, .flag(let enabled)), (.nativeDragging, .flag(let enabled)), (.heldScrolling, .flag(let enabled)),
+        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)),
+             (.touchToMove, .flag(let enabled)), (.nativeDragging, .flag(let enabled)), (.heldScrolling, .flag(let enabled)),
              (.pointerAcceleration, .flag(let enabled)), (.heldScrollSmoothing, .flag(let enabled)), (.quietMouseHold, .flag(let enabled)),
              (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),
              (.reviewAxisGestures, .flag(let enabled)), (.pointerSmoothing, .flag(let enabled)),

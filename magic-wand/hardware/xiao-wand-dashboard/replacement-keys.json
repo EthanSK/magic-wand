@@ -61,5 +61,10 @@
     "hasPhysicalMoveConfirmation": false,
     "evidence": "user-adopted-not-tested",
     "reason": "Move the solder joint away from clip contact and repeated handling."
+  },
+  "firmwarePinOverrides": {
+    "19": {
+      "bottom-right": "D5"
+    }
   }
 }

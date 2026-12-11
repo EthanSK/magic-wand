@@ -17,7 +17,7 @@ struct WandGuideContent: Equatable {
 
     /// `sense`: label the buttons by their position on the Sense grip
     /// (Button 1 left, 2 centre, 3 right) as well as the button names.
-    static func parse(_ data: Data, sense: Bool) -> WandGuideContent? {
+    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true) -> WandGuideContent? {
         guard let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value["schemaVersion"] as? Int == 1, let title = value["title"] as? String,
               let buttons = value["sections"] as? [[String: Any]], let power = value["power"] as? [[String]],
@@ -30,7 +30,8 @@ struct WandGuideContent: Equatable {
             // The gesture text names the buttons (HUD, mouse, speech); keep that name
             // beside the Sense position. `puckLabel` is the generated file's legacy
             // field name for the button name, kept for compatibility.
-            sections.append(.init(heading: sense ? "\(senseLabel) · \(puck) · \(role)" : "\(puck) · \(role)", rows: rows))
+            let label = !hasReplacementKeys ? button["legacySenseLabel"] as? String ?? senseLabel:swapped ? button["senseSwappedLabel"] as? String ?? senseLabel:senseLabel
+            sections.append(.init(heading: sense ? "\(label) · \(puck) · \(role)" : "\(puck) · \(role)", rows: rows))
         }
         guard power.allSatisfy({ $0.count == 2 }) else { return nil }
         sections.append(.init(heading: "Power", rows: power))
