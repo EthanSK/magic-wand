@@ -103,21 +103,27 @@ export const REPLACEMENT_INPUTS = [
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => {
   if(!(firmware>=15))return R58_INPUTS;
-  const bottomRight=firmware>=19?'D5':'D6';
+  // Only firmware 19 used D5; later builds retain Ethan's physically wired D6.
+  // Found and fixed by GPT-6.1 Sol.
+  const bottomRight=firmware===19?'D5':'D6';
   const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,pin:bottomRight,group:'key',name:bottomRight,trace:`Key ${bottomRight}`,colour:'#edc96d'}:input):REPLACEMENT_INPUTS;
   return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'&&firmware<17?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
 };
 export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
+// Actual pin reports remain visible even without an assigned app command. — GPT-6.1 Sol
+function reportedInput(pin,inputs){
+  return {active:0,...(inputs.find(input=>input.pin===pin)??{pin,group:'unknown',name:'Unknown command'}),source:'report'};
+}
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
 export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null){
   const inputs=inputsForFirmware(firmware,observedRest);
   return Array.from({length:11},(_,n)=>{
-    const pin=`D${n}`,input=inputs.find(i=>i.pin===pin&&i.source==='report'),value=levels?.[pin];
+    const pin=`D${n}`,value=levels?.[pin],input=value?reportedInput(pin,inputs):inputs.find(i=>i.pin===pin&&i.source==='report');
     if(!input)return {pin,level:'Not sampled',changes:'—',meaning:'Not sampled',active:null};
     if(!fresh||!value)return {pin,level:'Unknown',changes:'—',meaning:input.name,active:null};
-    const active=value.level===input.active;
+    const active=input.group==='unknown'?null:value.level===input.active;
     const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===pin)?.[0]?.replaceAll('-',' ');
-    const meaning=input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?`${input.name} ${active?'closed':'open'}`:position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
+    const meaning=input.group==='unknown'?input.name:input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?`${input.name} ${active?'closed':'open'}`:position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
     return {pin,level:value.level?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
   });
 }
@@ -141,13 +147,13 @@ export function validateKeyPositions(value){
 // no report for 12.5 s means the levels are unknown, never released.
 export const PIN_REPORT_STALE_MS = 12500;
 export const TIMELINE_MS = 10000;
-const REPORT_PINS = new Set([{pin:'D2',source:'report'},...R58_INPUTS,...REPLACEMENT_INPUTS].filter(i => i.source==='report').map(i => i.pin));
+const REPORT_PINS = new Set(Array.from({length:11},(_,n)=>`D${n}`));
 export function validatePinReport(levels) {
   if (!levels || typeof levels!=='object' || Array.isArray(levels)) throw Error('Expected a pin report.');
   const report={};
   for (const [pin,value] of Object.entries(levels)) {
     if (!value || (value.level!==0 && value.level!==1) || !uint32(value.changes)) throw Error('Invalid pin level.');
-    // Later firmware may report more pins; show only the ones this page knows.
+    // Reported physical pins are visible even without a command mapping. — GPT-6.1 Sol
     if (REPORT_PINS.has(pin)) report[pin]={level:value.level, changes:value.changes};
   }
   return report;
@@ -198,6 +204,7 @@ export function packLine(pack) {
   return parts.length ? `${pack.label} \u00b7 ${parts.join(', ')}` : pack.label;
 }
 function pinEventText(input, level, firmware=14,positions=null) {
+  if(input.group==='unknown')return `${input.pin} ${level?'HIGH':'LOW'} · Unknown command`;
   if(firmware>=15){
     if(input.group==='click')return `${input.pin} ${input.name.toLowerCase()} ${level===input.active?'closed':'opened'}`;
     if(input.group==='touch')return `${input.pin} ${level===input.active?'touched':'not touched'}`;
@@ -230,7 +237,9 @@ export class PinReports {
     if (this.received!==null && now<=this.received) return texts;
     let previous=this.fresh(now) ? this.latest : null;
     if(previous&&Object.entries(report).some(([pin,value])=>previous[pin]&&(value.changes<previous[pin].changes||(value.level!==previous[pin].level&&value.changes===previous[pin].changes))))previous=null;
-    if (previous) for (const input of inputsForFirmware(this.firmware,this.observedRest)) {
+    const inputs=inputsForFirmware(this.firmware,this.observedRest);
+    const reported=[...inputs.filter(input=>report[input.pin]).map(input=>input.pin),...Object.keys(report).filter(pin=>!inputs.some(input=>input.pin===pin))];
+    if (previous) for (const input of reported.map(pin=>reportedInput(pin,inputs))) {
       const a=previous[input.pin], b=report[input.pin];
       if (input.source!=='report' || !a || !b || b.changes<a.changes) continue;
       const seen=a.level!==b.level ? 1 : 0, count=b.changes-a.changes;

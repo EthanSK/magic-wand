@@ -367,7 +367,7 @@ test('D2 bottom-left firmware keeps the older D10 profile separate',()=>{
  const levels=validatePinReport({D2:{level:0,changes:1}});
  assert.equal(rawGPIO(levels,17,true).find(row=>row.pin==='D2').level,'LOW (0)');
  assert.equal(rawGPIO(levels,17,true).find(row=>row.pin==='D10').level,'Not sampled');
- assert.equal(rawGPIO(levels,15,true).find(row=>row.pin==='D2').level,'Not sampled');
+ assert.equal(rawGPIO(levels,15,true).find(row=>row.pin==='D2').level,'LOW (0)','actual reports remain visible even when absent from an older profile');
 });
 
 
@@ -412,5 +412,30 @@ test('new D5 firmware samples the adopted key pad without relabelling D6 history
  assert(!inputsForFirmware(19).some(row=>row.pin==='D6'));
  const rows=rawGPIO({D5:{level:0,changes:1},D6:{level:0,changes:1}},19,true);
  assert.equal(rows.find(row=>row.pin==='D5').level,'LOW (0)');
- assert.equal(rows.find(row=>row.pin==='D6').level,'Not sampled');
+ assert.equal(rows.find(row=>row.pin==='D6').level,'LOW (0)','an actual unexpected pin report remains visible');
+ assert.equal(rows.find(row=>row.pin==='D6').meaning,'Unknown command');
+});
+
+test('current D6 firmware reports press and release activity after the historical D5 build',()=>{
+ for(const firmware of [20,25]){
+  assert(inputsForFirmware(firmware).some(row=>row.pin==='D6'&&row.group==='key'));
+  assert(!inputsForFirmware(firmware).some(row=>row.pin==='D5'));
+  const pins=new PinReports(firmware);pins.setObservedRest('D7');
+  const sample=(level,changes)=>({D0:{level:1,changes:0},D7:{level:0,changes:0},D6:{level,changes}});
+  assert.deepEqual(pins.accept(sample(1,10),1000),[]);
+  assert.deepEqual(pins.accept(sample(0,11),1100),['D6 pressed']);
+  assert.deepEqual(pins.accept(sample(1,12),1200),['D6 released']);
+  assert.equal(rawGPIO(sample(0,13),firmware,true,null,'D7').find(row=>row.pin==='D6').level,'LOW (0)');
+ }
+});
+
+test('reported pins without an app mapping still produce activity and electrical readings',()=>{
+ const pins=new PinReports(25);
+ assert.deepEqual(pins.accept({D3:{level:1,changes:2}},1000),[]);
+ assert.deepEqual(pins.accept({D3:{level:0,changes:3}},1100),['D3 LOW · Unknown command']);
+ assert.deepEqual(pins.accept({D3:{level:1,changes:4}},1200),['D3 HIGH · Unknown command']);
+ assert.deepEqual(pins.accept({D3:{level:1,changes:6}},1300),['D3: 2 level changes reported by board']);
+ const row=rawGPIO({D3:{level:0,changes:7}},25,true).find(row=>row.pin==='D3');
+ assert.equal(row.level,'LOW (0)');assert.equal(row.meaning,'Unknown command');assert.equal(row.active,null);
+ assert.deepEqual(pins.accept({D3:{level:0,changes:7}},1300+PIN_REPORT_STALE_MS+1),[],'a stale gap is a new baseline, not replayed activity');
 });
