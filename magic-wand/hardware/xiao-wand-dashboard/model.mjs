@@ -57,7 +57,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "sustainedScroll": "ON: different path · in V3, keeps wheel speed while still and held. OFF uses held angular-rate scrolling.",
   "fractionalPointer": "ON: longer path · carries a direct-pointer remainder under 1 movement unit per axis until whole units form. OFF drops each step's fraction. No timer or queue.",
   "longGapProtection": "ON: different path · caps each movement step at the chosen maximum (25 ms default). OFF uses the accepted input interval (1–50 ms). It does not drop old packets or wait.",
-  "buttonJoltGuard": "ON: different path · ignores raw movement for 50 ms after a press and 70 ms after a release. OFF removes this guard. Startup calibration safety is separate.",
+  "buttonJoltGuard": "ON: different path · ignores raw movement for 50 ms after a press (10 ms on the second press to drag) and 70 ms after a release. OFF removes this guard. Startup calibration safety is separate.",
   "swapBottomKeys": "Same movement path · ON sends bottom-left to Agent Flow and bottom-right to HUD. OFF is the original: bottom-left HUD, bottom-right Agent Flow."
 };
 
@@ -109,7 +109,7 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('scroll-latch','Keep scrolling while held',Number.isInteger(facts?.controlVersion)?facts.controlVersion===3:undefined,'In V3 a stroke sets scroll speed; holding still continues it. Another stroke changes it; release stops.',facts?.controlVersion!==3);
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'On keeps fractions until they form a whole step. Off truncates every direct pointer step and loses tiny motion. Switching clears the remainder; no timer or replay queue.',!direct);
   fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Caps the direct step to the chosen device-time interval (25 ms default). Off uses the accepted interval, still bounded to 50 ms. No packet-age dropping.',!direct);
-  fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press and 70 ms after release. Off removes this guard; startup calibration safety stays.');
+  fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press (10 ms on the second press to drag) and 70 ms after release. Off removes this guard; startup calibration safety stays.');
   fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD. D9 stays unassigned.');
   const gap=flags.find(row=>row.id==='sensor-step-limit');
   gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};

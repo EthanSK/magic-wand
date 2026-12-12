@@ -178,7 +178,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 | Noise zone | Up to 1.2°/s | Measured during calibration |
 | Sensor | 104 Hz requested | About 50 Hz fully processed in a recent measurement |
 | Bluetooth interval | 15 ms requested |  |
-| Button-jolt guard | 50 ms after a press, 70 ms after a release | Motion in the guard is dropped, not replayed |
+| Button-jolt guard | 50 ms after a press, 70 ms after a release | Sense ignores the first 10 ms on the second press to drag. It discards movement during each pause. |
 | Cold start | 96 ms settling | Skipped when the sensor is still warm |
 | Gyro sleep | After 1 s idle | Accelerometer stays at 1.6 Hz for pickup; off on disconnect |
 | Hold | 220 ms | Longer presses count as holds |
@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.22 (233) shortens the pause at the start of a Sense drag. Tap the mouse button, then press again and hold to drag at normal pointer speed. Single holds still use the target to choose scrolling or dragging. Physical testing is pending.
 - Receiver 1.3.19 (230) starts the read-only debug service with the receiver and recovers a lost observer independently of its windows. Diagnostics opens that same live page in Chrome. Current touch-pad Sense dragging uses the same movement gain and processing as ordinary aiming; older profiles retain their held precision. Firmware, physical button roles, calibration, recording and the selected feature flags are preserved. Source tests, installed readback and physical acceptance remain distinct.
 - Receiver 1.3.18 (229) retains bottom-left HUD and bottom-right Agent Flow by default, with a temporary full-role swap option. Both roles come from one generated physical-role map; D9 sends no dictation. The independent HUD press no longer waits for the retired 80 ms chord. Pointer filtering, pointer smoothing, output interpolation, catch-up and scroll-speed smoothing default off; touch to move and holding-still detection default on. Source, installation and physical acceptance are verified separately. Session choices remain editable while the receiver runs and the wand sleeps; their inactive display makes the missing live effect clear.
 - Receiver 1.3.15 (226) restores the held Switch App chooser when Touch to aim HUD is off: its horizontal HIGH movement stream now uses the HUD touch choice instead of the independent pointer touch gate. Touch-to-move, ordinary HUD release activation, mouse gain and other control ownership stay unchanged. Native regression checks cover the two touch choices; physical acceptance remains separate.
@@ -334,7 +335,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.21 (232) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 11 December 2026.
+Receiver 1.3.22 (233) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 12 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

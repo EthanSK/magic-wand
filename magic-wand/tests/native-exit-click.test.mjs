@@ -29,7 +29,8 @@ final class Harness {
  var pointerInputPolicy=WandPointerInputPolicy()
  var manualClickExperiment=false
  struct NativeStub {var active=false};var nativeScroll=NativeStub()
- final class ClickLight {func clickLight(){}};var senseVirtual:ClickLight?=ClickLight()
+ final class ClickLight {func clickLight(){};func shortenDragPressGuard(at time:Double){preconditionFailure("legacy clicks keep their guard")}}
+ var senseVirtual:ClickLight?=ClickLight()
  func stopManualQuietHold(now:Double){}
  func refreshManualClickExperiment(){}
 

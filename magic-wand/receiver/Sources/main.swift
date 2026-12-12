@@ -1038,7 +1038,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                             let secondPress=recenterGesture.isSecondPress
                             manualPointerDuringRecording()
                             beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,explicitScroll:!hasContextualMouseHold && hasHeldScrolling && secondPress,contextual:hasContextualMouseHold && (!secondPress || !hasNativeDragging))
-                            if hasContextualMouseHold && secondPress {log("DOUBLE_CLICK_HOLD_DRAG_DOWN")}
+                            if hasContextualMouseHold && secondPress && heldScroll.hasNativeMouseDrag {
+                                senseVirtual?.shortenDragPressGuard(at:eventTime)
+                                log("DOUBLE_CLICK_HOLD_DRAG_DOWN")
+                            }
                             if heldScroll.resolving {probeHoldTarget(at:heldScrollAnchor ?? .zero,token:heldTargetToken)}
                         } else {
                             finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)

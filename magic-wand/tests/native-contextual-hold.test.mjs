@@ -38,7 +38,7 @@ final class Harness {
  var manualClickExperiment=false
  var pointerInputPolicy=WandPointerInputPolicy()
  struct NativeStub {var active=false};var nativeScroll=NativeStub()
- final class ClickLight {func clickLight(){}};var senseVirtual:ClickLight?=ClickLight()
+ var senseVirtual:WandVirtualPuck?
  func stopManualQuietHold(now:Double){}
  func refreshManualClickExperiment(){}
 
@@ -356,6 +356,40 @@ for roles in [scrollArea,plainText] {
 }
 precondition(logged.contains{$0.contains("DOUBLE_CLICK_HOLD_DRAG_DOWN")},"the explicit selection drag is attributable")
 
+// The same held frames go through the actual Sense program and native recogniser.
+// No wall-clock wait, posted events or hardware. — GPT-6.3 Astra
+let root=URL(fileURLWithPath:CommandLine.arguments[1])
+func readProgram(_ path:String)->String {try! String(contentsOf:root.appendingPathComponent(path),encoding:.utf8)}
+let sources=WandVirtualPuck.Sources(shim:readProgram("../docs/sim/espruino.js"),host:readProgram("device/sense/wand-sense-host.js"),
+ base:readProgram("device/wand-mouse-prototype.js"),bridge:readProgram("device/generated/wand-mode-bridge.compact.js"),power:readProgram("device/generated/wand-power-policy.compact.js"))
+for (enabled,dragging,firstSample) in [(true,true,5),(true,false,21),(false,true,0)] {
+ let h=touchWand(scrollArea)
+ h.hasNativeDragging=dragging
+ let puck=WandVirtualPuck(sources:sources,clock:{100})!
+ h.senseVirtual=puck
+ defer {puck.teardown()}
+ precondition(puck.boot(sources,zero:#"{"x":0,"y":0,"z":0}"#,runtime:"test",revision:"test",hasTouchFollow:true,hasNativeMouseDrag:true))
+ puck.send("global.WAND_UPDATING=false;global.wandShot=0;global.wandHostHeldScroll=true;setMouseFollow(true);global.wandHasButtonJoltGuard=\\(enabled);")
+ var sampleTimes:[Double]=[]
+ puck.onTimedText={text,times in
+  for (line,time) in zip(text.components(separatedBy:"\\n"),times) {
+   if line.hasPrefix("@BOTTOM ") {h.receiveNativeEdge(String(line.suffix(1)),at:time)}
+   if line.hasPrefix("@RAW ") {sampleTimes.append(time);h.handleRaw(String(line.dropFirst(5)),sampleTime:time)}
+  }
+ }
+ func frame(_ time:Double,_ mask:Int) {puck.deliver(time:time,mask:mask,accel:[0,0,8192],gyro:[0,0,1600])}
+ frame(101,0);sampleTimes=[]
+ frame(101.1,1);frame(101.14,0)
+ if enabled {precondition(sampleTimes.isEmpty,"the first tap keeps its full guard")}
+ sampleTimes=[]
+ for i in 0..<30 {frame(101.25+Double(i)/416,1)}
+ precondition(h.buttons == (dragging ? 1:0))
+ precondition(sampleTimes.first == 101.25+Double(firstSample)/416,"wrong first motion sample: \\(sampleTimes)")
+ sampleTimes=[]
+ for i in 0...30 {frame(101.4+Double(i)/416,0)}
+ precondition(h.buttons==0 && sampleTimes.first == 101.4+Double(enabled ? 30:0)/416,"release must keep its own guard")
+}
+
 // Native dragging and ordinary aiming consume the identical raw movement
 // sequence at identical gain, acceleration, stillness and fractional response.
 for path in [WandPointerPath.direct,.tuned] {
@@ -430,5 +464,5 @@ Harness.probeDelay=0
 print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));
- try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),'-Onone',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
+ try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),wandSourcePath(new URL('../receiver/Sources/WandVirtualPuck.swift',import.meta.url)),'-Onone',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[wandSourcePath(new URL('..',import.meta.url))],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
 });

@@ -3233,3 +3233,7 @@ The V3 tracker rejected movement below2.5degrees/s and required a6degrees/s peak
 ### A settings deadline still has to inspect its final receipt
 
 A directory event can be missed while the native confirmation is already readable. Run the same process/request-identity check on the deadline read instead of unconditionally returning unknown. Keep a missing receipt or changed receiver owner unknown and never repeat the action. Inert regressions cover a known final receipt without a notification, missing receipts and owner changes; they do not establish the cause of a prior dashboard or physical pointer symptom. Found and fixed by GPT-6.1 Sol,2026-12-11.
+
+### Check the time to first motion separately from drag sensitivity
+
+The native drag already uses normal aiming gain. Tests starting at @RAW missed the earlier switch guard, which discarded the start of a short drag. Feed the same timed frames through the Sense host and the native tap recogniser. At 416 Hz the first accepted sample moves from frame 21 to frame 5 after the second press in Receiver 233, while release still takes 30 frames. A quick tap spans both edges and cannot measure drag onset. The shorter guard can pass a physical switch jolt during a double-click. That trade-off still needs a physical trial. Found and fixed by GPT-6.3 Astra, 2026-12-12.
