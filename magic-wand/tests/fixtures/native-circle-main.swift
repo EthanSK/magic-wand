@@ -1,4 +1,6 @@
 import Foundation
+import ImageIO
+import CoreGraphics
 enum Key {case circleScreenshot}
 struct Pause {var paused=false}
 struct Held {var active=false}
@@ -65,3 +67,38 @@ precondition(timing.history.count==60 && timing.history.first!.second==141)
 precondition(timing.history.allSatisfy{$0.readings==3 && $0.raw==1 && $0.posts==1 && $0.queueMS>9.99 && $0.batchMS==4})
 timing.received(at:500,started:500);precondition(timing.history.isEmpty)
 timing.reset();precondition(timing.history.isEmpty)
+
+// A “normal screenshot” needs the marker read by the recording watcher.
+// Use an offscreen image and a private directory. No display or input access.
+let folder=URL(fileURLWithPath:CommandLine.arguments[0]).deletingLastPathComponent().appendingPathComponent("screens")
+let fm=FileManager.default
+try fm.createDirectory(at:folder,withIntermediateDirectories:false)
+let pixels=CGContext(data:nil,width:60,height:40,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!.makeImage()!
+let captureBounds=CGRect(x:-30,y:10,width:30,height:20)
+let now=Date()
+func saveCapture()->URL {
+    WandScreenshotFile.write(pixels,bounds:captureBounds,in:folder,at:now)!
+}
+let first=saveCapture()
+precondition(first.lastPathComponent.hasPrefix("Screenshot ") && first.pathExtension=="png")
+let second=saveCapture()
+precondition(second.deletingPathExtension().lastPathComponent==first.deletingPathExtension().lastPathComponent+" (2)")
+let names=try fm.contentsOfDirectory(atPath:folder.path)
+precondition(names.count==2)
+func metadata(_ key:String) -> Any {
+    let attribute="com.apple.metadata:"+key
+    let size=getxattr(first.path,attribute,nil,0,0,0)
+    precondition(size>0 && size<1024)
+    var buffer=Data(count:size)
+    let count=buffer.withUnsafeMutableBytes {getxattr(first.path,attribute,$0.baseAddress,size,0,0)}
+    precondition(count==size)
+    return try! PropertyListSerialization.propertyList(from:buffer,format:nil)
+}
+precondition(metadata("kMDItemIsScreenCapture") as? Bool == true)
+precondition(metadata("kMDItemScreenCaptureType") as? String == "selection")
+precondition(metadata("kMDItemScreenCaptureGlobalRect") as? [Double] == [-30,10,30,20])
+let source=CGImageSourceCreateWithURL(second as CFURL,nil)!
+let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as! [CFString:Any]
+let exif=props[kCGImagePropertyExifDictionary] as! [CFString:Any]
+precondition(exif[kCGImagePropertyExifUserComment] as? String == "Screenshot")
+precondition(WandScreenshotFile.write(pixels,bounds:captureBounds,in:first,at:now)==nil)

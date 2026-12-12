@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mkdtemp, writeFile, readFile, rename, unlink, rm, access, symlink } from "node:fs/promises";
-import { watch } from "node:fs";
+import { existsSync, watch } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ReceiverSettingsClient, createSettingsServer } from "../build.noindex/agent-control/settings.mjs";
@@ -57,13 +57,28 @@ test("official MCP discovery and reads exclude unknown private fields", async ()
     } finally { await agent.close(); await server.close(); }
 }));
 
-test("native receipt confirms the action through directory events", async () => fixture(async ({ directory, state, save, client }) => {
+// The native receiver also checks the mailbox on its heartbeat. On macOS a
+// freshly watched fixture directory can deliver no events at all, leaving a
+// real settings.request unread. Model one heartbeat inside the receipt window.
+// Both paths claim the same file once. No change to the client or its timeout.
+// Found and fixed by GPT-6.3 Astra.
+function serveRequest(directory, respond) {
+    const path = join(directory, "settings.request");
     let handling = false;
-    const listener = watch(directory, async (_event, name) => {
-        if (name !== "settings.request" || handling) return;
+    async function take() {
+        if (handling || !existsSync(path)) return;
         handling = true;
-        const request = JSON.parse(await readFile(join(directory, name), "utf8"));
-        await unlink(join(directory, name));
+        const request = JSON.parse(await readFile(path, "utf8"));
+        await unlink(path);
+        await respond(request);
+    }
+    const listener = watch(directory, take);
+    const heartbeat = setTimeout(take, 1000);
+    return { close() { clearTimeout(heartbeat); listener.close(); } };
+}
+
+test("native receipt confirms the action through directory events", async () => fixture(async ({ directory, state, save, client }) => {
+    const listener = serveRequest(directory, async request => {
         state.settings.values.wandGuide = request.settings.wandGuide;
         state.settingsRequest = { id: request.id, applied: ["wandGuide"], errors: {} };
         await save();
@@ -116,11 +131,8 @@ test("MCP session scope reaches the native mailbox and returns session readback"
     state.settings={values:{pointerSmoothing:true},unavailable:{},sessionSupported:['pointerSmoothing'],sessionOnly:[]};await save();
     const server=createSettingsServer(client),agent=new Client({name:'test',version:'1'});
     const [a,b]=InMemoryTransport.createLinkedPair();await server.connect(a);await agent.connect(b);
-    let handling=false;
-    const listener=watch(directory,async (_event,name)=>{
-        if(name!=='settings.request'||handling)return;handling=true;
-        const request=JSON.parse(await readFile(join(directory,name),'utf8'));
-        assert.equal(request.scope,'session');assert.deepEqual(request.settings,{pointerSmoothing:false});await unlink(join(directory,name));
+    const listener=serveRequest(directory,async request=>{
+        assert.equal(request.scope,'session');assert.deepEqual(request.settings,{pointerSmoothing:false});
         state.settings.values.pointerSmoothing=false;state.settings.sessionOnly=['pointerSmoothing'];
         state.settingsRequest={id:request.id,applied:['pointerSmoothing'],errors:{}};await save();
     });

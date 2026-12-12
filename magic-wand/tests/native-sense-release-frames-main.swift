@@ -227,6 +227,24 @@ do {
         "expectedAllPastPause": pastPause.count, "expectedFreshPastPause": fresh.count,
         "staleDropped": g.r.senseStaleReadings - staleBefore, "expectedStale": stale]))
 }
+// A separate D6 speech press must still reach Agent Flow while the HUD
+// stays open or its D2 key is down. D2 alone must never stop dictation.
+for held in [false,true] {
+    let g=Rig()
+    g.r.senseRoleRouter=WandSenseRoleRouter(firmware:26)
+    var t=g.paced(wire:0,gz:0,seconds:0.08,from:clock)
+    g.puck.send("setHUDOpen(true);")
+    g.r.hudSession=true
+    if held { t=g.paced(wire:4,gz:0,seconds:0.08,from:t) }
+    let d2=held ? 0:1
+    for (value,count) in [(1,6),(1,6),(0,7),(0,7),(1,8)] {
+        g.r.senseLine(.event("in D0=1:16 D4=0:22 D6=\(value):\(count) D7=0:16 D8=1:0 D9=1:4 D2=\(d2):20 t4=558486"),clock)
+        spin(0.03)
+    }
+    let edges=g.lines.filter{$0.hasPrefix("@STT ")}
+    precondition(edges==["@STT 1","@STT 0"],"speech while HUD visible, held=\(held): \(edges)")
+    precondition(g.r.hudSession)
+}
 // 4. Merely leaving the HUD visible must not opt ordinary pointing into
 // historical replay. The HUD button is up in both runs; only visibility differs.
 for open in [false, true] {
