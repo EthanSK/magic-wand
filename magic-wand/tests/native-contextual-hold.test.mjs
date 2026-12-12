@@ -1,4 +1,4 @@
-// Inert regression for existing hold/drag ownership with the manual experiment off.
+// Exercise native hold, selection and recenter routing without posting macOS input.
 import {fileURLToPath as wandSourcePath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,12 +22,15 @@ test('mouse-button hold scrolls scroll areas, drags draggable targets and never 
  const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
 func AXIsProcessTrusted()->Bool {true}
+func CGMainDisplayID()->Int {1}
+func CGDisplayBounds(_ id:Int)->CGRect {CGRect(x:0,y:0,width:1200,height:800)}
+func CGWarpMouseCursorPosition(_ point:CGPoint){}
 var logged:[String]=[]
 func log(_ v:Any...) {logged.append(v.map{"\\($0)"}.joined(separator:" "))}
 enum Tap {case cghidEventTap}
 final class CGEvent {var location=CGPoint.zero;init?(source:Int?){ };func post(tap:Tap){}}
 final class Rest {var activated=false;func pointerActivated(){activated=true};func pointerStopped(){activated=false}}
-final class SwitchAppContext {var switchAppAdjusting=false}
+final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
@@ -56,7 +59,7 @@ final class Harness {
  var screenshotActive=false,hudButtonHeld=false,hudButtonMouseX=0.0,hudButtonMouseSampleAt = -100.0
  var commands:[String]=[],scrollPostedX=0,scrollPostedY=0
  var scrollAnchor:CGPoint?,scrollWatchdog:Timer?
- var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,frames=0,downs=0,light=false
+ var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,downs=0,light=false
  let holdTargetQueue=DispatchQueue(label:"test.hold-target")
  static var scriptedRoles:[String]=[]
  static var probeDelay=0.0
@@ -71,7 +74,12 @@ final class Harness {
  func enterPointerMode(){hudSession=false}
  func resumeHUDNavigation(){}
  func setCircleLight(_ b:Bool){light=b}
- func performPointer(_ a:[WandPointerRouter.Action]){}
+ func performPointer(_ actions:[WandPointerRouter.Action]){
+  for case let .move(dx,dy) in actions {
+   if buttons & 1 != 0 {dragMoves+=1}
+   _=postPointerMove(dx:dx,dy:dy,from:.zero)
+  }
+ }
  func scheduleDwell(){}
  func releaseButtons(){buttons=0}
  func manualPointerDuringRecording(){}
@@ -79,7 +87,15 @@ final class Harness {
  func flushPointerCatchup(){}
  var emitted:[String]=[]
  func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{emitted.append("\\(dx),\\(dy)");return p}
- func handleFrame(x:Int,y:Int,b:Int,stopX:Int?=nil,stopY:Int?=nil,sampleSeconds:Double?=nil,pointerQuiet:Bool?=nil,fineMove:Bool=false,resting:Bool=false){frames+=1;emitted.append("\\(x),\\(y)")}
+ var recenterSuppressButtons=false,hudEntryPress=false,pointerInHUD=false,hudOpenedAt=0.0
+ var reportCount=0,dragMoves=0
+ func invalidatePointerMotion(){dwell.reset()}
+ func cancelCircleScroll(){}
+ func settleRecenteredCursor(at:CGPoint){}
+ func closeHUD(reason:String,notifyNative:Bool){hudSession=false}
+ func noteClickGate(_ gate:String?){}
+ ${method('recenterPointer')}
+ ${method('handleFrame')}
  static var wheelPairs:[(Int32,Int32)]=[]
  func finishNativeScroll(cancelled:Bool){}
  func postNativeScroll(x:Int32,y:Int32,at:CGPoint?){_ = Self.wheelEvents(x:x,y:y,at:at)}
@@ -247,7 +263,7 @@ _=normal.pointerRouter.mouseButton(down:true)
 precondition(normal.buttons==1 && normal.downs==1 && !normal.heldScroll.resolving && !normal.heldScroll.scrollable,"native down is immediate and has no target lookup")
 let wheelsBefore=Harness.wheelPairs.count
 normal.handleRaw("10000,0,4000,1")
-precondition(normal.frames>0 && Harness.wheelPairs.count==wheelsBefore,"held raw movement reaches the normal pointer path, never wheel output")
+precondition(normal.reportCount>0 && Harness.wheelPairs.count==wheelsBefore,"held raw movement reaches the normal pointer path, never wheel output")
 normal.hudSession=true // A HUD opening mid-hold must not change who owns its release.
 normal.finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
 _=normal.pointerRouter.mouseButton(down:false)
@@ -338,6 +354,13 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
 // scroll area, with no target probe and no wheel output.
 for roles in [scrollArea,plainText] {
  let sel=touchWand(roles);let t=ProcessInfo.processInfo.systemUptime
+ // Reproduce Ethan's "double click to select" after a touchpad double-tap.
+ // Counting the down/up edges alone missed a guard discarding every drag move.
+ // Found and fixed by GPT-6.3 Astra.
+ sel.motionFilter.path = .direct
+ sel.recenterPointer()
+ sel.handleFrame(x:10,y:0,b:1)
+ precondition(sel.downs==0 && sel.dragMoves==0,"ignore stale button data after centring")
  sel.receiveNativeEdge("1",at:t);wait(0.02);sel.receiveNativeEdge("0",at:t+0.05)
  precondition(sel.downs==1 && sel.buttons==0,"the first tap clicks")
  let probesBefore=Harness.probes
@@ -345,11 +368,11 @@ for roles in [scrollArea,plainText] {
  precondition(sel.downs==2 && sel.buttons==1 && sel.heldScroll.hasNativeMouseDrag && !sel.heldScroll.hasContextualMouseHold && !sel.heldScroll.resolving,"the held second press presses at once")
  wait(0.05)
  precondition(Harness.probes==probesBefore,"the second press never asks the target")
- Harness.wheelPairs=[];let framesBefore=sel.frames
+ Harness.wheelPairs=[];let framesBefore=sel.reportCount
  for _ in 0..<30 {sel.handleRaw("10000,0,2680,1")}
  wait(0.25)
  for _ in 0..<10 {sel.handleRaw("10000,0,2680,1")}
- precondition(Harness.wheelPairs.isEmpty && sel.frames>framesBefore && sel.buttons==1 && sel.downs==2,"held motion drags the selection and never scrolls")
+ precondition(Harness.wheelPairs.isEmpty && sel.reportCount>framesBefore && sel.dragMoves>0 && sel.buttons==1 && sel.downs==2,"after centring, held motion must drag the selection and never scroll")
  sel.hudSession=true // A HUD opening mid-drag keeps its release owner.
  sel.receiveNativeEdge("0",at:t+0.8)
  precondition(sel.buttons==0 && sel.downs==2 && !sel.heldScroll.active,"release lifts once, with no endpoint click")
@@ -405,7 +428,7 @@ for path in [WandPointerPath.direct,.tuned] {
   free.handleRaw("10000,\\(x),\\(y),0")
   drag.handleRaw("10000,\\(x),\\(y),1")
  }
- precondition(free.emitted.count==600 && free.emitted==drag.emitted,"native drag must exactly match aiming for \\(path)")
+ precondition(free.reportCount==600 && drag.reportCount==600 && !free.emitted.isEmpty && free.emitted==drag.emitted,"native drag must exactly match aiming for \\(path)")
  drag.receiveNativeEdge("0",at:t+0.8)
 }
 

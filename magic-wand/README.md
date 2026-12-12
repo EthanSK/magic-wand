@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.23 (234) restores selection after centring the pointer with a double tap on the touchpad. Tap the mouse button, then press again and hold to drag at normal pointer speed. Physical testing is pending.
 - Receiver 1.3.22 (233) shortens the pause at the start of a Sense drag. Tap the mouse button, then press again and hold to drag at normal pointer speed. Single holds still use the target to choose scrolling or dragging. Physical testing is pending.
 - Receiver 1.3.19 (230) starts the read-only debug service with the receiver and recovers a lost observer independently of its windows. Diagnostics opens that same live page in Chrome. Current touch-pad Sense dragging uses the same movement gain and processing as ordinary aiming; older profiles retain their held precision. Firmware, physical button roles, calibration, recording and the selected feature flags are preserved. Source tests, installed readback and physical acceptance remain distinct.
 - Receiver 1.3.18 (229) retains bottom-left HUD and bottom-right Agent Flow by default, with a temporary full-role swap option. Both roles come from one generated physical-role map; D9 sends no dictation. The independent HUD press no longer waits for the retired 80 ms chord. Pointer filtering, pointer smoothing, output interpolation, catch-up and scroll-speed smoothing default off; touch to move and holding-still detection default on. Source, installation and physical acceptance are verified separately. Session choices remain editable while the receiver runs and the wand sleeps; their inactive display makes the missing live effect clear.
@@ -335,7 +336,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.22 (233) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 12 December 2026.
+Receiver 1.3.23 (234) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 12 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
