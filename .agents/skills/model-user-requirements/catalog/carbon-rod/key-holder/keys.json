@@ -98,6 +98,6 @@
   {
     "id": "key-socket-backout-repeated-presses",
     "status": "evidence",
-    "text": "In the R100 four-key carrier context, repeated key presses reportedly cause black hot-swap sockets underneath to gradually back out. The specific fitted carrier revision, affected positions, tape installation and cause are unconfirmed. Check socket seating and switch movement separately during repeated presses with the wires routed. Preserve prewired fitting, individual key replacement, solder protection and battery clearance."
+    "text": "In the R100 four-key carrier context, repeated key presses reportedly cause black hot-swap sockets underneath to gradually back out. The user confirmed the sockets were fitted without tape or any other adhesive. Retention with the assembly guide's polyimide tape has not been tested in this report. The exact fitted revision, affected key positions and cause remain unconfirmed. Check socket seating and switch movement separately during repeated presses with the wires routed. Preserve prewired fitting, individual key replacement, solder protection and battery clearance."
   }
 ]
