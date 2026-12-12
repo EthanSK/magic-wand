@@ -7,7 +7,7 @@
   {
     "id": "rod-grip",
     "status": "active",
-    "text": "The real 8 mm rod must pass through without jamming, then grip snugly against rotation and sliding during use. Restore the earlier physically satisfactory grip geometry before the later loosening changes, resolving the reference from source and fitted evidence rather than enlarging the passage arbitrarily."
+    "text": "The real 8 mm rod must pass through without jamming, then grip snugly against rotation and sliding during use. Restore the earlier physically satisfactory grip geometry before the later loosening changes, resolving the reference from source and fitted evidence rather than enlarging the passage arbitrarily. For the R100 key and DFRobot end, increase grip on the rod only a touch as a precaution, keeping the click, hinge and board retention unchanged."
   },
   {
     "id": "r68-rod-result",
