@@ -99,5 +99,10 @@
     "id": "r100-stabilized-carrier-trial",
     "status": "evidence",
     "text": "The R100 carrier-only trial with a connected two-layer foot, two low tabs and opposing side braces completed all 329 layers on 11 December 2026. Camera checkpoints showed the carrier upright and its visible feet and braces attached through the finish; terminal status reported completion without a fault and both heater targets off. Fine hair-like stringing remained. This establishes attachment through one full trial, not support-release force, cleaned opening dimensions, strength or physical assembly fit. The functional carrier mesh was unchanged from the failed retry."
+  },
+  {
+    "id": "r100-rail-support-identification",
+    "status": "evidence",
+    "text": "On R100 the top-left outer battery rail looked broken during cleanup. A removable rod support may have been mistaken for part of the rail. No rail damage or filament fault was confirmed. Distinguish the removable supports from the permanent battery guides in future release checks."
   }
 ]
