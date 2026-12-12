@@ -1,5 +1,15 @@
 [
   {
+    "id": "sense-rod-grip",
+    "status": "active",
+    "text": "Increase the XIAO holder’s resistance to turning on the 8 mm carbon rod just a little relative to R99. Keep deliberate adjustment and end-first removal easy. Keep the wire-side-up board seat, keeper, wire exits and USB fit unchanged. Check actual rotation and removal on the fitted rod."
+  },
+  {
+    "id": "sense-rod-turning-report",
+    "status": "evidence",
+    "text": "On 12 December 2026 the user clarified that only the XIAO holder turned on the rod. R99 is the latest printed holder on record. R101 changes the board keeper alone. The user also wanted a very slight increase in grip at the DFRobot end as a precaution. No turn there, hinge failure, amount of wear or torque was established."
+  },
+  {
     "id": "sense-ground-bundle-pass-through",
     "status": "active",
     "text": "Give the shared ground splice and its roughly four or five connected wires more room at the exit used by the actual bundle. The R99 right-opening correction used the earlier label-side-up pose. Map the actual wires and clearance to the current wire-side-up pose before changing an opening. Preserve the asymmetric mating geometry, snug downward retention, keeper engagement, USB access, rod clearance and nearby support structure. Verify that the actual wired board can seat and latch without squeezing the bundle or loading the repaired joints."
