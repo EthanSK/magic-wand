@@ -3247,3 +3247,17 @@ discarded. Clear the guard on a fresh admitted native press. Exercise
 recentring, a stale frame, tap, second hold, motion and release through
 the real frame router. Counting button edges or stubbing the frame handler
 misses this failure. Keep the gain, target probe and scroll rules independent.
+
+The same test must separate the time on the board from the time on the Mac.
+A 370 ms gap between touches arrived as 280 ms in a replay, enough to
+trigger an unintended recenter. Firmware 26 stamps the debounced D4 edge.
+Use elapsed board time for tap spacing and local arrival for touch expiry.
+A missing transition breaks the gesture. Exercise both clock and event
+counter rollover, duplicate reports, delayed delivery and older firmware.
+
+For a short first click, attenuate small pointer steps only between release
+and the next press within the existing 300 ms window. A held drag needs its
+full gain. Replays cover the window and the second hold. The Bluetooth
+update from 25 to 26 returned ready on build 236 and a real touch produced
+both timestamps. Neither check measures screen latency or how a double
+click feels. Found and fixed by GPT-6.3 Astra, 2026-12-12.
