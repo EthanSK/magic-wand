@@ -67,6 +67,27 @@ for pair in [(0.0,8.0),(12.0,12.0)] {
  expect(h.posted.count==1 && ordinaryPage(h.posted[0]),"a diagonal tick rounding to y=0 stays on the page transport")
 }
 
+// Compare identical held input, including the first wheel line and stop.
+for rate in [-1.0,1.0,80.0] {
+ let a=Harness(),b=Harness()
+ b.heldScroll.hasFinePageScroll=true
+ for h in [a,b] {h.heldScroll.begin(now:0,sustain:true)}
+ var firstA=0,firstB=0
+ for i in 1...350 {
+  let t=Double(i)/100
+  for h in [a,b] {h.sample(x:0,y:rate,now:t);if i%2==0 {h.tick(t)}}
+  if firstA==0 && !a.posted.isEmpty {firstA=i}
+  if firstB==0 && !b.posted.isEmpty {firstB=i}
+  expect(a.heldScroll.sustained.velocityY==b.heldScroll.sustained.velocityY,"speed must agree")
+ }
+ expect(firstA>0 && firstB==firstA && ordinaryPage(b.posted[0]),"same first line")
+ if abs(rate)==1 {
+  expect(b.posted.count>a.posted.count*2,"finer slow output")
+  expect(b.posted.dropFirst().allSatisfy{NSEvent(cgEvent:$0)!.hasPreciseScrollingDeltas && $0.location==b.anchor},"anchored pixels")
+ } else {expect(b.posted.count==a.posted.count && b.posted.allSatisfy(ordinaryPage),"fast scrolling unchanged")}
+ let before=b.posted.count;_=b.heldScroll.end(now:3.5);b.tick(3.52)
+ expect(before==b.posted.count,"no release tail")
+}
 // Default and explicit pixel-page scaling are identical for horizontal input.
 let a=WandHeldScroll(),b=WandHeldScroll();a.begin(now:0,sustain:true);b.begin(now:0,sustain:true)
 for i in 1...100 {

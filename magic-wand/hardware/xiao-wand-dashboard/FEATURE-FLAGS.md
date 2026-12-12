@@ -66,3 +66,14 @@ result. It opens no hardware. Sensor Hz, received motion reports per second and
 posted pointer events per second remain separate. Smoothing does not increase any
 of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional3ms interpolation trial is a separate OFF-default path.
+
+On the touch-pad Sense, **Fine scroll steps** and **Circle to screenshot** start on.
+A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
+steps at up to ten lines per second. Apps can interpret wheel and pixel events
+differently. The setting leaves sideways gestures and drag recognition alone.
+After Back or Forward, lift your finger to reposition the wand.
+
+Hold the top-left key, draw a loop in either direction and release to save a
+PNG in the Mac's screenshot folder. An open stroke cancels. Green outlines a
+saved rectangle. An orange crossed box means capture or saving failed. The
+shortcut uses macOS 15.2 or later and needs screen recording permission.

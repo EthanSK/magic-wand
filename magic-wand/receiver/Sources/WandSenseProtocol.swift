@@ -139,6 +139,7 @@ enum WandSenseControlRoles {
         switch role {
         case "speech": return "D6"
         case "hud": return "D2"
+        case "circleScreenshot": return "D9"
         default: return nil
         }
     }

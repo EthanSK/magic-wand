@@ -241,7 +241,7 @@ function renderR58(now,firmware){
       // Keep the measured pin, physical position and current command together.
       // Historical wiring must never light a key as if it were verified today.
       const role=entry.pin&&sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true);
-      const command=role==='hud'?'HUD':role==='speech'?'Agent Flow':'No app command';
+      const command=role==='hud'?'HUD':role==='speech'?'Agent Flow':role==='circleScreenshot'&&actions?.features?.settings?.values?.circleScreenshot===true?'Circle to screenshot':'No app command';
       const assignment=!hasCurrentAssignment?'Last verified':!entry.fitted?'Not fitted':entry.pin?command:'Pin unverified';
       tile.querySelector('small').textContent=[entry.pin,assignment].filter(Boolean).join(' · ');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';

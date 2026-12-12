@@ -30,6 +30,13 @@ extension WandReceiver {
         if inputQueueProbe == nil {inputQueueProbe=WandMainQueueProbe(enqueue: WandInputLane.shared.async) {delay in log("INPUT_QUEUE_DELAY_MS",Int(delay*1000))}}
         if senseLink == nil {
             let link = WandSenseLink()
+            let timing=WandInputTiming.shared
+            link.onArrival={timing.received(at:$0,started:$1)}
+            link.onDelivered={timing.delivered(seconds:$0)}
+            link.onScan={timing.scan(seconds:$0)}
+            let writer=WandTimingFile()
+            timing.publish={writer.replace($0)}
+
             link.pinnedID = deviceSettings.senseID ?? rememberedSenseID()
             link.onHardware = { [weak self] hardware in
                 self?.senseDashboard.status(["type": "hardware", "hardware": hardware])
@@ -60,6 +67,7 @@ extension WandReceiver {
             // Do not fake a working wand: without the canonical program nothing is ready.
             log("SENSE_PROGRAM_UNAVAILABLE"); senseLink?.drop("program unavailable"); return
         }
+        WandInputTiming.shared.reset()
         senseSessionNumber += 1
         senseRoleRouter=WandSenseRoleRouter(firmware:info.update.firmwareNumber ?? 0)
         senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
@@ -120,6 +128,7 @@ extension WandReceiver {
     /// pending lane through the existing reset, then discard the program and
     /// its timers. Nothing from this session is replayed into the next.
     func endSenseSession() {
+        if screenshot.isTracing {endScreenshot(reason:"link ended",contextActive:false)}
         guard senseVirtual != nil || senseTransport != nil else { return }
         finishButtonCheck("disconnected");senseLatestInput=nil
         reset()
@@ -179,6 +188,7 @@ extension WandReceiver {
         let active=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
         guard appliedSenseTouch != active else{return}
         appliedSenseTouch=active
+        if screenshot.isTracing {return}
         if !active {navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()}
         invalidatePointerMotion();performPointer(pointerRouter.interrupt())
         motionFilter.reset();rawLastArrival=0;rawLastSample=0
@@ -210,6 +220,12 @@ extension WandReceiver {
             guard let steps = senseSession.accept(frame, arrival: arrival) else { return }
             if frame.gyro != nil { experiment.received(readings: frame.count) }
             let time = senseClock.align(micros: frame.micros, arrival: arrival)
+            let began=ProcessInfo.processInfo.systemUptime
+            defer {
+                WandInputTiming.shared.frame(readings:frame.gyro == nil ? 0:frame.count,
+                    age:arrival-time,elapsed:ProcessInfo.processInfo.systemUptime-began,
+                    touch:pointerInputPolicy.allowsPointer(at:arrival),button:steps.last?.mask != 0)
+            }
             let axes = deviceSettings.senseAxes
             let accel = frame.accel.map { WandSenseUnits.accel($0, info: info, axes: axes) }
             let gyro = frame.gyro.map { WandSenseUnits.gyro($0, info: info, axes: axes) }
@@ -233,7 +249,11 @@ extension WandReceiver {
                 return gyro
             }
             for rawStep in steps {
+                let wasDown=senseRoleRouter.circleDown
                 let step=WandSenseSession.Step(mask:senseRoleRouter.frame(rawStep.mask),synthetic:rawStep.synthetic)
+                if !rawStep.synthetic && (wasDown || senseRoleRouter.circleDown) {
+                    circleKey(wasDown:wasDown,down:senseRoleRouter.circleDown,other:step.mask,at:arrival)
+                }
                 senseMouseButtonTimer.note(mask: step.mask, at: time, synthetic: step.synthetic)
                 senseHUDButtonTimer.note(mask: step.mask, at: max(time,senseRoleRouter.eventTime ?? time), synthetic: step.synthetic)
                 if step.synthetic { log("SENSE_SHORT_PRESS_RESTORED"); virtual.deliver(time: time, mask: step.mask, accel: nil, gyro: nil) }
@@ -252,6 +272,7 @@ extension WandReceiver {
         case .event(let text):
             observeButtonCheck(text,at:arrival)
             for mask in senseRoleRouter.observe(text,at:arrival) {
+                if senseRoleRouter.circleDown {circleKey(wasDown:true,down:true,other:mask,at:arrival)}
                 senseHUDButtonTimer.note(mask:mask,at:arrival)
                 virtual.deliver(time:arrival,mask:mask,accel:nil,gyro:nil)
             }
@@ -322,6 +343,25 @@ final class WandSenseDashboardTap {
                     sendto(fd, payload.baseAddress, data.count, 0, $0, socklen_t(MemoryLayout<sockaddr_un>.size))
                 }
             }
+        }
+    }
+}
+
+
+/// Publish a short rolling diagnostic separately from raw recording. A slow
+/// disk skips a snapshot, never backs up delivery or queues another writer.
+private final class WandTimingFile {
+    private let slot=DispatchSemaphore(value:1)
+    func replace(_ history:[WandInputTiming.Window]) {
+        guard slot.wait(timeout:.now()) == .success else{return}
+        let written=Date().timeIntervalSince1970,uptime=ProcessInfo.processInfo.systemUptime
+        DispatchQueue.global(qos:.utility).async { [self] in
+            defer {slot.signal()}
+            struct Snapshot:Encodable {let written,uptime:Double;let windows:[WandInputTiming.Window]}
+            do {
+                let data=try JSONEncoder().encode(Snapshot(written:written,uptime:uptime,windows:history))
+                try data.write(to:support.appendingPathComponent("input-timing.json"),options:.atomic)
+            } catch {log("INPUT_TIMING_WRITE_FAILED")}
         }
     }
 }

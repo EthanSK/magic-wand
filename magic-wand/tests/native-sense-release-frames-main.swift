@@ -61,6 +61,7 @@ final class Receiver {
     var senseHUDButtonTimer = WandSenseMouseButtonTimer(logicalButton:WandSenseButtons.hudButton)
     var senseSpeechButtons = WandSenseSpeechButtons()
     var senseRoleRouter = WandSenseRoleRouter()
+    func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double){}
     func sendSpeechButton(down: Bool) {}
     func observeButtonCheck(_ text:String,at now:Double) {}
     func senseUpdateReply(_ reply: WandSenseUpdateReply) {}

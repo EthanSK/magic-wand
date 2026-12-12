@@ -17,7 +17,7 @@ struct WandGuideContent: Equatable {
 
     /// `sense`: label the buttons by their position on the Sense grip
     /// (Button 1 left, 2 centre, 3 right) as well as the button names.
-    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true) -> WandGuideContent? {
+    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true, circle: Bool = false) -> WandGuideContent? {
         guard let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value["schemaVersion"] as? Int == 1, let title = value["title"] as? String,
               let buttons = value["sections"] as? [[String: Any]], let power = value["power"] as? [[String]],
@@ -32,6 +32,10 @@ struct WandGuideContent: Equatable {
             // field name for the button name, kept for compatibility.
             let label = !hasReplacementKeys ? button["legacySenseLabel"] as? String ?? senseLabel:swapped ? button["senseSwappedLabel"] as? String ?? senseLabel:senseLabel
             sections.append(.init(heading: sense ? "\(label) · \(puck) · \(role)" : "\(puck) · \(role)", rows: rows))
+        }
+        if sense && hasReplacementKeys && circle, let label=value["circleKey"] as? String,
+           let row=value["circleRow"] as? [String],row.count==2 {
+            sections.append(.init(heading: label+" · Circle to screenshot",rows:[row]))
         }
         guard power.allSatisfy({ $0.count == 2 }) else { return nil }
         sections.append(.init(heading: "Power", rows: power))

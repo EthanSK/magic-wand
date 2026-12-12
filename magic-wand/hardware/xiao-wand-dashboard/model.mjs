@@ -52,6 +52,8 @@ export const FEATURE_PROCESSING_PATHS = {
   "verticalInversion": "Same movement path · ON reverses vertical direction from the adopted mounting. OFF is normal.",
   "touchRecenter": "Same movement path · ON watches touch double taps for the centre command. OFF skips that command.",
   "hudRightClick": "Same movement path · ON treats a closed-HUD double press as a native right click. OFF: the double press only closes.",
+  "finePageScroll": "ON: longer path · Splits slow vertical scrolling into smaller steps after the first line. Faster scrolling and sideways swipes stay the same.",
+  "circleScreenshot": "Same movement path · Hold the top-left key and draw a loop. Release to save the area inside the rectangle. Leave the loop open to cancel.",
   "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
   "pointerDuringHUD": "ON: different path · allows pointer output during held HUD selection if touch allows. OFF suppresses it. No intentional wait.",
   "sustainedScroll": "ON: different path · in V3, keeps wheel speed while still and held. OFF uses held angular-rate scrolling.",
@@ -69,7 +71,7 @@ export function receiverFeatures(actions,ageMs=0){
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
   const large=new Set(['smoothing','output-interpolation','stillness','filtering']);
-  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
@@ -110,7 +112,9 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'On keeps fractions until they form a whole step. Off truncates every direct pointer step and loses tiny motion. Switching clears the remainder; no timer or replay queue.',!direct);
   fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Caps the direct step to the chosen device-time interval (25 ms default). Off uses the accepted interval, still bounded to 50 ms. No packet-age dropping.',!direct);
   fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press (10 ms on the second press to drag) and 70 ms after release. Off removes this guard; startup calibration safety stays.');
-  fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD. D9 stays unassigned.');
+  fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Splits each line into smaller steps when scrolling slowly.',!sense||facts?.controlVersion!==3||facts?.settings?.values?.sustainedScroll===false||facts?.settings?.values?.heldScrolling===false);
+  fixed('circle-shot','Circle to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key, draw a loop and release to save its bounds.',!sense);
+  fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD.');
   const gap=flags.find(row=>row.id==='sensor-step-limit');
   gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};
   // These are processing explanations, not invented on/off runtime flags.

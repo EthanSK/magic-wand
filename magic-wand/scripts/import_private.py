@@ -34,6 +34,7 @@ FILES = {
     "wand-control-transport.swift": ("receiver/Sources/WandControlTransport.swift", "verbatim"),
     "wand-context-listener.swift": ("receiver/Sources/WandContextListener.swift", "verbatim"),
     "wand-recording-state.swift": ("receiver/Sources/WandRecordingState.swift", "verbatim"),
+    "wand-circle-overlay.swift": ("receiver/Sources/WandCircleOverlay.swift", "verbatim"),
     "wand-review-trace.swift": ("receiver/Sources/WandReviewTrace.swift", "verbatim"),
     "wand-update-work.swift": ("receiver/Sources/WandUpdateWork.swift", "verbatim"),
     "wand-virtual-puck.swift": ("receiver/Sources/WandVirtualPuck.swift", "verbatim"),

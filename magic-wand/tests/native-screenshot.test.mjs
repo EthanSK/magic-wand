@@ -72,6 +72,7 @@ final class Harness {
  var pendingRecenter:Timer?,clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
  var screenshotTimer:Timer?,screenshotSettleTimer:Timer?,dwellTimer:Timer?,heldSafetyTimer:Timer?
  var controlVersion=WandControlVersion.scrollV2,ready=true,restoring=false,scrollActive=false,flickScrollEnabled=false
+ func restoreCircleFollow(){}
  var screenshotActive=false,screenshotHUD=false,hudSession=false,hudActive=false,pointerInHUD=false,hudButtonOperating=false,hudButtonHeld=false,hudEntryPress=false,acceptHUDContext=true,hudOpenedAt=0.0
  var recordingPointerPaused=false,recordingRestoreFollow:Bool?,recenterSuppressButtons=false
  func settleRecenteredCursor(at point:CGPoint){}

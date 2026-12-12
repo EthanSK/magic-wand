@@ -3275,3 +3275,17 @@ full gain. Replays cover the window and the second hold. The Bluetooth
 update from 25 to 26 returned ready on build 236 and a real touch produced
 both timestamps. Neither check measures screen latency or how a double
 click feels. Found and fixed by GPT-6.3 Astra, 2026-12-12.
+
+## Distinguishing delayed input from intentional gaps
+
+Receiver 237 adds one-second input timing summaries. Compare transport callback
+gaps, time waiting for the input lane, relative sample age, frame work and actual
+event-post cost separately. A gap between pointer posts can include stationary
+time, a lifted finger or a deliberate click guard. The startup queue probe expires
+after one minute. A quiet probe later in a session cannot rule out a stall.
+Do not infer end-to-end visible latency from a single interval.
+
+For slow V3 scrolling, keep accumulated travel in lines and convert only the
+output quantum. Scaling the initial wheel unit would change startup travel.
+The native page fixture checks first output, matched target speeds and release
+in both directions. Applications may scale precise events differently.

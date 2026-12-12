@@ -84,6 +84,11 @@ struct WandSenseRoleRouter {
     var hasReplacementKeys: Bool {firmware >= WandSenseControlRoles.minimumFirmware}
     var hudPin: String? {WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
     var speechPin: String? {WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
+    var circleDown:Bool {
+        guard hasReplacementKeys else{return false}
+        let pin=WandSenseControlRoles.pin("circleScreenshot",firmware:firmware)
+        return sourceMask & WandSenseButtons.sourceBit(pin:pin,firmware:firmware) != 0
+    }
     var hasHeldControls: Bool {sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
     init(firmware: Int = 0, swapped: Bool = false) {
         self.firmware=firmware

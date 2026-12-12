@@ -4,7 +4,8 @@ export const SENSE_CONTROL_ROLES = {
   "minimumFirmware": 17,
   "positions": {
     "speech": "bottom-right",
-    "hud": "bottom-left"
+    "hud": "bottom-left",
+    "circleScreenshot": "top-left"
   },
   "physicalPins": {
     "top-left": "D9",

@@ -471,3 +471,15 @@ test('Magic Wand Debug View keeps its name across firmware and connection change
   assert.match(html,/<input type="search" id="flag-filter"/);
   assert.match(html,/<html lang="en">/,'the local bridge marks this exact tag');
 });
+
+test('circle and fine steps follow live values, defaults, hover notes and session support',()=>{
+ const keys=['circleScreenshot','finePageScroll'];
+ const values={circleScreenshot:true,finePageScroll:false};
+ const settings={values,defaults:{...values,finePageScroll:true},sessionSelectable:keys,sessionSupported:keys};
+ const flags=receiverFeatures({available:true,connected:true,ready:true,features:{device:'sense',controlVersion:3,settings}}).flags;
+ for(const key of keys){
+  const row=flags.find(f=>f.setting===key);
+  assert(row.canToggle&&row.defaultValue&&row.processingPath);
+  assert.equal(row.state,values[key]?'on':'off');
+ }
+});
