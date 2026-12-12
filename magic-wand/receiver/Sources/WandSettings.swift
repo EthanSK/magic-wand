@@ -518,3 +518,21 @@ enum WandPointerSensitivity {
         (WandSenseTuning.defaultPointerGain * Double(percent) / 100 * 1_000_000).rounded() / 1_000_000
     }
 }
+
+// The menu error used to bypass the title cache, so even a successful
+// retry could leave it stuck. Retain it through routine status refreshes
+// until a retry or connection change. Found and fixed by GPT-6.3 Astra.
+struct WandConnectionMenuTitle {
+    private var connection: String?
+    private var displayed: String?
+
+    mutating func update(ready:Bool, paused:Bool, saveFailed:Bool? = nil) -> String? {
+        let next = ready ? (paused ? "Connected · Wand actions paused" : "Connected") : "Connecting…"
+        guard connection != next || saveFailed != nil else { return nil }
+        connection = next
+        let title = saveFailed == true ? "Couldn’t save option" : next
+        guard displayed != title else { return nil }
+        displayed = title
+        return title
+    }
+}

@@ -87,12 +87,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
 // 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-25";
-static const uint32_t FIRMWARE_NUMBER = 25;
+static const char FIRMWARE[] = "wand-sense-26";
+static const uint32_t FIRMWARE_NUMBER = 26;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;25";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;26";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -187,14 +187,17 @@ static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {D9}, {D2}};
 // D9/D10 retain speech/HUD control channels until a physical key map is checked.
 // The closed-at-rest D6 contact must never act as a control, hold off sleep or
 // refuse an update. Report-only pins are disconnected in standby. — GPT-6.1 Sol
+// Firmware 26. t4 is the onset of the last accepted touch transition in board
+// milliseconds. A bounce, a queued report or a heartbeat must never move that
+// edge into Ethan's double tap. Found and fixed by GPT-6.3 Astra.
 struct InputProbe {
-  uint8_t pin; const char* label; bool level, raw; uint32_t changedAt, changes;
-  void begin(uint32_t now) { raw = level = digitalRead(pin) == HIGH; changedAt = now; changes = 0; }
+  uint8_t pin; const char* label; bool level, raw; uint32_t changedAt, changes, edgeAt;
+  void begin(uint32_t now) { raw = level = digitalRead(pin) == HIGH; changedAt = edgeAt = now; changes = 0; }
   bool update(uint32_t now) {
     const bool v = digitalRead(pin) == HIGH;
     if (v != raw) { raw = v; changedAt = now; }
     if (raw == level || wandElapsed(now, changedAt) < DEBOUNCE_MS) return false;
-    level = raw; ++changes; return true;
+    level = raw; edgeAt = changedAt; ++changes; return true;
   }
 };
 static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D6, "D6"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D2, "D2"}};
@@ -514,10 +517,14 @@ static void sendProbes(uint32_t now) {
   if (session == BLE_LINK && (!outbound || uxQueueSpacesAvailable(outbound) < 2)) return;
   char text[160];
   int n = snprintf(text, sizeof(text), "\nEin");
+  uint32_t touchAt = 0;
   for (const auto &p : probes) {
     if (n <= 0 || n >= int(sizeof(text))) return;
     n += snprintf(text + n, sizeof(text) - n, " %s=%u:%lu", p.label, unsigned(p.level), (unsigned long)p.changes);
+    if (p.pin == D4) touchAt = p.edgeAt;
   }
+  if (n <= 0 || n >= int(sizeof(text))) return;
+  n += snprintf(text + n, sizeof(text) - n, " t4=%lu", (unsigned long)touchAt);
   if (n > 0 && n < int(sizeof(text)) - 1) { text[n++] = '\n'; text[n] = 0; } else return;
   if (n > 0 && n < int(sizeof(text)) && writeTo(session, text, n)) { probesDirty = false; lastProbeReportAt = now; }
 }

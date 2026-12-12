@@ -140,7 +140,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Ethan's always-available instruction panel (WandGuidePanel.swift).
     var guide:WandGuideController?,guideMenuItem:NSMenuItem?
     var statusItem:NSStatusItem?,connectionMenuItem:NSMenuItem?,flickMenuItem:NSMenuItem?,rotationMenuItem:NSMenuItem?
-    var lastConnectionTitle:String?
+    var menuTitle=WandConnectionMenuTitle()
 
     var rawLastArrival=0.0,rawLastSample=0.0,rawReports=0,rawWindowStart=0.0,rawMaxGap=0.0
     // Ordinary stop-to-click stays single-shot (receiver 114 behaviour).
@@ -472,7 +472,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
         senseRoleRouter.hasSwappedControls=debugControlFlags[.swapBottomKeys] == true
-        if oldSwap != senseRoleRouter.hasSwappedControls {DispatchQueue.main.async { [weak self] in if let guide=self?.guide,guide.visible {guide.set(true,save:false)} }}
+        // Repaint the labels without reporting a visibility change from the
+        // main thread into input-owned settings. Found and fixed by GPT-6.3 Astra.
+        if oldSwap != senseRoleRouter.hasSwappedControls {guide?.refreshVisibleContent()}
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
         hasHUDRightClick=debugControlFlags[.hudRightClick] == true
@@ -480,6 +482,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasPointerDuringHUD=debugControlFlags[.pointerDuringHUD] == true
         hasSustainedScrolling=debugControlFlags[.sustainedScroll] == true
         motionFilter.hasFractionalPointer=debugControlFlags[.fractionalPointer] == true
+        motionFilter.hasButtonJoltGuard=debugControlFlags[.buttonJoltGuard] == true
         motionFilter.hasLongGapProtection=debugControlFlags[.longGapProtection] == true
         let savedStep=saved["maximumPointerStepMilliseconds"] as? Int ?? 25
         let step=settings.sessionNumber(.maximumPointerStepMilliseconds,otherwise:(1...50).contains(savedStep) ? savedStep:25)
@@ -657,12 +660,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if code != previous {loadModeBridge(code)}
         } else {queue(command)}
     }
+    func refreshConnectionTitle(saveFailed:Bool?=nil) {
+        guard let title=menuTitle.update(ready:ready,paused:actionPause.paused,saveFailed:saveFailed) else{return}
+        DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title=title }
+    }
     func status() {
-        let connectionTitle=ready ? (actionPause.paused ? "Connected · Wand actions paused" : "Connected") : "Connecting…"
-        if connectionTitle != lastConnectionTitle {
-            lastConnectionTitle=connectionTitle
-            DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title=connectionTitle }
-        }
+        refreshConnectionTitle()
         let traceState=reviewTrace.status
         let firmwareStatus: [String: Any] = isSense ? senseUpdateStatus : [:]
         let hardwareStatus = senseLink?.hardwareStatus ?? [:]
@@ -2458,7 +2461,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan's native mouse drag uses normal aiming speed and processing;
         // the legacy LOW precision multiplier belongs only to older profiles.
         let heldPrecision=pointerInputPolicy.usesHeldPointerPrecision(mouseButtonDown:v[3]&1 != 0)
-        guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,resetState:v[3]&2 != 0 || sensorGap>0.25) else{return}
+        let betweenClicks=pointerInputPolicy.hasNativeMouseDrag && v[3]&1 == 0 && !heldScroll.active &&
+            !pointerRouter.mouseButtonHeld && recenterGesture.awaitingSecondPress(at:sampledAt)
+        guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
+            resetState:v[3]&2 != 0 || sensorGap>0.25,betweenClicks:betweenClicks) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
         // HIGH motion, reversals included. Ethan removed its circular latch:

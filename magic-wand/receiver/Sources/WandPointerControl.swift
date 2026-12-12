@@ -873,6 +873,7 @@ final class WandMotionFilter {
     var path:WandPointerPath = .tuned
     // Ethan's temporary no-smoothing comparison affects pointer output only.
     // Keep click/stillness evidence and held-scroll/HUD rates on their existing path.
+    var hasButtonJoltGuard = true
     var hasDirectPointerSmoothing = true
     var hasPointerAcceleration = true
     /// ON retains sub-unit cursor travel; OFF truncates each current step.
@@ -931,7 +932,7 @@ final class WandMotionFilter {
         values=v;reset();return true
     }
     func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
-    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true)->Result? {
+    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,betweenClicks:Bool=false)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
         if resetState {reset()}
@@ -965,8 +966,16 @@ final class WandMotionFilter {
         fractionX-=Double(countX);fractionY-=Double(countY)
         let tunedX=max(-4095,min(4095,countX)),tunedY=max(-4095,min(4095,countY))
         let tunedHighY=stepY*v[2]*v[3]*(v[4]+(1-v[4])*blend*blend*(3-2*blend))*v[12]
+        // Ethan's small "jolt" between clicks. Fade tiny cursor steps into
+        // normal gain at twice the existing quiet threshold. No extra wait,
+        // queued distance or changes to wheel, stop or HUD signals. — GPT-6.3 Astra
+        var clickScale = 1.0
+        if hasButtonJoltGuard && betweenClicks && !held && applyStillness && v[5] > 0 {
+            let t = min(1,max(0,speed/v[5]-1))
+            clickScale = t*t*(3-2*t)
+        }
         guard path == .direct else {
-            return .init(x:tunedX,y:tunedY,intent:active,angularX:x*v[11],angularY:y*v[12],highX:highX,stopX:tunedX,stopY:tunedY,
+            return .init(x:Int(Double(tunedX)*clickScale),y:Int(Double(tunedY)*clickScale),intent:active,angularX:x*v[11],angularY:y*v[12],highX:highX,stopX:tunedX,stopY:tunedY,
                          highY:tunedHighY,quietForClick:highX==0 && tunedHighY==0)
         }
         // Direct: the same calibrated, projected rate (x, y), gain, vertical gain
@@ -983,7 +992,7 @@ final class WandMotionFilter {
         // Restore the original speed-based sensitivity curve, not its radial
         // slack or drift decay: fine aiming is precise, broad travel is fast.
         let response=hasPointerAcceleration ? v[4]+(1-v[4])*blend*blend*(3-2*blend):1
-        let step=(hasLongGapProtection ? min(dt,maximumPointerStep):dt)*response
+        let step=(hasLongGapProtection ? min(dt,maximumPointerStep):dt)*response*clickScale
         if held || !applyStillness {postClickStillness.reset()}
         let permitted=held || !applyStillness || postClickStillness.permits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5])
         let fineMoving=permitted && postClickStillness.coherentMotion && smoothSpeed<=v[5] && smoothSpeed>0.01
@@ -1150,12 +1159,17 @@ final class WandRecenterGesture {
     /// Ethan's "double click with the second one held" is a deliberate drag.
     /// A short second release still belongs to the existing recenter gesture.
     var isSecondPress:Bool {pressedAt != nil && second}
+    // One physical-time window for the first release and second press. — GPT-6.3 Astra
+    func awaitingSecondPress(at now:Double)->Bool {
+        guard pressedAt == nil, let lastRelease else {return false}
+        return now>=lastRelease && now<=lastRelease+0.3
+    }
     func cancel(){pressedAt=nil;lastRelease=nil;second=false}
     func edge(down:Bool,now:Double,eligible:Bool=true)->Bool {
         guard eligible else{cancel();return false}
         if down {
             guard pressedAt==nil else{return false}
-            second=lastRelease.map{now-$0>=0 && now-$0<=0.3} ?? false
+            second=awaitingSecondPress(at:now)
             pressedAt=now;return false
         }
         guard let start=pressedAt else{return false}

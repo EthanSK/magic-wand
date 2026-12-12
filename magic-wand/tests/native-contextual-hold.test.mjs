@@ -349,6 +349,27 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
  precondition(!tap.commands.contains{$0.contains("setMouseFollow(false)")},"a touch-wand tap never stops follow")
 }
 
+// The first release opens a physical-time window. No timer, replay or
+// reduction during a real second press. — GPT-6.3 Astra
+do {
+ let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
+ h.receiveNativeEdge("1",at:t);h.receiveNativeEdge("0",at:t+0.04)
+ let g=h.recenterGesture, f=h.motionFilter
+ f.path = .direct;f.hasDirectPointerSmoothing=false;f.hasPointerAcceleration=false
+ func step(_ units:Int,_ time:Double)->Int {
+  f.sample(rawX:134*units,rawY:0,microseconds:10000,held:false,resetState:true,
+           betweenClicks:g.awaitingSecondPress(at:t+time))!.x
+ }
+ precondition(step(2,0.05)==0 && step(2,0.33)==0 && step(2,0.35) != 0)
+ precondition(step(12,0.08)==step(12,0.4) && step(12,0.08) != 0)
+ f.hasButtonJoltGuard=false;precondition(step(2,0.16) != 0)
+ f.hasButtonJoltGuard=true
+ h.receiveNativeEdge("1",at:t+0.17)
+ precondition(g.isSecondPress && step(2,0.18) != 0)
+ h.receiveNativeEdge("0",at:t+0.21);precondition(step(2,0.22) != 0)
+ g.cancel();_=g.edge(down:true,now:1);_=g.edge(down:false,now:1.24)
+ precondition(!g.awaitingSecondPress(at:1.25))
+}
 // Ethan: "double click to do the normal click and drag action". The first tap
 // clicks; a held second press is an immediate native press, even over a
 // scroll area, with no target probe and no wheel output.
