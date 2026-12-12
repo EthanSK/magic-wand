@@ -1,7 +1,8 @@
 # Feature flags
 
 The large cards show pointer smoothing, output-rate smoothing, holding-still
-detection and pointer filtering. The other flags are compact wrapping controls.
+detection and pointer filtering. Open More Feature Flags to search the other controls by name or effect.
+Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
 default. Hover for the behavior and the effect of ON on its processing path.
 A longer calculation is not a measured latency result. The purple question mark

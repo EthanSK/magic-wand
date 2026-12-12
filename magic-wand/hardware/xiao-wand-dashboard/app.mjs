@@ -6,7 +6,9 @@ import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
 const demoHeld={thumb:false,index:false,middle:false}, demoCounts={thumb:0,index:0,middle:0};
-let eventKey='';
+let eventKey='',gpioKey='',contactKey='';
+// Ethan's “Magic Wand Debug View” names the tool. The firmware tells us
+// which inputs to show, never what to call the page or tab.
 const localMode=document.documentElement.dataset.localBridge==='1';
 let localCursor=-1,localSession=null,localMeta=null,inputCursor=-1,lastKnownFirmware=null;
 const activityPins=new Set();
@@ -64,14 +66,47 @@ $('usb').addEventListener('click',()=>connect('USB'));$('ble').addEventListener(
 $('pause').addEventListener('click',()=>{for(const b of BUTTONS)hold(b.key,false);demoPaused=!demoPaused;$('pause').textContent=demoPaused?'Resume demo data':'Pause demo data';notice(demoPaused?'DEMO PAUSED · after 1.5 seconds the inputs become Unknown. Resume to receive simulated readings.':'DEMO · simulated readings resumed.','demo');});
 $('zero').addEventListener('click',()=>{state.zero();state.event('View zeroed · sensor calibration unchanged',performance.now());});
 $('export').addEventListener('click',()=>{if(!state.frames.length)return;const text=state.frames.map(p=>JSON.stringify(p)).join('\n')+'\n',url=URL.createObjectURL(new Blob([text],{type:'application/x-ndjson'}));const a=document.createElement('a');a.href=url;a.download=`Magic_Wand_Sense_${state.source}_${new Date().toISOString().replace(/[:.]/g,'-')}.jsonl`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+// Draw in CSS pixels so reading a scale on a narrow view doesn't require zoom.
 function plot(id,keys,now,fresh){
-  const canvas=$(id),c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);
-  const rows=state.history.filter(p=>hasSensorAxis(p,keys[0])&&now-p.now<=MOTION_WINDOW_MS),max=motionPlotLimit(rows,keys);
-  const left=52,right=w-12,top=22,bottom=h-24;
-  c.font='17px system-ui';c.fillStyle='#9baeb9';c.strokeStyle='#34434e';c.lineWidth=1;
-  for(const n of [-1,0,1]){const y=top+(bottom-top)*(1-n)/2;c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();c.fillText((max*n).toFixed(max<10?1:0),3,y+5);}
-  ['#ef9296','#9bd7b8','#8bbdf1'].forEach((colour,i)=>{c.strokeStyle=colour;c.lineWidth=3;c.beginPath();let previous=null;for(const row of rows){const x=right-(now-row.now)/MOTION_WINDOW_MS*(right-left),y=(top+bottom)/2-row.imu[keys[i]]/max*(bottom-top)/2;if(previous===null||row.now-previous>300)c.moveTo(x,y);else c.lineTo(x,y);previous=row.now;}c.stroke();});
-  if(!fresh){c.fillStyle='#cad6dc';c.font='19px system-ui';c.textAlign='center';c.fillText(state.latest?'Last readings · no fresh data':'Waiting for motion readings',(left+right)/2,h/2-14);c.textAlign='left';}
+  const canvas=$(id),{width:w,height:h}=canvas.getBoundingClientRect();
+  if(!w||!h)return;
+  const scale=window.devicePixelRatio||1;
+  if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
+    canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  }
+  const c=canvas.getContext('2d');
+  c.setTransform(scale,0,0,scale,0,0);c.clearRect(0,0,w,h);
+  const rows=state.history.filter(p=>hasSensorAxis(p,keys[0])&&now-p.now<=MOTION_WINDOW_MS);
+  const max=motionPlotLimit(rows,keys);
+  const left=43,right=w-6,top=13,bottom=h-24;
+  c.font='11px ui-monospace,monospace';c.fillStyle='#9ba9bf';c.lineWidth=1;
+  for(const n of [-1,-.5,0,.5,1]){
+    const y=top+(bottom-top)*(1-n)/2;
+    c.strokeStyle=n===0?'#47526b':'#2a3141';
+    c.beginPath();c.moveTo(left,y);c.lineTo(right,y);c.stroke();
+    c.textAlign='right';
+    if(Number.isInteger(n))c.fillText((max*n).toFixed(max<10?1:0),left-7,y+4);
+  }
+  for(const step of [0,.5,1]){
+    const x=right-step*(right-left);
+    c.textAlign=step===0?'right':step===1?'left':'center';
+    c.fillText(step===0?'now':`−${step*MOTION_WINDOW_MS/1000} s`,x,h-4);
+  }
+  ['#ef9296','#9bd7b8','#8bbdf1'].forEach((colour,i)=>{
+    c.strokeStyle=colour;c.lineWidth=1.8;c.beginPath();let previous=null;
+    for(const row of rows){
+      const x=right-(now-row.now)/MOTION_WINDOW_MS*(right-left);
+      const y=(top+bottom)/2-row.imu[keys[i]]/max*(bottom-top)/2;
+      if(previous===null||row.now-previous>300)c.moveTo(x,y);
+      else c.lineTo(x,y);
+      previous=row.now;
+    }
+    c.stroke();
+  });
+  if(!fresh||!rows.length){
+    c.fillStyle='#cad6dc';c.font='13px system-ui';c.textAlign='center';
+    c.fillText(state.latest?'No recent readings':'Waiting for motion readings',(left+right)/2,h/2-17,right-left);
+  }
 }
 // R58 key holder view (firmware 14). Each input is on, off or unknown (null):
 // pin reports go unknown after PIN_REPORT_STALE_MS, wire channels after 1.5 s.
@@ -79,7 +114,7 @@ function plot(id,keys,now,fresh){
 const R58_TEXT={click:['Closed','Open'],touch:['Touched','Not touched'],key:['Pressed','Released']};
 const WIRING_THREE='Wiring, left to right: 1 \u2192 D10 (10), 2 \u2192 D8 (8), 3 \u2192 D9 (9). Each switch\u2019s other contact \u2192 GND. No 3V3 connection.';
 const WIRING_R58='R58 wiring: keys D0, D1, D9, D10 and press contact D6 \u2192 GND. Resting contact D8 is closed at rest. Touch output \u2192 D4; sensor powered from 3V3.';
-let renderedProfile=null,keyPositions=null,keyAssemblyNote='',hasCurrentKeyMap=true,observedRestPin=null,touchSignalOnly=false;
+let renderedProfile=null,keyPositions=null,keyAssemblyNote='',hasCurrentKeyMap=false,observedRestPin=null,touchSignalOnly=false;
 async function loadKeyPositions(){
   try{const response=await fetch('./replacement-keys.json',{cache:'no-store'});if(response.ok){const record=await response.json();keyPositions=validateKeyPositions(record);keyAssemblyNote=typeof record.assemblyNote==='string'?record.assemblyNote:'';hasCurrentKeyMap=record.hasCurrentKeyMap!==false;observedRestPin=observedRestContact(record.observedOP1?.rest);pins.setObservedRest(observedRestPin);touchSignalOnly=record.touchPower?.status==='user-reported-detached';pins.touchSignalOnly=touchSignalOnly;pins.keyPositions=hasCurrentKeyMap?keyPositions:null;}}catch{keyPositions=null;}
 }
@@ -108,22 +143,32 @@ function placeInputPanels(firmware){
 }
 function configureInputs(firmware){
   const replacement=firmware>=15,profile=replacement?15:14;
-  const profileKey=`${firmware}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
+  const profileKey=`${!!keyPositions}:${firmware}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
   $('r58').dataset.profile=String(profile);
   const overview=$('live-overview');overview.classList.toggle('replacement',replacement);
-  overview.insertBefore($('r58'),overview.querySelector('.motion-grid'));
-  $('r58').setAttribute('aria-label',replacement?'Replacement XIAO inputs':'R58 key holder');
-  $('input-heading').textContent=replacement?'Replacement XIAO inputs':'R58 key holder';
+  overview.insertBefore($('r58'),overview.querySelector('.motion-head'));
+  $('r58').setAttribute('aria-labelledby','input-heading');
+  $('input-heading').textContent=replacement?'Live Inputs':'R58 key holder';
   $('input-note').textContent=`Firmware ${firmware} pin reports. Times are when the Mac received each report, not when the input changed.`;
   $('key-layout').hidden=!replacement;
+  $('key-heading').hidden=replacement&&!keyPositions;
+  $('holder-controls').parentElement.hidden=!keyPositions;
   $('key-heading').textContent=replacement?(hasCurrentKeyMap||Object.values(keyPositions??{}).some(entry=>entry.hasCurrentAssignment)?'Physical key map':'Last verified key map'):'Keys';
   $('keys-live').classList.toggle('unmapped',replacement);
   $('raw-gpio').hidden=!replacement; $('key-inputs').hidden=replacement&&hasCurrentKeyMap;
   for(const group of ['click','touch','key']){
     const container=$(group+'-inputs');container.replaceChildren();
     for(const input of inputsForFirmware(firmware,observedRestPin).filter(i=>i.group===group))container.append(inputRow(input));
+  }
+  const descriptions={'isolated-test':'Isolated test',elimination:'By elimination','user-identified':'User identified','no-change':'No recorded change'};
+  $('key-evidence').replaceChildren();
+  if(replacement)for(const [position,entry] of Object.entries(keyPositions??{})){
+    const row=document.createElement('div'),name=document.createElement('dt'),info=document.createElement('dd');
+    name.textContent=document.querySelector(`[data-position="${position}"] span`).textContent;
+    info.textContent=[entry.pin,entry.fitted?'Fitted':'Not fitted',descriptions[entry.evidence]??'Pin unverified'].filter(Boolean).join(' · ');
+    row.append(name,info);$('key-evidence').append(row);
   }
   $('holder-controls').replaceChildren();
   for(const input of inputsForFirmware(firmware,observedRestPin).filter(i=>i.group==='click'||i.group==='touch'))$('holder-controls').append(inputRow(input,true));
@@ -163,10 +208,19 @@ function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
   $('wiring-note').textContent=firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
-  if(!show)return;
+  // Keep hardware status available even before the first firmware packet.
+  $('input-details').hidden=!localMode&&!show;
+  if($('input-details').dataset.profile!==String(show)){
+    $('input-details').dataset.profile=String(show);
+    for(const child of $('input-details').children){
+      if(child.matches('summary,#hardware-status,#pin-summary,#key-fit-note'))continue;
+      child.hidden=!show;
+    }
+  }
+  if(!show){$('key-fit-note').hidden=true;return;}
   configureInputs(firmware);
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
-  $('r58-freshness').textContent=fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':'Waiting for firmware 14 pin reports';
+  $('r58-freshness').textContent=fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`;
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
   for(const input of inputsForFirmware(firmware,observedRestPin)){
     const on=r58Active(input,now);
@@ -184,22 +238,40 @@ function renderR58(now,firmware){
       const hasCurrentAssignment=hasCurrentKeyMap||entry.hasCurrentAssignment===true;
       const hasFirmware=firmware>=(entry.minimumFirmware??15);
       const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&hasFirmware&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;
-      tile.querySelector('small').textContent=(!hasCurrentAssignment?'Last verified':entry.fitted?'Fitted':'Not fitted')+' · '+(entry.pin?`${entry.pin} · ${entry.evidence==='isolated-test'?'isolated test':entry.evidence==='elimination'?'by elimination':'user identified'}`:entry.evidence==='no-change'?'no recorded change':'pin unverified')+(entry.connection==='disconnected'?' · lead disconnected':'')+(sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true)==='hud'?' · HUD':sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true)==='speech'?' · Agent Flow':' · No app command');
+      // Keep the measured pin, physical position and current command together.
+      // Historical wiring must never light a key as if it were verified today.
+      const role=entry.pin&&sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true);
+      const command=role==='hud'?'HUD':role==='speech'?'Agent Flow':'No app command';
+      const assignment=!hasCurrentAssignment?'Last verified':!entry.fitted?'Not fitted':entry.pin?command:'Pin unverified';
+      tile.querySelector('small').textContent=[entry.pin,assignment].filter(Boolean).join(' · ');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
       tile.classList.toggle('on',level===0);
     }
-    const table=$('raw-gpio-rows');table.replaceChildren();
-    for(const reading of rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin)){
-      const row=document.createElement('tr');row.classList.toggle('active',reading.active===true);
-      for(const text of [reading.pin,reading.level,reading.changes,reading.meaning]){const cell=document.createElement('td');cell.textContent=text;row.append(cell);}
-      table.append(row);
+    const readings=rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin);
+    const signature=JSON.stringify(readings);
+    if(signature!==gpioKey){
+      gpioKey=signature;
+      const table=$('raw-gpio-rows');
+      table.replaceChildren(...readings.map(reading=>{
+        const row=document.createElement('tr');row.classList.toggle('active',reading.active===true);
+        for(const text of [reading.pin,reading.level,reading.changes,reading.meaning]){
+          const cell=document.createElement('td');cell.textContent=text;row.append(cell);
+        }
+        return row;
+      }));
     }
   }
   const contacts=contactsForFirmware(firmware,observedRestPin),click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now)):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
   $('logical-mouse-state').textContent=state.fresh(now)?(state.latest.buttons.thumb?'Pressed':'Released'):'Unknown';
-  const list=$('contact-history');list.replaceChildren();
-  for(const event of pins.contactHistory){const li=document.createElement('li');li.textContent=`${event.state} · ${event.restPin??contacts.rest} ${event.rest?'open':'closed'} / ${event.pressPin??contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`;list.append(li);}
-  if(!pins.contactHistory.length){const li=document.createElement('li');li.textContent='Waiting for both contact readings';list.append(li);}
+  const signature=JSON.stringify([contacts,pins.contactHistory]);
+  if(signature!==contactKey){
+    contactKey=signature;
+    const reports=pins.contactHistory.map(event=>`${event.state} · ${event.restPin??contacts.rest} ${event.rest?'open':'closed'} / ${event.pressPin??contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`);
+    if(!reports.length)reports.push('Waiting for both contact readings');
+    $('contact-history').replaceChildren(...reports.map(text=>{
+      const li=document.createElement('li');li.textContent=text;return li;
+    }));
+  }
   drawTimeline(now);
 }
 let renderedHardwareKey=null;
@@ -252,9 +324,17 @@ function createFeatureCard(flag){
   const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.setAttribute('aria-describedby',note.id);
   const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';
   const reason=document.createElement('span');reason.className='feature-effective';
-  card.append(label,value,baseline,review,note,button,trial,reason);
+  if(flag.large){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    const use=document.createElementNS(svg.namespaceURI,'use');
+    svg.setAttribute('aria-hidden','true');svg.classList.add('signal');
+    use.setAttribute('href','#icon-'+flag.id);svg.append(use);card.append(svg);
+  }
+  const status=document.createElement('div');status.className='feature-status';
+  status.append(baseline,review,trial,reason);
+  card.append(label,value,button,note,status);
   const node={card,label,value,baseline,note,button,trial,reason,flag};
-  card.addEventListener('click',event=>{if(!event.target.closest('button,input,label'))toggleFeature(node.flag);});
+  card.addEventListener('click',event=>{if(!event.target.closest('button,input,label')&&!window.getSelection()?.toString())toggleFeature(node.flag);});
   button.addEventListener('click',event=>{event.stopPropagation();toggleFeature(node.flag);});
   if(flag.parameter){
     const field=document.createElement('label'),input=document.createElement('input');field.className='feature-parameter';field.textContent=flag.parameter.label+' ';input.type='number';input.min=flag.parameter.minimum;input.max=flag.parameter.maximum;input.step='1';input.setAttribute('aria-label',flag.parameter.label);field.append(input);card.append(field);node.input=input;
@@ -262,26 +342,57 @@ function createFeatureCard(flag){
   }
   $(flag.large?'feature-flags':'feature-flags-compact').append(card);featureNodes.set(flag.id,node);return node;
 }
+// Filter the existing controls in place. The receiver refreshes continuously
+// during a search or while the user edits the long-gap interval.
+function filterFeatures(){
+  const query=$('flag-filter').value.toLowerCase().trim();
+  let count=0,shown=0;
+  for(const {card,flag} of featureNodes.values()){
+    if(flag.large)continue;
+    count++;
+    card.hidden=![flag.label,flag.setting,flag.note].some(text=>text?.toLowerCase().includes(query));
+    if(!card.hidden)shown++;
+  }
+  $('more-count').textContent=query?`${shown} / ${count}`:String(count);
+  $('no-flags').hidden=shown>0;
+}
+$('flag-filter').addEventListener('input',filterFeatures);
+$('flag-descriptions').addEventListener('change',event=>{
+  $('feature-flags-compact').classList.toggle('expanded',event.target.checked);
+});
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.summary,featureBusy,featureUnknown]);
   $('feature-reset').disabled=!view.available||featureBusy||featureUnknown;
-  $('feature-freshness').textContent=view.summary;$('feature-rates').textContent=view.rates;
-  if(key===renderedFeatures)return;renderedFeatures=key;
+  $('feature-rates').hidden=false;
+  if($('feature-rates').textContent!==view.rates)$('feature-rates').textContent=view.rates;
+  if(key===renderedFeatures)return;
+  renderedFeatures=key;
+  $('feature-freshness').textContent=view.summary;
   for(const flag of view.flags){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;
     const {card,label,value,baseline,note,button,trial,reason}=node;
     card.dataset.state=flag.state;card.title=[flag.processingPath,flag.reason,flag.note].filter(Boolean).join('\n');
-    card.classList.toggle('feature-clickable',flag.canToggle);if(flag.state!=='unknown'||!label.textContent)label.textContent=flag.label;
-    value.textContent=typeof flag.selected==='boolean'?(flag.selected?'ON':'OFF'):flag.state.toUpperCase();
+    const disabled=!flag.canToggle||featureBusy||featureUnknown;
+    const selected=view.available?flag.selected:undefined;
+    const hasSelection=typeof selected==='boolean';
+    card.classList.toggle('feature-clickable',!disabled);
+    if(flag.state!=='unknown'||!label.textContent)label.textContent=flag.label;
+    value.textContent=hasSelection?(selected?'ON':'OFF'):flag.state.toUpperCase();
     baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):'Unknown'}`;
     note.textContent=flag.note+(flag.questioning?' Try both; tell the agent which to keep.':'');
-    button.textContent=featureBusy?'…':flag.large?(flag.selected?'Turn off':'Turn on'):'Toggle';
-    button.setAttribute('aria-label',`${flag.label}: turn ${flag.selected?'off':'on'} for this session`);
-    button.disabled=!flag.canToggle||featureBusy||featureUnknown;
-    trial.style.visibility=flag.sessionOnly?'visible':'hidden';reason.textContent=flag.state==='inactive'?'Inactive':flag.state==='unknown'?'Unknown':'';
-    if(node.input){node.input.disabled=!flag.canToggle||featureBusy||featureUnknown;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
+    button.setAttribute('aria-label',`${label.textContent} for this session`);
+    if(hasSelection)button.setAttribute('aria-pressed',String(selected));
+    else button.removeAttribute('aria-pressed');
+    // Preserve keyboard focus through a pending receipt. The shared request
+    // guard also blocks duplicate changes from the larger card target.
+    button.disabled=!flag.canToggle||featureUnknown;
+    button.setAttribute('aria-disabled',String(disabled));
+    trial.hidden=!view.available||!flag.sessionOnly;
+    reason.textContent=flag.state==='inactive'?'Inactive':'';
+    if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
+  filterFeatures();
   if(!$('feature-processing').children.length)$('feature-processing').append(...view.processing.map(text=>{const row=document.createElement('li');row.textContent=text;return row;}));
 }
 
@@ -290,8 +401,9 @@ function render(){
   renderFeatures(now);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
   $('pin-summary').textContent=firmware>=15?'XIAO nRF52840 Sense · four keys, OP1 and Touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`;
-  document.querySelector('h1').textContent=firmware>=15?'Sense inputs':'Sense & three switches';
-  document.querySelector('.buttons').hidden=firmware>=15;$('count-note').hidden=firmware>=15||!localMode;
+  const hideLegacy=firmware>=15||(localMode&&firmware===null);
+  document.querySelector('.buttons').hidden=hideLegacy;
+  $('count-note').hidden=hideLegacy||!localMode;
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
   renderHardware();
@@ -307,14 +419,41 @@ function render(){
   $('source').textContent=state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected';$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
   $('freshness').textContent=fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a data source';
   for(const b of BUTTONS){const card=document.querySelector(`[data-key="${b.key}"]`),pressed=fresh?state.latest.buttons[b.key]:null;card.classList.toggle('pressed',pressed===true);card.querySelector('[data-state]').textContent=pressed===null?'Unknown':pressed?'Pressed':'Released';card.querySelector('[data-level]').textContent=pressed===null?'No current reading':pressed?'LOW · joined to GND':'HIGH · pull-up';const count=localMode&&state.latest?.presses?state.latest.presses[b.key]:state.counts[b.key];card.querySelector('[data-count]').textContent=count;card.querySelector('[data-count]').parentElement.lastChild.textContent=count===1?' press':' presses';}
-  for(const [id,keys] of [['gyro-values',['gx','gy','gz']],['accel-values',['ax','ay','az']]])document.querySelectorAll(`#${id} b`).forEach((el,i)=>el.textContent=(id==='gyro-values'?state.latestGyro:state.latestAccel)?.imu[keys[i]]?.toFixed(3)??'—');
+  for(const [id,keys] of [['gyro-values',['gx','gy','gz']],['accel-values',['ax','ay','az']]]){
+    const reading=id==='gyro-values'?state.latestGyro:state.latestAccel;
+    document.querySelectorAll(`#${id} b`).forEach((el,i)=>{
+      el.textContent=fresh&&reading?reading.imu[keys[i]].toFixed(3):'—';
+    });
+  }
   if(fresh){const [x,y,z]=state.orientation;$('wand').style.transform=`rotateX(${x}deg) rotateY(${y}deg) rotateZ(${-z}deg)`;$('angles').textContent=`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`;}else{$('angles').textContent='X —° · Y —° · Z —°';}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
   $('gyro-note').textContent=fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data';
   $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;$('export').disabled=!state.frames.length;
   const events=activityEvents(state.events,localMode&&firmware>=14?activityPins:[]);
-  const key=JSON.stringify(events);if(key!==eventKey){eventKey=key;const list=$('events');list.replaceChildren();if(!events.length){const li=document.createElement('li');li.textContent='No button changes received.';list.append(li);}for(const e of events){const li=document.createElement('li'),text=document.createElement('span'),meta=document.createElement('span'),pin=document.createElement('span'),time=document.createElement('time'),view=activityPresentation(e.text);text.textContent=view.label;meta.className='event-meta';pin.className='event-pin';pin.textContent=view.pins.join(' · ');pin.hidden=!view.pins.length;time.textContent=new Date(performance.timeOrigin+e.now).toLocaleTimeString([],{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});meta.append(pin,time);li.append(text,meta);list.append(li);}}
+  const key=JSON.stringify(events);
+  if(key!==eventKey){
+    eventKey=key;
+    const list=$('events');
+    list.replaceChildren();
+    if(!events.length){
+      const li=document.createElement('li');li.textContent='No button changes received.';list.append(li);
+    }
+    for(const event of events){
+      const li=document.createElement('li'),text=document.createElement('span');
+      const meta=document.createElement('span'),pin=document.createElement('span'),time=document.createElement('time');
+      const view=activityPresentation(event.text);
+      // Preserve a combined report as one event. Inferring an order from the
+      // order of pin names would make the two OP1 edges look separately timed.
+      li.classList.toggle('grouped',view.pins.length>2||view.label.length>75);
+      text.textContent=view.label;
+      meta.className='event-meta';pin.className='event-pin';
+      pin.textContent=view.pins.join(' · ');pin.hidden=!view.pins.length;
+      time.textContent=new Date(performance.timeOrigin+event.now).toLocaleTimeString([],{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit',fractionalSecondDigits:3});
+      meta.append(pin,time);li.append(text,meta);list.append(li);
+    }
+  }
 }
+if(localMode)$('dashboard-mode').textContent='Wand Receiver reads USB first and switches to Bluetooth when USB is unplugged.';
 support();render();setInterval(render,100);
 
 // Local bridge mode is enabled only by the opt-in local hardware server.
@@ -345,7 +484,7 @@ async function pollLocal(){
     }
     if(['searching','usb_error','bluetooth_error','bootloader','ambiguous','disabled'].includes(meta.status))state.disconnect();
     else if(meta.transport)state.connected=true;
-    notice(meta.message+(meta.status==='live'?' · USB is primary; Bluetooth takes over when USB is unplugged.':''),meta.status.endsWith('error')?'problem':'');
+    notice(meta.status==='live'?'':meta.message,meta.status.endsWith('error')?'problem':'');
     support();
   }catch{state.disconnect();notice('The local reader is unavailable. Retrying the connection…','problem');}
   setTimeout(pollLocal,150);
@@ -386,6 +525,8 @@ function renderActions(){
   const battery=available?actions.battery:null,connected=available&&actions.connected===true;
   $('battery').hidden=!localMode;$('battery').classList.toggle('stale',!batteryLive(battery,connected));
   $('battery').textContent=batteryHeader(battery,connected);
+  const charge=Number.isFinite(battery?.percent)?Math.min(100,Math.max(0,battery.percent)):0;
+  $('battery').style.setProperty('--charge',charge+'%');
   // R58 battery card: the bought pack from the published record, then the same estimate.
   // Only the local reader has the receiver's estimate, so the card stays hidden in the
   // browser's own USB or Bluetooth mode (renderActions runs only in local mode).
