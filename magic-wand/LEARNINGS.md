@@ -4,6 +4,20 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Sense standby needs the physical switches, including report-only keys
+
+Firmware 26 used the three legacy channels for System OFF. D6 and D8
+appeared on the debug page yet could never wake the board. D7 is the
+normally closed rest contact on the current loom. Wake eligibility must
+come from the mechanical switches independently of assigned Mac commands.
+
+Set up the nRF52840 wake inputs before the radio goodbye. An entire short
+press can fit in the shutdown interval. Clear stale switch latches before
+arming, then check for a fresh one before entering System OFF. A reconnect
+is a new baseline and cannot replay button changes from startup. Test the
+fitted map, a completed pulse and a press spanning boot separately. The
+inert tests cannot establish radio reconnect time or physical acceptance.
+
 ## Distinguish rod rotation, keeper engagement and paddle lift
 
 Fitted observation and CAD check — 2026-12-12. Only the XIAO holder turned around

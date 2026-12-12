@@ -298,7 +298,7 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
  ${report}
  int main(){
   for(auto &level:levels)level=HIGH;
-  levels[D6]=LOW;
+  levels[D7]=LOW;
   for(auto &button:buttons)button.begin(0);
   beginProbes(0);
   assert(MOUSE_BUTTON_PIN==D0&&buttons[1].pin==D9&&buttons[2].pin==D2);
@@ -307,12 +307,12 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
   assert(modes[D4]==INPUT_PULLDOWN);
   assert(modes[D5]==0 && modes[D10]==0); // The moved signal must not leave the old pin configured.
   assert(sizeof(probes)/sizeof(probes[0])==7);
-  levels[D0]=LOW;levels[D6]=HIGH;
+  levels[D0]=LOW;levels[D7]=HIGH;
   for(uint32_t now:{100,110}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
-  assert(buttonMask()==1&&probes[0].level==LOW&&probes[2].level==HIGH);
-  levels[D0]=HIGH;levels[D6]=LOW;
+  assert(buttonMask()==1&&probes[0].level==LOW&&probes[3].level==HIGH);
+  levels[D0]=HIGH;levels[D7]=LOW;
   for(uint32_t now:{200,210}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
-  assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2&&probes[2].changes==2);
+  assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2&&probes[3].changes==2);
   levels[D4]=LOW;
   for(uint32_t now:{211,221})for(auto &p:probes)p.update(now);
   levels[D4]=HIGH;for(auto &p:probes)p.update(223); // Bounce, still pending at report.
@@ -326,9 +326,90 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
  }`);
 });
 
+test('a short click on any fitted switch wakes without inventing a wire action',()=>{
+ const inputs=firmware.slice(firmware.indexOf('struct Button {'),firmware.indexOf('static void wakeLoop()'));
+ const sample=firmware.slice(firmware.indexOf('  bool buttonChanged = false;'),firmware.indexOf('  usbOutput.drain(Serial); // Also'));
+ const off=blockAt('static void powerOff()');
+ assert(off.indexOf('armWakePins();')>0 && off.indexOf('armWakePins();')<off.indexOf('delay(20)'));
+ assert.match(off,/delay\(20\)[\s\S]*if \(pressedDuringShutdown\(\)\) NVIC_SystemReset\(\);\s*sd_power_system_off\(\)/);
+ const map=JSON.parse(readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
+ const keys=[map.observedOP1.press,...Object.values(map.positions).map(k=>k.pin)];
+ run(`
+ enum{D0=0,D2=2,D4=4,D5=5,D6=6,D7=7,D8=8,D9=9,D10=10,LOW=0,HIGH=1,INPUT_PULLUP=1,INPUT_PULLDOWN=2};
+ int levels[11]={},modes[11]={};
+ void pinMode(int pin,int mode){modes[pin]=mode;}
+ int digitalRead(int pin){return levels[pin];}
+ const uint32_t DEBOUNCE_MS=10;
+ ${inputs}
+ const uint32_t g_ADigitalPinMap[]={24,3,11,5,6,7,39,40,41,42,43};
+ bool armed[64]={},latch[64]={};
+ enum{NRF_GPIO_PIN_PULLUP=1,NRF_GPIO_PIN_SENSE_LOW=2};
+ void nrf_gpio_cfg_default(unsigned p){armed[p]=false;}
+ void nrf_gpio_pin_latch_clear(unsigned p){latch[p]=false;}
+ bool nrf_gpio_pin_latch_get(unsigned p){return latch[p];}
+ void nrf_gpio_cfg_sense_input(unsigned p,int pull,int sense){
+   assert(pull==NRF_GPIO_PIN_PULLUP&&sense==NRF_GPIO_PIN_SENSE_LOW);armed[p]=true;
+ }
+ ${blockAt('static void armWakePins()')}
+ ${blockAt('static bool pressedDuringShutdown()')}
+ enum Transport{NONE,BLE_LINK};Transport session=NONE;
+ bool stateDirty=false;int cleared=0;
+ void clearMerged(){cleared++;}
+ void refreshLight(uint32_t){}
+ WandButtonLightFeedback buttonLightFeedback;
+ void tick(uint32_t now){${sample}}
+ int main(){
+  for(auto &v:levels)v=HIGH;
+  levels[D7]=LOW;levels[D4]=LOW;
+  for(auto &b:buttons)b.begin(0);beginProbes(0);
+  assert(lastProbeReportAt==0);
+  for(int pin:{${keys.join(',')}}){
+   session=NONE;stateDirty=false;cleared=0;
+   latch[g_ADigitalPinMap[pin]]=true;armWakePins();
+   assert(!pressedDuringShutdown()&&armed[g_ADigitalPinMap[pin]]);
+   assert(!armed[g_ADigitalPinMap[D4]]&&!armed[g_ADigitalPinMap[D7]]);
+   latch[g_ADigitalPinMap[pin]]=true;
+   assert(pressedDuringShutdown()); // Key already up during final radio shutdown.
+   levels[pin]=LOW;tick(100);assert(anyPhysical()&&!stateDirty);
+   tick(110);assert(stateDirty&&physicalButtonMask()!=0);
+   levels[pin]=HIGH;tick(120);tick(130);
+   assert(!anyPhysical()&&!physicalButtonMask()&&!buttonMask());
+   // Awake: the two right keys never enter the wire channels, discard
+   // motion, or change the three-key shutdown chord.
+   session=BLE_LINK;stateDirty=false;cleared=0;
+   levels[pin]=LOW;tick(200);tick(210);
+   if(pin==D8||pin==D6)assert(!buttonMask()&&!stateDirty&&!cleared);
+   else assert(buttonMask()&&stateDirty&&cleared==1);
+   // Boot held, then release: never produces a wire tap or press count.
+   for(auto &b:buttons)b.begin(220);beginProbes(220);
+   assert(!buttonMask());levels[pin]=HIGH;tick(225);tick(235);
+   for(auto &b:buttons)assert(!b.down()&&!b.presses);
+  }
+  session=NONE;stateDirty=false;
+  levels[D4]=HIGH;levels[D7]=HIGH;tick(300);tick(320);
+  assert(!anyPhysical()&&!stateDirty&&!physicalButtonMask());
+  levels[D6]=LOW;tick(330);levels[D6]=HIGH;tick(335);tick(345);
+  assert(!anyPhysical()&&!stateDirty&&!physicalButtonMask());
+ }`);
+});
+
+
+test('update replies never send a truncated line length to the transport',()=>{
+ run(`
+ enum Transport {BLE_LINK};
+ std::string sent;
+ void writeTo(Transport,const char *text,int n){sent.assign(text,n);}
+ ${blockAt('static void sendUpdate(')}
+ int main(){
+   sendUpdate(BLE_LINK,"V ok");assert(sent=="\\nU V ok\\n");
+   sent.clear();sendUpdate(BLE_LINK,std::string(92,'x').c_str());assert(sent.empty());
+   sendUpdate(BLE_LINK,std::string(91,'x').c_str());assert(sent.size()==95);
+ }`);
+});
+
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-26";\nstatic const uint32_t FIRMWARE_NUMBER = 26;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-27";\nstatic const uint32_t FIRMWARE_NUMBER = 27;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');
@@ -437,6 +518,6 @@ test('local button acknowledgement works without a host and preserves dark idle,
  }`);
  const loop=firmware.slice(firmware.indexOf('void loop()'));
  assert(loop.indexOf('buttonLightFeedback.observe(physicalButtonMask(), now)')<loop.indexOf('readCommands();'), 'local feedback precedes host commands');
- assert.match(firmware,/physicalButtonMask\(\).*buttons\[i\]\.pressed/);
+ assert.match(blockAt('static uint8_t physicalButtonMask()'),/buttons\[i\]\.pressed/);
  assert.match(firmware,/static void powerOff\(\)[\s\S]*?buttonLightFeedback.cancel\(\);\s*setLight\(0, 0, 0\)/);
 });

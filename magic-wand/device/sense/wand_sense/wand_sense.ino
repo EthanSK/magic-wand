@@ -34,7 +34,9 @@
 // Replacement loom (firmware 15, 6 December 2026): D0 is OP1 press, D6
 // resting diagnostic, D4 touch, four keys D7/D8/D9/D10. D9/D10 keep existing
 // speech/HUD channels; D7/D8 are reported without new actions until mapped.
-// Earlier R58 wiring above is historical, not this firmware's pin assignment.
+// Current loom (27): D0 mouse, D9/D8 top keys, D2/D6 bottom keys.
+// All five switches wake. D7 is OP1 rest and D4 is touch. Earlier wiring
+// above is historical. Button actions and swapping still live on the Mac.
 //
 // Protocol "wand-sense-1" over USB serial and Nordic UART, newline framed:
 //   board: I{identity}  S seq,us,buttons,pD8,pD9,pD10,imuFlags,ax,ay,az,gx,gy,gz,count,firstUs
@@ -87,12 +89,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
 // 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-26";
-static const uint32_t FIRMWARE_NUMBER = 26;
+static const char FIRMWARE[] = "wand-sense-27";
+static const uint32_t FIRMWARE_NUMBER = 27;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;26";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;27";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -175,18 +177,12 @@ struct Button {
 };
 // Wire channel order (mouse, speech, HUD; legacy names D8, D9, D10) is unchanged.
 // Replacement loom: the mouse button is the D0 OP1 press contact.
-static const uint8_t MOUSE_BUTTON_PIN = D0; // Replacement loom press contact; D6 is closed at rest.
+static const uint8_t MOUSE_BUTTON_PIN = D0; // D7 is the separate resting contact.
 // Bottom-left moved from D10 to D2 for soldering clearance; other controls keep their roles.
 static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {D9}, {D2}};
 
-// ---------- Replacement loom input report (firmware 15, diagnostic only) ----------
-// Ethan's 6 December replacement loom: OP1 press D0 and resting D6 were
-// observed at the USB bench. Four key signals are D7-D10; physical positions
-// remain unassigned. D4 is the driven DFRobot touch output. Report all seven
-// raw levels without assigning new control actions to D7/D8 or the touch.
-// D9/D10 retain speech/HUD control channels until a physical key map is checked.
-// The closed-at-rest D6 contact must never act as a control, hold off sleep or
-// refuse an update. Report-only pins are disconnected in standby. — GPT-6.1 Sol
+// The receiver reads the two right keys from these reports. They wake
+// locally without being added to the three wire channels or their chord.
 // Firmware 26. t4 is the onset of the last accepted touch transition in board
 // milliseconds. A bounce, a queued report or a heartbeat must never move that
 // edge into Ethan's double tap. Found and fixed by GPT-6.3 Astra.
@@ -214,8 +210,24 @@ static void beginProbes(uint32_t now) {
 }
 
 static uint8_t buttonMask() { uint8_t m = 0; for (int i = 0; i < 3; ++i) if (buttons[i].down()) m |= 1 << i; return m; }
-static bool anyPhysical() { for (auto &b : buttons) if (b.pressed || b.raw) return true; return false; }
-static uint8_t physicalButtonMask() { uint8_t m = 0; for (int i = 0; i < 3; ++i) if (buttons[i].pressed) m |= 1 << i; return m; }
+// Ethan wants one short click of ANY button to wake the wand. These two
+// extra bits are local only. D4 and D7 must never keep the board awake.
+static uint8_t extraWakeBit(uint8_t pin) { return pin == D6 ? 8 : pin == D8 ? 16 : 0; }
+static bool wakePin(uint8_t pin) {
+  for (const auto &b : buttons) if (b.pin == pin) return true;
+  return extraWakeBit(pin) != 0;
+}
+static bool anyPhysical() {
+  for (auto &b : buttons) if (b.pressed || b.raw) return true;
+  for (const auto &p : probes) if (extraWakeBit(p.pin) && (!p.level || !p.raw)) return true;
+  return false;
+}
+static uint8_t physicalButtonMask() {
+  uint8_t m = 0;
+  for (int i = 0; i < 3; ++i) if (buttons[i].pressed) m |= 1 << i;
+  for (const auto &p : probes) if (!p.level) m |= extraWakeBit(p.pin);
+  return m;
+}
 
 static void wakeLoop() { BaseType_t woken = pdFALSE; if (loopTask) vTaskNotifyGiveFromISR(loopTask, &woken); portYIELD_FROM_ISR(woken); }
 static void onIMUReady() { readyMicros = micros(); wakeLoop(); }
@@ -460,7 +472,9 @@ static void loadUpdateState() {
 }
 static void sendUpdate(Transport t, const char *text) {
   char line[96];
-  writeTo(t, line, snprintf(line, sizeof(line), "\nU %s\n", text));
+  // snprintf returns the required length even when the reply was truncated.
+  const int n = snprintf(line, sizeof(line), "\nU %s\n", text);
+  if (n > 0 && n < int(sizeof(line))) writeTo(t, line, n);
 }
 
 // Keep the boot event in the same queued message as identity. A second queued
@@ -530,10 +544,27 @@ static void sendProbes(uint32_t now) {
 }
 
 // ---------- Power ----------
+// Arm before the radio goodbye and IMU shutdown. A whole short click can
+// fit inside that interval. Keep the nRF52840 latch for each switch so a
+// release during shutdown still takes the normal boot path, without a tap.
+static void armWakePins() {
+  for (const auto &p : probes) {
+    const uint32_t gpio = g_ADigitalPinMap[p.pin];
+    if (!wakePin(p.pin)) { nrf_gpio_cfg_default(gpio); continue; }
+    nrf_gpio_pin_latch_clear(gpio);
+    nrf_gpio_cfg_sense_input(gpio, NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
+  }
+}
+static bool pressedDuringShutdown() {
+  for (const auto &p : probes)
+    if (wakePin(p.pin) && nrf_gpio_pin_latch_get(g_ADigitalPinMap[p.pin])) return true;
+  return false;
+}
 static void powerOff() {
   // Button-wake standby: radio, sensor and lights off; any grip button wakes.
   buttonLightFeedback.cancel();
   setLight(0, 0, 0);
+  armWakePins();
   if (imuReady) { imu.writeRegister(0x0D, 0); imu.writeRegister(0x11, 0); imu.writeRegister(0x10, 0); }
   detachInterrupt(digitalPinToInterrupt(PIN_LSM6DS3TR_C_INT1));
 #ifdef PIN_LSM6DS3TR_C_POWER
@@ -542,10 +573,7 @@ static void powerOff() {
   if (session != NONE) { const char bye[] = "\nE off\n"; writeTo(session, bye, sizeof(bye) - 1); delay(20); }
   if (senderTask) vTaskSuspend(senderTask);
   Bluefruit.Advertising.stop();
-  // Report-only pins first, so the D0 press contact wake configuration below wins.
-  for (const auto &p : probes) nrf_gpio_cfg_default(g_ADigitalPinMap[p.pin]);
-  for (auto &b : buttons) nrf_gpio_cfg_sense_input(g_ADigitalPinMap[b.pin], NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
-  delay(5);
+  if (pressedDuringShutdown()) NVIC_SystemReset();
   sd_power_system_off();
   NRF_POWER->SYSTEMOFF = 1; // SoftDevice absent fallback.
   while (true) {}
@@ -907,8 +935,11 @@ void loop() {
   uint32_t now = millis();
   bool buttonChanged = false;
   for (auto &b : buttons) if (b.update(now)) buttonChanged = true;
-  // Raw input reports never set stateDirty or clear queued motion.
-  for (auto &p : probes) if (p.update(now)) probesDirty = true;
+  // Offline key edges also reset idle. Live probe changes never clear queued motion.
+  for (auto &p : probes) if (p.update(now)) {
+    probesDirty = true;
+    if (session == NONE && extraWakeBit(p.pin)) stateDirty = true;
+  }
   // Independent of the transport and of wake-press action suppression. No wait
   // for Bluetooth or host processing, and no extra motion/input timers.
   if (buttonLightFeedback.observe(physicalButtonMask(), now)) refreshLight(now);
