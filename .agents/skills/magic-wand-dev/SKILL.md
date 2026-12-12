@@ -43,6 +43,11 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
    to declare idle when the app can report it. Recheck after the warning and leave Agent
    Flow itself running. A recording=false file alone is not the authoritative probe.
    Table-rest detection must not stop dictation or dismiss an explicitly open HUD.
+   Ethan: “in the future just auto update.” For checked Wand application firmware
+   in authorised development, use the existing private receiver updater automatically
+   when idle. Ethan accepts the normal interrupted-transfer USB recovery risk for
+   these updates. Keep the battery, identity, transfer and reconnect checks. This
+   does not cover replacing the bootloader or a new risk. User-requested — 2026-12-12.
    For failed startup, missing callbacks or memory errors, first read the recovery lessons in
    `LEARNINGS.md` ("A partial live patch must not look ready" and "UART source echo is not a
    runtime response"). A matching runtime version is not proof of intact registered handlers.

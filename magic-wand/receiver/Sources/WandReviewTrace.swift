@@ -112,9 +112,11 @@ final class WandReviewTrace {
            let old = try? JSONSerialization.jsonObject(with: bytes) as? [String: String] { versions = old }
         if versions[component.rawValue] == build { return false }
         // The private installer can honor an explicit no-new-recording request
-        // for this exact receiver build. Existing capture windows are untouched;
-        // acknowledge the build only when its real process reaches startup.
-        if component == .receiver,versions["skipReceiverBuild"] == build {
+        // for this exact receiver build or firmware. Record it only after
+        // startup or verified wireless completion. Leave existing windows
+        // unchanged for either component. Found and fixed by GPT-6.3 Astra.
+        let skip = component == .receiver ? "skipReceiverBuild" : "skipFirmware"
+        if versions[skip] == build {
             versions[component.rawValue]=build
             try JSONSerialization.data(withJSONObject:versions).write(to:receipt,options:.atomic)
             try fm.setAttributes([.posixPermissions:0o600],ofItemAtPath:receipt.path)

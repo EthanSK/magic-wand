@@ -92,6 +92,7 @@ print("PASS one ten-minute capture per installed version; restart and manual off
 let installReceipt=installConfig.deletingLastPathComponent().appendingPathComponent("capture-installation.json")
 var receipt=(try JSONSerialization.jsonObject(with:Data(contentsOf:installReceipt))) as! [String:String]
 receipt["skipReceiverBuild"]="170"
+receipt["skipFirmware"]="13"
 try JSONSerialization.data(withJSONObject:receipt).write(to:installReceipt,options:.atomic)
 try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:installReceipt.path)
 let captureBefore=try Data(contentsOf:installConfig)
@@ -100,6 +101,12 @@ let captureAfter=try Data(contentsOf:installConfig)
 precondition(!suppressed && captureAfter==captureBefore)
 let acknowledged=(try JSONSerialization.jsonObject(with:Data(contentsOf:installReceipt))) as! [String:String]
 precondition(acknowledged["build"]=="170" && acknowledged["firmware"]=="12")
+let skipUpdate=try WandReviewTrace.startInstalledCapture(configuration:installConfig,build:"13",now:2450,component:.firmware)
+let afterUpdate=try Data(contentsOf:installConfig)
+let afterReceipt=(try JSONSerialization.jsonObject(with:Data(contentsOf:installReceipt))) as! [String:String]
+precondition(!skipUpdate && afterUpdate==captureBefore && afterReceipt["firmware"]=="13" && afterReceipt["build"]=="170")
+let nextUpdate=try WandReviewTrace.startInstalledCapture(configuration:installConfig,build:"14",now:2475,component:.firmware)
+precondition(nextUpdate,"firmware opt-out is version-specific")
 let ordinaryNext=try WandReviewTrace.startInstalledCapture(configuration:installConfig,build:"171",now:2500)
 precondition(ordinaryNext,"the opt-out does not disable future automatic capture")
 print("PASS: exact-build no-new-capture boundary preserves current windows")
