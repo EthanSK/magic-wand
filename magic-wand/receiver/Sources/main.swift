@@ -1034,6 +1034,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
                         if value=="1" {
                             guard ready,!restoring,AXIsProcessTrusted() else{continue}
+                            // A fresh native press ends the stale-button guard left by
+                            // touchpad centring. This path skips the legacy recogniser
+                            // that clears it, so "double click to select" lost every
+                            // held move after a recenter. Found and fixed by GPT-6.3 Astra.
+                            recenterSuppressButtons=false
                             _=recenterGesture.edge(down:true,now:eventTime)
                             let secondPress=recenterGesture.isSecondPress
                             manualPointerDuringRecording()

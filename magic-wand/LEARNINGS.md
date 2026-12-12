@@ -3237,3 +3237,13 @@ A directory event can be missed while the native confirmation is already readabl
 ### Check the time to first motion separately from drag sensitivity
 
 The native drag already uses normal aiming gain. Tests starting at @RAW missed the earlier switch guard, which discarded the start of a short drag. Feed the same timed frames through the Sense host and the native tap recogniser. At 416 Hz the first accepted sample moves from frame 21 to frame 5 after the second press in Receiver 233, while release still takes 30 frames. A quick tap spans both edges and cannot measure drag onset. The shorter guard can pass a physical switch jolt during a double-click. That trade-off still needs a physical trial. Found and fixed by GPT-6.3 Astra, 2026-12-12.
+
+## Selection after a touchpad recenter (2026-12-12)
+
+A touchpad double tap set the stale-button guard. The legacy mouse press
+cleared it, but the native press skipped that recogniser. A second hold
+could therefore send both button edges while every held movement was
+discarded. Clear the guard on a fresh admitted native press. Exercise
+recentring, a stale frame, tap, second hold, motion and release through
+the real frame router. Counting button edges or stubbing the frame handler
+misses this failure. Keep the gain, target probe and scroll rules independent.

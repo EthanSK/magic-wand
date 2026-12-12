@@ -34,8 +34,8 @@
     "receiver/Sources/main.swift": {
       "importedFrom": "wand-mac-receiver.swift",
       "transform": "receiver",
-      "originalSha256": "95898cc37ab3c55f1003a1c7082b32cc962ab4266c363deda2cfcedbc4600762",
-      "publicSha256": "95898cc37ab3c55f1003a1c7082b32cc962ab4266c363deda2cfcedbc4600762"
+      "originalSha256": "d10b55a9933d90f9e84905667415fdfb467a40634af6ab18513afb6cfb7be741",
+      "publicSha256": "d10b55a9933d90f9e84905667415fdfb467a40634af6ab18513afb6cfb7be741"
     },
     "receiver/Sources/WandControlTransport.swift": {
       "importedFrom": "wand-control-transport.swift",
@@ -268,8 +268,8 @@
     "receiver/Info.plist": {
       "importedFrom": "Wand Receiver.app/Contents/Info.plist",
       "transform": "verbatim",
-      "originalSha256": "bd3a8104cc109d1a47312b1af5edb6cb0a7a168a1c890ace668fdf9b8ce785fd",
-      "publicSha256": "bd3a8104cc109d1a47312b1af5edb6cb0a7a168a1c890ace668fdf9b8ce785fd"
+      "originalSha256": "b7b55c29ee1efde2a265a8b55688dcffc0f402b116539977bb777194bb0f6322",
+      "publicSha256": "b7b55c29ee1efde2a265a8b55688dcffc0f402b116539977bb777194bb0f6322"
     }
   }
 }
