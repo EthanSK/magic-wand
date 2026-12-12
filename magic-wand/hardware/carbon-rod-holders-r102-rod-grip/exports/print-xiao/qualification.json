@@ -1,0 +1,759 @@
+{
+  "inventory": [
+    "XIAO_Rod_Holder"
+  ],
+  "revision": "R102",
+  "part": {
+    "source": "XIAO_Rod_Holder-assembly.stl",
+    "source_sha256": "295240118f4c44acf37b69161da0060a88a54c615721795595fc70e82343b0b8",
+    "assembly_to_machine": [
+      [
+        1.0,
+        0.0,
+        0.0,
+        127.60000038146973
+      ],
+      [
+        0.0,
+        6.123233995736766e-17,
+        1.0,
+        79.82962894439697
+      ],
+      [
+        0.0,
+        -1.0,
+        6.123233995736766e-17,
+        23.399999618530273
+      ],
+      [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    ],
+    "source_relative_to": "R102 exports"
+  },
+  "changed_vertices": 1469,
+  "max_registration_error_mm": 1.3675707499710933e-06,
+  "layout_sha256": "82b46a5da699d1ffd54ceaf78f4f89cee55a986c8b1c60559d87b78901cffe77",
+  "geometry_report_sha256": "f6a1cd27d43141f355168670a0b2f02014137633edc0edaa17171991f4b0bc19",
+  "physical_fit_verified": false,
+  "printed": false,
+  "printer": "Bambu Lab A1 mini",
+  "bed": "Textured PEI Plate",
+  "nozzle_mm": 0.4,
+  "layer_mm": 0.2,
+  "slices": {
+    "primary": {
+      "gcode_sha256": "5fa7dab85a2eafe8cd0473de6ba0d6a9a8ab4c3789e6463c60406ac3ac5bed88",
+      "layers": 142,
+      "PETG_g": "5.68",
+      "classes": [
+        "Prime tower",
+        "Inner wall",
+        "Outer wall",
+        "Gap infill",
+        "Bottom surface",
+        "Internal solid infill",
+        "Top surface",
+        "Sparse infill",
+        "Floating vertical shell",
+        "Bridge",
+        "Overhang wall"
+      ],
+      "min_auxiliary_radius_mm": 78.0434,
+      "brim_inside_rod_layers": [],
+      "support_clearance_mm": null,
+      "min_after_brim_removal_mm": 3.8992,
+      "bands": [
+        {
+          "centre_y_mm": [
+            -4.65,
+            -2.96
+          ],
+          "layers": 8,
+          "inner_radius_min_mm": 3.8992,
+          "median_contact_radius_mm": 3.9094,
+          "contact_degrees_per_layer": 268.75,
+          "previous_radius_mm": 3.9496,
+          "radial_step_in_mm": 0.0402
+        },
+        {
+          "centre_y_mm": [
+            20.2,
+            23
+          ],
+          "layers": 14,
+          "inner_radius_min_mm": 3.902,
+          "median_contact_radius_mm": 3.9105,
+          "contact_degrees_per_layer": 269.29,
+          "previous_radius_mm": 3.9502,
+          "radial_step_in_mm": 0.0397
+        }
+      ],
+      "raw_samples": 654141,
+      "nearby_samples": 40175,
+      "arc_moves": 5317,
+      "tower": {
+        "root_joints": [
+          {
+            "upper_layer_top_mm": 0.4,
+            "contact_mm2": 384.29,
+            "continuous_to_bed_mm2": 384.29,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.6,
+            "contact_mm2": 318.26,
+            "continuous_to_bed_mm2": 316.94,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.8,
+            "contact_mm2": 254.8,
+            "continuous_to_bed_mm2": 252.25,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.0,
+            "contact_mm2": 194.3,
+            "continuous_to_bed_mm2": 190.5,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.2,
+            "contact_mm2": 135.47,
+            "continuous_to_bed_mm2": 130.36,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.4,
+            "contact_mm2": 78.71,
+            "continuous_to_bed_mm2": 72.4,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.6,
+            "contact_mm2": 77.92,
+            "continuous_to_bed_mm2": 70.47,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.8,
+            "contact_mm2": 77.8,
+            "continuous_to_bed_mm2": 69.36,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.0,
+            "contact_mm2": 77.36,
+            "continuous_to_bed_mm2": 68.42,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.2,
+            "contact_mm2": 77.08,
+            "continuous_to_bed_mm2": 67.82,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.4,
+            "contact_mm2": 76.66,
+            "continuous_to_bed_mm2": 67.2,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.6,
+            "contact_mm2": 76.38,
+            "continuous_to_bed_mm2": 66.73,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.8,
+            "contact_mm2": 75.88,
+            "continuous_to_bed_mm2": 66.23,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 3.0,
+            "contact_mm2": 75.79,
+            "continuous_to_bed_mm2": 65.82,
+            "unbacked_islands": []
+          }
+        ],
+        "archive_sha256": "e21e68aa544cb0d84e1b60e019e9bacc785f1bfe63e0c6834308127758b0a2d2",
+        "width_setting_mm": 8.0,
+        "tower_and_brim_bounds_mm": [
+          [
+            14.166440000000001,
+            14.166440000000001
+          ],
+          [
+            56.19225,
+            56.19225
+          ]
+        ],
+        "connected_bed_area_mm2": 1304.77,
+        "total_deposited_bed_area_mm2": 1304.77,
+        "second_layer_area_mm2": 385.75,
+        "second_layer_overlap_with_connected_base_mm2": 384.29,
+        "minimum_bed_edge_mm": 13.92,
+        "minimum_other_part_gap_first_two_layers_mm": 46.45
+      },
+      "baseline_gcode_sha256": "2451c6d082609596d3eb49b95690f6d327805bbfe602c6f225c2b62ccc8ab40c",
+      "machine_templates": [
+        "machine_start_gcode",
+        "machine_end_gcode",
+        "time_lapse_gcode",
+        "change_filament_gcode"
+      ],
+      "temperatures_c": [
+        245,
+        60
+      ],
+      "at_end_c": [
+        0,
+        0
+      ],
+      "time_seconds": 3019.601318359375,
+      "warnings": [],
+      "interfaces": {
+        "anchors": {
+          "offset_mm": 0.35,
+          "contour_step_mm": 0.025,
+          "layers": [
+            {
+              "layer": 1,
+              "crossings": [
+                {
+                  "width_mm": 1.025,
+                  "midpoint_xy_mm": [
+                    140.05,
+                    91.206
+                  ]
+                },
+                {
+                  "width_mm": 1.0,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    94.104
+                  ]
+                },
+                {
+                  "width_mm": 0.475,
+                  "midpoint_xy_mm": [
+                    135.851,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.475,
+                  "midpoint_xy_mm": [
+                    135.351,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 1.0,
+                  "midpoint_xy_mm": [
+                    119.578,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 1.0,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    94.084
+                  ]
+                },
+                {
+                  "width_mm": 1.025,
+                  "midpoint_xy_mm": [
+                    115.15,
+                    91.211
+                  ]
+                }
+              ],
+              "width_mm": 6.0,
+              "width_per_R99_site_mm": [
+                1.025,
+                1.0,
+                0.95,
+                1.0,
+                1.0,
+                1.025
+              ]
+            },
+            {
+              "layer": 2,
+              "crossings": [
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    140.05,
+                    90.906
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    91.48
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    93.805
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    94.405
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    135.876,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    135.301,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    119.878,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    119.303,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    94.383
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    93.809
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    91.484
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.15,
+                    90.91
+                  ]
+                }
+              ],
+              "width_mm": 5.0,
+              "width_per_R99_site_mm": [
+                0.85,
+                0.825,
+                0.8,
+                0.825,
+                0.85,
+                0.85
+              ]
+            }
+          ],
+          "section_mm2": 2.2
+        },
+        "native_support": false,
+        "unsupported_starts": 0,
+        "checked_sections": [
+          "bezel_layer_1",
+          "bezel_layer_2",
+          "bezel_layer_3",
+          "front_left",
+          "rear_left",
+          "front_right",
+          "rear_right"
+        ]
+      }
+    },
+    "reopened": {
+      "gcode_sha256": "14b0f2bc01d7c7c573d39fca4cc4ec3470736350ae315716aae76ba3f6da9fe8",
+      "layers": 142,
+      "PETG_g": "5.68",
+      "classes": [
+        "Prime tower",
+        "Inner wall",
+        "Outer wall",
+        "Gap infill",
+        "Bottom surface",
+        "Internal solid infill",
+        "Top surface",
+        "Sparse infill",
+        "Floating vertical shell",
+        "Bridge",
+        "Overhang wall"
+      ],
+      "min_auxiliary_radius_mm": 78.0434,
+      "brim_inside_rod_layers": [],
+      "support_clearance_mm": null,
+      "min_after_brim_removal_mm": 3.8992,
+      "bands": [
+        {
+          "centre_y_mm": [
+            -4.65,
+            -2.96
+          ],
+          "layers": 8,
+          "inner_radius_min_mm": 3.8992,
+          "median_contact_radius_mm": 3.9094,
+          "contact_degrees_per_layer": 268.75,
+          "previous_radius_mm": 3.9496,
+          "radial_step_in_mm": 0.0402
+        },
+        {
+          "centre_y_mm": [
+            20.2,
+            23
+          ],
+          "layers": 14,
+          "inner_radius_min_mm": 3.902,
+          "median_contact_radius_mm": 3.9105,
+          "contact_degrees_per_layer": 269.29,
+          "previous_radius_mm": 3.9502,
+          "radial_step_in_mm": 0.0397
+        }
+      ],
+      "raw_samples": 654148,
+      "nearby_samples": 40176,
+      "arc_moves": 5318,
+      "tower": {
+        "root_joints": [
+          {
+            "upper_layer_top_mm": 0.4,
+            "contact_mm2": 384.29,
+            "continuous_to_bed_mm2": 384.29,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.6,
+            "contact_mm2": 318.26,
+            "continuous_to_bed_mm2": 316.94,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 0.8,
+            "contact_mm2": 254.8,
+            "continuous_to_bed_mm2": 252.25,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.0,
+            "contact_mm2": 194.3,
+            "continuous_to_bed_mm2": 190.5,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.2,
+            "contact_mm2": 135.47,
+            "continuous_to_bed_mm2": 130.36,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.4,
+            "contact_mm2": 78.71,
+            "continuous_to_bed_mm2": 72.4,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.6,
+            "contact_mm2": 77.92,
+            "continuous_to_bed_mm2": 70.47,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 1.8,
+            "contact_mm2": 77.8,
+            "continuous_to_bed_mm2": 69.36,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.0,
+            "contact_mm2": 77.36,
+            "continuous_to_bed_mm2": 68.42,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.2,
+            "contact_mm2": 77.08,
+            "continuous_to_bed_mm2": 67.82,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.4,
+            "contact_mm2": 76.66,
+            "continuous_to_bed_mm2": 67.2,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.6,
+            "contact_mm2": 76.38,
+            "continuous_to_bed_mm2": 66.73,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 2.8,
+            "contact_mm2": 75.88,
+            "continuous_to_bed_mm2": 66.23,
+            "unbacked_islands": []
+          },
+          {
+            "upper_layer_top_mm": 3.0,
+            "contact_mm2": 75.79,
+            "continuous_to_bed_mm2": 65.82,
+            "unbacked_islands": []
+          }
+        ],
+        "archive_sha256": "44258eccb70af613bd0628221c224e7610a6de0eac703ff9e4dae7636b0940cc",
+        "width_setting_mm": 8.0,
+        "tower_and_brim_bounds_mm": [
+          [
+            14.166440000000001,
+            14.166440000000001
+          ],
+          [
+            56.19225,
+            56.19225
+          ]
+        ],
+        "connected_bed_area_mm2": 1304.77,
+        "total_deposited_bed_area_mm2": 1304.77,
+        "second_layer_area_mm2": 385.75,
+        "second_layer_overlap_with_connected_base_mm2": 384.29,
+        "minimum_bed_edge_mm": 13.92,
+        "minimum_other_part_gap_first_two_layers_mm": 46.45
+      },
+      "baseline_gcode_sha256": "2451c6d082609596d3eb49b95690f6d327805bbfe602c6f225c2b62ccc8ab40c",
+      "machine_templates": [
+        "machine_start_gcode",
+        "machine_end_gcode",
+        "time_lapse_gcode",
+        "change_filament_gcode"
+      ],
+      "temperatures_c": [
+        245,
+        60
+      ],
+      "at_end_c": [
+        0,
+        0
+      ],
+      "time_seconds": 3019.72607421875,
+      "warnings": [],
+      "interfaces": {
+        "anchors": {
+          "offset_mm": 0.35,
+          "contour_step_mm": 0.025,
+          "layers": [
+            {
+              "layer": 1,
+              "crossings": [
+                {
+                  "width_mm": 1.025,
+                  "midpoint_xy_mm": [
+                    140.05,
+                    91.206
+                  ]
+                },
+                {
+                  "width_mm": 1.0,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    94.104
+                  ]
+                },
+                {
+                  "width_mm": 0.475,
+                  "midpoint_xy_mm": [
+                    135.851,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.475,
+                  "midpoint_xy_mm": [
+                    135.351,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 1.0,
+                  "midpoint_xy_mm": [
+                    119.578,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 1.0,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    94.084
+                  ]
+                },
+                {
+                  "width_mm": 1.025,
+                  "midpoint_xy_mm": [
+                    115.15,
+                    91.211
+                  ]
+                }
+              ],
+              "width_mm": 6.0,
+              "width_per_R99_site_mm": [
+                1.025,
+                1.0,
+                0.95,
+                1.0,
+                1.0,
+                1.025
+              ]
+            },
+            {
+              "layer": 2,
+              "crossings": [
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    140.05,
+                    90.906
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    91.48
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    93.805
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    139.95,
+                    94.405
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    135.876,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    135.301,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.4,
+                  "midpoint_xy_mm": [
+                    119.878,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    119.303,
+                    98.78
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    94.383
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    93.809
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.25,
+                    91.484
+                  ]
+                },
+                {
+                  "width_mm": 0.425,
+                  "midpoint_xy_mm": [
+                    115.15,
+                    90.91
+                  ]
+                }
+              ],
+              "width_mm": 5.0,
+              "width_per_R99_site_mm": [
+                0.85,
+                0.825,
+                0.8,
+                0.825,
+                0.85,
+                0.85
+              ]
+            }
+          ],
+          "section_mm2": 2.2
+        },
+        "native_support": false,
+        "unsupported_starts": 0,
+        "checked_sections": [
+          "bezel_layer_1",
+          "bezel_layer_2",
+          "bezel_layer_3",
+          "front_left",
+          "rear_left",
+          "front_right",
+          "rear_right"
+        ]
+      }
+    }
+  }
+}

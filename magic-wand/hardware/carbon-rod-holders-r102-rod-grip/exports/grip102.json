@@ -1,0 +1,262 @@
+{
+  "revision": "R102",
+  "physical_fit_verified": false,
+  "sliced": false,
+  "nominal_rod_mm": 8.0,
+  "xiao_holder": {
+    "files": [
+      "XIAO_Rod_Holder-assembly.stl",
+      "XIAO_Rod_Holder-SOURCE-REQUIRES-PREPARATION.stl"
+    ],
+    "spring_lands": [
+      {
+        "name": "near ring",
+        "land_y_mm": [
+          -4.75,
+          -2.85
+        ],
+        "lead_in_chamfers_y_mm": [
+          [
+            -5.0,
+            -4.75
+          ],
+          [
+            -2.85,
+            -2.6
+          ]
+        ],
+        "relaxed_bore_mm": {
+          "before": 7.9,
+          "after": 7.82
+        },
+        "radius_mm": {
+          "before": 3.95,
+          "after": 3.91
+        },
+        "smaller_than_the_nominal_rod_by_mm": {
+          "before": 0.1,
+          "after": 0.18
+        },
+        "chamfer_rim_diameter_mm": {
+          "before": 8.4,
+          "after": 8.4
+        },
+        "chamfer_deg_from_the_rod": {
+          "before": 45.0,
+          "after": 49.2
+        }
+      },
+      {
+        "name": "far ring",
+        "land_y_mm": [
+          20.05,
+          23.15
+        ],
+        "lead_in_chamfers_y_mm": [
+          [
+            19.8,
+            20.05
+          ],
+          [
+            23.15,
+            23.4
+          ]
+        ],
+        "relaxed_bore_mm": {
+          "before": 7.9,
+          "after": 7.82
+        },
+        "radius_mm": {
+          "before": 3.95,
+          "after": 3.91
+        },
+        "smaller_than_the_nominal_rod_by_mm": {
+          "before": 0.1,
+          "after": 0.18
+        },
+        "chamfer_rim_diameter_mm": {
+          "before": 8.4,
+          "after": 8.4
+        },
+        "chamfer_deg_from_the_rod": {
+          "before": 45.0,
+          "after": 49.2
+        }
+      }
+    ],
+    "print_pose": {
+      "axes": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      ],
+      "shift_mm": [
+        14.6,
+        4.829629,
+        23.4
+      ],
+      "reading": "print = axes @ assembly + shift; R22's export, front face on the bed"
+    }
+  },
+  "key_holder": {
+    "files": [
+      "key-carrier.stl",
+      "key-carrier-release.stl"
+    ],
+    "spring_lands": [
+      {
+        "name": "split ring",
+        "land_y_mm": [
+          9.25,
+          12.35
+        ],
+        "lead_in_chamfers_y_mm": [
+          [
+            9.0,
+            9.25
+          ],
+          [
+            12.35,
+            12.6
+          ]
+        ],
+        "relaxed_bore_mm": {
+          "before": 7.8,
+          "after": 7.76
+        },
+        "radius_mm": {
+          "before": 3.9,
+          "after": 3.88
+        },
+        "smaller_than_the_nominal_rod_by_mm": {
+          "before": 0.2,
+          "after": 0.24
+        },
+        "chamfer_rim_diameter_mm": {
+          "before": 8.3,
+          "after": 8.3
+        },
+        "chamfer_deg_from_the_rod": {
+          "before": 45.0,
+          "after": 47.2
+        }
+      }
+    ],
+    "release_copy": "the same corners move by the same amounts in both files, so the bent catch still differs from the holder only at the catch"
+  },
+  "not_changed": [
+    "the rod centre line (X = Z = 0)",
+    "every chamfer rim, both lead-in skirts, the key holder's 8.0 mm rear ring and 8.55 mm sleeve, the XIAO holder's 8.4 mm relief",
+    "each ring's outside, gap, width and root",
+    "everything that is not a rod ring"
+  ],
+  "written": {
+    "XIAO_Rod_Holder-assembly.stl": {
+      "source": "carbon-rod-holders-r99-xiao-right-ground-relief/exports/XIAO_Rod_Holder-assembly.stl",
+      "source_sha256": "d24e05ed9b6a7061cfe532bb146cecd423ec45224a041df487cbccf771abeaeb",
+      "sha256": "295240118f4c44acf37b69161da0060a88a54c615721795595fc70e82343b0b8",
+      "pose": "assembly",
+      "triangles": 9570,
+      "triangles_changed": 3211,
+      "corners_moved": 7615,
+      "triangle_order": "as the source file",
+      "triangles_set_facing_as_stored": []
+    },
+    "XIAO_Rod_Holder-SOURCE-REQUIRES-PREPARATION.stl": {
+      "source": "carbon-rod-holders-r99-xiao-right-ground-relief/exports/XIAO_Rod_Holder-SOURCE-REQUIRES-PREPARATION.stl",
+      "source_sha256": "628aa21cd166ab59fa38e17519d989b2c2699a1c7e9012ec86402a808fb24810",
+      "sha256": "982ea0530ea0e3da9296c3412410374b8547840383bb9612f8fccb653cb81e1a",
+      "pose": "print",
+      "triangles": 9424,
+      "triangles_changed": 3211,
+      "corners_moved": 7615,
+      "triangle_order": "as the source file",
+      "triangles_set_facing_as_stored": []
+    },
+    "key-carrier.stl": {
+      "source": "carbon-rod-holders-r100-raised-touch-hinge/exports/models/key-carrier.stl",
+      "source_sha256": "61ca4eb1279242b7edbe8de72a66a77b8d0678d31ae493fe19c63b716702c651",
+      "sha256": "0e6b25917ee25bbaa55303e44938ac2fc8d497a0f64c28ed63fdcd692918ec45",
+      "pose": "assembly",
+      "triangles": 314038,
+      "triangles_changed": 1087,
+      "corners_moved": 2508,
+      "triangle_order": "as the source file",
+      "triangles_set_facing_as_stored": [
+        {
+          "triangle": 4515,
+          "corner": 2,
+          "stored_corner_mm": [
+            -4.0,
+            9.051977,
+            -0.876456
+          ],
+          "moved_toward_the_centre_line_mm": {
+            "by_the_even_fade": 0.0041582,
+            "repaired": 0.0043631
+          },
+          "area_mm2": {
+            "stored": 3.933e-05,
+            "turned_over": 1.886e-05,
+            "repaired": 3.933e-05
+          },
+          "turned_from_stored_deg": {
+            "turned_over": 178.47,
+            "repaired": 77.42
+          },
+          "limit": "moving only toward the centre line, this sliver cannot come nearer than 54 degrees to its stored facing"
+        }
+      ]
+    },
+    "key-carrier-release.stl": {
+      "source": "carbon-rod-holders-r100-raised-touch-hinge/exports/models/key-carrier-release.stl",
+      "source_sha256": "e5b9deecc86ff7fd99eb273b9365c22140370d743dd4479e7df6a7270251de0d",
+      "sha256": "8d84073b7723d7e1e68fc4f91780f3239c557127259abc44d1310c7ed4218e47",
+      "pose": "assembly",
+      "triangles": 314038,
+      "triangles_changed": 1087,
+      "corners_moved": 2508,
+      "triangle_order": "as the source file",
+      "triangles_set_facing_as_stored": [
+        {
+          "triangle": 4515,
+          "corner": 2,
+          "stored_corner_mm": [
+            -4.0,
+            9.051977,
+            -0.876456
+          ],
+          "moved_toward_the_centre_line_mm": {
+            "by_the_even_fade": 0.0041582,
+            "repaired": 0.0043631
+          },
+          "area_mm2": {
+            "stored": 3.933e-05,
+            "turned_over": 1.886e-05,
+            "repaired": 3.933e-05
+          },
+          "turned_from_stored_deg": {
+            "turned_over": 178.47,
+            "repaired": 77.42
+          },
+          "limit": "moving only toward the centre line, this sliver cannot come nearer than 54 degrees to its stored facing"
+        }
+      ]
+    }
+  },
+  "source_sha256": {
+    "design102.py": "04eab8ef13ec575022d23c3b000d65d2894e2f0c143a2621059deef55ee00a1d"
+  }
+}

@@ -1,6 +1,12 @@
 {
-  "current": "r101",
+  "current": "r102",
   "versions": [
+    {
+      "id": "r102",
+      "label": "R102 · Snugger rod grips",
+      "guide": "../../carbon-rod-holders-r102-rod-grip/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r101",
       "label": "R101 XIAO keeper trial",
