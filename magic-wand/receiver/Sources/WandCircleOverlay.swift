@@ -109,28 +109,12 @@ final class WandCircleOverlay {
             if #available(macOS 15.2,*) {
                 SCScreenshotManager.captureImage(in:rect) {image,_ in
                     DispatchQueue.global(qos:.utility).async {
-                        let success=image.map(Self.save) ?? false
+                        let success=image.map { WandScreenshotFile.save($0, bounds:rect) } ?? false
                         DispatchQueue.main.async { self.flash(rect,success:success) }
                     }
                 }
             } else {self.flash(rect,success:false)}
         }
-    }
-    private static func save(_ image:CGImage)->Bool {
-        let fm=FileManager.default
-        let location=UserDefaults.standard.persistentDomain(forName:"com.apple.screencapture")?["location"] as? String
-        let folder:URL
-        if let location,!location.isEmpty {
-            folder=URL(fileURLWithPath:(location as NSString).expandingTildeInPath,isDirectory:true)
-        } else if let desktop=fm.urls(for:.desktopDirectory,in:.userDomainMask).first {folder=desktop}
-        else {return false}
-        let data=NSMutableData()
-        guard let dest=CGImageDestinationCreateWithData(data,"public.png" as CFString,1,nil) else{return false}
-        CGImageDestinationAddImage(dest,image,nil)
-        guard CGImageDestinationFinalize(dest) else{return false}
-        let url=folder.appendingPathComponent("Wand Screenshot "+UUID().uuidString+".png")
-        do {try (data as Data).write(to:url,options:.withoutOverwriting);return true}
-        catch {return false}
     }
     private func flash(_ bounds:CGRect,success:Bool) {
         log("CIRCLE_SCREENSHOT",success ? "saved":"capture or save failed")
@@ -143,5 +127,57 @@ final class WandCircleOverlay {
             context.duration=0.55
             for (panel,_) in panels {panel.animator().alphaValue=0}
         } completionHandler: {self.clear()}
+    }
+}
+
+/// Ethan's “normal screenshot”. Agent Flow recognises capture metadata, not
+/// the filename. Leave attachment and its recording window to the existing
+/// watcher so a circle never pastes into the front app. — GPT-6.3 Astra
+enum WandScreenshotFile {
+    static func save(_ image:CGImage, bounds:CGRect) -> Bool {
+        let location=UserDefaults.standard.persistentDomain(forName:"com.apple.screencapture")?["location"] as? String
+        let folder:URL
+        if let location,!location.isEmpty {
+            folder=URL(fileURLWithPath:(location as NSString).expandingTildeInPath,isDirectory:true)
+        } else if let desktop=FileManager.default.urls(for:.desktopDirectory,in:.userDomainMask).first {folder=desktop}
+        else {return false}
+        return write(image, bounds:bounds, in:folder, at:Date()) != nil
+    }
+
+    static func write(_ image:CGImage, bounds:CGRect, in folder:URL, at date:Date) -> URL? {
+        let data=NSMutableData()
+        guard let dest=CGImageDestinationCreateWithData(data,"public.png" as CFString,1,nil) else{return nil}
+        // macOS also embeds this comment. It survives copying to a volume
+        // without extended attributes and is the watcher's metadata fallback.
+        let exif=[kCGImagePropertyExifUserComment:"Screenshot"]
+        CGImageDestinationAddImage(dest,image,[kCGImagePropertyExifDictionary:exif] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else{return nil}
+
+        // Only expose a PNG after the pixels and metadata are complete.
+        // A second capture in the same second must never replace the first.
+        let staging=folder.appendingPathComponent(".wand-"+UUID().uuidString+".tmp")
+        do {try (data as Data).write(to:staging,options:.withoutOverwriting)}
+        catch {return nil}
+        defer {try? FileManager.default.removeItem(at:staging)}
+        func tag(_ name:String,_ value:Any) {
+            guard let bytes=try? PropertyListSerialization.data(fromPropertyList:value,format:.binary,options:0) else{return}
+            _=bytes.withUnsafeBytes { buffer in
+                setxattr(staging.path,"com.apple.metadata:"+name,buffer.baseAddress,buffer.count,0,XATTR_NOFOLLOW)
+            }
+        }
+        tag("kMDItemScreenCaptureGlobalRect",[bounds.minX,bounds.minY,bounds.width,bounds.height].map(Double.init))
+        tag("kMDItemScreenCaptureType","selection")
+        tag("kMDItemIsScreenCapture",true)
+        let formatter=DateFormatter()
+        formatter.locale=Locale(identifier:"en_US_POSIX")
+        formatter.dateFormat="yyyy-MM-dd 'at' HH.mm.ss"
+        let stem="Screenshot "+formatter.string(from:date)
+        for index in 1...100 {
+            let suffix=index == 1 ? "" : " (\(index))"
+            let url=folder.appendingPathComponent(stem+suffix+".png")
+            if renamex_np(staging.path,url.path,UInt32(RENAME_EXCL)) == 0 {return url}
+            if errno != EEXIST {return nil}
+        }
+        return nil
     }
 }

@@ -3289,3 +3289,19 @@ For slow V3 scrolling, keep accumulated travel in lines and convert only the
 output quantum. Scaling the initial wheel unit would change startup travel.
 The native page fixture checks first output, matched target speeds and release
 in both directions. Applications may scale precise events differently.
+
+## Screenshot pickup and speech during the HUD (2026-12-12)
+
+A successful circle save only proved the PNG existed. The recording watcher
+rejected the original image even after renaming it. It accepted the same save
+path with the macOS screenshot marker and the embedded Screenshot comment,
+including a copy with the file attributes stripped. Publish a finished image
+once in the configured folder. Keep the recording window, deduplication and
+prompt assembly with the watcher. Never paste over the focused input.
+
+When a Stop appears missing, compare the speech pin's edge counter with the
+receiver's down and up events, then the recording app's decisions. HUD events
+alone are not speech presses. Replaying a speech cycle with the HUD visible
+and with the HUD key held produced one down and one up in each case. This
+does not establish that a particular physical switch closed or that a live
+recording attached an image. Found and verified by GPT-6.3 Astra.
