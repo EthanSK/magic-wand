@@ -3,6 +3,14 @@
 A separate hardware profile for the **original Seeed XIAO nRF52840 Sense** wand. The Puck.js
 profile, its firmware and its installed program are unchanged and remain the default.
 
+## Wake with one click
+
+On the current touch-pad layout, firmware 27 arms all five switches for deep
+standby. Click the mouse button (D0) or any corner key (D2, D6, D8, D9) once.
+There is no need to hold it. The wake click starts the board. Wait for the
+connection before clicking to issue a command. The touch pad (D4) and mouse
+rest contact (D7) do not wake a powered-down board.
+
 ## How the controls are reused
 
 The Sense does not get a second copy of the gestures. Wand Receiver runs the canonical Puck
@@ -87,7 +95,7 @@ D6, D9 and D10 are still controls, so pressing any of them still blocks a wirele
 
 To check each soldered input separately, firmware 14 also sends `Ein D0=l:n D1=l:n D4=l:n D6=l:n D8=l:n` event lines. `l` is the debounced pin level (1 = high, 0 = low) and `n` counts that pin's level changes since the board started. A line is sent when a level changes (at most every 25 ms), when a host session starts and every 10 seconds. The installed receiver logs these lines as `SENSE_EVENT`, so no receiver update is needed. Several changes inside 25 ms share one line, so these lines show the order of two contact changes only when they land in different lines, and never their exact spacing.
 
-The levels are raw, not "pressed". A closed key or click contact reads 0. The DFR0030 drives D4 itself and reads 1 while touched; D4 has a pull-down, so it reads 0 when the module is unplugged or unpowered. D0, D1, D4 and D8 never wake the board, delay sleep or block an update, so a stuck or miswired lead on those pins cannot change the existing controls. They are disconnected in standby, so a lead stuck to GND draws no pull-up current while the board is off. D6 is the mouse button, so it does all three, like any grip button.
+On the historical firmware 14 layout the levels are raw, not "pressed". A closed key or click contact reads 0. The DFR0030 drives D4 itself and reads 1 while touched; D4 has a pull-down, so it reads 0 when the module is unplugged or unpowered. D0, D1, D4 and D8 never wake the board, delay sleep or block an update, so a stuck or miswired lead on those pins cannot change the existing controls. They are disconnected in standby, so a lead stuck to GND draws no pull-up current while the board is off. D6 is the mouse button, so it does all three, like any grip button.
 
 - Streams each 104 Hz LSM6DS3TR-C reading (gyro 500 deg/s range, accelerometer 4 g with the
   Puck's 50 Hz anti-alias filter) plus button edges and press counters. 10 ms switch debounce.

@@ -44,7 +44,7 @@
     "shim": "./sim/espruino.js?v=0fba4637ae",
     "device": "./device/wand-mouse-prototype.js?v=d83a4fb022",
     "bridge": "./device/wand-mode-bridge.compact.js?v=f35a27bd2b",
-    "wand": "./data/wand.json?v=2dd78a8a8b",
+    "wand": "./data/wand.json?v=8b2032a7a8",
     "hud": "./data/hud.json?v=cdd0fb60fb"
   }
   </script>
@@ -358,6 +358,7 @@
           <details class="more">
             <summary>Status notes</summary>
             <ul class="status-list">
+              <li>Sense firmware 27 lets you wake the touch-pad wand with one click of any button. After deep sleep, wait for Bluetooth to reconnect before clicking again to use the button.</li>
               <li>Receiver 1.3.28 (239) saves circled areas as standard screenshots. During a recording, Agent Flow can add them to the prompt without changing the clipboard.</li>
               <li>Receiver 1.3.27 (238) restores live key levels and Button Activity on firmware 26. The dashboard accepts the touch timestamp at the end of each pin report and keeps it separate from the pin values.</li>
               <li>Receiver 1.3.26 (237) adds a top-left screenshot shortcut for the touch-pad Sense. Hold the key, circle an area and release to save its rectangular bounds. Leave the loop open to cancel. Slow vertical scrolling uses smaller steps after the first line. Lift your finger to reposition after swiping. Two session switches in Debug View let you compare both changes. Timing summaries cover the last minute of input without storing screen content or pointer positions.</li>
