@@ -1,3 +1,4 @@
+// Inert Swift tests for Sense pointer ownership, dashboard delivery and touch. — GPT-6.3 Astra
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,rmSync,readFileSync} from 'node:fs';
@@ -76,7 +77,9 @@ precondition(values.last?["status"] as? String == "after packets")
 close(fd);unlink(path)
 print("PASS")`);
   const built=spawnSync('swiftc',[join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);
-  const run=spawnSync(join(dir,'check'),[join(dir,'socket')],{encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
+  // A long temporary directory can exceed macOS's socket path limit. Keep the
+  // socket private to this fixture. Found and fixed by GPT-6.3 Astra.
+  const run=spawnSync(join(dir,'check'),['socket'],{cwd:dir,encoding:'utf8',timeout:10000});assert.equal(run.status,0,run.stderr+run.stdout);assert.match(run.stdout,/PASS/);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 

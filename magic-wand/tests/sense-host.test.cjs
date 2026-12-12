@@ -319,6 +319,35 @@ test("live sensitivity ratios restore standard gain without changing axes or oth
   }
 });
 
+test("only the matching mouse press can shorten a Sense button guard", () => {
+  const s = createSense({ zero: '{"x":0,"y":0,"z":0}', options: { hasTouchFollow:true, hasNativeMouseDrag:true } });
+  const edge = mask => { s.advance(0.1); s.api.deliver(s.now, mask, null, null); return s.now; };
+  const first = edge(1);
+  assert.equal(s.ctx.wandSettleUntil, first + 0.05);
+  const release = edge(0);
+  s.api.shortenDragPressGuard(first);
+  assert.equal(s.ctx.wandSettleUntil, release + 0.07);
+  const second = edge(1);
+  s.api.shortenDragPressGuard(first);
+  assert.equal(s.ctx.wandSettleUntil, second + 0.05, "ignore a stale press");
+  s.ctx.wandMotionReadyAt = second + 0.2;
+  s.api.shortenDragPressGuard(second);
+  const guardMs = JSON.parse(read("wand.json")).tuning.secondDragPressGuardMs;
+  assert.equal(s.ctx.wandSettleUntil, second + guardMs / 1000);
+  assert.equal(s.ctx.wandMotionReadyAt, second + 0.2);
+  edge(0);
+  for (const other of [2, 4]) {
+    const chord = edge(other | 1);
+    s.api.shortenDragPressGuard(chord);
+    assert.equal(s.ctx.wandSettleUntil, chord + 0.05);
+    edge(other);
+    const simultaneousRelease = edge(1);
+    s.api.shortenDragPressGuard(simultaneousRelease);
+    assert.equal(s.ctx.wandSettleUntil, simultaneousRelease + 0.07);
+    edge(0);
+  }
+});
+
 test("debug pause holds full-rate sensing for the dashboard without changing the program's own rate", () => {
   const s = createSense({ zero: '{"x":0,"y":0,"z":0}' });
   s.api.repl("global.WAND_UPDATING=false;setMouseFollow(false);");

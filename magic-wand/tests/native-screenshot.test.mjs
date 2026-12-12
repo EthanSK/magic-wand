@@ -57,7 +57,7 @@ final class Harness {
  var hasPointerOutputInterpolation=false,isSense=false
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  func invalidatePointerMotion(){}
- final class ClickLight {var count=0;func clickLight(){count+=1}}
+ final class ClickLight {var count=0;func clickLight(){count+=1};func shortenDragPressGuard(at time:Double){preconditionFailure("screenshots keep their guard")}}
  let senseVirtual:ClickLight?=ClickLight()
  func cancelMouseExitClick(){}
  var scrollFollowBefore=false

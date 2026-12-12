@@ -99,6 +99,12 @@ final class WandVirtualPuck {
         _ = api?.invokeMethod("clickLight", withArguments: [])
     }
 
+    /// Use the second press's sample time, even if its delivery to the Mac was late. — GPT-6.3 Astra
+    func shortenDragPressGuard(at time: Double) {
+        guard !dead, time.isFinite else { return }
+        api?.invokeMethod("shortenDragPressGuard", withArguments: [time])
+    }
+
     /// Apply one Sense frame at its device-aligned time. Values are already
     /// in Puck units and the Puck body frame.
     func deliver(time: Double, mask: Int, accel: [Int]?, gyro: [Int]?) {

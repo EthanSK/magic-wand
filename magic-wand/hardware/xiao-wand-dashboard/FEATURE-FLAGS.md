@@ -32,8 +32,9 @@ leaves gesture/click evidence and wheel fractions unchanged. Long-gap protection
 ON caps integration at25ms by default, adjustable from1 to50ms. OFF removes this
 cap but retains the accepted1–50ms input bound. It does not drop old packets.
 
-Button jolt guards retain the existing50ms press and70ms release suppression;
-they are now independently switchable. Touch double-tap centering, HUD double
+Button jolt guards drop movement for 50 ms on press and 70 ms on release.
+A native tap-then-hold drag uses 10 ms on the second press. Turning the guards
+off bypasses all three windows. Touch double-tap centering, HUD double
 right-click, triple-click screenshot, pointer during held HUD, sustained scroll,
 vertical inversion, flick/review/guide and quiet-hold choices are also exposed.
 Inactive modes retain a selected choice instead of an inert switch.

@@ -26,6 +26,7 @@
   function create(G, native) {
     var timers = {}, nextTimer = 1, dead = false, booting = true, bootErrors = 0;
     var override; // Device-aligned reading time while one telemetry frame is applied.
+    var previousMask = 0, mousePressAt;
     var linkUp = false, imuMode = -1, lastLight = "", lastDelivered = -Infinity;
     var batteryVolts, batteryPercent;
     var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2", recording: "D30" };
@@ -225,14 +226,27 @@
       return ok;
     }
 
+    // For Ethan's “double click and hold”, Swift has already pressed the native
+    // button. Drop just the first 10 ms of movement, without touching another
+    // button's guard or restarting the wait on delivery. Found and fixed by GPT-6.3 Astra. — GPT-6.3 Astra
+    function shortenDragPressGuard(time) {
+      if (mousePressAt === time && G.wandHasButtonJoltGuard !== false && G.wandSettleUntil > time) {
+        G.wandSettleUntil = Math.min(G.wandSettleUntil, time + 0.010);
+      }
+    }
+
     // One telemetry frame: button state first (its watches see the same time),
     // then one reading. acc in Puck units (8192 per g), gyro in Puck units (134 per deg/s).
     function deliver(time, mask, acc, gyro) {
       if (dead) return;
       override = time;
       try {
+        if (mask !== previousMask) {
+          mousePressAt = previousMask === 0 && mask === 1 ? time : undefined;
+          previousMask = mask;
+        }
         for (var i = 0; i < PINS.length; i++) device.setPin(PINS[i][0], mask & PINS[i][1] ? 0 : 1);
-        // Only bypass the requested50/70ms jolt window. Cold-start readiness
+        // Only bypass the button jolt window. Cold-start readiness
         // and every other motion/control decision retain their own guards.
         if (G.wandHasButtonJoltGuard === false) G.wandSettleUntil = 0;
         if (acc && device.awake) {
@@ -262,6 +276,7 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
+      shortenDragPressGuard: shortenDragPressGuard,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
       teardown: function () { stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
