@@ -322,7 +322,9 @@ class ReceiverObserver:
 # Firmware 14 sends `Ein D0=l:n ...` lines; Wand Receiver (build 197) writes each one
 # to its log as `<UTC time> SENSE_EVENT in D0=l:n ...`. l is the debounced pin level
 # (1 high, 0 low) and n counts that pin's level changes since the board started.
-INPUT_LINE=re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) SENSE_EVENT in ((?:D(?:10|[0-9])=[01]:\d{1,10})(?: D(?:10|[0-9])=[01]:\d{1,10}){0,10})')
+# Firmware 26 appends the board's last D4 edge clock. It is not a pin or a
+# replacement for the receiver wall time. Never forward the rest of a log line.
+INPUT_LINE=re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) SENSE_EVENT in ((?:D(?:10|[0-9])=[01]:[0-9]{1,10})(?: D(?:10|[0-9])=[01]:[0-9]{1,10}){0,10})(?: t4=([0-9]{1,10}))?')
 def parse_input_report(line):
     """Return ({pin:{'level','changes'}}, log time) for one receiver log line, or None.
 
@@ -331,11 +333,13 @@ def parse_input_report(line):
     """
     m=INPUT_LINE.fullmatch(line.rstrip('\n'))
     if not m:return None
+    if m.group(3) is not None and int(m.group(3))>0xffffffff:return None
     levels={}
     for item in m.group(2).split():
         pin,value=item.split('=');level,changes=value.split(':')
         if pin in levels:return None
         levels[pin]={'level':int(level),'changes':int(changes)}
+    if m.group(3) is not None and 'D4' not in levels:return None
     try:at=calendar.timegm(time.strptime(m.group(1),'%Y-%m-%dT%H:%M:%SZ'))
     except (ValueError,OverflowError):return None
     return levels,at
