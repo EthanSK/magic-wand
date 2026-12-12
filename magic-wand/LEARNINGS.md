@@ -4,6 +4,20 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Distinguish rod rotation, keeper engagement and paddle lift
+
+Fitted observation and CAD check — 2026-12-12. Only the XIAO holder turned around
+the carbon rod. Its split rings provide that grip. The sliding keeper retains the
+board inside the holder. At the other end, the separate paddle stop limits lift.
+Identify which interface moved before tightening anything.
+
+In the [R102 grip trial](hardware/carbon-rod-holders-r102-rod-grip/), a small radial
+adjustment on a tapered entry inverted a narrow triangle in the first candidate.
+Matching bounding boxes and a closed mesh missed it. Compare the direction of
+each changed face with the original and check the actual wall paths after slicing.
+The disposable first-layer brim on the key carrier crosses the extended rod axis.
+Check that separately from the opening that remains after removal.
+
 ## Contextual first holds must preserve the explicit second-press drag
 
 Self-improved — 2026-12-11. A touch-profile branch that cancelled the existing physical-time

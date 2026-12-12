@@ -1,0 +1,924 @@
+{
+ "revision": "R102",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "nominal_rod_mm": 8.0,
+ "drawn": {
+  "xiao_holder": [
+   {
+    "name": "near ring",
+    "land_y_mm": [
+     -4.75,
+     -2.85
+    ],
+    "lead_in_chamfers_y_mm": [
+     [
+      -5.0,
+      -4.75
+     ],
+     [
+      -2.85,
+      -2.6
+     ]
+    ],
+    "relaxed_bore_mm": {
+     "before": 7.9,
+     "after": 7.82
+    },
+    "radius_mm": {
+     "before": 3.95,
+     "after": 3.91
+    },
+    "smaller_than_the_nominal_rod_by_mm": {
+     "before": 0.1,
+     "after": 0.18
+    },
+    "chamfer_rim_diameter_mm": {
+     "before": 8.4,
+     "after": 8.4
+    },
+    "chamfer_deg_from_the_rod": {
+     "before": 45.0,
+     "after": 49.2
+    }
+   },
+   {
+    "name": "far ring",
+    "land_y_mm": [
+     20.05,
+     23.15
+    ],
+    "lead_in_chamfers_y_mm": [
+     [
+      19.8,
+      20.05
+     ],
+     [
+      23.15,
+      23.4
+     ]
+    ],
+    "relaxed_bore_mm": {
+     "before": 7.9,
+     "after": 7.82
+    },
+    "radius_mm": {
+     "before": 3.95,
+     "after": 3.91
+    },
+    "smaller_than_the_nominal_rod_by_mm": {
+     "before": 0.1,
+     "after": 0.18
+    },
+    "chamfer_rim_diameter_mm": {
+     "before": 8.4,
+     "after": 8.4
+    },
+    "chamfer_deg_from_the_rod": {
+     "before": 45.0,
+     "after": 49.2
+    }
+   }
+  ],
+  "key_holder": [
+   {
+    "name": "split ring",
+    "land_y_mm": [
+     9.25,
+     12.35
+    ],
+    "lead_in_chamfers_y_mm": [
+     [
+      9.0,
+      9.25
+     ],
+     [
+      12.35,
+      12.6
+     ]
+    ],
+    "relaxed_bore_mm": {
+     "before": 7.8,
+     "after": 7.76
+    },
+    "radius_mm": {
+     "before": 3.9,
+     "after": 3.88
+    },
+    "smaller_than_the_nominal_rod_by_mm": {
+     "before": 0.2,
+     "after": 0.24
+    },
+    "chamfer_rim_diameter_mm": {
+     "before": 8.3,
+     "after": 8.3
+    },
+    "chamfer_deg_from_the_rod": {
+     "before": 45.0,
+     "after": 47.2
+    }
+   }
+  ]
+ },
+ "parts": {
+  "XIAO_Rod_Holder-assembly.stl": {
+   "source": "carbon-rod-holders-r99-xiao-right-ground-relief/exports/XIAO_Rod_Holder-assembly.stl",
+   "source_sha256_as_drawn_on": true,
+   "sha256": "295240118f4c44acf37b69161da0060a88a54c615721795595fc70e82343b0b8",
+   "pose": "assembly",
+   "triangles": {
+    "before": 9570,
+    "after": 9570,
+    "changed": 3211,
+    "unchanged_stored_identically": true,
+    "flags_identical": true
+   },
+   "corners": {
+    "all": 28710,
+    "moved": 7615,
+    "moved_outside_a_land_and_its_chamfers": 0,
+    "largest_move_mm": 0.04,
+    "largest_move_along_the_rod_mm": 0.0,
+    "largest_move_sideways_round_the_rod_mm": 2e-07,
+    "any_moved_outward": false,
+    "largest_inward_mm": 0.04
+   },
+   "box_mm": {
+    "before": [
+     -14.600000381469727,
+     -5.0,
+     -4.829599857330322,
+     14.600000381469727,
+     23.399999618530273,
+     18.600000381469727
+    ],
+    "after": [
+     -14.600000381469727,
+     -5.0,
+     -4.829599857330322,
+     14.600000381469727,
+     23.399999618530273,
+     18.600000381469727
+    ]
+   },
+   "spring_lands": [
+    {
+     "name": "near ring",
+     "land_y_mm": [
+      -4.75,
+      -2.85
+     ],
+     "corners_on_the_land": 1415,
+     "radius_mm": {
+      "before": [
+       3.9497,
+       3.95
+      ],
+      "after": [
+       3.9097,
+       3.91
+      ],
+      "drawn": {
+       "before": 3.95,
+       "after": 3.91
+      }
+     },
+     "bore_mm": {
+      "before": 7.9,
+      "after": 7.82
+     },
+     "step_on_radius_mm": 0.04,
+     "every_land_corner_took_the_whole_step": true,
+     "chamfer_rim_corners": 1639,
+     "chamfer_rim_radius_mm": 4.2,
+     "largest_move_of_a_rim_corner_mm": 0.0,
+     "rim_reading": "rim corners on the end faces do not move at all; a few stored a hair inside the rim, on the chamfer, move by under a micron",
+     "skirt_start_corners": 1012,
+     "skirt_start_corners_moved": 0,
+     "gap_under_the_ring": {
+      "between_the_ends_of_the_full_bore_deg": 33.62,
+      "least_opening_between_the_tips_mm": {
+       "before": 1.303,
+       "after": 1.303
+      },
+      "reading": "the ring's outside and its tips' outer halves are as stored; the opening differs only by what the smaller bore draws the tips' inner corners in"
+     },
+     "nominal_rod_opens_the_ring_by_mm_on_radius": {
+      "before": 0.05,
+      "after": 0.09
+     }
+    },
+    {
+     "name": "far ring",
+     "land_y_mm": [
+      20.05,
+      23.15
+     ],
+     "corners_on_the_land": 1456,
+     "radius_mm": {
+      "before": [
+       3.9497,
+       3.95
+      ],
+      "after": [
+       3.9097,
+       3.91
+      ],
+      "drawn": {
+       "before": 3.95,
+       "after": 3.91
+      }
+     },
+     "bore_mm": {
+      "before": 7.9,
+      "after": 7.82
+     },
+     "step_on_radius_mm": 0.04,
+     "every_land_corner_took_the_whole_step": true,
+     "chamfer_rim_corners": 1580,
+     "chamfer_rim_radius_mm": 4.2,
+     "largest_move_of_a_rim_corner_mm": 0.0,
+     "rim_reading": "rim corners on the end faces do not move at all; a few stored a hair inside the rim, on the chamfer, move by under a micron",
+     "skirt_start_corners": 0,
+     "skirt_start_corners_moved": 0,
+     "gap_under_the_ring": {
+      "between_the_ends_of_the_full_bore_deg": 33.62,
+      "least_opening_between_the_tips_mm": {
+       "before": 1.303,
+       "after": 1.303
+      },
+      "reading": "the ring's outside and its tips' outer halves are as stored; the opening differs only by what the smaller bore draws the tips' inner corners in"
+     },
+     "nominal_rod_opens_the_ring_by_mm_on_radius": {
+      "before": 0.05,
+      "after": 0.09
+     }
+    }
+   ],
+   "nearest_corner_to_the_rod_line_outside_the_lands_mm": {
+    "before": 3.95,
+    "after": 3.95,
+    "same_corners": true
+   },
+   "normals": {
+    "changed_triangles_turned_by_at_most_deg": 9.09,
+    "expected_at_most_deg": 9.09,
+    "slivers_under_0p00001_mm2_not_judged": 176,
+    "slivers_in_the_source_among_them": 176,
+    "local_surface_checks": [],
+    "raw_angle_limit_passed": true
+   },
+   "volume_mm3": {
+    "before": 2302.923,
+    "after": 2307.983,
+    "added": 5.06
+   }
+  },
+  "XIAO_Rod_Holder-SOURCE-REQUIRES-PREPARATION.stl": {
+   "source": "carbon-rod-holders-r99-xiao-right-ground-relief/exports/XIAO_Rod_Holder-SOURCE-REQUIRES-PREPARATION.stl",
+   "source_sha256_as_drawn_on": true,
+   "sha256": "982ea0530ea0e3da9296c3412410374b8547840383bb9612f8fccb653cb81e1a",
+   "pose": "print",
+   "triangles": {
+    "before": 9424,
+    "after": 9424,
+    "changed": 3211,
+    "unchanged_stored_identically": true,
+    "flags_identical": true
+   },
+   "corners": {
+    "all": 28272,
+    "moved": 7615,
+    "moved_outside_a_land_and_its_chamfers": 0,
+    "largest_move_mm": 0.040001,
+    "largest_move_along_the_rod_mm": 0.0,
+    "largest_move_sideways_round_the_rod_mm": 1e-06,
+    "any_moved_outward": false,
+    "largest_inward_mm": 0.040001
+   },
+   "box_mm": {
+    "before": [
+     0.0,
+     0.0,
+     0.0,
+     29.200000762939453,
+     23.42959976196289,
+     28.399999618530273
+    ],
+    "after": [
+     0.0,
+     0.0,
+     0.0,
+     29.200000762939453,
+     23.42959976196289,
+     28.399999618530273
+    ]
+   },
+   "spring_lands": [
+    {
+     "name": "near ring",
+     "land_y_mm": [
+      -4.75,
+      -2.85
+     ],
+     "corners_on_the_land": 1415,
+     "radius_mm": {
+      "before": [
+       3.9497,
+       3.95
+      ],
+      "after": [
+       3.9097,
+       3.91
+      ],
+      "drawn": {
+       "before": 3.95,
+       "after": 3.91
+      }
+     },
+     "bore_mm": {
+      "before": 7.9,
+      "after": 7.82
+     },
+     "step_on_radius_mm": 0.04,
+     "every_land_corner_took_the_whole_step": true,
+     "chamfer_rim_corners": 1639,
+     "chamfer_rim_radius_mm": 4.2,
+     "largest_move_of_a_rim_corner_mm": 0.0,
+     "rim_reading": "rim corners on the end faces do not move at all; a few stored a hair inside the rim, on the chamfer, move by under a micron",
+     "skirt_start_corners": 1012,
+     "skirt_start_corners_moved": 0,
+     "gap_under_the_ring": {
+      "between_the_ends_of_the_full_bore_deg": 33.62,
+      "least_opening_between_the_tips_mm": {
+       "before": 1.303,
+       "after": 1.303
+      },
+      "reading": "the ring's outside and its tips' outer halves are as stored; the opening differs only by what the smaller bore draws the tips' inner corners in"
+     },
+     "nominal_rod_opens_the_ring_by_mm_on_radius": {
+      "before": 0.05,
+      "after": 0.09
+     }
+    },
+    {
+     "name": "far ring",
+     "land_y_mm": [
+      20.05,
+      23.15
+     ],
+     "corners_on_the_land": 1456,
+     "radius_mm": {
+      "before": [
+       3.9497,
+       3.95
+      ],
+      "after": [
+       3.9097,
+       3.91
+      ],
+      "drawn": {
+       "before": 3.95,
+       "after": 3.91
+      }
+     },
+     "bore_mm": {
+      "before": 7.9,
+      "after": 7.82
+     },
+     "step_on_radius_mm": 0.04,
+     "every_land_corner_took_the_whole_step": true,
+     "chamfer_rim_corners": 1580,
+     "chamfer_rim_radius_mm": 4.2,
+     "largest_move_of_a_rim_corner_mm": 0.0,
+     "rim_reading": "rim corners on the end faces do not move at all; a few stored a hair inside the rim, on the chamfer, move by under a micron",
+     "skirt_start_corners": 0,
+     "skirt_start_corners_moved": 0,
+     "gap_under_the_ring": {
+      "between_the_ends_of_the_full_bore_deg": 33.62,
+      "least_opening_between_the_tips_mm": {
+       "before": 1.303,
+       "after": 1.303
+      },
+      "reading": "the ring's outside and its tips' outer halves are as stored; the opening differs only by what the smaller bore draws the tips' inner corners in"
+     },
+     "nominal_rod_opens_the_ring_by_mm_on_radius": {
+      "before": 0.05,
+      "after": 0.09
+     }
+    }
+   ],
+   "nearest_corner_to_the_rod_line_outside_the_lands_mm": {
+    "before": 3.95,
+    "after": 3.95,
+    "same_corners": true
+   },
+   "normals": {
+    "changed_triangles_turned_by_at_most_deg": 9.09,
+    "expected_at_most_deg": 9.09,
+    "slivers_under_0p00001_mm2_not_judged": 176,
+    "slivers_in_the_source_among_them": 176,
+    "local_surface_checks": [],
+    "raw_angle_limit_passed": true
+   },
+   "volume_mm3": {
+    "before": 2302.923,
+    "after": 2307.983,
+    "added": 5.06
+   }
+  },
+  "key-carrier.stl": {
+   "source": "carbon-rod-holders-r100-raised-touch-hinge/exports/models/key-carrier.stl",
+   "source_sha256_as_drawn_on": true,
+   "sha256": "0e6b25917ee25bbaa55303e44938ac2fc8d497a0f64c28ed63fdcd692918ec45",
+   "pose": "assembly",
+   "triangles": {
+    "before": 314038,
+    "after": 314038,
+    "changed": 1087,
+    "unchanged_stored_identically": true,
+    "flags_identical": true
+   },
+   "corners": {
+    "all": 942114,
+    "moved": 2508,
+    "moved_outside_a_land_and_its_chamfers": 0,
+    "largest_move_mm": 0.02,
+    "largest_move_along_the_rod_mm": 0.0,
+    "largest_move_sideways_round_the_rod_mm": 2e-07,
+    "any_moved_outward": false,
+    "largest_inward_mm": 0.02
+   },
+   "box_mm": {
+    "before": [
+     -32.29999923706055,
+     -18.84630012512207,
+     -4.781300067901611,
+     32.29999923706055,
+     47.050201416015625,
+     15.949999809265137
+    ],
+    "after": [
+     -32.29999923706055,
+     -18.84630012512207,
+     -4.781300067901611,
+     32.29999923706055,
+     47.050201416015625,
+     15.949999809265137
+    ]
+   },
+   "spring_lands": [
+    {
+     "name": "split ring",
+     "land_y_mm": [
+      9.25,
+      12.35
+     ],
+     "corners_on_the_land": 851,
+     "radius_mm": {
+      "before": [
+       3.8992,
+       3.9
+      ],
+      "after": [
+       3.8792,
+       3.88
+      ],
+      "drawn": {
+       "before": 3.9,
+       "after": 3.88
+      }
+     },
+     "bore_mm": {
+      "before": 7.8,
+      "after": 7.76
+     },
+     "step_on_radius_mm": 0.02,
+     "every_land_corner_took_the_whole_step": true,
+     "chamfer_rim_corners": 1253,
+     "chamfer_rim_radius_mm": 4.15,
+     "largest_move_of_a_rim_corner_mm": 9e-06,
+     "rim_reading": "rim corners on the end faces do not move at all; a few stored a hair inside the rim, on the chamfer, move by under a micron",
+     "skirt_start_corners": 635,
+     "skirt_start_corners_moved": 0,
+     "gap_under_the_ring": {
+      "between_the_ends_of_the_full_bore_deg": 33.62,
+      "least_opening_between_the_tips_mm": {
+       "before": 1.277,
+       "after": 1.277
+      },
+      "reading": "the ring's outside and its tips' outer halves are as stored; the opening differs only by what the smaller bore draws the tips' inner corners in"
+     },
+     "nominal_rod_opens_the_ring_by_mm_on_radius": {
+      "before": 0.1,
+      "after": 0.12
+     }
+    }
+   ],
+   "nearest_corner_to_the_rod_line_outside_the_lands_mm": {
+    "before": 3.8998,
+    "after": 3.8998,
+    "same_corners": true
+   },
+   "normals": {
+    "changed_triangles_turned_by_at_most_deg": 77.41,
+    "expected_at_most_deg": 4.57,
+    "slivers_under_0p00001_mm2_not_judged": 4,
+    "slivers_in_the_source_among_them": 4,
+    "local_surface_checks": [
+     {
+      "face": 4515,
+      "original_face_limit_passed": false,
+      "turn_deg": 77.409,
+      "max_altitude_mm": 0.00014842,
+      "max_departure_mm": 0.00068024,
+      "area_ratio": 1.00008,
+      "least_normal_dot": 0.21799,
+      "patch_turn_deg": 2.2167,
+      "neighbour_turn_deg": 2.2027,
+      "patch_check_passed": true
+     }
+    ],
+    "raw_angle_limit_passed": false
+   },
+   "volume_mm3": {
+    "before": 10531.081,
+    "after": 10532.522,
+    "added": 1.441
+   }
+  },
+  "key-carrier-release.stl": {
+   "source": "carbon-rod-holders-r100-raised-touch-hinge/exports/models/key-carrier-release.stl",
+   "source_sha256_as_drawn_on": true,
+   "sha256": "8d84073b7723d7e1e68fc4f91780f3239c557127259abc44d1310c7ed4218e47",
+   "pose": "assembly",
+   "triangles": {
+    "before": 314038,
+    "after": 314038,
+    "changed": 1087,
+    "unchanged_stored_identically": true,
+    "flags_identical": true
+   },
+   "corners": {
+    "all": 942114,
+    "moved": 2508,
+    "moved_outside_a_land_and_its_chamfers": 0,
+    "largest_move_mm": 0.02,
+    "largest_move_along_the_rod_mm": 0.0,
+    "largest_move_sideways_round_the_rod_mm": 2e-07,
+    "any_moved_outward": false,
+    "largest_inward_mm": 0.02
+   },
+   "box_mm": {
+    "before": [
+     -32.29999923706055,
+     -18.84630012512207,
+     -4.781300067901611,
+     32.29999923706055,
+     47.050201416015625,
+     15.949999809265137
+    ],
+    "after": [
+     -32.29999923706055,
+     -18.84630012512207,
+     -4.781300067901611,
+     32.29999923706055,
+     47.050201416015625,
+     15.949999809265137
+    ]
+   },
+   "spring_lands": [
+    {
+     "name": "split ring",
+     "land_y_mm": [
+      9.25,
+      12.35
+     ],
+     "corners_on_the_land": 851,
+     "radius_mm": {
+      "before": [
+       3.8992,
+       3.9
+      ],
+      "after": [
+       3.8792,
+       3.88
+      ],
+      "drawn": {
+       "before": 3.9,
+       "after": 3.88
+      }
+     },
+     "bore_mm": {
+      "before": 7.8,
+      "after": 7.76
+     },
+     "step_on_radius_mm": 0.02,
+     "every_land_corner_took_the_whole_step": true,
+     "chamfer_rim_corners": 1253,
+     "chamfer_rim_radius_mm": 4.15,
+     "largest_move_of_a_rim_corner_mm": 9e-06,
+     "rim_reading": "rim corners on the end faces do not move at all; a few stored a hair inside the rim, on the chamfer, move by under a micron",
+     "skirt_start_corners": 635,
+     "skirt_start_corners_moved": 0,
+     "gap_under_the_ring": {
+      "between_the_ends_of_the_full_bore_deg": 33.62,
+      "least_opening_between_the_tips_mm": {
+       "before": 1.277,
+       "after": 1.277
+      },
+      "reading": "the ring's outside and its tips' outer halves are as stored; the opening differs only by what the smaller bore draws the tips' inner corners in"
+     },
+     "nominal_rod_opens_the_ring_by_mm_on_radius": {
+      "before": 0.1,
+      "after": 0.12
+     }
+    }
+   ],
+   "nearest_corner_to_the_rod_line_outside_the_lands_mm": {
+    "before": 3.8998,
+    "after": 3.8998,
+    "same_corners": true
+   },
+   "normals": {
+    "changed_triangles_turned_by_at_most_deg": 77.41,
+    "expected_at_most_deg": 4.57,
+    "slivers_under_0p00001_mm2_not_judged": 4,
+    "slivers_in_the_source_among_them": 4,
+    "local_surface_checks": [
+     {
+      "face": 4515,
+      "original_face_limit_passed": false,
+      "turn_deg": 77.409,
+      "max_altitude_mm": 0.00014842,
+      "max_departure_mm": 0.00068024,
+      "area_ratio": 1.00008,
+      "least_normal_dot": 0.21799,
+      "patch_turn_deg": 2.2167,
+      "neighbour_turn_deg": 2.2027,
+      "patch_check_passed": true
+     }
+    ],
+    "raw_angle_limit_passed": false
+   },
+   "volume_mm3": {
+    "before": 10531.378,
+    "after": 10532.818,
+    "added": 1.441
+   }
+  }
+ },
+ "solids": {
+  "XIAO_Rod_Holder-assembly.stl": {
+   "before": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 1,
+    "genus": 14
+   },
+   "after": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 1,
+    "genus": 14
+   },
+   "volume_added_mm3": {
+    "measured": 5.06,
+    "plain_ring_arithmetic": 4.925
+   },
+   "rings": [
+    {
+     "name": "near ring",
+     "station_y_mm": -3.8,
+     "wall_from_the_bore_outward_mm_by_angle_from_plus_x": {
+      "-105": {
+       "before": 1.0,
+       "after": 1.04
+      },
+      "-75": {
+       "before": 1.0,
+       "after": 1.04
+      },
+      "-135": {
+       "before": 1.009,
+       "after": 1.049
+      },
+      "-45": {
+       "before": 1.009,
+       "after": 1.049
+      },
+      "+180": {
+       "before": 1.1,
+       "after": 1.14
+      },
+      "+0": {
+       "before": 1.1,
+       "after": 1.14
+      }
+     },
+     "plain_ring_bending_strain_percent_on_the_nominal_rod": {
+      "before": 0.136,
+      "after": 0.256,
+      "basis": "wall at the ring's side, opened evenly to 8.00 mm; the real rings thin toward the gap and are held at their root"
+     }
+    },
+    {
+     "name": "far ring",
+     "station_y_mm": 21.6,
+     "wall_from_the_bore_outward_mm_by_angle_from_plus_x": {
+      "-105": {
+       "before": 1.0,
+       "after": 1.04
+      },
+      "-75": {
+       "before": 1.0,
+       "after": 1.04
+      },
+      "-135": {
+       "before": 1.009,
+       "after": 1.049
+      },
+      "-45": {
+       "before": 1.009,
+       "after": 1.049
+      },
+      "+180": {
+       "before": 1.1,
+       "after": 1.14
+      },
+      "+0": {
+       "before": 1.1,
+       "after": 1.14
+      }
+     },
+     "plain_ring_bending_strain_percent_on_the_nominal_rod": {
+      "before": 0.136,
+      "after": 0.256,
+      "basis": "wall at the ring's side, opened evenly to 8.00 mm; the real rings thin toward the gap and are held at their root"
+     }
+    }
+   ]
+  },
+  "XIAO_Rod_Holder-SOURCE-REQUIRES-PREPARATION.stl": {
+   "before": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 1,
+    "genus": 14
+   },
+   "after": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 1,
+    "genus": 14
+   },
+   "volume_added_mm3": {
+    "measured": 5.06,
+    "plain_ring_arithmetic": 4.925
+   }
+  },
+  "key-carrier.stl": {
+   "before": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 4,
+    "genus": 341
+   },
+   "after": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 4,
+    "genus": 341
+   },
+   "volume_added_mm3": {
+    "measured": 1.441,
+    "plain_ring_arithmetic": 1.485
+   },
+   "rings": [
+    {
+     "name": "split ring",
+     "station_y_mm": 10.8,
+     "wall_from_the_bore_outward_mm_by_angle_from_plus_x": {
+      "-105": {
+       "before": 1.0,
+       "after": 1.02
+      },
+      "-75": {
+       "before": 1.0,
+       "after": 1.02
+      },
+      "-135": {
+       "before": 1.013,
+       "after": 1.033
+      },
+      "-45": {
+       "before": 1.013,
+       "after": 1.033
+      },
+      "+180": {
+       "before": 1.151,
+       "after": 1.171
+      },
+      "+0": {
+       "before": 1.151,
+       "after": 1.171
+      }
+     },
+     "plain_ring_bending_strain_percent_on_the_nominal_rod": {
+      "before": 0.287,
+      "after": 0.352,
+      "basis": "wall at the ring's side, opened evenly to 8.00 mm; the real rings thin toward the gap and are held at their root"
+     }
+    }
+   ]
+  },
+  "key-carrier-release.stl": {
+   "before": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 4,
+    "genus": 341
+   },
+   "after": {
+    "closed_solid": true,
+    "status": "NoError",
+    "pieces": 4,
+    "genus": 341
+   },
+   "volume_added_mm3": {
+    "measured": 1.441,
+    "plain_ring_arithmetic": 1.485
+   },
+   "rings": [
+    {
+     "name": "split ring",
+     "station_y_mm": 10.8,
+     "wall_from_the_bore_outward_mm_by_angle_from_plus_x": {
+      "-105": {
+       "before": 1.0,
+       "after": 1.02
+      },
+      "-75": {
+       "before": 1.0,
+       "after": 1.02
+      },
+      "-135": {
+       "before": 1.013,
+       "after": 1.033
+      },
+      "-45": {
+       "before": 1.013,
+       "after": 1.033
+      },
+      "+180": {
+       "before": 1.151,
+       "after": 1.171
+      },
+      "+0": {
+       "before": 1.151,
+       "after": 1.171
+      }
+     },
+     "plain_ring_bending_strain_percent_on_the_nominal_rod": {
+      "before": 0.287,
+      "after": 0.352,
+      "basis": "wall at the ring's side, opened evenly to 8.00 mm; the real rings thin toward the gap and are held at their root"
+     }
+    }
+   ]
+  }
+ },
+ "xiao_print_pose_against_assembly": {
+  "r99": {
+   "print_file_corner_places_also_in_the_assembly_file": "4679 of 4681",
+   "solids_differ_by_mm3": 0.00036
+  },
+  "r102": {
+   "print_file_corner_places_also_in_the_assembly_file": "4679 of 4681",
+   "solids_differ_by_mm3": 0.00037
+  }
+ },
+ "key_holder_bent_catch_copy": {
+  "triangles": 314038,
+  "catch_triangles": 146,
+  "catch_bend_changed_by_at_most_mm": 0.0,
+  "largest_catch_move_mm": {
+   "before": 0.66,
+   "after": 0.66
+  },
+  "same_corners_moved_in_both": true,
+  "catch_nearest_the_rod_line_mm": 8.59
+ },
+ "source_sha256": {
+  "design102.py": "04eab8ef13ec575022d23c3b000d65d2894e2f0c143a2621059deef55ee00a1d",
+  "check102.py": "f24d5c5b391d53351700f2a42a46cf646a3e5898167dd1b50ec0d11a71f16b3c"
+ },
+ "not_known": [
+  "the real rod diameter and how round it is",
+  "how the fitted R99 and R100 bores actually printed (holes usually print a little small, by an amount not measured here)",
+  "grip torque before or after, and how much PETG relaxes on the rod over time",
+  "force to push the rod in end first"
+ ],
+ "failed": [],
+ "passes": true
+}
