@@ -313,17 +313,22 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
   levels[D0]=HIGH;levels[D6]=LOW;
   for(uint32_t now:{200,210}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
   assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2&&probes[2].changes==2);
-  for(auto &probe:probes)probe.changes=UINT32_MAX;
+  levels[D4]=LOW;
+  for(uint32_t now:{211,221})for(auto &p:probes)p.update(now);
+  levels[D4]=HIGH;for(auto &p:probes)p.update(223); // Bounce, still pending at report.
+  probesDirty=true;sendProbes(250);
+  assert(sent.find(" D4=0:1 ")!=std::string::npos&&sent.find(" t4=211\\n")!=std::string::npos);
+  for(auto &probe:probes)probe.changes=probe.edgeAt=UINT32_MAX;
   probesDirty=true;sendProbes(300);
   for(const char *pin:{"D0","D4","D6","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
   assert(sent.find(" D2=1:4294967295")!=std::string::npos&&sent.find(" D1=")==std::string::npos);
-  assert(sent.size()==117&&sent.back()=='\\n'&&!probesDirty);
+  assert(sent.size()==131&&sent.back()=='\\n'&&!probesDirty);
  }`);
 });
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-25";\nstatic const uint32_t FIRMWARE_NUMBER = 25;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-26";\nstatic const uint32_t FIRMWARE_NUMBER = 26;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');

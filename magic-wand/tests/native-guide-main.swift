@@ -62,7 +62,13 @@ controller.restore()
 precondition(!controller.visible && fake.shown == 0, "never shown without a choice or a request")
 controller.apply(.init(visible: true, id: id))
 precondition(controller.visible && fake.shown == 1 && controller.lastRequest == id && controller.savedVisible, "an agent can show it")
+var changes = 0
+controller.onChange = { changes += 1 }
+controller.refreshVisibleContent()
+precondition(changes == 0 && fake.shown == 2 && controller.savedVisible)
 fake.onUserClose?()
+controller.refreshVisibleContent()
+precondition(changes == 1 && fake.shown == 2)
 precondition(!controller.visible && !controller.savedVisible, "the close button hides it and is remembered")
 let relaunch = Fake(), again = WandGuideController(preference: preference, presenter: relaunch, content: { sense })
 again.restore()

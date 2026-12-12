@@ -304,3 +304,13 @@ precondition(!debug.state.flag(.pointerSmoothing) && debug.state.unavailableReas
 debugOwner.settingsFacts.roleButtonHeld=true
 expectError(.unavailable(.swapBottomKeys,"Release both bottom keys first."),{try debug.change(.swapBottomKeys,.flag(true),scope:.session)},"role change cannot move a held action")
 print("PASS: all debug choices, compiled defaults, inactive session trials and integration bounds")
+
+var menuTitle = WandConnectionMenuTitle()
+precondition(menuTitle.update(ready:true,paused:false) == "Connected")
+precondition(menuTitle.update(ready:true,paused:false,saveFailed:true) == "Couldn’t save option")
+precondition(menuTitle.update(ready:true,paused:false) == nil)
+precondition(menuTitle.update(ready:true,paused:false,saveFailed:false) == "Connected")
+precondition(menuTitle.update(ready:true,paused:false) == nil)
+_ = menuTitle.update(ready:true,paused:false,saveFailed:true)
+precondition(menuTitle.update(ready:true,paused:true) == "Connected · Wand actions paused")
+precondition(menuTitle.update(ready:false,paused:true) == "Connecting…")

@@ -32,6 +32,33 @@ final class Rig {
  ${main.slice(x,y)}
  func touch(_ down:Bool,_ t:Double){handleSenseTouchEvent("in D4="+(down ? "1":"0")+":1",at:t)}
 }
+// Replay both kinds of delivery skew. Physical milliseconds decide the
+// gesture, and only local arrival refreshes touch. — GPT-6.3 Astra
+func replay(_ ticks:[UInt32], _ arrivals:[Double], count:UInt32 = 0, skip:Int? = nil)->Rig {
+ let rig=Rig();rig.pointerInputPolicy.requiresTouch=true
+ rig.handleSenseTouchEvent("in D4=0:\\(count) t4=\\(ticks[0] &- 900)",at:0)
+ for i in ticks.indices {
+  let c=count &+ UInt32(i+1+(skip.map{i >= $0 ? 2:0} ?? 0))
+  let line="in D4=\\(1-i%2):\\(c) t4=\\(ticks[i])"
+  rig.handleSenseTouchEvent(line,at:arrivals[i])
+  rig.handleSenseTouchEvent(line,at:arrivals[i]+0.001)
+ }
+ return rig
+}
+let compressed=replay([1000,1080,1450,1530],[1,1.17,1.45,1.53])
+precondition(compressed.centers==0)
+let ticks:[UInt32]=[1000,1080,1300,1380], late=[1.0,1.08,1.6,1.61]
+precondition(replay(ticks,late).centers==1)
+precondition(replay([1000,1220,1300,1380],late).centers==0)
+precondition(replay(ticks,late,skip:2).centers==0)
+let wrap=replay(ticks.map{$0 &- 1200},late,count:UInt32.max-1)
+precondition(wrap.centers==1)
+precondition(!wrap.pointerInputPolicy.observe("in D4=1:1 t4=100",at:2))
+precondition(!wrap.pointerInputPolicy.observe("in D4=1:3 t4=bad",at:2))
+precondition(!wrap.pointerInputPolicy.allowsPointer(at:2))
+wrap.pointerInputPolicy.resetTouch()
+wrap.handleSenseTouchEvent("in D4=1:0 t4=0",at:4)
+precondition(wrap.pointerInputPolicy.allowsPointer(at:4) && !wrap.pointerInputPolicy.allowsPointer(at:17))
 let r=Rig();r.pointerInputPolicy.requiresTouch=true
 r.touch(false,0);r.touch(true,1);r.touch(true,1.05);r.touch(false,1.1);r.touch(true,1.2);r.touch(false,1.3)
 precondition(r.centers==1 && !r.dwell.following,"double tap is discrete and ends with touch released")

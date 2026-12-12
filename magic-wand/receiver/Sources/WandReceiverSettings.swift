@@ -88,9 +88,15 @@ extension WandReceiver: WandSettingsOwner {
 
     /// Menu-bar Options actions. Same validation and saving as the window. — Claude Opus 5.5
     func changeSetting(_ setting: WandSetting, _ value: WandSettingValue) {
-        do { try settings.change(setting, value) }
-        catch {
-            DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title = "Couldn’t save option" }
+        if !WandInputLane.shared.isCurrent {
+            WandInputLane.shared.async { self.changeSetting(setting,value) }
+            return
+        }
+        do {
+            try settings.change(setting, value)
+            refreshConnectionTitle(saveFailed:false)
+        } catch {
+            refreshConnectionTitle(saveFailed:true)
             log("OPTION_SAVE_FAILED", setting.rawValue, (error as? WandSettingError)?.message ?? error.localizedDescription)
         }
     }

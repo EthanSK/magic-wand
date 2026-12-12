@@ -24,7 +24,8 @@ final class Harness {
  var ready=true,restoring=false,scrollActive=false
  var rawLastArrival=0.0,rawLastSample=0.0,hostTime=1.0
  var recorded:[WandMotionFilter.Result]=[]
- let pointerInputPolicy=WandPointerInputPolicy()
+ var pointerInputPolicy=WandPointerInputPolicy()
+ let recenterGesture=WandRecenterGesture(),pointerRouter=WandPointerRouter()
  let motionFilter=WandMotionFilter(),heldScroll=WandHeldScroll(),screenshot=WandScreenshotGesture()
  var deliveryPoint:CGPoint?
  func reconcileMouseButtonHold(down:Bool,now:Double,reason:String){}
@@ -45,6 +46,14 @@ func trace(_ h:Harness,stalled:Bool,screenshot:Bool=false){
   else {h.handleRaw("10000,\\(x),0,0",sampleTime:physical)}
  }
 }
+// Force a 3-second delivery stall while samples span the first release.
+let jitter=make();jitter.hostTime=4;jitter.pointerInputPolicy.hasNativeMouseDrag=true
+jitter.motionFilter.hasDirectPointerSmoothing=false;jitter.motionFilter.hasPointerAcceleration=false
+_=jitter.recenterGesture.edge(down:true,now:1);_=jitter.recenterGesture.edge(down:false,now:1.03)
+jitter.handleRaw("10000,268,0,0",sampleTime:1.24)
+precondition(jitter.recorded.last!.x==0)
+jitter.handleRaw("10000,268,0,0",sampleTime:1.34)
+precondition(jitter.recorded.last!.x != 0)
 let normal=make(),delayed=make();trace(normal,stalled:false);trace(delayed,stalled:true)
 func signature(_ h:Harness)->[String]{h.recorded.map{"\\($0.x),\\($0.y),\\($0.highX),\\($0.quietForClick),\\($0.fineMoving)"}}
 precondition(signature(normal)==signature(delayed),"host delivery stall reset smoothing/stillness despite continuous sensor time")

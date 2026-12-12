@@ -125,6 +125,10 @@ final class WandGuideController {
         return value["visible"] as? Bool ?? false
     }
 
+    func refreshVisibleContent() {
+        if visible, let content = content() { presenter.present(content) }
+    }
+
     func restore() { if savedVisible { set(true, save: false) } }
     func restoreSavedChoice() {sessionOnly=false;set(savedVisible,save:false)}
 

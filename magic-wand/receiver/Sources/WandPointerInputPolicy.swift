@@ -19,15 +19,53 @@ struct WandPointerInputPolicy {
     private(set) var touchedAt: Double?
     static let touchLifetime = 12.5 // The board repeats unchanged pin state every 10 seconds.
 
-    mutating func resetTouch() { touched = nil; touchedAt = nil }
+    // Arrival still owns freshness. Only the tap recogniser uses relative board
+    // time, independent of IMU delivery. Found and fixed by GPT-6.3 Astra.
+    private var touchStamp: (count: UInt32, tick: UInt32)?
+    private var elapsedMilliseconds: UInt64 = 0
+    private(set) var touchEdgeTime: Double?
+    private(set) var resetTouchGesture = false
+
+    mutating func resetTouch() {
+        touched = nil; touchedAt = nil; touchStamp = nil
+        elapsedMilliseconds = 0; touchEdgeTime = nil; resetTouchGesture = true
+    }
     @discardableResult mutating func observe(_ event: String, at now: Double) -> Bool {
         guard event.hasPrefix("in "), now.isFinite else { return false }
         let fields = event.dropFirst(3).split(separator: " ")
         let values = fields.filter { $0.hasPrefix("D4=") }
         guard values.count == 1 else { return false }
         let parts = values[0].dropFirst(3).split(separator: ":", omittingEmptySubsequences: false)
-        guard parts.count == 2, parts[0] == "0" || parts[0] == "1", UInt32(parts[1]) != nil else { return false }
-        touched = parts[0] == "1"; touchedAt = now
+        guard parts.count == 2, parts[0] == "0" || parts[0] == "1", let count = UInt32(parts[1]) else { return false }
+        let level = parts[0] == "1"
+        let stamps = fields.filter { $0.hasPrefix("t4=") }
+        touchEdgeTime = nil
+        resetTouchGesture = false
+        if stamps.isEmpty && touchStamp == nil {
+            // Firmware through 25 has no edge clock. Keep its existing behaviour.
+            if let touched, touched != level { touchEdgeTime = now }
+        } else {
+            guard stamps.count == 1, let tick = UInt32(stamps[0].dropFirst(3)) else { return false }
+            if let prior = touchStamp {
+                let changes = count &- prior.count, delta = tick &- prior.tick
+                if changes == 0 {
+                    guard touched == level, tick == prior.tick else { return false }
+                } else {
+                    guard changes < 0x80000000, delta < 0x80000000 else { return false }
+                    if changes == 1, touched != level, delta > 0 {
+                        elapsedMilliseconds += UInt64(delta)
+                        touchEdgeTime = Double(elapsedMilliseconds) / 1000
+                    } else {
+                        // A coalesced report is a new baseline, never invented taps.
+                        resetTouchGesture = true
+                    }
+                }
+            } else {
+                resetTouchGesture = true
+            }
+            touchStamp = (count, tick)
+        }
+        touched = level; touchedAt = now
         return true
     }
     func allowsPointer(at now: Double) -> Bool {

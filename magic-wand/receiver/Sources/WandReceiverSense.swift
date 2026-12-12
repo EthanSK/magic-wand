@@ -155,14 +155,13 @@ extension WandReceiver {
     /// Touch uses the same short-tap timing as the existing mouse recenter.
     /// Startup levels, repeated heartbeats, long holds and other held controls are not taps.
     func handleSenseTouchEvent(_ text:String, at arrival:Double) {
-        let previous=pointerInputPolicy.touched
         guard pointerInputPolicy.observe(text,at:arrival) else{return}
         let eligible=hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
             !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
-        if !eligible {touchRecenter.cancel()}
+        if !eligible || pointerInputPolicy.resetTouchGesture {touchRecenter.cancel()}
         var center=false
-        if let previous, let current=pointerInputPolicy.touched, previous != current {
-            center=touchRecenter.edge(down:current,now:arrival,eligible:eligible)
+        if let current=pointerInputPolicy.touched, let edge=pointerInputPolicy.touchEdgeTime {
+            center=touchRecenter.edge(down:current,now:edge,eligible:eligible)
         }
         refreshSenseTouchFollowing()
         if center {
