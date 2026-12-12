@@ -458,3 +458,16 @@ test('offline feature labels do not promise a live scroll gesture or invert stop
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert.match(app,/versionLabels\(\{firmware:state\.latest\?firmwareNumber\(state\.latest\):lastKnownFirmware/,'version row must not turn a pin-layout fallback into an observed firmware number');
 });
+
+test('Magic Wand Debug View keeps its name across firmware and connection changes',()=>{
+  const file=name=>fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/'+name,import.meta.url),'utf8');
+  const html=file('index.html'),app=file('app.mjs');
+  for(const tag of ['title','h1'])assert(html.includes(`<${tag}>Magic Wand Debug View</${tag}>`));
+  assert.doesNotMatch(app,/document\.title\s*=|querySelector\(['"]h1['"]\)\.textContent\s*=/);
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
+  assert.equal(ids.length,new Set(ids).size,'live updates must address exactly one element');
+  for(const [,id] of app.matchAll(/\$\('([^']+)'\)/g))assert(ids.includes(id),id);
+  for(const flag of receiverFeatures(null).flags.filter(flag=>flag.large))assert(ids.includes('icon-'+flag.id));
+  assert.match(html,/<input type="search" id="flag-filter"/);
+  assert.match(html,/<html lang="en">/,'the local bridge marks this exact tag');
+});
