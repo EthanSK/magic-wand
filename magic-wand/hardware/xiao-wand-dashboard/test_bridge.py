@@ -220,6 +220,15 @@ class BridgeTests(unittest.TestCase):
   for bad in ['2026-11-23T03:00:44Z SENSE_EVENT in D6=2:1','2026-11-23T03:00:44Z SENSE_EVENT in D6=1:1 D6=0:2','x 2026-11-23T03:00:44Z SENSE_EVENT in D6=1:1',
               '2026-11-23T03:00:44Z SENSE_EVENT in D6=1:1 other','2026-11-23T03:00:44Z SENSE_EVENT in ','2026-11-23T03:00:44Z SENSE_UPDATE busy','2026-13-45T03:00:44Z SENSE_EVENT in D6=1:1']:
    self.assertIsNone(parse_input_report(bad),bad)
+ def test_touch_timestamp_keeps_all_current_pin_roles_and_legacy_time(self):
+  line='2026-12-12T16:00:00Z SENSE_EVENT in D0=1:2 D4=0:8 D6=1:4 D7=0:0 D8=1:0 D9=0:3 D2=1:2'
+  legacy=parse_input_report(line)
+  self.assertEqual(legacy[0]['D9'],{'level':0,'changes':3})
+  for timestamp in (0,1234,4294967295):
+   self.assertEqual(parse_input_report(f'{line} t4={timestamp}\n'),legacy)
+  for suffix in ('','-1','2.5','4294967296','12345678901','1 t4=2','1 D3=0:0','2 other','1 '):
+   self.assertIsNone(parse_input_report(line+' t4='+suffix))
+  self.assertIsNone(parse_input_report(line.replace(' D4=0:8','')+' t4=1'))
  def test_pin_reports_have_their_own_bounded_cursor(self):
   now=[10.0];s=Store(lambda:now[0])
   self.assertEqual(s.snapshot()['inputs'],{'cursor':0,'age_ms':None,'rows':[]})
