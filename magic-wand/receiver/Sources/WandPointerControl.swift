@@ -1234,6 +1234,12 @@ struct WandTripleClick {
 /// and the wand's mouse button is the native mouse button: down presses, held motion drags, up lets go
 /// and macOS captures. Nothing is pressed, finished or repeated automatically.
 final class WandScreenshotGesture {
+    private(set) var trace:WandCircleTrace?
+    var isTracing:Bool {trace != nil}
+    func beginTrace(_ path:WandCircleTrace,now:Double) {
+        guard phase == .idle,trace == nil else{return}
+        trace=path;since=now;lastTelemetry=now
+    }
     enum Phase {case idle,pending,aiming,dragging,done}
     /// Previously Bottom.
     enum MouseButton {case pass,consumed,press,release}
@@ -1250,7 +1256,7 @@ final class WandScreenshotGesture {
     /// mouse-button edge, even after the mode has ended.
     private(set) var consumeRelease=false
     private(set) var since=0.0,lastTelemetry=0.0
-    var ownsPointer:Bool {phase == .pending || phase == .aiming || phase == .dragging}
+    var ownsPointer:Bool {isTracing || phase == .pending || phase == .aiming || phase == .dragging}
     var dragging:Bool {phase == .dragging}
     /// Triple-click: the native selection was requested. The third press is
     /// consumed; a fresh press drags.
@@ -1263,6 +1269,7 @@ final class WandScreenshotGesture {
     /// never resets progress; a spent (`done`) selection is never re-entered.
     /// True when this call hands the pointer to screenshot aiming.
     func contextActive(now:Double,pressed:Bool)->Bool {
+        guard !isTracing else{return false}
         switch phase {
         case .idle:
             phase = .aiming;shortcut=false;pressHeld=false;consumeRelease=consumeRelease || pressed
@@ -1309,6 +1316,8 @@ final class WandScreenshotGesture {
     /// While the native selection is still active the mode is spent (`done`).
     @discardableResult
     func end(contextActive:Bool,forgetPress:Bool=false)->Bool {
+        trace?.finish(capture:false)
+        trace=nil
         let wasDragging=phase == .dragging
         // A press still down when the mode ends: its release stays consumed.
         if wasDragging || pressHeld {consumeRelease=true}
@@ -1730,6 +1739,7 @@ final class WandSustainedScroll {
     /// A release can fall between the existing20ms wheel ticks. Deliver only
     /// that unfinished horizontal interval; a late release never catches up old
     /// output. Page scrolling, cancellation and the pointer do not use this path.
+    var hasPaidFirstLine:Bool {initialY==0}
     func finishHorizontalTick(now:Double)->(x:Int32,y:Int32) {
         guard horizontalStrokeActive,now.isFinite,now>=lastTick,
               now-lastTick<=0.0200001 else{return (0,0)}
@@ -1784,6 +1794,12 @@ struct WandEarlyHorizontalIntent {
 /// V2 changes only a mouse button hold. Short taps are still interpreted by the
 /// existing device callback; a used/long hold must never emit its old end click.
 final class WandHeldScroll {
+    var hasFinePageScroll=false
+    private(set) var lastStepWasFine=false
+    // At 10 lines/s or below a whole-line wheel can pause for 100 ms or more.
+    // Preserve the first line and the motion classifier. Only divide later
+    // vertical steps; sideways swipes and diagonals keep their existing units.
+    static let fineUnitsPerLine=10.0
     // Capture the owner at press time; opening a HUD later must not turn a
     // native release into an endpoint click. Written by GPT-6.1 Sol.
     private(set) var hasNativeMouseDrag=false
@@ -1830,7 +1846,7 @@ final class WandHeldScroll {
         tuning.minDuration=0.06;tuning.window=1.0;tuning.idleEnd=0.35
         circle=WandCircularScroll(tuning:tuning)
     }
-    func reset(){hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
+    func reset(){lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
     func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){reset();self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag;self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
     // A lease is renewed only by actual button samples, never by a timer.
     // Stop rather than keep a native drag or scroll alive after telemetry loss.
@@ -1943,7 +1959,9 @@ final class WandHeldScroll {
         // Early intent never opens the page-scrolling lane. Once its horizontal
         // stroke ends, tick() is already silent until another real stroke.
         guard qualified(now:now) || (earlyHorizontal && sustained.velocityX != 0 && sustained.velocityY == 0) else{return(0,0)}
-        let result=sustained.tick(now:now,pageUnitsPerLine:pageUnitsPerLine)
+        lastStepWasFine=hasFinePageScroll && sustained.velocityX==0 && sustained.hasPaidFirstLine &&
+            abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=10
+        let result=sustained.tick(now:now,pageUnitsPerLine:lastStepWasFine ? Self.fineUnitsPerLine:pageUnitsPerLine)
         if result.x != 0 || result.y != 0 {moved=true}
         return result
     }
@@ -2592,5 +2610,99 @@ struct WandAxisReviewGesture {
         let step:Int32=axis==1 ? 1:-1
         strokeStart=extreme;crossStart=cross;direction = -direction;extreme=primary;extremeCross=cross
         return step
+    }
+}
+
+
+/// Ethan circles an area with the top-left key. The path is transient. Its
+/// bounding rectangle stays exact even when a very long path is simplified.
+final class WandCircleTrace {
+    private let displays:[CGRect]
+    private(set) var points:[CGPoint]
+    private(set) var cursor:CGPoint
+    private var minimum:CGPoint,maximum:CGPoint
+    private var lastPaint = -Double.infinity
+    private var completion:((CGRect?)->Void)?
+    var paint:(([CGPoint])->Void)?
+    init(origin:CGPoint,displays:[CGRect],finish:@escaping (CGRect?)->Void) {
+        self.displays=displays
+        cursor=WandPointerBounds.clamp(origin,to:displays)
+        minimum=cursor;maximum=cursor;points=[cursor];completion=finish
+    }
+    func move(x:Int,y:Int,now:Double) {
+        guard completion != nil else{return}
+        cursor=WandPointerBounds.clamp(CGPoint(x:cursor.x+CGFloat(x),y:cursor.y+CGFloat(y)),to:displays)
+        minimum.x=min(minimum.x,cursor.x);minimum.y=min(minimum.y,cursor.y)
+        maximum.x=max(maximum.x,cursor.x);maximum.y=max(maximum.y,cursor.y)
+        let last=points.last!
+        guard hypot(cursor.x-last.x,cursor.y-last.y)>=1.5 else{return}
+        if points.count>=1024 {points=stride(from:0,to:points.count,by:2).map{points[$0]}}
+        points.append(cursor)
+        if now-lastPaint>=1.0/60 {lastPaint=now;paint?(points)}
+    }
+    var bounds:CGRect? {
+        let w=maximum.x-minimum.x,h=maximum.y-minimum.y
+        guard points.count>=8,w>=18,h>=18,let first=points.first,
+              hypot(first.x-cursor.x,first.y-cursor.y)<=max(10,hypot(w,h)*0.25) else{return nil}
+        var previous=cursor,twiceArea:CGFloat=0
+        for p in points {
+            twiceArea+=previous.x*p.y-previous.y*p.x
+            previous=p
+        }
+        twiceArea+=previous.x*cursor.y-previous.y*cursor.x
+        // Out-and-back lines and scribbles with little enclosed area cancel.
+        guard abs(twiceArea)>=0.48*w*h else{return nil}
+        return CGRect(origin:minimum,size:CGSize(width:w,height:h)).integral
+    }
+    func finish(capture:Bool) {
+        guard let complete=completion else{return}
+        completion=nil;paint=nil
+        complete(capture ? bounds:nil)
+    }
+}
+
+
+/// Single writer on the receiver input lane. Only counts and elapsed times,
+/// without samples, coordinates, application names or a queue of old motions.
+final class WandInputTiming {
+    static let shared=WandInputTiming()
+    struct Window:Codable {
+        var second=0,callbacks=0,frames=0,readings=0,raw=0,posts=0
+        var gapMS=0.0,queueMS=0.0,batchMS=0.0,relativeAgeMS=0.0,frameMS=0.0,postMS=0.0,scanMS=0.0
+        var longestPostGapMS=0.0,touchFrames=0,buttonFrames=0
+    }
+    private var bucket=Window(),lastCallback:Double?,lastPost:Double?
+    private(set) var history=[Window]()
+    var publish:(([Window])->Void)?
+    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;history=[]}
+    func received(at arrival:Double,started:Double) {
+        let second=Int(started)
+        if bucket.callbacks>0 && second != bucket.second {
+            history.append(bucket)
+            history.removeAll{$0.second<=second-61 || $0.second>=second}
+            if second%5==0 || history.count==1 {publish?(history)}
+            bucket=Window()
+        }
+        bucket.second=second;bucket.callbacks+=1
+        if let lastCallback {bucket.gapMS=max(bucket.gapMS,1000*(arrival-lastCallback))}
+        lastCallback=arrival
+        bucket.queueMS=max(bucket.queueMS,1000*(started-arrival))
+    }
+    func delivered(seconds:Double) {
+        bucket.batchMS=max(bucket.batchMS,1000*seconds)
+    }
+    func frame(readings:Int,age:Double,elapsed:Double,touch:Bool,button:Bool) {
+        bucket.frames+=1;bucket.readings+=readings
+        bucket.relativeAgeMS=max(bucket.relativeAgeMS,age*1000)
+        bucket.frameMS=max(bucket.frameMS,elapsed*1000)
+        if touch {bucket.touchFrames+=1}
+        if button {bucket.buttonFrames+=1}
+    }
+    func raw() {bucket.raw+=1}
+    func scan(seconds:Double){bucket.scanMS=max(bucket.scanMS,seconds*1000)}
+    func posted(start:Double,end:Double) {
+        bucket.posts+=1;bucket.postMS=max(bucket.postMS,(end-start)*1000)
+        if let lastPost {bucket.longestPostGapMS=max(bucket.longestPostGapMS,(end-lastPost)*1000)}
+        lastPost=end
     }
 }

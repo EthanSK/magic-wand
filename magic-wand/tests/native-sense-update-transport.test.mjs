@@ -23,7 +23,7 @@ test('Sense update transport runs on fake Bluetooth without accessing hardware',
   const portsStart=link.indexOf('    static func sensePorts(');
   assert(portsStart>=0);let portsEnd=portsStart+link.slice(portsStart).indexOf('{')+1,portsDepth=1;
   for(;portsEnd<link.length&&portsDepth;portsEnd++){if(link[portsEnd]==='{')portsDepth++;if(link[portsEnd]==='}')portsDepth--;}
-  link=link.slice(0,portsStart)+'    static func sensePorts(includeBootloader: Bool = false) -> [String] { includeBootloader ? TestHardware.allUSBPorts : TestHardware.runningUSBPorts }'+link.slice(portsEnd);
+  link=link.slice(0,portsStart)+'    static func sensePorts() -> (running:[String],all:[String]) { (TestHardware.runningUSBPorts,TestHardware.allUSBPorts) }'+link.slice(portsEnd);
   link=link.replace('private func publishHardware(', 'func publishHardware(');
   // Preserve the fixture's explicit fake supervision clock while compiling the
   // real input owner used by delegate and preparation handoffs.

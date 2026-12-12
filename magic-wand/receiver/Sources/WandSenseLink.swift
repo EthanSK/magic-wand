@@ -21,6 +21,9 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     var onReady: ((WandSenseInfo, Transport) -> Void)?
     var onLine: ((WandSenseLine, Double) -> Void)?
     /// Bound already-arrived lines; no scheduling or additional input wait. — GPT-6.1 Sol
+    var onArrival:((Double,Double)->Void)?
+    var onDelivered:((Double)->Void)?
+    var onScan:((Double)->Void)?
     var onBatchBegin: (() -> Void)?
     var onBatchEnd: (() -> Void)?
     var onLost: ((Transport, String) -> Void)?
@@ -129,6 +132,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
 
     private func poll() {
         guard started else { return }
+        pollPorts=nil
+        defer {pollPorts=nil}
         let hardwareNow = now
         if hardwareNow - hardwareAt >= 1 { hardwareAt = hardwareNow; publishHardware() }
         // The transfer owns this central until its callback finishes. In
@@ -195,8 +200,18 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     }
 
     // Passive OS observations. Never open a bootloader or create a second radio owner.
+    private var pollPorts:(running:[String],all:[String])?
+    private func portsForPoll()->(running:[String],all:[String]) {
+        if let pollPorts {return pollPorts}
+        let began=now
+        let found=Self.sensePorts()
+        onScan?(now-began)
+        pollPorts=found
+        return found
+    }
     private func publishHardware() {
-        let running = Self.sensePorts(), all = Self.sensePorts(includeBootloader: true)
+        pollPorts=nil
+        let (running,all)=portsForPoll()
         let usb = all.count > 1 ? "multiple" : all.isEmpty ? "absent" : running.isEmpty ? "bootloader" : "firmware"
         let bluetooth: String
         if updater != nil { bluetooth = "updating" }
@@ -214,12 +229,12 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     // MARK: USB
 
     /// Running original Sense firmware ports by USB vendor/product, never by name alone.
-    static func sensePorts(includeBootloader: Bool = false) -> [String] {
-        guard let matching = IOServiceMatching(kIOSerialBSDServiceValue) else { return [] }
+    static func sensePorts() -> (running:[String],all:[String]) {
+        guard let matching = IOServiceMatching(kIOSerialBSDServiceValue) else { return ([],[]) }
         var iterator: io_iterator_t = 0
-        guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else { return [] }
+        guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else { return ([],[]) }
         defer { IOObjectRelease(iterator) }
-        var ports: [String] = []
+        var running=[String](),all=[String]()
         while true {
             let service = IOIteratorNext(iterator)
             guard service != 0 else { break }
@@ -229,13 +244,15 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             let options = IOOptionBits(kIORegistryIterateRecursively | kIORegistryIterateParents)
             let vendor = IORegistryEntrySearchCFProperty(service, kIOServicePlane, "idVendor" as CFString, kCFAllocatorDefault, options) as? Int
             let product = IORegistryEntrySearchCFProperty(service, kIOServicePlane, "idProduct" as CFString, kCFAllocatorDefault, options) as? Int
-            if vendor == Self.vendor && (product == Self.product || (includeBootloader && product == 0x0045)) { ports.append(path) }
+            guard vendor==Self.vendor else{continue}
+            if product==Self.product {running.append(path);all.append(path)}
+            else if product==0x0045 {all.append(path)}
         }
-        return ports
+        return (running,all)
     }
 
     private func openUSBIfPresent() {
-        let ports = Self.sensePorts()
+        let ports = portsForPoll().running
         guard ports.count == 1, let path = ports.first else {
             if ports.count > 1 { onLog?("SENSE_USB_AMBIGUOUS \(ports.count)") }
             return
@@ -257,7 +274,13 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         _ = ioctl(handle, TIOCSDTR)
         fd = handle; usbFramer.reset(); usbOpenedAt = now; usbIdentifyAt = 0
         let source = DispatchSource.makeReadSource(fileDescriptor: handle, queue: WandInputLane.shared.bluetoothCallbacks)
-        source.setEventHandler { [weak self] in WandInputLane.shared.sync { self?.readUSB(expectedFD: handle) } }
+        source.setEventHandler { [weak self] in
+            let arrival=ProcessInfo.processInfo.systemUptime
+            WandInputLane.shared.sync {
+                guard let self else{return}
+                self.timedDelivery(arrival) {self.readUSB(expectedFD:handle)}
+            }
+        }
         source.setCancelHandler { flock(handle, LOCK_UN); close(handle) }
         source.resume(); usbSource = source
         onLog?("SENSE_USB_OPENED")
@@ -404,7 +427,19 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         bleIdentifyAt = now; writeBluetooth("?")
     }
     func peripheral(_ p: CBPeripheral, didUpdateValueFor c: CBCharacteristic, error: Error?) {
-        if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.peripheral(p, didUpdateValueFor:c, error:error) }; return }
+        let arrival=now
+        WandInputLane.shared.sync {
+            self.timedDelivery(arrival) {self.receiveBLE(p,c,error)}
+        }
+    }
+
+    private func timedDelivery(_ arrival:Double,_ body:()->Void) {
+        let started=now
+        onArrival?(arrival,started)
+        autoreleasepool {body()}
+        onDelivered?(now-started)
+    }
+    private func receiveBLE(_ p:CBPeripheral,_ c:CBCharacteristic,_ error:Error?) {
         guard p === peripheral, error == nil, let value = c.value else { return }
         var lines: [String] = []
         bleFramer.feed(value) { lines.append($0) }

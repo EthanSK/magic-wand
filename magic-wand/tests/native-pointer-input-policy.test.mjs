@@ -36,7 +36,9 @@ test('dashboard serialization cannot block pointer delivery and has a bounded pa
  const dir=mkdtempSync(join(tmpdir(),'wand-observer-'));
  try{
   const source=readFileSync(new URL('../receiver/Sources/WandReceiverSense.swift',import.meta.url),'utf8');
-  const tap=source.slice(source.indexOf('final class WandSenseDashboardTap'));
+  const start=source.indexOf('final class WandSenseDashboardTap');
+  assert(start>=0);
+  const tap=source.slice(start,source.indexOf('\n}',start)+2);
   writeFileSync(join(dir,'main.swift'),`import Foundation
 import Darwin
 ${tap}
@@ -95,7 +97,7 @@ struct Pause {var paused=false}
 struct Router {mutating func interrupt()->Int{0}}
 struct Motion {mutating func reset(){}}
 struct Stream {var suspensions=0;mutating func suspend(){suspensions+=1}}
-struct Shot {var ownsPointer=false}
+struct Shot {var ownsPointer=false,isTracing=false}
 struct Dwell {var following=false;mutating func follow(_ active:Bool){following=active}}
 final class Rig {
  var navStream=Stream(),moveStream=Stream(),legacyHUDStream=Stream()
@@ -117,6 +119,16 @@ _ = rig.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.system
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following && rig.commands.last=="setMouseFollow(false);")
 precondition(rig.rawLastArrival==0 && rig.rawLastSample==0 && rig.invalidations==3)
 precondition(rig.navStream.suspensions==2 && rig.moveStream.suspensions==2 && rig.legacyHUDStream.suspensions==2,"lifting the pad also suspends all HUD motion baselines")
+let tracing=Rig()
+tracing.pointerInputPolicy.requiresTouch=true
+tracing.screenshot=Shot(ownsPointer:true,isTracing:true)
+_ = tracing.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+tracing.refreshSenseTouchFollowing()
+precondition(tracing.commands.isEmpty && tracing.invalidations==0,"touch cannot steal a circle in progress")
+tracing.screenshot=Shot()
+tracing.appliedSenseTouch=nil
+tracing.refreshSenseTouchFollowing()
+precondition(tracing.dwell.following && tracing.commands.last=="setMouseFollow(true);","release restores actual touch")
 rig.actionPause.paused=true
 _ = rig.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following)

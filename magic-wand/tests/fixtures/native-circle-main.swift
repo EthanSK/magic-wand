@@ -1,0 +1,67 @@
+import Foundation
+enum Key {case circleScreenshot}
+struct Pause {var paused=false}
+struct Held {var active=false}
+struct Pointer {var mouseButtonHeld=false}
+final class Fixture {
+    let screenshot=WandScreenshotGesture()
+    var ready=true,restoring=false,actionPause=Pause(),hudSession=false,hudButtonHeld=false
+    var scrollActive=false,heldScroll=Held(),pointerRouter=Pointer(),buttons=0,screenshotActive=false
+    var selectedReviewMode:String?,debugControlFlags:[Key:Bool]=[.circleScreenshot:true]
+    let pointerDisplays=[CGRect(x:-500,y:-400,width:600,height:600)]
+    var captured=[CGRect](),ends=0
+    var circleOverlay:Fixture {self}
+    func start(at p:CGPoint,displays:[CGRect])->WandCircleTrace? {
+        WandCircleTrace(origin:p,displays:displays){[unowned self] result in
+            self.ends+=1
+            if let result {self.captured.append(result)}
+        }
+    }
+    func currentPointerOrigin()->CGPoint {CGPoint(x:-150,y:-100)}
+    func takeScreenshotPointer(follow:String){}
+    func endScreenshot(reason:String,contextActive:Bool){screenshot.end(contextActive:contextActive)}
+    /*HANDLER*/
+}
+for swapped in [true,false] {
+    var current=WandSenseRoleRouter(firmware:26,swapped:swapped)
+    precondition(current.frame(4)==0 && current.circleDown)
+    precondition(current.frame(0)==0 && !current.circleDown)
+    var old=WandSenseRoleRouter(firmware:16,swapped:swapped)
+    precondition(old.frame(4)==4 && !old.circleDown)
+}
+for trial in ["right","left","open","line","cancel","timeout","competing","pause","disabled"] {
+    let h=Fixture()
+    if trial=="disabled" {h.debugControlFlags[.circleScreenshot]=false}
+    h.circleKey(wasDown:false,down:true,other:0,at:1)
+    if trial=="disabled" {precondition(!h.screenshot.ownsPointer);continue}
+    let path=h.screenshot.trace!
+    var x=0,y=0
+    for i in 1...(trial=="open" ? 42:64) {
+        let radians=Double(i)*Double.pi/32
+        let dx=Int((50*cos(radians)-50).rounded()),dy=trial=="line" ? dx:Int((40*sin(radians)).rounded())*(trial=="left" ? -1:1)
+        path.move(x:dx-x,y:dy-y,now:1+Double(i)/200);x=dx;y=dy
+    }
+    if trial=="pause" {h.actionPause.paused=true}
+    if trial=="cancel" {h.screenshot.end(contextActive:false)}
+    if trial=="competing" {h.circleKey(wasDown:true,down:true,other:1,at:1.35)}
+    h.circleKey(wasDown:true,down:false,other:0,at:trial=="timeout" ? 2.5:1.4)
+    path.finish(capture:true)
+    precondition(h.ends==1 && !h.screenshot.ownsPointer)
+    if ["right","left"].contains(trial) {
+        precondition(h.captured==[CGRect(x:-250,y:-140,width:100,height:80)])
+    } else {precondition(h.captured.isEmpty)}
+}
+let long=WandCircleTrace(origin:.zero,displays:[CGRect(x:0,y:0,width:120,height:80)]){_ in}
+for i in 0..<50000 {long.move(x:i%2==0 ? 200:-200,y:2,now:Double(i)/416)}
+precondition(long.points.count<=1024 && long.cursor.y==79)
+let timing=WandInputTiming()
+for second in 1...201 {
+    let t=Double(second)
+    timing.received(at:t-0.01,started:t)
+    timing.frame(readings:3,age:0.012,elapsed:0.003,touch:true,button:false)
+    timing.raw();timing.posted(start:t,end:t+0.001);timing.delivered(seconds:0.004)
+}
+precondition(timing.history.count==60 && timing.history.first!.second==141)
+precondition(timing.history.allSatisfy{$0.readings==3 && $0.raw==1 && $0.posts==1 && $0.queueMS>9.99 && $0.batchMS==4})
+timing.received(at:500,started:500);precondition(timing.history.isEmpty)
+timing.reset();precondition(timing.history.isEmpty)

@@ -96,6 +96,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     // Screenshot mode: temporary pointer and mouse-button ownership while the native
     // selection is active. It never changes the ordinary follow choice.
     let screenshot=WandScreenshotGesture()
+    let circleOverlay=WandCircleOverlay()
     var screenshotTimer:Timer?
     let motionFilter=WandMotionFilter()
     // Cumulative unrounded HIGH mouse counts, scoped to the current HUD button
@@ -466,19 +467,24 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// do not refresh click ownership before its virtual program boots. — GPT-6.1 Sol
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
+        let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,
-            .screenshotTripleClick,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            .screenshotTripleClick,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
         senseRoleRouter.hasSwappedControls=debugControlFlags[.swapBottomKeys] == true
         // Repaint the labels without reporting a visibility change from the
         // main thread into input-owned settings. Found and fixed by GPT-6.3 Astra.
-        if oldSwap != senseRoleRouter.hasSwappedControls {guide?.refreshVisibleContent()}
+        if oldSwap != senseRoleRouter.hasSwappedControls || oldCircle != debugControlFlags[.circleScreenshot] {guide?.refreshVisibleContent()}
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
         hasHUDRightClick=debugControlFlags[.hudRightClick] == true
         hasScreenshotTripleClick=debugControlFlags[.screenshotTripleClick] == true
+        heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
+        if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
+            endScreenshot(reason:"circle disabled",contextActive:false)
+        }
         hasPointerDuringHUD=debugControlFlags[.pointerDuringHUD] == true
         hasSustainedScrolling=debugControlFlags[.sustainedScroll] == true
         motionFilter.hasFractionalPointer=debugControlFlags[.fractionalPointer] == true
@@ -1218,6 +1224,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// `true` without resetting progress; expiry or an end is a cancellation,
     /// never permission for an ordinary click in the app underneath.
     func screenshotContextChanged(_ active:Bool) {
+        if screenshot.isTracing {
+            guard active else{return}
+            endScreenshot(reason:"native selector",contextActive:false)
+        }
         guard active else{endScreenshot(reason:"capture ended",contextActive:false);return}
         guard ready,!restoring,!actionPause.paused,screenshot.contextActive(now:ProcessInfo.processInfo.systemUptime,pressed:pointerRouter.mouseButtonHeld) else{return}
         takeScreenshotPointer(follow:"moveLatched")
@@ -1289,6 +1299,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         latchScreenshotIfReady()
     }
     func checkScreenshot() {
+        if screenshot.isTracing && (actionPause.paused || hudSession || scrollActive) {
+            endScreenshot(reason:"competing control",contextActive:false);return
+        }
         guard screenshot.ownsPointer else{screenshotTimer?.invalidate();screenshotTimer=nil;return}
         if !ready || restoring {endScreenshot(reason:"receiver unavailable",contextActive:screenshotActive);return}
         if let reason=screenshot.expired(now:ProcessInfo.processInfo.systemUptime) {endScreenshot(reason:reason,contextActive:screenshotActive);return}
@@ -1319,6 +1332,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:false,resetState:v[3]&2 != 0 || gap>0.25,applyStillness:false) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         guard sample.x != 0 || sample.y != 0 else{return}
+        if let trace=screenshot.trace {
+            trace.move(x:sample.x,y:sample.y,now:now)
+            return
+        }
         let point=deliveryPoint ?? currentPointerOrigin()
         let moved=postPointerMove(dx:sample.x,dy:sample.y,from:point)
         if deliveryPoint != nil {deliveryPoint=moved}
@@ -1331,6 +1348,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// leftDown), stop screenshot motion and keep the ordinary follow choice.
     func endScreenshot(reason:String,contextActive:Bool,forgetPress:Bool=false) {
         screenshotTimer?.invalidate();screenshotTimer=nil
+        let tracing=screenshot.isTracing
         let owned=screenshot.ownsPointer
         if screenshot.end(contextActive:contextActive,forgetPress:forgetPress) {
             transition(to:buttons & ~1,at:deliveryPoint ?? currentPointerOrigin())
@@ -1342,6 +1360,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         invalidatePointerMotion()
         motionFilter.reset();dwell.reset();scheduleDwell()
         if ready && !restoring {queue("global.wandShot=0;sleepGyro();")}
+        if tracing {restoreCircleFollow()}
         log("SCREENSHOT_MODE_END",reason)
     }
     func enterPointerMode(){
@@ -1840,6 +1859,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
+        if heldScroll.lastStepWasFine && x==0 {
+            // Ethan's slow-scroll trial leaves velocity, recognition and release alone.
+            guard let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:1,
+                                    wheel1:y,wheel2:0,wheel3:0) else{return}
+            if let point {event.location=point}
+            event.post(tap:.cghidEventTap)
+            return
+        }
         for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
     }
     /// A clear short sideways stroke owns this press, including its later up.
@@ -2237,7 +2264,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // steps may share one net event; optional interpolation divides only a
         // current step. Record actual posts, never an unposted click target. — GPT-6.1 Sol
         if let event=Self.mouseMovementEvent(buttons:buttons,from:point,to:newPoint) {
+            let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
+            WandInputTiming.shared.posted(start:start,end:ProcessInfo.processInfo.systemUptime)
             pointerOrigin.moved(from:point,to:newPoint,now:ProcessInfo.processInfo.systemUptime)
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
@@ -2443,6 +2472,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // ±65535: the Sense's 500 deg/s range in Puck counts; a Puck never exceeds int16.
         guard v.count==4,(1...50000).contains(v[0]),(-65535...65535).contains(v[1]),(-65535...65535).contains(v[2]),(0...7).contains(v[3]) else{return}
         let now=ProcessInfo.processInfo.systemUptime
+        WandInputTiming.shared.raw()
         // Screenshot mode precedes every ordinary mouse-button guard: its latched
         // drag must survive the latching tap's physical release.
         if screenshot.ownsPointer {handleScreenshotRaw(v,now:now,sampleTime:sampleTime);return}
