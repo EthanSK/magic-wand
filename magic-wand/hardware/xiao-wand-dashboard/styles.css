@@ -83,7 +83,15 @@ button.managed+button.managed:before { content:'·'; color:var(--muted) }
 #feature-reset:disabled { color:#8995ac }
 #feature-reset:hover:enabled { background:#202636; color:var(--ink) }
 .feature-flags,.feature-flags-compact,.motion-grid,.bottom-grid,.r58-grid,.buttons { display:grid; gap:var(--gap) }
-.feature-flags { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.feature-flags { grid-template-columns:repeat(12,minmax(0,1fr)) }
+@media (min-width:1161px) {
+  .feature-flags>.feature-flag { grid-column:span 3 }
+  .feature-flags>.feature-flag:nth-last-child(-n+3) { grid-column:span 4 }
+}
+@media (min-width:711px) and (max-width:1160px) {
+  .feature-flags>.feature-flag:last-child { grid-column:1/-1 }
+}
+.feature-flag[data-feature=tiny-shake] { --tone:#74e5f1 }
 .feature-flag {
   --tone:var(--accent); position:relative; display:grid;
   grid-template-columns:1fr auto auto; grid-template-rows:auto auto 1fr auto;

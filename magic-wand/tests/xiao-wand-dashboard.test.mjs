@@ -15,14 +15,14 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','output-interpolation','stillness','filtering','catchup','playback']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['tiny-shake','smoothing','output-interpolation','stillness','filtering','catchup','playback']);
  assert(view.flags.find(f=>f.id==='smoothing').questioning && flags.smoothing==='on','questioning is separate from enabled state');
  assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
  const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','pointerOutputInterpolation','touchToAimHUD','flickScroll','wandGuide','orientationCompensation','reviewAxisGestures'],values:{pointerSmoothing:true,pointerOutputInterpolation:false,touchToAimHUD:false,flickScroll:true,wandGuide:false,orientationCompensation:true,reviewAxisGestures:false},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
  assert.equal(trial.flags.find(f=>f.id==='hud-touch').state,'off','HUD trial is independent of touch-to-move');
  assert(trial.flags.find(f=>f.id==='smoothing').canToggle && trial.flags.find(f=>f.id==='smoothing').sessionOnly);
  for(const id of ['output-interpolation','rotation','review-axis','guide'])assert(trial.flags.find(f=>f.id===id).canToggle,id);
- assert.match(trial.processing.join(' '),/same 8 ms average/);
+ assert.match(trial.processing.join(' '),/over 8 ms/);
  const smart=receiverFeatures({...actions,features:{...actions.features,hasContextualMouseHold:true,hasDoubleClickHoldScroll:false}});assert.equal(smart.flags.find(f=>f.id==='scroll').state,'on');assert.match(smart.flags.find(f=>f.id==='scroll').label,/Hold to scroll/);
  assert(!trial.flags.find(f=>f.id==='flick').canToggle && !trial.flags.find(f=>f.id==='drag').canToggle);
 });
@@ -513,4 +513,24 @@ test('both late movement comparisons are prominent and selectable, with playback
    assert.match(flag(id).reason,/Play back/);
  }
  settings.values.pointerPlayback=false;assert.equal(flag('catchup').state,'on');
+});
+
+
+test('tiny shake keeps its choice under hard stillness and tuned filtering',()=>{
+ const defaults={tinyShakeSmoothing:true,holdingStillDetection:false,rainbowScreenshot:false,circleScreenshot:true};
+ const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults),sessionSelectable:Object.keys(defaults)};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
+ const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
+ assert.equal(flag('tiny-shake').state,'on');
+ assert(flag('tiny-shake').canToggle&&flag('tiny-shake').large);
+ assert.equal(flag('rainbow-shot').state,'off');
+ assert.equal(flag('stillness').state,'off');
+ settings.values.holdingStillDetection=true;
+ assert.equal(flag('tiny-shake').state,'inactive');
+ assert.match(flag('tiny-shake').reason,/Holding still/);
+ assert.equal(flag('tiny-shake').selected,true);
+ settings.values.holdingStillDetection=false;actions.pointerPath='tuned';
+ assert.equal(flag('tiny-shake').state,'inactive');
+ actions.pointerPath='direct';settings.values.tinyShakeSmoothing=false;
+ assert.equal(flag('tiny-shake').state,'off');
 });

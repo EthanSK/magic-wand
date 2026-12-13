@@ -124,17 +124,55 @@ precondition(selections==Array(repeating:CGRect(x:15,y:5,width:80,height:95),cou
 stroke([(-300,-300),(600,600)])
 precondition(selections.last==CGRect(x:0,y:0,width:499,height:499))
 let shots=WandCaptureQueue()
-var hidden=false,callbacks=[(Bool)->Void](),receipts=[Int]()
-shots.hide={hidden=true}
-shots.capture={_,done in precondition(hidden && callbacks.isEmpty);callbacks.append(done)}
-shots.report={shot,ok in hidden=false;receipts.append(Int(shot.rect.width)*(ok ? 1:-1))}
-for i in 20...39 {shots.submit(.init(rect:CGRect(x:0,y:0,width:i,height:30),ink:.empty))}
+var callbacks=[(Bool)->Void](),receipts=[Int]()
+shots.capture={_,done in precondition(shots.taking && callbacks.isEmpty);callbacks.append(done)}
+shots.report={shot,ok in receipts.append(Int(shot.rect.width)*(ok ? 1:-1))}
+for i in 20...39 {shots.submit(.init(rect:CGRect(x:0,y:0,width:i,height:30)))}
 for i in 20...39 {
     precondition(callbacks.count==1 && shots.taking)
     callbacks.removeFirst()(i != 24)
 }
 precondition(!shots.taking && receipts==(20...39).map{$0==24 ? -24:$0})
 precondition(WandStroke.pieces(long.points,limit:32).count<=32)
-precondition(WandStroke.midpoint(CGPoint(x:4,y:4),CGPoint(x:12,y:8))==CGPoint(x:8,y:6))
 precondition(WandStroke(points:long.points,start:nil).color(2)==NSColor.cyan)
 precondition(WandStroke(points:long.points,start:8).color(2) != WandStroke(points:long.points,start:104).color(2))
+
+// Exercise the actual views off screen with synthetic pixels. No desktop read.
+func testInkAndResult() {
+    let rect=CGRect(x:0,y:0,width:80,height:80)
+    let view=WandTraceView(frame:rect,origin:.zero)
+    let ink=WandStroke(points:[.zero,CGPoint(x:50,y:55)],start:nil)
+    view.paint(ink)
+    let first=view.subviews.first!
+    view.paint(ink)
+    precondition(first===view.subviews.first)
+    view.releaseInk(duration:0.08)
+    view.paint(ink)
+    let second=view.subviews.last!
+    precondition(first !== second && second.alphaValue==1)
+    let shot=WandCaptureQueue.Shot(rect:rect)
+    for success in [true,false] {
+        view.finish(shot,success:success)
+        let result=view.layer!.sublayers!.compactMap{$0 as? CAShapeLayer}.last!
+        precondition(result.animation(forKey:"turn")==nil && result.animation(forKey:"fade") != nil)
+        precondition(result.strokeColor==(success ? NSColor.systemGreen:NSColor.systemOrange).cgColor)
+    }
+    RunLoop.main.run(until:Date().addingTimeInterval(0.65))
+    precondition(first.superview==nil && view.subviews==[second])
+    precondition((view.layer!.sublayers ?? []).allSatisfy{!($0 is CAShapeLayer)})
+}
+testInkAndResult()
+if #available(macOS 15.2,*) {
+    func solid(_ red:CGFloat)->CGImage {
+        let c=CGContext(data:nil,width:2,height:2,bitsPerComponent:8,bytesPerRow:0,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+        c.setFillColor(red:red,green:1-red,blue:0,alpha:1);c.fill(CGRect(x:0,y:0,width:2,height:2))
+        return c.makeImage()!
+    }
+    let box=CGRect(x:-4,y:-10,width:8,height:10)
+    let tiles=[(CGRect(x:-4,y:-10,width:8,height:4),solid(1)),(CGRect(x:-4,y:-6,width:8,height:6),solid(0))]
+    let assembled=WandScreenRegion.composite(tiles,rect:box,scale:2)!
+    let pixels=NSBitmapImageRep(cgImage:assembled)
+    precondition(pixels.pixelsWide==16 && pixels.pixelsHigh==20)
+    precondition(pixels.colorAt(x:7,y:2)!.redComponent>0.9 && pixels.colorAt(x:7,y:16)!.greenComponent>0.9)
+    precondition(WandScreenRegion.composite([],rect:box,scale:1)==nil)
+}

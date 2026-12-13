@@ -7,6 +7,9 @@ extension WandReceiver {
     /// Ethan calls this "summing the net result" rather than playing it back.
     /// — GPT-6.1 Sol
     func catchUpPointerMove(dx: Int, dy: Int, from point: CGPoint) -> (point: CGPoint, handled: Bool) {
+        // No clock read or empty queue flush per ordinary pointer event.
+        // Still settle an old endpoint if the option was just turned off.
+        guard hasPointerPlayback || hasPointerCatchup || pointerCatchup.pending else{return (point,false)}
         let now=ProcessInfo.processInfo.systemUptime
         if hasPointerPlayback && isSense && !screenshot.ownsPointer {
             return (playPointerMove(dx:dx,dy:dy,now:now),true)

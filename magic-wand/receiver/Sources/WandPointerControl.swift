@@ -861,6 +861,66 @@ struct WandPostClickStillness {
     }
 }
 
+/// Ethan's “tiny shakes” comparison. Work in signed, unrounded cursor travel,
+/// not angular speed or emitted integer steps. Average only the axis that
+/// reverses within a tiny stroke. A steady axis passes through immediately.
+struct WandTinyShake {
+    private static let window=0.040
+    private struct Step {let x:Double,y:Double,seconds:Double}
+    private var history=[Step]()
+    private var withheldX=0.0,withheldY=0.0
+    // A tremor can spend longer than one averaging window going each way.
+    // Keep its classification across that half-cycle, then ease back to
+    // direct tracking. Changing the full offset in one sample causes spikes.
+    private struct Axis {
+        var sinceReversal=Double.infinity,weight=0.0
+        mutating func blend(reversal:Bool,dt:Double)->Double {
+            sinceReversal=reversal ? 0:sinceReversal+dt
+            if sinceReversal<0.100 {weight=min(1,weight+dt/window)}
+            else {weight=max(0,weight-dt/(2*window))}
+            return weight
+        }
+    }
+    private var horizontal=Axis(),vertical=Axis()
+
+    mutating func reset() {
+        guard !history.isEmpty else{return}
+        history.removeAll(keepingCapacity:true)
+        withheldX=0;withheldY=0;horizontal=Axis();vertical=Axis()
+    }
+
+    mutating func filter(x:Double,y:Double,seconds dt:Double)->(Double,Double) {
+        // At least a whole window between readings: no usable local average.
+        guard dt>0,dt<Self.window else {reset();return (x,y)}
+        history.append(Step(x:x,y:y,seconds:dt))
+        var age=0.0,lagX=0.0,lagY=0.0
+        var plusX=false,minusX=false,plusY=false,minusY=false
+        // For each displacement, the fraction not yet represented by the
+        // trailing mean position drops linearly from one to zero in 40 ms.
+        // Integrate each interval exactly, even across merged reports. No
+        // assumption that a 416 Hz sensor means 416 equal Bluetooth packets.
+        var count=0
+        for step in history.reversed() {
+            let span=min(step.seconds,Self.window-age)
+            let weight=span/step.seconds*(1-(age+span/2)/Self.window)
+            lagX+=step.x*weight;lagY+=step.y*weight
+            plusX = plusX || step.x>0; minusX = minusX || step.x<0
+            plusY = plusY || step.y>0; minusY = minusY || step.y<0
+            age+=span;count+=1
+            if age>=Self.window-1e-10 || count==32 {break}
+        }
+        if history.count>count {history.removeFirst(history.count-count)}
+        lagX*=horizontal.blend(reversal:plusX && minusX,dt:dt)
+        lagY*=vertical.blend(reversal:plusY && minusY,dt:dt)
+        // Differencing successive mean positions conserves signed travel.
+        // Never reject a nonzero average, however small. The existing cursor
+        // remainder accumulates it until the next whole output step.
+        let result=(x+withheldX-lagX,y+withheldY-lagY)
+        withheldX=lagX;withheldY=lagY
+        return result
+    }
+}
+
 final class WandMotionFilter {
     // Ethan's Switch App sensitivity means normal mouse HIGH, even while
     // The HUD button is held. Share the unrounded calculation; the mouse button alone owns LOW.
@@ -879,23 +939,25 @@ final class WandMotionFilter {
     /// ON retains sub-unit cursor travel; OFF truncates each current step.
     /// Switching cannot release a remainder from the previous choice.
     var hasFractionalPointer = true {
-        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0}}
+        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0;tinyShake.reset()}}
     }
     var hasLongGapProtection = true
     var maximumPointerStep = WandMotionFilter.directMaxStep
     // Reversible output-only trial: keep stillness evidence for gestures/clicks.
     // Written by GPT-6.1 Sol.
     var hasDirectPointerStillnessRejection = true
+    var hasTinyShakeSmoothing=false
+    private var tinyShake=WandTinyShake()
     private var directX=0.0,directY=0.0,smoothX=0.0,smoothY=0.0
     private var postClickStillness=WandPostClickStillness()
     var restingAfterClick:Bool {postClickStillness.active}
     func holdAfterAutomaticClick(){
         guard path == .direct else{return}
-        postClickStillness.arm();directX=0;directY=0
+        postClickStillness.arm();tinyShake.reset();directX=0;directY=0
     }
     func cancelPostClickHold(){
         guard postClickStillness.active else{return}
-        postClickStillness.reset();directX=0;directY=0
+        postClickStillness.reset();tinyShake.reset();directX=0;directY=0
     }
     /// Seconds. Ethan approved "about 8 ms of pointer smoothing delay to reduce
     /// jagged movement" (2026-10-29, "Make it as good as possible"): a causal
@@ -931,7 +993,7 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;tinyShake.reset();postClickStillness.reset()}
     func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,betweenClicks:Bool=false)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
@@ -1010,7 +1072,17 @@ final class WandMotionFilter {
         let knee=max(0,min(1,(smoothSpeed-v[5])/max(0.01,v[5])))
         let noiseScale = !hasDirectPointerStillnessRejection || held || !applyStillness || postClickStillness.coherentDirection ? 1:knee*knee*(3-2*knee)
         if !hasDirectPointerStillnessRejection || permitted {
-            directX+=pointerX*step*gain*v[11]*noiseScale;directY+=pointerY*step*gain*v[3]*v[12]*noiseScale
+            let dx=pointerX*step*gain*v[11]*noiseScale,dy=pointerY*step*gain*v[3]*v[12]*noiseScale
+            // The raw, current speed bypasses the average on the first
+            // normal sample. No timer or replay, even following shaky input.
+            if hasTinyShakeSmoothing && !hasDirectPointerStillnessRejection &&
+               applyStillness && !held && !betweenClicks && speed<v[5] {
+                let (tinyX,tinyY)=tinyShake.filter(x:dx,y:dy,seconds:dt)
+                directX+=tinyX;directY+=tinyY
+            } else {
+                tinyShake.reset()
+                directX+=dx;directY+=dy
+            }
         } else {
             // Discard resting motion; no catch-up when the hand starts again.
             directX=0;directY=0
@@ -1777,23 +1849,34 @@ final class WandSustainedScroll {
 /// moving tap. Measure the first stroke while the normal tap clock runs.
 struct WandEarlyScrollIntent {
     private(set) var horizontal=false
-    private var x=0.0,y=0.0,path=0.0,largest=0.0,strongX=0,strongY=0
+    private var x=0.0,y=0.0,path=0.0,largest=0.0,strongX=0,verticalSamples=0
+    private var alignedTime=0.0,lastY=0.0
 
     mutating func sample(x dx:Double,y dy:Double,dt:Double,canSwipe:Bool) {
         guard !horizontal,dx.isFinite,dy.isFinite,dt>0,dt<=0.05 else{return}
         let step=hypot(dx,dy)*dt
         x+=dx*dt;y+=dy*dt;path+=step;largest=max(largest,step)
         if abs(dx)>=40 {strongX+=1}
-        if abs(dy)>=40 {strongY+=1}
+        if abs(dy)>abs(dx) {
+            if dy*lastY<0 {alignedTime=0;verticalSamples=0}
+            verticalSamples+=1;alignedTime+=dt;lastY=dy
+        } else if step>0 {
+            alignedTime=0;verticalSamples=0
+        }
         horizontal=canSwipe && abs(x)>=4 && abs(y)<abs(x)*0.577 &&
             abs(x)>=path*0.85 && strongX>=4 && largest<=path*0.35
     }
 
-    /// Require more travel than a sideways swipe. The 4° rule also fired
-    /// during a short moving tap. A reversal must not start the old direction.
-    func allowsPageFlick(velocity:Double)->Bool {
-        !horizontal && velocity*y>0 && abs(y)>=8 && abs(y)>=path*0.90 &&
-            strongY>=4 && largest<=path*0.35
+    /// Ethan wants certainty in the direction, even on a slow stroke.
+    /// Enough travel can settle it immediately. Otherwise let a very straight
+    /// stroke qualify once clear of the moving-tap example. The sustained
+    /// recognizer still requires real distance before it sets velocity.
+    /// Never delay an existing tick or change wheel speed. — GPT-6.3 Astra
+    func allowsPageFlick(velocity:Double,held:Double=0)->Bool {
+        guard !horizontal,velocity*y>0,velocity*lastY>0,verticalSamples>=4,
+              largest<=path*0.35 else{return false}
+        if abs(y)>=8 && abs(y)>=path*0.90 {return true}
+        return held>=0.180 && alignedTime>=0.100 && abs(y)>=path*0.94
     }
 }
 
@@ -1972,7 +2055,7 @@ final class WandHeldScroll {
         if beforeHold {
             let sideways=earlyHorizontal && sustained.velocityX != 0 && sustained.velocityY == 0
             let page=hasPageTarget && sustained.velocityX==0 && sustained.summary.strokes==1 &&
-                (earlyVertical || earlyIntent.allowsPageFlick(velocity:sustained.velocityY))
+                (earlyVertical || earlyIntent.allowsPageFlick(velocity:sustained.velocityY,held:now-started))
             guard sideways || page else{return(0,0)}
         }
         lastStepWasFine=hasFinePageScroll && sustained.velocityX==0 && sustained.hasPaidFirstLine &&

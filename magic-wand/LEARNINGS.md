@@ -4,11 +4,22 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Preserve fine travel and keep normal motion immediate
+
+Average signed subpixel travel before rounding. Changing the smoothing weight
+all at once produced a velocity spike on synthetic reversals. Ease the weight
+on small motion and bypass the window on the first normal sample. Check
+cumulative travel after the window clears as well as peak and RMS movement.
+A straight axis must keep responding while the other axis shakes.
+
 ## Let a clear page flick earn an earlier first line
 
 Rotating the 4° sideways rule into the page axis also accepted a simulated
 180 ms tap moving at 60°/s after the 50 ms press guard. For contextual V3
-scroll areas, require 8° of nearly straight travel and several strong samples.
+scroll areas, 8° of nearly straight travel across several samples still earns
+the fast start. A speed floor missed slow, straight strokes. At 180 ms, allow
+the sustained recognizer's ordinary distance threshold with at least 100 ms
+of aligned motion and 94% vertical travel.
 Consume the tap on the first wheel tick. A release before that tick, an
 uncertain target or a reversal must not turn into a speculative page step.
 The synthetic 120°/s case starts at 120 ms instead of 220 ms. A real click
@@ -20,7 +31,9 @@ A released trace once had to close a loop. An open stroke silently returned
 empty bounds. The busy flag also stayed set for the entire feedback fade.
 Compute extrema before decimating the paint points, accept open strokes,
 and serialize screen reads separately from accepting presses and drawing.
-Hide both ink and previous feedback before every read. A release log alone
+Ordering the panels out before a capture can leave ink in the saved pixels.
+Exclude the overlays from the capture itself and fade the live view once.
+A release log alone
 does not establish that a file was written.
 
 ## Keep Git context local to an isolated test checkout

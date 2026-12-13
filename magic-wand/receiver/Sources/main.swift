@@ -506,7 +506,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerInputPolicy.touchGateEnabled=touch;appliedSenseTouch=nil
             refreshSenseTouchFollowing()
         }
-        let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
+        let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? WandSetting.holdingStillDetection.defaultFlag)
+        let tinyShake=settings.sessionFlag(.tinyShakeSmoothing,otherwise:WandSetting.tinyShakeSmoothing.defaultFlag)
+        debugControlFlags[.tinyShakeSmoothing]=tinyShake
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
         // Explicit session trial only. Leave the other selections intact so
         // switching off playback restores the previous output mode immediately.
@@ -523,10 +525,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hasPointerOutputInterpolation != interpolation {
             cancelPointerInterpolation();hasPointerOutputInterpolation=interpolation
         }
-        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness {
+        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness || motionFilter.hasTinyShakeSmoothing != tinyShake {
             cancelPointerInterpolation()
             motionFilter.hasDirectPointerSmoothing=smoothing
             motionFilter.hasDirectPointerStillnessRejection=stillness
+            motionFilter.hasTinyShakeSmoothing=tinyShake
             motionFilter.reset()
         }
     }
