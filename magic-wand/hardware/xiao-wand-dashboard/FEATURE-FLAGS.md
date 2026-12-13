@@ -1,6 +1,6 @@
 # Feature flags
 
-The large cards show Automatic calibration, Smooth scrolling, Steady aim,
+The large cards show Automatic calibration, Single hold to resize, Smooth scrolling, Steady aim,
 Tiny shake smoothing, Pointer filtering, Long-gap protection and Button jolt
 guards. Gyro rotation, Native triple-click and Holding still detection are in
 More Feature Flags. Each group lists defaults that start on first. Older
@@ -131,6 +131,12 @@ You can draw the next selection while the previous one saves.
 **Rainbow screenshot line** changes the colour only. The
 shortcut uses macOS 15.2 or later and needs screen recording permission.
 
+
+**Single hold to resize** starts on. When a first hold normally scrolls,
+a recognised resize handle or resizable window edge starts a native drag.
+Turn this off to skip resize detection for that hold. A tap followed by
+a held second press still drags. Title bars and ordinary scroll areas keep
+their usual behaviour. If held scrolling is off, a normal press already drags.
 
 **Native triple-click** starts on. Three quick clicks in the same spot let the
 app handle the third click as a triple-click. Off sends ordinary clicks.

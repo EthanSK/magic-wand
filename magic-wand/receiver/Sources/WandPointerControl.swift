@@ -2401,7 +2401,8 @@ enum WandHoldTarget:String,Equatable {
     case scroll,drag,noScroll,unknown
     /// Explicitly draggable controls and notification subroles win inside a scroll area.
     static let notificationSubroles:Set<String>=["AXNotificationCenterAlert","AXNotificationCenterBanner","AXNotificationCenterAlertStack"]
-    static let draggableRoles:Set<String>=Set(["AXScrollBar","AXValueIndicator","AXSlider","AXSplitter","AXGrowArea","AXHandle"]).union(notificationSubroles)
+    static let resizeRoles:Set<String>=["AXSplitter","AXGrowArea","AXHandle"]
+    static let draggableRoles:Set<String>=Set(["AXScrollBar","AXValueIndicator","AXSlider"]).union(notificationSubroles).union(resizeRoles)
     /// Verified macOS banners use Banner/AlertStack, not only the older Alert.
     /// Scope the subrole to Notification Center: widgets and its empty scrolling
     /// background still scroll; an unrelated app cannot opt itself into dragging.
@@ -2426,9 +2427,12 @@ enum WandHoldTarget:String,Equatable {
     static func ends(at role:String)->Bool {
         draggableRoles.contains(role) || scrollRoles.contains(role) || surfaceRoles.contains(role)
     }
-    static func classify(roles:[String])->WandHoldTarget {
+    static func classify(roles:[String],singleHoldResize:Bool=true)->WandHoldTarget {
         var collection=false,content=false
         for role in roles {
+            // A disabled resize handle must not turn into an ordinary
+            // no-scroll target and thereby start the same drag anyway.
+            if !singleHoldResize && resizeRoles.contains(role) {return .unknown}
             if draggableRoles.contains(role) {return .drag}
             if scrollRoles.contains(role) {return .scroll}
             // Reaching the window from a concrete element proves there is no
@@ -2457,11 +2461,12 @@ struct WandHoldTargetProbe {
     var milliseconds:Int=0
     var nativeTitleBar=false
     var nativeResizeEdge=false
+    var singleHoldResize=true
     /// "No scroll at all" also requires that traversal actually stopped at
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
-        if nativeTitleBar || nativeResizeEdge {return .drag}
-        let target=WandHoldTarget.classify(roles:roles)
+        if nativeTitleBar || (singleHoldResize && nativeResizeEdge) {return .drag}
+        let target=WandHoldTarget.classify(roles:roles,singleHoldResize:singleHoldResize)
         return target == .noScroll && stop != "boundary" ? .unknown : target
     }
     var diagnostic:String {
