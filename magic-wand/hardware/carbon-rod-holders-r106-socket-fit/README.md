@@ -1,6 +1,6 @@
 # R106 · Push-fit key sockets
 
-This is a fit trial for the four black hot-swap sockets under the keys. Only the [key carrier](exports/key-carrier.stl) changes. The [R105 kit](../carbon-rod-holders-r105-touch-clearance/README.md) remains the printing release. R106 has an assembly preview and an offline slice review. There is no printer package or physical result for R106.
+This is a fit trial for the four black hot-swap sockets under the keys. Only the [key carrier](exports/key-carrier.stl) changes. The [R105 kit](../carbon-rod-holders-r105-touch-clearance/README.md) supplies the other parts. Try the tighter fit first. Only consider a removable clip over the plastic socket body if a socket still backs out after repeated presses. There is no separate socket clip on this plate. Physical fit remains unverified.
 
 ## Where the grip comes from
 
@@ -18,11 +18,25 @@ The two round plastic collars on each socket locate it in the carrier. The metal
 - The 329-layer check found no unsupported starts and no support paths inside the collar envelope. A supported start alone cannot establish adhesion or how cleanly the support will release.
 - For a physical trial, check the socket sits flat with modest finger pressure, the switch seats fully and the key feels unchanged. Check for loose plastic. Compare socket position and contact before and after repeated presses without adhesive. With the switch removed, check the socket can come out straight by its housing without pulling the wires. Stop if it binds.
 
+## Carrier-only trial
+
+[Print-only file](exports/print/R106-Push-Fit-Key-Carrier-A1-mini-PETG-print-only.3mf) · [Editable Studio plate](exports/print/layout.3mf) · [Slice checks](exports/print/qualification.json) · [File identity](exports/print/print-only.json)
+
+One upright carrier on textured PEI with gold PETG at 245/60 °C. Allow about 3 hours 27 minutes and 22.56 g with the removable braces, supports and timelapse tower. Cut the thin stabilizer ties before separating the brace. Check the rod opening for the first-layer brim and clear the key seats before fitting the sockets.
+
+The carrier mesh is unchanged from the [socket review](exports/fit.json). Two print settings address places where the original program began a line with little to hold it up.
+
+- Layer 97 lays the outside line first. Layer 182 uses straight bridge lines just over the upper-left key opening. In both slices, 36 longer runs flagged for inspection at the fixture and roof transitions had anchors at both ends. The 17.08 mm winding path at the left roof fits within a 2.40 × 2.03 mm patch.
+- In the two final programs all 24 grip points reach their collars. Estimated local overlap ranges from 0.0465 to 0.0669 mm. At the changed roof, sampled sections of the switch and socket insertion paths show no overlap with the deposited plastic on a 0.002 mm grid. The opposite socket stays outside this layer.
+- Both programs preserve the spaces for the R105 moving paddle and bar. With the switch fully pressed, the moving loops clear the pocket floor by at least 1.05 mm and the bar by 0.70 mm. These are slice estimates. Real surface irregularities, fit and key feel need a physical check.
+
 ## Reproduce
 
-Run `python3 verify106.py` to check the saved carrier, guide, slice evidence and source hashes. To rebuild, use the [R105 environment](../carbon-rod-holders-r105-touch-clearance/README.md#reproducing-the-checks) with this directory first on the Python path. Run one geometry job at a time. Set `BUILD` to an empty scratch directory.
+Run `python3 verify106.py` to check the saved carrier, guide, two slice reports, printer file and source hashes. To rebuild, use the [R105 environment](../carbon-rod-holders-r105-touch-clearance/README.md#reproducing-the-checks) with this directory first on the Python path. Run one geometry job at a time. Set `BUILD` and `PLATE` to separate empty scratch directories.
 
 1. Run `design106.py` to generate the carrier and [geometry report](exports/design106.json). The report describes the state before slicing.
 2. Run `review106.py "$BUILD"` to derive the [guide](exports/assembly-guide.json), carrier-only layout and offline review program.
 3. Run `paths106.py "$BUILD"`, then `check106.py "$BUILD"` and `sections106.py "$BUILD"`. These compare the original R105 kit program with the new carrier and record the fit report and section above.
-4. Run `review106.py --register` and `verify106.py`. Registration preserves existing versions and leaves later entries in place.
+4. Run `review106.py --register`. Registration preserves existing versions and leaves later entries in place.
+5. Run `plate106.py "$BUILD" "$PLATE"` to prepare the single gold carrier, slice it and repeat after reopening it. Run `fixture106.py`, `assess106.py` and `roof106.py` in sequence, each with `"$PLATE"` as its argument.
+6. Inspect both native previews and the reported bridge paths. Run `release106.py "$PLATE"` and then `verify106.py`. The print-only file keeps the original reviewed printer instructions byte for byte.
