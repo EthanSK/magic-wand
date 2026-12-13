@@ -1,7 +1,7 @@
 # Feature flags
 
 The large cards show pointer smoothing, output-rate smoothing, holding-still
-detection and pointer filtering. Open More Feature Flags to search the other controls by name or effect.
+detection, pointer filtering, catch-up and playback. Open More Feature Flags to search the other controls by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
 default. Hover for the behavior and the effect of ON on its processing path.
@@ -65,15 +65,29 @@ mailbox lock for trials, waits for native receipts and never retries an unknown
 result. It opens no hardware. Sensor Hz, received motion reports per second and
 posted pointer events per second remain separate. Smoothing does not increase any
 of these rates. Ordinary direct output posts macOS mouse events without pacing;
-the optional3ms interpolation trial is a separate OFF-default path.
+the optional 3 ms interpolation trial is a separate OFF-default path.
 
-On the touch-pad Sense, **Fine scroll steps** and **Circle to screenshot** start on.
+On the touch-pad Sense, **Fine scroll steps** and **Draw to screenshot** start on.
 A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
 steps at up to ten lines per second. Apps can interpret wheel and pixel events
 differently. The setting leaves sideways gestures and drag recognition alone.
 After Back or Forward, lift your finger to reposition the wand.
 
-Hold the top-left key, draw a loop in either direction and release to save a
-PNG in the Mac's screenshot folder. An open stroke cancels. Green outlines a
+Hold the top-left key, draw any shape and release to save a PNG in the
+Mac's screenshot folder. The rectangle uses the whole stroke, including open
+ends. Its width and height must each reach 18 screen points. Turn off
+**Rainbow screenshot line** to use cyan. Green outlines a
 saved rectangle. An orange crossed box means capture or saving failed. The
 shortcut uses macOS 15.2 or later and needs screen recording permission.
+
+
+**Catch up late movement** and **Play back late movement** start off.
+The first combines overdue steps in the same delivery into one move. Playback
+spaces accepted late pointer steps at double speed, including reversals.
+It takes priority over combining and output smoothing. The receiver drains the
+queue in order at 64 steps or before scheduling more than 50 ms ahead. A
+change of pointer owner or a release cancels pending steps. Neither mode
+recovers sensor readings already merged on the wand.
+
+During a firmware update the connection pill follows the receiver's updater,
+including acknowledged transfer progress, restart, verification and failure.

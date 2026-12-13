@@ -35,3 +35,49 @@ struct WandPointerCatchup {
     mutating func take() -> Movement? { let value=movement; movement=nil; return value }
     mutating func cancel() { movement=nil }
 }
+
+/// Ethan's optional "every single point" comparison. Store only accepted
+/// cursor destinations, never sensor input or actions. At double speed a late
+/// burst can finish while new readings continue. A long pause isn't motion.
+struct WandPointerPlayback {
+    struct Step { let point:CGPoint; let due:Double }
+    static let maximumCount=64, maximumWait=0.050
+    private var steps=[Step]()
+    private var previousSample:Double?
+    private var previousDue=0.0
+    private(set) var lastPosted:CGPoint?
+    private(set) var buttons=0
+    var pending:Bool { !steps.isEmpty }
+    var nextDue:Double? { steps.first?.due }
+    var target:CGPoint? { steps.last?.point }
+    mutating func cancel(){self=Self()}
+
+    /// Empty output means this step is waiting its turn. On overflow send
+    /// the whole bounded batch now, in order, rather than dropping points.
+    mutating func enqueue(from:CGPoint,to:CGPoint,sample:Double?,now:Double,buttons:Int)->[CGPoint] {
+        if !pending {self.buttons=buttons;lastPosted=from}
+        let timed=sample.flatMap{$0.isFinite ? $0:nil}
+        let late=timed.map{now-$0>WandPointerCatchup.overdueSeconds} ?? false
+        var due=now
+        if (late || pending),let stamp=timed,let previous=previousSample,stamp>=previous {
+            due=max(now,previousDue+min(0.008,max(0.001,(stamp-previous)*0.5)))
+        } else if pending {due=max(now,previousDue)}
+        previousSample=(late || pending) ? timed:nil
+        previousDue=due
+        steps.append(Step(point:to,due:due))
+        if steps.count>=Self.maximumCount || due-now>Self.maximumWait {
+            let batch=steps.map(\.point)
+            cancel()
+            return batch
+        }
+        return take(at:now)
+    }
+    mutating func take(at now:Double)->[CGPoint] {
+        let count=steps.prefix(while:{$0.due<=now}).count
+        guard count>0 else{return []}
+        let batch=steps.prefix(count).map(\.point)
+        lastPosted=batch.last
+        steps.removeFirst(count)
+        return batch
+    }
+}

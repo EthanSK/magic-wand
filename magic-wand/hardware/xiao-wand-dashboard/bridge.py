@@ -455,7 +455,22 @@ class ActionControl:
         path=status.get('pointerPath')
         return {'available':True,'paused':paused,'since':since if paused and type(since) in (int,float) else None,'ready':status.get('ready') is True,
                 'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
-                'versions':self.versions(status),'features':self.features(status),'buttonCheck':self.button_check(status)}
+                'versions':self.versions(status),'features':self.features(status),'buttonCheck':self.button_check(status),
+                **self.firmware_update(status)}
+    @staticmethod
+    def firmware_update(status):
+        # A handoff to the bootloader stops telemetry. Only the same live
+        # receiver's updater can distinguish that gap from an offline wand.
+        update=status.get('senseFirmwareUpdate')
+        if not isinstance(update,dict):return {}
+        phase=update.get('state')
+        if phase not in ('preparing','challenging','authorizing','handingOver','transferring',
+                         'restarting','verifying','reconciling','failed','done'):return {}
+        result={'state':phase}
+        done,total=update.get('acknowledgedBytes'),update.get('imageBytes')
+        if phase=='transferring' and type(done) is int and type(total) is int and 0<=done<=total and total>0:
+            result.update(acknowledgedBytes=done,imageBytes=total)
+        return {'firmwareUpdate':result}
     def button_check(self,status):
         value=status.get('buttonCheck')
         if not isinstance(value,dict) or type(value.get('active')) is not bool:return None

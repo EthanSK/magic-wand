@@ -508,6 +508,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? true)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
+        // Explicit session trial only. Leave the other selections intact so
+        // switching off playback restores the previous output mode immediately.
+        let playback=settings.sessionFlag(.pointerPlayback,otherwise:false)
+        if hasPointerPlayback != playback {
+            cancelPointerCatchup();cancelPointerInterpolation()
+            hasPointerPlayback=playback
+        }
+        debugControlFlags[.pointerPlayback]=playback
+        debugControlFlags[.rainbowScreenshot]=settings.sessionFlag(.rainbowScreenshot,otherwise:WandSetting.rainbowScreenshot.defaultFlag)
         let catchup=settings.sessionFlag(.pointerCatchup, otherwise: saved["pointerCatchup"] as? Bool ?? WandSetting.pointerCatchup.defaultFlag)
         if hasPointerCatchup != catchup {cancelPointerCatchup();hasPointerCatchup=catchup}
         let interpolation=settings.sessionFlag(.pointerOutputInterpolation, otherwise: saved["pointerOutputInterpolation"] as? Bool ?? false)
@@ -2275,6 +2284,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         movementCount += 1
         if movementCount == 1 || movementCount % 100 == 0 { log("MOVEMENT_REPORTS_POSTED", movementCount, "events", pointerEventsPosted) }
     }
+    var hasPointerPlayback=false
+    var pointerPlayback=WandPointerPlayback()
+    var pointerPlaybackTimer:Timer?
     var hasPointerCatchup = false
     var pointerCatchup = WandPointerCatchup()
     var pointerCatchupSampleTime: Double?

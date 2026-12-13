@@ -38,6 +38,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerFiltering": "ON: different path · uses the older Puck averaging and intent filter. OFF converts Sense movement directly. Both still compute gesture and click evidence.",
   "pointerAcceleration": "ON: longer path · applies a slow/fast gain curve. OFF uses constant gain. It does not wait.",
   "heldScrollSmoothing": "ON: longer path · averages scroll rates over 40 ms before the stroke classifier. OFF uses the current rate. V3 only.",
+  "pointerPlayback": "ON: longer path · keeps accepted pointer steps in order and spaces out late bursts. Releasing touch or changing actions cancels pending movement.",
   "pointerCatchup": "ON: different path · combines overdue steps already in one delivery into one net move. OFF delivers each step. It does not clear OS or Bluetooth queues or add a timer wait.",
   "orientationCompensation": "ON: longer path · projects the axes using the measured roll. OFF uses the fixed mounting axes. It does not wait.",
   "touchToMove": "ON: different path · skips pointer output while untouched. OFF allows movement without pad touch.",
@@ -53,7 +54,8 @@ export const FEATURE_PROCESSING_PATHS = {
   "touchRecenter": "Same movement path · ON watches touch double taps for the centre command. OFF skips that command.",
   "hudRightClick": "Same movement path · ON treats a closed-HUD double press as a native right click. OFF: the double press only closes.",
   "finePageScroll": "ON: longer path · Splits slow vertical scrolling into smaller steps after the first line. Faster scrolling and sideways swipes stay the same.",
-  "circleScreenshot": "Same movement path · Hold the top-left key and draw a loop. Release to save the area inside the rectangle. Leave the loop open to cancel.",
+  "rainbowScreenshot": "Same movement path · ON changes the drawing colours. OFF uses a single cyan line.",
+  "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
   "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
   "pointerDuringHUD": "ON: different path · allows pointer output during held HUD selection if touch allows. OFF suppresses it. No intentional wait.",
   "sustainedScroll": "ON: different path · in V3, keeps wheel speed while still and held. OFF uses held angular-rate scrolling.",
@@ -70,14 +72,15 @@ export function receiverFeatures(actions,ageMs=0){
   const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['smoothing','output-interpolation','stillness','filtering']);
-  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const large=new Set(['smoothing','output-interpolation','stillness','filtering','catchup','playback']);
+  const playback=sense&&facts.settings?.values?.pointerPlayback===true;
+  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
     const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
-    const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':control.unavailable?.[setting]??(inactive?'Inactive in this control setup':'');
+    const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
     return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
@@ -85,12 +88,13 @@ export function receiverFeatures(actions,ageMs=0){
   const scrollLabel=!live?'Hold to scroll':contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll';
   const flags=[
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
-    flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct),
+    flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct||playback),
     flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Keeps tiny hand wobble from moving the pointer. Small deliberate restarts may need up to 60 ms; larger movement passes immediately.',!direct),
     flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck tuning to soften jitter and slow small movements. Can feel steadier but less immediate. On makes the three direct-pointer options inactive.'),
     flag('acceleration','Speed response',facts?.settings?.values?.pointerAcceleration,'On: slow aiming uses less gain and fast movement uses more, along a continuous curve. Off: the same gain at every speed.',!direct),
     flag('scroll-smoothing','Scroll-speed smoothing',facts?.settings?.values?.heldScrollSmoothing,'Averages held-scroll speed over 40 ms. Off: the scroll classifier uses each new angular rate directly.',facts?.controlVersion!==3),
-    flag('catchup','Catch up late movement',sense?facts.pointerCatchup:undefined,'Combines already-arrived late movement · no extra waiting'),
+    flag('catchup','Catch up late movement',sense?facts.pointerCatchup:undefined,'Combines steps more than 25 ms late in the same delivery into one move. Adds no wait.',playback),
+    flag('playback','Play back late movement',sense?facts.settings?.values?.pointerPlayback:undefined,'Plays late pointer steps in order at double speed. Can add up to 50 ms of waiting. Overrides catch-up and output smoothing.',!sense),
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps pointer, HUD and scrolling directions upright as you roll the wand.'),
     flag('touch','Touch to move',touch,'On: touch the pad to move; lifting stops the pointer. Off: the pointer follows without touch.'),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'On: touch the pad to move the HUD selection. Off: HUD selection can move without touch.'),
@@ -113,7 +117,8 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Caps the direct step to the chosen device-time interval (25 ms default). Off uses the accepted interval, still bounded to 50 ms. No packet-age dropping.',!direct);
   fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press (10 ms on the second press to drag) and 70 ms after release. Off removes this guard; startup calibration safety stays.');
   fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Splits each line into smaller steps when scrolling slowly.',!sense||facts?.controlVersion!==3||facts?.settings?.values?.sustainedScroll===false||facts?.settings?.values?.heldScrolling===false);
-  fixed('circle-shot','Circle to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key, draw a loop and release to save its bounds.',!sense);
+  fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key and draw any shape. Release to save the rectangle around the whole stroke.',!sense);
+  fixed('rainbow-shot','Rainbow screenshot line',facts?.settings?.values?.rainbowScreenshot,'Turn off for the original cyan line. Green confirms a saved screenshot.',!sense||facts?.settings?.values?.circleScreenshot===false);
   fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD.');
   const gap=flags.find(row=>row.id==='sensor-step-limit');
   gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};
@@ -125,7 +130,7 @@ export function receiverFeatures(actions,ageMs=0){
     'Calibration, mounting direction, sensitivity and the continuous speed-response curve still shape movement. Fractional movement is retained before whole-count mouse steps.',
     'V3 held scrolling has its own 40 ms wheel-speed average. Click and gesture classifiers keep their own evidence; these are separate from pointer-output smoothing.',
     'Catch up late movement sums overdue steps already in a transport delivery. Fresh steps remain immediate; it does not remove OS or Bluetooth delays.',
-    'Output-rate smoothing is the optional 3 ms interpolation trial, not a faster sensor. Direct output adds no output pacing. Late or cancelled interpolation is discarded.'
+    'Output-rate smoothing is the optional 3 ms interpolation trial, not a faster sensor. With all three output options off, each accepted step goes straight to the pointer. Late or cancelled interpolation is discarded.'
   ];
   const rate=(key,suffix)=>typeof facts?.rates?.[key]==='number'?`${Math.round(facts.rates[key])} ${suffix}`:'Unknown';
   return {live:!!live,available:!!available,flags,processing,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:available?'Receiver available · Waiting for wand':'Waiting for live receiver state',
@@ -438,6 +443,27 @@ export function activityEvents(events,reportedPins=[]){
 
 
 // Hardware presence and firmware telemetry answer different questions.
+// Telemetry pauses by design during a firmware update. The native updater
+// owns the deadlines, verification and failure result, including timeouts.
+export function firmwareUpdateView(actions,ageMs=0){
+  if(!actions?.available||!(ageMs>=0&&ageMs<3000))return null;
+  const {state,acknowledgedBytes:done,imageBytes:total}=actions.firmwareUpdate??{};
+  const label='Updating firmware';
+  switch(state){
+    case 'preparing':case 'challenging':case 'authorizing':
+      return {label,detail:'Preparing the update'};
+    case 'handingOver':return {label,detail:'Connecting to the updater'};
+    case 'transferring':{
+      const valid=Number.isSafeInteger(done)&&Number.isSafeInteger(total)&&total>0&&done>=0&&done<=total;
+      return {label:valid?label+' · '+Math.min(99,Math.floor(100*done/total))+'%':label,detail:'Sending firmware to the wand'};
+    }
+    case 'restarting':return {label:'Reconnecting',detail:'Waiting for the wand to restart'};
+    case 'verifying':case 'reconciling':return {label:'Checking firmware',detail:'Confirming the installed version'};
+    case 'failed':return {label:'Firmware update failed',detail:actions.connected&&actions.ready?'Wand connected':'Wand not connected',failed:true};
+    default:return null;
+  }
+}
+
 export function connectionLabels(hardware,liveStatus,transport){
   const fresh=hardware?.state&&Number.isFinite(hardware.age_ms)&&hardware.age_ms<=2500;
   const value=fresh?hardware.state:null;

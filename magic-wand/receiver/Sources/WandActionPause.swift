@@ -97,16 +97,36 @@ struct WandButtonCheck {
         rows=inputs.map {Progress(input:$0)};previouslyPaused=paused
         active=true;phase="active";deadline=now+180
     }
+    private static func reading(_ fields:[Substring],pin:String) -> (Int,UInt32)? {
+        let matches=fields.filter {$0.hasPrefix(pin+"=")}
+        guard matches.count==1 else{return nil}
+        let parts=matches[0].dropFirst(pin.count+1).split(separator:":",omittingEmptySubsequences:false)
+        guard parts.count==2,let level=Int(parts[0]),(0...1).contains(level),let count=UInt32(parts[1]) else{return nil}
+        return (level,count)
+    }
+
+    // A short click may start and finish between the 1.6 Hz desk readings.
+    // Count a complete pulse even in a single report. This never outputs a key.
+    static func wakeActivity(_ event:String,previous:String?,switches:[String])->Bool {
+        guard event.hasPrefix("in ") else{return false}
+        let fields=event.dropFirst(3).split(separator:" ")
+        let prior=previous?.dropFirst(3).split(separator:" ") ?? []
+        for pin in switches {
+            guard let (level,count)=reading(fields,pin:pin) else{continue}
+            if level==0 {return true} // Held heartbeat also keeps the rest clock clear.
+            guard let (before,old)=reading(prior,pin:pin) else{continue}
+            let delta=count &- old
+            if delta>0 && delta<0x8000_0000 && (delta%2==0)==(before==level) {return true}
+        }
+        return false
+    }
     @discardableResult mutating func observe(_ event:String,now:Double) -> Bool {
         guard active,event.hasPrefix("in ") else{return false}
         let before=statusKey
         let fields=event.dropFirst(3).split(separator:" ")
         for index in rows.indices {
             let pin=rows[index].input.pin
-            let matches=fields.filter {$0.hasPrefix(pin+"=")}
-            guard matches.count==1 else{continue}
-            let parts=matches[0].dropFirst(pin.count+1).split(separator:":",omittingEmptySubsequences:false)
-            guard parts.count==2,let level=Int(parts[0]),(0...1).contains(level),let count=UInt32(parts[1]) else{continue}
+            guard let (level,count)=Self.reading(fields,pin:pin) else{continue}
             var row=rows[index]
             guard let previous=row.level,let previousCount=row.count else {
                 row.level=level;row.count=count;row.armed=level==row.input.rest;rows[index]=row;continue

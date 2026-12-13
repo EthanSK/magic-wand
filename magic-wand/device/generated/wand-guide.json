@@ -3,8 +3,8 @@
   "title": "Wand guide",
   "circleKey": "Top left",
   "circleRow": [
-    "Hold and circle an area",
-    "Release to save the rectangle around it. Leave the loop open to cancel."
+    "Hold and draw any shape",
+    "Release to save the rectangle around the entire stroke."
   ],
   "sections": [
     {

@@ -8,6 +8,19 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_update_status_survives_offline_handoff_and_exposes_only_confirmed_progress(self):
+  control=ActionControl(alive=lambda pid:pid==13)
+  update=dict(state='transferring',acknowledgedBytes=4096,imageBytes=9000,detail='private',request='private')
+  status=dict(pid=13,actionsPaused=False,ready=False,connected=False,senseFirmwareUpdate=update)
+  self.assertEqual(control.state(status)['firmwareUpdate'],dict(state='transferring',acknowledgedBytes=4096,imageBytes=9000))
+  for invalid in (False,-1,10001,4.5):
+   update['acknowledgedBytes']=invalid
+   self.assertEqual(control.state(status)['firmwareUpdate'],dict(state='transferring'))
+  update['state']='restarting'
+  self.assertEqual(control.state(status)['firmwareUpdate'],dict(state='restarting'))
+  status['pid']=15
+  self.assertNotIn('firmwareUpdate',control.state(status))
+
  def test_browser_module_imports_are_served_by_observer(self):
   # Follow the real browser import graph: a packaged file alone does not prove
   # the observer serves it. No receiver, hardware or recording is involved.

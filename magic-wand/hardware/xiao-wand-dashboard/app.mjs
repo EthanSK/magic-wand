@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {receiverFeatures} from './model.mjs';
+import {receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -241,7 +241,7 @@ function renderR58(now,firmware){
       // Keep the measured pin, physical position and current command together.
       // Historical wiring must never light a key as if it were verified today.
       const role=entry.pin&&sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true);
-      const command=role==='hud'?'HUD':role==='speech'?'Agent Flow':role==='circleScreenshot'&&actions?.features?.settings?.values?.circleScreenshot===true?'Circle to screenshot':'No app command';
+      const command=role==='hud'?'HUD':role==='speech'?'Agent Flow':role==='circleScreenshot'&&actions?.features?.settings?.values?.circleScreenshot===true?'Draw to screenshot':'No app command';
       const assignment=!hasCurrentAssignment?'Last verified':!entry.fitted?'Not fitted':entry.pin?command:'Pin unverified';
       tile.querySelector('small').textContent=[entry.pin,assignment].filter(Boolean).join(' · ');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
@@ -275,10 +275,11 @@ function renderR58(now,firmware){
   drawTimeline(now);
 }
 let renderedHardwareKey=null;
-function renderHardware(){
+function renderHardware(update){
   $('hardware-status').hidden=!localMode;
   if(!localMode)return;
   const labels=connectionLabels(localMeta?.hardware,localMeta?.status,localMeta?.transport);
+  if(update&&!update.failed){labels.readings=update.label;labels.firmware=update.detail;labels.bluetooth=update.label;}
   const key=JSON.stringify([labels,(localMeta?.hardware?.history??[]).slice(0,12).map(entry=>[entry.state,Math.floor(entry.age_ms/1000)])]);
   if(key===renderedHardwareKey)return;renderedHardwareKey=key;
   for(const key of ['usb','bluetooth','firmware','readings'])$('hardware-'+key).textContent=labels[key];
@@ -406,7 +407,8 @@ function render(){
   $('count-note').hidden=hideLegacy||!localMode;
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
-  renderHardware();
+  const update=localMode&&firmwareUpdateView(actions,now-actionsReceived);
+  renderHardware(update);
   // Pin layout inference is not a verified firmware version after a cold load.
   const versions=versionLabels({firmware:state.latest?firmwareNumber(state.latest):lastKnownFirmware,fresh,source:state.source,receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
   const technical=technicalVersionLabels({receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
@@ -416,8 +418,14 @@ function render(){
   if(versionRow.textContent!==versions.join(''))versionRow.replaceChildren(...versions.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
 
   document.body.classList.toggle('stale',!fresh);
-  $('source').textContent=state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected';$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
-  $('freshness').textContent=fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a data source';
+  if(update){
+    $('source').textContent=update.label;
+    $('source').className=update.failed?'pill problem':'pill demo';
+    $('freshness').textContent=update.detail;
+  }else{
+    $('source').textContent=state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected';$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
+    $('freshness').textContent=fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a data source';
+  }
   for(const b of BUTTONS){const card=document.querySelector(`[data-key="${b.key}"]`),pressed=fresh?state.latest.buttons[b.key]:null;card.classList.toggle('pressed',pressed===true);card.querySelector('[data-state]').textContent=pressed===null?'Unknown':pressed?'Pressed':'Released';card.querySelector('[data-level]').textContent=pressed===null?'No current reading':pressed?'LOW · joined to GND':'HIGH · pull-up';const count=localMode&&state.latest?.presses?state.latest.presses[b.key]:state.counts[b.key];card.querySelector('[data-count]').textContent=count;card.querySelector('[data-count]').parentElement.lastChild.textContent=count===1?' press':' presses';}
   for(const [id,keys] of [['gyro-values',['gx','gy','gz']],['accel-values',['ax','ay','az']]]){
     const reading=id==='gyro-values'?state.latestGyro:state.latestAccel;
@@ -484,7 +492,7 @@ async function pollLocal(){
     }
     if(['searching','usb_error','bluetooth_error','bootloader','ambiguous','disabled'].includes(meta.status))state.disconnect();
     else if(meta.transport)state.connected=true;
-    notice(meta.status==='live'?'':meta.message,meta.status.endsWith('error')?'problem':'');
+    notice(firmwareUpdateView(actions,performance.now()-actionsReceived)||meta.status==='live'?'':meta.message,meta.status.endsWith('error')?'problem':'');
     support();
   }catch{state.disconnect();notice('The local reader is unavailable. Retrying the connection…','problem');}
   setTimeout(pollLocal,150);

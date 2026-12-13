@@ -2622,9 +2622,9 @@ final class WandCircleTrace {
     private(set) var cursor:CGPoint
     private var minimum:CGPoint,maximum:CGPoint
     private var lastPaint = -Double.infinity
-    private var completion:((CGRect?)->Void)?
+    private var completion:((CGRect?,[CGPoint])->Void)?
     var paint:(([CGPoint])->Void)?
-    init(origin:CGPoint,displays:[CGRect],finish:@escaping (CGRect?)->Void) {
+    init(origin:CGPoint,displays:[CGRect],finish:@escaping (CGRect?,[CGPoint])->Void) {
         self.displays=displays
         cursor=WandPointerBounds.clamp(origin,to:displays)
         minimum=cursor;maximum=cursor;points=[cursor];completion=finish
@@ -2642,22 +2642,15 @@ final class WandCircleTrace {
     }
     var bounds:CGRect? {
         let w=maximum.x-minimum.x,h=maximum.y-minimum.y
-        guard points.count>=8,w>=18,h>=18,let first=points.first,
-              hypot(first.x-cursor.x,first.y-cursor.y)<=max(10,hypot(w,h)*0.25) else{return nil}
-        var previous=cursor,twiceArea:CGFloat=0
-        for p in points {
-            twiceArea+=previous.x*p.y-previous.y*p.x
-            previous=p
-        }
-        twiceArea+=previous.x*cursor.y-previous.y*cursor.x
-        // Out-and-back lines and scribbles with little enclosed area cancel.
-        guard abs(twiceArea)>=0.48*w*h else{return nil}
+        // Ethan's top-left selection uses the whole stroke, including open
+        // squiggles. Only reject a tap or a box too narrow to be deliberate.
+        guard w>=18,h>=18 else{return nil}
         return CGRect(origin:minimum,size:CGSize(width:w,height:h)).integral
     }
     func finish(capture:Bool) {
         guard let complete=completion else{return}
         completion=nil;paint=nil
-        complete(capture ? bounds:nil)
+        complete(capture ? bounds:nil,points.last==cursor ? points:points+[cursor])
     }
 }
 

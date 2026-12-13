@@ -158,3 +158,12 @@ for(const pin of PINS)test(`${pin} alone wakes manual-off and does not fire its 
  w.device.connect();w.advance(.3);w.edge(pin,1);w.advance(.3);
  assert(!w.lines.slice(before).some(l=>/^@(STT|MIDDLE|BOTTOM|SCROLL)/.test(l)));assert(!c.wandChord);
 });
+
+test('the receiver wakes on extra keys without cancelling manual power-off',()=>{
+ const receiver=fs.readFileSync(path.join(__dirname,'../receiver/Sources/WandReceiverActions.swift'),'utf8');
+ const command=receiver.match(/queue\("(if\(!global.wandPowerManual[^"]+)"/)[1];
+ const {c,w}=setup();c.setWandDeskSleeping(true);assert(c.wandEnterDeepStandby());
+ vm.runInContext(command,c);w.advance(.5);
+ assert(!c.wandPowerStandby && !c.wandDeskSleeping);
+ c.setWandDeskSleeping(true);c.wandPowerManual=true;vm.runInContext(command,c);assert(c.wandDeskSleeping);
+});

@@ -726,6 +726,7 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
     var onStarted: (() -> Void)?
     var onFinish: ((String?) -> Void)?
     var onLog: ((String) -> Void)?
+    var onProgress: ((Int,Int) -> Void)?
     static let connectSeconds = 30.0, transferSeconds = 240.0
     // One receipt per packet can take a full connection round trip. Do not abort a healthy larger
     // image using the former ten-packet sender's fixed four-minute budget.
@@ -911,6 +912,7 @@ final class WandSenseDFUTransfer: NSObject, CBPeripheralDelegate {
         // Bounded diagnostics: show real acknowledged progress, not packets
         // merely queued on the Mac. Do not log every 20-byte acknowledgement.
         if protocolClient.acknowledged / 4096 != before / 4096 {
+            onProgress?(protocolClient.acknowledged,protocolClient.image.count)
             onLog?("SENSE_UPDATE_PROGRESS acknowledgedBytes \(protocolClient.acknowledged) imageBytes \(protocolClient.image.count)")
         }
         perform(outcome)

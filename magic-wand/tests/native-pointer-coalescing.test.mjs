@@ -36,6 +36,8 @@ final class Harness {
  struct Interpolation {var pending=false}
  var pointerInterpolation=Interpolation()
  func cancelPointerInterpolation(){}
+ var ready=true,restoring=false,scrollActive=false
+ var hasPointerPlayback=false,pointerPlayback=WandPointerPlayback(),pointerPlaybackTimer:Timer?
  var hasPointerCatchup=true,pointerCatchup=WandPointerCatchup(),pointerCatchupSampleTime:Double?,pointerCatchupCombined=0
  var hasPointerDuringHUD=true
  var hasPointerOutputInterpolation=false,isSense=false
@@ -52,7 +54,7 @@ final class Harness {
  }
  static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint)->Event? {Event(Posted(kind:down ? "down":"up",at:point,dx:0,dy:0))}
  ${method('currentPointerOrigin')}
- ${['catchUpPointerMove','flushPointerCatchup','cancelPointerCatchup','pointerCatchupButtonPoint'].map(catchupMethod).join('\n')}
+ ${['catchUpPointerMove','flushPointerCatchup','cancelPointerCatchup','pointerCatchupButtonPoint','cancelPointerPlayback','playPointerMove','postPlayback','tickPointerPlayback'].map(catchupMethod).join('\n')}
  ${method('postPointerMove')}
  ${method('emitPointerMovement')}
  ${method('transition')}
@@ -149,13 +151,35 @@ let other=Harness();other.isSense=true;CGEvent.system=p(500,500)
 other.pointerCatchup.begin();other.pointerCatchupSampleTime=ProcessInfo.processInfo.systemUptime-0.1
 other.turn {other.move(30,0)};CGEvent.system=p(800,600);_=other.pointerCatchup.end();other.flushPointerCatchup()
 precondition(Harness.posted.isEmpty)
+// Keep every accepted late step, even if catch-up and interpolation are selected.
+let player=Harness();player.isSense=true;player.hasPointerPlayback=true;player.hasPointerOutputInterpolation=true
+CGEvent.system=p(100,100)
+func burst() {
+ let start=ProcessInfo.processInfo.systemUptime-1
+ player.turn {
+  player.pointerCatchupSampleTime=start;player.move(5,0)
+  player.pointerCatchupSampleTime=start+0.016;player.move(-3,0)
+  player.pointerCatchupSampleTime=start+0.032;player.move(1,0)
+ }
+}
+burst()
+precondition(Harness.posted.map{$0.at}==[p(105,100)] && player.pointerPlayback.pending)
+player.tickPointerPlayback(now:ProcessInfo.processInfo.systemUptime+0.06)
+precondition(Harness.posted.map{$0.at}==[p(105,100),p(102,100),p(103,100)])
+CGEvent.system=p(103,100);burst()
+_=player.pointerCatchupButtonPoint(next:1)
+precondition(!player.pointerPlayback.pending && player.pointerPlaybackTimer==nil)
+burst();CGEvent.system=p(700,700);player.tickPointerPlayback()
+precondition(!player.pointerPlayback.pending && Harness.posted.count==5)
+burst();player.pointerInputPolicy.requiresTouch=true;player.tickPointerPlayback()
+precondition(!player.pointerPlayback.pending && Harness.posted.count==6)
 print("PASS: fresh immediate input; late net movement, edges, clamping, HUD and cancellation")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-pointer-coalescing-'));
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
-  const built=spawnSync('swiftc',['-Onone',S('WandPointerCatchup.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-Onone',S('WandRunLoop.swift'),S('WandPointerCatchup.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);

@@ -35,7 +35,7 @@ struct WandGuideContent: Equatable {
         }
         if sense && hasReplacementKeys && circle, let label=value["circleKey"] as? String,
            let row=value["circleRow"] as? [String],row.count==2 {
-            sections.append(.init(heading: label+" · Circle to screenshot",rows:[row]))
+            sections.append(.init(heading: label+" · Draw to screenshot",rows:[row]))
         }
         guard power.allSatisfy({ $0.count == 2 }) else { return nil }
         sections.append(.init(heading: "Power", rows: power))
