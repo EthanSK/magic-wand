@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -241,7 +241,7 @@ function renderR58(now,firmware){
       // Keep the measured pin, physical position and current command together.
       // Historical wiring must never light a key as if it were verified today.
       const role=entry.pin&&sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true);
-      const command=role==='hud'?'HUD':role==='speech'?'Agent Flow':role==='circleScreenshot'&&actions?.features?.settings?.values?.circleScreenshot===true?'Draw to screenshot':'No app command';
+      const command=role==='appHUD'?'Current app HUD':role==='hud'?'HUD':role==='speech'?'Agent Flow':role==='circleScreenshot'&&actions?.features?.settings?.values?.circleScreenshot===true?'Draw to screenshot':'No app command';
       const assignment=!hasCurrentAssignment?'Last verified':!entry.fitted?'Not fitted':entry.pin?command:'Pin unverified';
       tile.querySelector('small').textContent=[entry.pin,assignment].filter(Boolean).join(' · ');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
@@ -334,41 +334,77 @@ function createFeatureCard(flag){
   status.append(baseline,trial,reason);
   card.append(label,value,button,note,status);
   const node={card,label,value,baseline,note,button,trial,reason,flag};
-  card.addEventListener('click',event=>{if(!event.target.closest('button,input,label')&&!window.getSelection()?.toString())toggleFeature(node.flag);});
-  button.addEventListener('click',event=>{event.stopPropagation();toggleFeature(node.flag);});
+  // Ethan wants only the actual switch to change the setting. Leave the
+  // entire card, text and status available for ordinary selection.
+  button.addEventListener('click',()=>toggleFeature(node.flag));
+  if(flag.id==='desk-calibration'){
+    note.setAttribute('role','status');
+    node.zero=document.createElement('p');node.zero.className='calibration-readout';
+    card.append(node.zero);
+  }
   if(flag.parameter){
     const field=document.createElement('label'),input=document.createElement('input');field.className='feature-parameter';field.textContent=flag.parameter.label+' ';input.type='number';input.min=flag.parameter.minimum;input.max=flag.parameter.maximum;input.step='1';input.setAttribute('aria-label',flag.parameter.label);field.append(input);card.append(field);node.input=input;
     input.addEventListener('change',()=>{const number=Number(input.value),parameter=node.flag.parameter;if(!Number.isInteger(number)||number<parameter.minimum||number>parameter.maximum){input.value=parameter.value;return;}toggleFeature({...node.flag,parameterSetting:parameter.setting,parameterValue:number});});
   }
-  $(flag.large?'feature-flags':'feature-flags-compact').append(card);featureNodes.set(flag.id,node);return node;
+  featureNodes.set(flag.id,node);return node;
 }
 // Filter the existing controls in place. The receiver refreshes continuously
 // during a search or while the user edits the long-gap interval.
 function filterFeatures(){
   const query=$('flag-filter').value.toLowerCase().trim();
-  let count=0,shown=0;
+  let count=0,shown=0,older=0;
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
     card.hidden=![flag.label,flag.setting,flag.note].some(text=>text?.toLowerCase().includes(query));
-    if(!card.hidden)shown++;
+    if(!card.hidden){shown++;if(flag.older)older++;}
   }
   $('more-count').textContent=query?`${shown} / ${count}`:String(count);
+  $('older-flags').hidden=older===0;
   $('no-flags').hidden=shown>0;
 }
 $('flag-filter').addEventListener('input',filterFeatures);
 $('flag-descriptions').addEventListener('change',event=>{
   $('feature-flags-compact').classList.toggle('expanded',event.target.checked);
 });
+// The gauge can show the current calibration while the gyro sleeps. Never
+// apply this status snapshot to recorded frames. Those carry their own zero.
+const gauge=$('bias-gauge'),biasButton=$('gyro-bias'),biasTip=$('bias-tip');
+let pinnedBias=false;
+function hideBias(){pinnedBias=false;biasTip.hidden=true;}
+biasButton.addEventListener('focus',()=>{biasTip.hidden=false;});
+biasButton.addEventListener('blur',hideBias);
+gauge.addEventListener('pointerenter',()=>{biasTip.hidden=false;});
+gauge.addEventListener('pointerleave',()=>{if(!pinnedBias&&document.activeElement!==biasButton)hideBias();});
+biasButton.addEventListener('click',()=>{pinnedBias=!pinnedBias;biasTip.hidden=!pinnedBias;});
+document.addEventListener('pointerdown',event=>{if(!gauge.contains(event.target))hideBias();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')hideBias();});
+
+function renderOffset(zero){
+  const arrow=gyroOffsetArrow(zero?.zeroDps);
+  gauge.hidden=!arrow;
+  if(!arrow){hideBias();biasTip.textContent='';return;}
+  const {length,angle,kind,degrees}=arrow;
+  $('bias-vector').style.display=kind==='arrow'?'':'none';
+  $('bias-vector').setAttribute('transform','rotate('+angle+')');
+  $('bias-shaft').setAttribute('d','M0 0H'+Math.max(0,length-5));
+  $('bias-tip-shape').setAttribute('transform','translate('+length+' 0)');
+  $('bias-normal').setAttribute('d',kind==='toward'?'M-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0':kind==='away'?'M-5 -5L5 5M-5 5L5 -5':'');
+  const direction={zero:'No offset.',toward:'Toward you.',away:'Away from you.',arrow:'The arrow shows the offset direction.'}[kind];
+  biasTip.textContent=(zero.saved?'Saved':'Current')+' gyro offset · board axes (°/s)\n'+degrees+'\n'+direction+' The view subtracts these rates from the raw readings. The charts stay raw.';
+}
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
-  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.summary,featureBusy,featureUnknown]);
+  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown]);
   $('feature-reset').disabled=!view.available||featureBusy||featureUnknown;
   $('feature-rates').hidden=false;
   if($('feature-rates').textContent!==view.rates)$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;
   renderedFeatures=key;
   $('feature-freshness').textContent=view.summary;
+  // Keep focus and text selection across telemetry updates. Reorder only
+  // when compiled defaults arrive or the connected controller changes.
+  const main=[],more=[],older=[];
   for(const flag of view.flags){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;
     const {card,label,value,baseline,note,button,trial,reason}=node;
@@ -376,21 +412,35 @@ function renderFeatures(now){
     const disabled=!flag.canToggle||featureBusy||featureUnknown;
     const selected=view.available?flag.selected:undefined;
     const hasSelection=typeof selected==='boolean';
-    card.classList.toggle('feature-clickable',!disabled);
+    (flag.large?main:flag.older?older:more).push(card);
+    if(node.zero){
+      const zero=view.calibration;
+      renderOffset(zero);
+      const stamp=zero?.savedAt&&Number.isFinite(zero.savedAt)?new Date(zero.savedAt*1000):null;
+      const when=stamp?'Saved '+stamp.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · ':'';
+      const values=zero?.zeroDps.map((v,i)=>'XYZ'[i]+' '+v.toFixed(3)).join('   ');
+      const line=zero?when+'Gyro offsets (°/s)   '+values:'';
+      if(node.zero.textContent!==line)node.zero.textContent=line;
+      node.zero.hidden=!line;
+      card.classList.toggle('calibrating',view.live && actions?.features?.deskCalibration?.phase==='checking');
+    }
     if(flag.state!=='unknown'||!label.textContent)label.textContent=flag.label;
     value.textContent=hasSelection?(selected?'ON':'OFF'):flag.state.toUpperCase();
     baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):'Unknown'}`;
-    note.textContent=flag.note;
+    if(note.textContent!==flag.note)note.textContent=flag.note;
     button.setAttribute('aria-label',`${label.textContent} for this session`);
     if(hasSelection)button.setAttribute('aria-pressed',String(selected));
     else button.removeAttribute('aria-pressed');
     // Preserve keyboard focus through a pending receipt. The shared request
-    // guard also blocks duplicate changes from the larger card target.
+    // guard also blocks duplicate changes while the receipt is pending.
     button.disabled=!flag.canToggle||featureUnknown;
     button.setAttribute('aria-disabled',String(disabled));
     trial.hidden=!view.available||!flag.sessionOnly;
     reason.textContent=flag.state==='inactive'?'Inactive':'';
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
+  }
+  for(const [parent,ordered] of [[$('feature-flags'),main],[$('feature-flags-compact'),[...more,$('older-flags'),...older]]]){
+    ordered.forEach((item,i)=>{if(parent.children[i]!==item)parent.insertBefore(item,parent.children[i]??null);});
   }
   filterFeatures();
   if(!$('feature-processing').children.length)$('feature-processing').append(...view.processing.map(text=>{const row=document.createElement('li');row.textContent=text;return row;}));
@@ -432,6 +482,8 @@ function render(){
       el.textContent=fresh&&reading?reading.imu[keys[i]].toFixed(3):'—';
     });
   }
+  const note=state.latestGyro?.gyroZero?'Calibrated rotation can still drift. Zero view resets this illustration only.':'Relative rotation can drift. Zero view resets this illustration only.';
+  if($('orientation-note').textContent!==note)$('orientation-note').textContent=note;
   if(fresh){const [x,y,z]=state.orientation;$('wand').style.transform=`rotateX(${x}deg) rotateY(${y}deg) rotateZ(${-z}deg)`;$('angles').textContent=`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`;}else{$('angles').textContent='X —° · Y —° · Z —°';}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
   $('gyro-note').textContent=fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data';

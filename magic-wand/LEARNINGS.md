@@ -4,6 +4,20 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Calibration and movement in Debug
+
+The desktop pointer subtracts the saved gyro offset in mounted axes. The
+illustration integrates the raw board axes. Send the matching offset with
+each sample in board coordinates so a change of mount or calibration cannot
+reinterpret older frames. Keep the chart raw. Interrupting a desk check and
+picking up the wand are different events. Preserve the retry timer and any
+completed check while it remains parked.
+
+Check the delivered steps during a second flick. Whole wheel lines and
+precise pixels round differently, even at the same requested speed. For
+pointer smoothing, let the remaining small movements finish when the hand
+speeds up. Clearing the average mid-window loses distance.
+
 ## Shallow OP1 guide and the touchpad click
 
 The [R105 trial](hardware/carbon-rod-holders-r105-touch-clearance/)

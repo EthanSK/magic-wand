@@ -243,6 +243,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var deskCalibrationTimer:Timer?
     var deskInputsAtRest=false
     var deskCalibrationSaved=false
+    // Cache the file date on load/save. A status tick must never do disk I/O.
+    var calibrationSavedAt:Double?
     /// The gain the running Sense program multiplied in at boot or bridge load.
     /// A live Sensitivity change applies the ratio from it; nil: no program. — Claude Opus 5.5
     var appliedSensePointerGain:Double?
@@ -432,10 +434,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
               let value=try? JSONDecoder().decode(WandCalibration.self,from:data),value.valid else{return}
         if isSense {motionFilter.orientation.senseZero=SIMD3(value.x,value.y,value.z)}
         defer {if isSense {status()}}
-        if isSense {deskCalibrationSaved=false}
+        if isSense {deskCalibrationSaved=false;calibrationSavedAt=nil}
         do {
             try WandCalibrationStore.write(value,to:calibrationURL(for:id),device:id)
-            if isSense {deskCalibrationSaved=true}
+            if isSense {deskCalibrationSaved=true;calibrationSavedAt=Date().timeIntervalSince1970}
             log("KNOWN_CALIBRATION_SAVED")
         }
         catch {log("KNOWN_CALIBRATION_SAVE_FAILED",error.localizedDescription)}
@@ -760,8 +762,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let request=settings.lastRequest {value["settingsRequest"]=request.status}
         if isSense {
             value["senseFirmwareUpdate"]=firmwareStatus
-            value["deskCalibration"]=["known":motionFilter.orientation.senseZero != nil,
-                "saved":deskCalibrationSaved,"phase":deskCalibration.phase] as [String:Any]
+            let zero=motionFilter.orientation.senseZero
+            var calibration:[String:Any]=["known":zero != nil,"saved":deskCalibrationSaved,"phase":deskCalibration.phase]
+            if let zero,ready {
+                calibration["zeroDps"]=deviceSettings.senseAxes.boardZero(zero)
+                if deskCalibrationSaved,let calibrationSavedAt {calibration["savedAt"]=calibrationSavedAt}
+            }
+            value["deskCalibration"]=calibration
         }
         if let percent=batteryPercent,let volts=batteryVolts,let measured=batterySampleAt {
             value["battery"]=["percent":percent,"volts":volts,"measuredAt":measured.timeIntervalSince1970]
@@ -1424,6 +1431,27 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         } // The mouse button changes pointing only; it never closes the HUD or review owned by the HUD button.
         log("POINTER_MODE_ENTERED")
     }
+    /// The top-right shortcut goes straight to Agentic Mouse's existing
+    /// Current app page. Opening it sends no click, press or card selection.
+    func openCurrentAppHUD() {
+        guard ready,!restoring,!actionPause.paused,!buttonCheck.active,AXIsProcessTrusted(),
+              !hudButtonHeld,!hudButtonOperating,!hudActive,!pointerInHUD,
+              selectedReviewMode==nil,!screenshotActive,!screenshot.ownsPointer,
+              !pointerRouter.mouseButtonHeld,buttons==0,!scrollActive,!heldScroll.active else{return}
+        hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
+        hudButtonLastRelease = -100;hudButtonClosedTap=false;hudButtonDoubleConsumed=false
+        cancelCircleScroll()
+        openWandHUD(now:ProcessInfo.processInfo.systemUptime,currentApp:true)
+    }
+
+    func openWandHUD(now:Double,currentApp:Bool=false) {
+        acceptHUDContext=true;navStream.reset()
+        hudSession=true;hudOpenedAt=now;navigationOpenedHUD = !currentApp;navX=0;navY=0
+        controls.persistent(currentApp ? "appSpecific":"open")
+        if !currentApp {resumeHUDNavigation()}
+        queue("setHUDOpen(true);")
+    }
+
     /// The HUD button's `@MIDDLE` edges (legacy wire name). Previously handleMiddle.
     func handleHUDButton(_ payload:String){
         guard !restoring,!scrollActive,AXIsProcessTrusted() else{return}
@@ -1471,10 +1499,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             hudButtonMouseX=0;hudButtonMouseSampleAt = -100
             if !hudSession {
                 // Holding the HUD button shows the HUD and steers it from Switch App.
-                acceptHUDContext=true;navStream.reset()
-                hudSession=true;hudOpenedAt=now;navigationOpenedHUD=true;navX=0;navY=0
-                controls.persistent("open");resumeHUDNavigation()
-                queue("setHUDOpen(true);")
+                openWandHUD(now:now)
                 return
             }
             // The HUD stayed open for more: steer its page, or adjust the card

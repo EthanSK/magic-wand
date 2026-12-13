@@ -61,6 +61,8 @@ final class Receiver {
     var senseHUDButtonTimer = WandSenseMouseButtonTimer(logicalButton:WandSenseButtons.hudButton)
     var senseSpeechButtons = WandSenseSpeechButtons()
     var senseRoleRouter = WandSenseRoleRouter()
+    var appEntries=0
+    func openCurrentAppHUD(){appEntries+=1}
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double){}
     func sendSpeechButton(down: Bool) {}
     func observeButtonCheck(_ text:String,at now:Double) {}
@@ -328,3 +330,12 @@ do {
     g.puck.teardown()
 }
 print("DONE")
+
+do {
+ let g=Rig()
+ g.r.senseRoleRouter=WandSenseRoleRouter(firmware:27)
+ for (i,edge) in ["1:0","0:1","0:1","1:2"].enumerated() {
+    g.r.senseLine(.event("in D0=1:0 D6=1:0 D8="+edge+" D9=1:0 D2=1:0"),clock+Double(i)*0.01)
+ }
+ precondition(g.r.appEntries==1 && !g.lines.contains{$0.hasPrefix("@STT ") || $0.hasPrefix("@MIDDLE ")})
+}

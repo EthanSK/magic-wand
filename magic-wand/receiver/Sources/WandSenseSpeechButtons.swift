@@ -32,11 +32,18 @@ struct WandSenseSpeechButtons {
     }
 
     mutating func observe(_ event: String, at now: Double) -> [Bool] {
-        guard hasBottomRightKey, event.hasPrefix("in "), now.isFinite,
+        guard hasBottomRightKey else{return []}
+        return observePin(bottomRightPin.rawValue, event, at:now)
+    }
+
+    // D8 and D6 are separate switch counters. Each instance tracks its own
+    // baseline, masked startup press and short pulses on the same report.
+    mutating func observePin(_ pin:String, _ event:String, at now:Double) -> [Bool] {
+        guard event.hasPrefix("in "), now.isFinite,
               receivedAt.map({ now >= $0 }) ?? true else { return [] }
-        let fields = event.dropFirst(3).split(separator: " ").filter { $0.hasPrefix(bottomRightPin.rawValue + "=") }
+        let fields = event.dropFirst(3).split(separator: " ").filter { $0.hasPrefix(pin + "=") }
         guard fields.count == 1 else { return [] }
-        let parts = fields[0].dropFirst(3).split(separator: ":", omittingEmptySubsequences: false)
+        let parts = fields[0].dropFirst(pin.count+1).split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 2, parts[0] == "0" || parts[0] == "1", let count = UInt32(parts[1]) else { return [] }
         let high = parts[0] == "1"
         guard let previousLevel = level, let previousCount = changes else {
@@ -79,6 +86,7 @@ struct WandSenseRoleRouter {
     let firmware: Int
     var hasSwappedControls = false
     private var sourceMask = 0, reportedDown = false
+    private var appKey = WandSenseSpeechButtons()
     private var reportedKey: WandSenseSpeechButtons
     private(set) var eventTime: Double?
     var hasReplacementKeys: Bool {firmware >= WandSenseControlRoles.minimumFirmware}
@@ -108,6 +116,13 @@ struct WandSenseRoleRouter {
             (down(hudPin) ? WandSenseButtons.hudButton:0)
     }
     mutating func frame(_ legacyMask: Int) -> Int {sourceMask=legacyMask;return mask}
+    // Ethan's top-right shortcut opens the current app HUD on the down
+    // edge. It never joins the HUD button's double-click or hold recogniser.
+    mutating func appHUDPress(_ text:String, at now:Double) -> Bool {
+        guard let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return false}
+        let pressed=appKey.observePin(pin,text,at:now).contains(true)
+        return pressed && sourceMask==0 && !reportedDown
+    }
     mutating func observe(_ text: String, at now: Double) -> [Int] {
         guard hasReplacementKeys else{return []}
         return reportedKey.observe(text,at:now).map {down in

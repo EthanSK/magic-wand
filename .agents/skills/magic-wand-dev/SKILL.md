@@ -75,6 +75,10 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
 
 For soldering, wiring identification or XIAO replacement, use [Magic Wand Wiring and Soldering](../magic-wand-wiring/SKILL.md) before proposing connections.
 
+## Debug feature flags
+
+Ethan calls moving a flag into the main Feature Flags section “promote” and moving it into More Feature Flags “relegate”. These are placement changes. Keep the setting and its default unless he asks to change them. Only the switch toggles a flag. List default-on flags first in each group, with old or experimental options below a labelled divider in More. User-requested — 2026-12-13.
+
 ## Additive workflow profiles
 
 Ethan: “we need different profiles for what kind of a computer user you are”; Sunny's additions must be “additive” and “slot in” without breaking existing functionality. Keep new user/workflow presets isolated to the selected profile and compose through existing controls. Preserve the coder profile, other profiles and physical mouse behaviour; verify those alongside the new profile before committing. Do not introduce a speculative profile architecture merely to satisfy this rule. User-requested — 2026-10-30.

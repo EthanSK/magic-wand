@@ -37,6 +37,10 @@ struct WandGuideContent: Equatable {
            let row=value["circleRow"] as? [String],row.count==2 {
             sections.append(.init(heading: label+" · Draw to screenshot",rows:[row]))
         }
+        if sense && hasReplacementKeys, let label=value["appKey"] as? String,
+           let row=value["appRow"] as? [String],row.count==2 {
+            sections.append(.init(heading: label+" · Current app",rows:[row]))
+        }
         guard power.allSatisfy({ $0.count == 2 }) else { return nil }
         sections.append(.init(heading: "Power", rows: power))
         let lightRows = lights.compactMap { light -> [String]? in

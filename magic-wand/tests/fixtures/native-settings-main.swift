@@ -288,7 +288,7 @@ precondition(mode(experimentURL) == 0o600)
 print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
-for key in [WandSetting.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot,.steadyAim,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
+for key in [WandSetting.pointerFiltering,.finePageScroll,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot,.steadyAim,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
 for key in [WandSetting.smoothPageScroll,.automaticCalibration,.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
 for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,.automaticCalibration,.nativeTripleClick,.screenshotTripleClick,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)

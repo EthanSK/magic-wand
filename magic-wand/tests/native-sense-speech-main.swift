@@ -84,3 +84,23 @@ for firmware in [17,18,19,20,25,100] {
 var old=WandSenseRoleRouter(firmware:16)
 precondition(old.frame(7) == 7, "legacy three-button controls stay unchanged")
 print("PASS: canonical role swap, legacy D5 electrical identity, D9 exclusion and independent mouse")
+
+// The current app shortcut has its own counter, including in a swapped layout.
+for swapped in [false,true] {
+ var r=WandSenseRoleRouter(firmware:27,swapped:swapped)
+ precondition(!r.appHUDPress("in D8=0:1",at:0))
+ precondition(!r.appHUDPress("in D8=1:2",at:0.01))
+ precondition(r.appHUDPress("in D8=0:3",at:0.02))
+ precondition(!r.appHUDPress("in D8=0:3",at:0.03))
+ precondition(!r.appHUDPress("in D8=1:4",at:0.04))
+ precondition(r.appHUDPress("in D8=1:6",at:0.05))
+ precondition(!r.appHUDPress("in D8=1:8",at:8))
+ precondition(!r.appHUDPress("in D8=0:9 D8=0:9",at:8.01))
+ _=r.frame(WandSenseButtons.mouseButton)
+ precondition(!r.appHUDPress("in D8=0:9",at:8.02))
+ _=r.frame(0)
+ precondition(!r.appHUDPress("in D8=1:10",at:8.03))
+}
+var originalLayout=WandSenseRoleRouter(firmware:14)
+precondition(!originalLayout.appHUDPress("in D8=1:0",at:0))
+precondition(!originalLayout.appHUDPress("in D8=0:1",at:0.01))

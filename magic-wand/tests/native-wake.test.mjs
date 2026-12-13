@@ -21,13 +21,16 @@ final class Harness {
  var senseInfo:Info?=Info(),deskSleep=WandDeskSleep(),standbyResume:Bool?
  var senseLatestInput:(text:String,time:Double)?,buttonCheck=WandButtonCheck()
  var deskInputsAtRest=false,checksCancelled=0
- func cancelDeskCalibration(){checksCancelled+=1}
+ struct Rest {var parked=false}
+ var restDetection=Rest(),parkedInterrupt:Bool?
+ func cancelDeskCalibration(whileParked:Bool){checksCancelled+=1;parkedInterrupt=whileParked}
  var commands=[String]()
  func queue(_ js:String){commands.append(js)}
  func restoreAfterButtonCheck(){}
  func status(){}
  ${extract('WandReceiverActions.swift','    func observeButtonCheck','    func finishButtonCheck')}
  func park(){
+  restDetection.parked=true
   for i in 0...61 {_=deskSleep.sample(parked:true,buttons:false,now:Double(i))}
   precondition(deskSleep.sleeping)
  }
@@ -42,7 +45,10 @@ for pin in ["D0","D2","D6","D8","D9","D4","D7","D5"] {
  precondition(h.deskSleep.sleeping != physical)
  h.observeButtonCheck("in "+pin+"=0:5",at:64)
  precondition(h.commands.count==(physical ? 1:0))
- precondition(!h.deskInputsAtRest && h.checksCancelled>0)
+ precondition(!h.deskInputsAtRest && h.checksCancelled>0 && h.parkedInterrupt==true)
+ h.restDetection.parked=false
+ h.observeButtonCheck("in "+pin+"=1:6",at:65)
+ precondition(h.parkedInterrupt==false)
 }
 let h=Harness();h.park();h.senseInfo?.update.firmwareNumber=19
 h.observeButtonCheck("in D6=0:1",at:62);precondition(h.deskSleep.sleeping)

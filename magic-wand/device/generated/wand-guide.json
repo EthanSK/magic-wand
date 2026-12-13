@@ -6,6 +6,11 @@
     "Hold and draw any shape",
     "Release to save the rectangle around the entire stroke."
   ],
+  "appKey": "Top right",
+  "appRow": [
+    "Press once",
+    "Open the HUD for the current app."
+  ],
   "sections": [
     {
       "button": "middle",

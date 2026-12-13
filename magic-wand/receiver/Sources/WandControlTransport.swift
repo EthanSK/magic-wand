@@ -109,8 +109,8 @@ final class WandControlTransport {
     func persistent(_ phase:String,x:Double=0,y:Double=0,mouseX:Double?=nil) {
         guard phase == "dismiss" || phase == "park" || allowed() else {return}
         // A dismiss ends the journey; no older refused selection may precede it.
-        if phase == "dismiss" {discardPendingPersistent()}
-        if ["open","hover","navigate","press","activate","choose","dismiss","toggleReview"].contains(phase) {persistentID=UUID().uuidString;persistentSequence=0}
+        if phase == "dismiss" || phase == "appSpecific" {discardPendingPersistent()}
+        if ["open","appSpecific","hover","navigate","press","activate","choose","dismiss","toggleReview"].contains(phase) {persistentID=UUID().uuidString;persistentSequence=0}
         persistentSequence += 1
         var packet:[String:Any] = ["command":"agentic_mouse_wand_control","version":1,"phase":phase,"id":persistentID,
                 "seq":persistentSequence,"x":x,"y":y]

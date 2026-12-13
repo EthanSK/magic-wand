@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magic Wand Debug View</title>
 <meta name="description" content="Check Magic Wand inputs, movement and receiver settings.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237967e9'/%3E%3Cpath d='M7 25 20 12M12 7v6m-3-3h6m9 6v6m-3-3h6M22 4v5m-2-2h5' stroke='white' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="mark.png">
 <link rel="stylesheet" href="styles.css"></head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="icon-jolt" viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M6 12h3l2-4 2 8 2-4h3"/></symbol>
+  <symbol id="icon-sensor-step-limit" viewBox="0 0 24 24"><path d="M4 3v18m16-18v18M7 12h10M10 9l-3 3 3 3m4-6 3 3-3 3"/></symbol>
   <symbol id="icon-smoothing" viewBox="0 0 24 24"><path d="M2 12c3 0 3-7 6-7s4 14 8 14 3-7 6-7"/></symbol>
   <symbol id="icon-output-interpolation" viewBox="0 0 24 24"><path d="M2 18h5v-5h5V8h5V3h5M3 22l19-14" stroke-linejoin="round"/></symbol>
   <symbol id="icon-tiny-shake" viewBox="0 0 24 24"><path d="M2 14l3-5 3 6 3-5 3 4 3-3 3 1h2M2 19h20"/></symbol>
@@ -26,7 +28,7 @@
 </svg>
 <main>
 <header>
-  <div class="brand"><div class="mark"><svg aria-hidden="true"><use href="#spark"/></svg></div>
+  <div class="brand"><img class="mark" src="mark.png" alt="" width="78" height="78">
     <div><h1>Magic Wand Debug View</h1>
       <div class="versions" id="versions" aria-label="Running versions"><span>Firmware unknown</span><span>Receiver unknown</span></div>
     </div>
@@ -68,7 +70,9 @@
     <div class="flag-filter"><input type="search" id="flag-filter" placeholder="Find a feature" aria-label="Find a feature">
       <label><input id="flag-descriptions" type="checkbox"> Show descriptions</label>
     </div>
-    <div id="feature-flags-compact" class="feature-flags-compact" aria-label="Other feature flags"></div>
+    <div id="feature-flags-compact" class="feature-flags-compact" aria-label="Other feature flags">
+      <h3 id="older-flags" hidden>Older controls and experiments</h3>
+    </div>
     <p id="no-flags" class="note" hidden>No matching features.</p>
     <details class="feature-processing"><summary>Other Movement Processing</summary><ul id="feature-processing"></ul></details>
   </details>
@@ -111,7 +115,23 @@
 <path d="M21 166Q22 154 40 154h20q18 0 19 12v65q0 9-12 11H33q-12-2-12-11z" fill="url(#grip)" stroke="#bcb4fd" stroke-width="1.4"/>
 <g fill="#25283d" stroke="#b0a1ff"><rect x="25" y="164" width="19" height="23" rx="4"/><rect x="56" y="164" width="19" height="23" rx="4"/><rect x="25" y="208" width="19" height="23" rx="4"/><rect x="56" y="208" width="19" height="23" rx="4"/></g>
 <rect x="32" y="183" width="36" height="29" rx="6" fill="#262439" stroke="#696080"/>
-<rect x="36" y="187" width="28" height="15" rx="3" fill="#e0b97b"/></svg></div><p id="angles" class="mono">X —° · Y —° · Z —°</p><p class="note">Relative gyro rotation; it drifts. Zero view resets this illustration only.</p></article>
+<rect x="36" y="187" width="28" height="15" rx="3" fill="#e0b97b"/></svg>
+<div id="bias-gauge" hidden>
+  <button type="button" id="gyro-bias" aria-describedby="bias-tip">
+    <svg viewBox="-45 -45 90 90" aria-hidden="true">
+      <circle r="32" stroke="#b991f955"/>
+      <ellipse rx="32" ry="18.48" stroke="#aa93de77" stroke-dasharray="2 3"/>
+      <path d="M-29 -17L29 17 M29 -17L-29 17 M0 33V-33" stroke="#bda4ea88"/>
+      <g fill="#e3d6ff" stroke="none" text-anchor="middle"><text x="35" y="24">X</text><text x="-35" y="24">Y</text><text y="-34">Z</text></g>
+      <g id="bias-vector" stroke="currentColor" stroke-width="3.5"><path id="bias-shaft"/><path id="bias-tip-shape" d="M-7 -4L1 0L-7 4Z" fill="currentColor" stroke-width="1.5"/></g>
+      <circle r="2.4" fill="#fff3d6" stroke="none"/>
+      <path id="bias-normal" d="" stroke-width="2.5"/>
+    </svg>
+    Gyro offset
+  </button>
+  <span role="tooltip" id="bias-tip" hidden></span>
+</div>
+</div><p id="angles" class="mono">X —° · Y —° · Z —°</p><p id="orientation-note" class="note">Relative rotation can drift. Zero view resets this illustration only.</p></article>
 <article class="panel"><div class="card-head"><h3>Rotation Speed</h3><span class="unit">°/s</span></div><div class="axis-values" id="gyro-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="gyro-chart" width="640" height="280" aria-label="Gyroscope X Y Z history"></canvas><p class="note" id="gyro-note">Raw gyro readings</p></article>
 <article class="panel"><div class="card-head"><h3>Acceleration</h3><span class="unit">g</span></div><div class="axis-values" id="accel-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="accel-chart" width="640" height="280" aria-label="Acceleration X Y Z history"></canvas><p class="note">Includes gravity · a still sensor can read about 1 g</p></article>
 </section>

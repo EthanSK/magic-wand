@@ -45,6 +45,18 @@ for rate in [26,104,208,416] {
 for kind in ["wobble","turn","tilt","change","late","touch","air","missing","gap","interrupt"] {
     precondition(run(kind).isEmpty && !test.sampling,kind)
 }
+_ = run("steady")
+test.interrupt(parked:true)
+precondition(test.phase=="checked" && !test.sampling)
+test.interrupt(parked:false)
+precondition(test.phase=="waiting")
+func attempt(_ t:Double){
+ _=test.observe(now:t,time:t,eligible:true,parked:true,gravity:V(0,0,1),rate:old,samples:2,previous:old)
+}
+attempt(10);precondition(test.sampling)
+test.timeout(at:12);test.interrupt(parked:true);attempt(23);precondition(!test.sampling)
+attempt(24);precondition(test.sampling);test.timeout(at:25);attempt(38);precondition(!test.sampling)
+attempt(49);precondition(test.sampling)
 test.cancel()
 precondition(!test.sampling && test.phase=="waiting")
 `);
