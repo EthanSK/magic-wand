@@ -122,8 +122,8 @@ print("PASS: complete normal/swapped role labels and legacy guide")
 
 for swap in [false,true] {
     let guide=WandGuideContent.parse(data,sense:true,swapped:swap,circle:true)!
-    precondition(guide.sections.contains{$0.heading=="Top left · Circle to screenshot"})
+    precondition(guide.sections.contains{$0.heading=="Top left · Draw to screenshot"})
     for original in [sense,puck,WandGuideContent.parse(data,sense:true,hasReplacementKeys:false,circle:true)!] {
-        precondition(!original.sections.contains{$0.heading.contains("Circle to screenshot")})
+        precondition(!original.sections.contains{$0.heading.contains("Draw to screenshot")})
     }
 }

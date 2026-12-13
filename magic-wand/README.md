@@ -197,10 +197,11 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.29 (240) accepts open screenshot strokes. Hold the top-left key, draw any shape and release. Green means saved. Debug shows firmware updates and lets you compare combining late pointer steps with playing them back.
 - Sense firmware 27 lets you wake the touch-pad wand with one click of any button. After deep sleep, wait for Bluetooth to reconnect before clicking again to use the button.
 - Receiver 1.3.28 (239) saves circled areas as standard screenshots. During a recording, Agent Flow can add them to the prompt without changing the clipboard.
 - Receiver 1.3.27 (238) restores live key levels and Button Activity on firmware 26. The dashboard accepts the touch timestamp at the end of each pin report and keeps it separate from the pin values.
-- Receiver 1.3.26 (237) adds a top-left screenshot shortcut for the touch-pad Sense. Hold the key, circle an area and release to save its rectangular bounds. Leave the loop open to cancel. Slow vertical scrolling uses smaller steps after the first line. Lift your finger to reposition after swiping. Two session switches in Debug View let you compare both changes. Timing summaries cover the last minute of input without storing screen content or pointer positions.
+- Receiver 1.3.26 (237) adds a top-left screenshot shortcut for the touch-pad Sense. Hold the key, circle an area and release to save its rectangular bounds. Slow vertical scrolling uses smaller steps after the first line. Lift your finger to reposition after swiping. Two session switches in Debug View let you compare both changes. Timing summaries cover the last minute of input without storing screen content or pointer positions.
 - Receiver 1.3.23 (234) restores selection after centring the pointer with a double tap on the touchpad. Tap the mouse button, then press again and hold to drag at normal pointer speed. Physical testing is pending.
 - Receiver 1.3.22 (233) shortens the pause at the start of a Sense drag. Tap the mouse button, then press again and hold to drag at normal pointer speed. Single holds still use the target to choose scrolling or dragging. Physical testing is pending.
 - Receiver 1.3.19 (230) starts the read-only debug service with the receiver and recovers a lost observer independently of its windows. Diagnostics opens that same live page in Chrome. Current touch-pad Sense dragging uses the same movement gain and processing as ordinary aiming; older profiles retain their held precision. Firmware, physical button roles, calibration, recording and the selected feature flags are preserved. Source tests, installed readback and physical acceptance remain distinct.
@@ -340,7 +341,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.28 (239) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 12 December 2026.
+Receiver 1.3.29 (240) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 12 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

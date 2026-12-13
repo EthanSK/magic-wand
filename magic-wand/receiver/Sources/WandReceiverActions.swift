@@ -56,6 +56,19 @@ extension WandReceiver {
     }
     func observeButtonCheck(_ event:String,at now:Double) {
         guard event.hasPrefix("in ") else{return}
+        // Ethan: ANY physical button wakes, including a key with no command.
+        // Only the active-low switches in the fitted map normally rest high.
+        // Observe them before role routing, regardless of the debug action pause.
+        if let firmware=senseInfo?.update.firmwareNumber,firmware>=WandSenseControlRoles.minimumFirmware,
+           WandButtonCheck.wakeActivity(event,previous:senseLatestInput?.text,
+              switches:WandSenseControlRoles.checkInputs(firmware:firmware).filter{$0.rest==1}.map(\.pin)) {
+            let wasAsleep=deskSleep.sleeping
+            deskSleep.reset()
+            if wasAsleep || standbyResume != nil {
+                queue("if(!global.wandPowerManual&&!global.wandPowerStandby){if(global.wandPowerWarnCancel)global.wandPowerWarnCancel();global.setWandDeskSleeping(false);}")
+                if wasAsleep {log("DESK_WAKE","button")}
+            }
+        }
         senseLatestInput=(event,now)
         guard buttonCheck.active,buttonCheck.observe(event,now:now) else{return}
         if !buttonCheck.active {restoreAfterButtonCheck()}else{status()}

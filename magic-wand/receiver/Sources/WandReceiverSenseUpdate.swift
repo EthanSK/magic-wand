@@ -13,6 +13,7 @@ final class WandSenseUpdateSession {
     var requestID: String?
     var timer: Timer?
     var batteryMillivolts: Int?, charging = false
+    var progress:(acknowledged:Int,total:Int)?
     var bootloaderEntry: [String: Any]?
 }
 
@@ -166,6 +167,12 @@ extension WandReceiver {
                 }
                 log("SENSE_UPDATE_HANDOFF", "firmware", package.target.firmwareNumber, "bytes", package.image.count)
                 transfer.onLog = { log($0) }
+                // Show bytes acknowledged by the device, never packets queued by the Mac.
+                transfer.onProgress = { [weak self] bytes,total in
+                    guard let self, self.senseUpdate.flow.state == .transferring else{return}
+                    self.senseUpdate.progress=(bytes,total)
+                    self.status()
+                }
                 transfer.onStarted = { [weak self] in guard let self else { return }; self.performSenseUpdate(self.senseUpdate.flow.transferStarted()) }
                 transfer.onFinish = { [weak self] error in
                     guard let self else { return }
@@ -176,6 +183,7 @@ extension WandReceiver {
                 update.timer?.invalidate(); update.timer = nil
             case .report:
                 let flow = update.flow
+                if flow.state != .transferring {update.progress=nil}
                 log("SENSE_UPDATE", flow.state.rawValue, "firmware", flow.target, flow.detail)
                 // A verified wireless installation also starts Ethan's bounded
                 // diagnostic window. The recorder deduplicates this version.
@@ -205,6 +213,10 @@ extension WandReceiver {
     var senseUpdateStatus: [String: Any] {
         let flow = senseUpdate.flow
         var value: [String: Any] = ["state": flow.state.rawValue, "firmware": flow.target, "detail": flow.detail]
+        if flow.state == .transferring,let progress=senseUpdate.progress {
+            value["acknowledgedBytes"]=progress.acknowledged
+            value["imageBytes"]=progress.total
+        }
         value["batteryMillivolts"] = senseUpdate.batteryMillivolts ?? NSNull()
         value["charging"] = senseUpdate.batteryMillivolts == nil ? NSNull() : senseUpdate.charging
         if let entry = senseUpdate.bootloaderEntry { value["usbBootloaderEntry"] = entry }

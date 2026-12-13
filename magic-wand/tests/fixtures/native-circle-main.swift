@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 import CoreGraphics
-enum Key {case circleScreenshot}
+enum Key {case circleScreenshot,rainbowScreenshot}
 struct Pause {var paused=false}
 struct Held {var active=false}
 struct Pointer {var mouseButtonHeld=false}
@@ -13,8 +13,8 @@ final class Fixture {
     let pointerDisplays=[CGRect(x:-500,y:-400,width:600,height:600)]
     var captured=[CGRect](),ends=0
     var circleOverlay:Fixture {self}
-    func start(at p:CGPoint,displays:[CGRect])->WandCircleTrace? {
-        WandCircleTrace(origin:p,displays:displays){[unowned self] result in
+    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool)->WandCircleTrace? {
+        WandCircleTrace(origin:p,displays:displays){[unowned self] result,_ in
             self.ends+=1
             if let result {self.captured.append(result)}
         }
@@ -51,9 +51,11 @@ for trial in ["right","left","open","line","cancel","timeout","competing","pause
     precondition(h.ends==1 && !h.screenshot.ownsPointer)
     if ["right","left"].contains(trial) {
         precondition(h.captured==[CGRect(x:-250,y:-140,width:100,height:80)])
+    } else if ["open","line"].contains(trial) {
+        precondition(h.captured.count==1 && h.captured.first==path.bounds)
     } else {precondition(h.captured.isEmpty)}
 }
-let long=WandCircleTrace(origin:.zero,displays:[CGRect(x:0,y:0,width:120,height:80)]){_ in}
+let long=WandCircleTrace(origin:.zero,displays:[CGRect(x:0,y:0,width:120,height:80)]){_,_ in}
 for i in 0..<50000 {long.move(x:i%2==0 ? 200:-200,y:2,now:Double(i)/416)}
 precondition(long.points.count<=1024 && long.cursor.y==79)
 let timing=WandInputTiming()
@@ -102,3 +104,37 @@ let props=CGImageSourceCopyPropertiesAtIndex(source,0,nil) as! [CFString:Any]
 let exif=props[kCGImagePropertyExifDictionary] as! [CFString:Any]
 precondition(exif[kCGImagePropertyExifUserComment] as? String == "Screenshot")
 precondition(WandScreenshotFile.write(pixels,bounds:captureBounds,in:first,at:now)==nil)
+
+// Any open path counts. Mid-stroke extrema and tiny final points survive decimation.
+let displays=[CGRect(x:0,y:0,width:500,height:500)]
+var selections=[CGRect]()
+func stroke(_ moves:[(Int,Int)],cancel:Bool=false) {
+    let trace=WandCircleTrace(origin:CGPoint(x:55,y:55),displays:displays){rect,points in
+        if let rect {selections.append(rect)}
+        precondition(!points.isEmpty)
+    }
+    for (x,y) in moves {trace.move(x:x,y:y,now:0)}
+    trace.finish(capture:!cancel);trace.finish(capture:true)
+}
+stroke([]);stroke([(80,0)]);stroke([(1,1)]);stroke([(25,25)],cancel:true)
+precondition(selections.isEmpty)
+stroke([(40,-50),(-80,95),(42,-52),(15,4)])
+stroke([(40,-50),(-80,95),(42,-52),(-2,7)])
+precondition(selections==Array(repeating:CGRect(x:15,y:5,width:80,height:95),count:2))
+stroke([(-300,-300),(600,600)])
+precondition(selections.last==CGRect(x:0,y:0,width:499,height:499))
+let shots=WandCaptureQueue()
+var hidden=false,callbacks=[(Bool)->Void](),receipts=[Int]()
+shots.hide={hidden=true}
+shots.capture={_,done in precondition(hidden && callbacks.isEmpty);callbacks.append(done)}
+shots.report={shot,ok in hidden=false;receipts.append(Int(shot.rect.width)*(ok ? 1:-1))}
+for i in 20...39 {shots.submit(.init(rect:CGRect(x:0,y:0,width:i,height:30),ink:.empty))}
+for i in 20...39 {
+    precondition(callbacks.count==1 && shots.taking)
+    callbacks.removeFirst()(i != 24)
+}
+precondition(!shots.taking && receipts==(20...39).map{$0==24 ? -24:$0})
+precondition(WandStroke.pieces(long.points,limit:32).count<=32)
+precondition(WandStroke.midpoint(CGPoint(x:4,y:4),CGPoint(x:12,y:8))==CGPoint(x:8,y:6))
+precondition(WandStroke(points:long.points,start:nil).color(2)==NSColor.cyan)
+precondition(WandStroke(points:long.points,start:8).color(2) != WandStroke(points:long.points,start:104).color(2))

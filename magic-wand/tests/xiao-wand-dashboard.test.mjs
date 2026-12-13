@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
 import {receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','output-interpolation','stillness','filtering']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['smoothing','output-interpolation','stillness','filtering','catchup','playback']);
  assert(view.flags.find(f=>f.id==='smoothing').questioning && flags.smoothing==='on','questioning is separate from enabled state');
  assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
  const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','pointerOutputInterpolation','touchToAimHUD','flickScroll','wandGuide','orientationCompensation','reviewAxisGestures'],values:{pointerSmoothing:true,pointerOutputInterpolation:false,touchToAimHUD:false,flickScroll:true,wandGuide:false,orientationCompensation:true,reviewAxisGestures:false},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
@@ -482,4 +482,35 @@ test('circle and fine steps follow live values, defaults, hover notes and sessio
   assert(row.canToggle&&row.defaultValue&&row.processingPath);
   assert.equal(row.state,values[key]?'on':'off');
  }
+});
+
+test('debug status follows the native update through offline handoff, progress, verification and timeout',()=>{
+ const view=(state,fields={},age=0)=>firmwareUpdateView({available:true,ready:false,connected:false,firmwareUpdate:{state,...fields}},age);
+ for(const stage of ['preparing','challenging','authorizing','handingOver','transferring'])assert.equal(view(stage).label,'Updating firmware');
+ assert.equal(view('transferring',{acknowledgedBytes:17,imageBytes:40}).label,'Updating firmware · 42%');
+ assert.equal(view('transferring',{acknowledgedBytes:41,imageBytes:40}).label,'Updating firmware');
+ assert.equal(view('restarting').label,'Reconnecting');
+ for(const stage of ['verifying','reconciling'])assert.equal(view(stage).label,'Checking firmware');
+ assert.equal(view('failed').detail,'Wand not connected');
+ assert.equal(view('failed').failed,true);
+ for(const stage of ['idle','unknown','done'])assert.equal(view(stage),null);
+ assert.equal(view('transferring',{},3000),null);
+ assert.equal(firmwareUpdateView({available:false,firmwareUpdate:{state:'restarting'}}),null);
+});
+test('both late movement comparisons are prominent and selectable, with playback precedence',()=>{
+ const defaults={pointerPlayback:false,pointerCatchup:false,pointerOutputInterpolation:false};
+ const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults)};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
+ const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
+ for(const id of ['playback','catchup']){
+   assert(flag(id).canToggle && flag(id).large && flag(id).processingPath);
+   assert.equal(flag(id).defaultValue,false);assert.equal(flag(id).state,'off');
+ }
+ settings.values={pointerPlayback:true,pointerCatchup:true,pointerOutputInterpolation:true};
+ assert.equal(flag('playback').state,'on');
+ for(const id of ['catchup','output-interpolation']){
+   assert.equal(flag(id).state,'inactive');assert.equal(flag(id).selected,true);
+   assert.match(flag(id).reason,/Play back/);
+ }
+ settings.values.pointerPlayback=false;assert.equal(flag('catchup').state,'on');
 });

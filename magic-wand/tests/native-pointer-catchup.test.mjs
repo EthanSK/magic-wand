@@ -31,6 +31,24 @@ c.begin();precondition(!c.end());precondition(c.end())
 c.begin();c.append(from:a,target:b,buttons:0);c.cancel()
 precondition(!c.pending && c.targetPoint==nil,"touch/HUD/reset cancellation drops unposted motion")
 precondition(c.end())
+var play=WandPointerPlayback()
+precondition(play.enqueue(from:a,to:b,sample:1,now:1,buttons:0)==[b])
+precondition(play.enqueue(from:b,to:a,sample:nil,now:1,buttons:0)==[a])
+precondition(play.enqueue(from:a,to:b,sample:2,now:3,buttons:0)==[b])
+precondition(play.enqueue(from:b,to:d,sample:2.008,now:3,buttons:0).isEmpty)
+precondition(play.enqueue(from:d,to:a,sample:2.016,now:3,buttons:0).isEmpty)
+precondition(play.take(at:3.003).isEmpty && play.take(at:3.005)==[d])
+precondition(play.take(at:3.01)==[a] && !play.pending)
+play.cancel()
+var received=[CGPoint](),expected=[CGPoint]()
+for i in 0..<1000 {
+ let to=i%2==1 ? a:b
+ expected.append(to)
+ received+=play.enqueue(from:to==a ? b:a,to:to,sample:Double(i)*0.005,now:10,buttons:1)
+ precondition((play.nextDue ?? 10)<=10.05)
+}
+received+=play.take(at:10.051)
+precondition(received==expected && !play.pending)
 print("PASS: bounded net catch-up, fresh/unknown/future clocks, drag, reversal and cancellation")
 `;
  try {

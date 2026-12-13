@@ -4,6 +4,21 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Keep screenshot input separate from its visual feedback
+
+A released trace once had to close a loop. An open stroke silently returned
+empty bounds. The busy flag also stayed set for the entire feedback fade.
+Compute extrema before decimating the paint points, accept open strokes,
+and serialize screen reads separately from accepting presses and drawing.
+Hide both ink and previous feedback before every read. A release log alone
+does not establish that a file was written.
+
+## Keep Git context local to an isolated test checkout
+
+Some full-suite tests initialize and commit in throwaway repositories. Never
+export a shared GIT_DIR or GIT_WORK_TREE to that suite. An isolated checkout
+needs its own Git directory and access to historical objects for assembly checks.
+
 ## Sense standby needs the physical switches, including report-only keys
 
 Firmware 26 used the three legacy channels for System OFF. D6 and D8

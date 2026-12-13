@@ -53,7 +53,7 @@ extension WandReceiver {
             link.onBatchBegin = { [weak self] in self?.pointerCatchup.begin() }
             link.onBatchEnd = { [weak self] in
                 guard let self else { return }
-                if self.pointerCatchup.end() { self.flushPointerCatchup() }
+                if self.pointerCatchup.end(),self.pointerCatchup.pending { self.flushPointerCatchup() }
             }
             link.onLine = { [weak self] line, arrival in self?.senseLine(line, arrival) }
             senseLink = link
