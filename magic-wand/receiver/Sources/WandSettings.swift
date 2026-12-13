@@ -5,7 +5,7 @@ import Darwin
 // actions shared by the Settings window, the menu-bar Options menu and agent
 // requests. Each value keeps its existing private owner (feature-flags.json,
 // experiment.json, device.json, guide.json); nothing here is a second store.
-// Diagnostics, sensor rate, mounting axes and vertical direction stay out:
+// Diagnostics, mounting axes and vertical direction stay out:
 // Ethan's adopted wire-side-up direction is a fixed receiver rule, not a choice,
 // and touch-only following is the current Sense rule, not an opt-out. — Claude Opus 5.5
 
@@ -44,6 +44,9 @@ enum WandSetting: String, CaseIterable {
     /// Independent debug comparisons, with the existing behavior as their default.
     case swapBottomKeys, verticalInversion, touchRecenter, hudRightClick, automaticCalibration, nativeTripleClick, screenshotTripleClick, smoothPageScroll, finePageScroll, circleScreenshot, rainbowScreenshot, pointerDuringHUD, sustainedScroll, fractionalPointer, longGapProtection, buttonJoltGuard
     case maximumPointerStepMilliseconds
+    /// Ethan's session-only refresh rate comparison. The experiment owns
+    /// the baseline and firmware readback. This never edits experiment.json.
+    case sensorRate
 
     /// Compiled app defaults. Durable changes are agent-mediated; the dashboard
     /// only supplies temporary session trials and reset. Ethan, 2026-12-11.
@@ -60,7 +63,7 @@ enum WandSetting: String, CaseIterable {
     /// Each trial restores its existing saved owner on reset. — GPT-6.1 Sol
     var supportsSession: Bool {
         switch self {
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .automaticCalibration, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .automaticCalibration, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds, .sensorRate,
              .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
              .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
@@ -112,6 +115,8 @@ struct WandSettingsFacts: Equatable {
     var pointerAcceleration = true, heldScrollSmoothing = WandSetting.heldScrollSmoothing.defaultFlag, quietMouseHold = false
     var controlFlags: [WandSetting:Bool] = [:]
     var maximumPointerStepMilliseconds = 25
+    var sensorRateBaseline = 104
+    var canSetSensorRate = false
     var roleButtonHeld = false
     var mouseHoldActive = false
     var calibrationSummary: String? = nil
@@ -134,6 +139,7 @@ struct WandSettingsState: Equatable {
         if let selected=sessionValues[setting] {return selected}
         switch setting {
         case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .automaticCalibration, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
+        case .sensorRate: return .number(facts.sensorRateBaseline)
         case .maximumPointerStepMilliseconds: return .number(facts.maximumPointerStepMilliseconds)
         case .touchToMove: return .flag(facts.touchToMove)
         case .nativeDragging: return .flag(facts.nativeDragging)
@@ -171,6 +177,7 @@ struct WandSettingsState: Equatable {
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
         switch setting {
+        case .sensorRate: return "Use the session buttons in Debug."
         case .swapBottomKeys:
             if facts.roleButtonHeld { return "Release both bottom keys first." }
             return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
@@ -212,6 +219,10 @@ struct WandSettingsState: Equatable {
     func sessionUnavailableReason(_ setting: WandSetting) -> String? {
         if !setting.supportsSession {return "This setting needs a saved change."}
         if facts.mouseHoldActive && [.touchToMove,.nativeDragging,.heldScrolling,.smoothPageScroll].contains(setting) {return "Release the mouse button first."}
+        if setting == .sensorRate {
+            guard facts.isSense && facts.canSetSensorRate else {return "Connect a Sense wand with rate control."}
+            if facts.mouseHoldActive || facts.roleButtonHeld {return "Release the buttons first."}
+        }
         if setting == .automaticCalibration && facts.touchOnly != true {return "Needs a touch-pad Sense wand."}
         if setting == .swapBottomKeys && facts.roleButtonHeld {return "Release both bottom keys first."}
         if !facts.isSense && ![.flickScroll,.orientationCompensation,.reviewAxisGestures,.wandGuide].contains(setting) {return "Needs a Sense wand."}
@@ -222,6 +233,8 @@ struct WandSettingsState: Equatable {
     func validate(_ setting: WandSetting, _ value: WandSettingValue, session: Bool = false) throws {
         if let reason = session ? sessionUnavailableReason(setting):unavailableReason(setting) { throw WandSettingError.unavailable(setting, reason) }
         switch (setting, value) {
+        case (.sensorRate, .number(let rate)):
+            guard WandExperimentConfiguration.comparisonRates.contains(rate) else {throw WandSettingError.invalid(setting)}
         case (.maximumPointerStepMilliseconds, .number(let milliseconds)):
             guard (1...50).contains(milliseconds) else {throw WandSettingError.invalid(setting)}
         case (.controlVersion, .number(let version)):
@@ -245,7 +258,7 @@ struct WandSettingsState: Equatable {
         guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
         let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
         switch setting {
-        case .controlVersion, .pointerSensitivity, .maximumPointerStepMilliseconds:
+        case .controlVersion, .pointerSensitivity, .maximumPointerStepMilliseconds, .sensorRate:
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
@@ -265,7 +278,7 @@ struct WandSettingsState: Equatable {
             values[setting.rawValue] = value(setting).json
             if let reason = unavailableReason(setting) { unavailable[setting.rawValue] = reason }
         }
-        return ["values": values, "unavailable": unavailable, "defaults": defaults,
+        return ["sensorRates": WandExperimentConfiguration.comparisonRates, "values": values, "unavailable": unavailable, "defaults": defaults,
                 "sessionSupported": WandSetting.allCases.filter(\.supportsSession).map(\.rawValue),
                 "sessionSelectable": WandSetting.allCases.filter {$0.supportsSession && sessionUnavailableReason($0)==nil}.map(\.rawValue),
                 "sessionOnly": WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue)]
@@ -279,6 +292,7 @@ struct WandSettingsState: Equatable {
             switch setting {
             case .controlVersion: value=1
             case .pointerSensitivity: value=100
+            case .sensorRate: value=facts.sensorRateBaseline
             case .maximumPointerStepMilliseconds: value=25
             case .tapToClick: value=facts.isSense && facts.touchOnly != nil
             default: value=setting.defaultFlag
@@ -436,6 +450,7 @@ enum WandSettingError: Error, Equatable {
         case .invalid(let setting):
             switch setting {
             case .controlVersion: return "Use 1, 2 or 3."
+            case .sensorRate: return "Choose one of the listed sensor rates."
             case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."

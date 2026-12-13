@@ -13,6 +13,69 @@ final class WandExperiment {
     private var source: Data?
     private var connected = false, rateControl = false, rejected = false
     private var confirmedHz: Int?
+    private var sessionHz: Int?
+    private var initialHz: Int?
+    private var restoreUnconfigured = false
+    var canChangeRate: Bool { connected && rateControl && confirmedHz != nil }
+    var baselineHz: Int { configuration?.sensorHz ?? initialHz ?? 104 }
+    private var requestedHz: Int? { sessionHz ?? configuration?.sensorHz ?? (restoreUnconfigured ? initialHz : nil) }
+    // Run the existing acknowledged R command on the normal tick. A reset
+    // while the previous request is in flight must still reconcile its reply.
+    func setRateTrial(_ hz: Int?) {
+        guard hz != sessionHz else {return}
+        if let hz, !WandExperimentConfiguration.comparisonRates.contains(hz) {return}
+        if hz == nil {restoreUnconfigured = configuration?.sensorHz == nil}
+        sessionHz=hz
+        attempts=0; rejected=false; sentAt = -.infinity
+        batteryComparison.interrupt()
+    }
+    private var batteryComparison = WandRateComparison()
+
+    // One check on the existing housekeeping tick. Private per-device/firmware
+    // totals only. No logs of motion, button presses or screen contents.
+    private let storage=DispatchQueue(label:"wand.rate-comparison",qos:.utility)
+    private var ledgerURL:URL?
+    private var ledgerLoaded=false, storageProblem=false, saving=false
+    private var lastSaved:WandRateComparison.Totals=[:]
+    private var lastWrite = -Double.infinity
+    func compareBattery(board:String,firmware:Int,now:Double,measured:Double,mV:Int?,eligible:Bool) {
+        guard board.count==16,board.allSatisfy({$0.isHexDigit}),firmware>0 else{batteryComparison.interrupt();return}
+        let file=configurationURL.deletingLastPathComponent().appendingPathComponent("rate-totals-\(board)-\(firmware).json")
+        if file != ledgerURL {
+            ledgerURL=file;ledgerLoaded=false;storageProblem=false
+            batteryComparison.restore([:]);lastWrite=now
+            storage.async { [weak self] in
+                let totals=try? WandRateComparison.load(file)
+                WandInputLane.shared.async {
+                    guard let self,self.ledgerURL==file else{return}
+                    guard let totals else{self.storageProblem=true;return}
+                    self.lastSaved=totals;self.batteryComparison.restore(totals);self.ledgerLoaded=true
+                }
+            }
+        }
+        guard ledgerLoaded else{return}
+        let usable=eligible && connected && !rejected && (requestedHz==nil || confirmedHz==requestedHz)
+        batteryComparison.tick(now:now,wall:Date().timeIntervalSince1970,hz:confirmedHz,
+            readings:rates?.readings ?? 0,measured:measured,mV:mV ?? 0,eligible:usable)
+        if now-lastWrite>=60 {persistComparison(now:now)}
+    }
+    private func persistComparison(now:Double) {
+        guard ledgerLoaded,!saving,let file=ledgerURL,batteryComparison.totals != lastSaved else{return}
+        let snapshot=batteryComparison.totals
+        lastWrite=now;saving=true
+        storage.async { [weak self] in
+            let written=(try? WandRateComparison.save(snapshot,to:file)) != nil
+            WandInputLane.shared.async {
+                guard let self else{return}
+                self.saving=false
+                if file==self.ledgerURL {
+                    self.storageProblem = !written
+                    if written {self.lastSaved=snapshot}
+                }
+            }
+        }
+    }
+
     private var attempts = 0, sentAt = -Double.infinity
     private var counter = WandExperimentRateCounter()
     private var rates: WandExperimentRates?
@@ -38,11 +101,15 @@ final class WandExperiment {
     func connection(hz: Double, supportsRateControl: Bool, now: Double) {
         connected = true; rateControl = supportsRateControl
         confirmedHz = hz.isFinite && hz >= 1 && hz <= 6660 ? Int(hz) : nil
+        if initialHz == nil {initialHz=confirmedHz}
+        batteryComparison.interrupt()
         attempts = 0; rejected = false; sentAt = -.infinity
         counter.reset(now: now); rates = nil
     }
     func disconnected(now: Double) {
+        persistComparison(now:now)
         connected = false; confirmedHz = nil; rateControl = false
+        batteryComparison.interrupt()
         attempts = 0; rejected = false; sentAt = -.infinity
         counter.reset(now: now); rates = nil
     }
@@ -50,6 +117,7 @@ final class WandExperiment {
     func postedPointerEvent() { counter.postedPointerEvent() }
     func reply(_ event: String) {
         guard connected, let value = WandExperimentRateReply.parse(event) else { return }
+        if confirmedHz != value.hz {batteryComparison.interrupt()}
         confirmedHz = value.hz
         // Never claim a requested rate is active before firmware readback.
         rejected = !value.accepted
@@ -67,7 +135,7 @@ final class WandExperiment {
             source = data; configuration = next; onChange?()
         }
         if let value = counter.measure(now: now) { rates = value }
-        if connected, rateControl, maySend, let desired = configuration?.sensorHz,
+        if connected, rateControl, maySend, let desired = requestedHz,
            desired != confirmedHz, attempts < 3, now - sentAt >= 2 {
             // Presentation/configuration only. Existing BLE ownership sends the
             // one runtime command; there is no extra radio connection or input queue.
@@ -80,7 +148,12 @@ final class WandExperiment {
         var value: [String: Any] = ["visible": configuration?.visible ?? false, "connected": connected,
                                    "rateControl": rateControl, "attempts": attempts, "rejected": rejected,
                                    "inputPath": "macOS events", "virtualMouse": "Not available in this build"]
-        if let configuration { value["label"] = configuration.label; value["requestedHz"] = configuration.sensorHz; value["manualClickSupported"] = manualClickSupported; value["manualClickUnavailableReason"] = manualClickUnavailableReason; value["manualClickDesired"] = configuration.manualClick; value["manualClickApplied"] = appliedManualClick; value["manualClick"] = appliedManualClick }
+        if let configuration { value["label"] = configuration.label; value["manualClickSupported"] = manualClickSupported; value["manualClickUnavailableReason"] = manualClickUnavailableReason; value["manualClickDesired"] = configuration.manualClick; value["manualClickApplied"] = appliedManualClick; value["manualClick"] = appliedManualClick }
+        if let requestedHz { value["requestedHz"] = requestedHz }
+        value["rateComparison"]=batteryComparison.rows
+        value["rateStorageProblem"]=storageProblem
+        value["rateState"] = !canChangeRate ? "offline" : rejected ? "rejected" :
+            requestedHz == nil || requestedHz == confirmedHz ? "confirmed" : attempts>=3 && ProcessInfo.processInfo.systemUptime-sentAt>=2 ? "timeout":"pending"
         if let confirmedHz { value["sensorHz"] = confirmedHz }
         if let rates { value["readingsPerSecond"] = rates.readings; value["reportsPerSecond"] = rates.frames; value["pointerEventsPerSecond"] = rates.pointerEvents }
         return value

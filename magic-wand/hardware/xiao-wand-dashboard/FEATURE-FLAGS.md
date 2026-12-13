@@ -157,3 +157,18 @@ for that wand and mounting orientation. A new wand needs its own reading.
 The card shows when the check is running and whether the result was saved.
 Turning this off for the session keeps the existing calibration. Reset returns
 to automatic checks. The orientation picture still uses raw gyro readings.
+
+## Sensor rate
+
+Choose 104, 208 or 416 Hz for the current session. The selected button
+shows the request. **Wand** shows the last confirmed rate. Reset restores
+the previous configured rate. Hold and release the mouse as usual to resize
+on a recognised handle. A custom divider exposed only as page content may
+still need a tap followed by a held second press.
+
+Battery comparison stores totals locally by wand and firmware. It counts
+active Bluetooth time, with pauses, desk sleep, charging, updates and sampling
+gaps excluded. Voltage drop includes rebounds and only uses consecutive
+readings within the same rate and the 3.55–4.05 V band. Allow at least 30
+minutes per rate for a rough comparison. The battery indicator is estimated
+from voltage. This comparison cannot measure capacity or isolate sensor power.

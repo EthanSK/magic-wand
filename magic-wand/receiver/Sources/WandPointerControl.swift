@@ -2401,7 +2401,7 @@ enum WandHoldTarget:String,Equatable {
     case scroll,drag,noScroll,unknown
     /// Explicitly draggable controls and notification subroles win inside a scroll area.
     static let notificationSubroles:Set<String>=["AXNotificationCenterAlert","AXNotificationCenterBanner","AXNotificationCenterAlertStack"]
-    static let draggableRoles:Set<String>=Set(["AXScrollBar","AXValueIndicator","AXSlider","AXSplitter"]).union(notificationSubroles)
+    static let draggableRoles:Set<String>=Set(["AXScrollBar","AXValueIndicator","AXSlider","AXSplitter","AXGrowArea","AXHandle"]).union(notificationSubroles)
     /// Verified macOS banners use Banner/AlertStack, not only the older Alert.
     /// Scope the subrole to Notification Center: widgets and its empty scrolling
     /// background still scroll; an unrelated app cannot opt itself into dragging.
@@ -2422,7 +2422,7 @@ enum WandHoldTarget:String,Equatable {
     /// Layout wrappers say nothing about the content under the pointer. A web
     /// view whose page is not yet exposed can look like AXGroup -> AXWindow;
     /// that chain alone must stay unknown, so page scrolling keeps working.
-    static let genericRoles:Set<String>=["AXGroup","AXSplitGroup","AXLayoutArea","AXLayoutItem","AXUnknown","AXMatte","AXGrowArea"]
+    static let genericRoles:Set<String>=["AXGroup","AXSplitGroup","AXLayoutArea","AXLayoutItem","AXUnknown","AXMatte"]
     static func ends(at role:String)->Bool {
         draggableRoles.contains(role) || scrollRoles.contains(role) || surfaceRoles.contains(role)
     }
@@ -2456,16 +2456,30 @@ struct WandHoldTargetProbe {
     var error:Int=0
     var milliseconds:Int=0
     var nativeTitleBar=false
+    var nativeResizeEdge=false
     /// "No scroll at all" also requires that traversal actually stopped at
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
-        if nativeTitleBar {return .drag}
+        if nativeTitleBar || nativeResizeEdge {return .drag}
         let target=WandHoldTarget.classify(roles:roles)
         return target == .noScroll && stop != "boundary" ? .unknown : target
     }
     var diagnostic:String {
         let chain=roles.prefix(24).map{String($0.prefix(64))}.joined(separator:">")
-        return "app=\(bundleIdentifier.prefix(128)) roles=\(chain) stop=\(stop) error=\(error) ms=\(milliseconds) titleBar=\(nativeTitleBar)"
+        return "app=\(bundleIdentifier.prefix(128)) roles=\(chain) stop=\(stop) error=\(error) ms=\(milliseconds) titleBar=\(nativeTitleBar) resizeEdge=\(nativeResizeEdge)"
+    }
+}
+
+/// Ethan wants a single hold on resize arrows. Require a native window
+/// boundary, a settable size and a very narrow frame hit. Never infer a
+/// divider from an arbitrary thin AXGroup in a page.
+enum WandResizeEdge {
+    static func contains(_ point:CGPoint,window:CGRect)->Bool {
+        guard [window.origin.x,window.origin.y,window.width,window.height,point.x,point.y].allSatisfy(\.isFinite),
+              window.width>6,window.height>6 else{return false}
+        let dx=min(point.x-window.minX,window.maxX-point.x)
+        let dy=min(point.y-window.minY,window.maxY-point.y)
+        return dx >= -3 && dy >= -3 && min(dx,dy)<=3
     }
 }
 

@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -308,11 +308,35 @@ async function toggleFeature(flag){
       throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
     actions=result.state;actionsReceived=performance.now();
-    $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
+    $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting==='sensorRate'?`${flag.label} selected for this session. Check the sensor rate for confirmation.`:flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
   }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
   finally{featureBusy=false;renderedFeatures=null;renderFeatures(performance.now());}
 }
 $('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.available===true,label:'Session overrides'}));
+// Keep the same keyboard targets while the receiver publishes new totals.
+function renderSensorRate(view,busy){
+  const group=$('sensor-choices'),panel=$('sensor-trial');
+  panel.hidden=!view.visible;
+  if(!view.visible)return;
+  const write=(node,value)=>{if(node.textContent!==value)node.textContent=value;};
+  write($('sensor-current'),view.current);
+  write($('sensor-note'),view.note);
+  const keys=view.rows.map(row=>row.hz).join(',');
+  if(group.dataset.rates!==keys){
+    group.dataset.rates=keys;
+    group.replaceChildren(...view.rows.map(({hz})=>{
+      const entry=document.createElement('div'),choice=document.createElement('button'),detail=document.createElement('span');
+      choice.type='button';choice.textContent=hz+' Hz';
+      choice.addEventListener('click',()=>toggleFeature({canToggle:!choice.disabled,label:hz+' Hz',parameterSetting:'sensorRate',parameterValue:hz}));
+      entry.append(choice,detail);return entry;
+    }));
+  }
+  view.rows.forEach((row,i)=>{
+    const [button,detail]=group.children[i].children;
+    button.setAttribute('aria-pressed',String(row.selected));button.disabled=busy||!view.editable;
+    write(detail,row.detail);
+  });
+}
 // Keep card nodes and their geometry across telemetry updates. Replacing the
 // whole list removed the browser's scroll anchor and the focused control.
 const featureNodes=new Map();
@@ -396,6 +420,7 @@ function renderOffset(zero){
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown]);
+  renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
   $('feature-reset').disabled=!view.available||featureBusy||featureUnknown;
   $('feature-rates').hidden=false;
   if($('feature-rates').textContent!==view.rates)$('feature-rates').textContent=view.rates;

@@ -416,9 +416,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         experiment.onChange = { [weak self] in self?.refreshManualClickExperiment() }
         experimentTimer=WandRunLoop.commonTimer(interval:1,repeats:true){[weak self] _ in
             guard let self else{return}
-            self.experiment.tick(now:ProcessInfo.processInfo.systemUptime,
-                maySend:self.ready && !self.restoring && !self.senseUpdate.flow.busy && !self.senseUpdate.preparation.busy,
+            let now=ProcessInfo.processInfo.systemUptime
+            let online=self.ready && !self.restoring && !self.senseUpdate.flow.busy && !self.senseUpdate.preparation.busy
+            self.experiment.tick(now:now,maySend:online && !self.heldScroll.active && !self.senseRoleRouter.hasHeldControls && !self.deskCalibration.sampling,
                 send:{self.senseLink?.send($0)})
+            if let info=self.senseInfo,let firmware=info.update.firmwareNumber {
+                self.experiment.compareBattery(board:info.id,firmware:Int(firmware),now:now,
+                    measured:self.senseUpdate.batteryStamp,mV:self.senseUpdate.batteryMillivolts,
+                    eligible:online && self.senseTransport == .bluetooth && !self.senseUpdate.charging &&
+                        !self.deskSleep.sleeping && !self.actionPause.paused && !self.deskCalibration.sampling)
+            }
         }
         status()
     }
@@ -1868,7 +1875,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // custom collections and actual scroll surfaces keep their policy.
                 if name=="AXWindow",probe.roles.dropLast().allSatisfy({WandHoldTarget.genericRoles.contains($0)}),
                    ProcessInfo.processInfo.systemUptime<deadline {
-                    probe.nativeTitleBar=nativeTitleBarHit(at:point,window:item,deadline:deadline)
+                    let chrome=nativeWindowHit(at:point,window:item,deadline:deadline)
+                    probe.nativeTitleBar=chrome.title
+                    probe.nativeResizeEdge=chrome.resize
                 }
                 return finished("boundary")
             }
@@ -1884,7 +1893,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Read geometry only; let normal mouse events perform the window drag.
     /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
-    static func nativeTitleBarHit(at point:CGPoint,window:AXUIElement,deadline:Double)->Bool {
+    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double)->(title:Bool,resize:Bool) {
         func attribute(_ item:AXUIElement,_ name:CFString)->CFTypeRef? {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
             guard remaining>0 else{return nil}
@@ -1899,10 +1908,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard AXValueGetValue(p as! AXValue,.cgPoint,&origin),AXValueGetValue(s as! AXValue,.cgSize,&size) else{return nil}
             return CGRect(origin:origin,size:size)
         }
+        guard let frame=rect(window) else{return (false,false)}
+        if WandResizeEdge.contains(point,window:frame),
+           (attribute(window,"AXFullScreen" as CFString) as? Bool)==false {
+            let remaining=deadline-ProcessInfo.processInfo.systemUptime
+            guard remaining>0 else{return (false,false)}
+            AXUIElementSetMessagingTimeout(window,Float(max(0.001,min(0.01,remaining))))
+            var writable=DarwinBoolean(false)
+            if AXUIElementIsAttributeSettable(window,kAXSizeAttribute as CFString,&writable) == .success,
+               writable.boolValue,ProcessInfo.processInfo.systemUptime<deadline {return (false,true)}
+        }
         guard let close=attribute(window,kAXCloseButtonAttribute as CFString),CFGetTypeID(close)==AXUIElementGetTypeID(),
-              let frame=rect(window),let button=rect(close as! AXUIElement),
-              ProcessInfo.processInfo.systemUptime<deadline else{return false}
-        return WandTitleBarHit.contains(point,window:frame,closeButton:button)
+              let button=rect(close as! AXUIElement),
+              ProcessInfo.processInfo.systemUptime<deadline else{return (false,false)}
+        return (WandTitleBarHit.contains(point,window:frame,closeButton:button),false)
     }
     // Ordinary mice deliver one wheel axis at a time. Mixed-axis line events
     // can be reduced to the dominant direction by native scrolling views.

@@ -61,6 +61,14 @@
     <button id="feature-reset" type="button" disabled><svg aria-hidden="true"><use href="#revert"/></svg>Reset session overrides</button>
   </div>
   <div id="feature-flags" class="feature-flags"></div>
+  <section id="sensor-trial" class="sensor-trial" aria-labelledby="sensor-title" hidden>
+    <div class="sensor-head"><h3 id="sensor-title">Sensor rate</h3><span id="sensor-current" role="status"></span></div>
+    <div id="sensor-choices" role="group" aria-label="Sensor rate for this session"></div>
+    <p class="note" id="sensor-note"></p>
+    <details><summary>How battery use is compared</summary>
+      <p class="note">Active time counts Bluetooth use at the confirmed rate. Charging, sleep and paused actions are excluded. Voltage drop per hour uses readings between 3.55 and 4.05 V. It appears after 30 minutes of comparable use. The battery level and how you use the wand can affect the result.</p>
+    </details>
+  </section>
   <div class="flag-tools">
     <p class="feature-session-banner">Changes last until Wand Receiver restarts. Ask the agent to save a setting to keep it.</p>
     <p id="feature-result" role="status" aria-live="polite"></p>
