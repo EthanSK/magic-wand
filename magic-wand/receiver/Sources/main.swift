@@ -420,6 +420,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let id=calibrationKey,let marker=line.range(of:"WAND_CALIBRATED "),
               let data=String(line[marker.upperBound...]).trimmingCharacters(in:.whitespacesAndNewlines).data(using:.utf8),
               let value=try? JSONDecoder().decode(WandCalibration.self,from:data),value.valid else{return}
+        if isSense {motionFilter.orientation.senseZero=SIMD3(value.x,value.y,value.z)}
         do {try WandCalibrationStore.write(value,to:calibrationURL(for:id),device:id);log("KNOWN_CALIBRATION_SAVED")}
         catch {log("KNOWN_CALIBRATION_SAVE_FAILED",error.localizedDescription)}
     }
@@ -577,7 +578,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.pointerFilterMenuItem?.state=pointerPath == .tuned ? .on : .off
             self.reviewAxisMenuItem?.state=reviewAxes ? .on : .off
         }
-        // Sense: gravity samples taken mid-jerk or mid-twist never set the basis.
+        let gyroRotation=settings.sessionFlag(.gyroRotation,otherwise:WandSetting.gyroRotation.defaultFlag)
+        debugControlFlags[.gyroRotation]=gyroRotation
+        motionFilter.orientation.hasGyroRotation=isSense && gyroRotation
         motionFilter.orientation.strictGravity=isSense
         if motionFilter.orientationCompensation != enabled {
             motionFilter.orientationCompensation=enabled;motionFilter.reset()

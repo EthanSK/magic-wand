@@ -33,7 +33,7 @@ final class Dwell { var following = false }
 final class Pause { var paused = false }
 final class Recording { var isRecording = false }
 struct PathName { var rawValue = "direct" }
-final class PathHolder { var path = PathName() }
+final class PathHolder { let orientation=WandOrientation(); var path = PathName() }
 struct Settings { var senseAxes = WandSenseAxes.standard }
 final class Dashboard { func packet(_ v: @escaping () -> [String: Any]) {} }
 enum Transport: String { case bluetooth = "Bluetooth" }
