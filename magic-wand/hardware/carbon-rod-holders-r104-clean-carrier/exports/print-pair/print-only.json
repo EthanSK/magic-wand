@@ -1,0 +1,15 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "15cc0764794cb2b13450944e8171fb1f77a9339c56030db68d9dcd1730d62323",
+  "file": "R104-Paddle-and-Stop-A1-mini-PETG-print-only.3mf",
+  "sha256": "6bef8ec8483c16b627fe411d140f728d1836a2319a8b753e7bbe4b4b33d4ea49",
+  "gcode_sha256": "81fcd76ff6241faff794038499ff5e64634309bf26117d4e05395adf5a034372",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Lift_Stop_Bar",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "qualification.json": "0ccd9d2b6804e551d05a2daedcb89e01c8691c2a09992ca683495a6e5c8f3f2d"
+  }
+}

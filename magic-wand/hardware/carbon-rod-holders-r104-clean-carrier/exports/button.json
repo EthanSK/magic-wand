@@ -1,0 +1,35 @@
+{
+  "previous": {
+    "input_sha256": "fecd4408b7910decf524368dde924c61e97a713097557db6f577cfd388b3a31f",
+    "tip_height": 18.369998931884766,
+    "tip_width_along_button": 2.8015016446020358,
+    "case_margin_mm": -0.0995,
+    "button_gap_mm": [
+      0.0033,
+      0.02
+    ],
+    "auxiliary_samples_at_case": 0
+  },
+  "primary": {
+    "input_sha256": "15cc0764794cb2b13450944e8171fb1f77a9339c56030db68d9dcd1730d62323",
+    "tip_height": 18.369998931884766,
+    "tip_width_along_button": 2.139047035228895,
+    "case_margin_mm": 0.4437,
+    "button_gap_mm": [
+      0.0077,
+      0.02
+    ],
+    "auxiliary_samples_at_case": 0
+  },
+  "reopened": {
+    "input_sha256": "91a31e365c03e3ec95a9f07b1801bde4675eaad23c131c276bab7fd8301e0fd8",
+    "tip_height": 18.369998931884766,
+    "tip_width_along_button": 2.139047035228895,
+    "case_margin_mm": 0.4437,
+    "button_gap_mm": [
+      0.0077,
+      0.02
+    ],
+    "auxiliary_samples_at_case": 0
+  }
+}

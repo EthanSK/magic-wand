@@ -1,0 +1,87 @@
+{
+  "max_release_mm": 0.66,
+  "volumes_mm3": {
+    "R102": 10532.521735247501,
+    "R104": 10395.752030355245
+  },
+  "old_open_mm3": 12.44703,
+  "new_open_mm3": 0.0,
+  "new_contact_per_route_samples_and_mm3": {
+    "socket_0": [
+      51,
+      0
+    ],
+    "socket_2": [
+      51,
+      0
+    ],
+    "socket_3": [
+      41,
+      0
+    ],
+    "socket_4": [
+      41,
+      0
+    ],
+    "switch_0": [
+      21,
+      0
+    ],
+    "switch_2": [
+      21,
+      0
+    ],
+    "switch_3": [
+      21,
+      0.00089
+    ],
+    "switch_4": [
+      21,
+      0
+    ],
+    "battery": [
+      25,
+      0
+    ],
+    "plug": [
+      307,
+      0
+    ],
+    "board": [
+      267,
+      0
+    ],
+    "housing": [
+      267,
+      0
+    ],
+    "sockets": [
+      267,
+      0
+    ],
+    "rounded_locator": [
+      41,
+      0
+    ],
+    "connector_locator": [
+      41,
+      0
+    ],
+    "switch": [
+      25,
+      0
+    ],
+    "terminals": [
+      25,
+      0
+    ],
+    "hinge_pin": [
+      25,
+      0
+    ],
+    "pin_clip": [
+      25,
+      0
+    ]
+  }
+}

@@ -1,0 +1,258 @@
+{
+ "revision": "R104",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "written": {
+  "key-carrier.stl": {
+   "sha256": "1dfc7ede45fd7afa4770f13cd1f803e77d1eb609c4dbe97c6a7e75aa260eca73",
+   "triangles": 310064
+  },
+  "key-carrier-release.stl": {
+   "sha256": "2072c7bdc78dd77d9729e006f3ad7c5a6759371520f4fc54a3891e0b8fb07d8e",
+   "triangles": 310064,
+   "corners_moved": 412,
+   "largest_move_mm": 0.66
+  },
+  "models/Touch_Paddle-assembly.stl": {
+   "sha256": "fc829ce4919c20d08237c96b7e06d2df6bccf9530e8f2bbbeac3131892943c62",
+   "volume_mm3": 1986.15,
+   "box_mm": [
+    -10.6,
+    -8.65,
+    9.3,
+    10.6,
+    46.2,
+    20.97
+   ]
+  },
+  "models/Lift_Stop_Bar-assembly.stl": {
+   "sha256": "ad060a5b366f31c4813c6dcae4c933b071f59bf38bb77fb6e5876967d3c3401e",
+   "volume_mm3": 100.44,
+   "box_mm": [
+    -14.45,
+    27.3,
+    11.12,
+    17.4,
+    31.5,
+    13.52
+   ]
+  }
+ },
+ "holder": {
+  "from_the_cleaned_holder_mm3": 10510.97,
+  "final_mm3": 10395.75,
+  "pockets": {
+   "x": [
+    7.7,
+    10.95
+   ],
+   "y": [
+    25.8,
+    33.2
+   ],
+   "floor": 8.3
+  },
+  "slab_left_under_a_pocket_mm": 1.03,
+  "deck_openings": {
+   "cut": true,
+   "best_grid": {
+    "half": 1.5,
+    "pitch": 2.15,
+    "origin": [
+     -10.9,
+     5.5
+    ],
+    "at_xy_mm": [
+     [
+      -8.75,
+      7.65
+     ],
+     [
+      -8.75,
+      11.95
+     ],
+     [
+      -6.6,
+      9.8
+     ]
+    ]
+   },
+   "plain_deck_mm2": 118.5,
+   "each_mm2": 4.5,
+   "land_mm": 0.9,
+   "would_remove_mm3": 52.0
+  },
+  "ears": "unchanged: slot Z 11.12 to 12.60",
+  "hinge_seat": "unchanged"
+ },
+ "paddle": {
+  "r103_mm3": 2068.65,
+  "r104_mm3": 1986.15,
+  "loops": {
+   "x": [
+    8.36,
+    10.33
+   ],
+   "y": [
+    26.48,
+    32.52
+   ],
+   "bottom_z": [
+    9.3,
+    10.6
+   ],
+   "window_y": [
+    27.7,
+    31.3
+   ],
+   "window_z": [
+    10.6,
+    13.6
+   ],
+   "corner_mm": 0.35
+  },
+  "roof_over_the_switch": {
+   "underside_by_y": [
+    [
+     -8.75,
+     -7.9,
+     18.9
+    ],
+    [
+     -7.9,
+     1.0,
+     19.1
+    ],
+    [
+     1.0,
+     9.0,
+     18.8
+    ]
+   ],
+   "click_face_half_length_width_z": [
+    1.0,
+    0.3,
+    18.35
+   ],
+   "case_top_z": 17.5,
+   "hood_inner_faces_u_v": [
+    3.52,
+    9.0
+   ]
+  },
+  "collar_radius_mm": 2.65,
+  "shoulder_moved_in_mm": 0.37,
+  "collars_start_at_x_mm": 7.12
+ },
+ "bar": {
+  "fitted_pose": "lying on the deck, as exported",
+  "z_mm": [
+   11.12,
+   12.319999999999999
+  ],
+  "can_rise_mm": 0.28,
+  "waist": {
+   "thick_mm": 0.8,
+   "top_z": 11.92,
+   "between_x_mm": [
+    -7.5,
+    7.5
+   ]
+  },
+  "plan": "R103, unchanged"
+ },
+ "poses": {
+  "turn_about_yz_mm": [
+   42.9,
+   12.7
+  ],
+  "press_deg": 0.992,
+  "press_and_past_deg": 1.176,
+  "sideways_mm": 0.25,
+  "bar_low_z0": 11.12,
+  "bar_high_z0": 11.4,
+  "lift": "a negative turn; see free_lift"
+ },
+ "numbers": {
+  "loops_to_holder_mm": {
+   "at_rest": 0.62,
+   "full_press": 0.608,
+   "full_press_and_0p25_sideways": 0.37
+  },
+  "bar_to_paddle_mm": {
+   "bar_low_at_rest": 0.5,
+   "bar_low_full_press": 0.471,
+   "bar_high_full_press": 0.476,
+   "bar_high_full_press_sideways": 0.476
+  },
+  "bar_to_holder_mm": {
+   "low": 0.0,
+   "high_overlap_mm3": 0.0
+  },
+  "roof_but_the_click_face_to_switch_case_mm": {
+   "at_rest": 0.617,
+   "full_press": 0.507,
+   "full_press_and_past": 0.341,
+   "full_press_and_0p25_sideways": 0.351
+  },
+  "click_face_inside_the_button_mm": {
+   "along": 0.45,
+   "across": 0.3
+  },
+  "barrel_ends_to_cradle_mm": {
+   "at_rest": 0.385,
+   "full_press": 0.384
+  },
+  "free_lift": {
+   "bar_met_deg": 2.01,
+   "bar_met_at_pad_middle_mm": 1.19,
+   "stopped_deg": 3.11,
+   "stopped_at_pad_middle_mm": 1.84
+  },
+  "paddle_into_holder_mm3": {
+   "at_rest": 0.0,
+   "full_press_and_past": 0.0
+  }
+ },
+ "cleanup_steps": {
+  "slit_beside_the_bottom_left_key_filled": {
+   "added_mm3": 37.027
+  },
+  "groove_on_the_upper_left_bank_filled": {
+   "added_mm3": 2.204
+  },
+  "front_seam_of_the_bottom_left_key_filled": {
+   "added_mm3": 0.221,
+   "along_x_mm": [
+    [
+     -22.07,
+     -12.18
+    ]
+   ]
+  },
+  "retainer_seat_low_strips_filled": {
+   "added_mm3": 2.006
+  },
+  "ridge_and_wedge_over_the_left_bank": {
+   "removed_mm3": 6.902
+  },
+  "fin_at_x_12p7": {
+   "removed_mm3": 0.176
+  },
+  "old_ramp_sliver_before_the_right_ear": {
+   "removed_mm3": 0.153
+  },
+  "slider_marks_on_the_centre_deck": {
+   "removed_mm3": 45.904
+  },
+  "lowered_pads_beside_the_op1_board": {
+   "removed_mm3": 9.872,
+   "board_seat_edge_u_mm": 3.32
+  },
+  "flakes_of_no_volume_dropped": 8
+ },
+ "source_sha256": {
+  "click104.py": "d4c53c51cbd79547f74319c9aebac72caf09ac3f7083f50ba2c94343a33d5edf",
+  "design104.py": "0d3c2c524a958aa32949d2db4f941bbfb712e0358dcad1441ccd4be3523893df"
+ }
+}

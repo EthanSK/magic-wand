@@ -1,0 +1,94 @@
+{
+  "bar_mm": [
+    -14.449999809265137,
+    27.299999237060547,
+    11.119999885559082,
+    17.399999618530273,
+    31.5,
+    13.520000457763672
+  ],
+  "shaft_mm": [
+    -6.0,
+    28.200000762939453,
+    11.119999885559082,
+    6.0,
+    30.600000381469727,
+    11.920000076293945
+  ],
+  "guides_intersection_compressed_mm3": 0.000107,
+  "shoulder_projection_mm": 0.21,
+  "paddle_to_uncompressed_sweep_mm": 0.26488,
+  "white_plug_to_uncompressed_sweep_mm": 0.2953,
+  "post_bar_to_uncompressed_sweep_mm": 3.04819,
+  "insert_guide_overlap_mm3": 0.000135,
+  "post_bar_sample_count": 25,
+  "post_bar_new_contact_mm3": 0.0,
+  "case_at_full_press_mm": 0.19944,
+  "case_worst_shift_mm": 0.03452,
+  "case_past_travel_mm": 0.19002,
+  "past_travel_limit": "No simultaneous forced overtravel and lateral offset assumed.",
+  "shifted_loop_clearance_mm": 0.42,
+  "test_offsets_mm": [
+    [
+      -0.2,
+      -0.15,
+      -0.15
+    ],
+    [
+      -0.2,
+      -0.15,
+      0
+    ],
+    [
+      -0.2,
+      0.15,
+      -0.15
+    ],
+    [
+      -0.2,
+      0.15,
+      0
+    ],
+    [
+      0,
+      -0.15,
+      -0.15
+    ],
+    [
+      0,
+      -0.15,
+      0
+    ],
+    [
+      0,
+      0.15,
+      -0.15
+    ],
+    [
+      0,
+      0.15,
+      0
+    ],
+    [
+      0.2,
+      -0.15,
+      -0.15
+    ],
+    [
+      0.2,
+      -0.15,
+      0
+    ],
+    [
+      0.2,
+      0.15,
+      -0.15
+    ],
+    [
+      0.2,
+      0.15,
+      0
+    ]
+  ],
+  "physical_fit_verified": false
+}

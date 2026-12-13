@@ -1,0 +1,114 @@
+{
+  "method": "XY extrusion estimated in PETG at 1.27 g/cm3. Unweighed. Fixture-free comparison of the three changed parts only. Excludes supports, brim and tower.",
+  "previous": {
+    "carrier": {
+      "model_g": 11.95792,
+      "total_g": 19.56,
+      "features_g": {
+        "Bottom surface": 0.00202,
+        "Bridge": 0.03998,
+        "Brim": 0.04532,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.05929,
+        "Gap infill": 0.00107,
+        "Inner wall": 7.39179,
+        "Internal solid infill": 0.50482,
+        "Outer wall": 3.47402,
+        "Overhang wall": 0.07246,
+        "Prime tower": 7.16226,
+        "Sparse infill": 0.33781,
+        "Support": 0.30256,
+        "Support interface": 0.01372,
+        "Support transition": 0.00796,
+        "Top surface": 0.07466
+      },
+      "source_layout": "352d653324b3e6a536c9f986b79bb2b7fbfe8150d27fe2dc2ca12223877c4947"
+    },
+    "pair": {
+      "model_g": 2.55327,
+      "total_g": 4.03,
+      "features_g": {
+        "Bottom surface": 0.01523,
+        "Bridge": 0.04752,
+        "Brim": 0.07771,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.02354,
+        "Gap infill": 0.22877,
+        "Inner wall": 0.99154,
+        "Internal solid infill": 0.16864,
+        "Outer wall": 0.85626,
+        "Overhang wall": 0.0693,
+        "Prime tower": 0.99563,
+        "Sparse infill": 0.00956,
+        "Support": 0.13882,
+        "Support interface": 0.14601,
+        "Support transition": 0.04956,
+        "Top surface": 0.14291
+      }
+    },
+    "pair_archive": "fecd4408b7910decf524368dde924c61e97a713097557db6f577cfd388b3a31f",
+    "estimated_g": 14.5112,
+    "volume_mm3": {
+      "key-carrier.stl": 10532.522,
+      "Touch_Paddle-assembly.stl": 2068.654,
+      "Lift_Stop_Bar-assembly.stl": 115.222
+    },
+    "total_mm3": 12716.398
+  },
+  "release": {
+    "carrier": {
+      "model_g": 11.86458,
+      "total_g": 19.47,
+      "features_g": {
+        "Bottom surface": 0.00202,
+        "Bridge": 0.042,
+        "Brim": 0.04532,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.06027,
+        "Gap infill": 0.00126,
+        "Inner wall": 7.32772,
+        "Internal solid infill": 0.50595,
+        "Outer wall": 3.4595,
+        "Overhang wall": 0.07232,
+        "Prime tower": 7.16226,
+        "Sparse infill": 0.31541,
+        "Support": 0.30256,
+        "Support interface": 0.01372,
+        "Support transition": 0.00796,
+        "Top surface": 0.07812
+      },
+      "source_layout": "5f1c12ad84b74a0fdc04a358f2aafd3a51c0e12a42a4cc9f49782a69947600c8"
+    },
+    "pair": {
+      "model_g": 2.45201,
+      "total_g": 3.93,
+      "features_g": {
+        "Bottom surface": 0.01523,
+        "Bridge": 0.04487,
+        "Brim": 0.07771,
+        "Custom": 0.07252,
+        "Gap infill": 0.21164,
+        "Inner wall": 0.93002,
+        "Internal solid infill": 0.19101,
+        "Outer wall": 0.85036,
+        "Overhang wall": 0.0709,
+        "Prime tower": 0.99563,
+        "Sparse infill": 0.00442,
+        "Support": 0.13882,
+        "Support interface": 0.14601,
+        "Support transition": 0.04956,
+        "Top surface": 0.13355
+      }
+    },
+    "pair_archive": "6bef8ec8483c16b627fe411d140f728d1836a2319a8b753e7bbe4b4b33d4ea49",
+    "estimated_g": 14.3166,
+    "volume_mm3": {
+      "key-carrier.stl": 10395.752,
+      "Touch_Paddle-assembly.stl": 1986.146,
+      "Lift_Stop_Bar-assembly.stl": 100.438
+    },
+    "total_mm3": 12482.336
+  },
+  "saved_g": 0.1946,
+  "saved_percent": 1.34
+}

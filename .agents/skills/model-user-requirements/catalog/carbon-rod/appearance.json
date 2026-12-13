@@ -8,5 +8,10 @@
     "id": "key-holder-top-taper-symmetry",
     "status": "active",
     "text": "In top view, make the key holder upper-edge taper more symmetrical between both sides despite the battery on one side, preserving compactness, useful hardware clearance and strong functional roots without adding redundant bulk."
+  },
+  {
+    "id": "lighten-broad-faces",
+    "status": "active",
+    "text": "Reduce carried weight across the key holder base, flat front, underside and other long uninterrupted panels. Compare the existing XIAO holder pattern. Prefer deliberate, evenly spaced diamond openings in safe areas. Keep continuous load paths, printable webs, touch surfaces, wired clearances and all working fits. Weigh finished parts separately from disposable print aids."
   }
 ]
