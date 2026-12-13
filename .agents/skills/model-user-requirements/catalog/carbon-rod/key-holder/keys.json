@@ -98,6 +98,11 @@
   {
     "id": "key-socket-backout-repeated-presses",
     "status": "evidence",
-    "text": "In the R100 four-key carrier context, repeated key presses reportedly cause black hot-swap sockets underneath to gradually back out. The user confirmed the sockets were fitted without tape or any other adhesive. Retention with the assembly guide's polyimide tape has not been tested in this report. The exact fitted revision, affected key positions and cause remain unconfirmed. Check socket seating and switch movement separately during repeated presses with the wires routed. Preserve prewired fitting, individual key replacement, solder protection and battery clearance."
+    "text": "In the R100 four-key carrier context, repeated key presses reportedly cause black hot-swap sockets underneath to gradually back out. The user confirmed the sockets were fitted without tape or any other adhesive. Retention with the assembly guide's polyimide tape has not been tested in this report. A subsequent fitted report identified the lower-right D6 socket. Reseating restored contact for five presses. The exact printed revision, long-term hold and cause remain unconfirmed. Check socket seating and switch movement separately during repeated presses with the wires routed. Preserve prewired fitting, individual key replacement, solder protection and battery clearance."
+  },
+  {
+    "id": "key-socket-push-fit",
+    "status": "active",
+    "text": "Seat the black underside Choc sockets with a little deliberate hand pressure so they resist backing out. Target the plastic locating collars, especially on the lower right. Keep the contacts, switch pins, key feel and full seating unchanged. Verify the prewired approach and service removal, side solder shields and battery path. Check the actual printed fit and repeated presses before claiming retention. A compliant edge is optional."
   }
 ]
