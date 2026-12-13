@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.43 (254) adds a Three.js observatory to Wand Debug. Settings and Reduce Motion use a still view of the same scene.
 - Receiver 1.3.42 (253) starts a native drag on recognised resize handles with one press and hold. Debug compares active Bluetooth time and battery voltage drop at 104, 208 or 416 Hz. Changing the sensor rate lasts for this session.
 - Receiver 1.3.41 (252) opens the current app’s HUD with the top-right key. It shows when the wand calibrates and the last saved correction. Debug uses this correction for the illustration and keeps the raw readings in the charts. Use the switches to change features. Tiny shake smoothing eases off as you move faster. Flick again to speed up scrolling gradually.
 - Receiver 1.3.40 (251) stays in the Dock while running. Open it or switch back to show Settings. Diagnostics opens Debug in Chrome. Automatic calibration checks the gyro while the touch wand rests untouched on a desk. Each wand keeps its own calibration.
@@ -352,7 +353,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.42 (253) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
+Receiver 1.3.43 (254) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

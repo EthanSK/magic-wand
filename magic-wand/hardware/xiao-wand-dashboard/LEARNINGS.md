@@ -44,3 +44,7 @@ The physical diagram and detailed input cards must consume the same reported sta
 ## Keep the debug view independent of the connected board
 
 The old 100 ms render loop overwrote the heading on each update. Use one static Magic Wand Debug View title and let firmware choose the pin layout and version labels. Run the same page through the local bridge and standalone demo, including a gap in readings. The bridge marks the HTML element to enable the receiver controls. The installed app serves its own packaged files, so a checkout preview alone cannot verify the live page.
+
+## Verify the observatory separately from readings
+
+The debug page loads the observatory separately, so an unavailable graphics context must leave both the still and the controls usable. Keep the pinned Three.js modules in the same relative location in the repository and Receiver resources. Verify both imports over the loopback observer and check that the canvas actually rendered. Successfully loading the page alone can just mean the poster appeared. After changing the view, run `python3 scripts/render_observatory.py` from the component and visit the one-time local URL to regenerate the shared Settings and reduced-motion JPEG. The exporter never connects to a device.
