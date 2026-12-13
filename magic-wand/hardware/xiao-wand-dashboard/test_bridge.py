@@ -46,6 +46,11 @@ class BridgeTests(unittest.TestCase):
     self.assertEqual(mime,'text/javascript',name)
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
+   self.assertIn('assembly.mjs',seen)
+   for name,mime in [('assembly.bin','application/octet-stream'),('roman.jpg','image/jpeg'),('orientation.png','image/png')]:
+    with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
+     self.assertEqual(response.headers.get_content_type(),mime)
+     self.assertEqual(response.read(),(assets/name).read_bytes())
    for name in ['three.module.min.js','three.core.min.js']:
     route='docs/lib/three-0.185.1/'+name
     mime,payload=read(route)

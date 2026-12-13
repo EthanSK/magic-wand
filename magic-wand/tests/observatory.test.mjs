@@ -4,7 +4,7 @@ import {animateBackdrop} from '../hardware/xiao-wand-dashboard/backdrop.mjs';
 
 // Use the actual scheduler with a stand-in renderer. No display, sensor or
 // connection of any kind is required to exercise the visibility boundaries.
-function fixture(t,{motion=true,context=true}={}){
+function fixture(t,{motion=true,context=true,load=null}={}){
   const events={},classes=new Set(),draws=[],sizes=[];
   let tick=null,loads=0,disposals=0;
   const listen=(name,fn)=>{events[name]=fn};
@@ -26,7 +26,7 @@ function fixture(t,{motion=true,context=true}={}){
     addEventListener:listen};
   animateBackdrop(canvas,async()=>{
     loads++;
-    return {observatory:()=>({draw:(...args)=>draws.push(args),resize:(...args)=>sizes.push(args),dispose:()=>{disposals++}})};
+    return {observatory:load??(()=>({draw:(...args)=>draws.push(args),resize:(...args)=>sizes.push(args),dispose:()=>{disposals++}}))};
   });
   return {page,events,canvas,media,panel,sizes,draws,frame:now=>{const f=tick;tick=null;f?.(now);},active:()=>tick!==null,
     lit:()=>classes.has('lit'),loads:()=>loads,disposals:()=>disposals};
@@ -60,7 +60,7 @@ test('the lair stops offscreen, resizes, and returns without replaying elapsed t
   a.page.hidden=false;await a.events.visibilitychange();a.frame(51000);
   a.events.webglcontextlost({preventDefault(){}});
   assert.equal(a.disposals(),1);assert.ok(!a.lit());assert.ok(!a.active());
-  a.events.webglcontextrestored();await Promise.resolve();a.frame(52000);assert.ok(a.lit());
+  await a.events.webglcontextrestored();a.frame(52000);assert.ok(a.lit());
 });
 
 test('the mouse aims the wand, touch leaves it alone and the side shelves sleep below the header',async t=>{
@@ -85,4 +85,35 @@ test('the mouse aims the wand, touch leaves it alone and the side shelves sleep 
   window.scrollY=0;a.events.scroll();a.frame(2700);
   assert.equal(a.draws.at(-1)[3],0);assert.ok(a.active());
   assert.ok(Math.abs(a.draws.at(-1)[1])<.004);
+});
+
+test('the fitted Debug mesh matches all the R103 parts and the 50 cm rod',async()=>{
+  const {execFileSync}=await import('node:child_process');
+  const {fileURLToPath}=await import('node:url');
+  const output=execFileSync(process.execPath,['--no-warnings',fileURLToPath(new URL('../scripts/debug_assembly.mjs',import.meta.url)),'--check'],{encoding:'utf8'});
+  assert.match(output,/R103 69 parts/);
+});
+
+test('the 3D pose keeps the axis signs and order of the existing relative view',async()=>{
+  const {setPose}=await import('../hardware/xiao-wand-dashboard/assembly.mjs');
+  const mesh={rotation:{set(...values){this.values=values;}}};
+  for(const [x,y,z] of [[0,0,0],[90,0,0],[0,-90,0],[0,0,180],[47,-19,128]]){
+    setPose(mesh,[x,y,z]);
+    const [a,b,c,order]=mesh.rotation.values;
+    assert.equal(order,'XYZ');
+    for(const [angle,degrees] of [[a,-x],[b,-y],[c,-z]])assert.ok(Math.abs(angle-degrees*Math.PI/180)<1e-12);
+  }
+});
+
+test('a hidden view or failed model load never promotes a partial frame',async t=>{
+  let resolve;
+  const a=fixture(t,{load:()=>new Promise(r=>{resolve=r})});
+  const opening=a.events.visible(true);
+  await Promise.resolve();
+  await a.events.visible(false);
+  resolve({resize(){},draw(){throw Error('model unavailable')},dispose(){}});
+  await opening;
+  assert.ok(!a.active());assert.ok(!a.lit());
+  await a.events.visible(true);a.frame(100);
+  assert.ok(!a.active());assert.ok(!a.lit());
 });

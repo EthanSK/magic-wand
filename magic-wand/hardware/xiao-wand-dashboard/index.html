@@ -4,7 +4,7 @@
 <link rel="icon" type="image/png" href="mark.png">
 <link rel="stylesheet" href="styles.css"></head>
 <body>
-<div class="observatory" aria-hidden="true"><canvas data-lair></canvas></div>
+<div class="observatory" role="img" aria-label="Abell 3128 through the observatory. Roman Space Telescope, NASA, Caltech/IPAC and STScI."><canvas data-lair></canvas></div>
 <script type="module" src="backdrop.mjs"></script>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
   <symbol id="icon-jolt" viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M6 12h3l2-4 2 8 2-4h3"/></symbol>
@@ -116,17 +116,10 @@
 <h2><svg aria-hidden="true"><use href="#motion"/></svg>Motion</h2><p id="feature-rates" class="feature-rates" hidden>Motion rate unknown</p>
 </div>
 <section class="motion-grid" aria-label="Motion readings">
-<article class="panel pose"><div class="card-head"><h3>Orientation</h3><button id="zero" class="small">Zero view</button></div><div class="pose-scene"><svg id="wand" viewBox="0 0 100 280" role="img" aria-label="Wand showing relative rotation">
-<defs><linearGradient id="shaft"><stop stop-color="#494763"/><stop offset=".32" stop-color="#b9bdd7"/><stop offset=".64" stop-color="#6c6e93"/><stop offset="1" stop-color="#34384b"/></linearGradient>
-<linearGradient id="grip" x2="0.8" y2="1"><stop stop-color="#7363ce"/><stop offset="1" stop-color="#353058"/></linearGradient></defs>
-<rect x="45" y="7" width="10" height="265" rx="5" fill="url(#shaft)"/>
-<rect x="36" y="16" width="28" height="46" rx="7" fill="#384156" stroke="#a6abca"/>
-<path d="M43 46V24h14v22z" fill="#779baf"/><path d="M46 27h8m-8 5h8m-8 5h8" stroke="#202637" stroke-width="2"/>
-<path d="M39 55h22" stroke="#74dec5" stroke-width="3"/>
-<path d="M21 166Q22 154 40 154h20q18 0 19 12v65q0 9-12 11H33q-12-2-12-11z" fill="url(#grip)" stroke="#bcb4fd" stroke-width="1.4"/>
-<g fill="#25283d" stroke="#b0a1ff"><rect x="25" y="164" width="19" height="23" rx="4"/><rect x="56" y="164" width="19" height="23" rx="4"/><rect x="25" y="208" width="19" height="23" rx="4"/><rect x="56" y="208" width="19" height="23" rx="4"/></g>
-<rect x="32" y="183" width="36" height="29" rx="6" fill="#262439" stroke="#696080"/>
-<rect x="36" y="187" width="28" height="15" rx="3" fill="#e0b97b"/></svg>
+<article class="panel pose"><div class="card-head"><h3>Orientation</h3><button id="zero" class="small">Zero view</button></div><div class="pose-scene" id="pose-scene">
+<button type="button" id="enlarge-wand" class="small" aria-label="Enlarge Wand" title="Enlarge Wand" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg></button>
+<img id="wand" src="orientation.png" alt="Fitted R103 Wand showing relative rotation">
+<canvas id="pose-view" role="img" aria-label="Fitted R103 Wand showing relative rotation"></canvas>
 <div id="bias-gauge" hidden>
   <button type="button" id="gyro-bias" aria-describedby="bias-tip">
     <svg viewBox="-45 -45 90 90" aria-hidden="true">
@@ -167,4 +160,7 @@
 <section class="bottom-grid"><article class="panel" id="activity-panel"><div id="button-activity-feed"><div class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button Activity</h2><span class="note">Newest first</span></div><ol id="events"><li>No button changes received.</li></ol></div></article><article class="panel"><h2>Data Check</h2><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd>GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></article></section>
 <details class="technical-versions panel"><summary>Technical Details</summary><div id="technical-versions" class="versions"></div></details>
 <footer><span id="dashboard-mode">Demo readings are simulated. Connecting to a device only reads data.</span></footer>
-</main><script type="module" src="app.mjs"></script></body></html>
+</main>
+<dialog id="wand-detail" aria-labelledby="wand-title">
+  <div class="card-head"><h3 id="wand-title">R103 · Carbon fibre Wand</h3><form method="dialog"><button class="small" autofocus>Close</button></form></div>
+</dialog><script type="module" src="app.mjs"></script></body></html>
