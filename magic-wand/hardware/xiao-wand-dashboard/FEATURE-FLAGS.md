@@ -1,6 +1,6 @@
 # Feature flags
 
-The large cards show Steady aim, Tiny shake smoothing, Holding still detection,
+The large cards show Gyro rotation, Steady aim, Tiny shake smoothing, Holding still detection,
 Pointer filtering, Catch up late movement and Play back late movement.
 Pointer smoothing and Output-rate smoothing are under More Feature Flags. Open More Feature Flags to search the other controls by name or effect.
 Show descriptions expands their explanations without changing any settings.
@@ -22,6 +22,14 @@ no global Save Defaults control or dashboard Git writer.
 Pointer filtering, pointer smoothing, output interpolation, catch-up and
 scroll-speed smoothing default OFF. Touch to move and Tiny shake smoothing
 default ON. Holding still detection defaults OFF.
+
+**Gyro rotation** defaults ON for Sense and needs Rotation compensation.
+It uses each calibrated motion report to follow wrist rotation. When rotation
+is slow and the measured force is close to gravity, the receiver corrects
+the estimate gradually. The pointer never waits for this correction.
+Turn Gyro rotation off to compare the previous gravity-only calculation.
+Pointing straight up or down leaves no reliable gravity reference for roll.
+Neither setting changes pointer acceleration or how the pointer stops at screen edges.
 
 **Steady aim** is an optional session trial, off by default. It uses the direct
 path with Fractional pointer movement on. It takes priority over Holding still

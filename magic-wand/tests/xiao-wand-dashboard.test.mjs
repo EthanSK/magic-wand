@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['steady-aim','tiny-shake','stillness','filtering','catchup','playback']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','catchup','playback']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -558,4 +558,16 @@ test('steady aim and the Wand screenshot cursor are reversible trials with hones
  actions.pointerPath='tuned';assert.equal(flag('steady-aim').state,'inactive');
  settings.values.circleScreenshot=false;assert.equal(flag('shot-cursor').state,'inactive');
  settings.values={...defaults};actions.pointerPath='direct';assert.equal(flag('tiny-shake').state,'on');
+});
+
+test('Gyro rotation is a main switch under Rotation compensation even on the tuned path',()=>{
+ const settings={values:{gyroRotation:true,orientationCompensation:true},defaults:{gyroRotation:true},sessionSelectable:['gyroRotation'],sessionSupported:['gyroRotation']};
+ const actions={available:true,ready:true,connected:true,pointerPath:'tuned',features:{device:'sense',settings}};
+ const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='gyro-rotation');
+ assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert.equal(flag().state,'on');
+ settings.values.gyroRotation=false;assert.equal(flag().state,'off');
+ settings.values.orientationCompensation=false;assert.equal(flag().state,'inactive');
+ assert.match(flag().reason,/Rotation compensation/);
+ delete settings.values.gyroRotation;assert.equal(flag().state,'unknown');assert(!flag().canToggle);
 });

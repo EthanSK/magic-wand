@@ -96,7 +96,9 @@ extension WandReceiver {
         virtual.onSleep = { [weak self] in self?.senseLink?.send(WandSenseCommand.sleep); log("SENSE_STANDBY_REQUESTED") }
         virtual.onLog = { log("SENSE_PROGRAM", $0) }
         senseVirtual = virtual
-        let zero = knownSenseZero()?.json
+        let calibration = knownSenseZero()
+        motionFilter.orientation.senseZero = calibration.map { SIMD3($0.x,$0.y,$0.z) }
+        let zero = calibration?.json
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
                                   hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
@@ -130,6 +132,7 @@ extension WandReceiver {
     func endSenseSession() {
         if screenshot.isTracing {endScreenshot(reason:"link ended",contextActive:false)}
         guard senseVirtual != nil || senseTransport != nil else { return }
+        motionFilter.orientation.senseZero=nil
         finishButtonCheck("disconnected");senseLatestInput=nil
         reset()
         senseVirtual?.teardown(); senseVirtual = nil; appliedSensePointerGain = nil
@@ -229,6 +232,15 @@ extension WandReceiver {
             let axes = deviceSettings.senseAxes
             let accel = frame.accel.map { WandSenseUnits.accel($0, info: info, axes: axes) }
             let gyro = frame.gyro.map { WandSenseUnits.gyro($0, info: info, axes: axes) }
+            // Track one calibrated rotation per accepted report, including
+            // touch-up regrips. Synthetic button edges add no time. — GPT-6.3 Astra
+            let orientation=motionFilter.orientation
+            if orientation.hasGyroRotation,let zero=orientation.senseZero,let accel,let gyro {
+                let acceleration=SIMD3(Double(accel[0]),Double(accel[1]),Double(accel[2]))
+                let counts=SIMD3(Double(gyro[0]),Double(gyro[1]),Double(gyro[2]))
+                orientation.observeSense(micros:frame.micros,acceleration:acceleration/WandSenseUnits.accelCountsPerG,
+                    degreesPerSecond:(counts-zero)/WandSenseUnits.gyroCountsPerDps)
+            }
             // Ethan: never buffer readings and replay them to catch up. This
             // applies to HUD/scroll/review as well as every cursor lane. Accept
             // each radio report once at its latest time; do not manufacture a

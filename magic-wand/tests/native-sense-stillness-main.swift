@@ -207,3 +207,71 @@ for vertical in [true,false] {
         }
     }
 }
+
+// Ethan: moving quickly from side to side should stay level even when the
+// accelerometer sees a sideways force at each reversal. — GPT-6.3 Astra
+do {
+    func orientation(_ enabled:Bool=true)->WandOrientation {
+        let o=WandOrientation()
+        o.enabled=true;o.strictGravity=true;o.hasGyroRotation=enabled;o.senseZero = .zero
+        return o
+    }
+    let level=SIMD3<Double>(0,0,1)
+    func tick(_ o:WandOrientation,_ t:UInt32,_ gravity:SIMD3<Double>,_ rate:SIMD3<Double> = .zero) {
+        o.observeSense(micros:t,acceleration:gravity,degreesPerSecond:rate)
+    }
+    for acceleration in [false,true] {
+        for sign in [-1.0,1.0] {
+            var results=[Int]()
+            for tracking in [false,true] {
+                let f=filter(),o=f.orientation
+                o.strictGravity=true;o.enabled=true;o.hasGyroRotation=tracking;o.senseZero = .zero
+                f.hasPointerAcceleration=acceleration;f.hasDirectPointerStillnessRejection=false
+                f.hasTinyShakeSmoothing=false;f.hasDirectPointerSmoothing=false
+                var y=0
+                for i in -42..<126 {
+                    let phase=Double(i)*Double.pi/21,rate=i<0 ? 0:100*sin(phase)
+                    let force=i<0 ? 0:sign*0.01*cos(phase)
+                    tick(o,UInt32(i+42)*4808,SIMD3(force,0,1),SIMD3(0,0,rate))
+                    if i%21==0 {o.observeGravity(x:force,y:0,z:1,rotation:abs(rate))}
+                    let p=f.sample(rawX:Int((rate/0.00875).rounded()),rawY:0,microseconds:4808,held:false,resetState:false)!
+                    if tracking {precondition(p.y==0)}
+                    y+=p.y
+                }
+                results.append(y)
+            }
+            precondition(abs(results[0])>35 && results[1]==0,"sideways reversals: \(results)")
+        }
+    }
+    // Cross the 32-bit device clock wrap, with real wrist roll and no usable
+    // accelerometer. A duplicate or a sleep must never add a second turn.
+    let o=orientation()
+    var t=UInt32.max-60_000
+    for _ in 0..<11 {tick(o,t,level);t &+= 5000}
+    for _ in 0..<100 {
+        tick(o,t,.zero,SIMD3(0,-120,0));tick(o,t,level,SIMD3(0,-120,0))
+        t &+= 5000
+    }
+    func checkRoll(_ degrees:Double,scale:Double=1) {
+        let angle=degrees*Double.pi/180
+        let p=o.project(x:cos(angle),y:sin(angle))
+        precondition(abs(p.x-scale)<1e-8 && abs(p.y)<1e-8,"wrist roll \(p)")
+    }
+    checkRoll(60)
+    tick(o,t+500_000,level,SIMD3(0,180,0));checkRoll(60)
+    t+=500_000
+    let e=75.0*Double.pi/180
+    for _ in 0..<12 {t+=5000;tick(o,t,SIMD3(0,sin(e),cos(e)))}
+    checkRoll(0,scale:2)
+    for _ in 0..<50 {t+=5000;tick(o,t,level,SIMD3(0,-120,0))}
+    checkRoll(30,scale:2)
+    t+=500_000;tick(o,t,level)
+    for _ in 0..<12 {t+=5000;tick(o,t,SIMD3(0,1,0))}
+    checkRoll(30,scale:2)
+    o.enabled=false;checkRoll(0);o.enabled=true
+    o.observeGravity(x:0,y:0,z:1)
+    o.hasGyroRotation=false;checkRoll(0)
+    o.hasGyroRotation=true;checkRoll(0)
+    o.senseZero=nil;o.observeGravity(x:1,y:0,z:0);checkRoll(90)
+    print("PASS: calibrated rotation, both reversal signs, acceleration, roll, vertical, gaps, wrap and fallback")
+}

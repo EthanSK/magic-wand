@@ -741,6 +741,19 @@ final class WandReviewGesture {
 /// Transform increments before accumulating them: rotating an old total would jump.
 final class WandOrientation {
     var enabled=false
+    // Ethan: follow wrist rotation at the rate the wand reports it. Keep the
+    // original gravity-only projection available for comparison. — GPT-6.3 Astra
+    var hasGyroRotation=false {
+        didSet { if oldValue != hasGyroRotation { tracker = WandGyroRotation() } }
+    }
+    var senseZero:SIMD3<Double>? {
+        didSet { if oldValue != senseZero { tracker = WandGyroRotation() } }
+    }
+    private var tracker = WandGyroRotation()
+    func observeSense(micros:UInt32, acceleration:SIMD3<Double>, degreesPerSecond:SIMD3<Double>) {
+        guard strictGravity,hasGyroRotation,senseZero != nil else{return}
+        tracker.update(micros:micros,acceleration:acceleration,degreesPerSecond:degreesPerSecond)
+    }
     /// Sense only: the program samples gravity from one reading every 100 ms,
     /// so one sample taken during a hand jerk or twist set a wrong roll until
     /// the next. Recorded Sense pointing (firmware c, ~400 s following) had 15
@@ -770,7 +783,64 @@ final class WandOrientation {
     }
     func project(x:Double,y:Double)->(x:Double,y:Double) {
         guard enabled else{return (x,y)}
+        if strictGravity,hasGyroRotation,senseZero != nil {
+            return tracker.project(x:x,y:y)
+        }
         return ((x*rollCos+y*rollSin)*yawScale,y*rollCos-x*rollSin)
+    }
+}
+
+/// Estimate which way is up in the rotating sensor frame. This updates the
+/// projection only. It never queues or smooths pointer movement. — GPT-6.3 Astra
+private struct WandGyroRotation {
+    private var last:UInt32?
+    private var up:SIMD3<Double>?
+    private var quiet=0.0,needsReference=true
+    private var rollCos=1.0,rollSin=0.0,yawScale=1.0
+
+    private func magnitude(_ v:SIMD3<Double>)->Double {sqrt((v*v).sum())}
+    private func cross(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->SIMD3<Double> {
+        SIMD3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)
+    }
+
+    mutating func update(micros:UInt32,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>) {
+        let speed=magnitude(rate),length=magnitude(a)
+        guard speed.isFinite,length.isFinite else{return}
+        defer { last=micros }
+        guard let last else{return}
+        let elapsed=micros &- last
+        guard elapsed>0 else{return}
+        // Board micros wraps. Never integrate across sleep or a missing block.
+        // Track subsequent turns from the old basis until a fresh reference.
+        guard elapsed<=50_000 else{quiet=0;needsReference=true;return}
+        let dt=Double(elapsed)*1e-6
+        if let v=up,speed>0 {
+            // In body coordinates the world turns opposite to the sensor.
+            let axis=rate/speed,angle=speed*dt*Double.pi/180
+            let tangent=cross(v,axis)
+            up=v+tangent*sin(angle)+cross(tangent,axis)*(1-cos(angle))
+        }
+        // A sideways shove can look almost exactly 1 g, especially when
+        // reversing. Require sustained low rotation as well as plausible force.
+        quiet = speed<12 && (0.96...1.04).contains(length) ? quiet+min(dt,0.01) : 0
+        if quiet>=0.04 {
+            let measured=a/length
+            if let v=up,!needsReference {
+                let corrected=v+(measured-v)*(1-exp(-dt/0.45))
+                up=corrected/magnitude(corrected)
+            } else {up=measured;needsReference=false}
+        }
+        guard let v=up else{return}
+        let across=hypot(v.x,v.z)
+        yawScale=1/max(0.5,across)
+        // A shaft pointing straight up has no gravity-defined roll. Keep
+        // the last direction inside that cone rather than amplify noise.
+        guard across>=0.12 else{return}
+        rollCos=v.z/across;rollSin=v.x/across
+    }
+
+    func project(x:Double,y:Double)->(x:Double,y:Double) {
+        ((x*rollCos+y*rollSin)*yawScale,y*rollCos-x*rollSin)
     }
 }
 

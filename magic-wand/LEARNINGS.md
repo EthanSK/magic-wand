@@ -3398,3 +3398,18 @@ of a triangular catch also lost most of its reach in the toolpaths. A short
 flat preserved 0.11 mm beyond the guides on both sides. These observations
 concern the [R103 slices](hardware/carbon-rod-holders-r103-flush-paddle/README.md).
 They do not identify why the earlier physical slot broke.
+
+## 2026-12-13 — Sense rotation and slow pointer drift
+
+With the original gravity-only calculation a small sideways force at each
+reversal can pass the length and rotation checks. In the inert 416 Hz replay
+(two readings per report, 84 readings per cycle, 100 degrees/s peak, 0.01 g
+sideways), three cycles ended 46 points high. Reversing the force reversed
+the result. The per-report gyro path ended level with acceleration on or off.
+Use device microseconds, all three calibrated axes in physical units and one
+update per accepted report. Repeated button edges are not sensor readings.
+
+Keep slow drift separate. In a 10-second replay, two extra yaw counts above
+zero produced five points of leftward travel on both 243 and 244. Balanced
+wobble alone ended level. Steady aim deliberately lets consistent slow travel
+through. That replay does not establish the cause of a particular hand motion.
