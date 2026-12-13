@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.36",
-    "receiverBuild": "247",
+    "receiver": "1.3.37",
+    "receiverBuild": "248",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -21,6 +21,7 @@
     "senseFirmware": 27
   },
   "status": [
+    "Receiver 1.3.37 (248) adds Smooth scrolling to the main Debug controls. It starts on. Move slowly up or down over a scroll area to start with a small step. Hold still to keep scrolling and release to stop.",
     "Receiver 1.3.36 (247) adds Native triple-click to the main Debug controls. Play back late movement and Catch up late movement are now under More Feature Flags.",
     "Receiver 1.3.35 (246) lets you triple-click text with the mouse button on the touch wand. The app decides what to select. If Screenshot triple-click is on, it still starts a screenshot.",
     "Receiver 1.3.34 (245) adds Gyro rotation to the main Debug controls. It follows your wrist as you move to help keep the pointer level. Turn it off to compare with the previous behaviour.",
@@ -528,7 +529,15 @@
       "highSpeedFullDegreesPerSecond": 240,
       "maxLinesPerSecond": 1200,
       "pointsPerLine": 10,
-      "scope": "V3 vertical and diagonal page scrolling use ordinary mouse-wheel line events, restoring the pre-trackpad page transport. Existing stroke-to-speed mapping, fractional travel and timer cadence are unchanged. Pure horizontal V3 strokes retain native gesture phases for Back/Forward and end on wrist stop. V2 and chords keep their existing wheel transport. Coherent slow held travel qualifies by distance without a minimum speed; the existing stroke-speed curve still determines how slowly or quickly it scrolls.",
+      "smoothPageScroll": {
+        "default": true,
+        "intervalMs": 10,
+        "firstSlowTravelDegrees": 0.2,
+        "minimumSlowSeconds": 0.1,
+        "minimumVerticalShare": 0.94,
+        "maximumSingleStepShare": 0.35
+      },
+      "scope": "Smooth scrolling on the touch wand uses precise pixels for vertical and diagonal V3 page movement from the first step. Turning it off restores the original wheel steps and Fine scroll steps choice. The speed curve, native sideways swipes, V2 and chords keep their original behaviour.",
       "horizontalGain": 12.5,
       "horizontalGainFromDegreesPerSecond": 8,
       "horizontalGainFullDegreesPerSecond": 30,

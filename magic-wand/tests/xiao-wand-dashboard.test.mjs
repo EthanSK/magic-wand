@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','native-triple']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -473,6 +473,29 @@ test('Magic Wand Debug View keeps its name across firmware and connection change
   for(const flag of receiverFeatures(null).flags.filter(flag=>flag.large))assert(ids.includes('icon-'+flag.id));
   assert.match(html,/<input type="search" id="flag-filter"/);
   assert.match(html,/<html lang="en">/,'the local bridge marks this exact tag');
+});
+
+test('Smooth scrolling is a main switch. Only the old path uses Fine scroll steps',()=>{
+ const keys=['smoothPageScroll','finePageScroll'];
+ const values={smoothPageScroll:true,finePageScroll:true,heldScrolling:true,sustainedScroll:true};
+ const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
+ const features={device:'sense',controlVersion:3,settings};
+ const row=id=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.find(f=>f.id===id);
+ const main=row('smooth-page');
+ assert(main.large&&main.canToggle&&main.defaultValue&&main.processingPath);
+ assert.equal(main.state,'on');
+ assert.equal(row('fine-page').state,'inactive');
+ assert.match(row('fine-page').reason,/Smooth scrolling/);
+ values.smoothPageScroll=false;
+ assert.equal(row('smooth-page').state,'off');
+ assert.equal(row('fine-page').state,'on');
+ values.smoothPageScroll=true;
+ for(const key of ['sustainedScroll','heldScrolling']){
+  values[key]=false;assert.equal(row('smooth-page').state,'inactive');values[key]=true;
+ }
+ features.controlVersion=2;assert.equal(row('smooth-page').state,'inactive');
+ features.controlVersion=3;delete values.smoothPageScroll;
+ assert.equal(row('smooth-page').state,'unknown');assert(!row('smooth-page').canToggle);
 });
 
 test('circle and fine steps follow live values, defaults, hover notes and session support',()=>{
