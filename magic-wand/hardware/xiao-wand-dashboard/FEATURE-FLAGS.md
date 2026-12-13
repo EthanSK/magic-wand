@@ -99,8 +99,9 @@ the optional 3 ms interpolation trial is a separate OFF-default path.
 
 On the touch-pad Sense, **Smooth scrolling** starts on in the main controls.
 In V3, slow vertical movement over a confirmed scroll area can start with less
-travel. Page scrolling uses small pixel steps from the start and keeps the same
-speed curve as you speed up or change direction. Holding still keeps scrolling.
+travel. Slow page scrolling starts with small pixel steps. Fast flicks use the
+usual wheel steps. Flick again in the same direction to speed up over about
+50 ms. Holding still keeps scrolling at the new speed.
 Release stops it. Sideways swipes keep their usual Back and Forward gestures.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**

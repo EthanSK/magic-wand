@@ -3434,6 +3434,23 @@ The inert page fixture checks both directions, first output, rates, reversals
 and release. Applications may scale precise events differently. These are
 receiver timings, not measured display latency.
 
+### Match the native event as well as the held speed (2026-12-13)
+
+Receiver 248 kept the controller curve but sent precise pixels even for fast
+page flicks. At 60 degrees/s the 247 fixture started with eight wheel lines
+and 248 started with 15 precise pixels. Compare the first AppKit delta, unit,
+cadence and held total on identical readings. The inert harness does not
+measure how far a particular app scrolls. Receiver 249 retains pixel steps
+below one line per normal wheel interval and uses the old wheel above it.
+An abrupt second flick after zeros could also fail its own rise test. Keep
+the rest evidence, qualify the stroke, then ease only the additional speed.
+Check reversal, single knocks, release and repeated flicks independently.
+Chromium's macOS wheel builder applies 40 pixels per Cocoa tick but reads
+precise pixel events directly. The original 10-point convention alone would
+create a fourfold change in these hosts. Use the hold's existing target
+identity for Chrome and Codex and check the projected rate on both sides
+of the handoff. Actual page movement still depends on the app.
+
 ## Screenshot pickup and speech during the HUD (2026-12-12)
 
 A successful circle save only proved the PNG existed. The recording watcher

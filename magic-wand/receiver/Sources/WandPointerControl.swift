@@ -1767,8 +1767,29 @@ final class WandSustainedScroll {
     let tuning:Tuning
     static let pagePixelsPerLine=10.0
     static let smoothInterval=0.01
+    // Ethan liked the fast wheel response before the pixel trial. Below one
+    // whole notch per normal tick it leaves gaps, so keep the finer steps there.
+    static let wheelInterval=0.02
+    static let extraFlickSeconds=0.05
+    static let fineRate=10.0
+    // Chromium's WebMouseWheelEventBuilder uses point deltas for precise
+    // input but kScrollbarPixelsPerCocoaTick for a line. The existing target
+    // probe identifies these hosts without extra work on the input thread.
+    static let chromiumPixelsPerLine=40.0
+    var hasChromiumWheel=false
+    private func pixelScale(rate:Double)->Double {
+        guard hasChromiumWheel else{return Self.pagePixelsPerLine}
+        // Keep Ethan's slow feel. Match the native wheel progressively, so
+        // an extra flick doesn't land on a fourfold jump at the handoff.
+        let u=min(1,max(0,(rate-Self.fineRate)/(1/Self.wheelInterval-Self.fineRate)))
+        return Self.pagePixelsPerLine+(Self.chromiumPixelsPerLine-Self.pagePixelsPerLine)*u*u*(3-2*u)
+    }
     var hasSmoothPageScroll=false
     var hasConfirmedPage=false
+    private(set) var sentPixels=false
+    private var lastPageSpeed=0.0
+    private var rise:(from:Double,elapsed:Double)?
+    private var stillSeconds=0.0
     private var fractionX=0.0,fractionY=0.0,lastTick=0.0
     // The initial credit is one output unit: a pixel for page output, one line
     // for the existing default/horizontal path. It must not become a page jump.
@@ -1792,6 +1813,7 @@ final class WandSustainedScroll {
     var horizontalStrokeActive:Bool {stroking && velocityX != 0 && velocityY == 0}
     func reset(now:Double=0){
         velocityX=0;velocityY=0;summary=Summary();fractionX=0;fractionY=0;initialX=0;initialY=0;lastTick=now;horizontalBoundary=nil
+        lastPageSpeed=0;rise=nil;sentPixels=false;stillSeconds=0;hasChromiumWheel=false
         rateX=0;rateY=0;latestInputX=0;latestInputY=0;averaging=false;clock=0;lastArrival=nil
         moving=false;stroking=false;settling=false;keepOutput=false;strokeX=0;strokeY=0;peak=0;base=0
         endedAt = -Double.infinity;endedTravel=0
@@ -1818,7 +1840,7 @@ final class WandSustainedScroll {
     }
     private func interrupt(){
         if stroking {finishStroke(cancelled:true)}
-        moving=false;averaging=false
+        moving=false;averaging=false;stillSeconds=0
     }
     private func continueStroke(x:Double,y:Double,dt:Double,speed:Double){
         strokeX+=x*dt;strokeY+=y*dt
@@ -1917,9 +1939,17 @@ final class WandSustainedScroll {
         // old 2.5/6 deg/s gates too; balanced wobble still fails straightness.
         // No extra timer, input average or pointer-stillness change is needed.
         // Found and fixed by GPT-6.1 Sol.
+        // After a real stop, the next flick can reach full speed in the
+        // first report. Dropping every zero made that peak its own starting
+        // speed, so it could never clear the rise test. Keep the ordinary
+        // travel, straightness and knock checks for the new flick.
+        if hasSmoothPageScroll && velocityY != 0 && speed==0 {stillSeconds+=dt}
         guard speed>0 else{return}
         let velocity=hypot(velocityX,velocityY)
         let forward=velocity>0 && rateX*velocityX+rateY*velocityY>=tuning.forwardCosine*speed*velocity
+        let fromRest=forward && stillSeconds>=tuning.minimumSeconds && speed>=tuning.strokeSpeed
+        stillSeconds=0
+        if fromRest {moving=false}
         if moving {
             let distance=hypot(moveX,moveY)
             let turned=distance>0.1 && rateX*moveX+rateY*moveY<tuning.turnCosine*speed*distance
@@ -1931,7 +1961,7 @@ final class WandSustainedScroll {
         }
         if !moving {
             moving=true;moveX=0;moveY=0;movePath=0;moveTime=0;movePeak=0
-            moveFloor=speed;moveStart=clock;moveLargestStep=0;moveCountedRecoil=false
+            moveFloor=fromRest ? tuning.restSpeed:speed;moveStart=clock;moveLargestStep=0;moveCountedRecoil=false
         }
         let step=hypot(x,y)*dt
         moveX+=x*dt;moveY+=y*dt;movePath+=step;moveTime+=dt;moveLargestStep=max(moveLargestStep,step)
@@ -1965,8 +1995,14 @@ final class WandSustainedScroll {
         if same {
             // Same direction: snapshot speed once; page flicks add to it without a dip.
             outputX=velocityX/velocity;outputY=velocityY/velocity;base=velocity;settling=true;keepOutput=true
+            // Ethan wants an extra flick to accelerate quickly into one held
+            // speed. Only ease the output. Never multiply the target per frame.
+            if hasSmoothPageScroll && outputY != 0 && lastPageSpeed>0 {
+                rise=(lastPageSpeed,0)
+            }
             summary.speedChanges+=1
         } else {
+            rise=nil;lastPageSpeed=0;sentPixels=false
             if velocity>0 {summary.directionChanges+=1}
             outputX=output.x;outputY=output.y;base=0;settling=false;keepOutput=false
             // A new direction never inherits fractional travel from the old one;
@@ -1998,18 +2034,21 @@ final class WandSustainedScroll {
     func tick(now:Double,pageUnitsPerLine:Double=1)->(x:Int32,y:Int32){
         guard now.isFinite,now>=lastTick,pageUnitsPerLine.isFinite,pageUnitsPerLine>=1,pageUnitsPerLine<=1024 else{return (0,0)}
         let smoothPage=hasSmoothPageScroll && velocityY != 0
+        let elapsed=now-lastTick
         let startingPage=smoothPage && initialY != 0
-        // The first step owns only the current frame. Time spent deciding a
-        // click, reversing, or missing a timer must never become a page jump.
-        let elapsed=now-lastTick;lastTick=now
-        let dt=smoothPage ? (startingPage ? 0:min(2*Self.smoothInterval,elapsed)) : min(0.05,elapsed)
+        // Run a fast wheel on its original clock, even though slow starts and
+        // reversals can use every callback. Allow for timer jitter and never
+        // defer the first tick of a new direction.
+        let wheel=smoothPage && max(abs(velocityX),abs(velocityY))*Self.wheelInterval>=1 &&
+            !(sentPixels && rise != nil)
+        if wheel && !startingPage && lastPageSpeed>0 &&
+            elapsed<Self.wheelInterval-Self.smoothInterval/2 {return (0,0)}
+        lastTick=now
         // Keep the last direction/rate for the existing recoil and restroke
         // classifier, but never manufacture sideways movement while held still.
         // Vertical and diagonal page scrolling retain their latched speed.
         if velocityX != 0 && velocityY == 0 && !stroking {return (0,0)}
-        // Fractions stay in physical line units between ticks. Only the final
-        // quantization changes: page pixels arrive at the same cadence, without
-        // waiting for a whole wheel line or replaying missed timer intervals.
+        // Fractions stay in line units even when changing the output unit.
         // Ethan: reversing page scroll should not "jump a tiny bit" in the old
         // direction first. Keep the existing stroke/recoil classifier, but do
         // not output the old velocity against a clear opposite hand movement.
@@ -2018,8 +2057,28 @@ final class WandSustainedScroll {
         let inputSpeed=hypot(latestInputX,latestInputY),speed=hypot(velocityX,velocityY)
         if velocityY != 0 && inputSpeed>=max(tuning.strokeSpeed,peak*tuning.endShare) &&
             latestInputX*velocityX+latestInputY*velocityY < -tuning.turnCosine*inputSpeed*speed {return (0,0)}
-        let scale=smoothPage ? Self.pagePixelsPerLine : (velocityY == 0 ? 1:pageUnitsPerLine)
-        if startingPage {
+        var gain=1.0
+        if smoothPage, var ramp=rise {
+            ramp.elapsed=min(Self.extraFlickSeconds,ramp.elapsed+elapsed)
+            let fraction=ramp.elapsed/Self.extraFlickSeconds
+            gain=fraction+(1-fraction)*min(1,ramp.from/speed)
+            rise=fraction<1 ? ramp:nil
+        }
+        let vx=velocityX*gain,vy=velocityY*gain
+        lastPageSpeed=smoothPage ? speed*gain:0
+        let dominant=max(abs(vx),abs(vy))
+        sentPixels=smoothPage && !wheel
+        let scale=smoothPage ? (sentPixels ? pixelScale(rate:dominant):1) : (velocityY == 0 ? 1:pageUnitsPerLine)
+        // Keep the original fast flick's bounded first wheel step. A reversal
+        // only pays for its new direction, never for time spent turning.
+        var dt=min(0.05,elapsed)
+        if smoothPage && !startingPage {dt=min(elapsed,sentPixels ? 2*Self.smoothInterval:1.5*Self.wheelInterval)}
+        if startingPage && summary.strokes>1 {
+            dt=0
+            initialX=vx/dominant;initialY=vy/dominant
+        }
+        if startingPage && sentPixels {
+            dt=0
             // Start at one pixel for slow input and at most one normal step
             // for a fast flick. Keep both axes together for diagonal movement.
             initialX=velocityX*scale*Self.smoothInterval
@@ -2027,7 +2086,7 @@ final class WandSustainedScroll {
             let largest=max(abs(initialX),abs(initialY))
             if largest>0 && largest<1 {initialX/=largest;initialY/=largest}
         }
-        fractionX+=velocityX*dt;fractionY+=velocityY*dt
+        fractionX+=vx*dt;fractionY+=vy*dt
         let unitsX=fractionX*scale+initialX,unitsY=fractionY*scale+initialY
         let x=Int32(unitsX.rounded(.towardZero)),y=Int32(unitsY.rounded(.towardZero))
         fractionX=(unitsX-Double(x))/scale;fractionY=(unitsY-Double(y))/scale
@@ -2079,7 +2138,7 @@ final class WandHeldScroll {
     // Capture the trial for the whole press. A switch during a gesture must
     // never reinterpret accumulated wheel lines as pixels or change its clock.
     var hasSmoothPageScroll=false
-    var timerInterval:Double {sustained.hasSmoothPageScroll ? WandSustainedScroll.smoothInterval:0.02}
+    var timerInterval:Double {sustained.hasSmoothPageScroll ? WandSustainedScroll.smoothInterval:WandSustainedScroll.wheelInterval}
     private(set) var lastStepWasFine=false
     // At 10 lines/s or below a whole-line wheel can pause for 100 ms or more.
     // Preserve the first line and the motion classifier. Only divide later
@@ -2155,11 +2214,13 @@ final class WandHeldScroll {
     /// answer never flips a hold that is already acting.
     private(set) var resolving=false
     @discardableResult
-    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false)->Bool {
+    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil)->Bool {
         guard active,resolving,!dragging,!moved,!qualified(now:now) else{return false}
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
         sustained.hasConfirmedPage=hasPageTarget
+        sustained.hasChromiumWheel=scrollable && sustained.hasSmoothPageScroll &&
+            (bundleIdentifier=="com.google.Chrome" || bundleIdentifier=="com.openai.codex")
         resolving=false;self.scrollable=scrollable;return true
     }
     /// The original call shape, with the same safety: only an outstanding
@@ -2265,10 +2326,11 @@ final class WandHeldScroll {
                 (earlyVertical || earlyIntent.allowsPageFlick(velocity:sustained.velocityY,held:now-started,slowStart:slowStart))
             guard sideways || page else{return(0,0)}
         }
-        lastStepWasFine=sustained.hasSmoothPageScroll ? sustained.velocityY != 0 :
-            hasFinePageScroll && sustained.velocityX==0 && sustained.hasPaidFirstLine &&
-            abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=10
-        let result=sustained.tick(now:now,pageUnitsPerLine:lastStepWasFine ? Self.fineUnitsPerLine:pageUnitsPerLine)
+        let legacyFine = !sustained.hasSmoothPageScroll && hasFinePageScroll &&
+            sustained.velocityX==0 && sustained.hasPaidFirstLine &&
+            abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=WandSustainedScroll.fineRate
+        let result=sustained.tick(now:now,pageUnitsPerLine:legacyFine ? Self.fineUnitsPerLine:pageUnitsPerLine)
+        lastStepWasFine=legacyFine || sustained.sentPixels
         // A release before the first wheel tick must still be a click.
         if beforeHold && result.y != 0 {earlyVertical=true}
         if result.x != 0 || result.y != 0 {moved=true}
