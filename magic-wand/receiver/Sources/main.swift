@@ -91,6 +91,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     // first two clicks; that recentre now waits out the third press's window.
     var tripleClick=WandTripleClick()
     var nativeClicks=WandNativeClicks()
+    // Ethan's Native triple-click comparison starts a fresh sequence. A press
+    // already delivered still gets a matching release. — GPT-6.3 Astra
+    var hasNativeTripleClick=WandSetting.nativeTripleClick.defaultFlag {
+        didSet {if oldValue != hasNativeTripleClick {nativeClicks.cancel()}}
+    }
     var pendingRecenter:Timer?
     // Preserve the pre-gesture follow choice across screenshot triple-clicks.
     var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
@@ -482,7 +487,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
         hasHUDRightClick=debugControlFlags[.hudRightClick] == true
-        hasScreenshotTripleClick=debugControlFlags[.screenshotTripleClick] == true
+        let shortcut=debugControlFlags[.screenshotTripleClick] == true
+        if shortcut != hasScreenshotTripleClick {nativeClicks.cancel();tripleClick.cancel()}
+        hasScreenshotTripleClick=shortcut
+        hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
+        debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
             endScreenshot(reason:"circle disabled",contextActive:false)
@@ -1062,7 +1071,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     // over a scroll area, with no target probe. Reuse the physical-
                     // time tap recogniser, never its recenter action. — Claude Opus 5.5
                     if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
-                        if !hasScreenshotTripleClick {
+                        if hasNativeTripleClick && !hasScreenshotTripleClick {
                             nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel)
                         } else {nativeClicks.cancel()}
                         defer {nativeClicks.endEdge()}

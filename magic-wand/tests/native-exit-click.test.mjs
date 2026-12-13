@@ -23,7 +23,7 @@ final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0
  var hasNativeDragging=true,hasHeldScrolling=true
- var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasScreenshotTripleClick=true
  var hasContextualMouseHold=false
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.

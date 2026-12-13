@@ -1,8 +1,8 @@
 # Feature flags
 
 The large cards show Gyro rotation, Steady aim, Tiny shake smoothing, Holding still detection,
-Pointer filtering, Catch up late movement and Play back late movement.
-Pointer smoothing and Output-rate smoothing are under More Feature Flags. Open More Feature Flags to search the other controls by name or effect.
+Pointer filtering and Native triple-click.
+Catch up late movement, Play back late movement, Pointer smoothing and Output-rate smoothing are under More Feature Flags. Open More Feature Flags to search the other controls by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
 default. Hover for the behavior and the effect of ON on its processing path.
@@ -113,6 +113,12 @@ You can draw the next selection while the previous one saves.
 **Rainbow screenshot line** changes the colour only. The
 shortcut uses macOS 15.2 or later and needs screen recording permission.
 
+
+**Native triple-click** starts on. Three quick clicks in the same spot let the
+app handle the third click as a triple-click. Off sends ordinary clicks.
+The first two clicks and second-press drag work the same either way. If
+Screenshot triple-click is on, it takes priority. Changing either switch
+starts a new click sequence.
 
 **Catch up late movement** and **Play back late movement** start off.
 The first combines overdue steps in the same delivery into one move. Playback

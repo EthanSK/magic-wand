@@ -46,7 +46,7 @@ final class Harness {
  var nativeClicks=WandNativeClicks()
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
- var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasScreenshotTripleClick=true
  var hasContextualMouseHold=false
  var manualClickExperiment=false;func refreshManualClickExperiment(){}
 

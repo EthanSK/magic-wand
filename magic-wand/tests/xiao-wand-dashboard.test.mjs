@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','catchup','playback']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','native-triple']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -500,13 +500,30 @@ test('debug status follows the native update through offline handoff, progress, 
  assert.equal(view('transferring',{},3000),null);
  assert.equal(firmwareUpdateView({available:false,firmwareUpdate:{state:'restarting'}}),null);
 });
-test('both late movement comparisons are prominent and selectable, with playback precedence',()=>{
+test('Native triple-click has a main switch and yields to the screenshot shortcut',()=>{
+ const defaults={nativeTripleClick:true,screenshotTripleClick:false};
+ const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults)};
+ const features={device:'sense',nativeMouseDrag:true,settings};
+ const actions={available:true,ready:true,connected:true,features};
+ const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='native-triple');
+ assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert.equal(flag().state,'on');
+ settings.values.nativeTripleClick=false;assert.equal(flag().state,'off');
+ settings.values={...defaults,screenshotTripleClick:true};
+ assert.equal(flag().state,'inactive');assert.equal(flag().selected,true);
+ assert.match(flag().reason,/Screenshot triple-click/);
+ settings.values={...defaults};features.nativeMouseDrag=false;
+ assert.equal(flag().state,'inactive');
+ delete settings.values.nativeTripleClick;
+ assert.equal(flag().state,'unknown');assert(!flag().canToggle);
+});
+test('both late movement comparisons stay selectable in More with playback precedence',()=>{
  const defaults={pointerPlayback:false,pointerCatchup:false,pointerOutputInterpolation:false};
  const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults)};
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
  const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
  for(const id of ['playback','catchup']){
-   assert(flag(id).canToggle && flag(id).large && flag(id).processingPath);
+   assert(flag(id).canToggle && !flag(id).large && flag(id).processingPath);
    assert.equal(flag(id).defaultValue,false);assert.equal(flag(id).state,'off');
  }
  settings.values={pointerPlayback:true,pointerCatchup:true,pointerOutputInterpolation:true};
