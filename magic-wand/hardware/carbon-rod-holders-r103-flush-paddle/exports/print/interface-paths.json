@@ -1,0 +1,48 @@
+{
+  "print_sha256": "fecd4408b7910decf524368dde924c61e97a713097557db6f577cfd388b3a31f",
+  "grid_mm": 0.1,
+  "physical_fit_verified": false,
+  "left_post": {
+    "minimum_after_removal_mm": 0.045,
+    "support_in_loading_path_layers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "right_post": {
+    "minimum_after_removal_mm": 0.045,
+    "support_in_loading_path_layers": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "seat": {
+    "new_surface_mm2": 260.78,
+    "direct_backing_mm2": 163.54,
+    "release_gap_mm": 0.2
+  },
+  "left_slot": {
+    "end_backing_mm2": [
+      1.53,
+      2.38
+    ],
+    "common_footprint_layers_52_to_56_mm2": 10.42
+  },
+  "right_slot": {
+    "end_backing_mm2": [
+      1.53,
+      2.38
+    ],
+    "common_footprint_layers_52_to_56_mm2": 10.43
+  }
+}

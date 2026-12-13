@@ -1,6 +1,12 @@
 {
-  "current": "r102",
+  "current": "r103",
   "versions": [
+    {
+      "id": "r103",
+      "label": "R103 · Flush touch paddle",
+      "guide": "../../carbon-rod-holders-r103-flush-paddle/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r102",
       "label": "R102 · Snugger rod grips",

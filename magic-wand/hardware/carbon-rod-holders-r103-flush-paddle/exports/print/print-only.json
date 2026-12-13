@@ -1,0 +1,15 @@
+{
+  "source": "R103-Flush-Paddle-and-Stop-A1-mini-PETG.gcode.3mf",
+  "source_sha256": "18aea308d3b7fa3d9b321b7385340e275943441e81facc38c968c4fb7fe99d96",
+  "file": "R103-Flush-Paddle-and-Stop-A1-mini-PETG-print-only.3mf",
+  "sha256": "fecd4408b7910decf524368dde924c61e97a713097557db6f577cfd388b3a31f",
+  "gcode_sha256": "24d9db9966fb1b10dbd2c418840c483255faf295ef81699d1a72c7645eb1659b",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Lift_Stop_Bar",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "qualification.json": "13d8cc9911d36b33e38a6e2a96e0c8cb7946afa490a5746641109891ce116e5c"
+  }
+}
