@@ -105,6 +105,12 @@ struct WandButtonCheck {
         return (level,count)
     }
 
+    // Reuse the physical key map, including the normally closed mouse contact.
+    static func allAtRest(_ event:String,inputs:[(pin:String,label:String,rest:Int)]) -> Bool {
+        let fields=event.split(separator:" ")
+        return fields.first=="in" && !inputs.isEmpty && inputs.allSatisfy {reading(fields,pin:$0.pin)?.0==$0.rest}
+    }
+
     // A short click may start and finish between the 1.6 Hz desk readings.
     // Count a complete pulse even in a single report. This never outputs a key.
     static func wakeActivity(_ event:String,previous:String?,switches:[String])->Bool {

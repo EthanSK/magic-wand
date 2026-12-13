@@ -98,6 +98,7 @@ extension WandReceiver {
         senseVirtual = virtual
         let calibration = knownSenseZero()
         motionFilter.orientation.senseZero = calibration.map { SIMD3($0.x,$0.y,$0.z) }
+        deskCalibrationSaved=calibration != nil
         let zero = calibration?.json
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
@@ -132,6 +133,8 @@ extension WandReceiver {
     func endSenseSession() {
         if screenshot.isTracing {endScreenshot(reason:"link ended",contextActive:false)}
         guard senseVirtual != nil || senseTransport != nil else { return }
+        cancelDeskCalibration()
+        deskInputsAtRest=false;deskCalibrationSaved=false
         motionFilter.orientation.senseZero=nil
         finishButtonCheck("disconnected");senseLatestInput=nil
         reset()
@@ -232,6 +235,8 @@ extension WandReceiver {
             let axes = deviceSettings.senseAxes
             let accel = frame.accel.map { WandSenseUnits.accel($0, info: info, axes: axes) }
             let gyro = frame.gyro.map { WandSenseUnits.gyro($0, info: info, axes: axes) }
+            checkDeskCalibration(at:arrival,time:time,accel:accel,gyro:gyro,samples:frame.count,
+                buttons:frame.wire != 0 || steps.count != 1)
             // Track one calibrated rotation per accepted report, including
             // touch-up regrips. Synthetic button edges add no time. — GPT-6.3 Astra
             let orientation=motionFilter.orientation
@@ -257,6 +262,9 @@ extension WandReceiver {
                 // Even a normally fresh radio reading is obsolete if it was
                 // sampled before a recenter or cancellation. Preserve its
                 // physical button edges; do not move the new pointer origin.
+                // On first pairing, do not let the old short gyro-only
+                // calibration win before a quiet, untouched desk reading.
+                if usesDeskCalibration && motionFilter.orientation.senseZero == nil {return nil}
                 if reading <= pointerMotionCutoff {return nil}
                 return gyro
             }
@@ -374,6 +382,69 @@ private final class WandTimingFile {
                 let data=try JSONEncoder().encode(Snapshot(written:written,uptime:uptime,windows:history))
                 try data.write(to:support.appendingPathComponent("input-timing.json"),options:.atomic)
             } catch {log("INPUT_TIMING_WRITE_FAILED")}
+        }
+    }
+}
+
+extension WandReceiver {
+    // Only the touch layout has positive evidence that the pad is clear.
+    var usesDeskCalibration:Bool {
+        pointerInputPolicy.requiresTouch && senseRoleRouter.hasReplacementKeys &&
+        debugControlFlags[.automaticCalibration] == true
+    }
+
+    func cancelDeskCalibration() {
+        let running=deskCalibration.sampling
+        deskCalibration.cancel()
+        if running {releaseCalibrationSensor()}
+    }
+
+    func releaseCalibrationSensor() {
+        deskCalibrationTimer?.invalidate();deskCalibrationTimer=nil
+        // Debug pause independently owns high-rate telemetry.
+        senseVirtual?.holdSensor(actionPause.paused)
+        status()
+    }
+
+    func checkDeskCalibration(at now:Double,time:Double,accel:[Int]?,gyro:[Int]?,samples:Int,buttons:Bool) {
+        guard usesDeskCalibration, let virtual=senseVirtual else{return}
+        let current=motionFilter.orientation.senseZero
+        guard ready,!restoring,!buttons,!actionPause.paused,!buttonCheck.active,!recording.isRecording,
+              !senseUpdate.flow.busy,!senseUpdate.preparation.busy,deskInputsAtRest,
+              pointerInputPolicy.touched==false,let stamp=pointerInputPolicy.touchedAt,
+              (0...WandPointerInputPolicy.touchLifetime).contains(now-stamp),
+              !hudSession,!hudButtonHeld,!scrollActive,!heldScroll.active,!pointerRouter.mouseButtonHeld,
+              !screenshot.ownsPointer,selectedReviewMode==nil,!senseRoleRouter.hasHeldControls,
+              !senseRoleRouter.circleDown, !deskSleep.deepSleeping, current==nil || restDetection.parked
+        else {
+            if deskCalibration.sampling || deskCalibration.phase != "waiting" {cancelDeskCalibration()}
+            return
+        }
+        let counts=WandSenseUnits.gyroCountsPerDps
+        let running=deskCalibration.sampling
+        let value=deskCalibration.observe(now:now,time:time,eligible:true,parked:restDetection.parked,
+            gravity:accel.map{SIMD3(Double($0[0]),Double($0[1]),Double($0[2]))/WandSenseUnits.accelCountsPerG},
+            rate:gyro.map{SIMD3(Double($0[0]),Double($0[1]),Double($0[2]))/counts},samples:samples,
+            previous:current.map{$0/counts})
+        if !running && deskCalibration.sampling {
+            virtual.holdSensor(true)
+            deskCalibrationTimer=WandRunLoop.commonTimer(interval:6,repeats:false) { [weak self,weak virtual] _ in
+                guard let self,let virtual,self.senseVirtual===virtual,self.deskCalibration.sampling else{return}
+                self.deskCalibration.timeout(at:ProcessInfo.processInfo.systemUptime)
+                self.releaseCalibrationSensor()
+            }
+            status()
+        } else if running && !deskCalibration.sampling {
+            defer {releaseCalibrationSensor()}
+            guard let value else{log("DESK_CALIBRATION",deskCalibration.phase);return}
+            let raw=value*counts
+            let zero=WandCalibration(x:raw.x,y:raw.y,z:raw.z)
+            guard let json=zero.json else{return}
+            // The existing bridge resets fractions, emits a fresh @ZERO for
+            // the pointer and reports WAND_CALIBRATED to the per-board store.
+            // No synthetic movement or new transport.
+            log("DESK_CALIBRATION","stable")
+            virtual.send("global.restoreWandCalibration("+json+");")
         }
     }
 }

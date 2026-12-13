@@ -61,6 +61,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "finePageScroll": "ON: longer path · Splits slow vertical scrolling into smaller steps after the first line. Faster scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Same movement path · ON changes the drawing colours. OFF uses a single cyan line.",
   "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
+  "automaticCalibration": "Same movement path · ON checks all three gyro axes while the Wand rests. Off keeps the last calibration.",
   "nativeTripleClick": "Same movement path · ON marks the third click for the app. No extra wait.",
   "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
   "pointerDuringHUD": "ON: different path · allows pointer output during held HUD selection if touch allows. OFF suppresses it. No intentional wait.",
@@ -78,13 +79,13 @@ export function receiverFeatures(actions,ageMs=0){
   const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
+  const large=new Set(['desk-calibration','gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
   const steady=direct&&fractional&&facts.settings?.values?.steadyAim===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
-  const keys={'smooth-page':'smoothPageScroll','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const keys={'desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
@@ -105,7 +106,20 @@ export function receiverFeatures(actions,ageMs=0){
   const dragLabel=!live?'Hold to drag':contextual?'Tap + hold second click to drag':'Single hold to drag';
   const scrollLabel=!live?'Hold to scroll':contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll';
   const pageScrolling=sense&&facts.controlVersion===3&&facts.settings?.values?.sustainedScroll!==false&&facts.settings?.values?.heldScrolling!==false;
+  const zero=sense?facts.deskCalibration:null;
+  const auto=facts?.settings?.values?.automaticCalibration;
+  const calibrationNote=!sense?'Connect a touch-pad Sense wand to check calibration.':
+    !zero?'Waiting for calibration status.':
+    !auto?(zero.saved?'Off. Using the last saved calibration.':'Off. No saved calibration for this wand.'):
+    zero.phase==='checking'?'Checking all three axes. Leave the wand on the desk.':
+    !zero.known?'Not calibrated. Set the wand on a desk and take your finger off the pad.':
+    !zero.saved?'Using this calibration, but it couldn’t be saved.':
+    zero.phase==='mismatch'?'Reading changed too much. Kept the previous calibration.':
+    zero.phase==='checked'?'Calibrated on the desk. Saved for this wand.':
+    zero.phase==='retry'?'Kept your calibration. Waiting for a steady reading.':
+    'Using saved calibration. Checks again when the wand rests on a desk.';
   const flags=[
+    flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation as you move. Helps keep the pointer level when you move quickly from side to side.',!sense||!rotation),
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll left and right just like up and down. Flick again to speed up. Release to stop.',!pageScrolling),
     flag('steady-aim','Steady aim',facts?.settings?.values?.steadyAim,'Keeps slow aim while cancelling small shakes. Very small turns back can feel sticky. Overrides Holding still detection and Tiny shake smoothing.',!direct||!fractional),

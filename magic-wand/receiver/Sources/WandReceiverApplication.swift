@@ -11,6 +11,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     private var settingsModel: WandSettingsModel?
     private let dashboardService = WandReceiverDashboard()
     private var hasPendingChromeOpen = false
+    private var didFinishLaunching = false
 
     init(receiver: WandReceiver) { self.receiver = receiver }
 
@@ -19,6 +20,16 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         // open (including reopening a closed window) brings the window forward.
         dashboardService.start()
         if !CommandLine.arguments.contains("--background") { showWindow() }
+        didFinishLaunching = true
+    }
+
+    // Ethan wants to switch back to Magic Wand even after closing Settings.
+    // An explicit activation can be Cmd-Tab or a voice app switch, without a
+    // reopen Apple event. Quiet login and the receiver's own panels stay quiet.
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard didFinishLaunching, NSApp.keyWindow == nil,
+              window?.isVisible != true || window?.isMiniaturized == true else { return }
+        showWindow()
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -37,7 +48,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     func show(pane requested: Pane?) {
         if requested == .diagnostics { showDiagnosticsPane(); return }
         let window = window ?? makeWindow(); self.window = window
-        NSApplication.shared.setActivationPolicy(.regular)
+        if window.isMiniaturized { window.deminiaturize(nil) }
         window.makeKeyAndOrderFront(nil)
         NSApplication.shared.activate(ignoringOtherApps: true)
         log("RECEIVER_WINDOW_OPEN", "settings")
@@ -66,7 +77,6 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     func windowWillClose(_ notification: Notification) {
         // Window close is not Quit. Keep the singleton receiver and observer,
         // its calibration, pause choice and connection unchanged.
-        NSApplication.shared.setActivationPolicy(.accessory)
         log("RECEIVER_WINDOW_CLOSED")
     }
 

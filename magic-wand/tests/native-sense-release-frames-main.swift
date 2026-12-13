@@ -66,7 +66,11 @@ final class Receiver {
     func observeButtonCheck(_ text:String,at now:Double) {}
     func senseUpdateReply(_ reply: WandSenseUpdateReply) {}
     func senseUpdateBattery(millivolts: Int, charging: Bool) {}
-/*SENSE_LINE*/
+// This fixture is actively dragging. The separate desktop calibration
+    // tests exercise quiet samples and rejection of active input.
+    let usesDeskCalibration=false
+    func checkDeskCalibration(at:Double,time:Double,accel:[Int]?,gyro:[Int]?,samples:Int,buttons:Bool) {}
+    /*SENSE_LINE*/
 }
 
 /// One receiver + program. Output lines are handled when the program flushes them

@@ -1,6 +1,6 @@
 # Feature flags
 
-The large cards show Gyro rotation, Steady aim, Tiny shake smoothing, Holding still detection,
+The large cards show Automatic calibration, Gyro rotation, Smooth scrolling, Steady aim, Tiny shake smoothing, Holding still detection,
 Pointer filtering and Native triple-click.
 Catch up late movement, Play back late movement, Pointer smoothing and Output-rate smoothing are under More Feature Flags. Open More Feature Flags to search the other controls by name or effect.
 Show descriptions expands their explanations without changing any settings.
@@ -138,3 +138,12 @@ recovers sensor readings already merged on the wand.
 
 During a firmware update the connection pill follows the receiver's updater,
 including acknowledged transfer progress, restart, verification and failure.
+
+## Automatic calibration
+
+Leave the touch wand on the desk with the keys and pad released. The receiver
+checks the gyro for a few seconds. It remembers the resting rate on each axis
+for that wand and mounting orientation. A new wand needs its own reading.
+The card shows when the check is running and whether the result was saved.
+Turning this off for the session keeps the existing calibration. Reset returns
+to automatic checks. The orientation picture still uses raw gyro readings.

@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['desk-calibration','gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -610,4 +610,20 @@ test('Gyro rotation is a main switch under Rotation compensation even on the tun
  settings.values.orientationCompensation=false;assert.equal(flag().state,'inactive');
  assert.match(flag().reason,/Rotation compensation/);
  delete settings.values.gyroRotation;assert.equal(flag().state,'unknown');assert(!flag().canToggle);
+});
+
+test('Automatic calibration is a main session control showing confirmed desk checks only',()=>{
+ const settings={values:{automaticCalibration:true},defaults:{automaticCalibration:true},
+   sessionSelectable:['automaticCalibration'],sessionSupported:['automaticCalibration']};
+ const state={known:false,saved:false,phase:'waiting'};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings,deskCalibration:state}};
+ const first=()=>receiverFeatures(actions).flags[0];
+ assert.equal(first().id,'desk-calibration');assert(first().large && first().canToggle && first().defaultValue && first().processingPath);
+ assert.match(first().note,/Not calibrated/);
+ state.phase='checking';assert.match(first().note,/Checking/);
+ state.known=true;state.phase='checked';assert.match(first().note,/couldn’t be saved/);
+ state.saved=true;assert.match(first().note,/Saved/);
+ state.phase='mismatch';assert.match(first().note,/previous/);
+ settings.values.automaticCalibration=false;assert.equal(first().state,'off');assert.match(first().note,/last saved/);
+ actions.connected=false;assert.equal(first().state,'inactive');assert.doesNotMatch(first().note,/Saved/);
 });

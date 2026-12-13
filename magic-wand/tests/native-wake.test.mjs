@@ -20,6 +20,8 @@ func log(_ args:Any...){}
 final class Harness {
  var senseInfo:Info?=Info(),deskSleep=WandDeskSleep(),standbyResume:Bool?
  var senseLatestInput:(text:String,time:Double)?,buttonCheck=WandButtonCheck()
+ var deskInputsAtRest=false,checksCancelled=0
+ func cancelDeskCalibration(){checksCancelled+=1}
  var commands=[String]()
  func queue(_ js:String){commands.append(js)}
  func restoreAfterButtonCheck(){}
@@ -40,6 +42,7 @@ for pin in ["D0","D2","D6","D8","D9","D4","D7","D5"] {
  precondition(h.deskSleep.sleeping != physical)
  h.observeButtonCheck("in "+pin+"=0:5",at:64)
  precondition(h.commands.count==(physical ? 1:0))
+ precondition(!h.deskInputsAtRest && h.checksCancelled>0)
 }
 let h=Harness();h.park();h.senseInfo?.update.firmwareNumber=19
 h.observeButtonCheck("in D6=0:1",at:62);precondition(h.deskSleep.sleeping)

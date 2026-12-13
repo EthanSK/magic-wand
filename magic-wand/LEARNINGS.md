@@ -3504,3 +3504,13 @@ Keep slow drift separate. In a 10-second replay, two extra yaw counts above
 zero produced five points of leftward travel on both 243 and 244. Balanced
 wobble alone ended level. Steady aim deliberately lets consistent slow travel
 through. That replay does not establish the cause of a particular hand motion.
+
+## A quiet touch wand may have its gyro off
+
+The normal parked stream can contain just gravity. The dashboard encodes
+missing gyro axes as zeros, so use the optional gyro in the accepted Sense
+frame, never the dashboard numbers. A bounded sensor hold can request real
+measurements without changing the virtual pointer's rate or waking the HUD.
+Cancel on contact or lost continuity. The first calibration cannot wait for
+the ordinary desk detector because its IMU reports already require a zero.
+Keep the calibration key scoped to the board, axes and units. — GPT-6.3 Astra
