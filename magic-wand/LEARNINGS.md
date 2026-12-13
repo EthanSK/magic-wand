@@ -20,6 +20,22 @@ Compare matched slices before claiming a saving. Count both ends of a
 closed perimeter when its seam lies inside a breakaway tie. Verify their
 line-width overlap and continuity into both pads before accepting it.
 
+## Recognising the XIAO holder on the first layer
+
+The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)
+was cancelled at 6% on a suspected tangle. The parked view matched the
+planned unfinished print. At the 261 minutes remaining marker, the XIAO
+holder has two broad hollow side outlines, two pads filling behind them
+and an open C-shaped rod ring toward the camera. Those loops are part of
+the toolpath. The small irregularity by the USB end remained uncertain.
+
+Compare the current progress range against the deposited paths up to
+that point, including the order in which pads fill. Register successive
+views to a fixed point on the moving bed. The ring following bed motion,
+or a strand first seen after parking, cannot establish a detachment.
+Check for displacement relative to the plate or growing loose material
+outside the planned paths before treating an ambiguous view as a failure.
+
 ## Shared slide and switch clearances on the touch paddle
 
 The fitted R103 paddle could not click with the slide installed. Even
