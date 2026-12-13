@@ -103,6 +103,11 @@
   {
     "id": "key-socket-push-fit",
     "status": "active",
-    "text": "Seat the black underside Choc sockets with a little deliberate hand pressure so they resist backing out. Target the plastic locating collars, especially on the lower right. Keep the contacts, switch pins, key feel and full seating unchanged. Verify the prewired approach and service removal, side solder shields and battery path. Check the actual printed fit and repeated presses before claiming retention. A compliant edge is optional."
+    "text": "Seat the black underside Choc sockets with a little deliberate hand pressure so they resist backing out. Target the plastic locating collars, especially on the lower right. Keep the contacts, switch pins, key feel and full seating unchanged. Verify the prewired approach and service removal, side solder shields and battery path. Check the actual printed fit and repeated presses before claiming retention. A compliant edge is optional. Try this fit first without a separate clip."
+  },
+  {
+    "id": "key-socket-clip-fallback",
+    "status": "candidate",
+    "text": "Only if a socket still backs out during repeated presses, consider a removable clip over its plastic body with tabs through the carrier. Keep the solder, wires, contacts and switches clear. Preserve individual socket removal."
   }
 ]

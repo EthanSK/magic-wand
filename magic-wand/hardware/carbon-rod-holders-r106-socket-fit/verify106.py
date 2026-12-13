@@ -1,10 +1,73 @@
 """Recheck the saved R106 socket trial without the CAD runtime or printer."""
+from hashlib import sha256
 import json
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
 from review106 import CATALOG, HERE, OUT, PRIOR, sha
 
 
 def read(path):
     return json.loads(path.read_text())
+
+
+def check_print(fit):
+    plate = OUT / 'print'
+    receipt = read(plate / 'print-only.json')
+    report = plate / 'qualification.json'
+    assert receipt['reviewed_reports_sha256'] == {report.name: sha(report)}
+    result = read(report)
+    assert result['revision'] == 'R106' and not result['physical_fit_verified']
+    assert result['inventory'] == receipt['parts'] == ['Key_Carrier']
+    assert result['fit_report_sha256'] == sha(OUT / 'fit.json')
+    assert result['part']['source_sha256'] == fit['carrier_sha256']
+    for name, digest in result['sources'].items():
+        assert sha(HERE / name) == digest, name
+    previous = read(PRIOR / 'print/print-only.json')
+    assert previous['gcode_sha256'] == result['reused_kit_gcode_sha256']
+    assert sha(PRIOR / 'print' / previous['file']) == previous['sha256']
+    layout = plate / 'layout.3mf'
+    assert sha(layout) == result['layout_sha256']
+    with ZipFile(layout) as z:
+        assert z.testzip() is None
+        owner, = ET.fromstring(z.read('Metadata/model_settings.config')).findall('object')
+        mod = owner.find("part[@id='1060']")
+        assert mod.get('subtype') == 'modifier_part'
+        assert mod.find("metadata[@key='wall_loops']").get('value') == '0'
+        assert len(owner.findall("part[@subtype='normal_part']")) == 3
+    archive = plate / receipt['file']
+    assert receipt['gcode_bytes_unchanged'] and sha(archive) == receipt['sha256']
+    samples = result['slices']
+    assert set(samples) == {'primary', 'reopened'}
+    assert receipt['source_sha256'] == samples['primary']['machine']['project_sha256']
+    with ZipFile(archive) as z:
+        assert z.testzip() is None
+        assert not ET.fromstring(z.read('3D/3dmodel.model')).findall('{*}build/{*}item')
+        item, = ET.fromstring(z.read('Metadata/slice_info.config')).findall('plate/object')
+        assert (item.get('name'), item.get('skipped')) == ('Key_Carrier', 'false')
+        code = z.read('Metadata/plate_1.gcode')
+        assert sha256(code).hexdigest() == receipt['gcode_sha256'] == samples['primary']['rod']['gcode_sha256']
+    for trial in samples.values():
+        machine, roof = trial['machine'], trial['roof']
+        assert trial['windows']['source'] == machine['project_sha256'] == roof['source']
+        assert machine['passed'] and not trial['warnings']
+        assert machine['ending_heater_targets_c'] == [0, 0]
+        assert trial['bed']['layers'] == 329 and not trial['bed']['unbacked']
+        assert trial['spans_reviewed'] > 0 and not trial['one_ended_runs']
+        assert roof['centre_paths'] == ['Bridge'] and roof['layer'] == 182
+        for part in ('socket_3', 'switch_3', 'switch_4'):
+            assert roof['checks'][part]['overlap_mm2'] == 0 and roof['checks'][part]['sections'] > 0
+        assert trial['rod']['brim_inside_rod_layers'] == [1]
+        assert trial['peel']['actual_unfilled_gap_mm'] == .2
+        assert trial['min_support_to_slide_pocket_mm'] > 4
+        assert set(trial['collars']) == set(fit['R106']['collars'])
+        for key, row in trial['collars'].items():
+            assert row['gap_per_rib_mm'].keys() == fit['R106']['collars'][key]['gap_per_rib_mm'].keys()
+            assert all(-.12 < v < 0 for v in row['gap_per_rib_mm'].values())
+        for side in ('left', 'right'):
+            slot = trial['click'][side]
+            assert slot['side_gap'] > .45 and slot['floor_gap_pressed'] > 1
+            assert slot['moving_roof_gap_pressed'] > .6 and slot['white_plug_gap_pressed'] > .6
 
 
 def verify():
@@ -51,7 +114,8 @@ def verify():
     assert not fit['R106']['attachment']['unbacked']
     entry, = [item for item in read(CATALOG)['versions'] if item['id'] == 'r106']
     assert (CATALOG.parent / entry['guide']).resolve() == OUT / 'assembly-guide.json'
-    print('R106 verified. Carrier and matching guide, four socket paths, 24 grip sites. Physical fit pending.')
+    check_print(fit)
+    print('R106 verified. Carrier only, guide, four socket paths, 24 grip sites, both slices and printer file. Physical fit pending.')
 
 
 if __name__ == '__main__':
