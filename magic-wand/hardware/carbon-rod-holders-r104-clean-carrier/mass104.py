@@ -37,8 +37,11 @@ def without_feet(project, destination):
 
 
 def count(archive):
-    with ZipFile(archive) as z:
-        code=z.read('Metadata/plate_1.gcode').decode()
+    if archive.suffix == '.gcode':
+        code = archive.read_text()
+    else:
+        with ZipFile(archive) as z:
+            code=z.read('Metadata/plate_1.gcode').decode()
     def metric(pattern):
         return float(re.search(pattern,code)[1])
     rho=metric(r'; filament_density: ([\d.]+)')
@@ -72,7 +75,7 @@ def weight(project, label):
     directory.mkdir()
     path=directory/'mass-only.3mf'
     without_feet(project,path)
-    output=directory/'scratch.gcode.3mf'
+    output=directory/'scratch.gcode'
     subprocess.run([sys.executable, next(H.glob('*-r45-*/slice45.py')), path, output],
                    check=True,env={**os.environ,'AGENT_SCRATCH_DIR':str(directory)})
     result=count(output)
@@ -84,7 +87,8 @@ def assess(base, paddle, meshes, label):
     key=weight(base,label)
     pair_result=count(paddle)
     volumes={m.name:round(solid(m).volume(),3) for m in meshes}
-    return dict(carrier=key, pair=pair_result, pair_archive=sha(paddle),
+    pair_hash = "pair_gcode" if paddle.suffix == ".gcode" else "pair_archive"
+    return dict(carrier=key, pair=pair_result, **{pair_hash:sha(paddle)},
                 estimated_g=round(key['model_g']+pair_result['model_g'],4),
                 volume_mm3=volumes, total_mm3=round(sum(volumes.values()),3))
 
