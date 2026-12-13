@@ -139,27 +139,58 @@ precondition(WandStroke(points:long.points,start:8).color(2) != WandStroke(point
 
 // Exercise the actual views off screen with synthetic pixels. No desktop read.
 func testInkAndResult() {
-    let rect=CGRect(x:0,y:0,width:80,height:80)
-    let view=WandTraceView(frame:rect,origin:.zero)
-    let ink=WandStroke(points:[.zero,CGPoint(x:50,y:55)],start:nil)
-    view.paint(ink)
-    let first=view.subviews.first!
-    view.paint(ink)
-    precondition(first===view.subviews.first)
-    view.releaseInk(duration:0.08)
-    view.paint(ink)
-    let second=view.subviews.last!
-    precondition(first !== second && second.alphaValue==1)
-    let shot=WandCaptureQueue.Shot(rect:rect)
-    for success in [true,false] {
-        view.finish(shot,success:success)
-        let result=view.layer!.sublayers!.compactMap{$0 as? CAShapeLayer}.last!
-        precondition(result.animation(forKey:"turn")==nil && result.animation(forKey:"fade") != nil)
-        precondition(result.strokeColor==(success ? NSColor.systemGreen:NSColor.systemOrange).cgColor)
+    let area=CGRect(x:0,y:0,width:400,height:240)
+    let rect=CGRect(x:-180,y:110,width:80,height:80)
+    let view=WandTraceView(frame:area,origin:CGPoint(x:-200,y:90))
+    let ink=WandStroke(points:[rect.origin,CGPoint(x:rect.maxX,y:rect.maxY)],start:nil)
+    let queue=WandCaptureQueue()
+    var callbacks=[(Bool)->Void](),results=[(WandCaptureQueue.Shot,Bool)]()
+    queue.capture={_,done in callbacks.append(done)}
+    queue.report={shot,ok in results.append((shot,ok))}
+    func outlines()->[CAShapeLayer] {(view.layer!.sublayers ?? []).compactMap{$0 as? CAShapeLayer}}
+    func release()->NSView {
+        view.paint(ink)
+        let drawn=view.subviews.last!
+        view.paint(ink)
+        let shot=WandCaptureQueue.Shot(rect:rect)
+        view.releaseInk(for:shot)
+        queue.submit(shot)
+        precondition(drawn.frame==CGRect(x:13,y:13,width:94,height:94))
+        precondition(drawn.convert(CGPoint(x:20,y:20),to:view)==CGPoint(x:20,y:20))
+        return drawn
     }
+    // A slow save used to leave a blank screen after the 160 ms fade.
+    let first=release(),second=release()
+    view.paint(ink)
+    let live=view.subviews.last!
+    precondition(first !== second && live !== second && callbacks.count==1)
+    RunLoop.main.run(until:Date().addingTimeInterval(0.25))
+    func visible(_ v:NSView)->Bool {v.superview===view && v.alphaValue==1}
+    precondition(visible(first) && visible(second) && visible(live) && outlines().isEmpty)
+    callbacks.removeFirst()(true);callbacks.removeFirst()(false)
+    // The second receipt is ready but has not appeared yet.
+    let success=results.removeFirst()
+    // Inspect the same display transaction before Core Animation strips
+    // animations from these offscreen layers at commit.
+    CATransaction.begin()
+    view.finish(success.0,success:success.1)
+    precondition(outlines().count==1 && outlines()[0].strokeColor==NSColor.systemGreen.cgColor)
+    precondition(outlines()[0].animation(forKey:"turn")==nil && outlines()[0].animation(forKey:"fade") != nil)
+    precondition(first.layer?.animation(forKey:"fade")?.duration==WandTraceView.fadeDuration)
+    precondition(second.layer?.animation(forKey:"fade")==nil && live.layer?.animation(forKey:"fade")==nil)
+    CATransaction.commit()
+    RunLoop.main.run(until:Date().addingTimeInterval(0.23))
+    precondition(first.superview==nil && visible(second) && visible(live))
+    let failure=results.removeFirst()
+    view.finish(failure.0,success:failure.1)
+    precondition(outlines().last!.strokeColor==NSColor.systemOrange.cgColor && visible(live))
+    view.releaseInk(for:nil)
     RunLoop.main.run(until:Date().addingTimeInterval(0.65))
-    precondition(first.superview==nil && view.subviews==[second])
-    precondition((view.layer!.sublayers ?? []).allSatisfy{!($0 is CAShapeLayer)})
+    precondition(view.subviews.isEmpty && outlines().isEmpty && callbacks.isEmpty)
+    // No full-screen backing store on a display that the stroke never crossed.
+    view.paint(ink)
+    view.releaseInk(for:.init(rect:rect.offsetBy(dx:1000,dy:0)))
+    precondition(view.subviews.isEmpty)
 }
 testInkAndResult()
 if #available(macOS 15.2,*) {

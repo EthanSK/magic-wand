@@ -33,8 +33,14 @@ Compute extrema before decimating the paint points, accept open strokes,
 and serialize screen reads separately from accepting presses and drawing.
 Ordering the panels out before a capture can leave ink in the saved pixels.
 Exclude the overlays from the capture itself and fade the live view once.
-A release log alone
-does not establish that a file was written.
+A release log alone does not establish that a file was written.
+
+Starting the fade at release can leave a blank gap before the save finishes.
+Freeze the original line until its own result is presented. Match by capture
+identity because two strokes can have identical bounds. Test a delayed save,
+a second queued result and a new live stroke together. For offscreen layer
+tests inspect the scheduled fades inside the transaction. Unattached layers
+can lose animations when the transaction commits.
 
 ## Keep Git context local to an isolated test checkout
 
