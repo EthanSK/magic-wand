@@ -26,7 +26,16 @@ extension WandReceiver: WandSettingsOwner {
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
-            maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld)
+            maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
+            calibrationSummary: calibrationSummary)
+    }
+
+    private var calibrationSummary: String? {
+        guard isSense,ready else {return nil}
+        if deskCalibration.sampling {return "Calibrating… Leave the wand on the desk."}
+        if deskCalibrationSaved {return "Calibrated"}
+        if motionFilter.orientation.senseZero != nil {return "Calibration in use · Not saved"}
+        return "Not calibrated"
     }
 
     /// Each setting saves through its existing owner, then reuses the receiver's

@@ -74,12 +74,31 @@ export const FEATURE_PROCESSING_PATHS = {
 
 // Display Ethan's feature flags from applied receiver facts. Missing or stale
 // facts stay unknown; a saved choice never substitutes for effective behavior. — GPT-6.1 Sol
+// Ethan's offset arrow lives in fixed board coordinates. A right-handed
+// orthographic view shows the rate being subtracted, independent of pose.
+// A dot or cross distinguishes a vector pointing straight at or away from us.
+export function gyroOffsetArrow(rates) {
+  if(!Array.isArray(rates)||rates.length!==3||!rates.every(v=>Number.isFinite(v)&&Math.abs(v)<=10))return null;
+  const [x,y,z]=rates,n=Math.hypot(x,y,z);
+  const degrees=rates.map((v,i)=>'XYZ'[i]+' '+(v<0?'−':v>0?'+':'')+Math.abs(v).toFixed(3)).join('   ');
+  const u=n?32*Math.sqrt(0.5)*(x-y)/n:0;
+  const v=n?32*(x+y-2*z)/Math.sqrt(6)/n:0;
+  const length=Math.hypot(u,v);
+  // Positive X points down-right and positive Y down-left, with Z up.
+  // The camera is on the negative diagonal in this right-handed frame.
+  const kind=n===0?'zero':length>=6?'arrow':x+y+z<0?'toward':'away';
+  return {degrees,kind,length,angle:Math.atan2(v,u)*180/Math.PI};
+}
+
 export function receiverFeatures(actions,ageMs=0){
   const facts=actions?.features;
   const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['desk-calibration','gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
+  // Ethan: promote to the main switches, relegate to More. Placement and
+  // selection are independent. Historical controls stay searchable in More.
+  const large=new Set(['desk-calibration','smooth-page','tiny-shake','jolt','sensor-step-limit','steady-aim','filtering']);
+  const older=new Set(['fine-page','flick','quiet-hold','output-interpolation','playback','catchup','scroll-smoothing','review-axis','inversion']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
@@ -100,7 +119,7 @@ export function receiverFeatures(actions,ageMs=0){
       steady&&['stillness','tiny-shake'].includes(id)?'Inactive while Steady aim is on':
       id==='shot-cursor'&&control.values?.circleScreenshot===false?'Needs Draw to screenshot':
       id==='tiny-shake'&&stillness?'Inactive while Holding still detection is on':playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
-    return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
+    return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),older:older.has(id),setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const dragLabel=!live?'Hold to drag':contextual?'Tap + hold second click to drag':'Single hold to drag';
@@ -111,7 +130,7 @@ export function receiverFeatures(actions,ageMs=0){
   const calibrationNote=!sense?'Connect a touch-pad Sense wand to check calibration.':
     !zero?'Waiting for calibration status.':
     !auto?(zero.saved?'Off. Using the last saved calibration.':'Off. No saved calibration for this wand.'):
-    zero.phase==='checking'?'Checking all three axes. Leave the wand on the desk.':
+    zero.phase==='checking'?'Calibrating… Leave the wand on the desk.':
     !zero.known?'Not calibrated. Set the wand on a desk and take your finger off the pad.':
     !zero.saved?'Using this calibration, but it couldn’t be saved.':
     zero.phase==='mismatch'?'Reading changed too much. Kept the previous calibration.':
@@ -120,10 +139,10 @@ export function receiverFeatures(actions,ageMs=0){
     'Using saved calibration. Checks again when the wand rests on a desk.';
   const flags=[
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
-    flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation as you move. Helps keep the pointer level when you move quickly from side to side.',!sense||!rotation),
+    flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation between gravity readings to keep the pointer level during quick sideways movements.',!sense||!rotation),
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll left and right just like up and down. Flick again to speed up. Release to stop.',!pageScrolling),
     flag('steady-aim','Steady aim',facts?.settings?.values?.steadyAim,'Keeps slow aim while cancelling small shakes. Very small turns back can feel sticky. Overrides Holding still detection and Tiny shake smoothing.',!direct||!fractional),
-    flag('tiny-shake','Tiny shake smoothing',sense?facts.settings?.values?.tinyShakeSmoothing:undefined,'Softens tiny back-and-forth movements while keeping slow travel. About 20 ms of lag on the shaky axis.',!direct||steady||stillness===true),
+    flag('tiny-shake','Tiny shake smoothing',sense?facts.settings?.values?.tinyShakeSmoothing:undefined,'Softens small shakes. As you move faster, the pointer follows your hand more closely.',!direct||steady||stillness===true),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct||playback),
     flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Keeps tiny hand wobble from moving the pointer. Small deliberate restarts may need up to 60 ms; larger movement passes immediately.',!direct||steady),
@@ -152,15 +171,18 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('held-hud-pointer','Pointer while HUD is held',sense&&touch,'Touching the pad still moves the pointer while the widgets HUD is open. Holding the HUD key keeps selection mode open.');
   fixed('scroll-latch','Keep scrolling while held',Number.isInteger(facts?.controlVersion)?facts.controlVersion===3:undefined,'In V3 a stroke sets scroll speed; holding still continues it. Another stroke changes it; release stops.',facts?.controlVersion!==3);
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'On keeps fractions until they form a whole step. Off truncates every direct pointer step and loses tiny motion. Switching clears the remainder; no timer or replay queue.',!direct);
-  fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Caps the direct step to the chosen device-time interval (25 ms default). Off uses the accepted interval, still bounded to 50 ms. No packet-age dropping.',!direct);
-  fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press (10 ms on the second press to drag) and 70 ms after release. Off removes this guard; startup calibration safety stays.');
-  fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'When Smooth scrolling is off, splits slow steps after the first wheel turn.',!pageScrolling||facts?.settings?.values?.smoothPageScroll===true);
+  fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Limits how far one late reading can move the pointer. A 50 ms gap counts as 25 ms at the default setting.',!direct);
+  fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Reduces pointer movement when you press and release the button and between clicks. Helps keep a double-click in one spot.');
+  fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'With Smooth scrolling off, splits slow scrolling into pixels after the first wheel step.',!pageScrolling||facts?.settings?.values?.smoothPageScroll===true);
   fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key and draw any shape. Release to save the rectangle around the whole stroke.',!sense);
   fixed('shot-cursor','Show cursor in Wand screenshots',facts?.settings?.values?.screenshotCursor,'Include the Mac pointer if it’s inside the area you draw with the top-left button. The pointer stays where you start drawing.',!sense||facts?.settings?.values?.circleScreenshot===false);
   fixed('rainbow-shot','Rainbow screenshot line',facts?.settings?.values?.rainbowScreenshot,'Off draws in cyan. The line fades when the result appears. Green means saved. An orange cross means the screenshot failed.',!sense||facts?.settings?.values?.circleScreenshot===false);
   fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD.');
   const gap=flags.find(row=>row.id==='sensor-step-limit');
   gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};
+  // Stable order within each group. Switching a trial must never move its card.
+  const rank=flag=>flag.large?0:flag.older?2:1;
+  flags.sort((a,b)=>rank(a)-rank(b)||Number(b.defaultValue===true)-Number(a.defaultValue===true));
   // These are processing explanations, not invented on/off runtime flags.
   // Actual independently switchable features remain above. — GPT-6.1 Sol
   const processing=[
@@ -173,7 +195,9 @@ export function receiverFeatures(actions,ageMs=0){
     'Output-rate smoothing is the optional 3 ms interpolation trial, not a faster sensor. With all three output options off, each accepted step goes straight to the pointer. Late or cancelled interpolation is discarded.'
   ];
   const rate=(key,suffix)=>typeof facts?.rates?.[key]==='number'?`${Math.round(facts.rates[key])} ${suffix}`:'Unknown';
-  return {live:!!live,available:!!available,flags,processing,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:available?'Receiver available · Waiting for wand':'Waiting for live receiver state',
+  const calibration=live&&zero?.known&&Array.isArray(zero.zeroDps)&&zero.zeroDps.length===3&&
+    zero.zeroDps.every(v=>Number.isFinite(v)&&Math.abs(v)<=10)?zero:null;
+  return {live:!!live,available:!!available,flags,processing,calibration,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:available?'Receiver available · Waiting for wand':'Waiting for live receiver state',
     rates:live?`Sensor: ${rate('sensorHz','Hz')} · Motion reports: ${rate('reportsPerSecond','/s')} · Pointer events: ${rate('pointerEventsPerSecond','/s')}`:'Motion rate unknown'};
 }
 
@@ -392,6 +416,7 @@ export function validatePacket(value) {
   return {schema:1, sensor:'wand', seq:value.seq, ms:value.ms, ...(firmware ? {firmware} : {}),
     buttons:Object.fromEntries(BUTTONS.map(b => [b.key,value.buttons[b.key]])),
     imu:value.imu === null ? null : Object.fromEntries(AXES.map(k => [k,value.imu[k]])),
+    ...(Array.isArray(value.gyroZero)&&value.gyroZero.length===3&&value.gyroZero.every(x=>Number.isFinite(x)&&Math.abs(x)<=10)?{gyroZero:value.gyroZero.slice()}:{}),
     ...(value.imuFlags !== undefined ? {imuFlags:value.imuFlags} : {}),
     ...(value.presses ? {presses:Object.fromEntries(BUTTONS.map(b => [b.key,value.presses[b.key]]))} : {})};
 }
@@ -455,7 +480,7 @@ export class WandState {
     // freshness separate so the idle sensor cannot flash numbers on and off.
     if (this.latestGyro && this.gyroReceived!==null && now-this.gyroReceived<1500 && hasSensorAxis(p,'gx')) {
       const dt=((p.ms-this.latestGyro.ms)>>>0)/1000;
-      if (dt>0 && dt<=0.2) ['gx','gy','gz'].forEach((k,i)=>{this.orientation[i]=(this.orientation[i]+p.imu[k]*dt)%360;});
+      if (dt>0 && dt<=0.2) ['gx','gy','gz'].forEach((k,i)=>{this.orientation[i]=(this.orientation[i]+(p.imu[k]-(p.gyroZero?.[i]??0))*dt)%360;});
     }
     if (p.imu) { this.latestMotion=p; this.motionReceived=now; }
     if (hasSensorAxis(p,'gx')) { this.latestGyro=p; this.gyroReceived=now; }

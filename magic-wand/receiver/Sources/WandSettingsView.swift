@@ -66,7 +66,7 @@ final class WandSettingsModel: ObservableObject {
     }
 }
 
-/// Everyday wand settings in the system's grouped style. Each control shows
+/// Ethan's dark purple settings use native controls. Each control shows
 /// what it does in a short visible line, and why it's unavailable when it is,
 /// so no tooltips are needed. Labels drop the words their section already
 /// supplies (Ethan's nested-label rule). — Claude Opus 5.5
@@ -74,45 +74,68 @@ struct WandSettingsView: View {
     @ObservedObject var model: WandSettingsModel
 
     var body: some View {
-        Form {
-            Section { WandSettingsConnectionRow(facts: model.state.facts) }
-            Section("Pointer") {
-                sensitivity
-                toggle(.tapToClick, "Tap to click", "Tap the mouse button to click. Off: stop the pointer to click.")
-                toggle(.pointerFiltering, "Pointer filtering",
-                       "Puck smoothing, slack and slower speed for small movements. Off uses direct gyro movement.")
-                if model.state.facts.touchOnly == true {
-                    // Ethan's firmware-17 rule, not an option: report it, never offer to turn it off.
-                    Label("Moves only while your finger is on the touch pad.", systemImage: "hand.point.up.left")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Section("Controls") {
-                VStack(alignment: .leading, spacing: 6) {
-                    Picker("Version", selection: model.controlVersion) {
-                        Text("V1 · Pointer").tag(WandControlVersion.pointerV1.rawValue)
-                        Text("V2 · Hold to scroll").tag(WandControlVersion.scrollV2.rawValue)
-                        Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
+        ScrollView {
+            VStack(spacing: 16) {
+                WandSettingsConnectionRow(facts: model.state.facts)
+                panel("Pointer", icon: "cursorarrow.motionlines") {
+                    sensitivity
+                    toggle(.tapToClick, "Tap to click", "Tap the mouse button to click. Off: stop the pointer to click.")
+                    toggle(.pointerFiltering, "Pointer filtering",
+                           "Puck smoothing, slack and slower speed for small movements. Off uses direct gyro movement.")
+                    if model.state.facts.touchOnly == true {
+                        // Ethan's firmware-17 rule, not an option: report it, never offer to turn it off.
+                        Label("Moves only while your finger is on the touch pad.", systemImage: "hand.point.up.left")
+                            .foregroundStyle(.secondary)
                     }
-                    .pickerStyle(.radioGroup)
-                    WandSettingDetail(text: "Changes what holding the mouse button does.")
-                    WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
                 }
-                toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
-                toggle(.orientationCompensation, "Rotation-independent",
-                       "Keep mouse, HUD and scroll directions upright when you rotate the wand.")
+                panel("Controls", icon: "switch.2") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Picker("Version", selection: model.controlVersion) {
+                            Text("V1 · Pointer").tag(WandControlVersion.pointerV1.rawValue)
+                            Text("V2 · Hold to scroll").tag(WandControlVersion.scrollV2.rawValue)
+                            Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
+                        }
+                        .pickerStyle(.radioGroup)
+                        WandSettingDetail(text: "Changes what holding the mouse button does.")
+                        WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
+                    }
+                    toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
+                    toggle(.orientationCompensation, "Rotation-independent",
+                           "Keep mouse, HUD and scroll directions upright when you rotate the wand.")
+                }
+                panel("Review", icon: "arrow.triangle.2.circlepath") {
+                    toggle(.reviewAxisGestures, "Nods and shakes",
+                           "Up/down goes next; side-to-side goes previous. Replaces review circles and flicks.")
+                }
+                panel("Help", icon: "questionmark.circle") {
+                    toggle(.wandGuide, "Wand Guide", "Show every wand control in a small panel at the top right.")
+                }
             }
-            Section("Review") {
-                toggle(.reviewAxisGestures, "Nods and shakes",
-                       "Up/down goes next; side-to-side goes previous. Replaces review circles and flicks.")
-            }
-            Section("Help") {
-                toggle(.wandGuide, "Wand Guide", "Show every wand control in a small panel at the top right.")
-            }
+            .frame(maxWidth: 740)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
-        .formStyle(.grouped)
-        .frame(minWidth: 460, idealWidth: 560, maxWidth: 680)
-        .frame(maxWidth: .infinity)
+        .tint(Color(red: 0.69, green: 0.46, blue: 1))
+        .background(LinearGradient(colors: [Color(red: 0.155, green: 0.084, blue: 0.24),
+                                            Color(red: 0.057, green: 0.033, blue: 0.091)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing))
+        .preferredColorScheme(.dark)
+    }
+
+    private func panel<Content: View>(_ title: LocalizedStringKey, icon: String,
+                                     @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label(title, systemImage: icon)
+                .font(.system(size: 19, weight: .semibold, design: .serif))
+                .foregroundStyle(Color(red: 0.97, green: 0.83, blue: 0.64))
+                .accessibilityAddTraits(.isHeader)
+            Divider()
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(Color(red: 0.119, green: 0.085, blue: 0.177), in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12)))
     }
 
     private var sensitivity: some View {
@@ -135,14 +158,18 @@ struct WandSettingsView: View {
     private func toggle(_ setting: WandSetting, _ title: String, _ detail: String) -> some View {
         let reason = model.state.unavailableReason(setting)
         return VStack(alignment: .leading, spacing: 4) {
-            Toggle(isOn: model.flag(setting)) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).fontWeight(.medium)
                     WandSettingDetail(text: detail)
                 }
+                Spacer(minLength: 0)
+                Toggle(title, isOn: model.flag(setting))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    .accessibilityHint(Text(detail))
+                    .disabled(reason != nil)
             }
-            .toggleStyle(.switch)
-            .disabled(reason != nil)
             WandSettingNotes(reason: reason, error: model.errors[setting])
         }
     }
@@ -153,17 +180,44 @@ struct WandSettingsView: View {
 struct WandSettingsConnectionRow: View {
     let facts: WandSettingsFacts
 
+    // The same artwork ships with Debug and Settings. Decode it once, outside
+    // the receiver's input lane. Keep the connection visible without assets.
+    private static func artwork(_ file: String) -> NSImage? {
+        guard let root = Bundle.main.resourceURL else { return nil }
+        return NSImage(contentsOf: root.appendingPathComponent("magic-wand/hardware/xiao-wand-dashboard/" + file))
+    }
+    private static let backdrop = artwork("observatory.jpg")
+    private static let mark = artwork("mark.png")
+
     var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "wand.and.stars")
-                .font(.title2)
-                .foregroundStyle(.tint)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(facts.isSense ? "Sense wand" : "Puck wand").font(.headline)
-                Text(connection).foregroundStyle(.secondary)
+        HStack(spacing: 14) {
+            if let mark = Self.mark {
+                Image(nsImage: mark).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 5) {
+                Text(facts.isSense ? "Sense wand" : "Puck wand")
+                    .font(.system(size: 25, weight: .semibold, design: .serif))
+                Text(connection).foregroundStyle(.white.opacity(0.94))
+                if let calibration = facts.calibrationSummary {
+                    Text(calibration).font(.callout).foregroundStyle(Color(red: 1, green: 0.86, blue: 0.67))
+                }
+            }
+            .shadow(color: .black, radius: 3)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, minHeight: 136, alignment: .leading)
+        .background {
+            GeometryReader { size in
+                if let backdrop = Self.backdrop {
+                    Image(nsImage: backdrop).resizable().scaledToFill()
+                        .frame(width: size.size.width * 1.4, height: size.size.height)
+                        .overlay(LinearGradient(colors: [Color.black.opacity(0.95), Color.black.opacity(0.72), .clear, .clear],
+                                                startPoint: .leading, endPoint: .trailing))
+                }
             }
         }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.45)))
         .accessibilityElement(children: .combine)
     }
 

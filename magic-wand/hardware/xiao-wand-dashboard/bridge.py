@@ -9,6 +9,9 @@ UART_SERVICE='6e400001-b5a3-f393-e0a9-e50e24dcca9e'
 UART_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e'
 UART_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e'
 
+def valid_zero(value):
+    return isinstance(value,list) and len(value)==3 and all(type(v) in (float,int) and math.isfinite(v) and abs(v)<=10 for v in value)
+
 def validate(p):
     integer=lambda v:type(v) is int and 0<=v<=0xffffffff
     if not isinstance(p,dict) or (type(p.get('schema')) is not int or p['schema']!=1) or p.get('sensor')!='wand':raise ValueError('Different firmware')
@@ -18,6 +21,7 @@ def validate(p):
     if imu is not None and (not isinstance(imu,dict) or not all(type(imu.get(k)) in (int,float) and math.isfinite(imu[k]) and abs(imu[k])<=10000 for k in ('ax','ay','az','gx','gy','gz'))):raise ValueError('Invalid IMU')
     result={k:p[k] for k in ('schema','sensor','seq','ms')}
     result['buttons']={k:p['buttons'][k] for k in KEYS}
+    if valid_zero(p.get('gyroZero')):result['gyroZero']=p['gyroZero']
     result['imu']=None if imu is None else {k:imu[k] for k in ('ax','ay','az','gx','gy','gz')}
     if 'presses' in p:
         if not isinstance(p['presses'],dict) or not all(integer(p['presses'].get(k)) for k in KEYS):raise ValueError('Invalid counters')
@@ -486,7 +490,12 @@ class ActionControl:
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
         calibration=status.get('deskCalibration')
         if isinstance(calibration,dict) and calibration.get('phase') in ('waiting','checking','checked','retry','mismatch') and all(type(calibration.get(key)) is bool for key in ('known','saved')):
-            result['deskCalibration']={key:calibration[key] for key in ('known','saved','phase')}
+            details={key:calibration[key] for key in ('known','saved','phase')}
+            if calibration['known'] and valid_zero(calibration.get('zeroDps')):
+                details['zeroDps']=calibration['zeroDps']
+                stamp=calibration.get('savedAt')
+                if calibration['saved'] and type(stamp) in (int,float) and 0<stamp<=time.time()+5:details['savedAt']=stamp
+            result['deskCalibration']=details
         for key in ('directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
@@ -647,6 +656,7 @@ def parse_feature_post(headers,body,port):
 
 def make_handler(store,assets,port,actions=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
+    files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):self.send_error(403);return

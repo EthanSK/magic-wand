@@ -99,6 +99,11 @@ extension WandReceiver {
         let calibration = knownSenseZero()
         motionFilter.orientation.senseZero = calibration.map { SIMD3($0.x,$0.y,$0.z) }
         deskCalibrationSaved=calibration != nil
+        calibrationSavedAt=nil
+        if calibration != nil,let key=calibrationKey {
+            let date=try? calibrationURL(for:key).resourceValues(forKeys:[.contentModificationDateKey]).contentModificationDate
+            calibrationSavedAt=date?.timeIntervalSince1970
+        }
         let zero = calibration?.json
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
@@ -134,7 +139,7 @@ extension WandReceiver {
         if screenshot.isTracing {endScreenshot(reason:"link ended",contextActive:false)}
         guard senseVirtual != nil || senseTransport != nil else { return }
         cancelDeskCalibration()
-        deskInputsAtRest=false;deskCalibrationSaved=false
+        deskInputsAtRest=false;deskCalibrationSaved=false;calibrationSavedAt=nil
         motionFilter.orientation.senseZero=nil
         finishButtonCheck("disconnected");senseLatestInput=nil
         reset()
@@ -212,12 +217,17 @@ extension WandReceiver {
             // are built only on the admitted observer worker, never on input.
             // Suggested by Gemini 4 Neon; implemented by GPT-6.1 Sol.
             senseDashboard.packet { [transport = senseTransport?.rawValue ?? "", session = senseSessionNumber,
+                zero = motionFilter.orientation.senseZero, axes = deviceSettings.senseAxes,
                 pointerPosts = movementCount, travel = pointerTravel,
                 follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
                 recording = recording.isRecording, hud = hudSession,
                 pointerPath = motionFilter.path.rawValue, lateDropped = senseStaleReadings] in
-                ["type": "packet", "transport": transport, "session": session,
-                                   "packet": WandSenseDashboard.packet(frame, info: info),
+                // Bind the illustration's correction to this frame, including
+                // across reconnects. Raw diagnostic gyro readings stay raw.
+                var packet=WandSenseDashboard.packet(frame, info: info)
+                if let zero,frame.gyro != nil {packet["gyroZero"]=axes.boardZero(zero)}
+                return ["type": "packet", "transport": transport, "session": session,
+                                   "packet": packet,
                                    "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
                                              "follow":follow,"paused":paused,
                                              "recording":recording,"hud":hud,
@@ -296,6 +306,7 @@ extension WandReceiver {
                 senseHUDButtonTimer.note(mask:mask,at:arrival)
                 virtual.deliver(time:arrival,mask:mask,accel:nil,gyro:nil)
             }
+            if senseRoleRouter.appHUDPress(text,at:arrival) {openCurrentAppHUD()}
             handleSenseTouchEvent(text,at:arrival)
             experiment.reply(text)
             log("SENSE_EVENT", text)
@@ -393,9 +404,9 @@ extension WandReceiver {
         debugControlFlags[.automaticCalibration] == true
     }
 
-    func cancelDeskCalibration() {
+    func cancelDeskCalibration(whileParked:Bool=false) {
         let running=deskCalibration.sampling
-        deskCalibration.cancel()
+        deskCalibration.interrupt(parked:whileParked)
         if running {releaseCalibrationSensor()}
     }
 
@@ -417,7 +428,9 @@ extension WandReceiver {
               !screenshot.ownsPointer,selectedReviewMode==nil,!senseRoleRouter.hasHeldControls,
               !senseRoleRouter.circleDown, !deskSleep.deepSleeping, current==nil || restDetection.parked
         else {
-            if deskCalibration.sampling || deskCalibration.phase != "waiting" {cancelDeskCalibration()}
+            if deskCalibration.sampling || deskCalibration.phase != "waiting" {
+                cancelDeskCalibration(whileParked:restDetection.parked && current != nil)
+            }
             return
         }
         let counts=WandSenseUnits.gyroCountsPerDps

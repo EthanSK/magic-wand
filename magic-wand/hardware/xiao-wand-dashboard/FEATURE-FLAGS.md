@@ -1,8 +1,12 @@
 # Feature flags
 
-The large cards show Automatic calibration, Gyro rotation, Smooth scrolling, Steady aim, Tiny shake smoothing, Holding still detection,
-Pointer filtering and Native triple-click.
-Catch up late movement, Play back late movement, Pointer smoothing and Output-rate smoothing are under More Feature Flags. Open More Feature Flags to search the other controls by name or effect.
+The large cards show Automatic calibration, Smooth scrolling, Steady aim,
+Tiny shake smoothing, Pointer filtering, Long-gap protection and Button jolt
+guards. Gyro rotation, Native triple-click and Holding still detection are in
+More Feature Flags. Each group lists defaults that start on first. Older
+controls and experiments appear below a divider. Only a switch changes a
+setting. Select text or click a description without toggling the feature.
+Open More Feature Flags to search by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
 default. Hover for the behavior and the effect of ON on its processing path.
@@ -22,6 +26,11 @@ no global Save Defaults control or dashboard Git writer.
 Pointer filtering, pointer smoothing, output interpolation, catch-up and
 scroll-speed smoothing default OFF. Touch to move and Tiny shake smoothing
 default ON. Holding still detection defaults OFF.
+
+In Orientation, hover over the gold Gyro offset arrow or focus it to see the
+signed rates in board axes. The arrow points along the offset subtracted from
+the raw gyro readings. Its length is normalised. Zero view resets only the
+illustration. The chart and the calibration stay unchanged.
 
 **Gyro rotation** defaults ON for Sense and needs Rotation compensation.
 It uses each calibrated motion report to follow wrist rotation. When rotation
@@ -46,7 +55,8 @@ and confirmation stay out of the file. Each stroke keeps the switch
 value from when it started. Other screenshot tools keep their own settings.
 
 **Tiny shake smoothing** averages up to 40 ms of small reversals separately
-on each axis. That can add about 20 ms of delay along a shaky axis. Normal
+on each axis. Its effect fades as speed approaches the top of the tiny movement
+range. Previously averaged movement finishes over the same window. That can add about 20 ms of delay along a shaky axis. Normal
 movement and straight fine travel go straight through. Keep Fractional pointer
 movement on to retain subpixel travel. Holding still detection takes priority
 when enabled and can stop the pointer. Pointer filtering uses a separate path.
@@ -60,10 +70,10 @@ rejection, fractional movement and long-gap protection. Fractional movement ON
 carries less than one unit per axis; OFF truncates each direct cursor step toward
 zero and loses tiny motion. Changing the setting clears its cursor remainder and
 leaves gesture/click evidence and wheel fractions unchanged. Long-gap protection
-ON caps integration at25ms by default, adjustable from1 to50ms. OFF removes this
-cap but retains the accepted1–50ms input bound. It does not drop old packets.
+ON caps integration at 25 ms by default, adjustable from 1 to 50 ms. OFF removes this
+cap but retains the accepted 1–50 ms input bound. It does not drop old packets.
 
-Button jolt guards drop movement for 50 ms on press and 70 ms on release.
+Button jolt guards soften small movements between clicks. They drop movement for 50 ms on press and 70 ms on release.
 A native tap-then-hold drag uses 10 ms on the second press. Turning the guards
 off bypasses all three windows. Touch double-tap centering, HUD double
 right-click, triple-click screenshot, pointer during held HUD, sustained scroll,
@@ -101,11 +111,11 @@ On the touch-pad Sense, **Smooth scrolling** starts on in the main controls.
 In V3, scroll left or right just like up or down. The same movement over a
 confirmed scroll area starts at the same speed and time on either axis. Slow page scrolling starts with small pixel steps. Fast flicks use the
 usual wheel steps. Flick again in the same direction to speed up over about
-50 ms. Holding still keeps scrolling at the new speed.
+90 ms. Holding still keeps scrolling at the new speed.
 Release stops it. Turning the switch off restores Back and Forward swipes.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
-behaviour. **Fine scroll steps** and **Draw to screenshot** both start on.
+behaviour. **Fine scroll steps** starts off. **Draw to screenshot** starts on.
 On a confirmed scroll area, a steady vertical stroke can qualify early even
 at low speed. A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
 steps at up to ten lines per second. Apps can interpret wheel and pixel events

@@ -50,7 +50,7 @@ enum WandSetting: String, CaseIterable {
     var defaultFlag: Bool {
         switch self {
         case .swapBottomKeys, .verticalInversion, .pointerFiltering, .pointerSmoothing, .pointerCatchup, .pointerPlayback,
-             .pointerOutputInterpolation, .heldScrollSmoothing, .holdingStillDetection, .rainbowScreenshot, .steadyAim, .screenshotCursor, .flickScroll,
+             .pointerOutputInterpolation, .heldScrollSmoothing, .holdingStillDetection, .rainbowScreenshot, .steadyAim, .screenshotCursor, .finePageScroll, .flickScroll,
              .orientationCompensation, .reviewAxisGestures, .wandGuide, .quietMouseHold: return false
         default: return true
         }
@@ -114,6 +114,7 @@ struct WandSettingsFacts: Equatable {
     var maximumPointerStepMilliseconds = 25
     var roleButtonHeld = false
     var mouseHoldActive = false
+    var calibrationSummary: String? = nil
 }
 
 enum WandSettingsConnection: Equatable {
@@ -290,7 +291,7 @@ struct WandSettingsState: Equatable {
     /// A compact change key for status.json's write-once-per-change guard. — Claude Opus 5.5
     var signature: String {
         WandSetting.allCases.map { "\(value($0))\(unavailableReason($0) ?? "")" }.joined(separator: "|")
-            + "|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")|\(WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue))"
+            + "|\(facts.calibrationSummary ?? "")|\(facts.connection)|\(facts.touchOnly.map(String.init) ?? "")|\(WandSetting.allCases.filter { sessionValues[$0] != nil }.map(\.rawValue))"
     }
 }
 

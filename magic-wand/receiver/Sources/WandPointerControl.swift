@@ -959,10 +959,19 @@ struct WandTinyShake {
         withheldX=0;withheldY=0;horizontal=Axis();vertical=Axis()
     }
 
-    mutating func filter(x:Double,y:Double,seconds dt:Double)->(Double,Double) {
+    // A step near the edge of tiny shake smoothing is part direct, part
+    // averaged. Apply the share once to incoming travel, never to an entire
+    // accumulated offset. Ethan noticed the old hard cut as a jump.
+    static func share(speed: Double, quiet: Double) -> Double {
+        guard quiet>0 else{return 0}
+        let u=min(1,max(0,(speed/quiet-0.80)/0.20))
+        return 1-u*u*(3-2*u)
+    }
+    mutating func filter(x:Double,y:Double,seconds dt:Double,strength:Double=1)->(Double,Double) {
         // At least a whole window between readings: no usable local average.
         guard dt>0,dt<Self.window else {reset();return (x,y)}
-        history.append(Step(x:x,y:y,seconds:dt))
+        if strength==0 && history.isEmpty {return (x,y)}
+        history.append(Step(x:x*strength,y:y*strength,seconds:dt))
         var age=0.0,lagX=0.0,lagY=0.0
         var plusX=false,minusX=false,plusY=false,minusY=false
         // For each displacement, the fraction not yet represented by the
@@ -980,6 +989,11 @@ struct WandTinyShake {
             if age>=Self.window-1e-10 || count==32 {break}
         }
         if history.count>count {history.removeFirst(history.count-count)}
+        if strength==0 && !plusX && !minusX && !plusY && !minusY {
+            let last=(x+withheldX,y+withheldY)
+            reset()
+            return last
+        }
         lagX*=horizontal.blend(reversal:plusX && minusX,dt:dt)
         lagY*=vertical.blend(reversal:plusY && minusY,dt:dt)
         // Differencing successive mean positions conserves signed travel.
@@ -1132,7 +1146,10 @@ final class WandMotionFilter {
         var clickScale = 1.0
         if hasButtonJoltGuard && betweenClicks && !held && applyStillness && v[5] > 0 {
             let t = min(1,max(0,speed/v[5]-1))
-            clickScale = t*t*(3-2*t)
+            // The second tap can still nudge a button. Ease out of the
+            // guard more gently for small nudges. Keep the same endpoints
+            // and full-speed response, with no extra click or drag delay.
+            clickScale = t*t*t*(4-3*t)
         }
         guard path == .direct else {
             return .init(x:Int(Double(tunedX)*clickScale),y:Int(Double(tunedY)*clickScale),intent:active,angularX:x*v[11],angularY:y*v[12],highX:highX,stopX:tunedX,stopY:tunedY,
@@ -1185,11 +1202,12 @@ final class WandMotionFilter {
             }
         } else if !hasDirectPointerStillnessRejection || permitted {
             let dx=pointerX*step*gain*v[11]*noiseScale,dy=pointerY*step*gain*v[3]*v[12]*noiseScale
-            // The raw, current speed bypasses the average on the first
-            // normal sample. No timer or replay, even following shaky input.
+            // A normal step is direct immediately. The previous tiny motion
+            // can finish its existing window without losing signed travel.
             if hasTinyShakeSmoothing && !hasDirectPointerStillnessRejection &&
-               applyStillness && !held && !betweenClicks && speed<v[5] {
-                let (tinyX,tinyY)=tinyShake.filter(x:dx,y:dy,seconds:dt)
+               applyStillness && !held && !betweenClicks {
+                let strength=WandTinyShake.share(speed:speed,quiet:v[5])
+                let (tinyX,tinyY)=tinyShake.filter(x:dx,y:dy,seconds:dt,strength:strength)
                 directX+=tinyX;directY+=tinyY
             } else {
                 tinyShake.reset()
@@ -1770,7 +1788,9 @@ final class WandSustainedScroll {
     // Ethan liked the fast wheel response before the pixel trial. Below one
     // whole notch per normal tick it leaves gaps, so keep the finer steps there.
     static let wheelInterval=0.02
-    static let extraFlickSeconds=0.05
+    // Ease each extra flick into its new speed across several wheel ticks.
+    // Starting, changing direction and releasing never wait for this.
+    static let extraFlickSeconds=0.090
     static let fineRate=10.0
     // Chromium's WebMouseWheelEventBuilder uses point deltas for precise
     // input but kScrollbarPixelsPerCocoaTick for a line. The existing target
@@ -2042,8 +2062,10 @@ final class WandSustainedScroll {
         // Run a fast wheel on its original clock, even though slow starts and
         // reversals can use every callback. Allow for timer jitter and never
         // defer the first tick of a new direction.
-        let wheel=smoothPage && max(abs(velocityX),abs(velocityY))*Self.wheelInterval>=1 &&
-            !(sentPixels && rise != nil)
+        // Rounding a short rise to wheel lines can turn it into two flat
+        // steps and one big jump. Use precise deltas for the rise on both
+        // axes. The normal fast wheel clock resumes at the new held speed.
+        let wheel=smoothPage && rise == nil && max(abs(velocityX),abs(velocityY))*Self.wheelInterval>=1
         if wheel && !startingPage && lastPageSpeed>0 &&
             elapsed<Self.wheelInterval-Self.smoothInterval/2 {return (0,0)}
         lastTick=now
@@ -2062,7 +2084,8 @@ final class WandSustainedScroll {
         var gain=1.0
         if smoothPage, var ramp=rise {
             ramp.elapsed=min(Self.extraFlickSeconds,ramp.elapsed+elapsed)
-            let fraction=ramp.elapsed/Self.extraFlickSeconds
+            let u=ramp.elapsed/Self.extraFlickSeconds
+            let fraction=u*u*(3-2*u)
             gain=fraction+(1-fraction)*min(1,ramp.from/speed)
             rise=fraction<1 ? ramp:nil
         }

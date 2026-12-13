@@ -5,7 +5,8 @@ export const SENSE_CONTROL_ROLES = {
   "positions": {
     "speech": "bottom-right",
     "hud": "bottom-left",
-    "circleScreenshot": "top-left"
+    "circleScreenshot": "top-left",
+    "appHUD": "top-right"
   },
   "physicalPins": {
     "top-left": "D9",

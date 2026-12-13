@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {gyroOffsetArrow,receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['desk-calibration','gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['desk-calibration','smooth-page','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -523,13 +523,13 @@ test('debug status follows the native update through offline handoff, progress, 
  assert.equal(view('transferring',{},3000),null);
  assert.equal(firmwareUpdateView({available:false,firmwareUpdate:{state:'restarting'}}),null);
 });
-test('Native triple-click has a main switch and yields to the screenshot shortcut',()=>{
+test('Native triple-click stays in More and yields to the screenshot shortcut',()=>{
  const defaults={nativeTripleClick:true,screenshotTripleClick:false};
  const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults)};
  const features={device:'sense',nativeMouseDrag:true,settings};
  const actions={available:true,ready:true,connected:true,features};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='native-triple');
- assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert(!flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
  assert.equal(flag().state,'on');
  settings.values.nativeTripleClick=false;assert.equal(flag().state,'off');
  settings.values={...defaults,screenshotTripleClick:true};
@@ -600,11 +600,11 @@ test('steady aim and the Wand screenshot cursor are reversible trials with hones
  settings.values={...defaults};actions.pointerPath='direct';assert.equal(flag('tiny-shake').state,'on');
 });
 
-test('Gyro rotation is a main switch under Rotation compensation even on the tuned path',()=>{
+test('Gyro rotation is in More under Rotation compensation even on the tuned path',()=>{
  const settings={values:{gyroRotation:true,orientationCompensation:true},defaults:{gyroRotation:true},sessionSelectable:['gyroRotation'],sessionSupported:['gyroRotation']};
  const actions={available:true,ready:true,connected:true,pointerPath:'tuned',features:{device:'sense',settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='gyro-rotation');
- assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert(!flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
  assert.equal(flag().state,'on');
  settings.values.gyroRotation=false;assert.equal(flag().state,'off');
  settings.values.orientationCompensation=false;assert.equal(flag().state,'inactive');
@@ -620,10 +620,64 @@ test('Automatic calibration is a main session control showing confirmed desk che
  const first=()=>receiverFeatures(actions).flags[0];
  assert.equal(first().id,'desk-calibration');assert(first().large && first().canToggle && first().defaultValue && first().processingPath);
  assert.match(first().note,/Not calibrated/);
- state.phase='checking';assert.match(first().note,/Checking/);
+ state.phase='checking';assert.match(first().note,/Calibrating/);
  state.known=true;state.phase='checked';assert.match(first().note,/couldn’t be saved/);
  state.saved=true;assert.match(first().note,/Saved/);
  state.phase='mismatch';assert.match(first().note,/previous/);
  settings.values.automaticCalibration=false;assert.equal(first().state,'off');assert.match(first().note,/last saved/);
  actions.connected=false;assert.equal(first().state,'inactive');assert.doesNotMatch(first().note,/Saved/);
+});
+
+test('Default-on comes first within main, More and old controls, independently of current selection',()=>{
+ const keys=['steadyAim','gyroRotation','buttonJoltGuard','holdingStillDetection','nativeTripleClick','longGapProtection','finePageScroll','tinyShakeSmoothing','flickScroll'];
+ const defaults=Object.fromEntries(keys.map(k=>[k,!['steadyAim','holdingStillDetection','finePageScroll','flickScroll'].includes(k)]));
+ const settings={defaults,values:{...defaults},sessionSupported:keys,sessionSelectable:keys};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
+ const rows=()=>receiverFeatures(actions).flags;
+ const flags=rows();
+ for(const group of [f=>f.large,f=>!f.large&&!f.older,f=>f.older]){
+  const order=flags.filter(group).map(f=>Number(f.defaultValue===true));
+  assert.deepEqual(order,order.slice().sort((a,b)=>b-a));
+ }
+ for(const key of keys)settings.values[key]=!settings.values[key];
+ assert.deepEqual(flags.map(f=>f.id),rows().map(f=>f.id));
+ for(const key of ['gyro-rotation','stillness','native-triple'])assert(!flags.find(f=>f.id===key).large);
+ for(const key of ['jolt','sensor-step-limit'])assert(flags.find(f=>f.id===key).large);
+ assert(flags.find(f=>f.id==='fine-page').older);
+ const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
+ assert(!app.includes("card.addEventListener('click'"));
+ assert(app.includes("button.addEventListener('click',()=>toggleFeature(node.flag))"));
+});
+
+test('The preview uses the zero for each report, and the chart keeps its raw rate',()=>{
+ const s=setup();
+ const p=packet(1,100);
+ const sample={...p,imu:{...p.imu,gx:2,gy:-1,gz:0.5},gyroZero:[2,-1,0.5]};
+ s.accept(sample,0);s.accept({...sample,seq:2,ms:150},50);
+ assert.deepEqual(s.orientation,[0,0,0]);assert.equal(s.latestGyro.imu.gx,2);
+ s.accept({...sample,seq:3,ms:200,gyroZero:[1,-1,0.5]},100);
+ assert.deepEqual(s.orientation,[0.05,0,0]);
+ s.accept({...sample,seq:4,ms:250,gyroZero:[NaN,3,4]},150);
+ assert(Number.isFinite(s.orientation[0])&&s.orientation[0]>0.14);
+});
+
+test('Offset gauge uses signed board rates, fixed 3D axes and a safe empty state',()=>{
+ for(const bad of [null,undefined,[0],[1,2,NaN],[11,0,0]])assert.equal(gyroOffsetArrow(bad),null);
+ assert.equal(gyroOffsetArrow([0,0,0]).kind,'zero');
+ assert.equal(gyroOffsetArrow([1,1,1]).kind,'away');
+ assert.equal(gyroOffsetArrow([-1,-1,-1]).kind,'toward');
+ assert.equal(gyroOffsetArrow([0,0,1]).angle,-90);
+ const a=gyroOffsetArrow([1,-2,0.5]);
+ assert.equal(a.degrees,'X +1.000   Y −2.000   Z +0.500');
+ assert.equal(a.length,gyroOffsetArrow([2,-4,1]).length);
+ assert(a.angle<0 && a.angle>-90);
+ const s=setup(),raw=packet(1,100);
+ s.accept(raw,0);s.accept({...raw,seq:2,ms:150},50);
+ assert.equal(s.orientation[0],0.1);
+ s.accept({...raw,seq:3,ms:200,gyroZero:[2,3,4]},100);
+ assert.equal(s.orientation[0],0.1);
+ s.zero();assert.deepEqual(s.orientation,[0,0,0]);assert.deepEqual(s.latestGyro.gyroZero,[2,3,4]);
+ s.accept({...raw,seq:4,ms:3000,gyroZero:[1,1,1]},2900);
+ assert.deepEqual(s.orientation,[0,0,0]);
+ s.connect('Bluetooth');assert.equal(s.latestGyro,null);
 });

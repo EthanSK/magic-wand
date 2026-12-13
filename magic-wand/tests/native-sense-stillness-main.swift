@@ -275,3 +275,29 @@ do {
     o.senseZero=nil;o.observeGravity(x:1,y:0,z:0);checkRoll(90)
     print("PASS: calibrated rotation, both reversal signs, acceleration, roll, vertical, gaps, wrap and fallback")
 }
+
+// Ethan's transition from tiny shake smoothing to ordinary aim.
+for sign in [-1.0,1.0] {
+ var shake=WandTinyShake(),distance=0.0,expected=0.0
+ for i in 0..<180 {
+    let v=i<40 ? (i%4<2 ? -1.5:1.5) : i<140 ? 1.5+Double(i-40)*0.012 : 0
+    let dx=v*sign*0.005*35
+    let share=WandTinyShake.share(speed:abs(v),quiet:2)
+    let step=shake.filter(x:dx,y:0,seconds:0.005,strength:share)
+    precondition(step.1==0)
+    distance+=step.0;expected+=dx
+ }
+ precondition(abs(distance-expected)<1e-8)
+}
+precondition(WandTinyShake.share(speed:1.6,quiet:2)==1 && WandTinyShake.share(speed:2,quiet:2)==0)
+precondition(abs(WandTinyShake.share(speed:1.8,quiet:2)-0.5)<0.00001)
+for value in [402,536,1340] {
+ let guardOn=fine(false),guardOff=fine(false)
+ guardOff.hasButtonJoltGuard=false
+ var guarded=0,normal=0
+ for _ in 0..<60 {
+    guarded+=guardOn.sample(rawX:value,rawY:0,microseconds:5000,held:false,resetState:false,betweenClicks:true)!.x
+    normal+=guardOff.sample(rawX:value,rawY:0,microseconds:5000,held:false,resetState:false,betweenClicks:true)!.x
+ }
+ precondition(value==402 ? abs(guarded)*2<abs(normal) : guarded==normal)
+}

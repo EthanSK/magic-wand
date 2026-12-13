@@ -69,6 +69,7 @@ final class Harness {
  var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
 ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=WandRestFollowMemory()':''}
  let restDetection=Rest()
+ struct ButtonCheck {var active=false};var buttonCheck=ButtonCheck()
  var ready=true,restoring=false,scrollActive=false,acceptHUDContext=true
  var buttons=0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:1000,height:1000)]
  var pointerEventsPosted=0
@@ -113,9 +114,27 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  init(){${callback}
 ${modeCallback}
 ${selectionCallback}}
- ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
+ ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','openCurrentAppHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
 }
 func settle(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
+do {
+ let app=Harness()
+ app.openCurrentAppHUD()
+ precondition(app.hudSession && !app.hudButtonHeld && !app.hudActive && app.commands.contains("setHUDOpen(true);"))
+ precondition(app.controls.phases==["appSpecific"] && app.transitions.isEmpty)
+ app.context.set(true)
+ app.handleHUDButton("1")
+ precondition(app.controls.phases==["appSpecific","navigate"])
+ app.openCurrentAppHUD()
+ precondition(app.controls.phases.count==2)
+ app.closeHUD(reason:"test")
+ let blocked=Harness()
+ blocked.buttonCheck.active=true;blocked.openCurrentAppHUD()
+ blocked.buttonCheck.active=false;blocked.buttons=1;blocked.openCurrentAppHUD()
+ blocked.buttons=0;blocked.screenshotActive=true;blocked.openCurrentAppHUD()
+ blocked.screenshotActive=false;blocked.actionPause.pause();blocked.openCurrentAppHUD()
+ precondition(blocked.controls.phases.isEmpty && !blocked.hudSession)
+}
 // Ethan's hold-to-show HUD. Holding the HUD button shows and steers it; releasing
 // uses the outlined card; Agentic Mouse closes it after an ordinary action
 // and keeps it open only for a submenu or a card that needs more motion.

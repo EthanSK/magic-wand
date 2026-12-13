@@ -140,6 +140,7 @@ enum WandSenseControlRoles {
         case "speech": return "D6"
         case "hud": return "D2"
         case "circleScreenshot": return "D9"
+        case "appHUD": return "D8"
         default: return nil
         }
     }
@@ -189,6 +190,15 @@ struct WandSenseAxes: Equatable {
         self.init(map: entries)
     }
     var signature: String { map.map { ($0.sign > 0 ? "p" : "n") + ["x", "y", "z"][$0.axis] }.joined() }
+    // The saved zero is in mounted axes. Debug plots the original board axes.
+    // Undo sign and permutation exactly once for the orientation preview.
+    func boardZero(_ counts: SIMD3<Double>) -> [Double] {
+        var raw = [Double](repeating: 0, count: 3)
+        for (i, entry) in map.enumerated() {
+            raw[entry.axis] = Double(entry.sign) * counts[i] / WandSenseUnits.gyroCountsPerDps
+        }
+        return raw
+    }
     func apply(_ v: [Double]) -> [Double] { map.map { Double($0.sign) * v[$0.axis] } }
 }
 

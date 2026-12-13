@@ -315,9 +315,9 @@ for sign in [-1.0,1.0] {
   h.tick(t)
  }
  expect(s.summary.speedChanges==1 && abs(s.velocityY-before-sign*s.linesPerSecond(peak:100))<0.001,"an abrupt full-strength second flick after rest counts once")
- expect(h.posted.allSatisfy(ordinaryPage) && h.posted.count==35,"fast to fast preserves the wheel clock")
- let steps=h.posted.map{abs(dy($0))}
- expect(steps[10]<steps[11] && steps[11]<steps[12],"a faster wheel flick ramps across updates")
+ let rise=h.posted.filter(precisePage).map{abs(dy($0))}
+ expect(h.posted.prefix(9).allSatisfy(ordinaryPage) && h.posted.suffix(19).allSatisfy(ordinaryPage),"steady fast travel keeps the wheel clock")
+ expect(rise.count>=8 && rise.count<=10 && rise[1]<rise[3] && rise[3]<rise[5] && rise[5]<rise[7],"a faster flick uses small steps before returning to the wheel")
  for i in 171...210 {
   let t=Double(i)/100
   h.sample(x:0,y:i==183 ? sign*200:0,now:t);h.tick(t)

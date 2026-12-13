@@ -58,6 +58,8 @@ def guide(manifest: dict) -> dict:
         "title": "Wand guide",
         "circleKey": manifest["senseControlRoles"]["positions"]["circleScreenshot"].replace("-", " ").capitalize(),
         "circleRow": manifest["circleScreenshotHint"],
+        "appKey": manifest["senseControlRoles"]["positions"]["appHUD"].replace("-", " ").capitalize(),
+        "appRow": manifest["appHUDHint"],
         "sections": sections,
         "power": power,
         "lights": [{"mode": mode, "name": lights[mode]["name"], "detail": lights[mode]["detail"],

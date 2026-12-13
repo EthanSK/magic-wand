@@ -27,15 +27,23 @@ struct WandDeskCalibration {
     private var began:Double?,lastArrival:Double?,lastReading:Double?
     private var nextAttempt = -Double.infinity
     private var checked=false
+    private var retryDelay=12.0
     private(set) var sampling=false
     private(set) var phase="waiting"
     mutating func cancel(rearm:Bool=true) {
         sampling=false;began=nil;lastReading=nil;lastArrival=nil
         first=Window();second=Window()
-        if rearm {checked=false;phase="waiting";nextAttempt = -.infinity}
+        if rearm {checked=false;phase="waiting";nextAttempt = -.infinity;retryDelay=12}
+    }
+    // Do not wake the gyro again after an unrelated key press or dictation
+    // while parked. A pickup, disconnect or explicit reset rearms the check.
+    mutating func interrupt(parked:Bool) {
+        if !parked {cancel();return}
+        if sampling {cancel(rearm:false);phase="waiting"}
     }
     mutating func timeout(at now:Double) {
-        cancel(rearm:false);phase="retry";nextAttempt=now+12
+        cancel(rearm:false);phase="retry";nextAttempt=now+retryDelay
+        retryDelay=min(60,2*retryDelay)
     }
 
     /// No known zero yet? The old IMU desk detector needs a calibrated gyro.
