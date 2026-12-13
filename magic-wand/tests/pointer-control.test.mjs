@@ -119,14 +119,13 @@ precondition(events[1].getIntegerValueField(.scrollWheelEventDeltaAxis1)==(-4))
 });
 
 // Create the receiver's actual events without posting any mouse input.
-test("ordinary wand clicks never inherit modifiers or multiclick state", {skip:process.platform!=="darwin"},()=>{
+test("only an intentional native triple click carries count three on both events", {skip:process.platform!=="darwin"},()=>{
  const dir=mkdtempSync(join(tmpdir(),"wand-plain-click-"));
  try {
   const text=readFileSync(new URL('../receiver/Sources/main.swift',import.meta.url),'utf8');
   const a=text.indexOf('    static func mouseButtonEvent('),b=text.indexOf('    func transition(',a);
   assert.ok(a>0 && b>a);
-  writeFileSync(join(dir,'main.swift'),`import Foundation
-import CoreGraphics
+  writeFileSync(join(dir,'main.swift'),`import AppKit
 enum Receiver {${text.slice(a,b)}}
 for _ in 0..<3 {
  for button in [CGMouseButton.left,.right] {
@@ -141,9 +140,40 @@ for _ in 0..<3 {
   }
  }
 }
-print("PASS plain single mouse events")
+var clicks=WandNativeClicks()
+let same=CGPoint(x:75,y:96)
+func tap(_ time:Double,_ point:CGPoint=same,held:Double=0.05,travel:Double=0)->[Int] {
+ var result:[Int]=[]
+ for down in [true,false] {
+  clicks.beginEdge(down:down,now:down ? time:time+held,travel:down ? 0:travel)
+  let count=clicks.count(down:down,at:point)
+  let event=Receiver.mouseButtonEvent(button:.left,down:down,at:point,clickCount:count)!
+  precondition(event.flags.isEmpty && event.location==point)
+  result.append(NSEvent(cgEvent:event)!.clickCount)
+  clicks.endEdge()
+ }
+ return result
+}
+let single=[1,1],triple=[3,3]
+precondition(tap(1)==single && tap(1.15)==single && tap(1.29)==triple && tap(1.40)==single)
+precondition(tap(2)==single && tap(2.1)==single && tap(2.5)==single,"separate presses delivered together")
+precondition(tap(3)==single && tap(3.1)==single && tap(3.16)==single,"bounce")
+precondition(tap(4)==single && tap(4.1,held:0.25)==single && tap(4.43)==single,"long hold")
+precondition(tap(5)==single && tap(5.1,travel:20)==single && tap(5.25)==single,"short out-and-back drag")
+precondition(tap(6)==single && tap(6.1,CGPoint(x:78,y:96))==single && tap(6.2,CGPoint(x:81,y:96))==single,"different target")
+precondition(tap(7)==single && tap(7.1)==single)
+clicks.cancel()
+precondition(tap(7.2)==single,"pause or recenter")
+precondition(tap(8)==single && tap(8.1)==single)
+clicks.beginEdge(down:true,now:8.2,travel:0);clicks.endEdge()
+clicks.beginEdge(down:false,now:8.25,travel:0);clicks.endEdge()
+precondition(tap(8.3)==single,"scroll without a click")
+precondition(tap(9)==single && tap(9.1)==single)
+precondition(clicks.count(down:true,at:same)==1 && clicks.count(down:false,at:same)==1,"unrelated mouse owner")
+precondition(tap(9.24)==single)
+print("PASS native triple click and isolated single mouse events")
 `);
-  const build=spawnSync('swiftc',[join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(build.status,0,build.stderr);
+  const build=spawnSync('swiftc',[fileURLToPath(new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url)),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(build.status,0,build.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);
   assert.match(text.slice(b,text.indexOf('    func releaseButtons()',b)),/Self\.mouseButtonEvent/);
  }finally{rmSync(dir,{recursive:true,force:true});}

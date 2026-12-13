@@ -32,6 +32,7 @@ final class CGEvent {var location=CGPoint.zero;init?(source:Int?){ };func post(t
 final class Rest {var activated=false;func pointerActivated(){activated=true};func pointerStopped(){activated=false}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
@@ -69,7 +70,11 @@ final class Harness {
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
   return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2)
  }
- func transition(to:Int,at:CGPoint){if to==1 && buttons==0 {downs+=1};buttons=to}
+ func transition(to:Int,at:CGPoint){
+  if to==1 && buttons==0 {downs+=1}
+  if to != buttons {counts.append(nativeClicks.count(down:to==1,at:at))}
+  buttons=to
+ }
  func queue(_ s:String){commands.append(s)}
  func enterPointerMode(){hudSession=false}
  func resumeHUDNavigation(){}
@@ -320,6 +325,19 @@ func touchWand(_ roles:[String],delay:Double=0)->Harness {
  return h
 }
 let scrollArea=["AXStaticText","AXScrollArea"],plainText=["AXStaticText","AXTextField","AXGroup","AXWindow"]
+// Touch owns centring. A native third click must not change the second
+// press into word selection or require a third-click wait. — GPT-6.3 Astra
+for roles in [scrollArea,plainText] {
+ let h=touchWand(roles)
+ h.hasScreenshotTripleClick=false
+ for (index,start) in [1.0,1.12,1.24,1.36].enumerated() {
+  h.receiveNativeEdge("1",at:start)
+  if index==1 {precondition(h.buttons==1 && h.counts.last==1)}
+  h.receiveNativeEdge("0",at:start+0.05)
+  precondition(h.buttons==0 && h.downs==index+1)
+ }
+ precondition(h.counts==[1,1,1,1,3,3,1,1])
+}
 // A deliberate first-press page flick can beat the tap deadline. Exercise
 // the real target response, wheel timer, physical up and next click together.
 for sign in [-1,1] {
@@ -427,6 +445,26 @@ let root=URL(fileURLWithPath:CommandLine.arguments[1])
 func readProgram(_ path:String)->String {try! String(contentsOf:root.appendingPathComponent(path),encoding:.utf8)}
 let sources=WandVirtualPuck.Sources(shim:readProgram("../docs/sim/espruino.js"),host:readProgram("device/sense/wand-sense-host.js"),
  base:readProgram("device/wand-mouse-prototype.js"),bridge:readProgram("device/generated/wand-mode-bridge.compact.js"),power:readProgram("device/generated/wand-power-policy.compact.js"))
+do {
+ let h=touchWand(scrollArea)
+ h.hasScreenshotTripleClick=false
+ let puck=WandVirtualPuck(sources:sources,clock:{100})!
+ h.senseVirtual=puck
+ defer {puck.teardown()}
+ precondition(puck.boot(sources,zero:#"{"x":0,"y":0,"z":0}"#,runtime:"test",revision:"test",hasTouchFollow:true,hasNativeMouseDrag:true))
+ puck.send("global.WAND_UPDATING=false;global.wandShot=0;global.wandHostHeldScroll=true;setMouseFollow(true);")
+ puck.onTimedText={text,times in
+  for (line,time) in zip(text.components(separatedBy:"\\n"),times) {
+   if line.hasPrefix("@BOTTOM ") {h.receiveNativeEdge(String(line.suffix(1)),at:time)}
+   if line.hasPrefix("@RAW ") {h.handleRaw(String(line.dropFirst(5)),sampleTime:time)}
+  }
+ }
+ for frame in 0...450 {
+  let held=[40,100,160,350].contains{frame >= $0 && frame < $0+24}
+  puck.deliver(time:101+Double(frame)/416,mask:held ? 1:0,accel:[0,0,8192],gyro:[0,0,0])
+ }
+ precondition(h.counts==[1,1,1,1,3,3,1,1] && h.buttons==0,"virtual Sense click counts \\(h.counts)")
+}
 for (enabled,dragging,firstSample) in [(true,true,5),(true,false,21),(false,true,0)] {
  let h=touchWand(scrollArea)
  h.hasNativeDragging=dragging

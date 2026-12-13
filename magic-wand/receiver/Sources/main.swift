@@ -90,6 +90,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     // Ethan's mouse-button triple-click screenshot shortcut shares the double click's
     // first two clicks; that recentre now waits out the third press's window.
     var tripleClick=WandTripleClick()
+    var nativeClicks=WandNativeClicks()
     var pendingRecenter:Timer?
     // Preserve the pre-gesture follow choice across screenshot triple-clicks.
     var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
@@ -1049,7 +1050,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // so a consumed (scrolled) hold's endpoint click is dropped by order.
                 if value=="0" || value=="1" {
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
-                    if screenshotMouseButton(down:value=="1",now:eventTime) {continue}
+                    if screenshotMouseButton(down:value=="1",now:eventTime) {nativeClicks.cancel();continue}
                     // Ethan restored the earlier smart hold: a scroll area scrolls,
                     // a drag target drags, and scrolling never sends a first click.
                     // Touch keeps recentering; other native profiles keep their trial.
@@ -1061,6 +1062,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     // over a scroll area, with no target probe. Reuse the physical-
                     // time tap recogniser, never its recenter action. — Claude Opus 5.5
                     if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
+                        if !hasScreenshotTripleClick {
+                            nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel)
+                        } else {nativeClicks.cancel()}
+                        defer {nativeClicks.endEdge()}
                         if value=="1" {
                             guard ready,!restoring,AXIsProcessTrusted() else{continue}
                             // A fresh native press ends the stale-button guard left by
@@ -1086,6 +1091,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                         if value=="0" {refreshManualClickExperiment()}
                         continue
                     }
+                    nativeClicks.cancel()
                     if value=="1" {
                         if !scrollActive && !heldScroll.active {scrollFollowBefore=dwell.following}
                         manualPointerDuringRecording()
@@ -1115,6 +1121,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             }
             if let marker=line.range(of:"@MIDDLE "){
+                nativeClicks.cancel()
                 let value=String(line[marker.upperBound...])
                 if actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value)}
             }
@@ -1123,6 +1130,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker = line.range(of: "@MOVE "), !paused { handleMove(String(line[marker.upperBound...])) }
             if let marker = line.range(of: "@HUD "), !paused { handleHUD(String(line[marker.upperBound...])) }
             if let marker = line.range(of: "@STT "), !restoring, AXIsProcessTrusted() {
+                nativeClicks.cancel()
                 let value=String(line[marker.upperBound...]).trimmingCharacters(in: .whitespaces)
                 // Paused: nothing reaches Agent Flow, so a running recording keeps going.
                 if value == "0" || value == "1" {
@@ -2017,6 +2025,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
     func invalidatePointerMotion() {
+        nativeClicks.cancel()
         cancelPointerCatchup()
         cancelPointerInterpolation()
         // A fresh follow/cancel/recenter boundary must not inherit a prior click hold.
@@ -2727,11 +2736,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         event.setIntegerValueField(.mouseEventDeltaY,value:Int64((end.y-start.y).rounded()))
         return event
     }
-    static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint)->CGEvent? {
+    static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint,clickCount:Int64=1)->CGEvent? {
         let kind:CGEventType = button == .left ? (down ? .leftMouseDown:.leftMouseUp) : (down ? .rightMouseDown:.rightMouseUp)
         guard let event=CGEvent(mouseEventSource:nil,mouseType:kind,mouseCursorPosition:point,mouseButton:button) else{return nil}
         event.flags=[]
-        event.setIntegerValueField(.mouseEventClickState,value:1)
+        event.setIntegerValueField(.mouseEventClickState,value:clickCount)
         return event
     }
     func transition(to next: Int, at point: CGPoint) {
@@ -2744,7 +2753,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Movement is posted immediately, so this edge naturally follows it.
         for (mask, button) in [(1, CGMouseButton.left), (2, CGMouseButton.right)] where buttons & mask != next & mask {
             let down = next & mask != 0
-            let event=Self.mouseButtonEvent(button:button,down:down,at:point)
+            if button != .left {nativeClicks.cancel()}
+            let count=button == .left ? nativeClicks.count(down:down,at:point) : 1
+            let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
+            if event==nil {nativeClicks.cancel()}
             event?.post(tap:.cghidEventTap)
             log("BUTTON",button == .left ? "LEFT":"RIGHT",down ? "DOWN":"UP","flags",event?.flags.rawValue ?? 0,"clickCount",event?.getIntegerValueField(.mouseEventClickState) ?? 0)
         }

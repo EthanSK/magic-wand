@@ -16,6 +16,7 @@ struct E {let p:CGPoint;func post(tap:Int){Harness.events.append(p)}}
 extension Int {static var cghidEventTap:Int {0}}
 final class Virtual {var cancelled=0;func discardPendingPointerMotion(){cancelled+=1}}
 final class Harness {
+ var nativeClicks=WandNativeClicks()
  static var events:[CGPoint]=[]
  func cancelPointerInterpolation(){}
  func cancelPointerCatchup(){}

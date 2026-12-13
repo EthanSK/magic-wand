@@ -1364,7 +1364,8 @@ final class WandRecenterGesture {
     }
 }
 
-/// Ethan's mouse-button triple-click screenshot shortcut. A click is the existing
+/// Shared timing for Ethan's mouse-button triple-click and screenshot shortcut.
+/// A click is the existing
 /// short press (under 220 ms) and each further press follows the previous
 /// release within the double click's 300 ms window. A held press is never a
 /// click, so tap-then-hold remains the explicit drag. A gap under 30 ms is
@@ -1395,6 +1396,59 @@ struct WandTripleClick {
         if held>=0 && held<Self.tapSeconds {clicks+=1;lastRelease=now}
         else {clicks=0;lastRelease=nil}
         return .none
+    }
+}
+
+/// Ethan's normal triple-click belongs to the receiving app. Keep the first
+/// tap and immediate second-press selection drag exactly as before. Only the
+/// third real left click gets count 3. Found and fixed by GPT-6.3 Astra.
+struct WandNativeClicks {
+    private var taps=WandTripleClick()
+    private var press:Double?,release:Double?,anchor:CGPoint?
+    private var travelAtPress=0.0
+    private var inEdge=false,posted=false
+    private var pairCount:Int64=1
+
+    mutating func cancel() {
+        // A native down already delivered must still get a matching up.
+        taps.cancel();press=nil;release=nil;anchor=nil;inEdge=false;posted=false
+    }
+
+    /// A contextual tap posts both events on release. A selection drag posts
+    /// down on press. Use the physical clock in either case. — GPT-6.3 Astra
+    mutating func beginEdge(down:Bool,now:Double,travel:Double) {
+        if down {
+            if press != nil {cancel()}
+            press=now;travelAtPress=travel;posted=false
+        } else {
+            guard press != nil else {cancel();return}
+            release=now
+            if travel-travelAtPress>4 {cancel();return}
+        }
+        inEdge=true
+    }
+    mutating func endEdge() {
+        inEdge=false
+        guard release != nil else{return}
+        if !posted {cancel()} // A scroll or suppressed click breaks the run.
+        press=nil;release=nil
+    }
+    mutating func count(down:Bool,at point:CGPoint)->Int64 {
+        if down {pairCount=1}
+        guard inEdge,let press else{cancel();return pairCount}
+        // Reuse the receiver's four-point tolerance across the whole run.
+        if let anchor,hypot(point.x-anchor.x,point.y-anchor.y)>4 {taps.cancel()}
+        if down {
+            switch taps.edge(down:true,now:press) {
+            case .first: anchor=point
+            case .third: pairCount=3;anchor=nil
+            case .none: break
+            }
+            posted=true
+        } else if let release,posted {
+            _=taps.edge(down:false,now:release)
+        } else {cancel()}
+        return pairCount
     }
 }
 
