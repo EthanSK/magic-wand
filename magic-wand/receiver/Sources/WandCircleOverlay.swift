@@ -86,6 +86,8 @@ private final class WandInkView:NSView {
 private final class WandTraceView:NSView {
     let origin:CGPoint
     private var current:WandInkView?
+    private var pending=[UUID:WandInkView]()
+    static var fadeDuration:Double {NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.08:0.16}
     override var isFlipped:Bool {true}
     init(frame:CGRect,origin:CGPoint) {
         self.origin=origin
@@ -101,20 +103,44 @@ private final class WandTraceView:NSView {
         }
         view.ink=ink;view.needsDisplay=true
     }
-    func releaseInk(duration:Double) {
+    /// Ethan wants the line to stay visible until the green outline shows.
+    /// Freeze this stroke, freeing the next press immediately. Two identical
+    /// rectangles can have different results, so match by capture. — GPT-6.3 Astra
+    func releaseInk(for shot:WandCaptureQueue.Shot?) {
         guard let view=current else{return}
         current=nil
-        view.displayIfNeeded()
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration=duration
-            view.animator().alphaValue=0
-        } completionHandler: {view.removeFromSuperview()}
+        guard let shot else{fade(view);return}
+        // Retain only the painted region while waiting for the save. Include
+        // the tip and border, keeping drawing coordinates fixed across screens.
+        let box=shot.rect.offsetBy(dx:-origin.x,dy:-origin.y)
+        let visible=bounds.intersection(box.insetBy(dx:-7,dy:-7).integral)
+        guard !visible.isEmpty else{view.removeFromSuperview();return}
+        view.frame=visible;view.bounds=visible
+        view.needsDisplay=true
+        pending[shot.id]=view
+    }
+    private func fade(_ layer:CALayer,duration:Double) {
+        let fade=CABasicAnimation(keyPath:"opacity")
+        fade.fromValue=1;fade.toValue=0;fade.duration=duration
+        layer.add(fade,forKey:"fade")
+    }
+    private func fade(_ view:WandInkView) {
+        guard let layer=view.layer else{view.removeFromSuperview();return}
+        let duration=Self.fadeDuration
+        view.alphaValue=0
+        fade(layer,duration:duration)
+        DispatchQueue.main.asyncAfter(deadline:.now()+duration) {view.removeFromSuperview()}
     }
     func finish(_ shot:WandCaptureQueue.Shot,success:Bool) {
+        // Begin the fade in the same display update as the actual result,
+        // including a queued result or a failed save. Never flash success early.
+        CATransaction.begin();CATransaction.setDisableActions(true)
+        defer {
+            if let view=pending.removeValue(forKey:shot.id) {fade(view)}
+            CATransaction.commit()
+        }
         let box=shot.rect.offsetBy(dx:-origin.x,dy:-origin.y)
         guard bounds.intersects(box),let layer else{return}
-        CATransaction.begin();CATransaction.setDisableActions(true)
-        defer {CATransaction.commit()}
         let outline=CAShapeLayer(),path=CGMutablePath()
         path.addRect(box.insetBy(dx:1,dy:1))
         if !success {path.move(to:box.origin);path.addLine(to:CGPoint(x:box.maxX,y:box.maxY))}
@@ -123,16 +149,14 @@ private final class WandTraceView:NSView {
         outline.shadowColor=NSColor.black.cgColor;outline.shadowOpacity=0.8
         outline.shadowRadius=1;outline.shadowOffset = .zero
         outline.opacity=0;layer.addSublayer(outline)
-        let fade=CABasicAnimation(keyPath:"opacity")
-        fade.fromValue=1;fade.toValue=0;fade.duration=0.55
-        outline.add(fade,forKey:"fade")
+        fade(outline,duration:0.55)
         DispatchQueue.main.asyncAfter(deadline:.now()+0.56) {outline.removeFromSuperlayer()}
     }
 }
 
 /// Serialize files and results. Drawing never waits for the previous save.
 final class WandCaptureQueue {
-    struct Shot {let rect:CGRect}
+    struct Shot {let rect:CGRect;let id=UUID()}
     private var waiting=[Shot]()
     private(set) var taking=false
     var capture:((Shot,@escaping (Bool)->Void)->Void)?
@@ -187,13 +211,17 @@ final class WandCircleOverlay {
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
-                let duration=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.08:0.16
-                self.fading+=1
-                for (_,view) in self.panels {view.releaseInk(duration:duration)}
+                let shot=bounds.map {WandCaptureQueue.Shot(rect:$0)}
+                for (_,view) in self.panels {view.releaseInk(for:shot)}
                 self.ink = .empty
-                if let bounds {self.shots.submit(.init(rect:bounds))}
-                DispatchQueue.main.asyncAfter(deadline:.now()+duration) {
-                    self.fading-=1;self.render()
+                if let shot {
+                    self.shots.submit(shot)
+                } else {
+                    // Cancelled and too-small strokes have no result to wait for.
+                    self.fading+=1
+                    DispatchQueue.main.asyncAfter(deadline:.now()+WandTraceView.fadeDuration) {
+                        self.fading-=1;self.render()
+                    }
                 }
             }
         }

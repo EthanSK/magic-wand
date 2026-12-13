@@ -85,8 +85,10 @@ After Back or Forward, lift your finger to reposition the wand.
 Hold the top-left key, draw any shape and release to save a PNG in the
 Mac's screenshot folder. The rectangle uses the whole stroke, including open
 ends. Its width and height must each reach 18 screen points. The cyan line
-fades in place on release. **Rainbow screenshot line** changes the colour only. Green outlines a
-saved rectangle. An orange crossed box means capture or saving failed. The
+stays visible until its result appears, then fades in place. Green confirms
+a saved screenshot. An orange crossed box means capture or saving failed.
+You can draw the next selection while the previous one saves.
+**Rainbow screenshot line** changes the colour only. The
 shortcut uses macOS 15.2 or later and needs screen recording permission.
 
 
