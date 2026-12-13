@@ -15,7 +15,7 @@
   {
     "id": "contact-bar",
     "status": "active",
-    "text": "Align a single smooth, continuous, convex contact with the actual OP1 switch at its working angle. Make it wide enough for reliable clicks without precise hand alignment or a dip that can catch."
+    "text": "Align a single smooth, continuous, convex contact with the actual OP1 switch at its working angle. Make it wide enough for reliable clicks without precise hand alignment or a dip that can catch. Separate the moving button from the surrounding case. Check both engagement and the margin to the case under off-centre presses, including slight overtravel. Avoid making the tip wider into the case."
   },
   {
     "id": "guided-paddle",
@@ -138,7 +138,7 @@
   {
     "id": "touch-paddle-anti-lift-slider",
     "status": "active",
-    "text": "Catch a sticky finger lifting the hinged DFRobot paddle during a double tap. Leave deliberate free motion rather than clamping it at rest. Compare the earlier R69 slide-in retainer. Keep the OP1 board on its removable cylindrical posts. Make the press as light as possible with and without the stop. Check both sides for lift capture and clearance to the hanging arms, seats, wired connector, retainer and case through high, low and off-centre press and return. Verify deliberate release with both posts installed."
+    "text": "Catch a sticky finger lifting the hinged DFRobot paddle during a double tap. Leave deliberate free motion rather than clamping it at rest. Compare the earlier R69 slide-in retainer. Keep the OP1 board on its removable cylindrical posts. Make the press as light as possible with and without the stop. Check both sides for lift capture and clearance to the hanging arms, seats, wired connector, retainer and case through high, low and off-centre press and return. Verify deliberate release with both posts installed. Measure both lower loop walls against the floor and sides under load and retain the strengthened lower walls. Allow extra room below the loops where the rod and deck permit it."
   },
   {
     "id": "r103-stop-blocks-click",

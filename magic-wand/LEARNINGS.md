@@ -4,6 +4,22 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Shallow OP1 guide and the touchpad click
+
+The [R105 trial](hardware/carbon-rod-holders-r105-touch-clearance/)
+distinguishes two different fits. The post snaps into the carrier. Its
+exposed end locates the OP1 board by friction after the side hook is gone.
+Check board lift with the paddle open separately from clicking with the
+bar in and out. An overlap percentage from a fixed-depth probe does not
+predict press force. Solve for hinge angle at full button stroke and check
+the fixed casing throughout travel, including small assembly offsets.
+
+The four recessed bays removed 248.8 mm³ in CAD, but the cleaner seat
+and extra perimeter paths left the estimated fitted weight unchanged.
+Compare matched slices before claiming a saving. Count both ends of a
+closed perimeter when its seam lies inside a breakaway tie. Verify their
+line-width overlap and continuity into both pads before accepting it.
+
 ## Shared slide and switch clearances on the touch paddle
 
 The fitted R103 paddle could not click with the slide installed. Even

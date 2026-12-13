@@ -1,0 +1,118 @@
+{
+ "revision": "R105",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "written": {
+  "key-carrier.stl": {
+   "sha256": "cacc2c90edec1e69e9c95c24a57a23f2045891447432c391c084d89a6fd48800",
+   "volume_mm3": 10217.18
+  },
+  "models/Touch_Paddle-assembly.stl": {
+   "sha256": "3ac312f5a88feadbd484116d23d85eaf01e17b50dfb71bcd970e71970ff44d49",
+   "volume_mm3": 1985.87
+  },
+  "models/Lift_Stop_Bar-assembly.stl": {
+   "sha256": "ad060a5b366f31c4813c6dcae4c933b071f59bf38bb77fb6e5876967d3c3401e",
+   "volume_mm3": 100.44
+  }
+ },
+ "no_bent_catch_copy": "the holder has no catch",
+ "holder": {
+  "op1_seat": {
+   "filled_mm3": 143.37,
+   "deck_stops_at_u_mm": -3.5,
+   "board_edge_u_mm": -3.2,
+   "guide_clearance_mm": 0.3,
+   "under_the_edge_z_mm": 10.08,
+   "seat_z_mm": 10.2
+  },
+  "windows_removed_mm3": 248.8,
+  "deck_diamonds_at_xy_mm": [
+   [
+    -8.75,
+    7.65
+   ],
+   [
+    -8.75,
+    11.95
+   ],
+   [
+    -6.6,
+    9.8
+   ]
+  ],
+  "closed_cavities_filled_mm3": [
+   4.09
+  ],
+  "cleaned_r104_mm3": 10511.0,
+  "pockets": {
+   "x": [
+    7.5,
+    10.95
+   ],
+   "y": [
+    25.6,
+    33.4
+   ],
+   "floor": 8.0
+  },
+  "floor_left_under_a_pocket_mm": 0.73,
+  "windows": {
+   "spine_half_mm": 0.6,
+   "outer_x_mm": 6.2,
+   "floor_z_mm": 8.2,
+   "floor_left_mm": 0.93,
+   "base_and_shoulder_y_mm": [
+    [
+     27.0,
+     24.1
+    ],
+    [
+     36.6,
+     34.6
+    ]
+   ],
+   "bar_strip_kept_y_mm": [
+    27.0,
+    31.8
+   ]
+  }
+ },
+ "paddle": {
+  "land_at_the_two_ends_z": [
+   18.3549,
+   18.3541
+  ],
+  "lowest_point_z": 18.3501,
+  "tip": {
+   "nose_radius_mm": 0.35,
+   "straight_half_length_mm": 0.85,
+   "sunk_into_land_mm": 0.05,
+   "at_rest_board_uv_mm": [
+    -0.032,
+    0.085
+   ],
+   "flat_strip_width_mm": 0.36,
+   "forward_drift_at_full_press_mm": 0.098
+  },
+  "everything_else": "R104"
+ },
+ "bar": "R104, unchanged",
+ "local": {
+  "loops_to_holder_mm": {
+   "at_rest": 0.62,
+   "full_press_and_past": 0.62,
+   "and_0p25_sideways": 0.37
+  },
+  "paddle_into_holder_mm3": {
+   "at_rest": 0.0,
+   "full_press_and_past": 0.0
+  },
+  "bar_into_holder_mm3": 0.0
+ },
+ "source_sha256": {
+  "design105.py": "448a2ab60597927b35b3869e2f88ee4fd47d43a0e08e02498dec8ad0e4d3a88d",
+  "click104.py": "d4c53c51cbd79547f74319c9aebac72caf09ac3f7083f50ba2c94343a33d5edf",
+  "design104.py": "0d3c2c524a958aa32949d2db4f941bbfb712e0358dcad1441ccd4be3523893df"
+ }
+}

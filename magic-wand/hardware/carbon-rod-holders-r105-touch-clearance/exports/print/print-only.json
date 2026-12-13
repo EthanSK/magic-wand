@@ -1,0 +1,26 @@
+{
+  "source": "OP1-hinge.gcode.3mf",
+  "source_sha256": "22c5bd91e0428a4b60e2d3cc4b75f10d9ec7b3814453383d6ba5ad8369fc574c",
+  "file": "R105-Complete-Magic-Wand-A1-mini-PETG-print-only.3mf",
+  "sha256": "ddcf46387c970b6862c64f4786c50f65f47dad8d5d9f2258df3cfe85ed3adb71",
+  "gcode_sha256": "5c25df814c520c4dc74ed0566721df2ba28ab530b9a511600e4cf5fc0bc403da",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder"
+  ],
+  "reviewed_reports_sha256": {
+    "qualification.json": "d2f54defa2044540703f6c6d84cf70ae91ee198cfbfa0cc0013684fcac45624d"
+  }
+}
