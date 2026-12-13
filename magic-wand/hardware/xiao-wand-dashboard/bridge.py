@@ -507,7 +507,16 @@ class ActionControl:
         experiment=status.get('experiment')
         if isinstance(experiment,dict):
             if type(experiment.get('manualClickApplied')) is bool:result['manualClickApplied']=experiment['manualClickApplied']
-            result['rates']={key:experiment[key] for key in ('sensorHz','readingsPerSecond','reportsPerSecond','pointerEventsPerSecond') if type(experiment.get(key)) in (int,float) and math.isfinite(experiment[key]) and 0<=experiment[key]<=100000}
+            result['rates']={key:experiment[key] for key in ('sensorHz','requestedHz','readingsPerSecond','reportsPerSecond','pointerEventsPerSecond') if type(experiment.get(key)) in (int,float) and math.isfinite(experiment[key]) and 0<=experiment[key]<=100000}
+            state=experiment.get('rateState')
+            if state in ('offline','pending','confirmed','rejected','timeout'):result['rates']['state']=state
+            result['rates']['storageProblem']=experiment.get('rateStorageProblem') is True
+            totals=experiment.get('rateComparison')
+            if isinstance(totals,list):
+                fields=('hz','activeSeconds','comparedSeconds','dropMV')
+                result['rateComparison']=[{key:row[key] for key in fields} for row in totals[:8] if isinstance(row,dict)
+                    and all(type(row.get(k)) in (int,float) and abs(row[k])<=1e10 for k in fields)
+                    and 0<=row['comparedSeconds']<=row['activeSeconds']]
         settings=status.get('settings')
         if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
             keys=[key for key in settings['sessionSupported'][:64] if isinstance(key,str) and re.fullmatch(r'[A-Za-z]{1,64}',key)]
@@ -517,6 +526,9 @@ class ActionControl:
                 'unavailable':{key:unavailable[key][:160] for key in keys if isinstance(unavailable,dict) and isinstance(unavailable.get(key),str)},
                 'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials],
                 'sessionSelectable':[key for key in keys if key in settings.get('sessionSelectable',[key for key in keys if key not in unavailable])]}
+            choices=settings.get('sensorRates')
+            if 'sensorRate' in keys and isinstance(choices,list):
+                result['sensorRates']=[hz for hz in choices[:8] if type(hz) is int and 1<=hz<=1000]
         return result
     def versions(self,status):
         # Running receiver status, never the repository's desired release.
@@ -562,6 +574,8 @@ class ActionControl:
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
             if not reset and (setting not in controls.get('sessionSelectable',controls.get('sessionSupported',[]))):
                 return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
+            if not reset and setting=='sensorRate' and (type(enabled) is not int or enabled not in (state.get('features') or {}).get('sensorRates',[])):
+                return 400,{'confirmed':False,'reason':'Choose one of the listed sensor rates.'}
             info=self.support.stat()
             if info.st_uid!=os.geteuid() or info.st_mode&0o022:return 503,{'confirmed':False,'reason':'Receiver controls unavailable.'}
             request=uuid.uuid4().hex;lock=self.support/'settings.mcp.lock';temporary=self.support/f'.settings-{request}';target=self.support/'settings.request'
@@ -650,6 +664,8 @@ def parse_feature_post(headers,body,port):
     if isinstance(value,dict) and value=={'resetSession':True} and type(value.get('resetSession')) is bool:return 200,value
     if not isinstance(value,dict) or not isinstance(value.get('setting'),str) or not re.fullmatch(r'[A-Za-z]{1,64}',value['setting']):return 400,'shape'
     if set(value)=={'setting','enabled'} and type(value['enabled']) is bool:return 200,value
+    # The receiver owns the list of supported trials and validates membership.
+    if set(value)=={'setting','value'} and value['setting']=='sensorRate' and type(value['value']) is int and 1<=value['value']<=1000:return 200,{'setting':'sensorRate','enabled':value['value']}
     if set(value)=={'setting','value'} and value['setting']=='maximumPointerStepMilliseconds' and type(value['value']) is int and 1<=value['value']<=50:return 200,{'setting':value['setting'],'enabled':value['value']}
     return 400,'shape'
     return 200,value

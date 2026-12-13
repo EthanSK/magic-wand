@@ -681,3 +681,21 @@ test('Offset gauge uses signed board rates, fixed 3D axes and a safe empty state
  assert.deepEqual(s.orientation,[0,0,0]);
  s.connect('Bluetooth');assert.equal(s.latestGyro,null);
 });
+
+import {sensorRateView} from '../hardware/xiao-wand-dashboard/model.mjs';
+test('Sensor rate shows the actual and requested rates separately and qualifies voltage history',()=>{
+ const features={device:'sense',sensorRates:[104,208,416],rates:{sensorHz:416,state:'pending'},
+  settings:{values:{sensorRate:208},defaults:{sensorRate:416},sessionOnly:['sensorRate'],sessionSelectable:['sensorRate']},
+  rateComparison:[{hz:104,activeSeconds:4500,comparedSeconds:3600,dropMV:24},{hz:208,activeSeconds:600,comparedSeconds:550,dropMV:3}]};
+ const a={features,available:true,connected:true,ready:true};
+ const view=()=>sensorRateView(a,receiverFeatures(a,0));
+ assert.equal(view().editable,true);assert.equal(view().rows[1].selected,true);
+ assert.match(view().current,/Wand 416 Hz.*Default 416 Hz.*Session 208 Hz.*Waiting/);
+ assert.match(view().rows[0].detail,/24.0 mV/);assert.match(view().rows[1].detail,/Collecting/);
+ features.rates.state='rejected';assert.match(view().current,/rejected/);
+ features.rates.state='timeout';assert.match(view().current,/No confirmation/);
+ features.rates.sensorHz=208;features.rates.state='confirmed';assert.doesNotMatch(view().current,/Waiting/);
+ a.paused=true;assert.match(view().note,/Debug keeps the sensor active/);
+ a.connected=false;assert.equal(view().editable,false);assert.doesNotMatch(view().current,/Wand 208/);
+ assert.equal(sensorRateView(null,receiverFeatures(null,0)).visible,false);
+});

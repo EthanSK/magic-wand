@@ -47,6 +47,7 @@ final class FakeOwner: WandSettingsOwner {
     }
     var trials: [String] = []
     func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
+        if setting == .sensorRate { trials.append(setting.rawValue);return }
         let savedBefore = saved
         try persistAndApply(setting, value)
         saved = savedBefore
@@ -82,7 +83,7 @@ precondition(state.unavailableReason(.flickScroll) == "Use Control V1.", "V3 ign
 precondition(state.unavailableReason(.tapToClick) == nil && state.unavailableReason(.pointerSensitivity) == nil)
 let status = state.status
 precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
-precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["automaticCalibration", "flickScroll", "gyroRotation", "nativeTripleClick", "pointerPlayback", "quietMouseHold", "rainbowScreenshot", "screenshotCursor", "steadyAim", "tinyShakeSmoothing"])
+precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["automaticCalibration", "flickScroll", "gyroRotation", "nativeTripleClick", "pointerPlayback", "quietMouseHold", "rainbowScreenshot", "screenshotCursor", "sensorRate", "steadyAim", "tinyShakeSmoothing"])
 print("PASS: current values and availability")
 
 // Trials have no save; an explicit saved choice wins even if the effective
@@ -295,6 +296,23 @@ for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRig
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)
 }
+let rateOwner=FakeOwner(current)
+rateOwner.settingsFacts.sensorRateBaseline=416
+rateOwner.settingsFacts.canSetSensorRate=true
+let rateControl=WandSettingsController(owner:rateOwner)
+precondition(rateControl.state.number(.sensorRate)==416)
+for hz in [104,208,416,208] {
+ try rateControl.change(.sensorRate,.number(hz),scope:.session)
+ precondition(rateControl.state.number(.sensorRate)==hz && rateOwner.saved.isEmpty)
+}
+try rateControl.resetSession()
+precondition(rateControl.state.number(.sensorRate)==416 && rateControl.sessionValues.isEmpty)
+for bad in [0,105,169,833,6660] {
+ expectError(.invalid(.sensorRate),{try rateControl.change(.sensorRate,.number(bad),scope:.session)},"unsupported sensor rate")
+}
+expectError(.unavailable(.sensorRate,"Use the session buttons in Debug."),{try rateControl.change(.sensorRate,.number(104))},"rate changes stay temporary")
+rateOwner.settingsFacts.canSetSensorRate=false
+precondition(rateControl.state.sessionUnavailableReason(.sensorRate) != nil)
 let debugOwner=FakeOwner(current),debug=WandSettingsController(owner:debugOwner)
 try debug.change(.maximumPointerStepMilliseconds,.number(10),scope:.session)
 precondition(debug.state.number(.maximumPointerStepMilliseconds)==10 && debugOwner.saved.isEmpty)

@@ -5,7 +5,8 @@ import Foundation
 import CoreFoundation
 
 struct WandExperimentConfiguration: Equatable {
-    static let rates: Set<Int> = [104, 208, 416, 833, 1660, 3330, 6660]
+    static let comparisonRates = [104, 208, 416]
+    static let rates: Set<Int> = Set(comparisonRates + [833, 1660, 3330, 6660])
     let visible: Bool
     let label: String
     let sensorHz: Int?
@@ -83,5 +84,63 @@ struct WandExperimentRateReply: Equatable {
               parts[2].hasPrefix("mode="), let mode = Int(parts[2].dropFirst(5)), (0...2).contains(mode),
               parts[3] == "ok=1" || parts[3] == "ok=0" else { return nil }
         return .init(hz: hz, mode: mode, accepted: parts[3] == "ok=1")
+    }
+}
+
+/// Active Bluetooth time at each confirmed sensor rate. Only uninterrupted
+/// pairs of battery readings count toward voltage loss. A rate change, sleep,
+/// charging, a stall or missing telemetry breaks the pair. Never sum only
+/// downward changes: small upward fluctuations must cancel downward noise.
+struct WandRateComparison {
+    struct Total: Codable, Equatable {
+        var seconds=0.0, compared=0.0, drop=0.0
+        var valid: Bool {
+            [seconds,compared,drop].allSatisfy(\.isFinite) && seconds>=0 && compared>=0 && compared<=seconds
+        }
+    }
+    typealias Totals = [Int:Total]
+    private(set) var totals: Totals = [:]
+    private var previous: (time:Double,wall:Double,hz:Int)?
+    private var anchor: (time:Double,mV:Int)?
+    private var lastBattery: Double?
+    var rows: [[String:Any]] {
+        WandExperimentConfiguration.comparisonRates.map { hz in
+            let t=totals[hz] ?? Total()
+            return ["hz":hz,"activeSeconds":Int(t.seconds),"comparedSeconds":Int(t.compared),"dropMV":t.drop]
+        }
+    }
+    static func load(_ file:URL) throws -> Totals {
+        guard FileManager.default.fileExists(atPath:file.path) else{return [:]}
+        let info=try file.resourceValues(forKeys:[.isRegularFileKey,.fileSizeKey,.isSymbolicLinkKey])
+        guard info.isRegularFile==true,info.isSymbolicLink != true,(info.fileSize ?? Int.max)<4096 else {throw CocoaError(.fileReadCorruptFile)}
+        let result=try JSONDecoder().decode(Totals.self,from:Data(contentsOf:file))
+        guard result.allSatisfy({WandExperimentConfiguration.comparisonRates.contains($0.key) && $0.value.valid && $0.value.seconds<1e10 && abs($0.value.drop)<1e10}) else {throw CocoaError(.fileReadCorruptFile)}
+        return result
+    }
+    static func save(_ totals:Totals,to file:URL) throws {
+        try JSONEncoder().encode(totals).write(to:file,options:.atomic)
+        try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:file.path)
+    }
+    mutating func restore(_ values:Totals) {interrupt();totals=values}
+    mutating func interrupt() {previous=nil;anchor=nil;lastBattery=nil}
+    mutating func tick(now:Double,wall:Double,hz:Int?,readings:Double,measured:Double,mV:Int,eligible:Bool) {
+        guard eligible,let hz,WandExperimentConfiguration.comparisonRates.contains(hz),
+              now.isFinite,wall.isFinite,(0...15).contains(now-measured),(2500...4500).contains(mV),
+              (0.65...1.35).contains(readings/Double(hz)) else {interrupt();return}
+        defer {previous=(now,wall,hz)}
+        guard let prior=previous,prior.hz==hz,(0.1...2.5).contains(now-prior.time),
+              abs((wall-prior.wall)-(now-prior.time))<1 else {
+            interrupt();lastBattery=measured;return
+        }
+        totals[hz,default:Total()].seconds+=now-prior.time
+        // A fresh pack sample must fall entirely inside this trial.
+        guard measured != lastBattery else{return}
+        lastBattery=measured
+        guard measured>=prior.time-2.5,(3550...4050).contains(mV) else{anchor=nil;return}
+        defer {anchor=(measured,mV)}
+        if let start=anchor,(6...15).contains(measured-start.time),abs(start.mV-mV)<=75 {
+            totals[hz,default:Total()].compared+=measured-start.time
+            totals[hz,default:Total()].drop+=Double(start.mV-mV)
+        }
     }
 }

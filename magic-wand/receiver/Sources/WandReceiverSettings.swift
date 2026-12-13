@@ -26,7 +26,9 @@ extension WandReceiver: WandSettingsOwner {
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
-            maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
+            maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
+            sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
+            roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
             calibrationSummary: calibrationSummary)
     }
 
@@ -81,7 +83,9 @@ extension WandReceiver: WandSettingsOwner {
     /// options with the controller's process-lifetime overlay. — GPT-6.1 Sol
     func applyForSession(_ setting: WandSetting, _ value: WandSettingValue) throws {
         guard setting.supportsSession else { throw WandSettingError.unavailable(setting, "This setting needs a saved change.") }
-        if case (.wandGuide,.flag(let visible)) = (setting,value) {
+        if case (.sensorRate,.number(let hz)) = (setting,value) {
+            experiment.setRateTrial(hz)
+        } else if case (.wandGuide,.flag(let visible)) = (setting,value) {
             guard let guide,guide.setForSession(visible) else {throw WandSettingError.unavailable(setting,"Wand Guide content is missing from this build.")}
         } else {refreshFeatureFlags()}
         status()
@@ -90,6 +94,7 @@ extension WandReceiver: WandSettingsOwner {
 
     /// Reload saved choices without writing them; restart and Reset agree. — GPT-6.1 Sol
     func restoreSavedSettings() throws {
+        experiment.setRateTrial(nil)
         refreshFeatureFlags()
         if let guide {guide.restoreSavedChoice()}
         status()

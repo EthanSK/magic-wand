@@ -13,6 +13,7 @@ final class WandSenseUpdateSession {
     var requestID: String?
     var timer: Timer?
     var batteryMillivolts: Int?, charging = false
+    var batteryStamp = -Double.infinity
     var progress:(acknowledged:Int,total:Int)?
     var bootloaderEntry: [String: Any]?
 }
@@ -154,7 +155,7 @@ extension WandReceiver {
     }
 
     func senseUpdateConnectionLost() { senseUpdate.preparation.cancel(); senseUpdate.setup.reset(); performSenseUpdate(senseUpdate.flow.connectionLost()) }
-    func senseUpdateBattery(millivolts: Int, charging: Bool) { senseUpdate.batteryMillivolts = millivolts; senseUpdate.charging = charging }
+    func senseUpdateBattery(millivolts: Int, charging: Bool) { senseUpdate.batteryMillivolts = millivolts; senseUpdate.charging = charging; senseUpdate.batteryStamp=ProcessInfo.processInfo.systemUptime }
 
     private func performSenseUpdate(_ effects: [WandSenseUpdateFlow.Effect]) {
         let update = senseUpdate

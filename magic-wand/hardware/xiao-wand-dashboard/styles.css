@@ -372,3 +372,13 @@ footer { text-align:center; padding:20px 0 6px }
   .feature-toggle:before { transition:left .14s ease }
   button { transition:background-color .14s,border-color .14s }
 }
+
+.sensor-trial { margin-top:var(--gap); padding:var(--pad); border-radius:16px; background:#211a30; border:1px solid var(--line) }
+.sensor-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px }
+.sensor-head h3,.sensor-trial p { margin:0 }
+#sensor-current,.sensor-trial span,.sensor-trial summary { font-size:13px; font-variant-numeric:tabular-nums; color:var(--sub) }
+#sensor-choices { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:9px; margin:12px 0 }
+#sensor-choices>div { display:grid; gap:6px; text-align:center; min-width:0 }
+#sensor-choices button[aria-pressed=true] { color:var(--ink); background:#463064; border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
+#sensor-choices span { min-height:2.6em; line-height:1.3 }
+.sensor-trial summary { cursor:pointer; margin-top:5px }

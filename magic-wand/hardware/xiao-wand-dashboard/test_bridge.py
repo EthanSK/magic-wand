@@ -146,6 +146,27 @@ class BridgeTests(unittest.TestCase):
   self.assertNotIn('hours',json.dumps(a.state()),'no runtime is invented')
  def trial_status(self):
   return {'pid':4242,'actionsPaused':False,'ready':True,'connected':True,'recording':False,'updatedAt':'2026-12-10T20:00:00Z','settings':{'sessionSupported':['pointerSmoothing'],'values':{'pointerSmoothing':True,'private':'secret'},'unavailable':{},'sessionOnly':[]}}
+ def test_sensor_rate_trial_only_from_native_list(self):
+  status=self.trial_status()
+  status['settings'].update(sessionSupported=['sensorRate'],sessionSelectable=['sensorRate'],sensorRates=[104,208,416],values={'sensorRate':416})
+  status['experiment']={'sensorHz':416,'rateState':'confirmed','rateComparison':[dict(hz=104,activeSeconds=3500,comparedSeconds=2900,dropMV=31,private='secret'),dict(hz=208)]}
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text());self.assertEqual(value['scope'],'session');self.assertEqual(value['settings'],{'sensorRate':208});request.unlink()
+   status['settings']['values']['sensorRate']=208
+   status['settingsRequest']={'id':value['id'],'applied':['sensorRate'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  self.assertEqual(a.trial('sensorRate',169)[0],400)
+  self.assertEqual(a.trial('sensorRate',True)[0],400)
+  code,result=a.trial('sensorRate',208)
+  self.assertEqual(code,200);self.assertTrue(result['confirmed'])
+  facts=result['state']['features']
+  self.assertEqual(facts['settings']['values']['sensorRate'],208)
+  self.assertEqual(facts['rates']['sensorHz'],416)
+  self.assertEqual(len(facts['rateComparison']),1);self.assertNotIn('secret',json.dumps(facts))
+  self.assertEqual(sorted(p.name for p in root.iterdir()),['status.json'])
  def test_session_trial_uses_native_receipt_and_never_saved_configuration(self):
   status=self.trial_status()
   def receiver(root):
@@ -187,6 +208,9 @@ class BridgeTests(unittest.TestCase):
  def test_session_trial_post_refuses_cross_origin_persistence_and_arbitrary_shapes(self):
   ok={'Host':'127.0.0.1:8872','Origin':'http://127.0.0.1:8872','Content-Type':'application/json','Sec-Fetch-Site':'same-origin'}
   self.assertEqual(parse_feature_post(ok,b'{"setting":"pointerSmoothing","enabled":false}',8872),(200,{'setting':'pointerSmoothing','enabled':False}))
+  self.assertEqual(parse_feature_post(ok,b'{"setting":"sensorRate","value":208}',8872),(200,{'setting':'sensorRate','enabled':208}))
+  for value in ('true','0','1.4','"104"','6660'):
+   self.assertEqual(parse_feature_post(ok,('{"setting":"sensorRate","value":'+value+'}').encode(),8872)[0],400)
   self.assertEqual(parse_feature_post({**ok,'Origin':'http://evil.example'},b'{}',8872)[0],403)
   for body in [b'{"setting":"pointerSmoothing","enabled":0}',b'{"setting":"pointerSmoothing","enabled":false,"scope":"saved"}',b'{"setting":"../../script","enabled":false}']:
    self.assertEqual(parse_feature_post(ok,body,8872)[0],400)

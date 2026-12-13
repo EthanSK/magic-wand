@@ -65,3 +65,53 @@ precondition(!experiment.manualClick && changed==4,"the actual checkbox action d
 stored=try JSONSerialization.jsonObject(with:Data(contentsOf:url)) as? [String:Any]
 precondition(stored?["manualClick"] as? Bool==false && stored?["sensorHz"] as? Int==416)
 print("PASS: actual native checkbox action persists reversible mode without window or input")
+
+// Real controller requests stay separate from firmware confirmation.
+let compareURL=folder.appendingPathComponent("compare.json")
+let sourceData=try JSONSerialization.data(withJSONObject:["version":1,"visible":false,"label":"Existing settings","manualClick":true,"sensorHz":416])
+try sourceData.write(to:compareURL)
+let trial=WandExperiment(url:compareURL)
+trial.connection(hz:416,supportsRateControl:true,now:0)
+var requests=[String]()
+func poll(_ t:Double,_ ok:Bool=true){trial.tick(now:t,maySend:ok,send:{requests.append($0)})}
+poll(1);trial.setRateTrial(208);poll(2,false);precondition(requests.isEmpty)
+poll(3);precondition(requests==["R208"] && trial.status["sensorHz"] as? Int==416)
+trial.reply("rate hz=208 mode=2 ok=1");poll(4)
+precondition(trial.status["rateState"] as? String=="confirmed" && trial.status["sensorHz"] as? Int==208)
+trial.setRateTrial(104);poll(5);trial.setRateTrial(nil)
+trial.reply("rate hz=104 mode=2 ok=1");poll(6)
+precondition(requests==["R208","R104","R416"])
+trial.reply("rate hz=416 mode=2 ok=1");poll(7)
+trial.setRateTrial(169);poll(8);precondition(requests.count==3 && trial.manualClick)
+trial.setRateTrial(104);poll(9);trial.reply("rate hz=416 mode=2 ok=0");poll(12)
+precondition(requests.count==4 && trial.status["rateState"] as? String=="rejected")
+trial.disconnected(now:13);poll(14)
+trial.connection(hz:416,supportsRateControl:true,now:15);poll(16)
+precondition(requests.count==5 && requests.last=="R104")
+trial.setRateTrial(nil);trial.reply("rate hz=104 mode=2 ok=1");poll(17)
+let finalData=try Data(contentsOf:compareURL)
+precondition(requests.last=="R416" && sourceData==finalData)
+var history=WandRateComparison()
+func sample(_ t:Int,_ hz:Int,_ mv:Int,_ allowed:Bool=true,readings:Int?=nil) {
+ history.tick(now:Double(t),wall:Double(100+t),hz:hz,readings:Double(readings ?? hz),measured:Double(t/10*10),mV:mv,eligible:allowed)
+}
+for t in 0...39 {sample(t,416,[3803,3800,3796,3799][t/10])}
+precondition(history.totals[416]?.seconds==39 && history.totals[416]?.compared==20 && history.totals[416]?.drop==1,"voltage can rebound")
+for t in 40...49 {sample(t,208,3750)}
+sample(50,208,3749,false)
+for t in 51...60 {sample(t,208,3748)}
+sample(61,208,3748,readings:2)
+sample(70,208,3747)
+sample(800,208,3400)
+precondition(history.totals[208]?.compared==0 && history.totals[208]?.seconds==18,"no mixed-rate, paused, stale or sleeping time")
+for t in 801...830 {sample(t,104,3390)}
+precondition(history.totals[104]?.seconds==29 && history.totals[104]?.compared==0,"empty-pack voltage excluded from comparison")
+history.interrupt()
+let file=folder.appendingPathComponent("totals.json")
+try WandRateComparison.save(history.totals,to:file)
+var restored=WandRateComparison()
+restored.restore(try WandRateComparison.load(file))
+precondition(restored.totals==history.totals && restored.rows.count==3)
+try Data("invalid".utf8).write(to:file)
+precondition((try? WandRateComparison.load(file))==nil)
+print("PASS: session rates, reset, firmware acknowledgement and comparable battery time")

@@ -573,3 +573,31 @@ export function technicalVersionLabels({receiver=null,schema=null}={}) {
   if(Number.isInteger(schema))labels.push(`Data format ${schema}`);
   return labels;
 }
+
+// Firmware confirmation, the chosen trial and ordinary defaults are distinct.
+export function sensorRateView(actions,view) {
+  const facts=actions?.features,choices=facts?.sensorRates??[],settings=facts?.settings;
+  const rates=facts?.rates??{},chosen=settings?.values?.sensorRate,normal=settings?.defaults?.sensorRate;
+  const live=view.live&&facts?.device==='sense',selected=Number.isInteger(chosen)?chosen:null;
+  const visible=choices.length>0&&facts?.device==='sense';
+  const editable=live&&settings?.sessionSelectable?.includes('sensorRate')===true;
+  const actual=live&&Number.isInteger(rates.sensorHz)?rates.sensorHz:null;
+  const result=actual===null?'Waiting for the wand':rates.state==='rejected'?'Change rejected':
+    rates.state==='timeout'?'No confirmation':rates.state==='offline'?'Rate control unavailable':
+    actual!==selected||rates.state!=='confirmed'?'Waiting for confirmation':'';
+  const current=[actual!==null?`Wand ${actual} Hz`:'',Number.isInteger(normal)?`Default ${normal} Hz`:'',
+    settings?.sessionOnly?.includes('sensorRate')?`Session ${selected} Hz`:'',result].filter(Boolean).join(' · ');
+  const note=rates.storageProblem?'Battery history unavailable.':
+    !editable?'Connect a compatible wand and release the buttons to change the rate.':
+    actions.paused?'Actions paused. Debug keeps the sensor active. Comparison paused.':
+    'Lower rates take fewer readings. Higher rates pick up changes sooner.';
+  const rows=choices.map(hz=>{
+    const row=facts.rateComparison?.find(t=>t.hz===hz);
+    const time=row?.activeSeconds??0,seconds=row?.comparedSeconds??0;
+    const used=time<60?'<1 min':time<3600?`${Math.floor(time/60)} min`:`${(time/3600).toFixed(1)} h`;
+    const drop=seconds>=1800&&Number.isFinite(row.dropMV)?row.dropMV*3600/seconds:null;
+    const loss=drop===null?'Collecting data':drop<=0?'No net drop':`${drop.toFixed(1)} mV/h`;
+    return {hz,selected:view.available&&hz===selected,detail:!row||rates.storageProblem?'No data':`${time?used:'0 min'} active · ${loss}`};
+  });
+  return {visible,editable,current,note,rows};
+}

@@ -139,6 +139,16 @@ precondition(WandHoldTarget.classify(roles:["AXStaticText","AXGroup","AXScrollAr
 precondition(WandHoldTarget.classify(roles:["AXGroup","AXWebArea"]) == .scroll,"web documents scroll")
 precondition(WandHoldTarget.classify(roles:["AXValueIndicator","AXScrollBar","AXScrollArea"]) == .drag,"a scroll bar thumb drags")
 precondition(WandHoldTarget.classify(roles:["AXSlider"]) == .drag && WandHoldTarget.classify(roles:["AXSplitter"]) == .drag)
+for point in [CGPoint(x:100,y:300),CGPoint(x:899,y:400),CGPoint(x:450,y:101),CGPoint(x:450,y:700),CGPoint(x:902,y:701)] {
+ precondition(WandResizeEdge.contains(point,window:titleWindow))
+}
+for point in [CGPoint(x:104,y:302),CGPoint(x:907,y:300),CGPoint(x:100,y:800),CGPoint(x:CGFloat.nan,y:300)] {
+ precondition(!WandResizeEdge.contains(point,window:titleWindow))
+}
+precondition(!WandResizeEdge.contains(.zero,window:.zero))
+precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeResizeEdge:true).target == .drag)
+precondition(WandHoldTarget.classify(roles:["AXSplitGroup","AXWebArea"]) == .scroll)
+precondition(WandHoldTarget.classify(roles:["AXGroup","AXScrollArea","AXHandle"]) == .scroll)
 // List-like containers, a bare window/app hit and layout-only chains stay unknown.
 for roles in [["AXList","AXWindow"],["AXDockItem","AXList","AXApplication"],["AXStaticText","AXCell","AXRow","AXWindow"],["AXWindow"],["AXApplication"],["AXGroup","AXWindow"],["AXGroup","AXSplitGroup","AXWindow"]] {
  precondition(WandHoldTarget.classify(roles:roles) == .unknown,"an ancestor window alone does not prove there is no scroll: \\(roles)")
@@ -193,6 +203,13 @@ for _ in 0..<30 {scroll.handleRaw("10000,0,2680,1")}
 precondition(!Harness.wheelPairs.isEmpty && scroll.downs==0,"a scroll area scrolls and never drags")
 scroll.handleRaw("10000,0,2680,0");precondition(!scroll.heldScroll.active && scroll.buttons==0)
 
+// One press with no prior tap must use the ordinary native mouse sequence.
+for role in ["AXGrowArea","AXHandle","AXSplitter"] {
+ let edge=press(["AXGroup",role,"AXWebArea"]);wait(0.26);Harness.wheelPairs=[]
+ edge.handleRaw("10000,0,2680,1");edge.handleRaw("10000,0,2680,1")
+ precondition(edge.downs==1 && edge.buttons==1 && edge.heldScroll.dragging && Harness.wheelPairs.isEmpty)
+ edge.handleRaw("10000,0,2680,0");precondition(edge.buttons==0 && !edge.heldScroll.active)
+}
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")
