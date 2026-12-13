@@ -484,6 +484,9 @@ class ActionControl:
         # Found and fixed by GPT-6.1 Sol.
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
+        calibration=status.get('deskCalibration')
+        if isinstance(calibration,dict) and calibration.get('phase') in ('waiting','checking','checked','retry','mismatch') and all(type(calibration.get(key)) is bool for key in ('known','saved')):
+            result['deskCalibration']={key:calibration[key] for key in ('known','saved','phase')}
         for key in ('directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value

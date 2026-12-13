@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.40 (251) stays in the Dock while running. Open it or switch back to show Settings. Diagnostics opens Debug in Chrome. Automatic calibration checks the gyro while the touch wand rests untouched on a desk. Each wand keeps its own calibration.
 - Receiver 1.3.39 (250) uses the same scrolling in every direction. With Smooth scrolling on, move left or right to scroll sideways. Hold still to keep scrolling, flick again to speed up and release to stop. Turn it off for Back and Forward swipes.
 - Receiver 1.3.36 (247) adds Native triple-click to the main Debug controls. Play back late movement and Catch up late movement are now under More Feature Flags.
 - Receiver 1.3.35 (246) lets you triple-click text with the mouse button on the touch wand. The app decides what to select. If Screenshot triple-click is on, it still starts a screenshot.
@@ -349,7 +350,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.39 (250) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
+Receiver 1.3.40 (251) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

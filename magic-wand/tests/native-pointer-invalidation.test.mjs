@@ -74,7 +74,12 @@ test('late sensor movement cannot cross a pointer reset, but a fresh sample can'
 ${protocol.slice(c,d)}
 let pointerMotionCutoff=10.0,dropLate=false,gyro:[Int]?=[1,2,3],arrival=11.0
 var senseStaleReadings=0
+struct Orientation {var senseZero:[Int]?}
+struct Filter {var orientation=Orientation()}
+var usesDeskCalibration=true,motionFilter=Filter()
 ${s.slice(a,b)}
+precondition(motion(at:10.01)==nil)
+motionFilter.orientation.senseZero=[0,0,0]
 precondition(motion(at:9.99)==nil && motion(at:10)==nil)
 precondition(motion(at:10.01)==gyro)
 `);

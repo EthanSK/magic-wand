@@ -85,9 +85,10 @@ button.managed+button.managed:before { content:'·'; color:var(--muted) }
 .feature-flags,.feature-flags-compact,.motion-grid,.bottom-grid,.r58-grid,.buttons { display:grid; gap:var(--gap) }
 /* Primary trials follow the full-width rotation control. */
 .feature-flags { grid-template-columns:repeat(3,minmax(0,1fr)) }
-.feature-flag[data-feature=gyro-rotation] { --tone:#91caff; grid-column:1/-1 }
+.feature-flag[data-feature=desk-calibration] { --tone:#8de2bb; grid-column:1/-1 }
+.feature-flag[data-feature=gyro-rotation] { --tone:#91caff }
 @media (min-width:650px) {
-  .feature-flag[data-feature=gyro-rotation] {
+  .feature-flag[data-feature=desk-calibration] {
     grid-template-columns:auto 1fr auto auto; grid-template-rows:auto auto auto;
     grid-template-areas:"icon title value toggle" "icon note note note" "status status status status";
   }

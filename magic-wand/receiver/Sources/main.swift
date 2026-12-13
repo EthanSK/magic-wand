@@ -239,6 +239,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var isSense: Bool { deviceSettings.profile == .sense }
     var senseLink: WandSenseLink?
     var senseVirtual: WandVirtualPuck?
+    var deskCalibration=WandDeskCalibration()
+    var deskCalibrationTimer:Timer?
+    var deskInputsAtRest=false
+    var deskCalibrationSaved=false
     /// The gain the running Sense program multiplied in at boot or bridge load.
     /// A live Sensitivity change applies the ratio from it; nil: no program. — Claude Opus 5.5
     var appliedSensePointerGain:Double?
@@ -427,7 +431,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
               let data=String(line[marker.upperBound...]).trimmingCharacters(in:.whitespacesAndNewlines).data(using:.utf8),
               let value=try? JSONDecoder().decode(WandCalibration.self,from:data),value.valid else{return}
         if isSense {motionFilter.orientation.senseZero=SIMD3(value.x,value.y,value.z)}
-        do {try WandCalibrationStore.write(value,to:calibrationURL(for:id),device:id);log("KNOWN_CALIBRATION_SAVED")}
+        defer {if isSense {status()}}
+        if isSense {deskCalibrationSaved=false}
+        do {
+            try WandCalibrationStore.write(value,to:calibrationURL(for:id),device:id)
+            if isSense {deskCalibrationSaved=true}
+            log("KNOWN_CALIBRATION_SAVED")
+        }
         catch {log("KNOWN_CALIBRATION_SAVE_FAILED",error.localizedDescription)}
     }
     func checkPowerPolicy() {
@@ -490,6 +500,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let shortcut=debugControlFlags[.screenshotTripleClick] == true
         if shortcut != hasScreenshotTripleClick {nativeClicks.cancel();tripleClick.cancel()}
         hasScreenshotTripleClick=shortcut
+        debugControlFlags[.automaticCalibration]=settings.sessionFlag(.automaticCalibration,otherwise:WandSetting.automaticCalibration.defaultFlag)
+        if !usesDeskCalibration { cancelDeskCalibration() }
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
@@ -746,7 +758,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         value["settings"]=settingsState.status
         value["pointerConfigurationGain"]=motionFilter.configuredPointerGain
         if let request=settings.lastRequest {value["settingsRequest"]=request.status}
-        if isSense {value["senseFirmwareUpdate"]=firmwareStatus}
+        if isSense {
+            value["senseFirmwareUpdate"]=firmwareStatus
+            value["deskCalibration"]=["known":motionFilter.orientation.senseZero != nil,
+                "saved":deskCalibrationSaved,"phase":deskCalibration.phase] as [String:Any]
+        }
         if let percent=batteryPercent,let volts=batteryVolts,let measured=batterySampleAt {
             value["battery"]=["percent":percent,"volts":volts,"measuredAt":measured.timeIntervalSince1970]
         }
@@ -2804,7 +2820,7 @@ func exitReceiver() -> Never { diagnosticOutput.flush(); exit(0) }
 let instanceLock = open(support.appendingPathComponent("receiver.lock").path, O_CREAT | O_RDWR, S_IRUSR | S_IWUSR)
 guard instanceLock >= 0, flock(instanceLock, LOCK_EX | LOCK_NB) == 0 else { log("ALREADY_RUNNING"); exitReceiver() }
 let application=NSApplication.shared
-application.setActivationPolicy(.accessory)
+application.setActivationPolicy(.regular)
 WandRecordingState.prepareNativeIdentity()
 WandInputLane.shared.start()
 let receiver = WandInputLane.shared.sync { WandReceiver() }

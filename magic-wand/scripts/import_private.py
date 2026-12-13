@@ -42,6 +42,7 @@ FILES = {
     "wand-experiment.swift": ("receiver/Sources/WandExperiment.swift", "verbatim"),
     "wand-experiment-model.swift": ("receiver/Sources/WandExperimentModel.swift", "verbatim"),
     "wand-navigation-feedback.swift": ("receiver/Sources/WandNavigationFeedback.swift", "verbatim"),
+    "wand-desk-calibration.swift": ("receiver/Sources/WandDeskCalibration.swift", "verbatim"),
     "wand-calibration.swift": ("receiver/Sources/WandCalibration.swift", "verbatim"),
     "wand-uart.swift": ("receiver/Sources/WandUART.swift", "verbatim"),
     "wand-sense-update.swift": ("receiver/Sources/WandSenseUpdate.swift", "verbatim"),

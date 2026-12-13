@@ -69,6 +69,10 @@ extension WandReceiver {
                 if wasAsleep {log("DESK_WAKE","button")}
             }
         }
+        if let firmware=senseInfo?.update.firmwareNumber,firmware>=WandSenseControlRoles.minimumFirmware {
+            deskInputsAtRest=WandButtonCheck.allAtRest(event,inputs:WandSenseControlRoles.checkInputs(firmware:firmware))
+            if !deskInputsAtRest {cancelDeskCalibration()}
+        }
         senseLatestInput=(event,now)
         guard buttonCheck.active,buttonCheck.observe(event,now:now) else{return}
         if !buttonCheck.active {restoreAfterButtonCheck()}else{status()}
