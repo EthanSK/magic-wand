@@ -30,6 +30,10 @@ spin(0.15); precondition(owned.count == 1, "one owner after repeated starts")
 var callback = false
 owner.whenReady { callback = true }
 precondition(callback)
+var rechecked = false
+owner.whenReady(recheck: true) { rechecked = true }
+precondition(!rechecked, "the Diagnostics window must wait for the new probe")
+wait("verify the existing reader before navigation") { rechecked }
 owned[0].terminate()
 wait("a lost observer must restart without opening Diagnostics") {
     owned.count == 2 && firstEvents.filter { $0 == "RECEIVER_DASHBOARD_READY" }.count == 2
@@ -60,7 +64,10 @@ let refused = WandReceiverDashboard(url: URL(string: "http://127.0.0.1:\(otherPo
         foreignLaunches += 1; return process(otherPort)
     }, report: { foreignEvents.append($0) })
 refused.start()
+var didOpen = false
+refused.whenReady(recheck: true) { didOpen = true }
 wait("reject unrelated service") { foreignEvents.contains("RECEIVER_DASHBOARD_UNEXPECTED_RESPONSE") }
+precondition(!didOpen, "never open a foreign page inside the receiver")
 refused.stop()
 precondition(foreignLaunches == 0 && foreign.isRunning, "preserve a foreign server")
 foreign.terminate()

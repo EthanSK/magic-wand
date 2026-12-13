@@ -64,7 +64,30 @@ window.addEventListener('keyup',e=>{if(keys[e.code])hold(keys[e.code],false);});
 window.addEventListener('blur',()=>{for(const b of BUTTONS)hold(b.key,false);});
 $('usb').addEventListener('click',()=>connect('USB'));$('ble').addEventListener('click',()=>connect('Bluetooth'));$('demo').addEventListener('click',startDemo);$('stop').addEventListener('click',stop);
 $('pause').addEventListener('click',()=>{for(const b of BUTTONS)hold(b.key,false);demoPaused=!demoPaused;$('pause').textContent=demoPaused?'Resume demo data':'Pause demo data';notice(demoPaused?'DEMO PAUSED · after 1.5 seconds the inputs become Unknown. Resume to receive simulated readings.':'DEMO · simulated readings resumed.','demo');});
-$('zero').addEventListener('click',()=>{state.zero();state.event('View zeroed · sensor calibration unchanged',performance.now());});
+// Enlarge the existing live view without creating another renderer or
+// changing the relative zero. The marker holds the card's layout on return.
+const detail=$('wand-detail'),scene=$('pose-scene'),enlarge=$('enlarge-wand');
+const marker=document.createElement('div');
+marker.className='pose-scene';
+enlarge.addEventListener('click',()=>{
+  marker.style.height=scene.clientHeight+'px';
+  scene.replaceWith(marker);detail.append(scene);detail.showModal();
+});
+detail.addEventListener('close',()=>{
+  marker.replaceWith(scene);enlarge.focus({preventScroll:true});
+});
+let showPose;
+const poseCanvas=$('pose-view');
+function rotateView([x,y,z]){
+  $('wand').style.transform=`rotateX(${x}deg) rotateY(${y}deg) rotateZ(${-z}deg)`;
+  showPose?.([x,y,z]);
+}
+if(poseCanvas && typeof IntersectionObserver!=='undefined' && typeof ResizeObserver!=='undefined'){
+  import('./assembly.mjs').then(({mountPose})=>{
+    showPose=mountPose(poseCanvas);showPose(state.orientation);
+  }).catch(()=>{}); // The fitted poster works even without WebGL.
+}
+$('zero').addEventListener('click',()=>{state.zero();rotateView(state.orientation);state.event('View zeroed · sensor calibration unchanged',performance.now());});
 $('export').addEventListener('click',()=>{if(!state.frames.length)return;const text=state.frames.map(p=>JSON.stringify(p)).join('\n')+'\n',url=URL.createObjectURL(new Blob([text],{type:'application/x-ndjson'}));const a=document.createElement('a');a.href=url;a.download=`Magic_Wand_Sense_${state.source}_${new Date().toISOString().replace(/[:.]/g,'-')}.jsonl`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 // Draw in CSS pixels so reading a scale on a narrow view doesn't require zoom.
 function plot(id,keys,now,fresh){
@@ -509,7 +532,7 @@ function render(){
   }
   const note=state.latestGyro?.gyroZero?'Calibrated rotation can still drift. Zero view resets this illustration only.':'Relative rotation can drift. Zero view resets this illustration only.';
   if($('orientation-note').textContent!==note)$('orientation-note').textContent=note;
-  if(fresh){const [x,y,z]=state.orientation;$('wand').style.transform=`rotateX(${x}deg) rotateY(${y}deg) rotateZ(${-z}deg)`;$('angles').textContent=`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`;}else{$('angles').textContent='X —° · Y —° · Z —°';}
+  if(fresh){const [x,y,z]=state.orientation;rotateView(state.orientation);$('angles').textContent=`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`;}else{$('angles').textContent='X —° · Y —° · Z —°';}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
   $('gyro-note').textContent=fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data';
   $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;$('export').disabled=!state.frames.length;

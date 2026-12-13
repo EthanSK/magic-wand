@@ -532,3 +532,16 @@ The LSM6DS3TR-C is configured through verified ODR register nibbles:104,208,416,
 Configured frequency is not delivery frequency. Short installed Bluetooth measurements represented about106readings/s at104Hz,421at416Hz and1400–1420at1660–6660Hz, carried in about210–245reports/s at higher rates. The400kHz sensor bus and radio path do not acquire/transmit every6.66kHz conversion. These were brief inert-action measurements, not prolonged stability or pointer feel acceptance. Pointer event counts measure actual posted motion events and depend on movement; they are not display refresh rate.
 
 The experiment label shows confirmed readback and measured counters separately. It never invents samples, expands history, combines host pointer deltas or changes pointer sensitivity. Runtime R104 reverts the rate. Firmware13 does not make the experimental rate a new default.
+
+## Diagnostics sky and Wand
+
+The observatory uses the [Roman image of Abell 3128](https://science.nasa.gov/asset/roman/abell-3128/)
+([original 2000 × 1355 JPEG](https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/2000x1355.jpg)).
+Image by NASA, Caltech/IPAC and STScI. Processing by Robert Hurt, Alyssa Pagan,
+Joseph DePasquale, Dario Fadda, Vihang Mehta and Maxime Rizzo.
+The foreground observatory and flare are illustrations.
+
+Run `node scripts/debug_assembly.mjs` in this component to regenerate the two views’
+shared mesh from the fitted R103 assembly guide and its original printed parts.
+Run `python3 scripts/render_observatory.py` and again with `--pose`, opening each
+printed loopback URL in a WebGL 2 browser to regenerate the stills.

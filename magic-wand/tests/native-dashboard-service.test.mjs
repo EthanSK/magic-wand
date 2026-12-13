@@ -32,8 +32,11 @@ test('receiver owns an always-available dashboard independently of windows', {sk
     assert.match(run.stdout, /PASS: startup without UI/);
     const application = readFileSync(new URL('../receiver/Sources/WandReceiverApplication.swift', import.meta.url),'utf8');
     assert.match(application, /applicationDidFinishLaunching[\s\S]*?dashboardService\.start\(\)/);
-    assert.match(application, /withBundleIdentifier: "com\.google\.Chrome"/);
-    assert.doesNotMatch(application, /WKWebView/);
+    assert.match(application, /func showWindow\(\) \{ show\(pane: \.diagnostics\)/);
+    assert.match(application, /window.contentAspectRatio = NSSize\(width: 16, height: 9\)/);
+    assert.match(application, /WKWebView/);
+    assert.match(application, /service\.whenReady\(recheck: true\)[\s\S]*self\.browser\.load\(URLRequest\(url: self\.service\.url/);
+    assert.doesNotMatch(application, /com\.google\.Chrome/);
     const close = application.slice(application.indexOf('func windowWillClose'), application.indexOf('@objc private func paneSwitched'));
     assert.doesNotMatch(close, /dashboardService\.stop|stopDashboard/);
   } finally {

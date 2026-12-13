@@ -1,98 +1,23 @@
 // Ethan wants the view from *inside* the lair. The aperture, masonry, brass
-// scale and wand sit at different depths. Only the distant sky is baked once.
+// scale and wand sit at different depths. The sky is Roman’s view of Abell 3128.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
+
+import {fittedWand} from './assembly.mjs';
 
 const TAU = 2 * Math.PI;
 function randomSequence(seed) {
   return () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296;
 }
 
-// A distant molecular cloud, scattered starlight and a blue limb on the
-// airless world at the left. Only the sky pass samples the octave stack.
-const skyShader = `
-  varying vec2 coord;
-  float hash(vec2 p){
-    vec3 v=fract(p.xyx * vec3(.1031,.1030,.0973));
-    v+=dot(v,v.yzx+33.33);
-    return fract((v.x+v.y)*v.z);
-  }
-  float noise(vec2 p){
-    vec2 i=floor(p),f=fract(p);
-    f=f*f*(3.-2.*f);
-    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
-               mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
-  }
-  float cloud(vec2 p){
-    float r=0.,a=.52;
-    for(int i=0;i<8;i++){
-      r+=a*noise(p);
-      p=mat2(1.6,1.27,-1.27,1.6)*p+32.72;
-      a*=.52;
-    }
-    return r;
-  }
-  void main(){
-    vec2 p=(coord-.5)*vec2(8.,1.3);
-    vec2 u=mat2(.94,.342,-.342,.94)*p;
-    float haze=cloud(u*3.+9.);
-    float vein=cloud(u*vec2(8.,5.)+4.*haze);
-    float smoke=cloud(u*vec2(14.,27.)+vec2(4.*vein,3.*haze));
-    float rift=abs(u.y+.05+.32*(haze-.5)+.13*(vein-.5));
-    float lane=exp(-rift*4.);
-    float flecks=pow(max(0.,smoke*.7+vein*.5-.14),2.8);
-    float gas=(.16+.84*lane)*(.19+flecks*6.);
-    float ice=smoothstep(.22,.68,haze+.09*vein);
-    vec3 col=vec3(.012,.027,.051)+vec3(.023,.078,.145)*haze;
-    col+=gas*mix(vec3(.33,.13,.056),vec3(.028,.221,.36),ice);
-    col+=vec3(.50,.57,.58)*pow(lane,2.)*flecks*2.2;
-    col*=1.-.63*smoothstep(.40,.73,smoke)*exp(-rift*18.);
-    for(int n=0;n<3;n++){
-      float k=float(n);
-      vec2 q=p*(54.+k*96.)+8.7*k;
-      vec2 id=floor(q);
-      float h=hash(id+18.);
-      vec2 centre=vec2(hash(id),hash(id-423.))*.66+.17;
-      vec2 d=fract(q)-centre;
-      float s=exp(-dot(d,d)*(96.-30.*k));
-      col+=mix(vec3(.65,.82,1.),vec3(1.,.84,.59),hash(id+11.))*
-        s*pow(h,34.-lane*14.)*(1.74-.6*k);
-    }
-    vec2 moon=(p-vec2(-.37,.097))/.122;
-    float r=length(moon);
-    float edge=exp(-abs(r-1.)*17.);
-    vec3 normal=vec3(moon,sqrt(max(0.,1.-r*r)));
-    float day=max(0.,dot(normal,normalize(vec3(1.,.32,-.49))));
-    float terrain=cloud(moon*5.+haze*.42);
-    vec3 rock=vec3(.024,.048,.077)+day*vec3(.73,.86,.91)*(.22+.91*terrain);
-    col=mix(col,rock,1.-smoothstep(.994,1.004,r));
-    col+=vec3(.39,.72,.93)*edge*pow(max(0.,dot(normal.xy,vec2(.93,.30))),2.);
-    col+=vec3(.033,.064,.086)*exp(-length(p-vec2(.085,.036))*2.);
-    col+=.021*(hash(gl_FragCoord.xy)-.5);
-    gl_FragColor=vec4(col,1.);
-  }`;
-
-function makeSky(renderer) {
-  const target = new T.WebGLRenderTarget(3072, 512, {depthBuffer:false});
-  target.texture.wrapS=T.MirroredRepeatWrapping;
-  target.texture.wrapT=T.MirroredRepeatWrapping;
-  const pass = new T.Scene();
-  const plane = new T.PlaneGeometry(2,2);
-  const ink = new T.ShaderMaterial({
-    vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=vec4(position.xy,0.,1.);}',
-    fragmentShader:skyShader
-  });
-  pass.add(new T.Mesh(plane,ink));
-  renderer.setRenderTarget(target);
-  renderer.render(pass,new T.OrthographicCamera(-1,1,1,-1,.1,10));
-  renderer.setRenderTarget(null);
-  plane.dispose(); ink.dispose();
-  // The pass is already authored in display colours.
-  const mat = new T.ShaderMaterial({
-    uniforms:{field:{value:target.texture}},
-    vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec2 coord;uniform sampler2D field;void main(){gl_FragColor=texture2D(field,(coord-.5)*vec2(2.,1.3)+.5);}'
-  });
-  return {target, mesh:new T.Mesh(new T.PlaneGeometry(256,27.04),mat)};
+async function makeSky(){
+  // NASA / Caltech-IPAC / STScI. Preserve the original framing and colour
+  // profile inside the aperture. The arches hide the mirrored outer edges.
+  const image=await new T.TextureLoader().loadAsync(new URL('./roman.jpg',import.meta.url).href);
+  image.colorSpace=T.SRGBColorSpace;
+  image.wrapS=image.wrapT=T.MirroredRepeatWrapping;
+  image.repeat.set(9,3);
+  const height=16.4,width=height*image.image.width/image.image.height;
+  return new T.Mesh(new T.PlaneGeometry(width*9,height*3),new T.MeshBasicMaterial({map:image}));
 }
 
 // Soft diffraction around the tip. Very thin gold ejections travel out from
@@ -139,7 +64,7 @@ const novaShader = `
 const Z = new T.Vector3(0,0,1);
 const up = new T.Vector3(0,1,0);
 const vector = (x,y,z) => new T.Vector3(x,y,z);
-function buildChamber(scene) {
+function buildChamber(scene,model) {
   // Batch the hundreds of repeated machined details by geometry and finish.
   const groups = new Map();
   function flush(parent) {
@@ -266,35 +191,17 @@ function buildChamber(scene) {
     warm.position.set(side*5.32,.05,1.95);
     scene.add(warm);
   }
-  // A first-person sight line, with a tapered dark shaft and a wound grip.
   flush(scene);
-  const wand=new T.Group();
-  scene.add(wand);
-  const tip=vector(.47,.24,1.33), grip=vector(2.41,-1.48,4.36);
-  const axis=tip.clone().sub(grip).normalize(),q=new T.Quaternion().setFromUnitVectors(up,axis);
-  const along=t=>grip.clone().lerp(tip,t);
-  const length=tip.distanceTo(grip);
-  function taper(a,b,r,R,m){
-    part(new T.CylinderGeometry(R,r,length*(b-a),32),m,along((a+b)/2),vector(1,1,1),q);
-  }
-  taper(-.2,.41,.165,.119,enamel);taper(.39,.96,.106,.035,iron);
-  taper(.92,1,.052,.009,gold);
-  for(const [a,b,r,R,m] of [
-    [.25,.29,.16,.153,brass],[.282,.30,.17,.17,gold],[.3,.36,.14,.11,iron],
-    [.36,.4,.13,.14,brass],[.396,.409,.154,.154,gold],[.41,.47,.13,.092,brass],
-    [.47,.48,.10,.10,gold],[.52,.529,.098,.098,brass],[.536,.54,.096,.096,gold],
-    [.81,.822,.069,.069,brass],[.825,.83,.065,.065,gold],[.90,.923,.06,.053,gold]
-  ])taper(a,b,r,R,m);
-  for(let i=0;i<15;i++){
-    const t=.01+i*.016;taper(t,t+.005,.159-t*.1,.159-t*.1,brass);
-  }
-  const coil=[];
-  for(let j=0;j<=165;j++) {
-    const t=j/165,a=t*TAU*5.5,r=.107-.064*t;
-    coil.push(vector(r*Math.cos(a),0,r*Math.sin(a)).applyQuaternion(q).add(along(.445+.46*t)));
-  }
-  part(new T.TubeGeometry(new T.CatmullRomCurve3(coil),180,.008,6,false),gold,vector(0,0,0),vector(1,1,1));
-  flush(wand);
+  // The model is centred on the 500 mm tube. Pivot at the fitted keys,
+  // with the XIAO near the tip. The back of the rod extends below the sill.
+  const wand=new T.Group(),tip=vector(.38,.69,1.33);
+  const axis=vector(-.70,.46,-.55).normalize(),size=8.4,length=.35*size;
+  const grip=tip.clone().addScaledVector(axis,-length);
+  model.scale.setScalar(size/500);
+  model.position.copy(tip).addScaledVector(axis,-size/2);
+  model.quaternion.setFromUnitVectors(up,axis);
+  model.rotateY(-.65);
+  wand.add(model);scene.add(wand);
   return {wand,tip,grip,axis,length};
 }
 
@@ -438,15 +345,15 @@ function buildLibrary(){
 
 // Shared still-frame renderer for the native header, no-WebGL fallback and
 // reduced motion. The interactive page advances only while actually visible.
-export function observatory(canvas,context){
+export async function observatory(canvas,context){
+  const [sky,model]=await Promise.all([makeSky(),fittedWand()]);
   const renderer=new T.WebGLRenderer({canvas,context,antialias:true,powerPreference:'low-power'});
   // A failed GPU program must leave the static picture in place.
   renderer.debug.onShaderError=()=>{throw new Error('Observatory shader unavailable');};
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
-  const sky=makeSky(renderer);
-  sky.mesh.position.z=-14.6; scene.add(sky.mesh);
-  const {wand,tip,grip,axis,length}=buildChamber(scene),sparks=ejecta(tip);
-  const halo=new T.PlaneGeometry(3.9,3.9);
+  sky.position.z=-14.6;scene.add(sky);
+  const {wand,tip,grip,axis,length}=buildChamber(scene,model),sparks=ejecta(tip);
+  const halo=new T.PlaneGeometry(3.1,3.1);
   const nova=new T.Mesh(halo,new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     uniforms:{time:{value:0}},
@@ -495,7 +402,7 @@ export function observatory(canvas,context){
     // Ethan's "mouse on the website" aims a rigid wand about its grip.
     // Read only the on-page mouse position. Never sample the actual gyro.
     aim.copy(tip).sub(grip);
-    aim.x+=1.77*x;aim.y+=.69*y;
+    aim.x+=1.32*x;aim.y+=.57*y;
     aim.normalize();
     wand.quaternion.setFromUnitVectors(axis,aim);
     wand.position.copy(grip).applyQuaternion(wand.quaternion).negate().add(grip);
@@ -514,7 +421,7 @@ export function observatory(canvas,context){
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();
     });
-    sky.target.dispose();renderer.dispose();
+    sky.material.map.dispose();renderer.dispose();
   }
   return {resize,draw,dispose};
 }

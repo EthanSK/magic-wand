@@ -1,11 +1,11 @@
 """Export the native and reduced-motion poster from the real WebGL scene.
 
 Run this script and open its printed loopback URL in a WebGL 2 browser.
-The one-shot build tool accepts only the scene's generated JPEG, writes the
+The one-shot build tool accepts only the scene's generated JPEG or PNG, writes the
 preview to the requested output path, and has no access to a device.
 """
 import argparse
-from http.server import HTTPServer, BaseHTTPRequestHandler
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
 from secrets import token_urlsafe
 from urllib.parse import urlsplit
@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'hardware/xiao-wand-dashboard'
 LIB = 'docs/lib/three-0.185.1'
-FILES = {'/lair.mjs': ART/'lair.mjs'}
+FILES = {'/'+name: ART/name for name in ('lair.mjs', 'assembly.mjs', 'assembly.bin', 'roman.jpg')}
 for module in ('three.module.min.js', 'three.core.min.js'):
     FILES[f'/{LIB}/{module}'] = ROOT.parent/LIB/module
 
@@ -22,12 +22,19 @@ PAGE = b'''<!doctype html><meta charset="utf-8"><title>Observatory</title>
 <canvas></canvas><output></output>
 <script type="module">
 import {observatory} from './lair.mjs';
+import {poseScene} from './assembly.mjs';
 const canvas=document.querySelector('canvas');
-const renderer=observatory(canvas,canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true}));
-renderer.resize(2560,640,1);
-renderer.draw(2.8);
-const jpeg=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.955));
-const result=await fetch(location.pathname,{method:'POST',body:jpeg});
+const pose=__POSE__;
+const renderer=pose ? await poseScene(canvas)
+    : await observatory(canvas,canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true}));
+if(pose){
+    renderer.draw([0,0,0],1600,1600);
+}else{
+    renderer.resize(2560,640,1);
+    renderer.draw(2.8);
+}
+const image=await new Promise(resolve=>canvas.toBlob(resolve,pose?'image/png':'image/jpeg',.955));
+const result=await fetch(location.pathname,{method:'POST',body:image});
 document.querySelector('output').textContent=result.status;
 renderer.dispose();
 </script>'''
@@ -35,8 +42,12 @@ renderer.dispose();
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--output', type=Path, default=ART/'observatory.jpg')
-    output = parser.parse_args().output
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--pose', action='store_true', help='Export the Orientation fallback')
+    args = parser.parse_args()
+    output = args.output or ART/('orientation.png' if args.pose else 'observatory.jpg')
+    mime_out = 'image/png' if args.pose else 'image/jpeg'
+    page = PAGE.replace(b'__POSE__', b'true' if args.pose else b'false')
     path = '/' + token_urlsafe(24)
     finished = False
 
@@ -46,9 +57,10 @@ def main():
                 return self.send_error(403)
             name = urlsplit(self.path).path
             if name == path:
-                mime, data = 'text/html', PAGE
+                mime, data = 'text/html', page
             elif name in FILES:
-                mime, data = 'text/javascript', FILES[name].read_bytes()
+                mime = {'.bin':'application/octet-stream', '.jpg':'image/jpeg'}.get(FILES[name].suffix,'text/javascript')
+                data = FILES[name].read_bytes()
             else:
                 return self.send_error(404)
             self.send_response(200)
@@ -63,18 +75,20 @@ def main():
             if self.path != path or self.headers.get('Host') != host or self.headers.get('Origin') != 'http://' + host:
                 return self.send_error(403)
             length = self.headers.get('Content-Length', '')
-            if self.headers.get('Content-Type') != 'image/jpeg' or not length.isdecimal() or not 10000 < int(length) < 3000000:
+            if self.headers.get('Content-Type') != mime_out or not length.isdecimal() or not 10000 < int(length) < 3000000:
                 return self.send_error(400)
             data = self.rfile.read(int(length))
-            if not data.startswith(b'\xff\xd8') or not data.endswith(b'\xff\xd9') or len(data) != int(length):
+            valid = data.startswith(b'\x89PNG') if args.pose else (data.startswith(b'\xff\xd8') and data.endswith(b'\xff\xd9'))
+            if not valid or len(data) != int(length):
                 return self.send_error(400)
             output.write_bytes(data)
             finished = True
             self.send_response(201)
             self.end_headers()
 
-    with HTTPServer(('127.0.0.1', 0), Handler) as server:
+    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
         host = f'127.0.0.1:{server.server_port}'
+        server.timeout = .25
         print('http://' + host + path, flush=True)
         while not finished:
             server.handle_request()

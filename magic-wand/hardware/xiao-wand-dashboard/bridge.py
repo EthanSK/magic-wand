@@ -673,7 +673,8 @@ def parse_feature_post(headers,body,port):
 def make_handler(store,assets,port,actions=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
-    for module in ('backdrop.mjs','lair.mjs'):
+    files.update({'/assembly.bin':('assembly.bin','application/octet-stream'),'/roman.jpg':('roman.jpg','image/jpeg'),'/orientation.png':('orientation.png','image/png')})
+    for module in ('backdrop.mjs','lair.mjs','assembly.mjs'):
         files['/'+module]=(module,'text/javascript')
     # Match the relative imports under the repo root and in the signed app.
     # Only these two pinned modules are public. Never map an arbitrary path.

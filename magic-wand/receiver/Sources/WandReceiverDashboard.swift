@@ -5,7 +5,7 @@ import Foundation
 
 final class WandReceiverDashboard {
     static let url = URL(string: "http://127.0.0.1:8872/")!
-    private let url: URL
+    let url: URL
     private let makeProcess: () throws -> Process
     private let checkInterval: TimeInterval
     private let report: (String) -> Void
@@ -32,8 +32,10 @@ final class WandReceiverDashboard {
         check()
     }
 
-    func whenReady(_ action: @escaping () -> Void) {
-        if ready { action(); return }
+    func whenReady(recheck: Bool = false, _ action: @escaping () -> Void) {
+        if ready && !recheck { action(); return }
+        // Re-probe before showing a page. A previously healthy observer may
+        // have disappeared between two regular health checks.
         readyActions.append(action); start(); check()
     }
 
