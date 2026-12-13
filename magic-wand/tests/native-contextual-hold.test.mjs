@@ -35,7 +35,7 @@ final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
- var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasScreenshotTripleClick=true
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
  var hasContextualMouseHold=false
@@ -445,9 +445,10 @@ let root=URL(fileURLWithPath:CommandLine.arguments[1])
 func readProgram(_ path:String)->String {try! String(contentsOf:root.appendingPathComponent(path),encoding:.utf8)}
 let sources=WandVirtualPuck.Sources(shim:readProgram("../docs/sim/espruino.js"),host:readProgram("device/sense/wand-sense-host.js"),
  base:readProgram("device/wand-mouse-prototype.js"),bridge:readProgram("device/generated/wand-mode-bridge.compact.js"),power:readProgram("device/generated/wand-power-policy.compact.js"))
-do {
+for native in [true,false] {
  let h=touchWand(scrollArea)
  h.hasScreenshotTripleClick=false
+ h.hasNativeTripleClick=native
  let puck=WandVirtualPuck(sources:sources,clock:{100})!
  h.senseVirtual=puck
  defer {puck.teardown()}
@@ -463,7 +464,7 @@ do {
   let held=[40,100,160,350].contains{frame >= $0 && frame < $0+24}
   puck.deliver(time:101+Double(frame)/416,mask:held ? 1:0,accel:[0,0,8192],gyro:[0,0,0])
  }
- precondition(h.counts==[1,1,1,1,3,3,1,1] && h.buttons==0,"virtual Sense click counts \\(h.counts)")
+ precondition(h.counts==(native ? [1,1,1,1,3,3,1,1]:[1,1,1,1,1,1,1,1]) && h.buttons==0,"virtual Sense click counts \\(h.counts)")
 }
 for (enabled,dragging,firstSample) in [(true,true,5),(true,false,21),(false,true,0)] {
  let h=touchWand(scrollArea)

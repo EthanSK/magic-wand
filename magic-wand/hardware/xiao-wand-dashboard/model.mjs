@@ -60,6 +60,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "finePageScroll": "ON: longer path · Splits slow vertical scrolling into smaller steps after the first line. Faster scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Same movement path · ON changes the drawing colours. OFF uses a single cyan line.",
   "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
+  "nativeTripleClick": "Same movement path · ON marks the third click for the app. No extra wait.",
   "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
   "pointerDuringHUD": "ON: different path · allows pointer output during held HUD selection if touch allows. OFF suppresses it. No intentional wait.",
   "sustainedScroll": "ON: different path · in V3, keeps wheel speed while still and held. OFF uses held angular-rate scrolling.",
@@ -76,19 +77,21 @@ export function receiverFeatures(actions,ageMs=0){
   const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','catchup','playback']);
+  const large=new Set(['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','native-triple']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
   const steady=direct&&fractional&&facts.settings?.values?.steadyAim===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
-  const keys={'gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const keys={'native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
     const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
     const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
+      id==='native-triple'&&control.values?.screenshotTripleClick===true?'Inactive while Screenshot triple-click is on':
+      id==='native-triple'&&native!==true?'Needs native mouse clicks on a touch wand':
       id==='gyro-rotation'&&!rotation?'Needs Rotation compensation':
       id==='steady-aim'&&!fractional?'Needs Fractional pointer movement':
       steady&&['stillness','tiny-shake'].includes(id)?'Inactive while Steady aim is on':
@@ -109,6 +112,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck tuning to soften jitter and slow small movements. Can feel steadier but less immediate. On bypasses the direct pointer controls.'),
     flag('acceleration','Speed response',facts?.settings?.values?.pointerAcceleration,'On: slow aiming uses less gain and fast movement uses more, along a continuous curve. Off: the same gain at every speed.',!direct),
     flag('scroll-smoothing','Scroll-speed smoothing',facts?.settings?.values?.heldScrollSmoothing,'Averages held-scroll speed over 40 ms. Off: the scroll classifier uses each new angular rate directly.',facts?.controlVersion!==3),
+    flag('native-triple','Native triple-click',facts?.settings?.values?.nativeTripleClick,'Click three times in the same spot. The app decides what to select. Off sends ordinary clicks.',!sense||native!==true||facts?.settings?.values?.screenshotTripleClick===true),
     flag('catchup','Catch up late movement',sense?facts.pointerCatchup:undefined,'Combines steps more than 25 ms late in the same delivery into one move. Adds no wait.',playback),
     flag('playback','Play back late movement',sense?facts.settings?.values?.pointerPlayback:undefined,'Plays late pointer steps in order at double speed. Can add up to 50 ms of waiting. Overrides catch-up and output smoothing.',!sense),
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps pointer, HUD and scrolling directions upright as you roll the wand.'),

@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.36 (247) adds Native triple-click to the main Debug controls. Play back late movement and Catch up late movement are now under More Feature Flags.
 - Receiver 1.3.35 (246) lets you triple-click text with the mouse button on the touch wand. The app decides what to select. If Screenshot triple-click is on, it still starts a screenshot.
 - Receiver 1.3.34 (245) adds Gyro rotation to the main Debug controls. It follows your wrist as you move to help keep the pointer level. Turn it off to compare with the previous behaviour.
 - Receiver 1.3.33 (244) adds two optional switches in Debug. Try Steady aim for small targets. Open More feature flags to include the cursor in screenshots drawn with the wand.
@@ -347,7 +348,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.35 (246) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
+Receiver 1.3.36 (247) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
