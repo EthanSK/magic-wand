@@ -15,7 +15,7 @@ extension WandReceiver {
             trace.finish(capture:valid && wasDown && !down)
             endScreenshot(reason:valid ? "circle released":"circle cancelled",contextActive:false)
         } else if down && !wasDown && eligible && screenshot.phase == .idle && !pointerDisplays.isEmpty {
-            guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false) else{return}
+            guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false,showsCursor:debugControlFlags[.screenshotCursor] == true) else{return}
             screenshot.beginTrace(trace,now:now)
             takeScreenshotPointer(follow:"moveLatched")
         }
@@ -156,7 +156,8 @@ private final class WandTraceView:NSView {
 
 /// Serialize files and results. Drawing never waits for the previous save.
 final class WandCaptureQueue {
-    struct Shot {let rect:CGRect;let id=UUID()}
+    // Keep Ethan’s pointer choice with each stroke, including queued captures.
+    struct Shot {let rect:CGRect;let id=UUID();var showsCursor=false}
     private var waiting=[Shot]()
     private(set) var taking=false
     var capture:((Shot,@escaping (Bool)->Void)->Void)?
@@ -192,7 +193,7 @@ final class WandCircleOverlay {
             let excluded=Set(self.panels.compactMap{CGWindowID(exactly:$0.0.windowNumber)})
             guard excluded.count==self.panels.count else{complete(false);return}
             Task.detached(priority:.userInitiated) {
-                let image=try? await WandScreenRegion.image(shot.rect,excluding:excluded)
+                let image=try? await WandScreenRegion.image(shot.rect,excluding:excluded,showsCursor:shot.showsCursor)
                 let success=image.map{WandScreenshotFile.save($0,bounds:shot.rect)} ?? false
                 DispatchQueue.main.async {complete(success)}
             }
@@ -204,14 +205,14 @@ final class WandCircleOverlay {
         }
         return queue
     }()
-    func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool)->WandCircleTrace? {
+    func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool)->WandCircleTrace? {
         let hue=rainbow ? Int.random(in:0..<WandStroke.paletteSize):nil
         let path=WandCircleTrace(origin:origin,displays:displays) { [self] bounds,points in
             let final=WandStroke(points:points,start:hue)
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
-                let shot=bounds.map {WandCaptureQueue.Shot(rect:$0)}
+                let shot=bounds.map {WandCaptureQueue.Shot(rect:$0,showsCursor:showsCursor)}
                 for (_,view) in self.panels {view.releaseInk(for:shot)}
                 self.ink = .empty
                 if let shot {
@@ -278,7 +279,7 @@ final class WandCircleOverlay {
 /// windows out and back races the compositor on rapid strokes. — GPT-6.3 Astra
 @available(macOS 15.2,*)
 enum WandScreenRegion {
-    static func image(_ rect:CGRect,excluding ids:Set<CGWindowID>) async throws ->CGImage? {
+    static func image(_ rect:CGRect,excluding ids:Set<CGWindowID>,showsCursor:Bool) async throws ->CGImage? {
         let content=try await SCShareableContent.excludingDesktopWindows(false,onScreenWindowsOnly:false)
         let overlays=content.windows.filter{ids.contains($0.windowID)}
         let owner=content.applications.first{$0.processID==getpid()}
@@ -303,7 +304,7 @@ enum WandScreenRegion {
             scale=max(scale,density)
             config.width=max(1,Int((tile.width*density).rounded()))
             config.height=max(1,Int((tile.height*density).rounded()))
-            config.showsCursor=false
+            config.showsCursor=showsCursor
             let image=try await SCScreenshotManager.captureImage(contentFilter:filter,configuration:config)
             if tile==rect {return image}
             tiles.append((tile,image))

@@ -509,6 +509,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? WandSetting.holdingStillDetection.defaultFlag)
         let tinyShake=settings.sessionFlag(.tinyShakeSmoothing,otherwise:WandSetting.tinyShakeSmoothing.defaultFlag)
         debugControlFlags[.tinyShakeSmoothing]=tinyShake
+        // Ethan wants a reversible comparison for aiming between close targets.
+        let steady=settings.sessionFlag(.steadyAim,otherwise:WandSetting.steadyAim.defaultFlag)
+        debugControlFlags[.steadyAim]=steady
+        debugControlFlags[.screenshotCursor]=settings.sessionFlag(.screenshotCursor,otherwise:WandSetting.screenshotCursor.defaultFlag)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
         // Explicit session trial only. Leave the other selections intact so
         // switching off playback restores the previous output mode immediately.
@@ -525,11 +529,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hasPointerOutputInterpolation != interpolation {
             cancelPointerInterpolation();hasPointerOutputInterpolation=interpolation
         }
-        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness || motionFilter.hasTinyShakeSmoothing != tinyShake {
+        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness || motionFilter.hasTinyShakeSmoothing != tinyShake || motionFilter.hasSteadyAim != steady {
             cancelPointerInterpolation()
             motionFilter.hasDirectPointerSmoothing=smoothing
             motionFilter.hasDirectPointerStillnessRejection=stillness
             motionFilter.hasTinyShakeSmoothing=tinyShake
+            motionFilter.hasSteadyAim=steady
             motionFilter.reset()
         }
     }

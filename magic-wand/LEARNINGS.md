@@ -4,6 +4,29 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Tiny corrections across a shake and the real cursor in a drawn selection
+
+In the 243 direct path, the quiet gate compared net travel to total travel
+in two dimensions. A small straight correction could disappear with the
+wobble on the other axis. On a four-second synthetic 416 Hz slow horizontal
+stroke plus 6 Hz vertical shake, unrestricted output moved 21 steps across
+and travelled 95 vertically. The strict gate kept 12 across. Steady aim kept
+21 across and travelled 2 vertically. This is simulated travel, not a hand test.
+Check unequal half-cycles too. Shrinking the spatial margin cannot discard an
+existing offset or release it on its own. A small intentional reversal can
+look like a shake. Keep the choice reversible.
+
+A fast sample must bypass the trial without clearing its bounded offset.
+Clearing it discarded half a correction on each pass. Ten vertical sine
+waves separated by horizontal bursts accumulated 17 counts and 100 waves
+accumulated 163. Retaining the offset kept both endpoints within two counts.
+Test both signs and axes at, below and above the quiet-speed boundary.
+
+The top-left key starts at the pointer. Drawing changes a virtual point.
+Let ScreenCaptureKit include the real pointer only by request, separately
+from excluding the drawing windows. The stroke bounds may clip the pointer.
+Keep the choice with the shot so later switches cannot change queued saves.
+
 ## Preserve fine travel and keep normal motion immediate
 
 Average signed subpixel travel before rounding. Changing the smoothing weight

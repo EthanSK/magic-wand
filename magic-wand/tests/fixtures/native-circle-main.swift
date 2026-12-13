@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 import CoreGraphics
-enum Key {case circleScreenshot,rainbowScreenshot}
+enum Key {case circleScreenshot,rainbowScreenshot,screenshotCursor}
 struct Pause {var paused=false}
 struct Held {var active=false}
 struct Pointer {var mouseButtonHeld=false}
@@ -13,8 +13,10 @@ final class Fixture {
     let pointerDisplays=[CGRect(x:-500,y:-400,width:600,height:600)]
     var captured=[CGRect](),ends=0
     var circleOverlay:Fixture {self}
-    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool)->WandCircleTrace? {
-        WandCircleTrace(origin:p,displays:displays){[unowned self] result,_ in
+    var cursorChoice:Bool?
+    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool)->WandCircleTrace? {
+        cursorChoice=showsCursor
+        return WandCircleTrace(origin:p,displays:displays){[unowned self] result,_ in
             self.ends+=1
             if let result {self.captured.append(result)}
         }
@@ -33,9 +35,11 @@ for swapped in [true,false] {
 }
 for trial in ["right","left","open","line","cancel","timeout","competing","pause","disabled"] {
     let h=Fixture()
+    if trial=="open" {h.debugControlFlags[.screenshotCursor]=true}
     if trial=="disabled" {h.debugControlFlags[.circleScreenshot]=false}
     h.circleKey(wasDown:false,down:true,other:0,at:1)
     if trial=="disabled" {precondition(!h.screenshot.ownsPointer);continue}
+    precondition(h.cursorChoice==(trial=="open"))
     let path=h.screenshot.trace!
     var x=0,y=0
     for i in 1...(trial=="open" ? 42:64) {
@@ -125,9 +129,9 @@ stroke([(-300,-300),(600,600)])
 precondition(selections.last==CGRect(x:0,y:0,width:499,height:499))
 let shots=WandCaptureQueue()
 var callbacks=[(Bool)->Void](),receipts=[Int]()
-shots.capture={_,done in precondition(shots.taking && callbacks.isEmpty);callbacks.append(done)}
+shots.capture={shot,done in precondition(shot.showsCursor==Int(shot.rect.width).isMultiple(of:2)); precondition(shots.taking && callbacks.isEmpty);callbacks.append(done)}
 shots.report={shot,ok in receipts.append(Int(shot.rect.width)*(ok ? 1:-1))}
-for i in 20...39 {shots.submit(.init(rect:CGRect(x:0,y:0,width:i,height:30)))}
+for i in 20...39 {shots.submit(.init(rect:CGRect(x:0,y:0,width:i,height:30),showsCursor:i.isMultiple(of:2)))}
 for i in 20...39 {
     precondition(callbacks.count==1 && shots.taking)
     callbacks.removeFirst()(i != 24)

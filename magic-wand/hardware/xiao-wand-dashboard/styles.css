@@ -83,14 +83,9 @@ button.managed+button.managed:before { content:'·'; color:var(--muted) }
 #feature-reset:disabled { color:#8995ac }
 #feature-reset:hover:enabled { background:#202636; color:var(--ink) }
 .feature-flags,.feature-flags-compact,.motion-grid,.bottom-grid,.r58-grid,.buttons { display:grid; gap:var(--gap) }
-.feature-flags { grid-template-columns:repeat(12,minmax(0,1fr)) }
-@media (min-width:1161px) {
-  .feature-flags>.feature-flag { grid-column:span 3 }
-  .feature-flags>.feature-flag:nth-last-child(-n+3) { grid-column:span 4 }
-}
-@media (min-width:711px) and (max-width:1160px) {
-  .feature-flags>.feature-flag:last-child { grid-column:1/-1 }
-}
+/* Two rows of three primary trials. Compact flags keep their own grid. */
+.feature-flags { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.feature-flag[data-feature=steady-aim] { --tone:#69e1ab }
 .feature-flag[data-feature=tiny-shake] { --tone:#74e5f1 }
 .feature-flag {
   --tone:var(--accent); position:relative; display:grid;
@@ -113,7 +108,7 @@ button.managed+button.managed:before { content:'·'; color:var(--muted) }
 .feature-status { display:flex; flex-wrap:wrap; gap:5px 8px; align-items:center; grid-area:status; min-height:22px; color:var(--muted); font-size:12px }
 .feature-flag:not(.feature-chip) .feature-status { border-top:1px solid var(--line); padding-top:10px; min-height:33px; margin-top:3px }
 .feature-default { margin-right:auto; white-space:nowrap }
-.feature-review,.feature-trial,.feature-effective:not(:empty) { color:#cfb9ff; background:#342956; padding:2px 6px; border-radius:5px; font-size:12px; font-weight:550 }
+.feature-trial,.feature-effective:not(:empty) { color:#cfb9ff; background:#342956; padding:2px 6px; border-radius:5px; font-size:12px; font-weight:550 }
 .feature-trial { background:#193c38; color:var(--live) }
 .feature-effective:not(:empty) { color:var(--warn); background:#402e22 }
 .feature-toggle { grid-area:toggle; padding:0; position:relative; width:36px; height:22px; min-height:0; border:0; border-radius:20px; background:#4b566b }
@@ -298,7 +293,7 @@ footer { text-align:center; padding:20px 0 6px }
   .feature-toggle[aria-pressed=true]:before { left:15px }
   .feature-toggle:not([aria-pressed]):before { left:11px }
   .feature-flag strong { font-size:12px }
-  .feature-review,.feature-trial,.feature-effective:not(:empty) { font-size:11px }
+  .feature-trial,.feature-effective:not(:empty) { font-size:11px }
   #key-layout { margin:0 10px 10px }
   .hardware-status,#key-evidence { grid-template-columns:1fr }
   table { font-size:12px }

@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.32",
-    "receiverBuild": "243",
+    "receiver": "1.3.33",
+    "receiverBuild": "244",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 27
   },
   "status": [
+    "Receiver 1.3.33 (244) adds two optional switches in Debug. Try Steady aim for small targets. Open More feature flags to include the cursor in screenshots drawn with the wand.",
     "Receiver 1.3.32 (243) keeps your screenshot line visible until the green outline confirms the save. An orange crossed box appears if the capture or save fails.",
     "Receiver 1.3.31 (242) softens tiny shakes while keeping slow pointer movement. A steady up or down stroke can start page scrolling sooner. The screenshot line is cyan and fades in place.",
     "Receiver 1.3.30 (241) starts scrolling sooner when you hold the mouse button and flick up or down over a scroll area. A slower movement still waits for the hold.",

@@ -921,6 +921,31 @@ struct WandTinyShake {
     }
 }
 
+/// Ethan wants a steady centre without giving up tiny corrections between
+/// nearby buttons. Measure each axis in pointer units, before rounding. A
+/// quiet reversal reveals a possible shake on that axis alone. Inside that
+/// small excursion opposite movements cancel. Beyond it, count every unit
+/// of net travel, with no minimum speed or timed hold. — GPT-6.3 Astra
+private struct WandSteadyAxis {
+    private var run=0.0,margin=0.0,offset=0.0
+    mutating func step(_ movement:Double)->Double {
+        guard movement != 0 else{return 0}
+        if movement*run<0 {
+            // Half the last excursion is its radius. Bound the extra
+            // resistance to two pointer units even after a long stroke.
+            margin=min(2,abs(run)*0.5)
+            run=0
+        }
+        run=max(-4,min(4,run+movement))
+        let total=offset+movement
+        // A shorter return must neither lose distance nor release an old
+        // offset as a jump. Only this reading can move the pointer.
+        let bound=max(margin,abs(offset))
+        offset=min(bound,max(-bound,total))
+        return total-offset
+    }
+}
+
 final class WandMotionFilter {
     // Ethan's Switch App sensitivity means normal mouse HIGH, even while
     // The HUD button is held. Share the unrounded calculation; the mouse button alone owns LOW.
@@ -939,7 +964,7 @@ final class WandMotionFilter {
     /// ON retains sub-unit cursor travel; OFF truncates each current step.
     /// Switching cannot release a remainder from the previous choice.
     var hasFractionalPointer = true {
-        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0;tinyShake.reset()}}
+        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0;tinyShake.reset();resetSteadyAim()}}
     }
     var hasLongGapProtection = true
     var maximumPointerStep = WandMotionFilter.directMaxStep
@@ -947,17 +972,20 @@ final class WandMotionFilter {
     // Written by GPT-6.1 Sol.
     var hasDirectPointerStillnessRejection = true
     var hasTinyShakeSmoothing=false
+    var hasSteadyAim=false
+    private var steadyX=WandSteadyAxis(),steadyY=WandSteadyAxis()
+    private func resetSteadyAim(){steadyX=WandSteadyAxis();steadyY=WandSteadyAxis()}
     private var tinyShake=WandTinyShake()
     private var directX=0.0,directY=0.0,smoothX=0.0,smoothY=0.0
     private var postClickStillness=WandPostClickStillness()
     var restingAfterClick:Bool {postClickStillness.active}
     func holdAfterAutomaticClick(){
         guard path == .direct else{return}
-        postClickStillness.arm();tinyShake.reset();directX=0;directY=0
+        postClickStillness.arm();tinyShake.reset();resetSteadyAim();directX=0;directY=0
     }
     func cancelPostClickHold(){
         guard postClickStillness.active else{return}
-        postClickStillness.reset();tinyShake.reset();directX=0;directY=0
+        postClickStillness.reset();tinyShake.reset();resetSteadyAim();directX=0;directY=0
     }
     /// Seconds. Ethan approved "about 8 ms of pointer smoothing delay to reduce
     /// jagged movement" (2026-10-29, "Make it as good as possible"): a causal
@@ -993,7 +1021,7 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;tinyShake.reset();postClickStillness.reset()}
+    func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;tinyShake.reset();resetSteadyAim();postClickStillness.reset()}
     func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,betweenClicks:Bool=false)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
@@ -1071,7 +1099,21 @@ final class WandMotionFilter {
         // quiet knee instead of passing a one-frame noise spike at full gain.
         let knee=max(0,min(1,(smoothSpeed-v[5])/max(0.01,v[5])))
         let noiseScale = !hasDirectPointerStillnessRejection || held || !applyStillness || postClickStillness.coherentDirection ? 1:knee*knee*(3-2*knee)
-        if !hasDirectPointerStillnessRejection || permitted {
+        // Steady aim replaces the two quiet-motion trials for visible
+        // movement only. Keep the exact same click and gesture evidence.
+        if hasSteadyAim && hasFractionalPointer {
+            let dx=pointerX*step*gain*v[11],dy=pointerY*step*gain*v[3]*v[12]
+            if applyStillness && !held && !betweenClicks && speed<v[5] {
+                directX+=steadyX.step(dx);directY+=steadyY.step(dy)
+            } else {
+                // A quick sideways sweep must not throw away half a
+                // vertical wobble. Pass the current reading straight
+                // through, retaining the bounded position on each axis.
+                // Only a change of input owner discards that position.
+                if held || !applyStillness || betweenClicks {resetSteadyAim()}
+                directX+=dx;directY+=dy
+            }
+        } else if !hasDirectPointerStillnessRejection || permitted {
             let dx=pointerX*step*gain*v[11]*noiseScale,dy=pointerY*step*gain*v[3]*v[12]*noiseScale
             // The raw, current speed bypasses the average on the first
             // normal sample. No timer or replay, even following shaky input.

@@ -320,7 +320,6 @@ function createFeatureCard(flag){
   const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
   card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.feature=flag.id;
   const baseline=document.createElement('p');baseline.className='feature-default';
-  const review=document.createElement('span');review.className='feature-review';review.textContent='? Questioning';review.hidden=!flag.questioning;
   const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;
   const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.setAttribute('aria-describedby',note.id);
   const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';
@@ -332,7 +331,7 @@ function createFeatureCard(flag){
     use.setAttribute('href','#icon-'+flag.id);svg.append(use);card.append(svg);
   }
   const status=document.createElement('div');status.className='feature-status';
-  status.append(baseline,review,trial,reason);
+  status.append(baseline,trial,reason);
   card.append(label,value,button,note,status);
   const node={card,label,value,baseline,note,button,trial,reason,flag};
   card.addEventListener('click',event=>{if(!event.target.closest('button,input,label')&&!window.getSelection()?.toString())toggleFeature(node.flag);});
@@ -381,7 +380,7 @@ function renderFeatures(now){
     if(flag.state!=='unknown'||!label.textContent)label.textContent=flag.label;
     value.textContent=hasSelection?(selected?'ON':'OFF'):flag.state.toUpperCase();
     baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):'Unknown'}`;
-    note.textContent=flag.note+(flag.questioning?' Try both; tell the agent which to keep.':'');
+    note.textContent=flag.note;
     button.setAttribute('aria-label',`${label.textContent} for this session`);
     if(hasSelection)button.setAttribute('aria-pressed',String(selected));
     else button.removeAttribute('aria-pressed');

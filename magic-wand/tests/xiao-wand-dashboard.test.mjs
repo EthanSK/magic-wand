@@ -15,8 +15,11 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['tiny-shake','smoothing','output-interpolation','stillness','filtering','catchup','playback']);
- assert(view.flags.find(f=>f.id==='smoothing').questioning && flags.smoothing==='on','questioning is separate from enabled state');
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['steady-aim','tiny-shake','stillness','filtering','catchup','playback']);
+ for(const id of ['smoothing','output-interpolation']){
+  const f=view.flags.find(row=>row.id===id);
+  assert(!f.large && !f.questioning);
+ }
  assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
  const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','pointerOutputInterpolation','touchToAimHUD','flickScroll','wandGuide','orientationCompensation','reviewAxisGestures'],values:{pointerSmoothing:true,pointerOutputInterpolation:false,touchToAimHUD:false,flickScroll:true,wandGuide:false,orientationCompensation:true,reviewAxisGestures:false},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
  assert.equal(trial.flags.find(f=>f.id==='hud-touch').state,'off','HUD trial is independent of touch-to-move');
@@ -533,4 +536,26 @@ test('tiny shake keeps its choice under hard stillness and tuned filtering',()=>
  assert.equal(flag('tiny-shake').state,'inactive');
  actions.pointerPath='direct';settings.values.tinyShakeSmoothing=false;
  assert.equal(flag('tiny-shake').state,'off');
+});
+
+test('steady aim and the Wand screenshot cursor are reversible trials with honest overrides',()=>{
+ const defaults={steadyAim:false,tinyShakeSmoothing:true,holdingStillDetection:false,fractionalPointer:true,circleScreenshot:true,screenshotCursor:false};
+ const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults),sessionSelectable:Object.keys(defaults)};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
+ const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
+ for(const id of ['steady-aim','shot-cursor']){
+  assert.equal(flag(id).state,'off');assert.equal(flag(id).defaultValue,false);
+  assert(flag(id).canToggle && flag(id).processingPath);
+ }
+ assert(flag('steady-aim').large&&!flag('shot-cursor').large);
+ Object.assign(settings.values,{steadyAim:true,holdingStillDetection:true,screenshotCursor:true});
+ for(const id of ['tiny-shake','stillness']){
+  assert.equal(flag(id).state,'inactive');assert.equal(flag(id).selected,true);assert.match(flag(id).reason,/Steady aim/);
+ }
+ assert.equal(flag('steady-aim').state,'on');assert.equal(flag('shot-cursor').state,'on');
+ settings.values.fractionalPointer=false;assert.equal(flag('steady-aim').state,'inactive');
+ assert.equal(flag('stillness').state,'on');
+ actions.pointerPath='tuned';assert.equal(flag('steady-aim').state,'inactive');
+ settings.values.circleScreenshot=false;assert.equal(flag('shot-cursor').state,'inactive');
+ settings.values={...defaults};actions.pointerPath='direct';assert.equal(flag('tiny-shake').state,'on');
 });
