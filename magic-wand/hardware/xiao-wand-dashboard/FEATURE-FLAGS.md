@@ -1,12 +1,12 @@
 # Feature flags
 
-The large cards show tiny shake smoothing, pointer smoothing, output-rate smoothing, holding-still
-detection, pointer filtering, catch-up and playback. Open More Feature Flags to search the other controls by name or effect.
+The large cards show Steady aim, Tiny shake smoothing, Holding still detection,
+Pointer filtering, Catch up late movement and Play back late movement.
+Pointer smoothing and Output-rate smoothing are under More Feature Flags. Open More Feature Flags to search the other controls by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
 default. Hover for the behavior and the effect of ON on its processing path.
-A longer calculation is not a measured latency result. The purple question mark
-on pointer smoothing remains separate from its ON/OFF choice.
+A longer calculation is not a measured latency result.
 
 Session selections remain editable while the receiver is running and the wand
 is asleep. They show Inactive until the wand connects; no live physical effect
@@ -22,6 +22,20 @@ no global Save Defaults control or dashboard Git writer.
 Pointer filtering, pointer smoothing, output interpolation, catch-up and
 scroll-speed smoothing default OFF. Touch to move and Tiny shake smoothing
 default ON. Holding still detection defaults OFF.
+
+**Steady aim** is an optional session trial, off by default. It uses the direct
+path with Fractional pointer movement on. It takes priority over Holding still
+detection and Tiny shake smoothing. Turning it off restores those selections.
+A tiny reversal sets a quiet range on just that axis, up to two movement
+units either side of centre. Small corrections back across that range can
+be absorbed. A steady movement has no minimum speed. Normal movement
+bypasses the trial on its first reading. No additional timer or averaging.
+
+**Show cursor in Wand screenshots** is off by default. It asks macOS to
+include the real cursor inside the area drawn with the top-left button.
+The pointer starts at the first point, so the edge can crop it. The line
+and confirmation stay out of the file. Each stroke keeps the switch
+value from when it started. Other screenshot tools keep their own settings.
 
 **Tiny shake smoothing** averages up to 40 ms of small reversals separately
 on each axis. That can add about 20 ms of delay along a shaky axis. Normal

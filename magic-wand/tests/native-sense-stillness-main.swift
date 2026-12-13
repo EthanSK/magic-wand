@@ -117,3 +117,93 @@ do {
         precondition(idle.x==0 && idle.y==0)
     }
 }
+
+// Neighbouring buttons: sideways shake must not erase a deliberate up/down
+// adjustment, including one raw unit. The new trial owns only the output.
+// A real hold, screenshot and normal movement still use their original paths.
+func aim(_ steady:Bool,hold:Bool=false,tiny:Bool=false)->WandMotionFilter {
+    let f=fine(tiny)
+    f.hasDirectPointerStillnessRejection=hold
+    f.hasSteadyAim=steady
+    return f
+}
+for dt in [2404,4808,9615] {
+    for axis in [0,1] {
+        for bias in [-20,-1,1,20] {
+            let plain=aim(false),trial=aim(true,hold:true,tiny:true),hard=aim(false,hold:true)
+            var signed=0,reference=0,strict=0,noise=0,visible=0
+            for i in 0..<(5_000_000/dt) {
+                let wobble=Int((174*cos(Double(i*dt)*0.000001*6*2*Double.pi)).rounded())
+                let x=axis==0 ? bias:wobble,y=axis==0 ? wobble:bias
+                let p=plain.sample(rawX:x,rawY:y,microseconds:dt,held:false,resetState:false)!
+                let q=trial.sample(rawX:x,rawY:y,microseconds:dt,held:false,resetState:false)!
+                let r=hard.sample(rawX:x,rawY:y,microseconds:dt,held:false,resetState:false)!
+                signed+=axis==0 ? q.x:q.y
+                reference+=axis==0 ? p.x:p.y
+                strict+=axis==0 ? r.x:r.y
+                precondition(signed==reference && q.resting==p.resting && q.stopX==p.stopX && q.stopY==p.stopY && q.highX==p.highX && q.highY==p.highY && q.quietForClick==p.quietForClick)
+                noise+=abs(axis==0 ? p.y:p.x);visible+=abs(axis==0 ? q.y:q.x)
+            }
+            precondition(abs(signed)>0 && visible*5<noise,"cross-axis \(dt) \(axis) \(bias) \(noise) \(visible)")
+            if abs(bias)==1 && dt>2404 {precondition(strict==0)}
+        }
+    }
+}
+for bias in [-19.0,0.0,19.0] {
+    let trial=aim(true),plain=aim(false)
+    var x=0,raw=0,travel=0,rawTravel=0,settled=0
+    for i in 0..<2400 {
+        let speed=Int((bias+140*sin(Double(i)*2*Double.pi/40)).rounded())
+        let p=plain.sample(rawX:speed,rawY:0,microseconds:5000,held:false,resetState:false)!
+        let q=trial.sample(rawX:speed,rawY:0,microseconds:5000,held:false,resetState:false)!
+        x+=q.x;raw+=p.x;travel+=abs(q.x);rawTravel+=abs(p.x)
+        if i>=80 {settled+=abs(q.x)}
+        precondition(abs(raw-x)<=3 && (q.x==0 || q.x*speed<0))
+    }
+    if bias==0 {precondition(settled==0 && rawTravel>50)}
+    else {precondition(abs(x)>40 && travel<rawTravel)}
+    for _ in 0..<1000 {
+        let stop=trial.sample(rawX:0,rawY:0,microseconds:2404,held:false,resetState:false)!
+        precondition(stop.x==0 && stop.y==0,"no replay at rest")
+    }
+    trial.reset()
+    let normal=aim(false)
+    for i in 0..<10000 {
+        let speed=i%2==0 ? 355:-403,dt=[2404,4808,9615,25000,50000][i%5]
+        let p=normal.sample(rawX:speed,rawY:-speed,microseconds:dt,held:false,resetState:false)!
+        let q=trial.sample(rawX:speed,rawY:-speed,microseconds:dt,held:false,resetState:false)!
+        precondition(q.x==p.x && q.y==p.y)
+    }
+}
+for scenario in ["shot","held","between","fractionOff","tuned"] {
+    let plain=aim(false),trial=aim(true)
+    if scenario=="tuned" {plain.path = .tuned;trial.path = .tuned}
+    if scenario=="fractionOff" {plain.hasFractionalPointer=false;trial.hasFractionalPointer=false}
+    for i in 0..<600 {
+        let result=[plain,trial].map{$0.sample(rawX:i%32<16 ? 180:-170,rawY:1,microseconds:7500,held:scenario=="held",resetState:i%200==0,applyStillness:scenario != "shot",betweenClicks:scenario=="between")!}
+        precondition(result[0].x==result[1].x && result[0].y==result[1].y)
+    }
+}
+print("PASS: steady aim, centred wobble, slow travel on both axes, no replay, bypasses and click evidence")
+
+// A burst of rapid sideways movement between balanced shakes used to
+// discard one side of every return. Cross the quiet-speed boundary on
+// purpose. The endpoint may settle off centre but must not keep drifting.
+for vertical in [true,false] {
+    for pulse in [260,268,600] {
+        for direction in [-1,1] {
+            let f=aim(true)
+            var net=0,afterTen=0
+            for i in 0..<(100*42) {
+                let k=i%42
+                let sweep=k>=36 ? (i/42%2==0 ? pulse:-pulse):0
+                let shake=k>=36 ? 0:direction*Int((160*sin(2*Double.pi*Double(k)/36)).rounded())
+                let out=f.sample(rawX:vertical ? sweep:shake,rawY:vertical ? shake:sweep,microseconds:4808,held:false,resetState:false)!
+                net+=vertical ? out.y:out.x
+                if i==10*42-1 {afterTen=net}
+                if k==41 {precondition(abs(net)<=2,"a balanced shake gained distance during a sideways burst")}
+            }
+            precondition(net==afterTen)
+        }
+    }
+}

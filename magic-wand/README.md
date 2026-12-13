@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.33 (244) adds two optional switches in Debug. Try Steady aim for small targets. Open More feature flags to include the cursor in screenshots drawn with the wand.
 - Receiver 1.3.32 (243) keeps your screenshot line visible until the green outline confirms the save. An orange crossed box appears if the capture or save fails.
 - Receiver 1.3.31 (242) softens tiny shakes while keeping slow pointer movement. A steady up or down stroke can start page scrolling sooner. The screenshot line is cyan and fades in place.
 - Receiver 1.3.30 (241) starts scrolling sooner when you hold the mouse button and flick up or down over a scroll area. A slower movement still waits for the hold.
@@ -344,7 +345,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.32 (243) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
+Receiver 1.3.33 (244) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
