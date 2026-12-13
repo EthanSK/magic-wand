@@ -92,6 +92,12 @@ def verify():
     assert sha(PLATE / "layout.3mf") == release["layout"]
     archive = PLATE / receipt["file"]
     assert sha(archive) == receipt["sha256"] and receipt["gcode_bytes_unchanged"]
+    edges = read(OUT / "edge-result.json")
+    assert edges["R104"]["archive"] == read(PRIOR / "exports/print-keys/print-only.json")["sha256"]
+    assert edges["R105"]["archive"] == receipt["sha256"]
+    assert edges["R104"]["edge_clearance_at_seat_plus_0p2_mm"][0] < 0
+    low, high = edges["R105"]["edge_clearance_at_seat_plus_0p2_mm"]
+    assert .20 < low <= high < .40
     original = release["slices"]["primary"]
     assert receipt["source_sha256"] == original["paths"]["archive"]
     with ZipFile(archive) as z:

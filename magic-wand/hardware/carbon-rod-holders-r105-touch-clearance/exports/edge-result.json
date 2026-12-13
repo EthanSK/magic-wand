@@ -1,0 +1,26 @@
+{
+  "R104": {
+    "archive": "5b0b507bf0e761fc653bcabd4aba55ddf83ff7823759bf219e921ff79346a92e",
+    "peak_z": 12.5,
+    "guide_band_min_max": [
+      7.211,
+      12.5
+    ],
+    "edge_clearance_at_seat_plus_0p2_mm": [
+      -0.3,
+      2.85
+    ]
+  },
+  "R105": {
+    "archive": "ddcf46387c970b6862c64f4786c50f65f47dad8d5d9f2258df3cfe85ed3adb71",
+    "peak_z": 11.12,
+    "guide_band_min_max": [
+      11.119,
+      11.12
+    ],
+    "edge_clearance_at_seat_plus_0p2_mm": [
+      0.275,
+      0.35
+    ]
+  }
+}
