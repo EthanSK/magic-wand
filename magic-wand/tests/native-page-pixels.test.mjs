@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-test('V3 page scrolling restores ordinary wheel events without changing native horizontal swipes',{skip:process.platform!=='darwin'},()=>{
+test('V3 smooth page scrolling matches both axes and keeps native history swipes when off',{skip:process.platform!=='darwin'},()=>{
  const root=new URL('../receiver/Sources/',import.meta.url).pathname;
  const source=readFileSync(root+'main.swift','utf8');
  function method(name){const expression=new RegExp('    (?:static )?func '+name+'\\(');const a=source.search(expression);assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
@@ -342,7 +342,57 @@ do {
  }
  expect(h.posted.isEmpty,"button knock cannot start smooth scroll")
 }
-// Default and explicit pixel-page scaling are identical for horizontal input.
+// Turn the whole gesture 90 degrees. Compare every native event and timer,
+// including coast, a second flick, reversal, release, and the next press.
+for sign in [-1.0,1.0] {
+ for step in [2,5,10,20] {
+  for rate in [0.5,2.0,8,20,28,60,100,240] {
+   let h=Harness(),v=Harness()
+   for owner in [h,v] {
+    let c=owner.heldScroll
+    c.hasSmoothPageScroll=true;c.sustained.hasSmoothing=false
+    c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    precondition(c.setTarget(scrollable:true,now:0.04,confirmedPage:true,bundleIdentifier:"com.openai.codex"))
+   }
+   var coast=0,back=0,first=0
+   for ms in 50...2000 {
+    let t=Double(ms)/1000
+    if ms%step==0 {
+     let speed=sign*(ms<500 ? rate:ms<800 ? 0:ms<960 ? 100:ms<1250 ? 0:ms<1500 ? -60:0)
+     for owner in [h,v] {
+      let c=owner.heldScroll
+      c.confirmHeld(now:t)
+      _=c.sample(x:owner===h ? speed:0,y:owner===h ? 0:speed,dt:Double(step)/1000,now:t)
+      owner.finishHorizontalStrokeIfNeeded()
+     }
+    }
+    if ms%10 != 0 {continue}
+    let prior=v.posted.count
+    h.tick(t);v.tick(t)
+    expect(h.posted.count==v.posted.count && !h.nativeScroll.active,"same event cadence and no native swipe")
+    expect(h.heldScroll.sustained.velocityX==v.heldScroll.sustained.velocityY,"same held speed")
+    expect(h.heldScroll.earlyHorizontal==v.heldScroll.earlyVertical,"matched early intent")
+    if v.posted.count==prior {continue}
+    if first==0 {first=ms}
+    let a=NSEvent(cgEvent:h.posted.last!)!,b=NSEvent(cgEvent:v.posted.last!)!
+    expect(a.scrollingDeltaX==b.scrollingDeltaY && a.scrollingDeltaY==0 && b.scrollingDeltaX==0,"same single-axis native delta")
+    expect(a.phase.isEmpty && a.momentumPhase.isEmpty && a.hasPreciseScrollingDeltas==b.hasPreciseScrollingDeltas,"same units without Back/Forward phases")
+    if ms>550 && ms<800 {coast+=1}
+    if ms>1500 && a.scrollingDeltaX*sign<0 {back+=1}
+   }
+   expect(first>0 && coast>0 && back>0,"both axes continue at rest and reverse during a hold")
+   for owner in [h,v] {
+    let count=owner.posted.count,c=owner.heldScroll
+    expect(c.end(now:2.001),"release consumes the hold")
+    owner.tick(2.02)
+    expect(owner.posted.count==count,"no release tail on either axis")
+    c.begin(now:3,sustain:true)
+    expect(!c.hasEarlyScroll && !c.end(now:3.04),"next tap remains independent")
+   }
+  }
+ }
+}
+// With Smooth scrolling off, sideways input remains native navigation.
 let a=WandHeldScroll(),b=WandHeldScroll();a.begin(now:0,sustain:true);b.begin(now:0,sustain:true)
 for i in 1...100 {
  let t=Double(i)*0.01
