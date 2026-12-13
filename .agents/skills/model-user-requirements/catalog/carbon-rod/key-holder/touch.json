@@ -12,7 +12,7 @@
   {
     "id": "touch-lower-click-lip",
     "status": "active",
-    "text": "Provide a small rounded plastic press lip on the moving paddle below the raised touch area, toward the lower keys, so the thumb can still click lower down while the touch area stays higher. Keep the lip integral and comfortable, and preserve the current carrier, hinge, touch-board seat, OP1 posts, sliding lift stop and free press, return and deliberate opening. Choose its dimensions from the actual assembly clearances; physical reach and feel need a fitted trial."
+    "text": "Make the integral lower press lip on the moving paddle flush with the exposed DFRobot touch face where the board does not overlap. Round its edges. Leave the touch board and clips free to seat and come out. Keep both the lower lip and the high part of the pad usable for clicking without relying on hinge wobble. Preserve independent OP1 retention, full press, return, slide-in lift stop and deliberate opening. Check the assembled mechanism and printing orientation before accepting the new height."
   },
   {
     "id": "dfrobot-post-fit",

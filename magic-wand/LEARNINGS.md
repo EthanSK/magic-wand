@@ -3363,3 +3363,15 @@ alone are not speech presses. Replaying a speech cycle with the HUD visible
 and with the HUD key held produced one down and one up in each case. This
 does not establish that a particular physical switch closed or that a live
 recording attached an image. Found and verified by GPT-6.3 Astra.
+
+## Shared vertices and the two underside slide slots
+
+On the R103 touch paddle, writing the separate vertices of each STL triangle
+directly into the 3MF produced a warning-free slice with missing walls.
+The same geometry with shared vertex indices gave five consecutive layers on
+both slot bridges in the first and reopened slices. Verify a closed indexed
+mesh before export and check plastic under both ends of each bridge. The tip
+of a triangular catch also lost most of its reach in the toolpaths. A short
+flat preserved 0.11 mm beyond the guides on both sides. These observations
+concern the [R103 slices](hardware/carbon-rod-holders-r103-flush-paddle/README.md).
+They do not identify why the earlier physical slot broke.

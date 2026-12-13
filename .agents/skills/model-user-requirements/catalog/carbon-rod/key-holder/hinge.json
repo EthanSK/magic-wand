@@ -149,5 +149,20 @@
     "id": "r100-paddle-print-lift-result",
     "status": "evidence",
     "text": "The first R100 trial stopped on layer 6 after the user reported a raised piece around the DFRobot paddle and cleared the print. Saved camera frames show raised material within the paddle outline while its outer pad stays attached. The beginning of the failure is obscured. A dinner pause preceded the observed buildup, but its causal role and the first point of lift are unconfirmed. The print stopped before the first paddle overhang on layer 19."
+  },
+  {
+    "id": "touch-cradle-opening-break",
+    "status": "evidence",
+    "text": "The user broke one of the two slots under the DFRobot cradle that the anti-lift bar passes through. The broken side, force and failure mechanism are unknown. This report does not identify a hinge bore or a touch-board post hole failure."
+  },
+  {
+    "id": "touch-cradle-opening-strength",
+    "status": "active",
+    "text": "Reinforce both slide-through windows on the underside of the moving DFRobot cradle, including their lower edges and the joins to the paddle. Check the forked lead-in, printed load paths, removal access and full movement. Allow deliberate release and a free click high on the face, at the centre and on the lower lip."
+  },
+  {
+    "id": "touch-shorter-switch-reach",
+    "status": "candidate",
+    "text": "Compare moving the complete OP1 seat toward the raised touch area to improve upper-edge leverage and reduce the lower projection. Evaluate the rod grip separately. Keep the lower click area, aligned posts, wire and connector access and all working clearances. The higher touch position is experimental."
   }
 ]
