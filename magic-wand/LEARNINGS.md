@@ -4,6 +4,23 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Shared slide and switch clearances on the touch paddle
+
+The fitted R103 paddle could not click with the slide installed. Even
+without the slide it felt heavier. A 0.25 mm lateral shift left only
+0.02 mm at the loop pocket in CAD. The old sliced tip could reach the
+fixed switch case as well. The exact physical contact is unknown.
+
+Check the guides at both limits, the loop pockets, white plug and the
+actual button separately over the hinge arc. A centred animation misses
+off-axis rubbing. Compare presses with and without the slide on the same
+assembly. The [R104 checks](hardware/carbon-rod-holders-r104-clean-carrier/)
+record a narrow residual margin and still need a physical trial.
+
+For weight comparisons use identical fixture-free scratch slices and count
+only fitted plastic. Extra perimeters can take back some of the material
+removed by holes. Three deck diamonds saved an estimated 0.041 g here.
+
 ## Tiny corrections across a shake and the real cursor in a drawn selection
 
 In the 243 direct path, the quiet gate compared net travel to total travel

@@ -75,7 +75,7 @@
   {
     "id": "key-deck-clean",
     "status": "active",
-    "text": "Remove unnecessary semicircular openings between the keys on the top surface. Retain openings that are required for actual switch or socket insertion and explain any such retained feature."
+    "text": "Keep the whole four-key holder free of unnecessary grooves, holes, lines and bumps, including semicircular openings between keys. Inspect the straight slit immediately right of the lower-left key separately from the OP1 catch relief. Check each feature against the assembled parts, insertion and release paths and actual slice. Remove leftovers and explain which functional features remain."
   },
   {
     "id": "key-underside-openings",

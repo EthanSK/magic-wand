@@ -1,0 +1,118 @@
+{
+  "primary": {
+    "source": "7684788b1f76a6765ffd44b477f2abb3d93b57828e1854390a871160aae34518",
+    "holes": [
+      {
+        "xy": [
+          -8.75,
+          7.65
+        ],
+        "min_clear_diagonal_mm": 2.73
+      },
+      {
+        "xy": [
+          -8.75,
+          11.95
+        ],
+        "min_clear_diagonal_mm": 2.73
+      },
+      {
+        "xy": [
+          -6.6,
+          9.8
+        ],
+        "min_clear_diagonal_mm": 2.73
+      }
+    ],
+    "links": [
+      {
+        "centres": [
+          [
+            -8.75,
+            7.65
+          ],
+          [
+            -6.6,
+            9.8
+          ]
+        ],
+        "nominal_mm": 0.919,
+        "min_sampled_mm": 0.85,
+        "median_mm": 0.85
+      },
+      {
+        "centres": [
+          [
+            -8.75,
+            11.95
+          ],
+          [
+            -6.6,
+            9.8
+          ]
+        ],
+        "nominal_mm": 0.919,
+        "min_sampled_mm": 1.0,
+        "median_mm": 1.0
+      }
+    ]
+  },
+  "reopened": {
+    "source": "5b543a220201f58ac59fa511b71f2613e1a21b496f3b7333660488b1244223f0",
+    "holes": [
+      {
+        "xy": [
+          -8.75,
+          7.65
+        ],
+        "min_clear_diagonal_mm": 2.73
+      },
+      {
+        "xy": [
+          -8.75,
+          11.95
+        ],
+        "min_clear_diagonal_mm": 2.73
+      },
+      {
+        "xy": [
+          -6.6,
+          9.8
+        ],
+        "min_clear_diagonal_mm": 2.73
+      }
+    ],
+    "links": [
+      {
+        "centres": [
+          [
+            -8.75,
+            7.65
+          ],
+          [
+            -6.6,
+            9.8
+          ]
+        ],
+        "nominal_mm": 0.919,
+        "min_sampled_mm": 0.85,
+        "median_mm": 0.85
+      },
+      {
+        "centres": [
+          [
+            -8.75,
+            11.95
+          ],
+          [
+            -6.6,
+            9.8
+          ]
+        ],
+        "nominal_mm": 0.919,
+        "min_sampled_mm": 1.0,
+        "median_mm": 1.0
+      }
+    ]
+  }
+}

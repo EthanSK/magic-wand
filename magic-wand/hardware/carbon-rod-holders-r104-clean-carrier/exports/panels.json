@@ -1,0 +1,87 @@
+{
+  "section_definition": "Open fraction inside each 2D convex hull. Not percentage by mass.",
+  "xiao_mesh": "295240118f4c44acf37b69161da0060a88a54c615721795595fc70e82343b0b8",
+  "xiao": [
+    {
+      "z_mm": 8,
+      "section_area": 178.153,
+      "hull": 666.238,
+      "open_section_percent": 73.26
+    },
+    {
+      "z_mm": 11.4,
+      "section_area": 188.245,
+      "hull": 718.938,
+      "open_section_percent": 73.82
+    },
+    {
+      "z_mm": 14,
+      "section_area": 100.57,
+      "hull": 767.92,
+      "open_section_percent": 86.9
+    }
+  ],
+  "xiao_usb_face_mm3": 65.1267,
+  "xiao_usb_face_solid_mass_bound_g": 0.08271,
+  "xiao_holder_mm3": 2307.983,
+  "xiao_end": [
+    {
+      "y_mm": 23.3,
+      "section_area": 301.582,
+      "hull": 460.225,
+      "open_section_percent": 34.47
+    },
+    {
+      "y_mm": 22.7,
+      "section_area": 223.326,
+      "hull": 460.225,
+      "open_section_percent": 51.47
+    },
+    {
+      "y_mm": 21.5,
+      "section_area": 164.796,
+      "hull": 369.85,
+      "open_section_percent": 55.44
+    }
+  ],
+  "old_deck": [
+    {
+      "z_mm": 8.0,
+      "section_area": 2564.59,
+      "hull": 3435.674,
+      "open_section_percent": 25.35
+    },
+    {
+      "z_mm": 9.2,
+      "section_area": 1750.437,
+      "hull": 3449.506,
+      "open_section_percent": 49.26
+    },
+    {
+      "z_mm": 10.96,
+      "section_area": 1428.816,
+      "hull": 3295.263,
+      "open_section_percent": 56.64
+    }
+  ],
+  "deck": [
+    {
+      "z_mm": 8.0,
+      "section_area": 2558.369,
+      "hull": 3435.674,
+      "open_section_percent": 25.54
+    },
+    {
+      "z_mm": 9.2,
+      "section_area": 1732.0,
+      "hull": 3449.506,
+      "open_section_percent": 49.79
+    },
+    {
+      "z_mm": 10.96,
+      "section_area": 1423.211,
+      "hull": 3295.263,
+      "open_section_percent": 56.81
+    }
+  ]
+}

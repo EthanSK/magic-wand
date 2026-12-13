@@ -138,7 +138,12 @@
   {
     "id": "touch-paddle-anti-lift-slider",
     "status": "active",
-    "text": "Hold down the hinged DFRobot paddle so a sticky finger cannot lift it during a double tap. Find the earlier physically accepted slide-in lift stop that let the switch click freely. The R69 low sliding retainer is the documented fitted reference to compare. Adapt the lift-stop feature to the current assembly and keep the OP1 board on its existing removable cylindrical posts. Check both sides for lift capture and the full centre and off-centre press and return for clear travel. Verify deliberate release and access with both posts installed."
+    "text": "Catch a sticky finger lifting the hinged DFRobot paddle during a double tap. Leave deliberate free motion rather than clamping it at rest. Compare the earlier R69 slide-in retainer. Keep the OP1 board on its removable cylindrical posts. Make the press as light as possible with and without the stop. Check both sides for lift capture and clearance to the hanging arms, seats, wired connector, retainer and case through high, low and off-centre press and return. Verify deliberate release with both posts installed."
+  },
+  {
+    "id": "r103-stop-blocks-click",
+    "status": "evidence",
+    "text": "On the fitted R103 trial the user could not click at all after inserting the bar. With it out the paddle still felt slightly harder to press than the earlier one. Contact at the hanging arms is suspected. No particular contact surface or cause was physically measured. The previous nominal gap checks did not predict this result."
   },
   {
     "id": "dfrobot-paddle-lifts-on-double-tap",

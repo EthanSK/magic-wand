@@ -1,0 +1,52 @@
+{
+  "uncut": {
+    "model_g": 11.90521,
+    "total_g": 19.51,
+    "features_g": {
+      "Bottom surface": 0.00202,
+      "Bridge": 0.04087,
+      "Brim": 0.04532,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.06324,
+      "Gap infill": 0.00127,
+      "Inner wall": 7.36467,
+      "Internal solid infill": 0.4924,
+      "Outer wall": 3.44939,
+      "Overhang wall": 0.07233,
+      "Prime tower": 7.16226,
+      "Sparse infill": 0.34253,
+      "Support": 0.30256,
+      "Support interface": 0.01372,
+      "Support transition": 0.00796,
+      "Top surface": 0.07649
+    },
+    "source_layout": "3b4da738ec24c284bc01b2d6e7d15b21122d8f71a0d9e1843577d6161c28feca"
+  },
+  "with_grid": {
+    "model_g": 11.86458,
+    "total_g": 19.47,
+    "features_g": {
+      "Bottom surface": 0.00202,
+      "Bridge": 0.042,
+      "Brim": 0.04532,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.06027,
+      "Gap infill": 0.00126,
+      "Inner wall": 7.32772,
+      "Internal solid infill": 0.50595,
+      "Outer wall": 3.45951,
+      "Overhang wall": 0.07232,
+      "Prime tower": 7.16226,
+      "Sparse infill": 0.31541,
+      "Support": 0.30256,
+      "Support interface": 0.01372,
+      "Support transition": 0.00796,
+      "Top surface": 0.07812
+    },
+    "source_layout": "5f1c12ad84b74a0fdc04a358f2aafd3a51c0e12a42a4cc9f49782a69947600c8"
+  },
+  "saved_g": 0.04063,
+  "method": "Carrier-only repeat using the fixture-free method in mass104.py. Supports, brim and tower excluded from model_g.",
+  "uncut_carrier_sha256": "0579853b96ed298ff8354353b2341d3ef20a69cf57d565bc3bb7b95ef99ad160",
+  "cut_carrier_sha256": "1dfc7ede45fd7afa4770f13cd1f803e77d1eb609c4dbe97c6a7e75aa260eca73"
+}

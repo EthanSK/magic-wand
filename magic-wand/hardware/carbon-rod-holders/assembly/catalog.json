@@ -1,6 +1,12 @@
 {
-  "current": "r103",
+  "current": "r104",
   "versions": [
+    {
+      "id": "r104",
+      "label": "R104 · More room to click",
+      "guide": "../../carbon-rod-holders-r104-clean-carrier/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r103",
       "label": "R103 · Flush touch paddle",
