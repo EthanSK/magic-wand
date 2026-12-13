@@ -340,23 +340,28 @@ for roles in [scrollArea,plainText] {
 }
 // A deliberate first-press page flick can beat the tap deadline. Exercise
 // the real target response, wheel timer, physical up and next click together.
-for sign in [-1,1] {
+for (smooth,sideways) in [(false,false),(true,false),(true,true)] {
+ for sign in [-1,1] {
  let page=touchWand(scrollArea), t=ProcessInfo.processInfo.systemUptime
+ page.heldScroll.hasSmoothPageScroll=smooth
  page.receiveNativeEdge("1",at:t)
  wait(0.03);Harness.wheelPairs=[]
- for _ in 0..<10 {page.handleRaw("10000,0,"+String(sign*134*120)+",1")}
+ let raw=String(sign*134*120)
+ for _ in 0..<10 {page.handleRaw(sideways ? "10000,"+raw+",0,1":"10000,0,"+raw+",1")}
  wait(0.05)
- precondition(page.heldScroll.earlyVertical && !Harness.wheelPairs.isEmpty && Harness.wheelPairs.allSatisfy{$0.0==0 && $0.1 != 0})
+ precondition(page.heldScroll.hasEarlyScroll && page.heldScroll.earlyHorizontal==sideways)
+ precondition(!Harness.wheelPairs.isEmpty && Harness.wheelPairs.allSatisfy{sideways ? ($0.0 != 0 && $0.1==0):($0.0==0 && $0.1 != 0)})
  page.physicalTapDuration=0.18
  page.receiveNativeEdge("0",at:t+0.18)
  let count=Harness.wheelPairs.count
  wait(0.04)
  precondition(page.downs==0 && Harness.wheelPairs.count==count,"no tap or scroll tail on early release")
  page.receiveNativeEdge("1",at:t+0.24)
- precondition(page.heldScroll.hasContextualMouseHold && !page.heldScroll.earlyVertical,"the flick cannot arm a second-press drag")
+ precondition(page.heldScroll.hasContextualMouseHold && !page.heldScroll.hasEarlyScroll,"the flick cannot arm a second-press drag")
  page.physicalTapDuration=0.07
  page.receiveNativeEdge("0",at:t+0.31)
  precondition(page.downs==1,"the next tap is independent")
+ }
 }
 
 for (roles,scrolls) in [(scrollArea,true),(["AXSlider"],false),(plainText,false),(["AXList","AXWindow"],true),([],true),(["AXGroup","AXWindow"],true)] {

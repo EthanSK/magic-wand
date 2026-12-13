@@ -1723,23 +1723,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let explicitDrag = hasNativeDragging && !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
         heldScroll.begin(now:now,scrollable:hasHeldScrolling && !explicitDrag,sustain:hasSustainedScrolling && controlVersion == .sustainedV3 && !native,resolving:hasHeldScrolling && !explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
         heldSafetyTimer?.invalidate()
-        // A page can move between ordinary wheel ticks. Keep sideways swipes
-        // on the original 20 ms cadence, including the short release tail.
-        var extraPageTick=false
         heldSafetyTimer=WandRunLoop.commonTimer(interval:heldScroll.timerInterval,repeats:true){[weak self] _ in
             guard let self else{return};let now=ProcessInfo.processInfo.systemUptime
             if self.heldScroll.stale(now:now){self.reconcileMouseButtonHold(down:false,now:now,reason:"button telemetry timeout",released:false);return}
             // A pause mid-gesture cancels it at once rather than leaving it open.
             if self.actionPause.paused {self.finishNativeScroll(cancelled:true)}
             guard self.ready,!self.restoring,!self.actionPause.paused,AXIsProcessTrusted() else{return}
-            if self.heldScroll.sustained.hasSmoothPageScroll {
-                extraPageTick.toggle()
-                if extraPageTick && self.heldScroll.sustained.velocityY==0 {return}
-            }
             self.stopManualQuietHold(now:now)
-            let wasVertical=self.heldScroll.earlyVertical
+            let hadIntent=self.heldScroll.hasEarlyScroll
             let units=self.heldScroll.continuation(now:now)
-            if !wasVertical && self.heldScroll.earlyVertical {self.consumeEarlyScrollIntent(now:now)}
+            if !hadIntent && self.heldScroll.hasEarlyScroll {self.consumeEarlyScrollIntent(now:now)}
             if units.x != 0 || units.y != 0 {
                 self.setCircleLight(true)
                 self.postSustainedScroll(x:units.x,y:units.y,at:self.heldScrollAnchor)
@@ -1899,13 +1892,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Smooth scrolling uses pixels for fine travel and wheel events for
     /// fast movement. Turning it off restores the previous
-    /// wheel and Fine scroll steps choices. Pure sideways strokes need their native
-    /// lifecycle so apps can interpret them as Back/Forward. Inspect the actual
-    /// stroke, not rounded output: a diagonal tick with y=0 is still page scroll.
+    /// wheel and Fine scroll steps choices, including native sideways navigation.
+    /// The smooth path sends either axis as page movement, never as history.
     func postSustainedScroll(x:Int32,y:Int32,at point:CGPoint?) {
         guard !actionPause.paused else{finishNativeScroll(cancelled:true);return}
         guard x != 0 || y != 0 else{return}
-        if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
+        if !heldScroll.sustained.hasSmoothPageScroll && heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
         if heldScroll.lastStepWasFine {
             // Keep diagonal page movement in one precise, unphased event.

@@ -3451,6 +3451,17 @@ create a fourfold change in these hosts. Use the hold's existing target
 identity for Chrome and Codex and check the projected rate on both sides
 of the handoff. Actual page movement still depends on the app.
 
+### Compare sideways and vertical scrolling through native output (2026-12-13)
+
+A separate sideways history gesture used a larger gain, finished at rest
+and sent native swipe phases. Changing the gain alone leaves different
+start, continued motion, restroke and release behaviour. With Smooth
+scrolling on, both components now use one page calculation. The tests
+rotate the same readings through 90 degrees and compare timestamps,
+AppKit deltas, phases, held speed and the next tap. Keep the original
+history gesture available when the switch is off. A matching event is
+not proof that an app supports horizontal scrolling.
+
 ## Screenshot pickup and speech during the HUD (2026-12-12)
 
 A successful circle save only proved the PNG existed. The recording watcher

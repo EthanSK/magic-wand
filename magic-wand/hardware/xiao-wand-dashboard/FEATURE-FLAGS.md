@@ -98,11 +98,11 @@ of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional 3 ms interpolation trial is a separate OFF-default path.
 
 On the touch-pad Sense, **Smooth scrolling** starts on in the main controls.
-In V3, slow vertical movement over a confirmed scroll area can start with less
-travel. Slow page scrolling starts with small pixel steps. Fast flicks use the
+In V3, scroll left or right just like up or down. The same movement over a
+confirmed scroll area starts at the same speed and time on either axis. Slow page scrolling starts with small pixel steps. Fast flicks use the
 usual wheel steps. Flick again in the same direction to speed up over about
 50 ms. Holding still keeps scrolling at the new speed.
-Release stops it. Sideways swipes keep their usual Back and Forward gestures.
+Release stops it. Turning the switch off restores Back and Forward swipes.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
 behaviour. **Fine scroll steps** and **Draw to screenshot** both start on.
