@@ -3408,10 +3408,15 @@ time, a lifted finger or a deliberate click guard. The startup queue probe expir
 after one minute. A quiet probe later in a session cannot rule out a stall.
 Do not infer end-to-end visible latency from a single interval.
 
-For slow V3 scrolling, keep accumulated travel in lines and convert only the
-output quantum. Scaling the initial wheel unit would change startup travel.
-The native page fixture checks first output, matched target speeds and release
-in both directions. Applications may scale precise events differently.
+With Fine scroll steps, a slow V3 start paid a whole wheel line before
+switching to pixels. The same input at 2°/s produced a line at 360 ms and
+a pixel at 380 ms. Just over ten lines/s the whole-line fallback could
+also separate steps by almost 100 ms. Smooth scrolling uses precise pixels
+throughout a page gesture. Exclude decision time from the first tick and
+retain fractions in line units. Keep native swipes and the old path separate.
+The inert page fixture checks both directions, first output, rates, reversals
+and release. Applications may scale precise events differently. These are
+receiver timings, not measured display latency.
 
 ## Screenshot pickup and speech during the HUD (2026-12-12)
 

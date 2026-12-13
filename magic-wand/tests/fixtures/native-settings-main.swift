@@ -41,7 +41,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.hudRightClick,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.gyroRotation,.flag(let value)),(.steadyAim,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.hudRightClick,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.gyroRotation,.flag(let value)),(.steadyAim,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -289,8 +289,8 @@ print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
 for key in [WandSetting.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot,.steadyAim,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
-for key in [WandSetting.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,.nativeTripleClick,.screenshotTripleClick,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+for key in [WandSetting.smoothPageScroll,.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,.nativeTripleClick,.screenshotTripleClick,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)

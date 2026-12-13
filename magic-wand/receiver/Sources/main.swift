@@ -476,7 +476,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let saved=saved ?? options.read()
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,
-            .screenshotTripleClick,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            .screenshotTripleClick,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
@@ -492,6 +492,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasScreenshotTripleClick=shortcut
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
+        heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
             endScreenshot(reason:"circle disabled",contextActive:false)
@@ -1722,12 +1723,19 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let explicitDrag = hasNativeDragging && !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
         heldScroll.begin(now:now,scrollable:hasHeldScrolling && !explicitDrag,sustain:hasSustainedScrolling && controlVersion == .sustainedV3 && !native,resolving:hasHeldScrolling && !explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
         heldSafetyTimer?.invalidate()
-        heldSafetyTimer=WandRunLoop.commonTimer(interval:0.02,repeats:true){[weak self] _ in
+        // A page can move between ordinary wheel ticks. Keep sideways swipes
+        // on the original 20 ms cadence, including the short release tail.
+        var extraPageTick=false
+        heldSafetyTimer=WandRunLoop.commonTimer(interval:heldScroll.timerInterval,repeats:true){[weak self] _ in
             guard let self else{return};let now=ProcessInfo.processInfo.systemUptime
             if self.heldScroll.stale(now:now){self.reconcileMouseButtonHold(down:false,now:now,reason:"button telemetry timeout",released:false);return}
             // A pause mid-gesture cancels it at once rather than leaving it open.
             if self.actionPause.paused {self.finishNativeScroll(cancelled:true)}
             guard self.ready,!self.restoring,!self.actionPause.paused,AXIsProcessTrusted() else{return}
+            if self.heldScroll.sustained.hasSmoothPageScroll {
+                extraPageTick.toggle()
+                if extraPageTick && self.heldScroll.sustained.velocityY==0 {return}
+            }
             self.stopManualQuietHold(now:now)
             let wasVertical=self.heldScroll.earlyVertical
             let units=self.heldScroll.continuation(now:now)
@@ -1889,9 +1897,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         finishNativeScroll(cancelled:true)
         for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
     }
-    /// Ethan (2026-11-01): restore page scrolling's ordinary mouse-wheel output.
-    /// Keep the existing stroke-to-speed mapping and timer; only the final event
-    /// transport returns to lines. Pure sideways strokes still need their native
+    /// Smooth scrolling uses pixels from the start. Off restores the previous
+    /// wheel and Fine scroll steps choices. Pure sideways strokes need their native
     /// lifecycle so apps can interpret them as Back/Forward. Inspect the actual
     /// stroke, not rounded output: a diagonal tick with y=0 is still page scroll.
     func postSustainedScroll(x:Int32,y:Int32,at point:CGPoint?) {
@@ -1899,10 +1906,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
-        if heldScroll.lastStepWasFine && x==0 {
-            // Ethan's slow-scroll trial leaves velocity, recognition and release alone.
-            guard let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:1,
-                                    wheel1:y,wheel2:0,wheel3:0) else{return}
+        if heldScroll.lastStepWasFine {
+            // Keep diagonal page movement in one precise, unphased event.
+            guard let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:x==0 ? 1:2,
+                                    wheel1:y,wheel2:x,wheel3:0) else{return}
             if let point {event.location=point}
             event.post(tap:.cghidEventTap)
             return

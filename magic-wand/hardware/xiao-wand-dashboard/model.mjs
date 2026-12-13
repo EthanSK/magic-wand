@@ -57,6 +57,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "verticalInversion": "Same movement path · ON reverses vertical direction from the adopted mounting. OFF is normal.",
   "touchRecenter": "Same movement path · ON watches touch double taps for the centre command. OFF skips that command.",
   "hudRightClick": "Same movement path · ON treats a closed-HUD double press as a native right click. OFF: the double press only closes.",
+  "smoothPageScroll": "ON: smaller steps from the start, up to 100 times a second. OFF uses the previous wheel steps and your Fine scroll steps setting.",
   "finePageScroll": "ON: longer path · Splits slow vertical scrolling into smaller steps after the first line. Faster scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Same movement path · ON changes the drawing colours. OFF uses a single cyan line.",
   "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
@@ -77,13 +78,13 @@ export function receiverFeatures(actions,ageMs=0){
   const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['gyro-rotation','steady-aim','tiny-shake','stillness','filtering','native-triple']);
+  const large=new Set(['gyro-rotation','smooth-page','steady-aim','tiny-shake','stillness','filtering','native-triple']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
   const steady=direct&&fractional&&facts.settings?.values?.steadyAim===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
-  const keys={'native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const keys={'smooth-page':'smoothPageScroll','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
@@ -92,6 +93,7 @@ export function receiverFeatures(actions,ageMs=0){
     const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
       id==='native-triple'&&control.values?.screenshotTripleClick===true?'Inactive while Screenshot triple-click is on':
       id==='native-triple'&&native!==true?'Needs native mouse clicks on a touch wand':
+      id==='fine-page'&&control.values?.smoothPageScroll===true?'Inactive while Smooth scrolling is on':
       id==='gyro-rotation'&&!rotation?'Needs Rotation compensation':
       id==='steady-aim'&&!fractional?'Needs Fractional pointer movement':
       steady&&['stillness','tiny-shake'].includes(id)?'Inactive while Steady aim is on':
@@ -102,8 +104,10 @@ export function receiverFeatures(actions,ageMs=0){
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const dragLabel=!live?'Hold to drag':contextual?'Tap + hold second click to drag':'Single hold to drag';
   const scrollLabel=!live?'Hold to scroll':contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll';
+  const pageScrolling=sense&&facts.controlVersion===3&&facts.settings?.values?.sustainedScroll!==false&&facts.settings?.values?.heldScrolling!==false;
   const flags=[
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation as you move. Helps keep the pointer level when you move quickly from side to side.',!sense||!rotation),
+    flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Starts slow scrolling with a small step. Keeps scrolling smoothly as you speed up. Release to stop.',!pageScrolling),
     flag('steady-aim','Steady aim',facts?.settings?.values?.steadyAim,'Keeps slow aim while cancelling small shakes. Very small turns back can feel sticky. Overrides Holding still detection and Tiny shake smoothing.',!direct||!fractional),
     flag('tiny-shake','Tiny shake smoothing',sense?facts.settings?.values?.tinyShakeSmoothing:undefined,'Softens tiny back-and-forth movements while keeping slow travel. About 20 ms of lag on the shaky axis.',!direct||steady||stillness===true),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
@@ -136,7 +140,7 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'On keeps fractions until they form a whole step. Off truncates every direct pointer step and loses tiny motion. Switching clears the remainder; no timer or replay queue.',!direct);
   fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Caps the direct step to the chosen device-time interval (25 ms default). Off uses the accepted interval, still bounded to 50 ms. No packet-age dropping.',!direct);
   fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press (10 ms on the second press to drag) and 70 ms after release. Off removes this guard; startup calibration safety stays.');
-  fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Splits each line into smaller steps when scrolling slowly.',!sense||facts?.controlVersion!==3||facts?.settings?.values?.sustainedScroll===false||facts?.settings?.values?.heldScrolling===false);
+  fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'When Smooth scrolling is off, splits slow steps after the first wheel turn.',!pageScrolling||facts?.settings?.values?.smoothPageScroll===true);
   fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key and draw any shape. Release to save the rectangle around the whole stroke.',!sense);
   fixed('shot-cursor','Show cursor in Wand screenshots',facts?.settings?.values?.screenshotCursor,'Include the Mac pointer if it’s inside the area you draw with the top-left button. The pointer stays where you start drawing.',!sense||facts?.settings?.values?.circleScreenshot===false);
   fixed('rainbow-shot','Rainbow screenshot line',facts?.settings?.values?.rainbowScreenshot,'Off draws in cyan. The line fades when the result appears. Green means saved. An orange cross means the screenshot failed.',!sense||facts?.settings?.values?.circleScreenshot===false);

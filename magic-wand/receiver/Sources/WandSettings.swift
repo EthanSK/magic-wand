@@ -42,7 +42,7 @@ enum WandSetting: String, CaseIterable {
     /// The Wand Guide panel's saved visibility (guide.json). — Claude Opus 5.5
     case wandGuide
     /// Independent debug comparisons, with the existing behavior as their default.
-    case swapBottomKeys, verticalInversion, touchRecenter, hudRightClick, nativeTripleClick, screenshotTripleClick, finePageScroll, circleScreenshot, rainbowScreenshot, pointerDuringHUD, sustainedScroll, fractionalPointer, longGapProtection, buttonJoltGuard
+    case swapBottomKeys, verticalInversion, touchRecenter, hudRightClick, nativeTripleClick, screenshotTripleClick, smoothPageScroll, finePageScroll, circleScreenshot, rainbowScreenshot, pointerDuringHUD, sustainedScroll, fractionalPointer, longGapProtection, buttonJoltGuard
     case maximumPointerStepMilliseconds
 
     /// Compiled app defaults. Durable changes are agent-mediated; the dashboard
@@ -60,7 +60,7 @@ enum WandSetting: String, CaseIterable {
     /// Each trial restores its existing saved owner on reset. — GPT-6.1 Sol
     var supportsSession: Bool {
         switch self {
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds,
              .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
              .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
@@ -132,7 +132,7 @@ struct WandSettingsState: Equatable {
     func value(_ setting: WandSetting) -> WandSettingValue {
         if let selected=sessionValues[setting] {return selected}
         switch setting {
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
         case .maximumPointerStepMilliseconds: return .number(facts.maximumPointerStepMilliseconds)
         case .touchToMove: return .flag(facts.touchToMove)
         case .nativeDragging: return .flag(facts.nativeDragging)
@@ -179,7 +179,7 @@ struct WandSettingsState: Equatable {
             return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
         case .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds:
             return facts.isSense ? nil : "Needs a Sense wand."
-        case .touchToMove, .nativeDragging, .heldScrolling:
+        case .touchToMove, .nativeDragging, .heldScrolling, .smoothPageScroll:
             if facts.mouseHoldActive { return "Release the mouse button first." }
             return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
         case .pointerAcceleration:
@@ -210,7 +210,7 @@ struct WandSettingsState: Equatable {
     /// mode stays explicitly inactive until its owning path is active.
     func sessionUnavailableReason(_ setting: WandSetting) -> String? {
         if !setting.supportsSession {return "This setting needs a saved change."}
-        if facts.mouseHoldActive && [.touchToMove,.nativeDragging,.heldScrolling].contains(setting) {return "Release the mouse button first."}
+        if facts.mouseHoldActive && [.touchToMove,.nativeDragging,.heldScrolling,.smoothPageScroll].contains(setting) {return "Release the mouse button first."}
         if setting == .swapBottomKeys && facts.roleButtonHeld {return "Release both bottom keys first."}
         if !facts.isSense && ![.flickScroll,.orientationCompensation,.reviewAxisGestures,.wandGuide].contains(setting) {return "Needs a Sense wand."}
         return nil
@@ -226,7 +226,7 @@ struct WandSettingsState: Equatable {
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
         case (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
-        case (.swapBottomKeys, .flag), (.verticalInversion, .flag), (.touchRecenter, .flag), (.hudRightClick, .flag), (.nativeTripleClick, .flag), (.screenshotTripleClick, .flag), (.pointerPlayback, .flag), (.finePageScroll, .flag), (.circleScreenshot, .flag), (.rainbowScreenshot, .flag), (.tinyShakeSmoothing, .flag), (.gyroRotation, .flag), (.steadyAim, .flag), (.screenshotCursor, .flag), (.pointerDuringHUD, .flag), (.sustainedScroll, .flag), (.fractionalPointer, .flag), (.longGapProtection, .flag), (.buttonJoltGuard, .flag),
+        case (.swapBottomKeys, .flag), (.verticalInversion, .flag), (.touchRecenter, .flag), (.hudRightClick, .flag), (.nativeTripleClick, .flag), (.screenshotTripleClick, .flag), (.pointerPlayback, .flag), (.smoothPageScroll, .flag), (.finePageScroll, .flag), (.circleScreenshot, .flag), (.rainbowScreenshot, .flag), (.tinyShakeSmoothing, .flag), (.gyroRotation, .flag), (.steadyAim, .flag), (.screenshotCursor, .flag), (.pointerDuringHUD, .flag), (.sustainedScroll, .flag), (.fractionalPointer, .flag), (.longGapProtection, .flag), (.buttonJoltGuard, .flag),
              (.touchToMove, .flag), (.nativeDragging, .flag), (.heldScrolling, .flag), (.pointerAcceleration, .flag), (.heldScrollSmoothing, .flag), (.quietMouseHold, .flag),
              (.pointerSmoothing, .flag), (.pointerCatchup, .flag), (.pointerOutputInterpolation, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
              (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
@@ -247,7 +247,7 @@ struct WandSettingsState: Equatable {
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,
              .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
              .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
@@ -437,7 +437,7 @@ enum WandSettingError: Error, Equatable {
             case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
-            case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,
+            case .swapBottomKeys, .verticalInversion, .touchRecenter, .hudRightClick, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,
              .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
                  .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:

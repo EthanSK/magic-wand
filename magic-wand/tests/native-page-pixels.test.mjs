@@ -1,4 +1,4 @@
-// Formerly the pixel transport test: verify restored wheel output with native sideways swipes.
+// Compare the smooth page trial with the previous wheel output and native swipes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -16,6 +16,7 @@ test('V3 page scrolling restores ordinary wheel events without changing native h
  assert(method('beginMouseButtonHold').includes('self.postSustainedScroll('));
  assert(method('handleRaw').includes('postHeldScroll(x:x,y:y,at:heldScrollAnchor)'),'V2 retains its existing route');
  const methods=['postSustainedScroll','postHeldScroll','postNativeScroll','finishNativeScroll','finishHorizontalStrokeIfNeeded','wheelEvents'].map(method).join('\n').replaceAll('event.post(tap:.cghidEventTap)','posted.append(event)');
+ assert(!methods.includes('.post('),'tests must not post live events');
  const code=`import Cocoa
 func log(_ args:Any...){}
 ${source.slice(a,b)}
@@ -153,6 +154,114 @@ for rate in [-1.0,1.0,80.0] {
  } else {expect(b.posted.count==a.posted.count && b.posted.allSatisfy(ordinaryPage),"fast scrolling unchanged")}
  let before=b.posted.count;_=b.heldScroll.end(now:3.5);b.tick(3.52)
  expect(before==b.posted.count,"no release tail")
+}
+// Compare real events from an identical motion profile with the main flag on
+// and off. The 50 ms press guard precedes the first accepted motion report.
+func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5)->(Int,Harness) {
+ let h=Harness(),c=h.heldScroll
+ c.hasFinePageScroll=true;c.hasSmoothPageScroll=smooth;c.sustained.hasSmoothing=false
+ c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+ precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:confirmed))
+ var first=0
+ for ms in 1..<release {
+  let t=Double(ms)/1000
+  if ms>=50 && ms%step==0 {
+   c.confirmHeld(now:t)
+   _=c.sample(x:x,y:rate,dt:Double(step)/1000,now:t)
+  }
+  if ms%Int((c.timerInterval*1000).rounded())==0 {h.tick(t)}
+  if first==0 && !h.posted.isEmpty {first=ms}
+ }
+ return (first,h)
+}
+func precisePage(_ event:CGEvent)->Bool {
+ let n=NSEvent(cgEvent:event)!
+ return n.hasPreciseScrollingDeltas && n.phase.isEmpty && n.momentumPhase.isEmpty
+}
+func dy(_ e:CGEvent)->Int64 {e.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)}
+for sign in [-1.0,1.0] {
+ for step in [2,5,10,20] {
+  let (first,h)=trial(sign*2,step:step)
+  expect(first>=130 && first<=170,"coherent slow movement starts promptly across reporting rates")
+  expect(h.posted.allSatisfy{precisePage($0) && dy($0)==Int64(sign) && $0.location==h.anchor},"single anchored pixel from the start")
+  expect(h.heldScroll.sustained.summary.strokes==1,"no phantom extra flicks")
+ }
+ let (old,legacy)=trial(sign*2,false)
+ expect(old==360 && ordinaryPage(legacy.posted[0]) && precisePage(legacy.posted[1]),"off restores the original first notch and fine steps")
+ let unknown=trial(sign*2,confirmed:false).0
+ expect(unknown>=345 && unknown<=old,"unknown area still requires the full distance plus its next timer tick")
+ expect(trial(sign*60,release:180).0==0,"moving tap stays a click")
+ expect(trial(sign*0.5,release:210).0==0,"tiny movement cannot steal a tap")
+ for rate in [0.5,1,2,5,7,8,20,80,240] {
+  let (first,h)=trial(sign*rate)
+  let speed=h.heldScroll.sustained.linesPerSecond(peak:rate)
+  expect(first>0 && h.posted.allSatisfy(precisePage),"no change of units across the former ten-line boundary")
+  expect(abs(h.heldScroll.sustained.velocityY-sign*speed)<0.00001,"same speed curve")
+  let deltas=h.posted.map{Double(dy($0))*sign}
+  expect(deltas.min()!>0 && deltas.max()!<=ceil(speed*0.1)+1,"no startup burst or catch-up")
+  let expected=Double(1000-first)*speed/100
+  expect(abs(deltas.dropFirst().reduce(0,+)-expected)<1.01,"fractional steps keep their speed")
+  let count=h.posted.count
+  _=h.heldScroll.end(now:1.001);h.tick(1.02)
+  expect(h.posted.count==count,"release stops at once")
+ }
+}
+do {
+ let (_,h)=trial(8,x:8)
+ expect(!h.posted.isEmpty && h.posted.allSatisfy(precisePage) && !h.nativeScroll.active,"diagonal page never starts native history")
+ expect(h.posted.contains{$0.getIntegerValueField(.scrollWheelEventPointDeltaAxis2) != 0 && dy($0) != 0},"both axes in one event")
+ let c=h.heldScroll
+ c.hasSmoothPageScroll=false
+ expect(c.timerInterval==0.01,"switch change waits for the next hold")
+ c.begin(now:2,sustain:true)
+ expect(c.timerInterval==0.02 && c.continuation(now:2.25)==(0,0),"fresh press restores the old clock with no pending travel")
+}
+do {
+ let (_,h)=trial(2)
+ let c=h.heldScroll
+ h.posted=[]
+ for ms in 101...170 {
+  let t=Double(ms)/100
+  h.sample(x:0,y:ms<120 ? 0:ms<145 ? -35:0,now:t);h.tick(t)
+ }
+ expect(c.sustained.velocityY<0 && h.posted.contains{dy($0)<0},"reverses while held")
+ expect(h.posted.allSatisfy(precisePage),"reversing and coasting never reintroduce a wheel line")
+ let v=abs(c.sustained.velocityY)
+ c.confirmHeld(now:2.2)
+ expect(Double(abs(c.continuation(now:2.2).y))<=ceil(v*0.2),"late callback cannot dump half a second of motion")
+ expect(c.continuation(now:3.1)==(0,0),"lost input stops movement")
+}
+// A second stroke during one hold crosses the old ten-line cutoff.
+// Holding still must keep the new speed, including between reports.
+do {
+ let (_,h)=trial(2)
+ h.posted=[]
+ for i in 101...160 {
+  let t=Double(i)/100
+  h.sample(x:0,y:i<110 ? 0:i<130 ? 18:0,now:t)
+  let count=h.posted.count
+  h.tick(t)
+  if i>=120 {expect(h.posted.count==count+1,"no full-line stalls after accelerating")}
+ }
+ expect(h.heldScroll.sustained.velocityY>10 && h.posted.allSatisfy(precisePage),"fast restroke in the same hold uses precise events")
+}
+do {
+ let h=Harness(),c=h.heldScroll
+ c.hasSmoothPageScroll=true
+ c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+ precondition(c.setTarget(scrollable:true,now:0.01,confirmedPage:true))
+ for i in 1...500 {
+  let t=Double(i)/100
+  h.sample(x:0,y:3*sin(t*2*Double.pi*9),now:t);h.tick(t)
+ }
+ expect(h.posted.isEmpty,"balanced hand shake does not start smooth scroll")
+ c.begin(now:6,sustain:true,resolving:true,hasContextualMouseHold:true)
+ precondition(c.setTarget(scrollable:true,now:6.01,confirmedPage:true))
+ for i in 1...30 {
+  let t=6+Double(i)/100
+  h.sample(x:0,y:i==7 ? 120:0,now:t);h.tick(t)
+ }
+ expect(h.posted.isEmpty,"button knock cannot start smooth scroll")
 }
 // Default and explicit pixel-page scaling are identical for horizontal input.
 let a=WandHeldScroll(),b=WandHeldScroll();a.begin(now:0,sustain:true);b.begin(now:0,sustain:true)

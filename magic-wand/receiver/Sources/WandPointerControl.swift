@@ -1672,6 +1672,9 @@ final class WandSustainedScroll {
         /// Degrees of straight travel for the first stroke, then for any stroke
         /// that changes an established velocity.
         var firstTravel=0.6,changeTravel=0.8
+        /// Ethan wants even a slow start to move promptly. On a confirmed page a
+        /// straight vertical stroke can earn a pixel with less travel than a line.
+        var smoothStartTravel=0.2
         var minimumSeconds=0.03
         /// Net travel / path length: wobble goes back and forth.
         var straightness=0.6
@@ -1763,6 +1766,9 @@ final class WandSustainedScroll {
     private(set) var summary=Summary()
     let tuning:Tuning
     static let pagePixelsPerLine=10.0
+    static let smoothInterval=0.01
+    var hasSmoothPageScroll=false
+    var hasConfirmedPage=false
     private var fractionX=0.0,fractionY=0.0,lastTick=0.0
     // The initial credit is one output unit: a pixel for page output, one line
     // for the existing default/horizontal path. It must not become a page jump.
@@ -1939,6 +1945,12 @@ final class WandSustainedScroll {
         let same=velocity>0 && (output.x*velocityX+output.y*velocityY)/velocity>=tuning.sameDirectionCosine
         if same && movePeak<tuning.riseFactor*moveFloor {return}
         var required=velocity>0 ? tuning.changeTravel : tuning.firstTravel
+        if hasSmoothPageScroll && hasConfirmedPage && velocity==0 && output.x==0 &&
+            movePeak<tuning.strokeSpeed && moveTime>=WandEarlyScrollIntent.alignedSeconds &&
+            abs(moveY)>=WandEarlyScrollIntent.verticalShare*movePath &&
+            moveLargestStep<=WandEarlyScrollIntent.maximumStepShare*movePath {
+            required=min(required,tuning.smoothStartTravel)
+        }
         let change=velocity>0 && !same
         if change && moveStart-endedAt<=tuning.recoilSeconds {
             required=max(required,min(tuning.recoilMaxTravel,tuning.recoilShare*endedTravel))
@@ -1985,7 +1997,12 @@ final class WandSustainedScroll {
     }
     func tick(now:Double,pageUnitsPerLine:Double=1)->(x:Int32,y:Int32){
         guard now.isFinite,now>=lastTick,pageUnitsPerLine.isFinite,pageUnitsPerLine>=1,pageUnitsPerLine<=1024 else{return (0,0)}
-        let dt=min(0.05,now-lastTick);lastTick=now
+        let smoothPage=hasSmoothPageScroll && velocityY != 0
+        let startingPage=smoothPage && initialY != 0
+        // The first step owns only the current frame. Time spent deciding a
+        // click, reversing, or missing a timer must never become a page jump.
+        let elapsed=now-lastTick;lastTick=now
+        let dt=smoothPage ? (startingPage ? 0:min(2*Self.smoothInterval,elapsed)) : min(0.05,elapsed)
         // Keep the last direction/rate for the existing recoil and restroke
         // classifier, but never manufacture sideways movement while held still.
         // Vertical and diagonal page scrolling retain their latched speed.
@@ -2001,7 +2018,15 @@ final class WandSustainedScroll {
         let inputSpeed=hypot(latestInputX,latestInputY),speed=hypot(velocityX,velocityY)
         if velocityY != 0 && inputSpeed>=max(tuning.strokeSpeed,peak*tuning.endShare) &&
             latestInputX*velocityX+latestInputY*velocityY < -tuning.turnCosine*inputSpeed*speed {return (0,0)}
-        let scale=velocityY == 0 ? 1:pageUnitsPerLine
+        let scale=smoothPage ? Self.pagePixelsPerLine : (velocityY == 0 ? 1:pageUnitsPerLine)
+        if startingPage {
+            // Start at one pixel for slow input and at most one normal step
+            // for a fast flick. Keep both axes together for diagonal movement.
+            initialX=velocityX*scale*Self.smoothInterval
+            initialY=velocityY*scale*Self.smoothInterval
+            let largest=max(abs(initialX),abs(initialY))
+            if largest>0 && largest<1 {initialX/=largest;initialY/=largest}
+        }
         fractionX+=velocityX*dt;fractionY+=velocityY*dt
         let unitsX=fractionX*scale+initialX,unitsY=fractionY*scale+initialY
         let x=Int32(unitsX.rounded(.towardZero)),y=Int32(unitsY.rounded(.towardZero))
@@ -2014,6 +2039,7 @@ final class WandSustainedScroll {
 /// Ethan's "intentional flick": speed alone can be a switch knock or a
 /// moving tap. Measure the first stroke while the normal tap clock runs.
 struct WandEarlyScrollIntent {
+    static let alignedSeconds=0.100,verticalShare=0.94,maximumStepShare=0.35
     private(set) var horizontal=false
     private var x=0.0,y=0.0,path=0.0,largest=0.0,strongX=0,verticalSamples=0
     private var alignedTime=0.0,lastY=0.0
@@ -2038,11 +2064,11 @@ struct WandEarlyScrollIntent {
     /// stroke qualify once clear of the moving-tap example. The sustained
     /// recognizer still requires real distance before it sets velocity.
     /// Never delay an existing tick or change wheel speed. — GPT-6.3 Astra
-    func allowsPageFlick(velocity:Double,held:Double=0)->Bool {
+    func allowsPageFlick(velocity:Double,held:Double=0,slowStart:Bool=false)->Bool {
         guard !horizontal,velocity*y>0,velocity*lastY>0,verticalSamples>=4,
-              largest<=path*0.35 else{return false}
+              largest<=path*Self.maximumStepShare else{return false}
         if abs(y)>=8 && abs(y)>=path*0.90 {return true}
-        return held>=0.180 && alignedTime>=0.100 && abs(y)>=path*0.94
+        return (slowStart || held>=0.180) && alignedTime>=Self.alignedSeconds && abs(y)>=path*Self.verticalShare
     }
 }
 
@@ -2050,11 +2076,15 @@ struct WandEarlyScrollIntent {
 /// existing device callback; a used/long hold must never emit its old end click.
 final class WandHeldScroll {
     var hasFinePageScroll=false
+    // Capture the trial for the whole press. A switch during a gesture must
+    // never reinterpret accumulated wheel lines as pixels or change its clock.
+    var hasSmoothPageScroll=false
+    var timerInterval:Double {sustained.hasSmoothPageScroll ? WandSustainedScroll.smoothInterval:0.02}
     private(set) var lastStepWasFine=false
     // At 10 lines/s or below a whole-line wheel can pause for 100 ms or more.
     // Preserve the first line and the motion classifier. Only divide later
     // vertical steps; sideways swipes and diagonals keep their existing units.
-    static let fineUnitsPerLine=10.0
+    static let fineUnitsPerLine=WandSustainedScroll.pagePixelsPerLine
     // Capture the owner at press time; opening a HUD later must not turn a
     // native release into an endpoint click. Written by GPT-6.1 Sol.
     private(set) var hasNativeMouseDrag=false
@@ -2105,7 +2135,15 @@ final class WandHeldScroll {
         circle=WandCircularScroll(tuning:tuning)
     }
     func reset(){earlyVertical=false;hasPageTarget=false;lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyScrollIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
-    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){reset();self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag;self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
+    func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){
+        reset()
+        self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag
+        self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now
+        self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain
+        sustained.reset(now:now)
+        sustained.hasSmoothPageScroll=hasSmoothPageScroll && sustain && scrollable
+        sustained.hasConfirmedPage=hasExplicitMouseScroll
+    }
     // A lease is renewed only by actual button samples, never by a timer.
     // Stop rather than keep a native drag or scroll alive after telemetry loss.
     func confirmHeld(now:Double){if active {confirmed=now}}
@@ -2121,6 +2159,7 @@ final class WandHeldScroll {
         guard active,resolving,!dragging,!moved,!qualified(now:now) else{return false}
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
+        sustained.hasConfirmedPage=hasPageTarget
         resolving=false;self.scrollable=scrollable;return true
     }
     /// The original call shape, with the same safety: only an outstanding
@@ -2220,11 +2259,14 @@ final class WandHeldScroll {
         let beforeHold = !qualified(now:now)
         if beforeHold {
             let sideways=earlyHorizontal && sustained.velocityX != 0 && sustained.velocityY == 0
+            let slowStart=sustained.hasSmoothPageScroll &&
+                abs(sustained.velocityY)<sustained.linesPerSecond(peak:sustained.tuning.strokeSpeed)
             let page=hasPageTarget && sustained.velocityX==0 && sustained.summary.strokes==1 &&
-                (earlyVertical || earlyIntent.allowsPageFlick(velocity:sustained.velocityY,held:now-started))
+                (earlyVertical || earlyIntent.allowsPageFlick(velocity:sustained.velocityY,held:now-started,slowStart:slowStart))
             guard sideways || page else{return(0,0)}
         }
-        lastStepWasFine=hasFinePageScroll && sustained.velocityX==0 && sustained.hasPaidFirstLine &&
+        lastStepWasFine=sustained.hasSmoothPageScroll ? sustained.velocityY != 0 :
+            hasFinePageScroll && sustained.velocityX==0 && sustained.hasPaidFirstLine &&
             abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=10
         let result=sustained.tick(now:now,pageUnitsPerLine:lastStepWasFine ? Self.fineUnitsPerLine:pageUnitsPerLine)
         // A release before the first wheel tick must still be a click.

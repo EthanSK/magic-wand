@@ -97,7 +97,14 @@ posted pointer events per second remain separate. Smoothing does not increase an
 of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional 3 ms interpolation trial is a separate OFF-default path.
 
-On the touch-pad Sense, **Fine scroll steps** and **Draw to screenshot** start on.
+On the touch-pad Sense, **Smooth scrolling** starts on in the main controls.
+In V3, slow vertical movement over a confirmed scroll area can start with less
+travel. Page scrolling uses small pixel steps from the start and keeps the same
+speed curve as you speed up or change direction. Holding still keeps scrolling.
+Release stops it. Sideways swipes keep their usual Back and Forward gestures.
+
+Turning **Smooth scrolling** off restores the following **Fine scroll steps**
+behaviour. **Fine scroll steps** and **Draw to screenshot** both start on.
 On a confirmed scroll area, a steady vertical stroke can qualify early even
 at low speed. A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
 steps at up to ten lines per second. Apps can interpret wheel and pixel events
