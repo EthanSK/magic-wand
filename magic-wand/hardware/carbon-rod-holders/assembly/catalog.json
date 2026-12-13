@@ -1,6 +1,12 @@
 {
-  "current": "r104",
+  "current": "r105",
   "versions": [
+    {
+      "id": "r105",
+      "label": "R105 · OP1 guide and touchpad clearance",
+      "guide": "../../carbon-rod-holders-r105-touch-clearance/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r104",
       "label": "R104 · More room to click",

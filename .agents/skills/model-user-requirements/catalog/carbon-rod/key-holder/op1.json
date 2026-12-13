@@ -199,7 +199,7 @@
   {
     "id": "op1-post-led-board-seat",
     "status": "active",
-    "text": "Use the two through-hole posts as the main PCB locating features. Remove the surrounding raised board-retaining ridges. A small shallow seat is acceptable to locate the board. Preserve bearing under the click switch, the wire and plug path, and free paddle travel. Verify retention separately from digital fit."
+    "text": "Use the two through-hole posts as the main PCB locating features. Remove the surrounding raised board-retaining ridges. A small shallow seat is acceptable to locate the board. Preserve bearing under the click switch, the wire and plug path, and free paddle travel. Verify retention separately from digital fit. Prefer a plain shallow guide and the two posts over the long side spring, hook and its grooves. Distinguish the snap holding each post in the carrier from retention of the board on those posts. Check lift with the paddle open."
   },
   {
     "id": "op1-shorten-connector-post",
