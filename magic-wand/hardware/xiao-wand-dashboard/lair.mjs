@@ -96,7 +96,7 @@ function makeSky(renderer) {
 }
 
 // Soft diffraction around the tip. Very thin gold ejections travel out from
-// a white core while the wand itself stays still in the observer's hand.
+// a white core. The light and the particles share the moving tip.
 const novaShader = `
   varying vec2 v;
   uniform float time;
@@ -142,6 +142,13 @@ const vector = (x,y,z) => new T.Vector3(x,y,z);
 function buildChamber(scene) {
   // Batch the hundreds of repeated machined details by geometry and finish.
   const groups = new Map();
+  function flush(parent) {
+    for(const [geo,finishes] of groups)for(const [mat,transforms] of finishes){
+      const mesh=new T.InstancedMesh(geo,mat,transforms.length);
+      transforms.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));parent.add(mesh);
+    }
+    groups.clear();
+  }
   const cube=new T.BoxGeometry(), shaft=new T.CylinderGeometry(1,1,1,32);
   const sphere=new T.SphereGeometry(1,20,14);
   const alloy=(color,specular,shininess=32) => new T.MeshPhongMaterial({color,specular,shininess});
@@ -260,6 +267,9 @@ function buildChamber(scene) {
     scene.add(warm);
   }
   // A first-person sight line, with a tapered dark shaft and a wound grip.
+  flush(scene);
+  const wand=new T.Group();
+  scene.add(wand);
   const tip=vector(.47,.24,1.33), grip=vector(2.41,-1.48,4.36);
   const axis=tip.clone().sub(grip).normalize(),q=new T.Quaternion().setFromUnitVectors(up,axis);
   const along=t=>grip.clone().lerp(tip,t);
@@ -284,11 +294,8 @@ function buildChamber(scene) {
     coil.push(vector(r*Math.cos(a),0,r*Math.sin(a)).applyQuaternion(q).add(along(.445+.46*t)));
   }
   part(new T.TubeGeometry(new T.CatmullRomCurve3(coil),180,.008,6,false),gold,vector(0,0,0),vector(1,1,1));
-  for(const [geo,finishes] of groups)for(const [mat,transforms] of finishes){
-    const mesh=new T.InstancedMesh(geo,mat,transforms.length);
-    transforms.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix));scene.add(mesh);
-  }
-  return tip;
+  flush(wand);
+  return {wand,tip,grip,axis,length};
 }
 
 function ejecta(tip){
@@ -319,6 +326,116 @@ function ejecta(tip){
   return points;
 }
 
+// The margins are two narrow perspective views into the same library.
+// Their shelves stay put as you scroll. Only nearby things move noticeably
+// when you look around, so the readings beside them are easy to follow.
+function buildLibrary(){
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(44,1,.1,32);
+  const block=new T.BoxGeometry(), globe=new T.SphereGeometry(1,20,14);
+  const post=new T.CylinderGeometry(1,1,1,16), batches=new Map();
+  const brass=0xaa7339, gold=0xe3b560, wood=0x47281b, ebony=0x121d28;
+  const random=randomSequence(71);
+  function part(geo,color,x,y,z,w,h,d,angle=0){
+    if(!batches.has(geo))batches.set(geo,new Map());
+    const instances=batches.get(geo);
+    if(!instances.has(color))instances.set(color,[]);
+    instances.get(color).push(new T.Matrix4().compose(vector(x,y,z),
+      new T.Quaternion().setFromAxisAngle(Z,angle),vector(w,h,d)));
+  }
+  // Long shelves disappear beyond the crop on wide monitors.
+  part(block,0x122335,0,0,-1.7,19,16,.25);
+  for(let column=-3;column<=3;column++){
+    const x=column*2.4;
+    for(const dx of [-1.19,-1.10]){
+      part(block,wood,x+dx,0,-.20,.14,13,.8);
+      part(post,brass,x+dx,0,.23,.024,13,.024);
+    }
+    for(let shelf=-4;shelf<5;shelf++){
+      const y=shelf*1.36-.61;
+      part(block,wood,x,y,-.62,2.4,.14,1.6);
+      part(block,brass,x,y+.06,.20,2.4,.035,.07);
+      part(block,ebony,x,y-.09,.15,2.4,.073,.07);
+      // A clear double-height bay for the two suspended instruments.
+      if(!column && [1,2,-2].includes(shelf))continue;
+      const covers=[0x5e2927,0x15364c,0x273e3c,0x764127,0x4d2634,0x213350];
+      for(let i=0;i<11;i++){
+        const h=.64+random()*.48, z=-.38+random()*.16, spine=x-.9+i*.19;
+        part(block,covers[Math.floor(random()*covers.length)],spine,y+.08+h/2,z,.183,h,.485);
+        for(const frac of [.12,.73,.84])
+          part(block,brass,spine,y+.08+h*frac,z+.249,.16,.02,.014);
+      }
+    }
+  }
+  const instruments=[];
+  for(const [y,colour,radius] of [[1.58,0x5ae7ff,.55],[-2.58,0xffaf51,.435]]){
+    const z=1.55;
+    // Fine brass suspension, meridian, and a counterweight.
+    part(post,brass,0,y+1.16,z,.012,2.32,.012);
+    const pendant=new T.Group(),orb=new T.Group();
+    pendant.position.set(0,y,z);pendant.add(orb);
+    const track=new T.MeshPhongMaterial({color:gold,specular:0xffe3aa,shininess:18});
+    for(const sign of [-1,1]){
+      const cap=new T.Mesh(globe,track);
+      cap.scale.set(.075,.115,.075);cap.position.y=sign*radius;
+      pendant.add(cap);
+    }
+    for(let i=0;i<4;i++){
+      const band=new T.Mesh(new T.TorusGeometry(radius*(1-.09*i),i?.021:.031,8,56),track);
+      band.rotation.set(i*.7,i*.38,i*.86);
+      orb.add(band);
+    }
+    const heart=new T.Mesh(globe,new T.MeshBasicMaterial({color:colour}));
+    heart.scale.setScalar(radius*.24);orb.add(heart);scene.add(pendant);instruments.push({orb,pendant});
+    const glow=new T.PointLight(colour,6,4,1.7);
+    glow.position.set(0,y,z+.14);scene.add(glow);
+    const aura=new T.Mesh(new T.PlaneGeometry(2.55,2.55),new T.ShaderMaterial({
+      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
+      uniforms:{tint:{value:new T.Color(colour)}},
+      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'varying vec2 v;uniform vec3 tint;void main(){float r=length(v-.5);gl_FragColor=vec4(tint*exp(-10.*r)*(1.-smoothstep(.3,.5,r)),1.);}'
+    }));
+    aura.position.z=.62;pendant.add(aura);
+  }
+  // Brass rails hold the foreground together on either side of the alcove.
+  for(const s of [-1,1]){
+    const x=s*.735;
+    part(post,ebony,x,0,1.04,.105,13,.105);
+    for(const dx of [-.075,.075])part(post,brass,x+dx,0,1.11,.019,13,.019);
+    for(const y of [-4.2,-1.18,.32,3.6]){
+      part(post,brass,x,y,1.04,.135,.105,.135);
+      part(post,gold,x,y+.095,1.04,.124,.024,.124);
+    }
+  }
+  for(const [geo,colours] of batches)for(const [colour,poses] of colours){
+    const finish=colour===brass||colour===gold;
+    const mesh=new T.InstancedMesh(geo,new T.MeshPhongMaterial({
+      color:colour,specular:finish?0xe6b878:0x332e2c,shininess:finish?24:7
+    }),poses.length);
+    poses.forEach((pose,index)=>mesh.setMatrixAt(index,pose));
+    scene.add(mesh);
+  }
+  const key=new T.DirectionalLight(0xffcb91,1.55);key.position.set(2,6,5);
+  scene.add(key,new T.HemisphereLight(0x92bfe9,0x926432,.78));
+  function draw(renderer,w,h,edge,time,x,y){
+    camera.aspect=edge/h;
+    camera.updateProjectionMatrix();
+    for(const side of [-1,1]){
+      const start=side<0?0:w-edge;
+      renderer.setViewport(start,0,edge,h);
+      renderer.setScissor(start,0,edge,h);
+      camera.position.set(.92*x+.79*side,.7*y,12.35);
+      camera.lookAt(0,.12*y,1.4);
+      instruments.forEach(({orb,pendant},index)=>{
+        // Keep each instrument inside its shelf even in a narrow, tall window.
+        pendant.scale.setScalar(Math.min(1,camera.aspect*6.05));
+        orb.rotation.set(.24*y,time*(index?.24:-.17)*side+x*.54,side*.25);
+      });
+      renderer.render(scene,camera);
+    }
+  }
+  return {scene,draw};
+}
+
 // Shared still-frame renderer for the native header, no-WebGL fallback and
 // reduced motion. The interactive page advances only while actually visible.
 export function observatory(canvas,context){
@@ -328,7 +445,7 @@ export function observatory(canvas,context){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
   const sky=makeSky(renderer);
   sky.mesh.position.z=-14.6; scene.add(sky.mesh);
-  const tip=buildChamber(scene),sparks=ejecta(tip);
+  const {wand,tip,grip,axis,length}=buildChamber(scene),sparks=ejecta(tip);
   const halo=new T.PlaneGeometry(3.9,3.9);
   const nova=new T.Mesh(halo,new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -345,25 +462,55 @@ export function observatory(canvas,context){
   const rim=new T.DirectionalLight(0xffc884,1.35);
   rim.position.set(2,3,-5);
   scene.add(blue,rim,new T.HemisphereLight(0xb6d9ff,0x745137,.54));
-  function resize(w,h,density=devicePixelRatio||1){
-    const scale=Math.min(2,density,2560/w,830/h);
-    const width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
+  let width,height,opening,edge,scale,library;
+  renderer.setClearColor(0x090f16);
+  renderer.autoClear=false;
+  function resize(w,h,density=devicePixelRatio||1,skyHeight=h,margin=0){
+    scale=Math.min(2,density,2560/w,1720/h,Math.sqrt(2900000/(w*h)));
+    width=Math.max(1,Math.round(w*scale));height=Math.max(1,Math.round(h*scale));
+    opening=Math.max(1,Math.round(skyHeight*scale));
+    edge=margin>=16 ? Math.min(width/2,Math.round(margin*scale)) : 0;
+    if(edge && !library)library=buildLibrary();
     renderer.setSize(width,height,false);
-    camera.aspect=width/height;
+    camera.aspect=width/opening;
     camera.fov=2*Math.atan(Math.max(.354, .88/camera.aspect))*180/Math.PI;
     camera.updateProjectionMatrix();
-    sparks.material.uniforms.scale.value=height/385;
+    sparks.material.uniforms.scale.value=opening/385;
   }
-  function draw(time,x=0,y=0){
-    camera.position.set(.35*x,.19*y,8);
-    camera.lookAt(0,0,0);
+  const aim=new T.Vector3();
+  function draw(time,x=0,y=0,scroll=0){
+    // Same canvas and GL context for the view ahead and both sides. Don't
+    // render anything behind the controls when the aperture has scrolled away.
+    const shift=Math.round(scroll*scale);
+    renderer.setScissorTest(false);
+    renderer.clear();
+    renderer.setScissorTest(true);
+    if(edge)library.draw(renderer,width,height,edge,time,x,y);
+    if(shift>=opening)return;
+    const bottom=height-opening+shift;
+    renderer.setViewport(0,bottom,width,opening);
+    renderer.setScissor(edge,bottom,width-2*edge,opening);
+    camera.position.set(.63*x,.27*y,8);
+    camera.lookAt(-.18*x,-.08*y,0);
+    // Ethan's "mouse on the website" aims a rigid wand about its grip.
+    // Read only the on-page mouse position. Never sample the actual gyro.
+    aim.copy(tip).sub(grip);
+    aim.x+=1.77*x;aim.y+=.69*y;
+    aim.normalize();
+    wand.quaternion.setFromUnitVectors(axis,aim);
+    wand.position.copy(grip).applyQuaternion(wand.quaternion).negate().add(grip);
+    wand.position.x+=.52*x;
+    sparks.position.copy(aim).multiplyScalar(length).add(grip);
+    sparks.position.x+=.52*x;
+    nova.position.copy(sparks.position);nova.position.z+=.14;
+    flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);
     sparks.material.uniforms.time.value=nova.material.uniforms.time.value=time;
     flash.intensity=14+Math.sin(time*1.2);
     renderer.render(scene,camera);
   }
   function dispose(){
-    scene.traverse(obj=>{
+    for(const stage of [scene,library?.scene])stage?.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();
     });

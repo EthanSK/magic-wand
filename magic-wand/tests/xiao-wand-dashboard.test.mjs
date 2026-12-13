@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['desk-calibration','smooth-page','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['desk-calibration','single-resize','smooth-page','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -522,6 +522,18 @@ test('debug status follows the native update through offline handoff, progress, 
  for(const stage of ['idle','unknown','done'])assert.equal(view(stage),null);
  assert.equal(view('transferring',{},3000),null);
  assert.equal(firmwareUpdateView({available:false,firmwareUpdate:{state:'restarting'}}),null);
+});
+test('Single hold to resize is a main session switch with an independent default',()=>{
+ const settings={values:{singleHoldResize:true,nativeDragging:true},defaults:{singleHoldResize:true},sessionSupported:['singleHoldResize'],sessionSelectable:['singleHoldResize']};
+ const features={device:'sense',controlVersion:3,hasContextualMouseHold:true,nativeMouseDrag:true,settings};
+ const flag=()=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.find(f=>f.id==='single-resize');
+ assert(flag().large && flag().defaultValue && flag().canToggle && flag().selected);
+ assert.equal(flag().state,'on');assert.match(flag().processingPath,/window edge/);
+ settings.values.singleHoldResize=false;settings.sessionOnly=['singleHoldResize'];
+ assert(flag().sessionOnly && flag().defaultValue && !flag().selected);assert.equal(flag().state,'off');
+ settings.values.nativeDragging=false;assert.equal(flag().state,'inactive');assert.match(flag().reason,/dragging/);
+ features.hasContextualMouseHold=false;assert.match(flag().reason,/scroll/);
+ settings.sessionSelectable=[];assert(!flag().canToggle);
 });
 test('Native triple-click stays in More and yields to the screenshot shortcut',()=>{
  const defaults={nativeTripleClick:true,screenshotTripleClick:false};

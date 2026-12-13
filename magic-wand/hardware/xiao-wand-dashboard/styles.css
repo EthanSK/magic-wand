@@ -7,6 +7,7 @@
   --accent:#98d7ee; --live:#85ebcc; --warn:#f7ce92; --error:#ff9caa;
   --gilt:#edc894; --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
   --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --wing:clamp(0px,12vw - 96px,108px);
   --gap:clamp(12px,1.3vw,20px); --pad:clamp(16px,1.6vw,24px);
   font:15px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
   font-variant-numeric:tabular-nums;
@@ -15,7 +16,7 @@
 [hidden],.symbols { display:none !important }
 body,h1,h2,h3,h4,p,ol,ul,dl,dd { margin:0 }
 body { color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased }
-main { position:relative; width:min(1400px,94%); margin:auto; padding:0 0 20px }
+main { position:relative; width:min(1400px,100% - 32px - 2 * var(--wing)); margin:auto; padding:0 0 20px }
 main * { min-width:0 }
 h1,h2,h3,h4 { font-weight:630; line-height:1.25; text-wrap:balance }
 h1 { font:600 clamp(24px,2.35vw,35px)/1.12 var(--display); color:#fff4e3; letter-spacing:-.03em; text-shadow:0 2px 9px #080412 }
@@ -46,15 +47,20 @@ header,.toolbar,.section-head,.card-head,.flag-tools,.flag-filter { justify-cont
 /* The view through the aperture continues past the page edges. Keep the
    readings on solid surfaces and all light behind the title and connection. */
 .observatory {
-  position:absolute; inset:0 0 auto; height:var(--sky); overflow:hidden;
+  position:absolute; inset:0 0 auto; height:var(--sky);
   pointer-events:none; background:#091019 url(observatory.jpg) center/cover no-repeat;
 }
-.observatory canvas { display:block; width:100%; height:100%; opacity:0 }
+.observatory canvas { position:fixed; inset:0; width:100%; height:100%; opacity:0 }
+.observatory:has(canvas.lit) { background:none }
 .observatory canvas.lit { opacity:1 }
 .observatory:after {
-  content:""; position:absolute; inset:0;
+  content:""; position:absolute; inset:0 max(var(--wing),50% - 716px);
   background:linear-gradient(0deg,var(--bg) 0%,#080e1699 15%,transparent 46%),
     linear-gradient(90deg,#060b13b5,transparent 38% 66%,#060b13b5);
+}
+@media (max-width:939px) {
+  :root { --wing:0px }
+  .observatory canvas { position:absolute }
 }
 header { gap:18px; min-height:var(--sky); align-items:flex-end; padding:0 0 24px }
 header .connection,header .brand { color:#f3f7fa; text-shadow:0 1px 5px #050b10,0 0 20px #050b10 }

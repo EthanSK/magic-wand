@@ -34,7 +34,7 @@ final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
- var hasNativeDragging=true,hasHeldScrolling=true
+ var hasNativeDragging=true,hasHeldScrolling=true,allowsSingleHoldResize=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasScreenshotTripleClick=true
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
@@ -65,10 +65,10 @@ final class Harness {
  static var scriptedRoles:[String]=[]
  static var probeDelay=0.0
  static var probes=0
- static func holdTargetProbe(at point:CGPoint,budget:TimeInterval=0.06)->WandHoldTargetProbe{
+ static func holdTargetProbe(at point:CGPoint,resize:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
-  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2)
+  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,singleHoldResize:resize)
  }
  func transition(to:Int,at:CGPoint){
   if to==1 && buttons==0 {downs+=1}
@@ -110,8 +110,9 @@ final class Harness {
  ${['beginMouseButtonHold','probeHoldTarget','restoreMouseAfterScroll','finishScroll','finishMouseButtonHold','reconcileMouseButtonHold','handleRaw','consumeEarlyScrollIntent','finishHorizontalStrokeIfNeeded'].map(method).join('\n')}
 }
 func wait(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
-func press(_ roles:[String],delay:Double=0)->Harness {
+func press(_ roles:[String],delay:Double=0,resize:Bool=true)->Harness {
  let h=Harness();precondition(h.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+ h.allowsSingleHoldResize=resize
  Harness.scriptedRoles=roles;Harness.probeDelay=delay
  _=h.recenterGesture.edge(down:true,now:ProcessInfo.processInfo.systemUptime)
  h.beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
@@ -210,6 +211,16 @@ for role in ["AXGrowArea","AXHandle","AXSplitter"] {
  precondition(edge.downs==1 && edge.buttons==1 && edge.heldScroll.dragging && Harness.wheelPairs.isEmpty)
  edge.handleRaw("10000,0,2680,0");precondition(edge.buttons==0 && !edge.heldScroll.active)
 }
+for role in WandHoldTarget.resizeRoles {
+ let off=press(["AXGroup",role,"AXWindow"],resize:false);wait(0.26)
+ off.handleRaw("10000,0,2680,1")
+ precondition(off.downs==0 && !off.heldScroll.dragging && off.heldScroll.scrollable)
+ off.handleRaw("10000,0,2680,0");precondition(off.buttons==0)
+}
+precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeResizeEdge:true,singleHoldResize:false).target == .unknown)
+precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true,singleHoldResize:false).target == .drag)
+precondition(WandHoldTarget.classify(roles:["AXScrollArea","AXSplitter"],singleHoldResize:false) == .scroll)
+precondition(WandHoldTarget.classify(roles:["AXSlider","AXScrollArea"],singleHoldResize:false) == .drag)
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")

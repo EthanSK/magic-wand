@@ -34,8 +34,8 @@
     "receiver/Sources/main.swift": {
       "importedFrom": "wand-mac-receiver.swift",
       "transform": "receiver",
-      "originalSha256": "ab2eaefe5d5dd3254d3ec601127921e3f6ea655d11145db7a063a66dd108ffab",
-      "publicSha256": "ab2eaefe5d5dd3254d3ec601127921e3f6ea655d11145db7a063a66dd108ffab"
+      "originalSha256": "f69e46401df1407abfa37f3c93d959a54d5c4b433bbc83cda227f8043241feb7",
+      "publicSha256": "f69e46401df1407abfa37f3c93d959a54d5c4b433bbc83cda227f8043241feb7"
     },
     "receiver/Sources/WandControlTransport.swift": {
       "importedFrom": "wand-control-transport.swift",
@@ -82,8 +82,8 @@
     "receiver/Sources/WandPointerControl.swift": {
       "importedFrom": "wand-pointer-control.swift",
       "transform": "verbatim",
-      "originalSha256": "d15ea1c71cb9a623279032cede365ccdc57c5ffcf767da4d345495c7e14ad13a",
-      "publicSha256": "d15ea1c71cb9a623279032cede365ccdc57c5ffcf767da4d345495c7e14ad13a"
+      "originalSha256": "b8c25ebf7f075afed947ab48af00f2ce5ac13068ec68dc5e30997023c521cdcf",
+      "publicSha256": "b8c25ebf7f075afed947ab48af00f2ce5ac13068ec68dc5e30997023c521cdcf"
     },
     "receiver/Sources/WandExperiment.swift": {
       "importedFrom": "wand-experiment.swift",
@@ -220,8 +220,8 @@
     "receiver/Sources/WandSettings.swift": {
       "importedFrom": "wand-settings.swift",
       "transform": "verbatim",
-      "originalSha256": "09ef3e10d31eaabe7034d5004a09ecf037719573485c087b81287d0ffd637eb5",
-      "publicSha256": "09ef3e10d31eaabe7034d5004a09ecf037719573485c087b81287d0ffd637eb5"
+      "originalSha256": "3ea5e831c941faa3a03673c95fed5ebf58e408d3c904e70ab83ec57ee9b2be8e",
+      "publicSha256": "3ea5e831c941faa3a03673c95fed5ebf58e408d3c904e70ab83ec57ee9b2be8e"
     },
     "device/sense/wand_sense/wand_sense.ino": {
       "importedFrom": "sense/wand_sense.ino",
@@ -280,8 +280,8 @@
     "receiver/Info.plist": {
       "importedFrom": "Wand Receiver.app/Contents/Info.plist",
       "transform": "verbatim",
-      "originalSha256": "bd1a3b236f18e283da8dddb3c7edca20c586bf070b5762e674155aaa3f1f78dd",
-      "publicSha256": "bd1a3b236f18e283da8dddb3c7edca20c586bf070b5762e674155aaa3f1f78dd"
+      "originalSha256": "e3cc89c29a6b2af43f72725469c514d2b84bcce72b8231634b3364822a83e7a1",
+      "publicSha256": "e3cc89c29a6b2af43f72725469c514d2b84bcce72b8231634b3364822a83e7a1"
     }
   }
 }

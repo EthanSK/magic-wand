@@ -513,6 +513,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if !usesDeskCalibration { cancelDeskCalibration() }
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
+        debugControlFlags[.singleHoldResize]=settings.sessionFlag(.singleHoldResize,otherwise:WandSetting.singleHoldResize.defaultFlag)
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
@@ -1809,9 +1810,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// One bounded Accessibility hit test per hold, off the main thread. The
     /// gesture token drops any reply that arrives after the hold ended, and
     /// the hold itself rejects one that arrives after the tap/hold decision.
+    // Capture Ethan’s “single hold to resize” choice before the asynchronous
+    // hit test. Other profiles retain their existing native target policy.
+    var allowsSingleHoldResize:Bool {
+        !heldScroll.hasContextualMouseHold || debugControlFlags[.singleHoldResize] != false
+    }
     func probeHoldTarget(at point:CGPoint,token:UUID) {
+        let resize=allowsSingleHoldResize
         holdTargetQueue.async { [weak self] in
-            let probe=Self.holdTargetProbe(at:point)
+            let probe=Self.holdTargetProbe(at:point,resize:resize)
             WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
@@ -1828,8 +1835,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Roles and app identity only, nearest first, within the existing 60 ms budget.
     /// Stop at a decision or boundary, and report exactly why traversal ended.
-    static func holdTargetProbe(at point:CGPoint,budget:TimeInterval=0.06)->WandHoldTargetProbe {
-        var probe=WandHoldTargetProbe()
+    static func holdTargetProbe(at point:CGPoint,resize:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe {
+        var probe=WandHoldTargetProbe(singleHoldResize:resize)
         let start=ProcessInfo.processInfo.systemUptime
         func finished(_ stop:String,_ error:AXError = .success)->WandHoldTargetProbe {
             probe.stop=stop;probe.error=Int(error.rawValue)
@@ -1875,7 +1882,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // custom collections and actual scroll surfaces keep their policy.
                 if name=="AXWindow",probe.roles.dropLast().allSatisfy({WandHoldTarget.genericRoles.contains($0)}),
                    ProcessInfo.processInfo.systemUptime<deadline {
-                    let chrome=nativeWindowHit(at:point,window:item,deadline:deadline)
+                    let chrome=nativeWindowHit(at:point,window:item,deadline:deadline,resize:resize)
                     probe.nativeTitleBar=chrome.title
                     probe.nativeResizeEdge=chrome.resize
                 }
@@ -1893,7 +1900,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Read geometry only; let normal mouse events perform the window drag.
     /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
-    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double)->(title:Bool,resize:Bool) {
+    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool)->(title:Bool,resize:Bool) {
         func attribute(_ item:AXUIElement,_ name:CFString)->CFTypeRef? {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
             guard remaining>0 else{return nil}
@@ -1909,7 +1916,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             return CGRect(origin:origin,size:size)
         }
         guard let frame=rect(window) else{return (false,false)}
-        if WandResizeEdge.contains(point,window:frame),
+        if resize,WandResizeEdge.contains(point,window:frame),
            (attribute(window,"AXFullScreen" as CFString) as? Bool)==false {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
             guard remaining>0 else{return (false,false)}

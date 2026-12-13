@@ -53,7 +53,8 @@ class BridgeTests(unittest.TestCase):
     self.assertEqual(payload,(assets.resolve().parents[2]/route).read_text())
    with self.assertRaises(urllib.error.HTTPError) as denied:
     read('docs/lib/three-0.185.1/../../../wand.json')
-   self.assertEqual(denied.exception.code,404)
+   with denied.exception as response:
+    self.assertEqual(response.code,404)
   finally:server.shutdown();server.server_close();worker.join()
  def test_second_dashboard_preserves_active_observer_socket(self):
   with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:
