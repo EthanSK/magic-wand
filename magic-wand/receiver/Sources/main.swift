@@ -1778,7 +1778,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // scroll at all; unknown and older profiles keep scrolling.
                 let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
                 let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
-                    confirmedPage:probe.target == .scroll)
+                    confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
                 // One result per request, even when released or too late. No chat content.
                 let disposition = applied ? "applied" : current ? "late (scroll)" : "discarded"
                 log("BOTTOM_HOLD_TARGET",probe.target.rawValue,"id="+token.uuidString,disposition,probe.diagnostic)
@@ -1897,7 +1897,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         finishNativeScroll(cancelled:true)
         for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
     }
-    /// Smooth scrolling uses pixels from the start. Off restores the previous
+    /// Smooth scrolling uses pixels for fine travel and wheel events for
+    /// fast movement. Turning it off restores the previous
     /// wheel and Fine scroll steps choices. Pure sideways strokes need their native
     /// lifecycle so apps can interpret them as Back/Forward. Inspect the actual
     /// stroke, not rounded output: a diagonal tick with y=0 is still page scroll.

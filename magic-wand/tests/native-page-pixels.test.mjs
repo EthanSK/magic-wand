@@ -157,11 +157,11 @@ for rate in [-1.0,1.0,80.0] {
 }
 // Compare real events from an identical motion profile with the main flag on
 // and off. The 50 ms press guard precedes the first accepted motion report.
-func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5)->(Int,Harness) {
+func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5,app:String?=nil)->(Int,Harness) {
  let h=Harness(),c=h.heldScroll
  c.hasFinePageScroll=true;c.hasSmoothPageScroll=smooth;c.sustained.hasSmoothing=false
  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
- precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:confirmed))
+ precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:confirmed,bundleIdentifier:app))
  var first=0
  for ms in 1..<release {
   let t=Double(ms)/1000
@@ -179,6 +179,30 @@ func precisePage(_ event:CGEvent)->Bool {
  return n.hasPreciseScrollingDeltas && n.phase.isEmpty && n.momentumPhase.isEmpty
 }
 func dy(_ e:CGEvent)->Int64 {e.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)}
+// Chromium uses the point field on a precise event and multiplies the
+// Cocoa wheel delta by 40. Check the app-facing distance per second.
+func chromium(_ e:CGEvent)->Double {
+ let n=NSEvent(cgEvent:e)!
+ return n.hasPreciseScrollingDeltas ? Double(dy(e)):Double(n.deltaY)*40
+}
+for app in ["com.openai.codex","com.google.Chrome"] {
+ let (_,slow)=trial(2,app:app)
+ expect(slow.posted.map(dy)==trial(2).1.posted.map(dy),"same small steps for slow input")
+ let (_,old)=trial(60,false,app:app)
+ expect(trial(60,app:app).1.posted.map(chromium)==old.posted.map(chromium),"same fast wheel in Chromium")
+ var previous=0.0
+ for rate in stride(from:26.0,through:30.0,by:0.25) {
+  let (_,h)=trial(rate,app:app)
+  let precise=precisePage(h.posted.last!)
+  let distance=h.posted.suffix(precise ? 60:30).map(chromium).reduce(0,+)
+  if previous>0 {expect(distance>=previous-40 && distance<previous*1.07,"no sudden jump between pixels and wheel")}
+  previous=distance
+ }
+ let c=slow.heldScroll
+ c.begin(now:2,sustain:true,resolving:true,hasContextualMouseHold:true)
+ expect(!c.sustained.hasChromiumWheel,"no app identification inherited by the next hold")
+ expect(!c.setTarget(scrollable:true,now:2.3,confirmedPage:true,bundleIdentifier:app) && !c.sustained.hasChromiumWheel,"late reply cannot change the scale")
+}
 for sign in [-1.0,1.0] {
  for step in [2,5,10,20] {
   let (first,h)=trial(sign*2,step:step)
@@ -192,7 +216,7 @@ for sign in [-1.0,1.0] {
  expect(unknown>=345 && unknown<=old,"unknown area still requires the full distance plus its next timer tick")
  expect(trial(sign*60,release:180).0==0,"moving tap stays a click")
  expect(trial(sign*0.5,release:210).0==0,"tiny movement cannot steal a tap")
- for rate in [0.5,1,2,5,7,8,20,80,240] {
+ for rate in [0.5,1,2,5,7,8,20,25] {
   let (first,h)=trial(sign*rate)
   let speed=h.heldScroll.sustained.linesPerSecond(peak:rate)
   expect(first>0 && h.posted.allSatisfy(precisePage),"no change of units across the former ten-line boundary")
@@ -204,6 +228,18 @@ for sign in [-1.0,1.0] {
   let count=h.posted.count
   _=h.heldScroll.end(now:1.001);h.tick(1.02)
   expect(h.posted.count==count,"release stops at once")
+ }
+ // The old line wheel and the 248 pixel path differed even with exactly
+ // the same velocity. Compare what AppKit sees, from onset through the hold.
+ for rate in [30.0,60,75,90,100,120,150,180,240] {
+  let (first,h)=trial(sign*rate)
+  let (old,legacy)=trial(sign*rate,false)
+  expect(first<=old && old-first<=10,"fast onset never waits for a later tick")
+  let a=h.posted.map{NSEvent(cgEvent:$0)!.scrollingDeltaY}
+  let b=legacy.posted.map{NSEvent(cgEvent:$0)!.scrollingDeltaY}
+  expect(h.posted.allSatisfy(ordinaryPage) && a.first==b.first,"same fast first wheel step")
+  expect(a.count==b.count && abs(a.reduce(0,+)-b.reduce(0,+))<=1,"normal wheel cadence and sustained travel")
+  expect(h.heldScroll.sustained.velocityY==legacy.heldScroll.sustained.velocityY,"no extra gain")
  }
 }
 do {
@@ -225,10 +261,11 @@ do {
   h.sample(x:0,y:ms<120 ? 0:ms<145 ? -35:0,now:t);h.tick(t)
  }
  expect(c.sustained.velocityY<0 && h.posted.contains{dy($0)<0},"reverses while held")
- expect(h.posted.allSatisfy(precisePage),"reversing and coasting never reintroduce a wheel line")
+ let reversed=h.posted.filter{dy($0)<0}
+ expect(reversed.allSatisfy(ordinaryPage) && dy(reversed[0]) == -10,"fast reversal starts cleanly on the new wheel direction")
  let v=abs(c.sustained.velocityY)
  c.confirmHeld(now:2.2)
- expect(Double(abs(c.continuation(now:2.2).y))<=ceil(v*0.2),"late callback cannot dump half a second of motion")
+ expect(Double(abs(c.continuation(now:2.2).y))<=ceil(v*0.03),"late callback cannot dump half a second of motion")
  expect(c.continuation(now:3.1)==(0,0),"lost input stops movement")
 }
 // A second stroke during one hold crosses the old ten-line cutoff.
@@ -243,7 +280,49 @@ do {
   h.tick(t)
   if i>=120 {expect(h.posted.count==count+1,"no full-line stalls after accelerating")}
  }
- expect(h.heldScroll.sustained.velocityY>10 && h.posted.allSatisfy(precisePage),"fast restroke in the same hold uses precise events")
+ expect(h.heldScroll.sustained.velocityY>10 && h.posted.allSatisfy(precisePage),"medium restroke avoids long gaps between wheel events")
+}
+for sign in [-1.0,1.0] {
+ let (_,h)=trial(sign*2)
+ let c=h.heldScroll,s=c.sustained
+ let original=s.velocityY
+ h.posted=[]
+ var steps=[Int64]()
+ for i in 101...200 {
+  let t=Double(i)/100
+  let rate=i<110 ? 0.0 : i==110 ? 1.0 : i<119 ? 100.0 : 0.0
+  h.sample(x:0,y:sign*rate,now:t)
+  let count=h.posted.count
+  h.tick(t)
+  if s.summary.speedChanges>0 && h.posted.count>count {
+   steps.append(abs(dy(h.posted.last!)))
+   expect(sign*Double(dy(h.posted.last!))>0,"no reverse step in acceleration")
+  }
+ }
+ expect(s.summary.speedChanges==1 && abs(s.velocityY-original-sign*s.linesPerSecond(peak:100))<0.001,"one extra flick earns one increase")
+ expect(steps.count>40 && steps[0]>0 && steps[0]<steps[1] && steps[1]<steps[2] && steps[2]<steps[3] && steps[3]<steps[4],"extra flick accelerates over five small steps")
+ expect(h.posted.suffix(30).allSatisfy(ordinaryPage),"maintains fast wheel after a slow start")
+ expect(abs(Double(steps.suffix(30).reduce(0,+))-6*abs(s.velocityY))<=10,"held speed matches the old curve without compounding")
+}
+for sign in [-1.0,1.0] {
+ let (_,h)=trial(sign*60)
+ let s=h.heldScroll.sustained
+ let before=s.velocityY
+ h.posted=[]
+ for i in 101...170 {
+  let t=Double(i)/100
+  h.sample(x:0,y:i<120 || i>=132 ? 0:sign*100,now:t)
+  h.tick(t)
+ }
+ expect(s.summary.speedChanges==1 && abs(s.velocityY-before-sign*s.linesPerSecond(peak:100))<0.001,"an abrupt full-strength second flick after rest counts once")
+ expect(h.posted.allSatisfy(ordinaryPage) && h.posted.count==35,"fast to fast preserves the wheel clock")
+ let steps=h.posted.map{abs(dy($0))}
+ expect(steps[10]<steps[11] && steps[11]<steps[12],"a faster wheel flick ramps across updates")
+ for i in 171...210 {
+  let t=Double(i)/100
+  h.sample(x:0,y:i==183 ? sign*200:0,now:t);h.tick(t)
+ }
+ expect(s.summary.speedChanges==1,"one knock after rest cannot add speed")
 }
 do {
  let h=Harness(),c=h.heldScroll

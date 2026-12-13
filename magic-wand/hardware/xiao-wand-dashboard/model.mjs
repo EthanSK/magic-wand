@@ -57,7 +57,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "verticalInversion": "Same movement path · ON reverses vertical direction from the adopted mounting. OFF is normal.",
   "touchRecenter": "Same movement path · ON watches touch double taps for the centre command. OFF skips that command.",
   "hudRightClick": "Same movement path · ON treats a closed-HUD double press as a native right click. OFF: the double press only closes.",
-  "smoothPageScroll": "ON: smaller steps from the start, up to 100 times a second. OFF uses the previous wheel steps and your Fine scroll steps setting.",
+  "smoothPageScroll": "ON uses small steps for slow scrolling and the usual wheel steps for fast flicks. OFF uses the previous wheel steps and your Fine scroll steps setting.",
   "finePageScroll": "ON: longer path · Splits slow vertical scrolling into smaller steps after the first line. Faster scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Same movement path · ON changes the drawing colours. OFF uses a single cyan line.",
   "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
@@ -107,7 +107,7 @@ export function receiverFeatures(actions,ageMs=0){
   const pageScrolling=sense&&facts.controlVersion===3&&facts.settings?.values?.sustainedScroll!==false&&facts.settings?.values?.heldScrolling!==false;
   const flags=[
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation as you move. Helps keep the pointer level when you move quickly from side to side.',!sense||!rotation),
-    flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Starts slow scrolling with a small step. Keeps scrolling smoothly as you speed up. Release to stop.',!pageScrolling),
+    flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Starts slow scrolling with a small step. Flick again in the same direction to speed up. Release to stop.',!pageScrolling),
     flag('steady-aim','Steady aim',facts?.settings?.values?.steadyAim,'Keeps slow aim while cancelling small shakes. Very small turns back can feel sticky. Overrides Holding still detection and Tiny shake smoothing.',!direct||!fractional),
     flag('tiny-shake','Tiny shake smoothing',sense?facts.settings?.values?.tinyShakeSmoothing:undefined,'Softens tiny back-and-forth movements while keeping slow travel. About 20 ms of lag on the shaky axis.',!direct||steady||stillness===true),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
