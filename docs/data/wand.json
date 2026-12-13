@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.30",
-    "receiverBuild": "241",
+    "receiver": "1.3.31",
+    "receiverBuild": "242",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -21,6 +21,7 @@
     "senseFirmware": 27
   },
   "status": [
+    "Receiver 1.3.31 (242) softens tiny shakes while keeping slow pointer movement. A steady up or down stroke can start page scrolling sooner. The screenshot line is cyan and fades in place.",
     "Receiver 1.3.30 (241) starts scrolling sooner when you hold the mouse button and flick up or down over a scroll area. A slower movement still waits for the hold.",
     "Receiver 1.3.29 (240) accepts open screenshot strokes. Hold the top-left key, draw any shape and release. Green means saved. Debug shows firmware updates and lets you compare combining late pointer steps with playing them back.",
     "Sense firmware 27 lets you wake the touch-pad wand with one click of any button. After deep sleep, wait for Bluetooth to reconnect before clicking again to use the button.",

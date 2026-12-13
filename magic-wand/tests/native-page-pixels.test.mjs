@@ -105,6 +105,10 @@ for _ in 0..<3 {sparse.sample(x:0,y:300,dt:0.01,canSwipe:false)}
 expect(!sparse.allowsPageFlick(velocity:90),"three readings cannot qualify")
 sparse.sample(x:0,y:300,dt:0.01,canSwipe:false)
 expect(sparse.allowsPageFlick(velocity:90) && !sparse.allowsPageFlick(velocity:-90),"only the intended direction")
+var uncertain=WandEarlyScrollIntent()
+for i in 0..<30 {uncertain.sample(x:i%2==0 ? -16:16,y:24,dt:0.005,canSwipe:false)}
+expect(!uncertain.allowsPageFlick(velocity:9,held:0.20),"wobble over distance")
+expect(!knock.allowsPageFlick(velocity:90,held:0.20),"a knock remains a knock after waiting")
 for sign in [-1.0,1.0] {
  for fine in [true,false] {
   expect(firstPage(0,sign*120,release:180,fine:fine)==120,"fast straight stroke starts at next wheel tick")
@@ -115,7 +119,16 @@ for sign in [-1.0,1.0] {
  expect(firstPage(0,sign*120,confirmed:false)==220,"unknown target waits")
  expect(firstPage(0,sign*120,answer:false)==220,"pending probe waits")
  expect(firstPage(0,sign*120,context:false)==220,"other control profiles wait")
- expect(firstPage(0,sign*25)==220,"ordinary stroke timing unchanged")
+ for step in [2,5,10,20] {
+  expect(firstPage(0,sign*25,step:step)==180,"clear slow direction qualifies across report rates")
+  expect(firstPage(0,sign*60,release:180,step:step)==0,"180 ms tap still clicks")
+  expect(firstPage(0,sign*6,step:step)==180,"slow travel beyond the ordinary distance floor")
+ }
+ expect(firstPage(0,sign*25,release:179)==0,"released before confidence")
+ expect(firstPage(0,sign*25,confirmed:false)==220,"uncertain area still waits")
+ expect(firstPage(0,sign*25,release:215,changeAt:155)==0,"late reversal is not a sure direction")
+ expect(firstPage(0,sign*0.5,release:210)==0,"straight drift too short to scroll")
+ expect(firstPage(12,sign*25,release:210)==0,"diagonal motion remains ambiguous")
  expect(firstPage(0,sign*2)==360,"slow coherent travel unchanged")
  expect(firstPage(90,sign*120,release:180)==0,"diagonal tap waits")
  expect(firstPage(0,sign*120,release:155,changeAt:115)==0,"reversal before emission stays quiet")

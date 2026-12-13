@@ -15,7 +15,7 @@ extension WandReceiver {
             trace.finish(capture:valid && wasDown && !down)
             endScreenshot(reason:valid ? "circle released":"circle cancelled",contextActive:false)
         } else if down && !wasDown && eligible && screenshot.phase == .idle && !pointerDisplays.isEmpty {
-            guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? true) else{return}
+            guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false) else{return}
             screenshot.beginTrace(trace,now:now)
             takeScreenshotPointer(follow:"moveLatched")
         }
@@ -34,7 +34,6 @@ struct WandStroke {
     let points:[CGPoint]
     let start:Int?
     static let paletteSize=828
-    static let maxPieces=32
     static let empty=Self(points:[],start:nil)
     // Advance through the bright ring only as the path grows. Reuse its
     // swatches across strokes. A still hand never starts a paint timer.
@@ -46,9 +45,6 @@ struct WandStroke {
         let stride=max(1,(points.count-2)/limit+1)
         return Swift.stride(from:0,to:points.count-1,by:stride).map{($0,min($0+stride,points.count-1))}
     }
-    static func midpoint(_ a:CGPoint,_ b:CGPoint)->CGPoint {
-        CGPoint(x:(a.x+b.x)/2,y:(a.y+b.y)/2)
-    }
     func color(_ i:Int)->NSColor {
         guard let start else{return .cyan}
         let span=max(1,points.count-1)
@@ -56,16 +52,10 @@ struct WandStroke {
     }
 }
 
-private final class WandTraceView:NSView {
-    let origin:CGPoint
+private final class WandInkView:NSView {
+    var origin=CGPoint.zero
     var ink=WandStroke.empty
     override var isFlipped:Bool {true}
-    init(screen:NSScreen,top:CGFloat) {
-        origin=CGPoint(x:screen.frame.minX,y:top-screen.frame.maxY)
-        super.init(frame:CGRect(origin:.zero,size:screen.frame.size))
-        wantsLayer=true
-    }
-    required init?(coder:NSCoder){nil}
     func local(_ p:CGPoint)->CGPoint {CGPoint(x:p.x-origin.x,y:p.y-origin.y)}
     override func draw(_ dirtyRect:NSRect) {
         NSColor.clear.setFill();dirtyRect.fill(using:.copy)
@@ -89,63 +79,62 @@ private final class WandTraceView:NSView {
         let dot=NSBezierPath(ovalIn:CGRect(x:tip.x-4,y:tip.y-4,width:8,height:8))
         dot.lineWidth=2;dot.stroke()
     }
-    /// Fixed bounds, local rotation only. Core Animation does the finite
-    /// finish; there is no display link, animation timer or per-frame Swift work.
-    func finish(_ shot:WandCaptureQueue.Shot,success:Bool,reduced:Bool) {
+}
+
+/// Fade exactly the view Ethan drew in. A second press owns a new view,
+/// even if the first image is still saving. — GPT-6.3 Astra
+private final class WandTraceView:NSView {
+    let origin:CGPoint
+    private var current:WandInkView?
+    override var isFlipped:Bool {true}
+    init(frame:CGRect,origin:CGPoint) {
+        self.origin=origin
+        super.init(frame:frame)
+        wantsLayer=true
+    }
+    required init?(coder:NSCoder){nil}
+    func paint(_ ink:WandStroke) {
+        guard !ink.points.isEmpty else{return}
+        let view=current ?? WandInkView(frame:bounds)
+        if current==nil {
+            view.origin=origin;view.wantsLayer=true;addSubview(view);current=view
+        }
+        view.ink=ink;view.needsDisplay=true
+    }
+    func releaseInk(duration:Double) {
+        guard let view=current else{return}
+        current=nil
+        view.displayIfNeeded()
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration=duration
+            view.animator().alphaValue=0
+        } completionHandler: {view.removeFromSuperview()}
+    }
+    func finish(_ shot:WandCaptureQueue.Shot,success:Bool) {
         let box=shot.rect.offsetBy(dx:-origin.x,dy:-origin.y)
         guard bounds.intersects(box),let layer else{return}
-        func add(_ shape:CAShapeLayer,duration:Double,angle:CGFloat=0) {
-            shape.fillColor=nil;shape.lineWidth=2;shape.lineCap = .round;shape.lineJoin = .round
-            shape.shadowColor=NSColor.black.cgColor;shape.shadowOpacity=0.8
-            shape.shadowRadius=1;shape.shadowOffset = .zero
-            shape.opacity=0;layer.addSublayer(shape)
-            let fade=CABasicAnimation(keyPath:"opacity")
-            fade.fromValue=1;fade.toValue=0;fade.duration=duration
-            shape.add(fade,forKey:"fade")
-            if angle != 0 {
-                let spin=CABasicAnimation(keyPath:"transform.rotation.z")
-                spin.fromValue=0;spin.toValue=angle;spin.duration=duration
-                shape.add(spin,forKey:"turn")
-            }
-            DispatchQueue.main.asyncAfter(deadline:.now()+duration) {shape.removeFromSuperlayer()}
-        }
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {CATransaction.commit()}
-        if !reduced {
-            let points=shot.ink.points
-            for (a,b) in WandStroke.pieces(points,limit:WandStroke.maxPieces) {
-                let centre=WandStroke.midpoint(local(points[a]),local(points[b]))
-                let shape=CAShapeLayer(),path=CGMutablePath()
-                for i in a...b {
-                    let p=local(points[i]),d=CGPoint(x:p.x-centre.x,y:p.y-centre.y)
-                    if i==a {path.move(to:d)}else{path.addLine(to:d)}
-                }
-                shape.path=path;shape.position=centre;shape.strokeColor=shot.ink.color(a).cgColor
-                add(shape,duration:0.19,angle:0.82)
-            }
-        }
         let outline=CAShapeLayer(),path=CGMutablePath()
         path.addRect(box.insetBy(dx:1,dy:1))
         if !success {path.move(to:box.origin);path.addLine(to:CGPoint(x:box.maxX,y:box.maxY))}
         outline.path=path;outline.strokeColor=(success ? NSColor.systemGreen:NSColor.systemOrange).cgColor
-        add(outline,duration:0.55)
+        outline.fillColor=nil;outline.lineWidth=2;outline.lineJoin = .round
+        outline.shadowColor=NSColor.black.cgColor;outline.shadowOpacity=0.8
+        outline.shadowRadius=1;outline.shadowOffset = .zero
+        outline.opacity=0;layer.addSublayer(outline)
+        let fade=CABasicAnimation(keyPath:"opacity")
+        fade.fromValue=1;fade.toValue=0;fade.duration=0.55
+        outline.add(fade,forKey:"fade")
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.56) {outline.removeFromSuperlayer()}
     }
 }
 
-/// Main-thread ownership. Capture only with all ink and prior feedback hidden.
-/// The next press and drawing never wait on the previous save or fade.
+/// Serialize files and results. Drawing never waits for the previous save.
 final class WandCaptureQueue {
-    struct Shot {let rect:CGRect;let ink:WandStroke}
+    struct Shot {let rect:CGRect}
     private var waiting=[Shot]()
     private(set) var taking=false
-    private(set) var hidden=false
-    var show:()->Void={}
-    func readFinished(){
-        guard hidden else{return}
-        hidden=false
-        show()
-    }
-    var hide:()->Void={}
     var capture:((Shot,@escaping (Bool)->Void)->Void)?
     var report:(Shot,Bool)->Void={_,_ in}
     func submit(_ shot:Shot){
@@ -155,11 +144,9 @@ final class WandCaptureQueue {
     private func next(){
         guard !taking,!waiting.isEmpty,let capture else{return}
         let shot=waiting.removeFirst()
-        taking=true;hidden=true
-        hide()
+        taking=true
         capture(shot){[weak self] success in
             guard let self else{return}
-            self.readFinished()
             self.taking=false
             self.report(shot,success)
             self.next()
@@ -176,30 +163,20 @@ final class WandCircleOverlay {
     private var showingResult=false
     private lazy var shots:WandCaptureQueue = {
         let queue=WandCaptureQueue()
-        queue.hide={ [weak self] in
-            for (panel,_) in self?.panels ?? [] {panel.orderOut(nil)}
-            CATransaction.flush()
-        }
-        queue.show={ [weak self] in self?.render() }
-        queue.capture={ [weak queue] shot,complete in
-            DispatchQueue.main.async {
-                guard #available(macOS 15.2,*) else{complete(false);return}
-                SCScreenshotManager.captureImage(in:shot.rect) {image,_ in
-                    // Repaint the next stroke as soon as macOS has the image.
-                    // Disk writes never hold the ink hidden.
-                    DispatchQueue.main.async {queue?.readFinished()}
-                    DispatchQueue.global(qos:.utility).async {
-                        let success=image.map {WandScreenshotFile.save($0,bounds:shot.rect)} ?? false
-                        DispatchQueue.main.async {complete(success)}
-                    }
-                }
+        queue.capture={ [weak self] shot,complete in
+            guard #available(macOS 15.2,*),let self,!self.panels.isEmpty else{complete(false);return}
+            let excluded=Set(self.panels.compactMap{CGWindowID(exactly:$0.0.windowNumber)})
+            guard excluded.count==self.panels.count else{complete(false);return}
+            Task.detached(priority:.userInitiated) {
+                let image=try? await WandScreenRegion.image(shot.rect,excluding:excluded)
+                let success=image.map{WandScreenshotFile.save($0,bounds:shot.rect)} ?? false
+                DispatchQueue.main.async {complete(success)}
             }
         }
         queue.report={ [weak self] shot,success in
             log("CIRCLE_SCREENSHOT",success ? "saved":"capture or save failed")
             self?.results.append((shot,success))
-            // Let a queued capture hide its panels before presenting results.
-            DispatchQueue.main.async {self?.presentNext()}
+            self?.presentNext()
         }
         return queue
     }()
@@ -208,9 +185,16 @@ final class WandCircleOverlay {
         let path=WandCircleTrace(origin:origin,displays:displays) { [self] bounds,points in
             let final=WandStroke(points:points,start:hue)
             DispatchQueue.main.async {
+                self.ink=final
+                self.render()
+                let duration=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.08:0.16
+                self.fading+=1
+                for (_,view) in self.panels {view.releaseInk(duration:duration)}
                 self.ink = .empty
-                if let bounds {self.shots.submit(.init(rect:bounds,ink:final))}
-                else {self.render()}
+                if let bounds {self.shots.submit(.init(rect:bounds))}
+                DispatchQueue.main.asyncAfter(deadline:.now()+duration) {
+                    self.fading-=1;self.render()
+                }
             }
         }
         path.paint={ [weak self] points in
@@ -224,29 +208,29 @@ final class WandCircleOverlay {
         return path
     }
     private func render() {
-        guard !shots.hidden else{return}
-        if ink.points.isEmpty && fading==0 {
+        if ink.points.isEmpty && fading==0 && !shots.taking && results.isEmpty {
             for (panel,_) in panels {panel.orderOut(nil)}
             panels.removeAll();return
         }
         if panels.isEmpty,let first=NSScreen.screens.first {
             for screen in NSScreen.screens {
-                let view=WandTraceView(screen:screen,top:first.frame.maxY)
+                let view=WandTraceView(frame:CGRect(origin:.zero,size:screen.frame.size),
+                                       origin:CGPoint(x:screen.frame.minX,y:first.frame.maxY-screen.frame.maxY))
                 let p=NSPanel(contentRect:screen.frame,styleMask:[.borderless,.nonactivatingPanel],
                               backing:.buffered,defer:false,screen:nil)
-                p.backgroundColor = .clear;p.isOpaque=false;p.hasShadow=false;p.ignoresMouseEvents=true
+                p.animationBehavior = .none;p.backgroundColor = .clear;p.isOpaque=false;p.hasShadow=false;p.ignoresMouseEvents=true
                 p.hidesOnDeactivate=false;p.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.ignoresCycle]
                 p.level = .screenSaver;p.contentView=view;p.setFrame(screen.frame,display:false)
                 panels.append((p,view))
             }
         }
         for (panel,view) in panels {
-            view.ink=ink;view.needsDisplay=true
+            view.paint(ink)
             if !panel.isVisible {view.displayIfNeeded();panel.orderFrontRegardless()}
         }
     }
     private func presentNext() {
-        guard !showingResult,!shots.hidden,!results.isEmpty else{return}
+        guard !showingResult,!results.isEmpty else{return}
         showingResult=true
         let (shot,success)=results.removeFirst()
         // A fast batch can finish together. Give each result its own onset.
@@ -254,12 +238,60 @@ final class WandCircleOverlay {
             self?.showingResult=false;self?.presentNext()
         }
         fading+=1;render()
-        let reduced=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        for (_,view) in panels {view.finish(shot,success:success,reduced:reduced)}
+        for (_,view) in panels {view.finish(shot,success:success)}
         DispatchQueue.main.asyncAfter(deadline:.now()+0.56){[weak self] in
             guard let self else{return}
             self.fading-=1;self.render()
         }
+    }
+}
+
+/// Exclude the drawing and the previous result at capture time. Ordering
+/// windows out and back races the compositor on rapid strokes. — GPT-6.3 Astra
+@available(macOS 15.2,*)
+enum WandScreenRegion {
+    static func image(_ rect:CGRect,excluding ids:Set<CGWindowID>) async throws ->CGImage? {
+        let content=try await SCShareableContent.excludingDesktopWindows(false,onScreenWindowsOnly:false)
+        let overlays=content.windows.filter{ids.contains($0.windowID)}
+        let owner=content.applications.first{$0.processID==getpid()}
+        let otherWindows=content.windows.filter{$0.owningApplication?.processID==getpid() && !ids.contains($0.windowID)}
+        var tiles=[(CGRect,CGImage)]()
+        var scale:CGFloat=1
+        for display in content.displays {
+            let frame=CGDisplayBounds(display.displayID)
+            let tile=frame.intersection(rect)
+            guard !tile.isEmpty else{continue}
+            let filter:SCContentFilter
+            if overlays.count==ids.count {
+                filter=SCContentFilter(display:display,excludingWindows:overlays)
+            } else if let owner {
+                // A just-created panel may not appear in the window list yet.
+                filter=SCContentFilter(display:display,excludingApplications:[owner],exceptingWindows:otherWindows)
+            } else {return nil}
+            filter.includeMenuBar=true
+            let config=SCStreamConfiguration()
+            config.sourceRect=tile.offsetBy(dx:-frame.minX,dy:-frame.minY)
+            let density=CGFloat(filter.pointPixelScale)
+            scale=max(scale,density)
+            config.width=max(1,Int((tile.width*density).rounded()))
+            config.height=max(1,Int((tile.height*density).rounded()))
+            config.showsCursor=false
+            let image=try await SCScreenshotManager.captureImage(contentFilter:filter,configuration:config)
+            if tile==rect {return image}
+            tiles.append((tile,image))
+        }
+        return composite(tiles,rect:rect,scale:scale)
+    }
+
+    static func composite(_ tiles:[(CGRect,CGImage)],rect:CGRect,scale:CGFloat)->CGImage? {
+        guard !tiles.isEmpty,let canvas=CGContext(data:nil,width:Int(ceil(rect.width*scale)),
+            height:Int(ceil(rect.height*scale)),bitsPerComponent:8,bytesPerRow:0,
+            space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return nil}
+        canvas.scaleBy(x:scale,y:scale)
+        for (tile,image) in tiles {
+            canvas.draw(image,in:CGRect(x:tile.minX-rect.minX,y:rect.maxY-tile.maxY,width:tile.width,height:tile.height))
+        }
+        return canvas.makeImage()
     }
 }
 

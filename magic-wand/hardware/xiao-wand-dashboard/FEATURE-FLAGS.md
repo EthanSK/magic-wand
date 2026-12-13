@@ -1,6 +1,6 @@
 # Feature flags
 
-The large cards show pointer smoothing, output-rate smoothing, holding-still
+The large cards show tiny shake smoothing, pointer smoothing, output-rate smoothing, holding-still
 detection, pointer filtering, catch-up and playback. Open More Feature Flags to search the other controls by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
@@ -20,8 +20,16 @@ before changing that ownership. Permanent changes remain agent-mediated: there i
 no global Save Defaults control or dashboard Git writer.
 
 Pointer filtering, pointer smoothing, output interpolation, catch-up and
-scroll-speed smoothing default OFF. Touch to move and holding-still detection
-default ON. Explicit saved and session choices remain distinct from these app
+scroll-speed smoothing default OFF. Touch to move and Tiny shake smoothing
+default ON. Holding still detection defaults OFF.
+
+**Tiny shake smoothing** averages up to 40 ms of small reversals separately
+on each axis. That can add about 20 ms of delay along a shaky axis. Normal
+movement and straight fine travel go straight through. Keep Fractional pointer
+movement on to retain subpixel travel. Holding still detection takes priority
+when enabled and can stop the pointer. Pointer filtering uses a separate path.
+
+Explicit saved and session choices remain distinct from these app
 defaults. The existing private settings owners are retained; no defaults JSON
 migration was added.
 
@@ -68,15 +76,16 @@ of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional 3 ms interpolation trial is a separate OFF-default path.
 
 On the touch-pad Sense, **Fine scroll steps** and **Draw to screenshot** start on.
-A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
+On a confirmed scroll area, a steady vertical stroke can qualify early even
+at low speed. A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
 steps at up to ten lines per second. Apps can interpret wheel and pixel events
 differently. The setting leaves sideways gestures and drag recognition alone.
 After Back or Forward, lift your finger to reposition the wand.
 
 Hold the top-left key, draw any shape and release to save a PNG in the
 Mac's screenshot folder. The rectangle uses the whole stroke, including open
-ends. Its width and height must each reach 18 screen points. Turn off
-**Rainbow screenshot line** to use cyan. Green outlines a
+ends. Its width and height must each reach 18 screen points. The cyan line
+fades in place on release. **Rainbow screenshot line** changes the colour only. Green outlines a
 saved rectangle. An orange crossed box means capture or saving failed. The
 shortcut uses macOS 15.2 or later and needs screen recording permission.
 

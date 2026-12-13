@@ -34,6 +34,7 @@ export const labelFirmware = (packetFirmware, hasPinReports, previous=null) => p
 export const FEATURE_PROCESSING_PATHS = {
   "pointerSmoothing": "ON: longer path · smooths Sense movement with an 8 ms average. OFF uses the current rate.",
   "pointerOutputInterpolation": "ON: longer path · splits output into smaller steps over a 2 ms ramp (3 ms expiry). OFF posts immediately. The delay is intentional.",
+  "tinyShakeSmoothing": "ON: longer path · averages tiny reversals over 40 ms. About 20 ms of lag on the shaky axis. Steady and normal movement pass straight through.",
   "holdingStillDetection": "ON: longer path · checks small motion against averaged evidence and short windows (up to 60 ms for small restarts). OFF passes pointer rates through. Brisk motion passes straight away.",
   "pointerFiltering": "ON: different path · uses the older Puck averaging and intent filter. OFF converts Sense movement directly. Both still compute gesture and click evidence.",
   "pointerAcceleration": "ON: longer path · applies a slow/fast gain curve. OFF uses constant gain. It does not wait.",
@@ -72,25 +73,27 @@ export function receiverFeatures(actions,ageMs=0){
   const available=actions?.available===true&&facts&&Number.isFinite(ageMs)&&ageMs>=0&&ageMs<3000;
   const live=available&&actions.ready===true&&actions.connected===true;
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
-  const large=new Set(['smoothing','output-interpolation','stillness','filtering','catchup','playback']);
+  const large=new Set(['tiny-shake','smoothing','output-interpolation','stillness','filtering','catchup','playback']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
-  const keys={smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
+  const keys={'tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
     const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
-    const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
+    const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':id==='tiny-shake'&&stillness?'Inactive while Holding still detection is on':playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
     return {id,label,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),questioning:id==='smoothing',setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const dragLabel=!live?'Hold to drag':contextual?'Tap + hold second click to drag':'Single hold to drag';
   const scrollLabel=!live?'Hold to scroll':contextual?'Hold to scroll · scroll areas':'Double click + hold to scroll';
   const flags=[
+    flag('tiny-shake','Tiny shake smoothing',sense?facts.settings?.values?.tinyShakeSmoothing:undefined,'Softens tiny back-and-forth movements while keeping slow travel. About 20 ms of lag on the shaky axis.',!direct||stillness===true),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct||playback),
     flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Keeps tiny hand wobble from moving the pointer. Small deliberate restarts may need up to 60 ms; larger movement passes immediately.',!direct),
-    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck tuning to soften jitter and slow small movements. Can feel steadier but less immediate. On makes the three direct-pointer options inactive.'),
+    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck tuning to soften jitter and slow small movements. Can feel steadier but less immediate. On bypasses the direct pointer controls.'),
     flag('acceleration','Speed response',facts?.settings?.values?.pointerAcceleration,'On: slow aiming uses less gain and fast movement uses more, along a continuous curve. Off: the same gain at every speed.',!direct),
     flag('scroll-smoothing','Scroll-speed smoothing',facts?.settings?.values?.heldScrollSmoothing,'Averages held-scroll speed over 40 ms. Off: the scroll classifier uses each new angular rate directly.',facts?.controlVersion!==3),
     flag('catchup','Catch up late movement',sense?facts.pointerCatchup:undefined,'Combines steps more than 25 ms late in the same delivery into one move. Adds no wait.',playback),
@@ -118,15 +121,15 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Suppresses movement for 50 ms after press (10 ms on the second press to drag) and 70 ms after release. Off removes this guard; startup calibration safety stays.');
   fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Splits each line into smaller steps when scrolling slowly.',!sense||facts?.controlVersion!==3||facts?.settings?.values?.sustainedScroll===false||facts?.settings?.values?.heldScrolling===false);
   fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key and draw any shape. Release to save the rectangle around the whole stroke.',!sense);
-  fixed('rainbow-shot','Rainbow screenshot line',facts?.settings?.values?.rainbowScreenshot,'Turn off for the original cyan line. Green confirms a saved screenshot.',!sense||facts?.settings?.values?.circleScreenshot===false);
+  fixed('rainbow-shot','Rainbow screenshot line',facts?.settings?.values?.rainbowScreenshot,'Off draws in cyan. The line fades once on release. Green confirms a saved screenshot.',!sense||facts?.settings?.values?.circleScreenshot===false);
   fixed('swap','Swap bottom keys',facts?.settings?.values?.swapBottomKeys,'Off: bottom-left HUD, bottom-right Agent Flow. On: bottom-left Agent Flow, bottom-right HUD.');
   const gap=flags.find(row=>row.id==='sensor-step-limit');
   gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};
   // These are processing explanations, not invented on/off runtime flags.
   // Actual independently switchable features remain above. — GPT-6.1 Sol
   const processing=[
-    'Pointer smoothing is the same 8 ms average described in the chat; there is no second pointer-value average.',
-    'Holding still detection uses averaged motion evidence and a short direction window. Turning off the pointer average does not turn off this separate wobble detector.',
+    'Pointer smoothing averages all direct movement over 8 ms. Tiny shake smoothing works separately on small reversals, one axis at a time.',
+    'Holding still detection can stop movement entirely. It takes priority over Tiny shake smoothing. Both leave click and gesture detection separate.',
     'Calibration, mounting direction, sensitivity and the continuous speed-response curve still shape movement. Fractional movement is retained before whole-count mouse steps.',
     'V3 held scrolling has its own 40 ms wheel-speed average. Click and gesture classifiers keep their own evidence; these are separate from pointer-output smoothing.',
     'Catch up late movement sums overdue steps already in a transport delivery. Fresh steps remain immediate; it does not remove OS or Bluetooth delays.',

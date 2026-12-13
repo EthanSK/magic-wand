@@ -41,7 +41,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.hudRightClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.hudRightClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -82,12 +82,13 @@ precondition(state.unavailableReason(.flickScroll) == "Use Control V1.", "V3 ign
 precondition(state.unavailableReason(.tapToClick) == nil && state.unavailableReason(.pointerSensitivity) == nil)
 let status = state.status
 precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
-precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["flickScroll", "pointerPlayback", "quietMouseHold", "rainbowScreenshot"])
+precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["flickScroll", "pointerPlayback", "quietMouseHold", "rainbowScreenshot", "tinyShakeSmoothing"])
 print("PASS: current values and availability")
 
 // Trials have no save; an explicit saved choice wins even if the effective
 // value already matches. A fresh process gets its saved defaults. — GPT-6.1 Sol
-let trialOwner = FakeOwner(current)
+var legacy=current;legacy.holdingStillDetection=true
+let trialOwner = FakeOwner(legacy)
 // Keep the unowned test owner alive for the controller's whole lifetime.
 let sessionController = WandSettingsController(owner: trialOwner)
 try sessionController.change(.pointerSmoothing, .flag(false), scope: .session)
@@ -287,9 +288,9 @@ precondition(mode(experimentURL) == 0o600)
 print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
-for key in [WandSetting.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys] {precondition(state.defaults[key.rawValue] as? Bool == false)}
-for key in [WandSetting.holdingStillDetection,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,.screenshotTripleClick,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+for key in [WandSetting.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot] {precondition(state.defaults[key.rawValue] as? Bool == false)}
+for key in [WandSetting.tinyShakeSmoothing,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,.screenshotTripleClick,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)
