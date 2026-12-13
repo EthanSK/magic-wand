@@ -37,7 +37,8 @@ class BridgeTests(unittest.TestCase):
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
      return response.headers.get_content_type(),response.read().decode()
    mime,html=read('');self.assertIn('data-local-bridge="1"',html)
-   pending=['app.mjs'];seen=set()
+   self.assertIn('src="backdrop.mjs"',html)
+   pending=['app.mjs','backdrop.mjs','lair.mjs'];seen=set()
    while pending:
     name=pending.pop()
     if name in seen:continue
@@ -45,6 +46,14 @@ class BridgeTests(unittest.TestCase):
     self.assertEqual(mime,'text/javascript',name)
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
+   for name in ['three.module.min.js','three.core.min.js']:
+    route='docs/lib/three-0.185.1/'+name
+    mime,payload=read(route)
+    self.assertEqual(mime,'text/javascript')
+    self.assertEqual(payload,(assets.resolve().parents[2]/route).read_text())
+   with self.assertRaises(urllib.error.HTTPError) as denied:
+    read('docs/lib/three-0.185.1/../../../wand.json')
+   self.assertEqual(denied.exception.code,404)
   finally:server.shutdown();server.server_close();worker.join()
  def test_second_dashboard_preserves_active_observer_socket(self):
   with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:

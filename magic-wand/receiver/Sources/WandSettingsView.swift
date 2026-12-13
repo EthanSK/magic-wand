@@ -66,7 +66,7 @@ final class WandSettingsModel: ObservableObject {
     }
 }
 
-/// Ethan's dark purple settings use native controls. Each control shows
+/// Ethan's dark observatory settings use native controls. Each control shows
 /// what it does in a short visible line, and why it's unavailable when it is,
 /// so no tooltips are needed. Labels drop the words their section already
 /// supplies (Ethan's nested-label rule). — Claude Opus 5.5
@@ -115,9 +115,9 @@ struct WandSettingsView: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
-        .tint(Color(red: 0.69, green: 0.46, blue: 1))
-        .background(LinearGradient(colors: [Color(red: 0.155, green: 0.084, blue: 0.24),
-                                            Color(red: 0.057, green: 0.033, blue: 0.091)],
+        .tint(Color(red: 0.43, green: 0.78, blue: 0.88))
+        .background(LinearGradient(colors: [Color(red: 0.074, green: 0.125, blue: 0.177),
+                                            Color(red: 0.035, green: 0.059, blue: 0.086)],
                                    startPoint: .topLeading, endPoint: .bottomTrailing))
         .preferredColorScheme(.dark)
     }
@@ -134,7 +134,7 @@ struct WandSettingsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(Color(red: 0.119, green: 0.085, blue: 0.177), in: RoundedRectangle(cornerRadius: 16))
+        .background(Color(red: 0.088, green: 0.138, blue: 0.18), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12)))
     }
 
@@ -180,7 +180,7 @@ struct WandSettingsView: View {
 struct WandSettingsConnectionRow: View {
     let facts: WandSettingsFacts
 
-    // The same artwork ships with Debug and Settings. Decode it once, outside
+    // Settings uses the still from Debug’s Three.js lair. Decode it once, outside
     // the receiver's input lane. Keep the connection visible without assets.
     private static func artwork(_ file: String) -> NSImage? {
         guard let root = Bundle.main.resourceURL else { return nil }
@@ -210,14 +210,14 @@ struct WandSettingsConnectionRow: View {
             GeometryReader { size in
                 if let backdrop = Self.backdrop {
                     Image(nsImage: backdrop).resizable().scaledToFill()
-                        .frame(width: size.size.width * 1.4, height: size.size.height)
-                        .overlay(LinearGradient(colors: [Color.black.opacity(0.95), Color.black.opacity(0.72), .clear, .clear],
+                        .frame(width: size.size.width * 1.38, height: size.size.height)
+                        .overlay(LinearGradient(colors: [Color.black.opacity(0.98), Color.black.opacity(0.8), .clear, .clear],
                                                 startPoint: .leading, endPoint: .trailing))
                 }
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.orange.opacity(0.45)))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.white.opacity(0.14)))
         .accessibilityElement(children: .combine)
     }
 

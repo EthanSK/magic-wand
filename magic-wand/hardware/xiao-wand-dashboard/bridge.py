@@ -673,6 +673,13 @@ def parse_feature_post(headers,body,port):
 def make_handler(store,assets,port,actions=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
+    for module in ('backdrop.mjs','lair.mjs'):
+        files['/'+module]=(module,'text/javascript')
+    # Match the relative imports under the repo root and in the signed app.
+    # Only these two pinned modules are public. Never map an arbitrary path.
+    for module in ('three.module.min.js','three.core.min.js'):
+        name='docs/lib/three-0.185.1/'+module
+        files['/'+name]=('../../../'+name,'text/javascript')
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):self.send_error(403);return

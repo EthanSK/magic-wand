@@ -119,7 +119,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
                               backing: .buffered, defer: false)
         window.title = "Wand Receiver"
         window.appearance = NSAppearance(named: .darkAqua)
-        window.backgroundColor = NSColor(srgbRed: 0.069, green: 0.04, blue: 0.106, alpha: 1)
+        window.backgroundColor = NSColor(srgbRed: 0.035, green: 0.059, blue: 0.086, alpha: 1)
         window.minSize = NSSize(width: 520, height: 480)
         window.isReleasedWhenClosed = false
         window.delegate = self
