@@ -75,7 +75,7 @@ The website runs the wand’s own device code in your browser, with the Mac side
 | Double tap | Centre the pointer on the main screen and enable mouse follow after the 300 ms triple-tap window; keep HUD and review selection unchanged |
 | Triple tap | Start screenshot selection; hold the mouse button and move to select the area, then release to capture |
 
-- Control V3 keeps ordinary short taps and tap-then-hold dragging unchanged. Clear sideways flicks can qualify before the usual 220 ms hold cutoff; other gestures keep that cutoff.
+- In Control V3, a clear sideways flick can start before the usual 220 ms hold. On the touch wand, a clear flick up or down can also start early over a scroll area. Tap, then hold to drag as usual.
 - A plain hold scrolls a scroll area or drags a confirmed draggable target. Unknown targets keep scrolling. Tap, then hold the second press to drag explicitly. The pointer stays fixed while scrolling until release.
 - The HUD button switches to the HUD. The pointer stays within real display edges.
 - Releasing a completed scroll restores the mouse-follow choice from before scrolling. On stays on; off stays off. Recording preserves the current follow choice.
@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.30 (241) starts scrolling sooner when you hold the mouse button and flick up or down over a scroll area. A slower movement still waits for the hold.
 - Receiver 1.3.29 (240) accepts open screenshot strokes. Hold the top-left key, draw any shape and release. Green means saved. Debug shows firmware updates and lets you compare combining late pointer steps with playing them back.
 - Sense firmware 27 lets you wake the touch-pad wand with one click of any button. After deep sleep, wait for Bluetooth to reconnect before clicking again to use the button.
 - Receiver 1.3.28 (239) saves circled areas as standard screenshots. During a recording, Agent Flow can add them to the prompt without changing the clipboard.
@@ -341,7 +342,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.29 (240) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 12 December 2026.
+Receiver 1.3.30 (241) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 13 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

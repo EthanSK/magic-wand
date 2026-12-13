@@ -53,7 +53,7 @@ test('page scrolls use line wheel events; only sideways held output owns a nativ
  const start=source.indexOf('struct WandNativeScrollGesture {'),end=source.indexOf('\nfinal class WandReceiver',start);
  // Record instead of posting: this harness never sends real input. wheelEvents is the
  // receiver's own ordinary line-event builder, unchanged since before native gestures.
- const methods=['postHeldScroll','postSustainedScroll','postNativeScroll','finishNativeScroll','postScroll','finishScroll','finishMouseButtonHold','finishHorizontalStrokeIfNeeded','consumeEarlyHorizontalIntent'].map(method).join('\n')
+ const methods=['postHeldScroll','postSustainedScroll','postNativeScroll','finishNativeScroll','postScroll','finishScroll','finishMouseButtonHold','finishHorizontalStrokeIfNeeded','consumeEarlyScrollIntent'].map(method).join('\n')
   .replaceAll('event.post(tap:.cghidEventTap)','posted.append(event)');
  const wheel=block(source.indexOf('    static func wheelEvents('));
  assert.ok(/startDrag\(now:now\) \{finishNativeScroll\(cancelled:true\);transition\(to:1,/.test(source),'drag start cancels the open scroll gesture first');
@@ -103,7 +103,7 @@ ${wheel}
   heldScroll.confirmHeld(now:now)
   let before=heldScroll.earlyHorizontal
   _=heldScroll.sample(x:x,y:y,dt:0.01,now:now)
-  if !before && heldScroll.earlyHorizontal {consumeEarlyHorizontalIntent(now:now)}
+  if !before && heldScroll.earlyHorizontal {consumeEarlyScrollIntent(now:now)}
   finishHorizontalStrokeIfNeeded()
  }
  func tick(now:Double) {

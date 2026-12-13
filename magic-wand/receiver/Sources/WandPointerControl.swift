@@ -1773,21 +1773,27 @@ final class WandSustainedScroll {
     }
 }
 
-/// Conservative evidence for a clear sideways flick before the normal hold
-/// deadline. Uses the actual angular stream and the existing stroke classifier;
-/// peak speed alone would accept the brief switch knocks seen in the private
-/// "abrupt-stop swipes" reference. Ordinary taps keep their duration rule.
-struct WandEarlyHorizontalIntent {
-    private(set) var accepted=false
-    private var x=0.0,y=0.0,path=0.0,largest=0.0,strongSamples=0
-    mutating func sample(x dx:Double,y dy:Double,dt:Double,horizontal:Bool,eligible:Bool)->Bool {
-        guard !accepted,dx.isFinite,dy.isFinite,dt>0,dt<=0.05 else{return false}
+/// Ethan's "intentional flick": speed alone can be a switch knock or a
+/// moving tap. Measure the first stroke while the normal tap clock runs.
+struct WandEarlyScrollIntent {
+    private(set) var horizontal=false
+    private var x=0.0,y=0.0,path=0.0,largest=0.0,strongX=0,strongY=0
+
+    mutating func sample(x dx:Double,y dy:Double,dt:Double,canSwipe:Bool) {
+        guard !horizontal,dx.isFinite,dy.isFinite,dt>0,dt<=0.05 else{return}
         let step=hypot(dx,dy)*dt
         x+=dx*dt;y+=dy*dt;path+=step;largest=max(largest,step)
-        if abs(dx)>=40 {strongSamples+=1}
-        guard eligible,horizontal,abs(x)>=4,abs(y)<abs(x)*0.577,
-              abs(x)>=path*0.85,strongSamples>=4,largest<=path*0.35 else{return false}
-        accepted=true;return true
+        if abs(dx)>=40 {strongX+=1}
+        if abs(dy)>=40 {strongY+=1}
+        horizontal=canSwipe && abs(x)>=4 && abs(y)<abs(x)*0.577 &&
+            abs(x)>=path*0.85 && strongX>=4 && largest<=path*0.35
+    }
+
+    /// Require more travel than a sideways swipe. The 4° rule also fired
+    /// during a short moving tap. A reversal must not start the old direction.
+    func allowsPageFlick(velocity:Double)->Bool {
+        !horizontal && velocity*y>0 && abs(y)>=8 && abs(y)>=path*0.90 &&
+            strongY>=4 && largest<=path*0.35
     }
 }
 
@@ -1826,8 +1832,11 @@ final class WandHeldScroll {
     private var reverseSegments=0
     private let circle:WandCircularScroll
     private var started=0.0,confirmed=0.0,fraction=0.0,moved=false,dropClick=false,droppingClick=false
-    private var earlyIntent=WandEarlyHorizontalIntent()
-    var earlyHorizontal:Bool {earlyIntent.accepted}
+    private var earlyIntent=WandEarlyScrollIntent()
+    var earlyHorizontal:Bool {earlyIntent.horizontal}
+    private var hasPageTarget=false
+    private(set) var earlyVertical=false
+    var hasEarlyScroll:Bool {earlyHorizontal || earlyVertical}
     /// A qualified movement, not merely elapsed hold time. Even a tiny V3 stroke
     /// counts before its fractional wheel output reaches a whole pixel.
     var hasScrollGesture:Bool {moved || earlyHorizontal || (sustaining ? sustained.summary.strokes > 0 : scrollDirection != 0)}
@@ -1846,7 +1855,7 @@ final class WandHeldScroll {
         tuning.minDuration=0.06;tuning.window=1.0;tuning.idleEnd=0.35
         circle=WandCircularScroll(tuning:tuning)
     }
-    func reset(){lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyHorizontalIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
+    func reset(){earlyVertical=false;hasPageTarget=false;lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyScrollIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
     func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){reset();self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag;self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now;self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain;sustained.reset(now:now)}
     // A lease is renewed only by actual button samples, never by a timer.
     // Stop rather than keep a native drag or scroll alive after telemetry loss.
@@ -1859,8 +1868,10 @@ final class WandHeldScroll {
     /// answer never flips a hold that is already acting.
     private(set) var resolving=false
     @discardableResult
-    func setTarget(scrollable:Bool,now:Double)->Bool {
+    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false)->Bool {
         guard active,resolving,!dragging,!moved,!qualified(now:now) else{return false}
+        // An unknown target keeps ordinary scrolling, never a speculative flick.
+        hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
         resolving=false;self.scrollable=scrollable;return true
     }
     /// The original call shape, with the same safety: only an outstanding
@@ -1878,7 +1889,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
-        hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;sustained.reset();dropClick=moved || earlyHorizontal || now-started>=0.22
+        hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;sustained.reset();dropClick=moved || hasEarlyScroll || now-started>=holdSeconds
         fraction=0;circle.reset();circular=false;return dropClick
     }
     func sample(x:Double=0,y:Double,dt:Double,now:Double?=nil)->Int32 {
@@ -1886,14 +1897,13 @@ final class WandHeldScroll {
         guard active,scrollable,x.isFinite,y.isFinite,dt>0,dt<=0.05 else{return 0}
         // V3 measures a stroke from its first held reading, including the readings
         // before the 220 ms tap/hold decision. Only continuation() emits wheel
-        // lines. A clear sideways flick can earn an earlier decision; ordinary
-        // taps and every page direction keep the existing hold deadline.
+        // lines. Clear flicks can qualify early without shortening the tap
+        // window for ordinary input, uncertain targets or diagonal strokes.
         if sustaining {
             sustained.sample(x:x,y:y,dt:dt,now:now)
-            if let now, !qualified(now:now) {
-                _=earlyIntent.sample(x:x,y:y,dt:dt,
-                    horizontal:sustained.horizontalStrokeActive && sustained.summary.strokes == 1,
-                    eligible:!resolving && !dragging)
+            if let now, !qualified(now:now), !earlyVertical {
+                earlyIntent.sample(x:x,y:y,dt:dt,canSwipe:!resolving && !dragging &&
+                    sustained.horizontalStrokeActive && sustained.summary.strokes == 1)
             }
             return 0
         }
@@ -1956,12 +1966,20 @@ final class WandHeldScroll {
     }
     func continuation(now:Double,pageUnitsPerLine:Double=1)->(x:Int32,y:Int32){
         guard active,sustaining,scrollable,!stale(now:now) else{return(0,0)}
-        // Early intent never opens the page-scrolling lane. Once its horizontal
-        // stroke ends, tick() is already silent until another real stroke.
-        guard qualified(now:now) || (earlyHorizontal && sustained.velocityX != 0 && sustained.velocityY == 0) else{return(0,0)}
+        // Before the hold deadline, a flick opens only its own axis.
+        // A horizontal swipe never authorizes an early page step.
+        let beforeHold = !qualified(now:now)
+        if beforeHold {
+            let sideways=earlyHorizontal && sustained.velocityX != 0 && sustained.velocityY == 0
+            let page=hasPageTarget && sustained.velocityX==0 && sustained.summary.strokes==1 &&
+                (earlyVertical || earlyIntent.allowsPageFlick(velocity:sustained.velocityY))
+            guard sideways || page else{return(0,0)}
+        }
         lastStepWasFine=hasFinePageScroll && sustained.velocityX==0 && sustained.hasPaidFirstLine &&
             abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=10
         let result=sustained.tick(now:now,pageUnitsPerLine:lastStepWasFine ? Self.fineUnitsPerLine:pageUnitsPerLine)
+        // A release before the first wheel tick must still be a click.
+        if beforeHold && result.y != 0 {earlyVertical=true}
         if result.x != 0 || result.y != 0 {moved=true}
         return result
     }

@@ -102,7 +102,7 @@ final class Harness {
  func postHeldScroll(x:Int32,y:Int32,at:CGPoint?){_ = Self.wheelEvents(x:x,y:y,at:at)}
  func postSustainedScroll(x:Int32,y:Int32,at:CGPoint?){_ = Self.wheelEvents(x:x,y:y,at:at)}
  static func wheelEvents(x:Int32,y:Int32,at:CGPoint?)->[CGEvent]{wheelPairs.append((x,y));return []}
- ${['beginMouseButtonHold','probeHoldTarget','restoreMouseAfterScroll','finishScroll','finishMouseButtonHold','reconcileMouseButtonHold','handleRaw','consumeEarlyHorizontalIntent','finishHorizontalStrokeIfNeeded'].map(method).join('\n')}
+ ${['beginMouseButtonHold','probeHoldTarget','restoreMouseAfterScroll','finishScroll','finishMouseButtonHold','reconcileMouseButtonHold','handleRaw','consumeEarlyScrollIntent','finishHorizontalStrokeIfNeeded'].map(method).join('\n')}
 }
 func wait(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
 func press(_ roles:[String],delay:Double=0)->Harness {
@@ -320,6 +320,27 @@ func touchWand(_ roles:[String],delay:Double=0)->Harness {
  return h
 }
 let scrollArea=["AXStaticText","AXScrollArea"],plainText=["AXStaticText","AXTextField","AXGroup","AXWindow"]
+// A deliberate first-press page flick can beat the tap deadline. Exercise
+// the real target response, wheel timer, physical up and next click together.
+for sign in [-1,1] {
+ let page=touchWand(scrollArea), t=ProcessInfo.processInfo.systemUptime
+ page.receiveNativeEdge("1",at:t)
+ wait(0.03);Harness.wheelPairs=[]
+ for _ in 0..<10 {page.handleRaw("10000,0,"+String(sign*134*120)+",1")}
+ wait(0.05)
+ precondition(page.heldScroll.earlyVertical && !Harness.wheelPairs.isEmpty && Harness.wheelPairs.allSatisfy{$0.0==0 && $0.1 != 0})
+ page.physicalTapDuration=0.18
+ page.receiveNativeEdge("0",at:t+0.18)
+ let count=Harness.wheelPairs.count
+ wait(0.04)
+ precondition(page.downs==0 && Harness.wheelPairs.count==count,"no tap or scroll tail on early release")
+ page.receiveNativeEdge("1",at:t+0.24)
+ precondition(page.heldScroll.hasContextualMouseHold && !page.heldScroll.earlyVertical,"the flick cannot arm a second-press drag")
+ page.physicalTapDuration=0.07
+ page.receiveNativeEdge("0",at:t+0.31)
+ precondition(page.downs==1,"the next tap is independent")
+}
+
 for (roles,scrolls) in [(scrollArea,true),(["AXSlider"],false),(plainText,false),(["AXList","AXWindow"],true),([],true),(["AXGroup","AXWindow"],true)] {
  let smart=touchWand(roles)
  smart.receiveNativeEdge("1")

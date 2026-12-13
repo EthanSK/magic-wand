@@ -67,6 +67,59 @@ for pair in [(0.0,8.0),(12.0,12.0)] {
  expect(h.posted.count==1 && ordinaryPage(h.posted[0]),"a diagonal tick rounding to y=0 stays on the page transport")
 }
 
+// The first wheel tick owns a clear vertical flick. The later fine
+// page steps and the existing 220 ms decision for other presses are separate.
+func firstPage(_ dx:Double,_ dy:Double,confirmed:Bool=true,context:Bool=true,answer:Bool=true,
+               release:Int=400,fine:Bool=true,changeAt:Int=1000,step:Int=5)->Int {
+ let h=Harness(),c=h.heldScroll
+ c.hasFinePageScroll=fine;c.sustained.hasSmoothing=false
+ c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:context)
+ if answer {precondition(c.setTarget(scrollable:true,now:0.04,confirmedPage:confirmed))}
+ var first=0
+ for ms in 1..<release {
+  let t=Double(ms)/1000
+  if ms>=50 && ms%step==0 {
+   c.confirmHeld(now:t);c.settleTarget(now:t)
+   _=c.sample(x:dx,y:ms<changeAt ? dy:-dy,dt:Double(step)/1000,now:t)
+  }
+  if ms%20==0 {h.tick(t)}
+  if !h.posted.isEmpty && first==0 {first=ms}
+ }
+ if first>0 && first<220 {
+  expect(c.earlyVertical && !c.earlyHorizontal && ordinaryPage(h.posted[0]),"ordinary first line, never a sideways swipe")
+ }
+ let count=h.posted.count
+ let consumed=c.end(now:Double(release)/1000)
+ expect(consumed==(first>0 || release>=220),"only an emitted early flick consumes a short tap")
+ h.tick(Double(release)/1000+0.02)
+ expect(h.posted.count==count,"no page tail after release")
+ return first
+}
+// A single physical knock must not qualify even if smaller samples
+// carry the total past the travel and strong-reading thresholds.
+var knock=WandEarlyScrollIntent()
+for dy in [700.0,50,50,50,50] {knock.sample(x:0,y:dy,dt:0.01,canSwipe:false)}
+expect(!knock.allowsPageFlick(velocity:90),"a single large sample dominates")
+var sparse=WandEarlyScrollIntent()
+for _ in 0..<3 {sparse.sample(x:0,y:300,dt:0.01,canSwipe:false)}
+expect(!sparse.allowsPageFlick(velocity:90),"three readings cannot qualify")
+sparse.sample(x:0,y:300,dt:0.01,canSwipe:false)
+expect(sparse.allowsPageFlick(velocity:90) && !sparse.allowsPageFlick(velocity:-90),"only the intended direction")
+for sign in [-1.0,1.0] {
+ for fine in [true,false] {
+  expect(firstPage(0,sign*120,release:180,fine:fine)==120,"fast straight stroke starts at next wheel tick")
+  expect(firstPage(0,sign*120,release:180,fine:fine,step:10)==120,"same decision across sample rates")
+  expect(firstPage(0,sign*60,release:180,fine:fine)==0,"moving tap which fooled the sideways rule remains a tap")
+ }
+ expect(firstPage(0,sign*120,release:119)==0,"release before wheel tick preserves the tap")
+ expect(firstPage(0,sign*120,confirmed:false)==220,"unknown target waits")
+ expect(firstPage(0,sign*120,answer:false)==220,"pending probe waits")
+ expect(firstPage(0,sign*120,context:false)==220,"other control profiles wait")
+ expect(firstPage(0,sign*25)==220,"ordinary stroke timing unchanged")
+ expect(firstPage(0,sign*2)==360,"slow coherent travel unchanged")
+ expect(firstPage(90,sign*120,release:180)==0,"diagonal tap waits")
+ expect(firstPage(0,sign*120,release:155,changeAt:115)==0,"reversal before emission stays quiet")
+}
 // Compare identical held input, including the first wheel line and stop.
 for rate in [-1.0,1.0,80.0] {
  let a=Harness(),b=Harness()

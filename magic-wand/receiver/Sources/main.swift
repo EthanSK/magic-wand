@@ -1701,7 +1701,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if self.actionPause.paused {self.finishNativeScroll(cancelled:true)}
             guard self.ready,!self.restoring,!self.actionPause.paused,AXIsProcessTrusted() else{return}
             self.stopManualQuietHold(now:now)
+            let wasVertical=self.heldScroll.earlyVertical
             let units=self.heldScroll.continuation(now:now)
+            if !wasVertical && self.heldScroll.earlyVertical {self.consumeEarlyScrollIntent(now:now)}
             if units.x != 0 || units.y != 0 {
                 self.setCircleLight(true)
                 self.postSustainedScroll(x:units.x,y:units.y,at:self.heldScrollAnchor)
@@ -1739,7 +1741,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // Only the touch wand's contextual hold drags where there is no
                 // scroll at all; unknown and older profiles keep scrolling.
                 let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
-                let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime)
+                let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
+                    confirmedPage:probe.target == .scroll)
                 // One result per request, even when released or too late. No chat content.
                 let disposition = applied ? "applied" : current ? "late (scroll)" : "discarded"
                 log("BOTTOM_HOLD_TARGET",probe.target.rawValue,"id="+token.uuidString,disposition,probe.diagnostic)
@@ -1878,12 +1881,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
     }
-    /// A clear short sideways stroke owns this press, including its later up.
+    /// A clear early flick owns this press, including its later up.
     /// Clear all tap recognizers now, before any physical-release ordering.
-    func consumeEarlyHorizontalIntent(now:Double) {
+    func consumeEarlyScrollIntent(now:Double) {
         recenterGesture.cancel();tripleClick.cancel()
         pendingRecenter?.invalidate();pendingRecenter=nil
-        log("HORIZONTAL_INTENT", "ms", Int(heldScroll.elapsed(now:now)*1000), "reason", "clear stroke")
+        log(heldScroll.earlyVertical ? "VERTICAL_INTENT":"HORIZONTAL_INTENT", "ms", Int(heldScroll.elapsed(now:now)*1000), "reason", "clear stroke")
     }
     /// A completed sideways stroke hands its native gesture back to the app
     /// immediately. The held button may then start a fresh deliberate stroke.
@@ -2399,10 +2402,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // looked long because its release arrived late never counts as a
         // completed scroll, so it cannot turn mouse follow back on.
         let physicalDuration=released ? mouseButtonPhysicalTapDuration() : nil
-        let earlyHorizontal=heldScroll.earlyHorizontal
-        let physicalTap=(physicalDuration.map{$0<heldScroll.holdSeconds} ?? false) && !earlyHorizontal
+        let earlyScroll=heldScroll.hasEarlyScroll
+        let physicalTap=(physicalDuration.map{$0<heldScroll.holdSeconds} ?? false) && !earlyScroll
         if physicalTap {log("BOTTOM_PHYSICAL_TAP",Int((physicalDuration ?? 0)*1000))}
-        let completedScroll=heldScroll.scrollable && !heldScroll.dragging && (heldScroll.qualified(now:now) || earlyHorizontal) && !physicalTap
+        let completedScroll=heldScroll.scrollable && !heldScroll.dragging && (heldScroll.qualified(now:now) || earlyScroll) && !physicalTap
         let hadScrollGesture=heldScroll.hasScrollGesture
         // Legacy non-touch controls can stop follow without clicking. Touch
         // controls leave follow to the pad. Stillness stays in the dwell lane.
@@ -2418,8 +2421,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // it cannot stop or resume follow. Keep legacy non-touch choices intact.
         // Found and fixed by GPT-6.1 Sol.
         let stopWithoutClick = !pointerInputPolicy.requiresTouch && heldScroll.quietStopEnabled && released && !shortRelease && scrollFollowBefore && !heldScroll.hasScrollGesture && !heldScroll.dragging && !scrollActive
-        let manualTap = (pointerInputPolicy.requiresTouch || manualClickExperiment) && released && shortRelease && !earlyHorizontal && (pointerInputPolicy.requiresTouch || scrollFollowBefore) && !heldScroll.dragging && !scrollActive
-        let exitFollow = !pointerInputPolicy.requiresTouch && !manualClickExperiment && released && shortRelease && !earlyHorizontal && scrollFollowBefore && !heldScroll.dragging && !scrollActive
+        let manualTap = (pointerInputPolicy.requiresTouch || manualClickExperiment) && released && shortRelease && !earlyScroll && (pointerInputPolicy.requiresTouch || scrollFollowBefore) && !heldScroll.dragging && !scrollActive
+        let exitFollow = !pointerInputPolicy.requiresTouch && !manualClickExperiment && released && shortRelease && !earlyScroll && scrollFollowBefore && !heldScroll.dragging && !scrollActive
         if exitFollow && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer && AXIsProcessTrusted() {
             dwell.follow(false);restDetection.pointerStopped();scheduleDwell()
             log("MOUSE_EXIT_WITHOUT_CLICK")
@@ -2433,8 +2436,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         // A delayed short tap is not an accepted scroll. Cancel its native
         // phase so an app cannot commit history navigation on that release.
-        if earlyHorizontal {
-            log("HORIZONTAL_INTENT_RELEASE", "ms", Int(heldScroll.elapsed(now:now)*1000), "reason", released ? "release":"cancelled")
+        if earlyScroll {
+            log(heldScroll.earlyVertical ? "VERTICAL_INTENT_RELEASE":"HORIZONTAL_INTENT_RELEASE", "ms", Int(heldScroll.elapsed(now:now)*1000), "reason", released ? "release":"cancelled")
         }
         // Send only the unfinished current horizontal wheel interval, before
         // its ended event. Physical release caps it; stale tails are refused.
@@ -2538,7 +2541,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if heldScroll.scrollable {
                 let hadEarlyIntent=heldScroll.earlyHorizontal
                 let lines=heldScroll.sample(x:sample.angularX,y:sample.angularY,dt:Double(v[0])/1_000_000,now:now)
-                if !hadEarlyIntent && heldScroll.earlyHorizontal {consumeEarlyHorizontalIntent(now:now)}
+                if !hadEarlyIntent && heldScroll.earlyHorizontal {consumeEarlyScrollIntent(now:now)}
                 finishHorizontalStrokeIfNeeded()
                 if lines != 0 {
                     setCircleLight(true)

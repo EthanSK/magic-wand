@@ -65,7 +65,7 @@ final class Harness {
  func latchScreenshotIfReady(){}
  func finishScreenshotDrag(reason:String){}
  func edge(_ down:Bool){let eventTime=ProcessInfo.processInfo.systemUptime;let line="@BOTTOM "+(down ? "1":"0");for _ in [0] {${bottom}}}
- ${['beginMouseButtonHold','finishMouseButtonHold','reconcileMouseButtonHold','recognizeMouseButtonRecenter','screenshotMouseButton'].map(method).join('\n')}
+ ${['beginMouseButtonHold','consumeEarlyScrollIntent','finishMouseButtonHold','reconcileMouseButtonHold','recognizeMouseButtonRecenter','screenshotMouseButton'].map(method).join('\n')}
 }
 func wait(_ s:Double){RunLoop.main.run(until:Date().addingTimeInterval(s))}
 func make(_ following:Bool=true)->Harness {let h=Harness();h.dwell.follow(following);return h}

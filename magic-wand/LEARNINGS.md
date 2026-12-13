@@ -4,6 +4,16 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## Let a clear page flick earn an earlier first line
+
+Rotating the 4° sideways rule into the page axis also accepted a simulated
+180 ms tap moving at 60°/s after the 50 ms press guard. For contextual V3
+scroll areas, require 8° of nearly straight travel and several strong samples.
+Consume the tap on the first wheel tick. A release before that tick, an
+uncertain target or a reversal must not turn into a speculative page step.
+The synthetic 120°/s case starts at 120 ms instead of 220 ms. A real click
+with the same motion as a flick is still ambiguous.
+
 ## Keep screenshot input separate from its visual feedback
 
 A released trace once had to close a loop. An open stroke silently returned
