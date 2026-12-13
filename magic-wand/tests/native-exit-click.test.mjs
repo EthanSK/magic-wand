@@ -21,6 +21,7 @@ func log(_ parts:Any...) {}
 struct Pause {var paused=false;func admit(_ button:Button,down:Bool)->Bool{!paused};enum Button{case mouseButton}}
 final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
+ var nativeClicks=WandNativeClicks(),pointerTravel=0.0
  var hasNativeDragging=true,hasHeldScrolling=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var hasContextualMouseHold=false

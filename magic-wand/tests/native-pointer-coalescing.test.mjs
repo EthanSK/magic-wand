@@ -30,6 +30,7 @@ final class Event {
 }
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
 final class Harness {
+ var nativeClicks=WandNativeClicks()
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
@@ -52,7 +53,10 @@ final class Harness {
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Event? {
   Event(Posted(kind:buttons & 1 != 0 ? "drag":"move",at:to,dx:Int((to.x-from.x).rounded()),dy:Int((to.y-from.y).rounded())))
  }
- static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint)->Event? {Event(Posted(kind:down ? "down":"up",at:point,dx:0,dy:0))}
+ static func mouseButtonEvent(button:CGMouseButton,down:Bool,at point:CGPoint,clickCount:Int64)->Event? {
+  precondition(clickCount==1,"queued motion cannot create a multi-click")
+  return Event(Posted(kind:down ? "down":"up",at:point,dx:0,dy:0))
+ }
  ${method('currentPointerOrigin')}
  ${['catchUpPointerMove','flushPointerCatchup','cancelPointerCatchup','pointerCatchupButtonPoint','cancelPointerPlayback','playPointerMove','postPlayback','tickPointerPlayback'].map(catchupMethod).join('\n')}
  ${method('postPointerMove')}

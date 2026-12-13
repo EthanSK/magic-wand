@@ -931,6 +931,15 @@ position and repeated single-click count. The intermittent Codex new-window
 symptom stopped before this change; its exact triggering state was not captured,
 so do not describe either possible path as a confirmed physical root cause.
 
+On the touch wand, the pad owns centring. With Screenshot triple-click off,
+the third physical mouse click on the same spot carries native click count 3
+on both edges. Keep the immediate second press at count 1 for character-level
+selection drags. A contextual tap sends down and up together on release, so
+use physical timestamps for grouping. Counting all posted events would also
+group dwell clicks, screenshot drags and releases after lost input. The
+virtual Sense test covers the physical sequence and the event test checks
+what AppKit receives without posting any input.
+
 
 ## Desk sleep reuses confirmed rest, without closing the HUD
 

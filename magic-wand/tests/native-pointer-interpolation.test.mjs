@@ -17,6 +17,7 @@ struct Posted {let kind:String,from:CGPoint,to:CGPoint}
 final class Event {let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
 enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
 final class Harness {
+ var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[]
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
@@ -34,7 +35,10 @@ final class Harness {
  var external:CGPoint?
  func currentPointerOrigin()->CGPoint {external ?? pointerOrigin.origin(system:CGPoint(x:100,y:100),now:ProcessInfo.processInfo.systemUptime)}
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Event? {Event(.init(kind:buttons & 1 != 0 ? "drag":"move",from:from,to:to))}
- static func mouseButtonEvent(button:CGMouseButton,down:Bool,at:CGPoint)->Event? {Event(.init(kind:down ? "down":"up",from:at,to:at))}
+ static func mouseButtonEvent(button:CGMouseButton,down:Bool,at:CGPoint,clickCount:Int64)->Event? {
+  precondition(clickCount==1,"interpolated movement cannot create a multi-click")
+  return Event(.init(kind:down ? "down":"up",from:at,to:at))
+ }
  ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','transition'].map(method).join('\n')}
  init(){motionFilter.path = .direct}
 }
