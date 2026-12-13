@@ -1,0 +1,373 @@
+{
+ "revision": "R106",
+ "candidate": true,
+ "physical_fit_verified": false,
+ "sliced": false,
+ "socket_sizes_measured": false,
+ "source": {
+  "file": "carbon-rod-holders-r105-touch-clearance/exports/key-carrier.stl",
+  "sha256": "cacc2c90edec1e69e9c95c24a57a23f2045891447432c391c084d89a6fd48800"
+ },
+ "written": {
+  "key-carrier.stl": {
+   "sha256": "6cf9f379ac39ae33d97982c2a39450784bab2e6b62d1e969c87c687b4d1a553f",
+   "volume_mm3": 10220.47,
+   "added_mm3": 3.295
+  }
+ },
+ "target": {
+  "collar_radius_mm": 1.45,
+  "collar_straight_band_z_mm": [
+   7.4,
+   8.1
+  ],
+  "rib_tip_inside_collar_mm": {
+   "inner": 0.06,
+   "outer": 0.05
+  },
+  "rib_tip_about_mm_wide": 0.2,
+  "rib_top_z_mm": 8.12,
+  "lead_in_mm": 0.2,
+  "rib_directions": "each collar side at +-20 degrees from the X axis through the collar; inner collar both sides, outer collar the side facing the inner collar",
+  "axes": "the ribs squeeze across X (side to side of the holder) and steady the collar along Y; the socket still goes straight up Z for its last 1.25 mm",
+  "contact": "rib tips on the two black plastic collars only; no change to the holes above Z 8.12, to the plate underside, the tab pockets or the terminals",
+  "print_pose": "hinge end down (print-up is -Y): every rib is on an upright side of its hole, with a 45 degree underside"
+ },
+ "ribs": [
+  {
+   "socket": 0,
+   "collar": "inner",
+   "at_deg": 20.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 0,
+   "collar": "inner",
+   "at_deg": 340.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 0,
+   "collar": "inner",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.333,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1633,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 0,
+   "collar": "inner",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.347,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1684,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 0,
+   "collar": "outer",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.0913,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 0,
+   "collar": "outer",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.0913,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 2,
+   "collar": "inner",
+   "at_deg": 20.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 2,
+   "collar": "inner",
+   "at_deg": 340.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 2,
+   "collar": "inner",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.333,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1633,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 2,
+   "collar": "inner",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.347,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1684,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 2,
+   "collar": "outer",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.0913,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 2,
+   "collar": "outer",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.0913,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 3,
+   "collar": "inner",
+   "at_deg": 20.0,
+   "clear_before_mm": 0.333,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1633,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 3,
+   "collar": "inner",
+   "at_deg": 340.0,
+   "clear_before_mm": 0.347,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1684,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 3,
+   "collar": "inner",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 3,
+   "collar": "inner",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 3,
+   "collar": "outer",
+   "at_deg": 20.0,
+   "clear_before_mm": 0.678,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.3766,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 3,
+   "collar": "outer",
+   "at_deg": 340.0,
+   "clear_before_mm": 0.678,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.3933,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 4,
+   "collar": "inner",
+   "at_deg": 20.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 4,
+   "collar": "inner",
+   "at_deg": 340.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.0965,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 4,
+   "collar": "inner",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.333,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1633,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 4,
+   "collar": "inner",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.347,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.06,
+   "rib_mm3": 0.1684,
+   "clear_after_mm": -0.061
+  },
+  {
+   "socket": 4,
+   "collar": "outer",
+   "at_deg": 200.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.0913,
+   "clear_after_mm": -0.051
+  },
+  {
+   "socket": 4,
+   "collar": "outer",
+   "at_deg": 160.0,
+   "clear_before_mm": 0.23,
+   "plate_underside_z": 7.411,
+   "made": true,
+   "tip_inside_collar_mm": 0.05,
+   "rib_mm3": 0.0913,
+   "clear_after_mm": -0.051
+  }
+ ],
+ "collars": {
+  "0 inner": {
+   "ribs": 4,
+   "collar_band_into_holder_mm3": 0.0318,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "0 outer": {
+   "ribs": 2,
+   "collar_band_into_holder_mm3": 0.0126,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "2 inner": {
+   "ribs": 4,
+   "collar_band_into_holder_mm3": 0.0318,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "2 outer": {
+   "ribs": 2,
+   "collar_band_into_holder_mm3": 0.0126,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "3 inner": {
+   "ribs": 4,
+   "collar_band_into_holder_mm3": 0.0318,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "3 outer": {
+   "ribs": 2,
+   "collar_band_into_holder_mm3": 0.0126,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "4 inner": {
+   "ribs": 4,
+   "collar_band_into_holder_mm3": 0.0318,
+   "deeper_than_meant_mm3": 0.0
+  },
+  "4 outer": {
+   "ribs": 2,
+   "collar_band_into_holder_mm3": 0.0126,
+   "deeper_than_meant_mm3": 0.0
+  }
+ },
+ "seated_guide_socket": {
+  "0": {
+   "ribs_into_socket_mm3": 0.0459,
+   "ribs_into_anything_but_its_collars_mm3": 0.0
+  },
+  "2": {
+   "ribs_into_socket_mm3": 0.0459,
+   "ribs_into_anything_but_its_collars_mm3": 0.0
+  },
+  "3": {
+   "ribs_into_socket_mm3": 0.0459,
+   "ribs_into_anything_but_its_collars_mm3": 0.0
+  },
+  "4": {
+   "ribs_into_socket_mm3": 0.0459,
+   "ribs_into_anything_but_its_collars_mm3": 0.0
+  }
+ },
+ "to_try_by_hand": [
+  "each socket goes home with a firm push and no tool, and sits flat under the plate",
+  "a seated socket does not drop when the holder is shaken or tapped with no switch in",
+  "each switch still plugs in and reads with the socket seated",
+  "with the switch out, the socket can be pulled straight out by its plastic housing without loading the wires or contacts",
+  "D6 stays seated through repeated presses without tape",
+  "no rib is left as a loose shaving in a socket contact"
+ ],
+ "source_sha256": {
+  "design106.py": "cbc5fb5e0b2f5b7c0fc34071c187c00b4e6d0c39bfe595a3d042f0b10776255f"
+ }
+}

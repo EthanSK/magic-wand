@@ -1,6 +1,12 @@
 {
-  "current": "r105",
+  "current": "r106",
   "versions": [
+    {
+      "id": "r106",
+      "label": "R106 · Push-fit key sockets",
+      "guide": "../../carbon-rod-holders-r106-socket-fit/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r105",
       "label": "R105 · OP1 guide and touchpad clearance",

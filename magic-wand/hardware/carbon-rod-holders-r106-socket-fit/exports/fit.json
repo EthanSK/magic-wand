@@ -1,0 +1,286 @@
+{
+  "carrier_sha256": "6cf9f379ac39ae33d97982c2a39450784bab2e6b62d1e969c87c687b4d1a553f",
+  "base_sha256": "cacc2c90edec1e69e9c95c24a57a23f2045891447432c391c084d89a6fd48800",
+  "guide_sha256": "3d6ab04f0210b230ee29f85fd8798e09d449256335328360f7e509456817779c",
+  "tested_on_hardware": false,
+  "volume_change_mm3": 3.2953,
+  "local_additions_mm3": 3.29529,
+  "local_removals_mm3": 0.0,
+  "radial_gap_at_z7p84_mm": {
+    "R105": {
+      "0.0": 0.1108,
+      "0.1": 0.1115,
+      "2.0": 0.1108,
+      "2.1": 0.1115,
+      "3.0": 0.1159,
+      "3.1": 0.1107,
+      "4.0": 0.1108,
+      "4.1": 0.1116
+    },
+    "R106": {
+      "0.0": -0.0607,
+      "0.1": -0.0507,
+      "2.0": -0.0607,
+      "2.1": -0.0507,
+      "3.0": -0.0607,
+      "3.1": -0.0507,
+      "4.0": -0.0607,
+      "4.1": -0.0507
+    }
+  },
+  "approach": {
+    "socket_0": {
+      "poses": 93,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0.045918,
+      "terminal_overlap_mm3": 0.0,
+      "seated_overlap_mm3": 0.045918
+    },
+    "switch_0": {
+      "poses": 21,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0,
+      "terminal_overlap_mm3": 0,
+      "seated_overlap_mm3": 0.0
+    },
+    "socket_2": {
+      "poses": 94,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0.045918,
+      "terminal_overlap_mm3": 0.0,
+      "seated_overlap_mm3": 0.045918
+    },
+    "switch_2": {
+      "poses": 21,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0,
+      "terminal_overlap_mm3": 0,
+      "seated_overlap_mm3": 0.0
+    },
+    "socket_3": {
+      "poses": 76,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0.045918,
+      "terminal_overlap_mm3": 0.0,
+      "seated_overlap_mm3": 0.045918
+    },
+    "switch_3": {
+      "poses": 21,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0,
+      "terminal_overlap_mm3": 0,
+      "seated_overlap_mm3": 0.0
+    },
+    "socket_4": {
+      "poses": 79,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0.045918,
+      "terminal_overlap_mm3": 0.0,
+      "seated_overlap_mm3": 0.045918
+    },
+    "switch_4": {
+      "poses": 21,
+      "side_overlap_mm3": 0,
+      "max_axial_overlap_mm3": 0,
+      "terminal_overlap_mm3": 0,
+      "seated_overlap_mm3": 0.0
+    },
+    "battery": {
+      "poses": 25,
+      "overlap_mm3": 0.0
+    }
+  },
+  "R105": {
+    "collars": {
+      "0.0": {
+        "minimum_radial_gap_mm": 0.0501,
+        "gap_per_rib_mm": {
+          "20.0": 0.1569,
+          "340.0": 0.1662,
+          "200.0": 0.2726,
+          "160.0": 0.2829
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4893,
+        "layers_close_to_collar": 0
+      },
+      "0.1": {
+        "minimum_radial_gap_mm": 0.0661,
+        "gap_per_rib_mm": {
+          "200.0": 0.1545,
+          "160.0": 0.1821
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4303,
+        "layers_close_to_collar": 0
+      },
+      "2.0": {
+        "minimum_radial_gap_mm": 0.0501,
+        "gap_per_rib_mm": {
+          "20.0": 0.1569,
+          "340.0": 0.1662,
+          "200.0": 0.2726,
+          "160.0": 0.2829
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4861,
+        "layers_close_to_collar": 0
+      },
+      "2.1": {
+        "minimum_radial_gap_mm": 0.0661,
+        "gap_per_rib_mm": {
+          "200.0": 0.1545,
+          "160.0": 0.1821
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4308,
+        "layers_close_to_collar": 0
+      },
+      "3.0": {
+        "minimum_radial_gap_mm": 0.0564,
+        "gap_per_rib_mm": {
+          "20.0": 0.2726,
+          "340.0": 0.2803,
+          "200.0": 0.1743,
+          "160.0": 0.167
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 5193,
+        "layers_close_to_collar": 0
+      },
+      "3.1": {
+        "minimum_radial_gap_mm": 0.0501,
+        "gap_per_rib_mm": {
+          "20.0": 0.1502,
+          "340.0": 0.1865
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 3145,
+        "layers_close_to_collar": 0
+      },
+      "4.0": {
+        "minimum_radial_gap_mm": 0.0558,
+        "gap_per_rib_mm": {
+          "20.0": 0.1745,
+          "340.0": 0.1671,
+          "200.0": 0.2724,
+          "160.0": 0.2731
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4731,
+        "layers_close_to_collar": 0
+      },
+      "4.1": {
+        "minimum_radial_gap_mm": 0.0828,
+        "gap_per_rib_mm": {
+          "200.0": 0.1601,
+          "160.0": 0.1734
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4593,
+        "layers_close_to_collar": 0
+      }
+    }
+  },
+  "R106": {
+    "collars": {
+      "0.0": {
+        "minimum_radial_gap_mm": -0.0652,
+        "gap_per_rib_mm": {
+          "20.0": -0.0652,
+          "340.0": -0.0641,
+          "200.0": -0.0637,
+          "160.0": -0.0651
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 5325,
+        "layers_close_to_collar": 4
+      },
+      "0.1": {
+        "minimum_radial_gap_mm": -0.0547,
+        "gap_per_rib_mm": {
+          "200.0": -0.0533,
+          "160.0": -0.0547
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4517,
+        "layers_close_to_collar": 4
+      },
+      "2.0": {
+        "minimum_radial_gap_mm": -0.0652,
+        "gap_per_rib_mm": {
+          "20.0": -0.0652,
+          "340.0": -0.0641,
+          "200.0": -0.0637,
+          "160.0": -0.0651
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 5312,
+        "layers_close_to_collar": 4
+      },
+      "2.1": {
+        "minimum_radial_gap_mm": -0.0547,
+        "gap_per_rib_mm": {
+          "200.0": -0.0533,
+          "160.0": -0.0547
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4500,
+        "layers_close_to_collar": 4
+      },
+      "3.0": {
+        "minimum_radial_gap_mm": -0.0665,
+        "gap_per_rib_mm": {
+          "20.0": -0.0599,
+          "340.0": -0.0661,
+          "200.0": -0.0665,
+          "160.0": -0.0593
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 5661,
+        "layers_close_to_collar": 4
+      },
+      "3.1": {
+        "minimum_radial_gap_mm": -0.0559,
+        "gap_per_rib_mm": {
+          "20.0": -0.0515,
+          "340.0": -0.0559
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 3533,
+        "layers_close_to_collar": 4
+      },
+      "4.0": {
+        "minimum_radial_gap_mm": -0.0669,
+        "gap_per_rib_mm": {
+          "20.0": -0.0577,
+          "340.0": -0.0506,
+          "200.0": -0.0591,
+          "160.0": -0.0669
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 5192,
+        "layers_close_to_collar": 4
+      },
+      "4.1": {
+        "minimum_radial_gap_mm": -0.0558,
+        "gap_per_rib_mm": {
+          "200.0": -0.0465,
+          "160.0": -0.0558
+        },
+        "closest_feature": "Outer wall",
+        "check_points": 4788,
+        "layers_close_to_collar": 4
+      }
+    },
+    "attachment": {
+      "layers": 329,
+      "first_layer_mm2": 1977.46,
+      "first_two_overlap_mm2": 1946.34,
+      "unbacked": []
+    },
+    "program_sha256": "e3cc06f7854c121b64600d1ce0e98d3b9409776258cb8f16b28d0661c8bf7bc2"
+  },
+  "review_layout_sha256": "75c8973124f57c67409831122c0651c5f538a3ac0b142b56952fae0fac626a10",
+  "release_ready": false
+}
