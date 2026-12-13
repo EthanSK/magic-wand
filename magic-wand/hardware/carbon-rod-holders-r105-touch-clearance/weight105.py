@@ -8,7 +8,7 @@ def measure(folder):
     plate=folder/'pair'
     scratch=Path(os.environ['AGENT_SCRATCH_DIR'])/'weigh'
     scratch.mkdir()
-    program=scratch/'weigh.gcode.3mf'
+    program=scratch/'weigh.gcode'
     import subprocess
     subprocess.run([sys.executable, next(H.glob('*-r45-*/slice45.py')), plate/'layout.3mf', program],
                    check=True,env={**os.environ,'AGENT_SCRATCH_DIR':str(scratch)})
