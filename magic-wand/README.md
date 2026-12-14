@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.50 (261) lets the wand pick up colour from whatever you aim at. Throw one galaxy into the other to scatter its stars, or drag the black hole across the sky to bend the light behind it. Leave the portal open to watch for comets.
 - Receiver 1.3.49 (260) uses the fitted R103 Wand for its app icon. The four keys, gold touch pad and carbon fibre rod also appear in Settings, Diagnostics and on the website.
 - Receiver 1.3.48 (259) brings the observatory right up to the window buttons. Move the mouse up and down to tilt the telescope. Click to spin the brass rings or swing a planet between Earth and the sun to cast a shadow.
 - Single hold to resize is on by default in Debug. It recognises window edges and dividers during a first hold. The second hold still drags with this switch off.
@@ -360,7 +361,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.49 (260) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 14 December 2026.
+Receiver 1.3.50 (261) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 14 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

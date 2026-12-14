@@ -82,7 +82,7 @@ const vertexShader=/* glsl */`
 
 const fragmentShader=grain+/* glsl */`
   varying vec3 object,world,n,unit,properties;
-  uniform float time,pulse;
+  uniform float time,pulse;uniform vec3 spell;
   uniform vec3 tip;
   uniform sampler2D patina,tarnish,wood,dial;
   uniform sampler2D contact;
@@ -218,7 +218,7 @@ const fragmentShader=grain+/* glsl */`
     vec3 light=c*irradiance;
     light+=lamp(qWorld,norm,sight,c,spec,hardness,torch,1.72*flicker);
     light+=lamp(qWorld,norm,sight,c,spec,hardness,vec3(8.71,-.73,2.42),1.32*flicker);
-    light+=lamp(p,N,V,c,spec,hardness,tip,.45+.85*pulse)*vec3(.35,1.06,2.72);
+    light+=lamp(p,N,V,c,spec,hardness,tip,.45+1.54*pulse)*mix(vec3(.35,1.06,2.72),spell*2.8,min(pulse,1.));
     // Long reflected windows above and a grazing pool of light from the portal.
     float lintel=exp(-sq((mirror.y-.68)*7.))*.53+exp(-sq((mirror.y-.84)*26.))*.81;
     float strip=exp(-sq((abs(mirror.x)-.74)*16.))*(.34+.38*mirror.y*mirror.y);
@@ -258,7 +258,7 @@ const fragmentShader=grain+/* glsl */`
   }`;
 
 export function workshop(maps,stations,span){
-  const uniforms={time:{value:0},pulse:{value:0},tip:{value:new T.Vector3()},stations:{value:stations},span:{value:span}};
+  const uniforms={time:{value:0},pulse:{value:0},spell:{value:new T.Color()},tip:{value:new T.Vector3()},stations:{value:stations},span:{value:span}};
   for(const [key,value] of Object.entries(maps))uniforms[key]={value};
   return new T.ShaderMaterial({vertexShader,fragmentShader,uniforms});
 }

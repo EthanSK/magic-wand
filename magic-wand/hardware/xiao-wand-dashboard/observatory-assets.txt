@@ -1,9 +1,14 @@
 lair.mjs
 orbit.mjs
+tides.mjs
 beam.mjs
+lens.mjs
 cosmos.mjs
 worlds.mjs
 galaxy.mjs
+spirals.bin
+spiral.png
+whorl.png
 flares.mjs
 vault.mjs
 furnishings.mjs

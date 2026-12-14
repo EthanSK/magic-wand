@@ -22,9 +22,9 @@ export function nebula(){
     const size=10.4*(1-depth/8);
     const dust=new T.Mesh(new T.PlaneGeometry(size,size),new T.ShaderMaterial({
       vertexShader:panel,depthWrite:false,transparent:true,
-      uniforms:{nearby:{value:near},phase:{value:0},lens:{value:new T.Vector2()}},
+      uniforms:{nearby:{value:near},phase:{value:0}},
       fragmentShader:grain+/* glsl */`
-        uniform bool nearby;uniform float phase;uniform vec2 lens;
+        uniform bool nearby;uniform float phase;
         varying vec2 v;
         // Wispy ridges on scales from a quarter of the aperture to a
         // single bright thread. Band-limit each octave in the short view.
@@ -44,9 +44,6 @@ export function nebula(){
           vec2 p=(v-.5)*10.4;
           float r=length(p);
           if(r>4.72)discard;
-          vec2 d=p-lens;
-          float d2=dot(d,d);
-          p-=.11*d/(.022+d2)*(1.-smoothstep(.18,1.51,d2));
           vec2 uv=turn(nearby?.58:.47)*p;
           float width=fwidth(uv.x);
           vec2 q=uv*vec2(.67,1.);
@@ -116,12 +113,21 @@ function starfield(space,random){
   }
   const paint={depthWrite:false,transparent:true,vertexColors:true,blending:T.AdditiveBlending};
   const points=new T.Points(cloud(stars,colours),new T.ShaderMaterial({...paint,
-    uniforms:{size:{value:1},strength:{value:1}},
-    vertexShader:`uniform float size,strength;varying vec3 ink;
-      void main(){ink=color*strength;gl_PointSize=clamp(size*(.74+1.72*color.g),1.,4.6);
+    uniforms:{size:{value:1},strength:{value:1},clock:{value:0}},
+    vertexShader:`uniform float size,strength,clock;varying vec3 ink;varying float ray;
+      void main(){
+        float id=float(gl_VertexID);
+        float pulse=sin(id*67.+clock*(.75+color.g*1.4));
+        ray=smoothstep(.69,.89,color.g);
+        ink=color*strength*(.94+.22*pulse+.67*ray);
+        gl_PointSize=clamp(size*(.85+1.75*color.g),1.,5.)*(1.+ray*3.);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec3 ink;void main(){vec2 q=gl_PointCoord-.5;
-      gl_FragColor=vec4(ink*exp(-dot(q,q)*13.),1.);}`}));
+    fragmentShader:`varying vec3 ink;varying float ray;
+      void main(){
+        vec2 q=abs(gl_PointCoord-.5);float d=length(q);
+        float light=exp(-dot(q,q)*(13.+144.*ray));
+        light+=ray*(exp(-min(q.x,q.y)*65.)+.21)*exp(-d*7.);
+        gl_FragColor=vec4(ink*light,1.);}`}));
   const trails=new T.LineSegments(cloud(tails,tints),new T.LineBasicMaterial(paint));
   points.frustumCulled=trails.frustumCulled=false;
   space.add(points,trails);
@@ -133,7 +139,8 @@ function starfield(space,random){
     const exposure=.018+.033*force;
     // Keep the same stars on the first hover, release and wake. Only the
     // length of their trails and luminance follow the hand. — GPT-6.3 Astra
-    points.material.uniforms.strength.value=.74+.26*Math.min(1,force);
+    points.material.uniforms.clock.value+=dt;
+    points.material.uniforms.strength.value=.81+.45*Math.min(1,force);
     points.material.uniforms.size.value=Math.max(.88,height/520);
     trails.material.opacity=.16+.29*force;
     for(let i=0;i<count;i++){
@@ -166,16 +173,49 @@ function starfield(space,random){
   };
 }
 
-export function cosmos(scene,random,maps){
+// A grazing comet crosses the quiet sky from time to time. Its dust
+// trails the orbit while the ion tail fans away from the head. Draw it
+// behind the lens, so an otherwise quiet crossing can split into arcs.
+function visitors(space){
+  const streak=glow(4.2,`
+    uniform float age;
+    void main(){
+      vec2 p=(v-.5)*4.2;
+      float back=max(0.,-p.x),d=length(p);
+      float wake=exp(-back*1.56)*(1.-smoothstep(1.46,2.1,back))*smoothstep(0.,.068,back);
+      float dust=abs(p.y+.103*back*back);
+      float wide=exp(-dust/(.012+.061*back));
+      float fine=exp(-abs(p.y-.022*back)/(.006+.011*back));
+      vec3 c=(vec3(.69,.79,1.)*fine+.46*vec3(.53,.81,1.)*wide)*wake;
+      c+=vec3(.48,.79,1.)*(exp(-d*13.)*.7+2.1*exp(-d*68.));
+      c+=vec3(1.)*exp(-min(abs(p.x),abs(p.y))*190.)*exp(-d*14.);
+      gl_FragColor=vec4(c*smoothstep(0.,.19,age)*(1.-smoothstep(.72,1.,age)),1.);
+    }`,{age:{value:0}});
+  space.add(streak);
+  return time=>{
+    const pass=(time+5)/11.6,index=Math.floor(pass),age=(pass-index)*3.65;
+    streak.visible=age<1;
+    if(!streak.visible)return;
+    const side=index%2?-1:1;
+    streak.position.set((age-.5)*10*side,1.44*Math.cos(4.5*index)+.58-3.6*age*age,-1.46);
+    streak.rotation.z=Math.atan2(-7.2*age,10*side);
+    streak.material.uniforms.age.value=age;
+  };
+}
+
+export function cosmos(scene,random,maps,skyScene,discs){
   const sim=universe(),space=new T.Group(),aim=new T.Vector3();
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
+  const distant=new T.Group();
+  distant.position.copy(space.position);distant.scale.copy(space.scale);skyScene.add(distant);
   const eye=new T.Vector3();
   const sun=sim.bodies.find(body=>body.kind==='sun');
   const models=sim.bodies.map(body=>{
     const {kind,radius:r}=body,group=new T.Group(),surface=new T.Group();
-    group.add(surface);space.add(group);
+    group.add(surface);
     const spiral=kind==='spiral'||kind==='whorl',warm=['void','sun','whorl','rings'].includes(kind);
-    const paint=spiral?galaxy(kind,r,surface,random):celestial(kind,r,surface,maps);
+    (spiral?distant:space).add(group);
+    const paint=spiral?galaxy(kind,r,surface,discs):celestial(kind,r,surface,maps);
     const companion=sim.bodies.find(b=>b!==body&&['rings','ocean'].includes(b.kind));
     const rest=kind==='whorl'?1.08:spiral?.53:0;
     surface.rotation.x=rest;
@@ -190,7 +230,7 @@ export function cosmos(scene,random,maps){
     return {group,surface,paint,shine,body,rest,companion};
   });
   const flares=sim.flares.map(()=>debris(space,random));
-  const field=starfield(space,random);
+  const field=starfield(distant,random),visit=visitors(distant);
   const cursor=glow(2,`
     void main(){
       vec2 p=v-.5;float a=atan(p.y,p.x),r=length(p);
@@ -229,28 +269,33 @@ export function cosmos(scene,random,maps){
     aimPoint(x,y,open,aim,aspect,hover);
     const flick=cast?.age===0&&!cast.held&&Number.isFinite(cast.x)&&Number.isFinite(cast.y);
     if(flick)aimPoint(cast.x*2-1,cast.y*2-1,open,releaseAim,aspect,hover);
-    const selected=sim.update(playing?dt:0,aim,cast,open,flick?releaseAim:null);
+    // Ease into a slower drift between interactions. Keep picking, spin
+    // and gravity in this one simulation, without replaying hidden time.
+    const selected=sim.update(playing?dt:dt*.45,aim,cast,open,flick?releaseAim:null);
+    visit(time);
     field(dt,aim,blackHole.p,height,hover,cast);
     eye.subVectors(camera,space.position).divide(space.scale);
     const scale=height/(2*halfHeight(open,aspect,hover));
     for(const {group,surface,paint,shine,body,rest,companion} of models){
       group.position.copy(body.p);
-      group.visible=body.phase!=='gone'&&body.scale>.001;
+      group.visible=!!body.breakup||body.phase!=='gone'&&body.scale>.001;
       if(!group.visible)continue;
-      surface.rotation.x+=body.spin.x*dt;surface.rotation.y+=body.spin.y*dt;
-      surface.rotation.z+=body.spin.z*dt;
-      if(body.spin.lengthSq()<.04){
-        // After a flip, the spiral arms must eventually come back into view.
-        const relax=1-Math.exp(-dt*.82);
-        for(const key of ['x','y','z']){
-          const angle=surface.rotation[key]-(key==='x'?rest:0);
-          surface.rotation[key]-=Math.atan2(Math.sin(angle),Math.cos(angle))*relax;
+      if(!body.breakup&&!body.stream){
+        surface.rotation.x+=body.spin.x*dt;surface.rotation.y+=body.spin.y*dt;
+        surface.rotation.z+=body.spin.z*dt;
+        if(body.spin.lengthSq()<.04){
+          // After a flip, the spiral arms must eventually come back into view.
+          const relax=1-Math.exp(-dt*.82);
+          for(const key of ['x','y','z']){
+            const angle=surface.rotation[key]-(key==='x'?rest:0);
+            surface.rotation[key]-=Math.atan2(Math.sin(angle),Math.cos(angle))*relax;
+          }
         }
       }
-      group.scale.setScalar(body.scale*(1+body.hit*.065));
+      group.scale.setScalar(body.breakup?1:body.scale*(1+body.hit*.065));
       const pixels=body.radius*group.scale.x*scale/(1-body.p.z/8);
       paint(time,body,sun,pixels,companion,eye);
-      shine.material.uniforms.energy.value=.82*body.hit+(body===selected?(cast?.24:hover*.077):0);
+      shine.material.uniforms.energy.value=(body.breakup?Math.exp(-body.elapsed*9):.82*body.hit)+(body===selected?(cast?.24:hover*.077):0);
     }
     const roll=accretionRoll(disc.rotation);
     sim.flares.forEach((event,i)=>flares[i](event,blackHole.p,roll,height));
@@ -280,6 +325,8 @@ export function cosmos(scene,random,maps){
     holeCentre.copy(blackHole.p).applyMatrix4(space.matrixWorld);
     direction.copy(aim).applyMatrix4(space.matrixWorld);
     target.copy(selected.p).applyMatrix4(space.matrixWorld);
-    return {direction,target,holeCentre,tether,radius:selected.radius*space.scale.x};
+    return {direction,target,holeCentre,tether,roll,kind:selected.kind,
+      holeRadius:blackHole.radius*space.scale.x*(1+blackHole.hit*.065),
+      charge:Math.min(1,blackHole.hit+(sim.caught===blackHole?.76:0)),radius:selected.radius*space.scale.x};
   };
 }

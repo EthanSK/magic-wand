@@ -23,14 +23,18 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const beam=button&&portalCast(button,room,active,sync);
   const door=aperture(),root=document.documentElement;
   let open=0,hover=0,over=false,rest=0,playing=false;
-  let mouseY=null;
+  let mouseY=null,nap=null;
+  function cancelNap(){
+    if(nap!==null)window.clearTimeout(nap);
+    nap=null;
+  }
   function widen(value){
     if(value===open)return;
     open=value;dirty=true;
     root?.style.setProperty('--unfold',String(value));
   }
   function stop(){
-    over=false;mouseY=null;dirty=true;
+    cancelNap();over=false;mouseY=null;dirty=true;
     beam?.cancel();
     if(button)button.hidden=true;
     cancelAnimationFrame(frame);frame=then=0;
@@ -75,13 +79,19 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         if(button.hidden)button.hidden=false;
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
-      // No idle RAF polling. A pointer event, resize or scroll wakes us.
-      if(offset<opening&&(beam?.playing||door.growing||moving||rest<(playing?5:.82))){
+      // Ethan wants a screensaver while the portal is still in view.
+      // Allow one display frame after the timer. Input cancels the wait.
+      if(offset>=opening){then=0;rest=0;playing=false;}
+      else if(beam?.playing||door.growing||moving||rest<(playing?5:.82)){
         frame=requestAnimationFrame(paint);
-      }else{then=0;rest=0;playing=false;}
+      }else{
+        playing=false;
+        nap=window.setTimeout(()=>{nap=null;sync();},54);
+      }
     }catch{fallback();}
   }
   async function sync(){
+    cancelNap();
     if(!active()){
       stop();
       if(quiet.matches)canvas.classList.remove('lit');
@@ -129,7 +139,8 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   }
   window.addEventListener('blur',centre);
   document.addEventListener('pointerleave',centre);
-  window.addEventListener('pagehide',centre);
+  window.addEventListener('pagehide',stop);
+  window.addEventListener('pageshow',sync);
   window.addEventListener('pointermove',event=>{
     if(!active() || event.pointerType==='touch' || offset>=opening)return;
     mouseY=event.clientY;

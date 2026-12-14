@@ -292,10 +292,10 @@ export function vault(scene,maps,random,library){
   const orbit=furnish(scene,rail,material,library);
   u.pixels={value:1};
   motes(scene,random,u);
-  return (time,x,y,open,force,tip,height,cast)=>{
+  return (time,x,y,open,force,tip,height,cast,spell)=>{
     u.pixels.value=height;
     orbit(time,x,y,cast);
-    u.time.value=time;u.pulse.value=force;
+    u.time.value=time;u.pulse.value=force;u.spell.value.copy(spell);
     u.tip.value.copy(tip);
     rail.position.y=-1.61*open;
     clock(time,x,y,open,force);

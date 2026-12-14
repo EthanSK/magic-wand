@@ -4,6 +4,8 @@
 // so that clouds move over the globe and ring shadows stay attached.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {tidalUniforms,tidalVertex,tidalDust} from './tides.mjs';
+
 export async function planetMaps(){
   const loader=new T.TextureLoader();
   const pairs=await Promise.all(['earth','night','clouds'].map(async name=>{
@@ -45,12 +47,15 @@ export const grain=/* glsl */`
   float sq(float a){return a*a;}
 `;
 
-const bodyVertex=/* glsl */`
+const bodyVertex=tidalVertex+/* glsl */`
+  varying float width;
   varying vec3 pos;
   varying vec2 st;
   void main(){
     pos=position;st=uv;
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+    vec4 q=displace(position);
+    width=q.w;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(q.xyz,1.);
   }`;
 const bodyCommon=grain+/* glsl */`
   varying vec3 pos;
@@ -58,6 +63,14 @@ const bodyCommon=grain+/* glsl */`
   uniform float time,detail;
   uniform vec3 light,eye;
   uniform float sunlight;
+  varying float width;
+  vec3 torn(vec3 c){
+    if(width>.999)return c;
+    float lane=noise2(vec2(atan(pos.y,pos.x+.0001)*22.,pos.z*31.));
+    if(width<.021+.21*lane*lane)discard;
+    float heat=(1.-smoothstep(.06,.69,width))*(.28+lane*.77);
+    return mix(c,vec3(1.,.65,.29),heat)+.14*heat;
+  }
   uniform vec4 source,blocker;
   // Cast through the other planet's silhouette. Widen the penumbra in
   // proportion to the apparent size of the moving sun.
@@ -66,9 +79,9 @@ const bodyCommon=grain+/* glsl */`
     float t=dot(delta,path)/max(.0001,dot(path,path));
     if(t<=0.||t>=1.||blocker.w<=0.)return sunlight;
     float edge=length(delta-path*t)-blocker.w;
-    float width=max(.022,t*source.w);
-    float coverage=min(1.,sq(blocker.w/width));
-    return sunlight*(1.-coverage*(1.-smoothstep(-width,width,edge)));
+    float penumbra=max(.022,t*source.w);
+    float coverage=min(1.,sq(blocker.w/penumbra));
+    return sunlight*(1.-coverage*(1.-smoothstep(-penumbra,penumbra,edge)));
   }
   vec3 viewAt(vec3 p){return normalize(eye-p);}
 `;
@@ -107,7 +120,7 @@ const blueMarble=bodyCommon+/* glsl */`
     c+=vec3(.13,.38,.71)*grazing*(.48+.7*day);
     c+=vec3(.42,.84,1.)*pow(1.-mu,8.)*(.40+.47*day);
     c+=vec3(.67,.26,.065)*exposure*exp(-64.*sq(sun+.036))*(.06+.42*grazing);
-    gl_FragColor=vec4(c,1.);
+    gl_FragColor=vec4(torn(c),1.);
   }`;
 
 // Bands are defined in the equatorial plane of both meshes. The same
@@ -146,7 +159,7 @@ const saturn=bodyCommon+bands+/* glsl */`
     c*=vec3(.045,.073,.117)+vec3(1.,.969,.90)*lit*(1.12-.84*ringShade);
     c+=vec3(.25,.39,.6)*pow(1.-mu,3.)*(.55+lit*.32);
     c+=vec3(.83,.54,.24)*pow(1.-mu,4.)*lit;
-    gl_FragColor=vec4(c,1.);
+    gl_FragColor=vec4(torn(c),1.);
   }`;
 const ice=bodyCommon+bands+/* glsl */`
   void main(){
@@ -158,7 +171,7 @@ const ice=bodyCommon+bands+/* glsl */`
     vec3 gravel=mix(vec3(.43,.32,.255),vec3(.94,.865,.73),.16+.48*d+.28*noise2(vec2(r*28.,3.)));
     vec3 c=gravel*(vec3(.18,.245,.39)+sun*vec3(.98,.91,.78));
     c+=sun*vec3(.32,.205,.093)*pow(max(dot(viewAt(pos),-light),0.),3.);
-    gl_FragColor=vec4(c,clamp(d*1.36,0.,1.));
+    gl_FragColor=vec4(torn(c),clamp(d*1.36*width,0.,1.));
   }`;
 const star=bodyCommon+/* glsl */`
   void main(){
@@ -171,7 +184,7 @@ const star=bodyCommon+/* glsl */`
     float heat=.31*mu+.59*turbulence+.46*flow+.22*(grain-.5)*detail;
     vec3 c=mix(vec3(.87,.15,.023),vec3(1.18,.81,.27),smoothstep(.31,.79,heat));
     c=mix(c,vec3(1.,1.,.9),smoothstep(.71,.96,heat));
-    gl_FragColor=vec4(c,1.);
+    gl_FragColor=vec4(torn(c),1.);
   }`;
 
 export function billboard(size,uniforms,fragmentShader,additive=true){
@@ -234,7 +247,9 @@ const photonRing=/* glsl */`
     float light=(.26+.88*band)*(.78+.20*side);
     vec3 gas=mix(vec3(.8,.16,.028),vec3(1.,.60,.24),hot);
     gas=mix(gas,vec3(1.,.954,.79),pow(min(hot,1.),3.));
-    return gas*light*(.26+hot)*(1.-smoothstep(1.41,2.91,r));
+    float stream=pow(.5+.5*cos(31.*r+3.*wind+2.6*grit),6.);
+    gas=mix(gas,vec3(.69,.87,1.),.37*stream*hot);
+    return gas*light*(.31+hot+.52*stream)*(1.-smoothstep(1.41,2.91,r));
   }
   void main(){
     vec2 p=turn(roll)*((v-.5)*6.65);
@@ -273,7 +288,9 @@ export function accretionRoll(rotation){
 // Light and sphere coordinates must transform together while the captured
 // body tumbles. Keep the cloud layer independent of simulated spin.
 export function celestial(kind,r,surface,maps){
-  const uniforms={time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
+  const tides=tidalUniforms();
+  let stream,halo;
+  const uniforms={...tides.u,time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
     source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},sunlight:{value:1},
     light:{value:new T.Vector3()},eye:{value:new T.Vector3()},phase:{value:new T.Vector2()},
     tint:{value:kind==='ocean'?new T.Vector3(.22,.69,1.):new T.Vector3(.94,.68,.43)}};
@@ -296,7 +313,9 @@ export function celestial(kind,r,surface,maps){
         depthWrite:false,vertexShader:bodyVertex,fragmentShader:ice}));
       globe.add(disk);
     }
-    globe.add(billboard(kind==='sun'?8.5:3,uniforms,kind==='sun'?corona:atmosphere));
+    halo=billboard(kind==='sun'?8.5:3,uniforms,kind==='sun'?corona:atmosphere);
+    globe.add(halo);
+    stream=tidalDust(globe,tides.u,kind==='ocean');
   }
   const rot=new T.Quaternion(),eye=uniforms.eye.value,light=uniforms.light.value;
   const relative=new T.Vector3();
@@ -308,6 +327,10 @@ export function celestial(kind,r,surface,maps){
     uniforms.tilt.value=.098+.137*Math.abs(Math.sin(surface.rotation.x+.38));
     rot.copy(surface.parent.quaternion).multiply(surface.quaternion).multiply(globe.quaternion).invert();
     const unit=r*surface.parent.scale.x;
+    if(stream){
+      tides.update(body,globe,unit);
+      stream(pixels);halo.visible=!body.stream;
+    }
     // Express both occluder and source in this rotating planet's local
     // radii. A disappearing sun leaves only city lights and sky fill.
     function locate(out,item){

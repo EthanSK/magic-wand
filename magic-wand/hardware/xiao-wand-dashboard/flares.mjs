@@ -51,7 +51,7 @@ const plume=/* glsl */`
     vec3 tint=mix(vec3(.405,.83,1.),vec3(.18,.37,1.),smoothstep(.03,1.7,r));
     vec3 core=vec3(.91,.989,1.)*stripe*(.18+.56*field);
     vec3 jet=tint*(.36*twist+.29*filaments+.164*exp(-abs(w)*.83));
-    gl_FragColor=vec4((jet+core)*gate*exp(-r*.42),1.);
+    gl_FragColor=vec4((jet+core)*gate*.56*exp(-r*.62),1.);
   }`;
 
 const dustVertex=/* glsl */`
@@ -80,7 +80,7 @@ const dustVertex=/* glsl */`
       p+=shift*(1.-smoothstep(.01,.37,age));
       ink=mix(vec3(.09,.39,.94),vec3(.84,.97,1.),level);
       ink=mix(vec3(1.,.68,.32),ink,smoothstep(.12,.56,distance));
-      ink*=smoothstep(.0,.031,age)*(1.-smoothstep(.18,.76,age));
+      ink*=.41*smoothstep(.0,.031,age)*(1.-smoothstep(.18,.76,age));
     }else{
       float r=.028+energy*scatter*(.24+speed*1.46);
       p=vec3(cos(a),sin(a),spread*.96-.48)*r;
@@ -163,8 +163,8 @@ export function debris(space,random){
   space.add(ring,ejecta,dust,rock);
   return (event,hole,roll,pixels)=>{
     const jet=event.type==='jet',crash=event.type==='shards';
-    const t=event.age/(jet?1.32:crash?1.05:.47);
-    dust.visible=t<1;ring.visible=t<1&&!jet;rock.visible=t<1&&crash;
+    const t=event.age/(jet?1.74:crash?1.05:.47);
+    dust.visible=t<1;ring.visible=t<1&&!jet;rock.visible=t<1&&crash&&!['spiral','whorl'].includes(event.kind);
     ejecta.visible=jet&&t<1;
     if(t>=1)return;
     ejecta.position.copy(event.p);
@@ -179,6 +179,6 @@ export function debris(space,random){
     ring.position.copy(event.p);ring.scale.setScalar(event.energy);
     dust.position.copy(event.p);
     cloud.setDrawRange(0,jet?896:crash?470:146);
-    if(crash)fly(event,t);
+    if(rock.visible)fly(event,t);
   };
 }

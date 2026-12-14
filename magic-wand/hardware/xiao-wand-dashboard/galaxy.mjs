@@ -1,126 +1,142 @@
-// A pinwheel seen almost face on, and a second, older disc seen obliquely.
-// Stars orbit in actual depth. A tilted dust sheet in the same spiral frame
-// absorbs the sky and softly lights the gaps between resolved stars.
+// Blender builds the dust and the matching 3D star clusters together in
+// scripts/observatory/spirals.py. Keep both in a single rotating frame.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
-import {grain,detailAt,billboard} from './worlds.mjs';
 
-const tau=2*Math.PI;
-const dust=grain+/* glsl */`
-  uniform float arms,pitch,detail;
-  varying vec2 plane;
-  void main(){
-    vec2 p=plane;
-    float r=length(p);
-    if(r>1.)discard;
-    float a=atan(p.y,p.x+.00001);
-    float angle=a-pitch*log(1.+r*7.4);
-    vec2 bent=turn(-pitch*log(1.+r*7.4))*p;
-    float textureA=cloud(bent*12.+.5);
-    float textureB=cloud(p*21.+textureA*1.35);
-    float n=textureA+.61*textureB-.79;
-    float phase=angle*arms+n*(1.4+1.1*r)+.21*sin(3.*a+4.*r);
-    float wave=.5+.5*cos(phase);
-    float ridge=pow(wave,3.8);
-    float lane=pow(.5+.5*cos(phase-.96-1.5*n),12.);
-    float back=pow(.5+.5*cos(phase+.99+.3*sin(4.*a)),5.);
-    float core=exp(-r*10.);
-    float h=exp(-r*2.08)*(1.-smoothstep(.53,1.,r));
-    float knots=noise2(plane*(67.+36.*detail)+6.*textureA);
-    float hii=smoothstep(.61,.863,textureB+.21*(knots-.5));
-    float old=step(2.5,arms);
-    vec3 blue=mix(vec3(.243,.52,.99),vec3(.90,.47,.2),old);
-    vec3 luminous=mix(blue,vec3(1.,.884,.681),clamp(1.43*core+.56*old,0.,1.));
-    vec3 arm=luminous*(.22+ridge*.96+.25*back)*(.78+1.32*n);
-    arm+=vec3(.98,.18,.37)*ridge*hii*.88;
-    float absorption=lane*(.49+.51*textureB)*smoothstep(.01,.24,r);
-    vec3 c=arm*h*(1.-absorption);
-    c+=vec3(.98,.70,.43)*(core*.80+1.9*exp(-r*28.))*(1.-.77*absorption);
-    float opacity=clamp(h*(.64+absorption*1.74+ridge*.4)+.83*core,0.,1.);
-    gl_FragColor=vec4(c/max(.001,opacity),opacity);
-  }`;
+import {tidalUniforms,tidalVertex,tidalDust} from './tides.mjs';
 
-const stars=/* glsl */`
-  attribute vec2 sizeAndRank;
-  uniform float pixels,limit;
-  varying vec3 light;
-  void main(){
-    float size=sizeAndRank.x,rank=sizeAndRank.y;
-    // Increase the population continuously as the apparent area grows.
-    float visible=1.-smoothstep(limit*.79,limit+.001,rank);
-    float width=clamp(pixels*.011,1.,3.7);
-    gl_PointSize=.94+width*size;
-    light=color*visible*min(1.,.38+.0057*pixels);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-  }`;
-const halation=/* glsl */`
-  varying vec3 light;
-  void main(){
-    vec2 p=gl_PointCoord-.5;
-    float d=dot(p,p);
-    gl_FragColor=vec4(light*(exp(-30.*d)+.21*exp(-10.*d)),1.);
-  }`;
-
-export function galaxy(kind,r,surface,random){
-  const old=kind==='whorl',arms=old?4:2,pitch=old?-1.91:2.28;
-  const orbit=new T.Group(),radius=(old?2.63:2.55)*r;
-  orbit.scale.setScalar(radius);
-  surface.add(orbit);
-  const uniforms={arms:{value:arms},pitch:{value:pitch},time:{value:0},detail:{value:1},
-    pixels:{value:100},limit:{value:1}};
-  const material=new T.ShaderMaterial({uniforms,side:T.DoubleSide,transparent:true,depthWrite:false,
-    vertexShader:`varying vec2 plane;void main(){
-      plane=position.xy;
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }`,fragmentShader:dust});
-  material.forceSinglePass=true;
-  const lanes=new T.Mesh(new T.PlaneGeometry(2,2),material);
-  lanes.renderOrder=1;orbit.add(lanes);
-
-  const count=46080;
-  const positions=new Float32Array(count*3),colours=new Float32Array(count*3);
-  const ranks=new Float32Array(count*2);
-  const jitter=()=>random()+random()+random()-1.5;
-  for(let i=0;i<count;i++){
-    const bulge=random()<.136;
-    const distance=bulge?.218*random()**1.5:.035+.926*Math.pow(random(),.82);
-    const lane=(i%arms)*tau/arms;
-    const angle=lane+pitch*Math.log1p(7.4*distance);
-    const theta=angle+(random()<.155?random()*tau:
-      (.18+.37*(1-distance))*jitter()+.076*Math.cos(5*angle+distance*5));
-    const height=(bulge?.21:(.020+.065*(1-distance)**2))*jitter();
-    const spread=(bulge?.05:.013+.019*distance);
-    positions.set([distance*Math.cos(theta)+jitter()*spread,
-      distance*Math.sin(theta)+jitter()*spread,height],i*3);
-    const bright=random()**9,young=random()<.067;
-    const tint=bulge?[1,.86,.67]:young?[1,.29,.42]:
-      random()<.17?[1,.97,.86]:old?[1,.68,.44]:[.47,.78,1];
-    const hot=(.048+.96*bright)*Math.min(1,(1-distance)*2.5)*(bulge?.49:1);
-    colours.set(tint.map(c=>c*hot),i*3);
-    ranks.set([.28+1.85*bright**2.4,i/count],i*2);
+export function decodeSpirals(data){
+  const view=new DataView(data),result={};
+  const n=65536;
+  if(view.byteLength!==8+24*n||view.getUint32(0,true)!==1||view.getUint32(4,true)!==n)
+    throw new Error('Invalid observatory star catalogue');
+  let offset=8;
+  for(const kind of ['spiral','whorl']){
+    const positions=new Float32Array(n*3),colours=new Uint8Array(n*3),cluster=new Uint8Array(n*3);
+    for(let j=0;j<n*3;j+=3,offset+=12){
+      for(let k=0;k<3;k++){
+        positions[j+k]=view.getInt16(offset+2*k,true)/30000;
+        colours[j+k]=view.getUint8(offset+6+k);
+        cluster[j+k]=view.getUint8(offset+9+k);
+      }
+    }
+    const geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.BufferAttribute(positions,3));
+    geometry.setAttribute('color',new T.BufferAttribute(colours,3,true));
+    geometry.setAttribute('cluster',new T.BufferAttribute(cluster,3,true));
+    result[kind]=geometry;
   }
-  const clouds=new T.BufferGeometry();
-  clouds.setAttribute('position',new T.BufferAttribute(positions,3));
-  clouds.setAttribute('color',new T.BufferAttribute(colours,3));
-  clouds.setAttribute('sizeAndRank',new T.BufferAttribute(ranks,2));
-  const luminous=new T.Points(clouds,new T.ShaderMaterial({uniforms,vertexColors:true,
-    transparent:true,blending:T.AdditiveBlending,depthWrite:false,
-    vertexShader:stars,fragmentShader:halation}));
-  luminous.renderOrder=2;
-  orbit.add(luminous);
-  const glow=billboard(1.5,uniforms,`
-    void main(){
-      vec2 q=abs(v-.5);float d=length(q);
-      float light=exp(-d*14.)*.51+exp(-min(q.x,q.y)*180.)*exp(-d*11.)*.55;
-      gl_FragColor=vec4(vec3(.99,.804,.58)*light,1.);
-    }`);
-  glow.renderOrder=2;
-  orbit.add(glow);
+  return result;
+}
+
+export async function galaxyMaps(){
+  const loader=new T.TextureLoader();
+  const [geometry,spiral,whorl]=await Promise.all([
+    fetch(new URL('./spirals.bin',import.meta.url)).then(async r=>decodeSpirals(await r.arrayBuffer())),
+    loader.loadAsync(new URL('./spiral.png',import.meta.url).href),
+    loader.loadAsync(new URL('./whorl.png',import.meta.url).href)
+  ]);
+  spiral.anisotropy=whorl.anisotropy=4;
+  return {geometry,maps:{spiral,whorl}};
+}
+
+// A disrupted disc carries its rotation, bulk recoil and the normal of
+// the collision. Let the leading arm separate from its more bound core.
+// The dust follows that same flow until it thins into visible clusters.
+const motion=tidalVertex+/* glsl */`
+  varying float width;
+  uniform float shear,age,force,spin;
+  uniform vec3 normalAxis,recoil;
+  vec3 transport(vec3 p,float cohort){
+    float r=length(p.xy);
+    float a=shear*(1.-r);
+    p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
+    float along=dot(p,normalAxis);
+
+    if(age>0.){
+      vec3 tangent=vec3(-p.y,p.x,0.)*spin/(.36+r);
+      float side=tanh(6.*along);
+      float freeFlight=log(1.+age*2.);
+      vec3 jet=normalAxis*(.85*side+1.75*along)+1.6*p+tangent;
+      jet+=cohort*vec3(-normalAxis.y,normalAxis.x,.47)*.83;
+      p+=recoil*age+force*freeFlight*jet*(.52+.93*r);
+    }
+    vec4 q=displace(p);width=q.w;
+    return q.xyz;
+  }`;
+
+const stars=motion+/* glsl */`
+  attribute vec3 cluster;
+  uniform float pixels,limit,clock;
+  varying vec3 tint;
+  varying float ray;
+  void main(){
+    float cohort=sin(cluster.z*227.5);
+    vec3 p=transport(position,cohort);
+    // Stop *drawing* swallowed stars. Transparent points at the same
+    // pixel otherwise make the entire galaxy queue up at the horizon.
+    if(width<=0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+    float size=2.55*cluster.x;
+    float front=1.-smoothstep(limit-.027,limit,float(gl_VertexID)/65536.);
+    float gleam=1.+.27*cos(clock*2.4+cluster.z*72.+position.x*23.);
+    float eject=smoothstep(0.,.21,age);
+    float light=(.17+.9*gleam)*cluster.y*front;
+    float coverage=clamp(pixels*pixels/(34000.*limit),.048,1.);
+    tint=color*light*mix(.45*coverage,1.22,eject)*(1.-smoothstep(.39,1.28,age));
+    ray=smoothstep(.56,.97,cluster.y);
+    gl_PointSize=clamp((.5+size)*pixels/136.,1.,4.)*(1.+ray*2.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+    tint*=smoothstep(0.,.23,width);
+  }`;
+
+export function galaxy(kind,r,group,{geometry,maps}){
+  const old=kind==='whorl',spin=old?-.52:.67;
+  const disc=new T.Group(),scale=r*2.55;
+  disc.scale.setScalar(scale);group.add(disc);
+  const axis=new T.Vector3(),recoil=new T.Vector3(),inverse=new T.Quaternion();
+  const tides=tidalUniforms();
+  const u={...tides.u,pixels:{value:1},limit:{value:1},shear:{value:0},spin:{value:spin},clock:{value:0},
+    normalAxis:{value:axis},recoil:{value:recoil},force:{value:0},
+    age:{value:0},atlas:{value:maps[kind]}};
+  const dust=new T.Mesh(new T.PlaneGeometry(2,2,128,128),new T.ShaderMaterial({
+    uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    vertexShader:motion+`varying vec2 st;
+      void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(transport(position,0.),1.);}`,
+    fragmentShader:`uniform sampler2D atlas;uniform float age;varying vec2 st;varying float width;
+      void main(){
+        vec4 c=texture2D(atlas,st);
+        gl_FragColor=vec4(c.rgb,c.a*width*(1.-smoothstep(.017,.38,age)));
+      }`
+  }));
+  const cloud=new T.Points(geometry[kind],new T.ShaderMaterial({
+    uniforms:u,transparent:true,depthWrite:false,vertexColors:true,blending:T.AdditiveBlending,
+    vertexShader:stars,fragmentShader:`varying vec3 tint;varying float ray;
+      void main(){
+        vec2 q=abs(gl_PointCoord-.5);float d=length(q);
+        float glow=exp(-dot(q,q)*(12.+53.*ray));
+        glow+=ray*exp(-min(q.x,q.y)*38.)*exp(-d*5.);
+        gl_FragColor=vec4(tint*glow,1.);
+      }`
+  }));
+  dust.frustumCulled=cloud.frustumCulled=false;
+  dust.renderOrder=1;cloud.renderOrder=2;
+  disc.add(dust,cloud);
+  const stream=tidalDust(disc,tides.u,!old);
   return (time,body,sun,pixels)=>{
-    const radius=pixels*orbit.scale.x/r;
-    uniforms.pixels.value=radius;
-    uniforms.detail.value=detailAt(pixels);
-    uniforms.limit.value=Math.min(1,.12+.88*(radius/208)**2);
-    clouds.setDrawRange(0,Math.min(count,Math.ceil((uniforms.limit.value+.001)*count)));
-    orbit.rotation.z=(old?-1.16:.22)+time*(old?-.145:.179);
+    const radius=pixels*2.55,tear=body?.breakup;
+    const instant=time-(tear||body?.stream?body.elapsed:0);
+    disc.rotation.z=(old?-1.16:.22)+instant*spin;
+    u.shear.value=.32*Math.sin(instant*.83)*spin;
+    u.clock.value=time;u.pixels.value=radius;
+    u.limit.value=tear?1:Math.min(1,.12+.88*(radius/208)**2);
+    cloud.geometry.setDrawRange(0,Math.ceil(u.limit.value*cloud.geometry.attributes.position.count));
+    tides.update(body,disc,scale);stream(radius);
+    u.age.value=tear?body.elapsed:0;
+    if(tear){
+      disc.getWorldQuaternion(inverse).invert();
+      axis.copy(tear.axis);
+      recoil.copy(tear.velocity).applyQuaternion(inverse).divideScalar(scale);
+      u.force.value=tear.energy;
+      axis.applyQuaternion(inverse);
+    }
   };
 }
