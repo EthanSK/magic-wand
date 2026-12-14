@@ -84,8 +84,22 @@ zsh scripts/build_receiver.sh
 
 This checks the generated files, compiles `receiver/Sources/*.swift`, adds the upload commands and
 the compacted bridge from `device/generated/`, and ad-hoc signs `build.noindex/Wand Receiver.app` for your
-Mac. It includes the original Magic Wand icon from `receiver/AppIcon.icns`;
-`scripts/make_images.py` regenerates it alongside the website artwork.
+Mac. It includes the Magic Wand icon from `receiver/AppIcon.icns`.
+
+The checked-in icons are ready to use. To change the framing, lights or finishes, edit
+`scripts/render_icon.py`. The scene reads the same assembled mesh as Diagnostics. From
+this directory, rebuild the artwork with Blender 5.3 and Pillow, then refresh the site:
+
+```sh
+node scripts/debug_assembly.mjs --check
+blender -b --factory-startup --python-exit-code 1 -P scripts/render_icon.py
+python3 scripts/make_images.py
+python3 scripts/build.py
+```
+
+To inspect the scene, append `-- studio.blend` to the Blender command with an unused
+filename. That file is a generated preview. Keep changes in the script so the camera and
+materials can be rebuilt from the current assembly.
 
 This command does not install or replace an app. For the agent-maintained private Receiver
 installation, use the [private installer interface](../.agents/skills/magic-wand-dev/references/receiver-installation.md),
