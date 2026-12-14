@@ -3124,6 +3124,17 @@ the actual moves around the transition, including inherited feed rates.
 Removing the global slowdown restores normal travel requests. The slice
 audit verifies commands, while the printer still needs physical observation.
 
+Self-improved — 2026-12-14. The upright R105 key carrier and its broad pad
+rotated away from the rim late in the print. The other pads stayed put. A
+review of layers 245–265 found no unsupported starts there. The images show
+the displacement but cannot distinguish loss of adhesion from a nozzle snag.
+Check the pad against its own rim throughout tall prints, even after an
+apparently good first layer. Check the executable motion at the top as well.
+In R106, a height override slowed walls but left outer acceleration at
+5,000 mm/s². Setting it for the plate changed the actual wall commands to
+450 mm/s². Short overhangs also kept their own 50 mm/s setting until adjusted
+separately. These are slice checks. Successful adhesion still needs a print.
+
 The official A1 mini startup waits for the ordinary nozzle temperature and
 then sets the first-layer temperature. With different values, that final
 target change may have no following unconditional wait. Check executable

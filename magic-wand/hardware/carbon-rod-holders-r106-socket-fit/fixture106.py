@@ -41,7 +41,7 @@ def inspect(root):
         run('crossings.py', archive, folder / 'cross.json')
         for script, source, name, extra in (
             ('riser.py', ring, 'peel.json', []),
-            ('layers.py', frame, 'load-paths.json', ['--layers', *map(str, LAYERS)]),
+            ('layers.py', frame, 'load-paths.json', ['--layers', *map(str, (*LAYERS, *range(245, 266)))]),
         ):
             argv = [TOOLS / script, '--archive', archive, '--frame', source,
                     '--hardware', ROOT, '--out', folder / name, *extra]
