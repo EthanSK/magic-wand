@@ -2,7 +2,8 @@
    Numbers refresh in place, without changing the width of adjacent controls. */
 :root {
   color-scheme: dark;
-  --sky:clamp(244px,22vw,355px); --bg:#090f16; --panel:#121c26; --well:#0c141d; --line:#2c3d4b;
+  --rest:clamp(244px,22vw,355px); --unfold:0;
+  --sky:calc(var(--rest) + var(--unfold) * max(0px,min(96svh,132vw,1370px) - var(--rest))); --bg:#090f16; --panel:#121c26; --well:#0c141d; --line:#2c3d4b;
   --ink:#f2f6fa; --sub:#c3d0db; --muted:#9fb3c3;
   --accent:#98d7ee; --live:#85ebcc; --warn:#f7ce92; --error:#ff9caa;
   --gilt:#edc894; --display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
@@ -15,7 +16,7 @@
 * { box-sizing:border-box }
 [hidden],.symbols { display:none !important }
 body,h1,h2,h3,h4,p,ol,ul,dl,dd { margin:0 }
-body { color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased }
+body { overflow-anchor:none; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased }
 main { position:relative; width:min(1400px,100% - 32px - 2 * var(--wing)); margin:auto; padding:0 0 20px }
 main * { min-width:0 }
 h1,h2,h3,h4 { font-weight:630; line-height:1.25; text-wrap:balance }
@@ -52,22 +53,22 @@ header,.toolbar,.section-head,.card-head,.flag-tools,.flag-filter { justify-cont
 }
 .observatory canvas { position:fixed; inset:0; width:100%; height:100%; opacity:0 }
 .observatory:has(canvas.lit) { background:none }
-.observatory canvas.lit { opacity:1 }
+.observatory canvas.lit { opacity:1; clip-path:inset(0 max(var(--wing),50% - 716px)) }
 .observatory:after {
   content:""; position:absolute; inset:0 max(var(--wing),50% - 716px);
-  background:linear-gradient(0deg,var(--bg) 0%,#080e1699 15%,transparent 46%),
+  background:linear-gradient(0deg,var(--bg) 0%,#080e1670 12%,transparent 34%),
     linear-gradient(90deg,#060b13b5,transparent 38% 66%,#060b13b5);
 }
 @media (max-width:939px) {
   :root { --wing:0px }
-  .observatory canvas { position:absolute }
 }
 /* Only the sky accepts a cast. Leave the version text, battery tooltip and
    controls in front, including when the header wraps on narrow displays. */
 header { position:relative }
 header #cast { position:absolute; inset:0 0 auto; width:100%; height:min(100%,var(--sky));
-  padding:0; background:transparent; border:none; cursor:crosshair; touch-action:pan-y pinch-zoom }
+  padding:0; background:transparent; border:none; cursor:grab; touch-action:none }
 header #cast:hover:enabled { background:transparent; border:none }
+header #cast:active { cursor:grabbing }
 header #cast:focus-visible { outline-offset:-4px }
 header .brand,header .connection { position:relative }
 header { gap:18px; min-height:var(--sky); align-items:flex-end; padding:0 0 24px }
@@ -379,7 +380,7 @@ footer { text-align:center; padding:20px 0 6px }
   header .battery { padding:0; border:none }
 }
 @media (max-width:710px) {
-  :root { --sky:clamp(175px,44vw,245px) }
+  :root { --rest:clamp(175px,44vw,245px) }
   .observatory:after { background:linear-gradient(transparent 53%,var(--bg)) }
   header { padding:calc(var(--sky) - 18px) 0 0; gap:13px }
   header .brand,header .connection { width:100% }
@@ -406,3 +407,65 @@ footer { text-align:center; padding:20px 0 6px }
 #sensor-choices button[aria-pressed=true] { color:var(--ink); background:#463064; border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
 #sensor-choices span { min-height:2.6em; line-height:1.3 }
 .sensor-trial summary { cursor:pointer; margin-top:5px }
+
+/* Library bookcases behind the four key emblems. A separate layer keeps
+   their links stationary as the opening expands and contracts. — GPT-6.3 Astra */
+body::before,body::after {
+  content:""; position:fixed; inset:0 auto 0 0; width:max(var(--wing),50% - 716px);
+  pointer-events:none; background:linear-gradient(90deg,#160f0b22,#0a101635 75%,#06080cba),
+    url(library.png) 17% center / auto 100% no-repeat,#21140e;
+  box-shadow:inset -3px 0 1px #271504,inset -4px 0 0 #b58747,inset -7px 0 3px #2f1d12;
+}
+body::after { left:auto; right:0; background-position:center,83% center; transform:scaleX(-1) }
+#wand-keys {
+  --bay:max(var(--wing),50vw - 716px);
+  --medal:clamp(38px,calc(var(--bay) * .72),80px);
+  position:relative; z-index:8; display:flex; align-items:center; gap:20px; justify-content:center;
+}
+#wand-keys a {
+  --light:#88e3ff; position:relative; display:grid; place-items:center;
+  width:var(--medal); height:var(--medal); border-radius:50%;
+  color:#fff0ce; text-decoration:none;
+  background:radial-gradient(circle at 47% 41%,#213953 0,#091121 59%,#37210b 60%,#fdde8f 63%,#623815 66%,#23150e 69%,#e4b561 70%);
+  box-shadow:0 5px 16px 4px #000c,0 0 0 1px #261605,inset 0 1px 1px #ffd693;
+  isolation:isolate;
+}
+#wand-keys a[data-place^=bottom] { --light:#ffbc6c }
+#wand-keys a::before {
+  content:""; position:absolute; inset:9%; border-radius:50%;
+  border:1px dashed #f9d68d9c; box-shadow:inset 0 0 9px #9ddfff55; pointer-events:none;
+}
+#wand-keys a::after {
+  content:""; position:absolute; left:44%; top:-5%; width:12%; height:12%; transform:rotate(45deg);
+  background:var(--light); border:1px solid #ffde93; box-shadow:0 0 8px var(--light);pointer-events:none;
+}
+#wand-keys a:is(:hover,:focus-visible) { z-index:10; box-shadow:0 0 12px var(--light),0 4px 16px #000 }
+#wand-keys .insignia { position:absolute; inset:12%; display:grid; place-items:center; filter:drop-shadow(0 0 4px #81cfff6b) }
+.insignia img { width:100%; height:100%; object-fit:contain; grid-area:1/1 }
+.insignia span { font:600 calc(var(--medal)*.34) var(--display);grid-area:1/1 }
+#wand-keys .insignia.pair { inset:10% }
+.insignia.pair :first-child { width:72%; height:72%; justify-self:start;align-self:start }
+.insignia.pair :last-child { width:63%; height:63%; justify-self:end;align-self:end; filter:drop-shadow(-2px -1px 2px #050914) }
+#wand-keys .explain {
+  visibility:hidden;opacity:0;position:absolute; width:min(248px,76vw); padding:12px 15px;
+  color:#e3ecf3; border:1px solid #997243; border-radius:10px; background:#101820;
+  box-shadow:0 9px 27px #020810b3; font-size:13px; line-height:1.46;
+  pointer-events:none;
+}
+#wand-keys strong { display:block;color:#ffdc9c;font:600 17px/1.3 var(--display);margin-bottom:4px }
+#wand-keys a:is(:hover,:focus-visible) .explain { visibility:visible;opacity:1 }
+@media (min-width:1110px) and (min-height:360px) {
+  #wand-keys a { position:fixed; top:calc(28vh - var(--medal)/2);left:calc((var(--bay) - var(--medal))/2) }
+  #wand-keys [data-place^=bottom] { top:calc(72vh - var(--medal)/2) }
+  #wand-keys [data-place$=right] { left:auto;right:calc((var(--bay) - var(--medal))/2) }
+  #wand-keys .explain { top:50%; transform:translateY(-50%);left:calc(100% + 12px) }
+  #wand-keys [data-place$=right] .explain { right:calc(100% + 12px);left:auto }
+}
+@media (max-width:1109.98px), (max-height:359.98px) {
+  #wand-keys { --medal:43px; margin:4px auto 20px }
+  #wand-keys a { position:static }
+  #wand-keys .insignia { position:relative;width:76%;height:76%;inset:auto }
+  #wand-keys .insignia.pair { inset:auto }
+  #wand-keys a::before,#wand-keys a::after { content:none }
+  #wand-keys .explain { left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) }
+}

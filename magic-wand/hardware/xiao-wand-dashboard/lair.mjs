@@ -2,6 +2,8 @@
 // scale and wand sit at different depths. The sky is Roman’s view of Abell 3128.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {cosmos,nebula} from './cosmos.mjs';
+import {halfHeight} from './orbit.mjs';
 import {createBeam} from './beam.mjs';
 import {fittedWand} from './assembly.mjs';
 
@@ -15,51 +17,39 @@ async function makeSky(){
   // profile inside the aperture. The arches hide the mirrored outer edges.
   const image=await new T.TextureLoader().loadAsync(new URL('./roman.jpg',import.meta.url).href);
   image.colorSpace=T.SRGBColorSpace;
+  image.anisotropy=4;
   image.wrapS=image.wrapT=T.MirroredRepeatWrapping;
   image.repeat.set(9,3);
-  const height=16.4,width=height*image.image.width/image.image.height;
-  return new T.Mesh(new T.PlaneGeometry(width*9,height*3),new T.MeshBasicMaterial({map:image}));
+  const height=21.2,width=height*image.image.width/image.image.height;
+  // Bend the distant sky around the projected hole without distorting the
+  // foreground Wand or chamber. The lens is an artistic approximation.
+  const material=new T.ShaderMaterial({
+    uniforms:{sky:{value:image},lens:{value:new T.Vector2()},dimensions:{value:new T.Vector2(width,height)}},
+    vertexShader:`varying vec2 xy;
+      void main(){xy=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`varying vec2 xy;uniform sampler2D sky;uniform vec2 lens,dimensions;
+      void main(){
+        vec2 d=xy-lens;
+        float r=dot(d,d);
+        vec2 bend=.74*d/(.19+r)*(1.-smoothstep(.7,6.,r));
+        vec3 c=texture2D(sky,.5+(xy-bend)/dimensions).rgb;
+        gl_FragColor=vec4(c*vec3(.32,.37,.46),1.);
+        #include <colorspace_fragment>
+      }`
+  });
+  return new T.Mesh(new T.PlaneGeometry(width*9,height*3),material);
 }
 
-// Soft diffraction around the tip. Very thin gold ejections travel out from
-// a white core. The light and the particles share the moving tip.
-const novaShader = `
+// One small diffraction star anchors the threads to the tip.
+const novaShader=`
   varying vec2 v;
   uniform float time;
-  float rnd(float n){return fract(sin(n*311.13)*43758.5453);}
-  float spokes(float a,float n){
-    float p=a*n;
-    float amp=pow(rnd(floor(p)),4.);
-    return amp*pow(max(0.,1.-abs(fract(p)-.5)*2.),6.);
-  }
   void main(){
-    vec2 p=v-.5;
-    float d=length(p), a=atan(p.y,p.x)/6.2831853+.5;
-    float pulse=.96+.04*sin(time*1.2);
-    float r=d/pulse;
-    float rays=spokes(a+.003*sin(time*.2),157.)+.47*spokes(a-.0008*time,283.);
-    float filaments=spokes(a+.006*cos(r*24.-time*.32),92.);
-    float x=abs(p.x),y=abs(p.y);
-    float blades=exp(-y*620.)*exp(-x*8.)+exp(-x*810.)*exp(-y*18.);
-    float flare=.018/(.0006+r*r*11.)+.6*exp(-r*14.);
-    // Fine expanding threads around the source, with a cool inner edge.
-    float warp=sin(a*51.+r*28.-time*.27)*.09+sin(a*113.-time*.39)*.05+.04*sin(a*278.+r*38.);
-    float filigree=0.;
-    for(int k=1;k<=5;k++){
-      float n=float(k);
-      float span=.036+n*.014+.013*cos(a*18.85+n*.8-time*.32);
-      filigree+=exp(-abs(span*(1.+warp)-r)*450.)*(1.+cos(a*25.13+n*.74))*.25;
-    }
-    float shells=0.;
-    for(int i=0;i<3;i++){
-      float t=fract(time*.113+float(i)/3.);
-      float edge=.20*t*(1.+.10*sin(a*37.+t*8.)+.02*sin(a*231.));
-      shells+=.27*exp(-abs(edge-r)*225.)*(1.-t)*(.2+filaments);
-    }
-    vec3 c=vec3(.18,.55,1.)*(.38*exp(-r*6.)+shells+filigree*.75);
-    c+=vec3(1.,.49,.17)*(flare*.39+4.*rays*exp(-r*10.)+filaments*exp(-r*9.));
-    c+=vec3(.72,.93,1.)*(flare*.46+blades*1.7+exp(-r*109.)*5.);
-    gl_FragColor=vec4(c*(1.-smoothstep(.35,.5,d)),1.);
+    vec2 p=abs(v-.5);float d=length(p);
+    float crossLight=exp(-min(p.x,p.y)*250.)*exp(-d*8.);
+    vec3 c=vec3(.34,.74,1.)*.41*exp(-d*9.);
+    c+=vec3(1.,.79,.53)*(crossLight*.76+exp(-d*55.)*2.);
+    gl_FragColor=vec4(c*(.92+.08*sin(time*2.)),1.);
   }`;
 
 const Z = new T.Vector3(0,0,1);
@@ -113,6 +103,7 @@ function buildChamber(scene,model) {
       part(sphere,lit,pos(3.91),vector(.024,.024,.024));
     }
   }
+  const arch=new T.Group();flush(arch);scene.add(arch);
   const lightGlass=new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
@@ -160,17 +151,6 @@ function buildChamber(scene,model) {
         pillar(brass,x+.16*Math.sin(a),0,z+.84+.16*Math.cos(a),.019,.92);
       }
     }
-    // Chains and a suspended armillary hanging forward of the window.
-    const x=side*3.12, y=side===1 ? .72 : 1.38, z=1.4, radius=side===1 ? .42 : .24;
-    rod(brass,vector(x,y,z),vector(x,5,z),.011);
-    for(let i=0;i<3;i++){
-      const q=new T.Quaternion().setFromEuler(new T.Euler(i*.75,.4+i*.61,i*.63));
-      part(new T.TorusGeometry(radius+.032*i,.013,8,64),gold,vector(x,y,z),vector(1,1,1),q);
-    }
-    part(sphere,brass,vector(x,y,z),vector(.107,.107,.107));
-    for(const h of [radius+.06,-radius-.06])pillar(gold,x,y+h,z,.045,.12);
-    rod(brass,vector(x,y-radius,z),vector(x,y-radius-.22,z),.009);
-    part(sphere,gold,vector(x,y-radius-.22,z),vector(.028,.05,.028));
   }
   // Window returns and vaulted ribs at the edges enclose the line of sight.
   for(const side of [-1,1]){
@@ -182,6 +162,8 @@ function buildChamber(scene,model) {
       }
     }
   }
+  flush(scene);
+  const rail=new T.Group();scene.add(rail);
   // The near rail and brass inlay anchor the viewer above the sill.
   for(const [y,h,z,m] of [[-2.5,1.05,1.05,stone],[-1.97,.11,1.08,brass],[-1.9,.046,1.08,gold],[-1.83,.08,.99,iron]]){
     part(cube,m,vector(0,y,z),vector(60,h,.8));
@@ -192,156 +174,17 @@ function buildChamber(scene,model) {
     warm.position.set(side*5.32,.05,1.95);
     scene.add(warm);
   }
-  flush(scene);
+  flush(rail);
   // The model is centred on the 500 mm tube. Pivot at the fitted keys,
   // with the XIAO near the tip. The back of the rod extends below the sill.
   const wand=new T.Group(),tip=vector(.38,.69,1.33);
-  const axis=vector(-.70,.46,-.55).normalize(),size=8.4,length=.35*size;
-  const grip=tip.clone().addScaledVector(axis,-length);
+  const axis=vector(-.70,.46,-.55).normalize(),size=5.14;
   model.scale.setScalar(size/500);
   model.position.copy(tip).addScaledVector(axis,-size/2);
   model.quaternion.setFromUnitVectors(up,axis);
   model.rotateY(-.65);
   wand.add(model);scene.add(wand);
-  return {wand,tip,grip,axis,length};
-}
-
-function ejecta(tip){
-  const rng=randomSequence(92044),seeds=[];
-  for(let i=0;i<520;i++)seeds.push(rng(),rng(),rng(),rng());
-  const data=new T.BufferGeometry();
-  data.setAttribute('position',new T.BufferAttribute(new Float32Array(520*3),3));
-  data.setAttribute('seed',new T.Float32BufferAttribute(seeds,4));
-  const mat=new T.ShaderMaterial({
-    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{time:{value:0},scale:{value:1}},
-    vertexShader:`
-      attribute vec4 seed;
-      varying vec3 color;
-      uniform float time,scale;
-      void main(){
-        float age=fract(seed.x+time*(.05+seed.w*.14));
-        float angle=seed.y*6.283185+age*.22;
-        float rise=(1.-pow(1.-age,3.))*(.18+2.48*seed.z*seed.z);
-        vec3 travel=vec3(cos(angle),sin(angle),seed.w-.5)*rise;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(travel,1.);
-        gl_PointSize=scale*(1.2+2.8*seed.w);
-        color=mix(vec3(.35,.78,1.),vec3(1.,.63,.29),seed.y*seed.w*1.8)*pow(1.-age,1.7);
-      }`,
-    fragmentShader:`varying vec3 color;void main(){float v=max(0.,1.-length(gl_PointCoord-.5)*2.);gl_FragColor=vec4(color,v);}`
-  });
-  const points=new T.Points(data,mat);points.position.copy(tip);
-  points.frustumCulled=false;
-  return points;
-}
-
-// The margins are two narrow perspective views into the same library.
-// Their shelves stay put as you scroll. Only nearby things move noticeably
-// when you look around, so the readings beside them are easy to follow.
-function buildLibrary(){
-  const scene=new T.Scene(), camera=new T.PerspectiveCamera(44,1,.1,32);
-  const block=new T.BoxGeometry(), globe=new T.SphereGeometry(1,20,14);
-  const post=new T.CylinderGeometry(1,1,1,16), batches=new Map();
-  const brass=0xaa7339, gold=0xe3b560, wood=0x47281b, ebony=0x121d28;
-  const random=randomSequence(71);
-  function part(geo,color,x,y,z,w,h,d,angle=0){
-    if(!batches.has(geo))batches.set(geo,new Map());
-    const instances=batches.get(geo);
-    if(!instances.has(color))instances.set(color,[]);
-    instances.get(color).push(new T.Matrix4().compose(vector(x,y,z),
-      new T.Quaternion().setFromAxisAngle(Z,angle),vector(w,h,d)));
-  }
-  // Long shelves disappear beyond the crop on wide monitors.
-  part(block,0x122335,0,0,-1.7,19,16,.25);
-  for(let column=-3;column<=3;column++){
-    const x=column*2.4;
-    for(const dx of [-1.19,-1.10]){
-      part(block,wood,x+dx,0,-.20,.14,13,.8);
-      part(post,brass,x+dx,0,.23,.024,13,.024);
-    }
-    for(let shelf=-4;shelf<5;shelf++){
-      const y=shelf*1.36-.61;
-      part(block,wood,x,y,-.62,2.4,.14,1.6);
-      part(block,brass,x,y+.06,.20,2.4,.035,.07);
-      part(block,ebony,x,y-.09,.15,2.4,.073,.07);
-      // A clear double-height bay for the two suspended instruments.
-      if(!column && [1,2,-2].includes(shelf))continue;
-      const covers=[0x5e2927,0x15364c,0x273e3c,0x764127,0x4d2634,0x213350];
-      for(let i=0;i<11;i++){
-        const h=.64+random()*.48, z=-.38+random()*.16, spine=x-.9+i*.19;
-        part(block,covers[Math.floor(random()*covers.length)],spine,y+.08+h/2,z,.183,h,.485);
-        for(const frac of [.12,.73,.84])
-          part(block,brass,spine,y+.08+h*frac,z+.249,.16,.02,.014);
-      }
-    }
-  }
-  const instruments=[];
-  for(const [y,colour,radius] of [[1.58,0x5ae7ff,.55],[-2.58,0xffaf51,.435]]){
-    const z=1.55;
-    // Fine brass suspension, meridian, and a counterweight.
-    part(post,brass,0,y+1.16,z,.012,2.32,.012);
-    const pendant=new T.Group(),orb=new T.Group();
-    pendant.position.set(0,y,z);pendant.add(orb);
-    const track=new T.MeshPhongMaterial({color:gold,specular:0xffe3aa,shininess:18});
-    for(const sign of [-1,1]){
-      const cap=new T.Mesh(globe,track);
-      cap.scale.set(.075,.115,.075);cap.position.y=sign*radius;
-      pendant.add(cap);
-    }
-    for(let i=0;i<4;i++){
-      const band=new T.Mesh(new T.TorusGeometry(radius*(1-.09*i),i?.021:.031,8,56),track);
-      band.rotation.set(i*.7,i*.38,i*.86);
-      orb.add(band);
-    }
-    const heart=new T.Mesh(globe,new T.MeshBasicMaterial({color:colour}));
-    heart.scale.setScalar(radius*.24);orb.add(heart);scene.add(pendant);instruments.push({orb,pendant});
-    const glow=new T.PointLight(colour,6,4,1.7);
-    glow.position.set(0,y,z+.14);scene.add(glow);
-    const aura=new T.Mesh(new T.PlaneGeometry(2.55,2.55),new T.ShaderMaterial({
-      transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-      uniforms:{tint:{value:new T.Color(colour)}},
-      vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:'varying vec2 v;uniform vec3 tint;void main(){float r=length(v-.5);gl_FragColor=vec4(tint*exp(-10.*r)*(1.-smoothstep(.3,.5,r)),1.);}'
-    }));
-    aura.position.z=.62;pendant.add(aura);
-  }
-  // Brass rails hold the foreground together on either side of the alcove.
-  for(const s of [-1,1]){
-    const x=s*.735;
-    part(post,ebony,x,0,1.04,.105,13,.105);
-    for(const dx of [-.075,.075])part(post,brass,x+dx,0,1.11,.019,13,.019);
-    for(const y of [-4.2,-1.18,.32,3.6]){
-      part(post,brass,x,y,1.04,.135,.105,.135);
-      part(post,gold,x,y+.095,1.04,.124,.024,.124);
-    }
-  }
-  for(const [geo,colours] of batches)for(const [colour,poses] of colours){
-    const finish=colour===brass||colour===gold;
-    const mesh=new T.InstancedMesh(geo,new T.MeshPhongMaterial({
-      color:colour,specular:finish?0xe6b878:0x332e2c,shininess:finish?24:7
-    }),poses.length);
-    poses.forEach((pose,index)=>mesh.setMatrixAt(index,pose));
-    scene.add(mesh);
-  }
-  const key=new T.DirectionalLight(0xffcb91,1.55);key.position.set(2,6,5);
-  scene.add(key,new T.HemisphereLight(0x92bfe9,0x926432,.78));
-  function draw(renderer,w,h,edge,time,x,y){
-    camera.aspect=edge/h;
-    camera.updateProjectionMatrix();
-    for(const side of [-1,1]){
-      const start=side<0?0:w-edge;
-      renderer.setViewport(start,0,edge,h);
-      renderer.setScissor(start,0,edge,h);
-      camera.position.set(.92*x+.79*side,.7*y,12.35);
-      camera.lookAt(0,.12*y,1.4);
-      instruments.forEach(({orb,pendant},index)=>{
-        // Keep each instrument inside its shelf even in a narrow, tall window.
-        pendant.scale.setScalar(Math.min(1,camera.aspect*6.05));
-        orb.rotation.set(.24*y,time*(index?.24:-.17)*side+x*.54,side*.25);
-      });
-      renderer.render(scene,camera);
-    }
-  }
-  return {scene,draw};
+  return {wand,tip,axis,arch,rail};
 }
 
 // Shared still-frame renderer for the native header, no-WebGL fallback and
@@ -352,9 +195,10 @@ export async function observatory(canvas,context){
   // A failed GPU program must leave the static picture in place.
   renderer.debug.onShaderError=()=>{throw new Error('Observatory shader unavailable');};
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
-  sky.position.z=-14.6;scene.add(sky);
-  const {wand,tip,grip,axis,length}=buildChamber(scene,model),sparks=ejecta(tip);
-  const halo=new T.PlaneGeometry(3.1,3.1);
+  sky.position.z=-14.6;scene.add(sky,nebula());
+  const planets=cosmos(scene,randomSequence(106));
+  const {wand,tip,axis,arch,rail}=buildChamber(scene,model),point=new T.Vector3();
+  const halo=new T.PlaneGeometry(1.2,1.2);
   const nova=new T.Mesh(halo,new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
     uniforms:{time:{value:0}},
@@ -362,7 +206,7 @@ export async function observatory(canvas,context){
     fragmentShader:novaShader
   }));
   nova.position.copy(tip);nova.position.z+=.14;
-  scene.add(nova,sparks);
+  scene.add(nova);
   const flash=new T.PointLight(0xffdaa7,15,12,1.65);
   flash.position.copy(tip).add(vector(0,.11,.37)); scene.add(flash);
   const blue=new T.DirectionalLight(0x80cafa,1.25);
@@ -371,65 +215,64 @@ export async function observatory(canvas,context){
   rim.position.set(2,3,-5);
   scene.add(blue,rim,new T.HemisphereLight(0xb6d9ff,0x745137,.54));
   const beam=createBeam(scene,renderer,camera);
-  let width,height,opening,edge,scale,library;
+  let width,height,opening,edge,scale;
   renderer.setClearColor(0x090f16);
   renderer.autoClear=false;
-  function resize(w,h,density=devicePixelRatio||1,skyHeight=h,margin=0){
+  function resize(w,h,density=devicePixelRatio||1,skyHeight=h,margin=0,open=0){
     scale=Math.min(2,density,2560/w,1720/h,Math.sqrt(2900000/(w*h)));
     width=Math.max(1,Math.round(w*scale));height=Math.max(1,Math.round(h*scale));
     opening=Math.max(1,Math.round(skyHeight*scale));
     edge=margin>=16 ? Math.min(width/2,Math.round(margin*scale)) : 0;
-    if(edge && !library)library=buildLibrary();
-    renderer.setSize(width,height,false);
+    arch.position.y=.71+.41*open;rail.position.y=-1.46*open;
+    if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     camera.aspect=width/opening;
-    camera.fov=2*Math.atan(Math.max(.354, .88/camera.aspect))*180/Math.PI;
-    camera.updateProjectionMatrix();
-    sparks.material.uniforms.scale.value=opening/385;
+
   }
-  const aim=new T.Vector3(),castLight=new T.Color();
-  function draw(time,x=0,y=0,scroll=0,cast=null){
+  const aim=new T.Vector3(),castLight=new T.Color(),pivot=vector(1.83,-1.19,3.66);
+  function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,playing=true){
     // Same canvas and GL context for the view ahead and both sides. Don't
     // render anything behind the controls when the aperture has scrolled away.
     const shift=Math.round(scroll*scale);
     renderer.setScissorTest(false);
     renderer.clear();
     renderer.setScissorTest(true);
-    if(edge)library.draw(renderer,width,height,edge,time,x,y);
+
     if(shift>=opening)return;
     const bottom=height-opening+shift;
     renderer.setViewport(0,bottom,width,opening);
     renderer.setScissor(edge,bottom,width-2*edge,opening);
-    camera.position.set(.63*x,.27*y,8);
-    camera.lookAt(-.18*x,-.08*y,0);
-    // Ethan's "mouse on the website" aims a rigid wand about its grip.
-    // Read only the on-page mouse position. Never sample the actual gyro.
-    aim.copy(tip).sub(grip);
-    // A short, smooth recoil opens the space between the light source
-    // and the target, even for a click directly on the idle supernova.
+    camera.fov=2*Math.atan(halfHeight(open,camera.aspect,hover)/8)*180/Math.PI;
+    camera.updateProjectionMatrix();
+    camera.position.set(.23*x,.14*y,8);
+    camera.lookAt(0,0,0);
+    const {direction,target,holeCentre,radius,tether}=planets(time,x,y,cast,open,opening,camera.aspect,hover,playing);
+    const eye=camera.position,depth=(sky.position.z-eye.z)/(holeCentre.z-eye.z);
+    sky.material.uniforms.lens.value.set(eye.x+(holeCentre.x-eye.x)*depth,eye.y+(holeCentre.y-eye.y)*depth);
     const force=cast?(1-cast.fade)*(1-Math.exp(-cast.age*18)):0;
-    aim.x+=1.32*x+.66*force;aim.y+=.57*y-1.25*force;
-    aim.normalize();
+    // The grip floats up, down and sideways with the hand. Maintain
+    // space between the near tip and the far end, even on short casts.
+    const lift=.038*Math.sin(time*1.83);
+    pivot.set(1.47+.405*direction.x,-1.08+.405*direction.y+lift,3.66+.08*Math.cos(time));
+    aim.subVectors(direction,pivot).normalize();
     wand.quaternion.setFromUnitVectors(axis,aim);
-    wand.position.copy(grip).applyQuaternion(wand.quaternion).negate().add(grip);
-    wand.position.x+=.52*x;
-    sparks.position.copy(aim).multiplyScalar(length).add(grip);
-    sparks.position.x+=.52*x;
-    nova.position.copy(sparks.position);nova.position.z+=.14;
+    point.copy(pivot).lerp(direction,.30+.019*force);
+    wand.position.copy(tip).applyQuaternion(wand.quaternion).negate().add(point);
+    nova.position.copy(point);nova.position.z+=.15;
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);
-    sparks.material.uniforms.time.value=nova.material.uniforms.time.value=time;
-    flash.intensity=14+Math.sin(time*1.2)+force*31;
+    nova.material.uniforms.time.value=time;
+    flash.intensity=5+force*4;
     flash.color.setHex(0xffdaa7);
-    if(cast)flash.color.lerp(castLight.setHSL((.51+cast.age*.16)%1,.94,.68),force);
-    beam(cast,sparks.position,camera,opening);
+    if(cast)flash.color.lerp(castLight.setHSL((.51+cast.age*.09)%1,.6,.68),force);
+    beam(tether?cast:null,point,target,radius,camera,opening);
     renderer.render(scene,camera);
   }
   function dispose(){
-    for(const stage of [scene,library?.scene])stage?.traverse(obj=>{
+    scene.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();
     });
-    sky.material.map.dispose();renderer.dispose();
+    sky.material.uniforms.sky.value.dispose();renderer.dispose();
   }
   return {resize,draw,dispose};
 }

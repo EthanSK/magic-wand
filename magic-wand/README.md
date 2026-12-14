@@ -198,6 +198,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 
 <!-- wand:status -->
 - Single hold to resize is on by default in Debug. It recognises window edges and dividers during a first hold. The second hold still drags with this switch off.
+- Receiver 1.3.47 (258) turns the portal into a miniature universe. Move the wand to swirl the stars. Click to open the sky, hold to catch a world and let go to throw it. Try a collision or feed the black hole. The four library emblems explain what each key needs.
 - Receiver 1.3.46 (257) adds a beam to the Debug portal. Click to cast it, or hold and move the mouse to steer.
 - Receiver 1.3.45 (256) opens Diagnostics in a 16:9 window. It shows the same local page as the browser, with the fitted R103 Wand and the Roman telescope’s view of Abell 3128.
 - Receiver 1.3.44 (255) has a new Wand icon. Move the mouse in Debug to aim the wand. On wider screens, the observatory extends down both sides.
@@ -357,7 +358,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.46 (257) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 14 December 2026.
+Receiver 1.3.47 (258) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 14 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -3528,3 +3528,13 @@ measurements without changing the virtual pointer's rate or waking the HUD.
 Cancel on contact or lost continuity. The first calibration cannot wait for
 the ordinary desk detector because its IMU reports already require a zero.
 Keep the calibration key scoped to the board, axes and units. — GPT-6.3 Astra
+
+### Sleeping dashboard animation and quick presses
+
+A down, drag and up can all land before the next display frame. Keep both
+the press position for picking and the final travel for momentum. A fresh
+press must bypass the idle frame limit. Test it just after a paint as well
+as from sleep. Pause the animation clock offscreen without resetting the
+header height, otherwise scrolling changes the layout under the user.
+The Diagnostics fixtures cover these cases without input from a Wand.
+— GPT-6.3 Astra
