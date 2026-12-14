@@ -19,7 +19,9 @@ const layout=[
   ['spiral',1.85,.49,-1.72,.68,-.28,-.13,-.38],
   ['rings',1.26,.47,1.81,.84,.18,.15,-.33],
   ['ocean',.78,.38,-.42,-.86,.4,.36,.14],
-  ['sun',1.05,.24,-2.43,-.65,-.17,.18,.39],
+  // A little nearer than Earth, so the observer sees the continents lit
+  // from this star's actual position on first approach.
+  ['sun',1.05,.224,-2.11,-.54,.94,.18,.39],
   ['void',2.8,.33,.1,1.08,-.42,-.33,-.08],
   ['whorl',1.54,.43,1.74,-.83,-.23,-.26,.36],
 ];

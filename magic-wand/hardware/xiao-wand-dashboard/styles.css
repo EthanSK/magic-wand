@@ -2,7 +2,8 @@
    Numbers refresh in place, without changing the width of adjacent controls. */
 :root {
   color-scheme: dark;
-  --rest:clamp(244px,22vw,355px); --unfold:0;
+  scroll-padding-top:max(52px,env(safe-area-inset-top));
+  --rest:clamp(244px,min(24vw,39svh),488px); --unfold:0;
   --sky:calc(var(--rest) + var(--unfold) * max(0px,min(96svh,132vw,1370px) - var(--rest))); --bg:#090f16; --panel:#121c26; --well:#0c141d; --line:#2c3d4b;
   --ink:#f2f6fa; --sub:#c3d0db; --muted:#9fb3c3;
   --accent:#98d7ee; --live:#85ebcc; --warn:#f7ce92; --error:#ff9caa;
@@ -16,7 +17,7 @@
 * { box-sizing:border-box }
 [hidden],.symbols { display:none !important }
 body,h1,h2,h3,h4,p,ol,ul,dl,dd { margin:0 }
-body { overflow-anchor:none; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased }
+body { position:relative; overflow-anchor:none; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased }
 main { position:relative; width:min(1400px,100% - 32px - 2 * var(--wing)); margin:auto; padding:0 0 20px }
 main * { min-width:0 }
 h1,h2,h3,h4 { font-weight:630; line-height:1.25; text-wrap:balance }
@@ -45,19 +46,24 @@ header,.brand,.connection,.toolbar,.sources,.actions,.versions,.card-head,.secti
   display:flex; align-items:center; flex-wrap:wrap; gap:10px;
 }
 header,.toolbar,.section-head,.card-head,.flag-tools,.flag-filter { justify-content:space-between }
-/* The view through the aperture continues past the page edges. Keep the
-   readings on solid surfaces and all light behind the title and connection. */
+/* The viewer looks into one room. Lay the title directly over its shelves,
+   then let the reading surfaces take over as the scene fades. */
 .observatory {
-  position:absolute; inset:0 0 auto; height:var(--sky);
+  position:absolute; inset:0 0 auto; height:var(--sky); clip-path:inset(0);
   pointer-events:none; background:#091019 url(observatory.jpg) center/cover no-repeat;
 }
-.observatory canvas { position:fixed; inset:0; width:100%; height:100%; opacity:0 }
-.observatory:has(canvas.lit) { background:none }
-.observatory canvas.lit { opacity:1; clip-path:inset(0 max(var(--wing),50% - 716px)) }
+.observatory canvas { position:fixed; inset:0; width:100%; height:100%; opacity:0;border-radius:0 }
+.observatory canvas.lit { opacity:1 }
+/* The title, connection and four key emblems float over one room. Shade
+   the text locally, leaving the upper shelves and bright middle visible. */
 .observatory:after {
-  content:""; position:absolute; inset:0 max(var(--wing),50% - 716px);
-  background:linear-gradient(0deg,var(--bg) 0%,#080e1670 12%,transparent 34%),
-    linear-gradient(90deg,#060b13b5,transparent 38% 66%,#060b13b5);
+  content:""; position:absolute; inset:0;
+  background:
+    linear-gradient(0deg,var(--bg),#080e1680 48px,transparent min(31%,142px)),
+    radial-gradient(ellipse 34% 103px at 13% 92%,#040812c2,transparent),
+    radial-gradient(ellipse 32% 114px at 91% 93%,#040812d9,transparent),
+    linear-gradient(90deg,#0508145c,transparent 24% 76%,#0508145c),
+    linear-gradient(180deg,#02050c73,transparent 65px);
 }
 @media (max-width:939px) {
   :root { --wing:0px }
@@ -393,6 +399,9 @@ footer { text-align:center; padding:20px 0 6px }
 }
 @media (prefers-reduced-motion:no-preference) {
   .calibrating .signal { animation:calibration-light 1.4s ease-in-out infinite alternate }
+  /* Crossfade from the same camera pose. Leave the still behind the
+     canvas so a slow first upload or context loss can never flash black. */
+  .observatory canvas.lit { transition:opacity .32s ease-out }
   @keyframes calibration-light { to { box-shadow:0 0 16px #e7ab6470 } }
   .feature-toggle:before { transition:left .14s ease }
   button { transition:background-color .14s,border-color .14s }
@@ -408,15 +417,20 @@ footer { text-align:center; padding:20px 0 6px }
 #sensor-choices span { min-height:2.6em; line-height:1.3 }
 .sensor-trial summary { cursor:pointer; margin-top:5px }
 
-/* Library bookcases behind the four key emblems. A separate layer keeps
-   their links stationary as the opening expands and contracts. — GPT-6.3 Astra */
+/* Continue the room behind the keys. Each bookcase has its own origin.
+   A fixed background would crop both against the viewport and leave the
+   left bay empty. Fade under the reading panels. — GPT-6.3 Astra */
 body::before,body::after {
-  content:""; position:fixed; inset:0 auto 0 0; width:max(var(--wing),50% - 716px);
-  pointer-events:none; background:linear-gradient(90deg,#160f0b22,#0a101635 75%,#06080cba),
-    url(library.png) 17% center / auto 100% no-repeat,#21140e;
-  box-shadow:inset -3px 0 1px #271504,inset -4px 0 0 #b58747,inset -7px 0 3px #2f1d12;
+  content:"";position:absolute;z-index:-1;inset:var(--sky) auto 0 0;
+  width:calc(max(var(--wing),50% - 716px) + 91px);
+  background:linear-gradient(90deg,#0a0a1240,#090f16b5 calc(100% - 99px),var(--bg) 100%),
+    url(library.png) center top / max(100%,50vh) auto repeat-y,#21140e;
+  pointer-events:none;mask-image:linear-gradient(transparent,#000 134px)
 }
-body::after { left:auto; right:0; background-position:center,83% center; transform:scaleX(-1) }
+body::after { left:auto;right:0;transform:scaleX(-1) }
+@media(max-width:1109.98px) {
+  body::before,body::after { content:none }
+}
 #wand-keys {
   --bay:max(var(--wing),50vw - 716px);
   --medal:clamp(38px,calc(var(--bay) * .72),80px);

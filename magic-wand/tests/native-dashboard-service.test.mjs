@@ -34,6 +34,12 @@ test('receiver owns an always-available dashboard independently of windows', {sk
     assert.match(application, /applicationDidFinishLaunching[\s\S]*?dashboardService\.start\(\)/);
     assert.match(application, /func showWindow\(\) \{ show\(pane: \.diagnostics\)/);
     assert.match(application, /window.contentAspectRatio = NSSize\(width: 16, height: 9\)/);
+    assert.match(application, /\.titled, \.closable, \.miniaturizable, \.resizable, \.fullSizeContentView/);
+    assert.match(application, /window.title = "Wand Receiver"/);
+    assert.match(application, /window.titlebarAppearsTransparent = true/);
+    assert.match(application, /window.titlebarSeparatorStyle = \.none/);
+    assert.match(application, /window.titleVisibility = \.hidden/);
+    assert.match(application, /\[\.flexibleSpace, Self.paneSwitcherIdentifier\]/);
     assert.match(application, /WKWebView/);
     assert.match(application, /service\.whenReady\(recheck: true\)[\s\S]*self\.browser\.load\(URLRequest\(url: self\.service\.url/);
     assert.doesNotMatch(application, /com\.google\.Chrome/);
