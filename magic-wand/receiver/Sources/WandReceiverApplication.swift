@@ -122,8 +122,13 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
 
     static let paneSwitcherIdentifier = NSToolbarItem.Identifier("WandReceiverPane")
 
-    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.paneSwitcherIdentifier] }
-    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] { [Self.paneSwitcherIdentifier] }
+    func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        [.flexibleSpace, Self.paneSwitcherIdentifier]
+    }
+
+    func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
+        toolbarDefaultItemIdentifiers(toolbar)
+    }
 
     func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
@@ -142,9 +147,14 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     private func makeWindow() -> NSWindow {
         let size = NSSize(width: 1280, height: 720)
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Wand Receiver"
+        // Ethan wants the scene to run all the way to the top. Keep AppKit's
+        // title for Window and VoiceOver, and the standard drag area and buttons.
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(srgbRed: 0.035, green: 0.059, blue: 0.086, alpha: 1)
         window.contentMinSize = NSSize(width: 640, height: 360)
@@ -154,11 +164,10 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         toolbar.delegate = self
         toolbar.displayMode = .iconOnly
         toolbar.allowsUserCustomization = false
-        toolbar.centeredItemIdentifiers = [Self.paneSwitcherIdentifier]
         window.toolbar = toolbar
-        window.toolbarStyle = .unified
+        window.toolbarStyle = .unifiedCompact
 
-        // The page itself is 16:9. The title bar and toolbar sit outside it.
+        // The page and the window now share one landscape frame.
         window.contentAspectRatio = NSSize(width: 16, height: 9)
         let builtIn = NSScreen.screens.first(where: { $0.localizedName == "Built-in Retina Display" })
         if let screen = builtIn ?? NSScreen.main {

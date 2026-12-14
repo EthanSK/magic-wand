@@ -13,9 +13,13 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'hardware/xiao-wand-dashboard'
 LIB = 'docs/lib/three-0.185.1'
-FILES = {'/'+name: ART/name for name in ('lair.mjs','beam.mjs','cosmos.mjs','orbit.mjs', 'assembly.mjs', 'assembly.bin', 'roman.jpg')}
+FILES = {'/'+name: ART/name for name in (ART/'observatory-assets.txt').read_text().splitlines()}
 for module in ('three.module.min.js', 'three.core.min.js'):
     FILES[f'/{LIB}/{module}'] = ROOT.parent/LIB/module
+
+class PreviewServer(ThreadingHTTPServer):
+    # Accept a browser's entire parallel import burst while generating a still.
+    request_queue_size = len(FILES) + 1
 
 PAGE = b'''<!doctype html><meta charset="utf-8"><title>Observatory</title>
 <style>body{background:#090f16;color:#eff4fa}canvas{width:100%}</style>
@@ -30,8 +34,8 @@ const renderer=pose ? await poseScene(canvas)
 if(pose){
     renderer.draw([0,0,0],1600,1600);
 }else{
-    renderer.resize(2560,640,1);
-    renderer.draw(2.8);
+    renderer.resize(8192,1024,1);
+    renderer.draw(0);
 }
 const image=await new Promise(resolve=>canvas.toBlob(resolve,pose?'image/png':'image/jpeg',.955));
 const result=await fetch(location.pathname,{method:'POST',body:image});
@@ -75,7 +79,7 @@ def main():
             if self.path != path or self.headers.get('Host') != host or self.headers.get('Origin') != 'http://' + host:
                 return self.send_error(403)
             length = self.headers.get('Content-Length', '')
-            if self.headers.get('Content-Type') != mime_out or not length.isdecimal() or not 10000 < int(length) < 3000000:
+            if self.headers.get('Content-Type') != mime_out or not length.isdecimal() or not 10000 < int(length) < 6000000:
                 return self.send_error(400)
             data = self.rfile.read(int(length))
             valid = data.startswith(b'\x89PNG') if args.pose else (data.startswith(b'\xff\xd8') and data.endswith(b'\xff\xd9'))
@@ -86,7 +90,7 @@ def main():
             self.send_response(201)
             self.end_headers()
 
-    with ThreadingHTTPServer(('127.0.0.1', 0), Handler) as server:
+    with PreviewServer(('127.0.0.1', 0), Handler) as server:
         host = f'127.0.0.1:{server.server_port}'
         server.timeout = .25
         print('http://' + host + path, flush=True)

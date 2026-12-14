@@ -49,16 +49,16 @@ class BridgeTests(unittest.TestCase):
   # Follow the real browser import graph: a packaged file alone does not prove
   # the observer serves it. No receiver, hardware or recording is involved.
   import re,urllib.request
-  from http.server import ThreadingHTTPServer
-  from bridge import make_handler
+  from concurrent.futures import ThreadPoolExecutor
+  from bridge import DashboardServer,make_handler
   assets=Path(__file__).parent
-  server=ThreadingHTTPServer(('127.0.0.1',0),make_handler(Store(),assets,0))
+  server=DashboardServer(('127.0.0.1',0),make_handler(Store(),assets,0))
   port=server.server_port
   server.RequestHandlerClass=make_handler(Store(),assets,port)
   worker=threading.Thread(target=server.serve_forever,daemon=True);worker.start()
   try:
    def read(name):
-    with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
+    with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}',timeout=5) as response:
      return response.headers.get_content_type(),response.read().decode()
    mime,html=read('');self.assertIn('data-local-bridge="1"',html)
    self.assertIn('src="backdrop.mjs"',html)
@@ -71,10 +71,20 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
-   for module in ['beam.mjs','orbit.mjs','cosmos.mjs','library.mjs']:
+   for module in ['beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
    self.assertIn('id="cast"',html)
-   for name,mime in [('assembly.bin','application/octet-stream'),('roman.jpg','image/jpeg'),('library.png','image/png'),('orientation.png','image/png')]:
+   scene=(assets/'observatory-assets.txt').read_text().splitlines()
+   self.assertEqual(len(set(scene)),len(scene))
+   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
+   # Browser and app loading together must not strand the page on its still.
+   with ThreadPoolExecutor(max_workers=12) as pool:
+    for mime,source in pool.map(read,sorted(seen)*2):
+     self.assertEqual(mime,'text/javascript')
+     self.assertTrue(source.strip())
+   maps={n for n in scene if n.endswith('.jpg')}
+   self.assertEqual(maps,{'earth.jpg','night.jpg','clouds.jpg','roman.jpg','wood.jpg','tarnish.jpg','patina.jpg'})
+   for name,mime in [('assembly.bin','application/octet-stream'),('furnishings.bin','application/octet-stream'),('library.png','image/png'),('orientation.png','image/png'),*((m,'image/jpeg') for m in maps)]:
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
      self.assertEqual(response.headers.get_content_type(),mime)
      self.assertEqual(response.read(),(assets/name).read_bytes())
@@ -83,10 +93,11 @@ class BridgeTests(unittest.TestCase):
     mime,payload=read(route)
     self.assertEqual(mime,'text/javascript')
     self.assertEqual(payload,(assets.resolve().parents[2]/route).read_text())
-   with self.assertRaises(urllib.error.HTTPError) as denied:
-    read('docs/lib/three-0.185.1/../../../wand.json')
-   with denied.exception as response:
-    self.assertEqual(response.code,404)
+   for name in ('docs/lib/three-0.185.1/../../../wand.json','observatory-assets.txt','bridge.py','extra.jpg'):
+    with self.assertRaises(urllib.error.HTTPError) as denied:
+     read(name)
+    with denied.exception as response:
+     self.assertEqual(response.code,404)
   finally:server.shutdown();server.server_close();worker.join()
  def test_second_dashboard_preserves_active_observer_socket(self):
   with tempfile.TemporaryDirectory(prefix='wand-',dir='/tmp') as d:

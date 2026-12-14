@@ -1,25 +1,10 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
-import {universe,aimPoint} from './orbit.mjs';
+import {universe,aimPoint,halfHeight} from './orbit.mjs';
+import {celestial,grain,accretionRoll} from './worlds.mjs';
+import {debris} from './flares.mjs';
+import {galaxy} from './galaxy.mjs';
 
 const TAU=2*Math.PI;
-const noise=`
-  float hash(vec2 p){
-    vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
-    q+=dot(q,q.yzx+19.19);
-    return fract((q.x+q.y)*q.z);
-  }
-  float grain(vec2 p){
-    vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-    return mix(mix(hash(a),hash(a+vec2(1,0)),f.x),
-               mix(hash(a+vec2(0,1)),hash(a+1.),f.x),f.y);
-  }
-  float cloud(vec2 p){
-    float sum=0.,s=.52;
-    for(int i=0;i<5;i++){
-      sum+=grain(p)*s;p=mat2(1.62,-1.23,1.23,1.62)*p+31.;s*=.49;
-    }
-    return sum;
-  }`;
 const panel=`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
 function glow(size,shader,uniforms={}){
   return new T.Mesh(new T.PlaneGeometry(size,size),new T.ShaderMaterial({
@@ -28,107 +13,80 @@ function glow(size,shader,uniforms={}){
   }));
 }
 
-// A cloud of interstellar dust behind the bodies. Sample the full-resolution
-// Roman sky through the gaps, with no stretch or baked-in enlargement. — GPT-6.3 Astra
+// Near and far clouds use separate positions in the well. The colder
+// filaments emerge from behind the warmer knots as the observer moves.
 export function nebula(){
-  const dust=glow(18,noise+`
-    void main(){
-      vec2 p=v*7.;
-      float fog=cloud(p*1.35+cloud(p+29.)*2.7);
-      float vein=cloud(p*4.+fog*3.);
-      vec3 c=mix(vec3(.09,.36,.72),vec3(.74,.31,.135),smoothstep(.46,.71,vein));
-      float mask=1.-smoothstep(.26,.5,length(v-.5));
-      gl_FragColor=vec4(c*mask*(.035+.74*pow(fog,3.)+.26*pow(vein,4.)),1.);
-    }`);
-  dust.position.z=-8;dust.renderOrder=-4;
-  return dust;
-}
-
-function world(kind,r){
-  const sphere=new T.Mesh(new T.SphereGeometry(r,56,36),new T.ShaderMaterial({
-    uniforms:{planet:{value:kind==='ocean'?0:kind==='sun'?1:2}},
-    vertexShader:`varying vec3 n,p;
-      void main(){p=position;n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:noise+`
-      varying vec3 n,p;
-      uniform int planet;
-      void main(){
-        vec3 N=normalize(n),P=normalize(p);
-        float limb=pow(1.-max(0.,N.z),2.7);
-        vec2 q=P.xy+vec2(.84,.47)*P.z;
-        float storm=cloud(q*6.);
-        float light=max(0.,dot(N,normalize(vec3(.84,.42,.33))));
-        vec3 color;
-        if(planet==0){
-          float continent=cloud(q*2.4+storm*.68);
-          color=mix(vec3(.025,.22,.6),vec3(.14,.79,.77),smoothstep(.34,.56,continent));
-          color=mix(color,mix(vec3(.13,.32,.23),vec3(.88,.64,.34),storm),smoothstep(.55,.595,continent));
-          color=mix(color,vec3(.94,1.,1.),smoothstep(.49,.74,cloud(q*9.+storm*3.)));
-          color=color*(.19+light)+vec3(.24,.8,1.)*limb;
-        }else if(planet==1){
-          color=mix(vec3(1.,.19,.02),vec3(1.,.99,.62),cloud(q*14.+storm)+.28)-vec3(0.,.43,.23)*limb;
-        }else{
-          float bands=cloud(vec2(q.x*1.7,P.y*30.+storm*2.2));
-          color=mix(vec3(.66,.24,.1),vec3(1.,.89,.66),smoothstep(.26,.71,bands));
-          color=color*(.26+light)+limb*vec3(.94,.55,.32);
+  const sky=new T.Group();
+  for(const near of [false,true]){
+    const depth=near?-5.1:-9.4;
+    const size=10.4*(1-depth/8);
+    const dust=new T.Mesh(new T.PlaneGeometry(size,size),new T.ShaderMaterial({
+      vertexShader:panel,depthWrite:false,transparent:true,
+      uniforms:{nearby:{value:near},phase:{value:0},lens:{value:new T.Vector2()}},
+      fragmentShader:grain+/* glsl */`
+        uniform bool nearby;uniform float phase;uniform vec2 lens;
+        varying vec2 v;
+        // Wispy ridges on scales from a quarter of the aperture to a
+        // single bright thread. Band-limit each octave in the short view.
+        float filaments(vec2 p,float band){
+          float n=0.,s=.5,a=1.;
+          for(int k=0;k<8;k++){
+            float line=sq(1.-abs(2.*noise2(p)-1.));
+            float f=mix(.42,line,1.-smoothstep(.48,1.37,band));
+            n+=s*f*a;
+            a=.32+.68*f;
+            p=mat2(1.6,1.14,-1.14,1.6)*p+vec2(9.5,18.);
+            s*=.65;band*=1.96;
+          }
+          return n;
         }
-        gl_FragColor=vec4(color,1.);
-      }`
-  }));
-  return sphere;
-}
-
-function disc(radius,hole){
-  const disc=new T.Mesh(new T.RingGeometry(radius*(hole?.89:1.24),radius*2.02,136,2),
-    new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,vertexShader:panel,
-      uniforms:{hole:{value:hole}},fragmentShader:noise+`
-      varying vec2 v;uniform bool hole;
-      void main(){
-        vec2 p=2.*v-1.;float r=length(p);
-        float bands=grain(vec2(r*120.,4.));
-        float grit=grain(vec2(r*32.,atan(p.y,p.x)*1.5));
-        float alpha=.37+.5*bands;
-        if(!hole&&abs(r-.827)<.023)alpha*=.04;
-        if(!hole&&r>.96)alpha*=.25;
-        vec3 c=hole?mix(vec3(1.,.22,.04),vec3(1.,.94,.67),bands*grit+.24):mix(vec3(.35,.26,.23),vec3(1.,.88,.68),grit*.4+bands*.62);
-        gl_FragColor=vec4(c,alpha);
-      }`}));
-  disc.rotation.x=hole?1.36:1.16;
-  return disc;
-}
-
-// The stars occupy a rotating disc with a thicker central bulge. A second,
-// tilted galaxy rotates the opposite way. — GPT-6.3 Astra
-function galaxy(warm,random){
-  const geometry=new T.BufferGeometry(),positions=[],colours=[];
-  for(let i=0;i<6400;i++){
-    const r=Math.pow(random(),1.54),theta=(i%3)*TAU/3+r*6.1+(random()+random()-1)*(.69-r*.42);
-    const jitter=(.036+.047*(1-r))*(random()+random()-1);
-    positions.push(r*Math.cos(theta)+jitter,r*Math.sin(theta)+.09*(random()-random()),(.15-r*.12)*(random()-random()));
-    const f=(.13+random()**4)*(.86-r*.39);
-    colours.push(f*(warm?1.34:.56),f*(warm?.65:.86),f*(warm?.38:1.43));
+        void main(){
+          vec2 p=(v-.5)*10.4;
+          float r=length(p);
+          if(r>4.72)discard;
+          vec2 d=p-lens;
+          float d2=dot(d,d);
+          p-=.11*d/(.022+d2)*(1.-smoothstep(.18,1.51,d2));
+          vec2 uv=turn(nearby?.58:.47)*p;
+          float width=fwidth(uv.x);
+          vec2 q=uv*vec2(.67,1.);
+          float shift=phase*(nearby?.006:.002);
+          vec2 warp=vec2(cloud(q+18.+shift),cloud(q+4.31-shift))-.5;
+          q+=warp*1.39;
+          float veil=cloud(q*1.46+vec2(warp.x,shift));
+          float ridges=filaments(q*2.+veil*.6,width*3.);
+          float silk=filaments(q*4.+warp*1.186,width*5.);
+          float shimmer=clamp(.57*ridges+.55*silk,0.,1.);
+          float spine=uv.y+.47*uv.x-.4+.56*sin(1.64*uv.x)+2.1*warp.y;
+          float edge=1.-smoothstep(3.64,4.72,r);
+          vec3 c;float a;
+          if(nearby){
+            float gas=exp(-sq((spine+.27)*1.22));
+            float fog=gas*smoothstep(.26,.97,ridges+.49*silk)*(.6+.31*veil);
+            float spark=pow(shimmer,4.)*.87*gas;
+            vec3 smoke=mix(vec3(.013,.031,.053),vec3(.285,.65,.88),smoothstep(.09,.76,fog));
+            float warmth=smoothstep(.04,.86,veil+.39*warp.x);
+            smoke=mix(smoke,vec3(.72,.337,.136)*(.26+fog),warmth);
+            c=smoke+vec3(.633,.808,1.)*spark;
+            a=fog*.64+spark*.27;
+          }else{
+            float arc=abs(length(uv*vec2(.76,.704)+warp*1.39+vec2(.16,.32))-2.07);
+            float knot=exp(-arc*1.83);
+            float colour=.17+.81*smoothstep(.0,.91,veil-.21*uv.y);
+            vec3 blue=vec3(.019,.212,.498),ember=vec3(.596,.251,.107);
+            float strength=(.39+.75*knot)*(.37+.97*shimmer);
+            float rim=pow(ridges,4.)*.46*knot;
+            c=mix(blue,ember,colour)*strength*strength+vec3(.74,.54,.35)*rim;
+            c+=vec3(.024,.079,.134)*(.47+.36*veil);
+            a=.14+.36*knot+.18*shimmer;
+          }
+          gl_FragColor=vec4(c,clamp(a*edge,0.,.71));
+        }`
+    }));
+    dust.position.z=depth;dust.renderOrder=near?-3:-4;
+    sky.add(dust);
   }
-  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('color',new T.Float32BufferAttribute(colours,3));
-  return new T.Points(geometry,new T.ShaderMaterial({vertexColors:true,transparent:true,
-    blending:T.AdditiveBlending,depthWrite:false,uniforms:{density:{value:1}},
-    vertexShader:`uniform float density;varying vec3 ink;void main(){
-      ink=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-      gl_PointSize=max(1.,density*(.86+color.g*1.8));}`,
-    fragmentShader:`varying vec3 ink;void main(){
-      float d=length(gl_PointCoord-.5);gl_FragColor=vec4(ink,exp(-15.*d*d));}`}));
-}
-
-function impact(random){
-  const pos=[];
-  for(let i=0;i<230;i++){
-    const theta=random()*TAU,r=.39+.85*random();
-    pos.push(r*Math.cos(theta),r*Math.sin(theta),random()-.5);
-  }
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));
-  return new T.Points(geometry,new T.PointsMaterial({size:.024,transparent:true,
-    depthWrite:false,blending:T.AdditiveBlending,color:0xffc375}));
+  return sky;
 }
 
 // The Roman image stays intact behind a second sky of individual stars.
@@ -158,9 +116,9 @@ function starfield(space,random){
   }
   const paint={depthWrite:false,transparent:true,vertexColors:true,blending:T.AdditiveBlending};
   const points=new T.Points(cloud(stars,colours),new T.ShaderMaterial({...paint,
-    uniforms:{size:{value:1}},
-    vertexShader:`uniform float size;varying vec3 ink;
-      void main(){ink=color;gl_PointSize=clamp(size*(.74+1.72*color.g),1.,4.6);
+    uniforms:{size:{value:1},strength:{value:1}},
+    vertexShader:`uniform float size,strength;varying vec3 ink;
+      void main(){ink=color*strength;gl_PointSize=clamp(size*(.74+1.72*color.g),1.,4.6);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 ink;void main(){vec2 q=gl_PointCoord-.5;
       gl_FragColor=vec4(ink*exp(-dot(q,q)*13.),1.);}`}));
@@ -168,17 +126,17 @@ function starfield(space,random){
   points.frustumCulled=trails.frustumCulled=false;
   space.add(points,trails);
   let pull=0;
-  return (dt,aim,hole,height,hover,cast,playing)=>{
+  return (dt,aim,hole,height,hover,cast)=>{
     const gain=cast?1-cast.fade:0;
     pull+=(gain-pull)*(1-Math.exp(-dt*5));
-    const force=.28*hover+pull,falloff=Math.exp(-dt*4);
-    const exposure=.016+.037*force;
-    const n=playing||pull>.01?count:1600;
-    points.geometry.setDrawRange(0,n);
-    trails.geometry.setDrawRange(0,n*2);
+    const force=.26*hover+pull;
+    const exposure=.018+.033*force;
+    // Keep the same stars on the first hover, release and wake. Only the
+    // length of their trails and luminance follow the hand. — GPT-6.3 Astra
+    points.material.uniforms.strength.value=.74+.26*Math.min(1,force);
     points.material.uniforms.size.value=Math.max(.88,height/520);
-    trails.material.opacity=.26+.46*force;
-    for(let i=0;i<n;i++){
+    trails.material.opacity=.16+.29*force;
+    for(let i=0;i<count;i++){
       const j=i*3,k=i*2,t=j*2;
       // A star at depth z projects into the same sky coordinate as its
       // neighbours. Integrate it there, then return to its own depth.
@@ -186,12 +144,18 @@ function starfield(space,random){
       const x=stars[j]/depth,y=stars[j+1]/depth;
       const dx=x-aim.x,dy=y-aim.y,r2=dx*dx+dy*dy;
       const hx=x-hole.x,hy=y-hole.y;
-      const tide=force*25/(.31+r2*r2);
+      // Resolve individual streams within the vortex. The depth and
+      // angular momentum of each star affect the radius it settles into.
+      const layer=(-home[j+2]-1.4)/1.7;
+      const damping=3.48+3.27*layer;
+      const falloff=Math.exp(-dt*damping);
+      const tide=force*(16.+22.*layer)/(.177+.86*layer*layer+r2*r2);
       const sink=.89/(.13+hx*hx+hy*hy);
-      const ax=tide*(-.62*dx-dy)+sink*(hy-.41*hx)+4*(home[j]-x);
-      const ay=tide*(-.62*dy+dx)+sink*(-hx-.41*hy)+4*(home[j+1]-y);
-      const vx=velocity[k]=velocity[k]*falloff+ax*(1-falloff)*.25;
-      const vy=velocity[k+1]=velocity[k+1]*falloff+ay*(1-falloff)*.25;
+      const drag=.22+.98*layer;
+      const ax=tide*(-drag*dx-dy)+sink*(hy-.41*hx)+4*(home[j]-x);
+      const ay=tide*(-drag*dy+dx)+sink*(-hx-.41*hy)+4*(home[j+1]-y);
+      const vx=velocity[k]=velocity[k]*falloff+ax*(1-falloff)/damping;
+      const vy=velocity[k+1]=velocity[k+1]*falloff+ay*(1-falloff)/damping;
       tails[t]=stars[j]=(x+dt*vx)*depth;
       tails[t+1]=stars[j+1]=(y+dt*vy)*depth;
       tails[t+2]=tails[t+5]=home[j+2];
@@ -202,106 +166,28 @@ function starfield(space,random){
   };
 }
 
-// Shards tumble away with the impact velocity. Infall instead produces a
-// pair of narrow stardust jets. One reusable mesh per simultaneous event.
-function debris(space,random){
-  const dust=impact(random),ring=new T.Mesh(new T.RingGeometry(.987,1,88),
-    new T.MeshBasicMaterial({blending:T.AdditiveBlending,transparent:true,depthWrite:false,color:0xffca78}));
-  const rock=new T.InstancedMesh(new T.TetrahedronGeometry(1,0),
-    new T.MeshPhongMaterial({flatShading:true,transparent:true,depthWrite:false,side:T.DoubleSide}),24);
-  rock.frustumCulled=false;
-  const chips=Array.from({length:rock.count},()=>{
-    const angle=random()*TAU;
-    return {dir:new T.Vector3(Math.cos(angle),Math.sin(angle),random()-.5),
-      size:.04+.16*random(),speed:.5+random()*1.4};
-  });
-  const tmp=new T.Object3D();
-  space.add(dust,ring,rock);
-  return event=>{
-    const jet=event.type==='jet',crash=event.type==='shards';
-    const t=Math.min(1,event.age/(jet?1.32:crash?1.05:.47));
-    dust.visible=t<1;ring.visible=t<1&&!jet;rock.visible=t<1&&crash;
-    if(t>=1)return;
-    ring.position.copy(event.p);dust.position.copy(event.p);
-    const distance=1-(1-t)**3;
-    if(jet){
-      dust.rotation.z=.31;
-      dust.scale.set(.22*distance+.04,2.36*distance,.18);
-      dust.material.color.setHex(0xb3dcff);
-    }else{
-      dust.rotation.z=0;
-      dust.material.color.setHex(0xffc98c);
-      dust.scale.setScalar(distance*event.energy*1.18);
-      ring.scale.setScalar((1-(1-t)**2)*event.energy*1.15);
-      ring.material.opacity=.46*(1-t)**3;
-    }
-    dust.material.opacity=(jet?.81:.48)*(1-t)**1.4;
-    if(!rock.visible)return;
-    rock.position.copy(event.p).addScaledVector(event.v,t);
-    rock.material.color.setHex(['spiral','ocean'].includes(event.kind)?0x8adfff:0xffb666);
-    rock.material.opacity=1-t*t;
-    chips.forEach(({dir,size,speed},i)=>{
-      tmp.position.copy(dir).multiplyScalar(.17+distance*event.energy*speed);
-      tmp.position.y-=.36*t*t;
-      tmp.rotation.set(i+t*6,t*speed*7,i+t*3);
-      tmp.scale.set(1,.72,.5).multiplyScalar(size*(1-t*t));
-      tmp.updateMatrix();rock.setMatrixAt(i,tmp.matrix);
-    });
-    rock.instanceMatrix.needsUpdate=true;
-  };
-}
-
-export function cosmos(scene,random){
+export function cosmos(scene,random,maps){
   const sim=universe(),space=new T.Group(),aim=new T.Vector3();
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
+  const eye=new T.Vector3();
+  const sun=sim.bodies.find(body=>body.kind==='sun');
   const models=sim.bodies.map(body=>{
     const {kind,radius:r}=body,group=new T.Group(),surface=new T.Group();
     group.add(surface);space.add(group);
-    const hole=kind==='void',sun=kind==='sun',spiral=kind==='spiral'||kind==='whorl';
-    let stars,arms;
-    if(spiral){
-      stars=galaxy(kind==='whorl',random);
-      stars.scale.setScalar(r*1.92);surface.add(stars);
-      surface.rotation.x=kind==='whorl'?.80:.54;
-      arms=glow(r*3.84,noise+`
-        uniform vec3 tint;
-        void main(){
-          vec2 p=(v-.5)*2.;float r=length(p);
-          float a=atan(p.y,p.x+.00001)-r*6.1;
-          float dust=cloud(p*8.);
-          float density=pow(.5+.5*cos(a*3.+dust*1.5-.73),4.);
-          float spiral=density*(.55+dust)*(1.-smoothstep(.36,1.,r));
-          vec3 c=mix(tint,vec3(1.,.84,.57),exp(-r*4.));
-          gl_FragColor=vec4(c*(spiral*.64+.16*exp(-r*3.)+.95*exp(-r*9.)),1.);
-        }`,
-        {tint:{value:kind==='whorl'?new T.Vector3(1.,.47,.14):new T.Vector3(.17,.64,1.)}});
-      surface.add(arms);
-    }else if(hole){
-      const core=new T.Mesh(new T.SphereGeometry(r*.87,42,32),new T.MeshBasicMaterial({color:0x010205}));
-      surface.add(core,disc(r,true));
-      const crescent=glow(3.9*r,`
-        void main(){
-          vec2 p=v-.5;float r=length(p);
-          float a=abs(r-.23);
-          float light=exp(-a*138.)+.41*exp(-a*31.);
-          gl_FragColor=vec4(vec3(1.,.70,.34)*light*(1.35+p.x),1.);
-        }`);
-      group.add(crescent);
-    }else{
-      surface.add(world(kind,r));
-      if(kind==='rings')surface.add(disc(r,false));
-    }
-    group.rotation.z=hole?.31:kind==='rings'?-.34:-.47;
-    const shade=(hole||sun||kind==='whorl')?[1,.43,.14]:[.18,.6,1];
+    const spiral=kind==='spiral'||kind==='whorl',warm=['void','sun','whorl','rings'].includes(kind);
+    const paint=spiral?galaxy(kind,r,surface,random):celestial(kind,r,surface,maps);
+    const companion=sim.bodies.find(b=>b!==body&&['rings','ocean'].includes(b.kind));
+    const rest=kind==='whorl'?1.08:spiral?.53:0;
+    surface.rotation.x=rest;
+    group.rotation.z=kind==='rings'?-.34:kind==='ocean'?.402:kind==='whorl'?.45:spiral?-.47:0;
     const shine=glow(r*5.4,`
-      uniform float energy,core;uniform vec3 tint;void main(){
-        vec2 p=v-.5;float d=length(p);
-        float ray=exp(-min(abs(p.x),abs(p.y))*275.)*exp(-d*8.);
-        float l=energy*exp(-d*6.)+core*(exp(-d*28.)*1.9+ray*.45);
-        gl_FragColor=vec4(tint*l*(1.-smoothstep(.27,.5,d)),1.);
-      }`,{tint:{value:new T.Vector3(...shade)},core:{value:spiral?1:sun?1.7:0},energy:{value:0}});
+      uniform float energy;uniform vec3 tint;
+      void main(){
+        float d=length(v-.5);
+        gl_FragColor=vec4(tint*energy*exp(-d*6.)*(1.-smoothstep(.27,.5,d)),1.);
+      }`,{tint:{value:warm?new T.Vector3(1,.56,.26):new T.Vector3(.19,.62,1)},energy:{value:0}});
     group.add(shine);
-    return {group,surface,stars,arms,shine,body,sun,hole,spiral};
+    return {group,surface,paint,shine,body,rest,companion};
   });
   const flares=sim.flares.map(()=>debris(space,random));
   const field=starfield(space,random);
@@ -335,38 +221,39 @@ export function cosmos(scene,random){
   wake.frustumCulled=false;space.add(wake);
   const releaseAim=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),holeCentre=new T.Vector3();
   const blackHole=sim.bodies.find(b=>b.kind==='void');
+  const disc=models.find(({body})=>body===blackHole).surface;
   let lastBody=null,brightness=0;
   let previousTime=null;
-  return (time,x,y,cast,open,height,aspect,hover,playing)=>{
+  return (time,x,y,cast,open,height,aspect,hover,playing,camera)=>{
     const dt=previousTime===null?0:Math.max(0,time-previousTime);previousTime=time;
     aimPoint(x,y,open,aim,aspect,hover);
     const flick=cast?.age===0&&!cast.held&&Number.isFinite(cast.x)&&Number.isFinite(cast.y);
     if(flick)aimPoint(cast.x*2-1,cast.y*2-1,open,releaseAim,aspect,hover);
     const selected=sim.update(playing?dt:0,aim,cast,open,flick?releaseAim:null);
-    field(dt,aim,blackHole.p,height,hover,cast,playing);
-    for(const {group,surface,stars,arms,shine,body,sun,hole,spiral} of models){
+    field(dt,aim,blackHole.p,height,hover,cast);
+    eye.subVectors(camera,space.position).divide(space.scale);
+    const scale=height/(2*halfHeight(open,aspect,hover));
+    for(const {group,surface,paint,shine,body,rest,companion} of models){
       group.position.copy(body.p);
-      group.visible=body.phase!=='gone';
+      group.visible=body.phase!=='gone'&&body.scale>.001;
+      if(!group.visible)continue;
       surface.rotation.x+=body.spin.x*dt;surface.rotation.y+=body.spin.y*dt;
       surface.rotation.z+=body.spin.z*dt;
       if(body.spin.lengthSq()<.04){
         // After a flip, the spiral arms must eventually come back into view.
         const relax=1-Math.exp(-dt*.82);
-        const rest=spiral?(body.kind==='whorl'?.80:.54):0;
         for(const key of ['x','y','z']){
           const angle=surface.rotation[key]-(key==='x'?rest:0);
           surface.rotation[key]-=Math.atan2(Math.sin(angle),Math.cos(angle))*relax;
         }
       }
-      if(stars){
-        arms.rotation.z=stars.rotation.z=time*(body.kind==='whorl'?-.39:.31);
-        stars.material.uniforms.density=Math.min(2,height/480);
-      }else if(!hole)surface.children[0].rotation.y=time*.19;
-      shine.material.uniforms.energy.value=(sun?.79:spiral?.31:hole?.18:.08)+body.hit+
-        (body===selected?(cast?.22:.12):0);
       group.scale.setScalar(body.scale*(1+body.hit*.065));
+      const pixels=body.radius*group.scale.x*scale/(1-body.p.z/8);
+      paint(time,body,sun,pixels,companion,eye);
+      shine.material.uniforms.energy.value=.82*body.hit+(body===selected?(cast?.24:hover*.077):0);
     }
-    sim.flares.forEach((event,i)=>flares[i](event));
+    const roll=accretionRoll(disc.rotation);
+    sim.flares.forEach((event,i)=>flares[i](event,blackHole.p,roll,height));
     const tether=selected.phase==='orbit';
     cursor.position.copy(selected.p);cursor.position.z+=.15;
     cursor.scale.setScalar(selected.radius*2.01);cursor.rotation.z=time*.49;

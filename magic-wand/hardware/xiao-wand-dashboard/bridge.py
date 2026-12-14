@@ -698,13 +698,25 @@ def key_icon(bundle):
     except (OSError,ValueError,TypeError,plistlib.InvalidFileException):pass
     return None
 
+class DashboardServer(ThreadingHTTPServer):
+    # A browser and the embedded window can open together. The default
+    # five pending connections dropped module imports on the Mac, leaving
+    # just the poster. This bounds pending accepts, not sensor samples.
+    request_queue_size=64
+
 def make_handler(store,assets,port,actions=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
-    files.update({'/assembly.bin':('assembly.bin','application/octet-stream'),'/roman.jpg':('roman.jpg','image/jpeg'),'/orientation.png':('orientation.png','image/png')})
+    # The renderer, native bundle and HTTP allowlist share one manifest.
+    # Only its literal basenames can be addressed via the local service.
+    files['/orientation.png']=('orientation.png','image/png')
+    types={'.bin':'application/octet-stream','.mjs':'text/javascript','.jpg':'image/jpeg'}
+    for name in Path(__file__).with_name('observatory-assets.txt').read_text().splitlines():
+        if not re.fullmatch(r'[a-z0-9-]+\.(?:bin|mjs|jpg)',name):raise ValueError('Invalid observatory asset')
+        files['/'+name]=(name,types[Path(name).suffix])
     files['/library.png']=('library.png','image/png')
     icons={'/icons/'+key+'.png':key_icon(Path('/Applications')/(app+'.app')) for key,app in KEY_APPS.items()}
-    for module in ('orbit.mjs','cosmos.mjs','library.mjs','backdrop.mjs','lair.mjs','assembly.mjs','beam.mjs'):
+    for module in ('library.mjs','backdrop.mjs'):
         files['/'+module]=(module,'text/javascript')
     # Match the relative imports under the repo root and in the signed app.
     # Only these two pinned modules are public. Never map an arbitrary path.
@@ -770,7 +782,8 @@ def main():
     args=parser.parse_args()
     if args.hardware and args.receiver:parser.error('choose --hardware (diagnostic sketch) or --receiver (control firmware), not both')
     recorder=RollingReadings(args.record_dir) if args.receiver and not args.no_record else None
-    store=Store(recorder=recorder);halt=threading.Event();server=ThreadingHTTPServer(('127.0.0.1',args.port),make_handler(store,args.assets,args.port,ActionControl(args.receiver_socket.parent) if args.receiver else None));server.daemon_threads=True
+    store=Store(recorder=recorder);halt=threading.Event()
+    server=DashboardServer(('127.0.0.1',args.port),make_handler(store,args.assets,args.port,ActionControl(args.receiver_socket.parent) if args.receiver else None))
     if args.receiver:store.observer=ReceiverObserver(args.receiver_socket,store,halt);store.inputs_reader=ReceiverInputs(args.receiver_log,store,halt)
     threading.Thread(target=server.serve_forever,daemon=True).start();print(f'Magic Wand live dashboard: http://127.0.0.1:{args.port}/',flush=True)
     try:

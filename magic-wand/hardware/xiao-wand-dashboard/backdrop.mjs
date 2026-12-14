@@ -16,8 +16,8 @@ export function aperture(){
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
   let generation=0,engine=null,pending=false,visible=false,failed=false,frame=0,then=0,seconds=0;
-  const room=canvas.parentElement, panel=document.querySelector('main');
-  let x=0,y=0,wantX=0,wantY=0,dirty=true,side=0,opening=0,offset=0;
+  const room=canvas.parentElement;
+  let x=0,y=0,wantX=0,wantY=0,dirty=true,opening=0,offset=0;
   const active=()=>visible && !document.hidden && !quiet.matches && !failed;
   const button=document.getElementById?.('cast');
   const beam=button&&portalCast(button,room,active,sync);
@@ -43,7 +43,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(!active() || !engine){stop();return;}
     frame=0;
     const moving=Math.abs(x-wantX)+Math.abs(y-wantY)>.001 || Math.abs(hover-Number(over))>.001;
-    const interval=playing?14:moving?30:49;
+    const interval=playing||moving?0:49;
     if(then&&now-then<interval&&!dirty&&!beam?.playing){
       frame=requestAnimationFrame(paint);return;
     }
@@ -65,8 +65,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     try{
       if(dirty){
         opening=room.clientHeight;
-        side=panel?Math.max(0,panel.offsetLeft-16):0;
-        engine.resize(canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio||1,opening,side,...(beam?[open]:[]));
+        engine.resize(canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio||1,opening);
         dirty=false;
       }
       offset=Math.max(0,window.scrollY);
@@ -88,7 +87,12 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       if(quiet.matches)canvas.classList.remove('lit');
       return;
     }
-    if(pending||frame)return;
+    if(frame)return;
+    // Ethan should be able to grab what he sees on the opening still.
+    // Start the clock on the first drawn frame, even if the press and
+    // release both happened while the texture or the meshes were loading.
+    if(button)button.hidden=false;
+    if(pending)return;
     if(!engine){
       const token=++generation;
       pending=true;

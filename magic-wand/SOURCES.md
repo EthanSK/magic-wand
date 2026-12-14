@@ -536,10 +536,31 @@ The experiment label shows confirmed readback and measured counters separately. 
 ## Diagnostics sky and Wand
 
 The observatory uses the [Roman image of Abell 3128](https://science.nasa.gov/asset/roman/abell-3128/)
-([original 2000 × 1355 JPEG](https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/2000x1355.jpg)).
+([7159 × 3322 JPEG](https://assets.science.nasa.gov/content/dam/science/missions/rst/releases/2026/12/STScI-01M8YEM6DKGDVYNZAXYC0F3DBX.jpg/jcr:content/renditions/25.jpg)).
 Image by NASA, Caltech/IPAC and STScI. Processing by Robert Hurt, Alyssa Pagan,
 Joseph DePasquale, Dario Fadda, Vihang Mehta and Maxime Rizzo.
-The foreground observatory and flare are illustrations.
+The lens, galaxies, moving stars and planets are artistic additions.
+
+Earth uses NASA Goddard’s [Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/)
+by Reto Stöckli and Robert Simmon for the
+[daytime surface](https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/land_shallow_topo_2048.jpg)
+and [clouds](https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg).
+The city lights use NASA Earth Observatory’s
+[Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)
+([2016 map](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_01deg.jpg)).
+
+The furniture uses Rob Tuytel’s [Fine Grained Wood](https://polyhaven.com/a/fine_grained_wood)
+colour map and [Rusty Metal 02](https://polyhaven.com/a/rusty_metal_02)
+OpenGL normal and roughness maps (1K JPEGs from Poly Haven, [CC0](https://polyhaven.com/license)).
+The observatory, animated instruments, lamps and bookcases are original work.
+
+The editable sources for the telescope, armillary sphere and lantern are in
+`scripts/observatory/`. From this component, run
+`blender --background --factory-startup --python-exit-code 1 --python scripts/observatory/build.py`
+(tested in Blender 5.3.1) to export the meshes, contact shadows and motion curves
+to `furnishings.bin`. Append `-- --check` to compare with the existing export,
+or `-- --projects DIRECTORY` to open the resulting models as separate editable
+Blender projects. Make permanent changes in the Python sources.
 
 Run `node scripts/debug_assembly.mjs` in this component to regenerate the two views’
 shared mesh from the fitted R103 assembly guide and its original printed parts.

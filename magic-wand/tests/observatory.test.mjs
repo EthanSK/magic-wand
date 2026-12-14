@@ -43,19 +43,21 @@ test('a still poster needs neither a renderer nor a motion loop',async t=>{
 });
 
 test('no WebGL leaves the header and poster alone',async t=>{
-  const a=fixture(t,{context:false});await a.events.visible(true);
+  const {button}=sky();
+  const a=fixture(t,{context:false,control:button});await a.events.visible(true);
+  assert.equal(button.hidden,true);
   assert.ok(!a.lit());assert.ok(!a.active());assert.deepEqual(a.draws,[]);
 });
 
 test('the lair stops offscreen, resizes, and returns without replaying elapsed time',async t=>{
   const a=fixture(t);
   await a.events.visible(true);a.frame(100);a.frame(110);a.frame(151);
-  assert.deepEqual(a.sizes,[[950,240,1,240,0]]);assert.equal(a.draws.length,2);
+  assert.deepEqual(a.sizes,[[950,240,1,240]]);assert.equal(a.draws.length,2);
   await a.events.visible(false);assert.ok(!a.active());
   a.canvas.clientWidth=375;a.events.resize();
   await a.events.visible(true);a.frame(50000);
   assert.equal(a.draws[1][0],a.draws[2][0]);
-  assert.deepEqual(a.sizes.at(-1),[375,240,1,240,0]);assert.equal(a.loads(),1);
+  assert.deepEqual(a.sizes.at(-1),[375,240,1,240]);assert.equal(a.loads(),1);
   a.page.hidden=true;await a.events.visibilitychange();assert.ok(!a.active());
   a.page.hidden=false;await a.events.visibilitychange();a.frame(51000);
   a.events.webglcontextlost({preventDefault(){}});
@@ -67,7 +69,7 @@ test('the mouse aims the wand, touch leaves it alone and the hidden header sleep
   const a=fixture(t);
   a.panel.offsetLeft=76;a.canvas.clientHeight=600;
   await a.events.visible(true);a.frame(100);
-  assert.deepEqual(a.sizes,[[950,600,1,240,60]]);
+  assert.deepEqual(a.sizes,[[950,600,1,240]]);
   a.events.pointermove({pointerType:'touch',clientX:0,clientY:0});
   a.frame(160);assert.deepEqual(a.draws.at(-1).slice(1),[0,0,0]);
   a.events.pointermove({pointerType:'mouse',clientX:950,clientY:0});
@@ -146,6 +148,43 @@ test('a tap between frames gets a full first frame, a smooth release and no dupl
   assert.equal(beam.sample(1485),null);assert.equal(beam.playing,false);
 });
 
+test('a click while the opening still is showing survives the handover to live 3D',async t=>{
+  const {button,send}=sky();
+  // The real scheduler replaces the stand-alone cast listeners on this button.
+  button.hidden=true;
+  let complete;
+  const shots=[];
+  const a=fixture(t,{control:button,load:()=>new Promise(r=>{complete=r})});
+  const loading=a.events.visible(true);
+  await Promise.resolve();
+  assert.ok(!button.hidden&&!a.lit());
+  send('pointerdown');send('pointerup');
+  complete({resize(){},draw(...args){shots.push({...args[4]});}});
+  await loading;
+  a.frame(750);
+  assert.ok(a.lit());
+  assert.equal(shots.length,1);
+  const {held,age,fade,startX,startY}=shots[0];
+  assert.deepEqual([held,age,fade,startX,startY],[false,0,0,.2,.6]);
+  a.frame(850);
+  assert.equal(shots[1].age,.1);
+});
+
+test('leaving while loading cancels a pending grab and restores normal scrolling',async t=>{
+  const {button,send,capture}=sky();
+  let complete;
+  const a=fixture(t,{control:button,load:()=>new Promise(r=>{complete=r})});
+  const loading=a.events.visible(true);
+  await Promise.resolve();
+  send('pointerdown');assert.equal(capture(),7);
+  await a.events.visible(false);
+  assert.equal(capture(),null);assert.ok(button.hidden);
+  complete({resize(){},draw(...args){assert.equal(args[4],null);}});
+  await loading;
+  await a.events.visible(true);a.frame(790);
+  assert.ok(a.lit()&&!button.hidden);
+});
+
 test('a captured beam stays bright, follows its own pointer and clamps outside the sky',()=>{
   const {send,beam,capture}=sky();
   send('pointerdown');beam.sample(1);
@@ -187,7 +226,7 @@ test('keyboard holds ignore key repeats and support an assistive click',()=>{
 test('the first cast bypasses the idle frame limit and stops on scroll, hide and motion changes',async t=>{
   const {send,button,capture}=sky();button.hidden=true;
   const a=fixture(t,{control:button});
-  await a.events.visible(true);assert.equal(button.hidden,true);
+  await a.events.visible(true);assert.equal(button.hidden,false);
   a.frame(100);assert.equal(button.hidden,false);
   send('pointerdown');a.frame(107);assert.equal(a.draws.at(-1)[4].age,0);
   a.events.scroll();a.frame(200);assert.equal(a.draws.at(-1)[4],null);assert.equal(capture(),null);
@@ -310,4 +349,166 @@ test('the four emblems follow the firmware roles, bottom-key swap, permission an
   assert.match(keyLayout({circleScreenshot:false})[0].description,/off.*screen recording/);
   for(const key of keys)assert.ok(swift.includes('"'+key.href+'"'));
   assert.equal(keys[1].href,keys[2].href);
+});
+
+import {Group,Vector3} from '../../docs/lib/three-0.185.1/three.module.min.js';
+import {celestial,detailAt,accretionRoll} from '../hardware/xiao-wand-dashboard/worlds.mjs';
+import {galaxy} from '../hardware/xiao-wand-dashboard/galaxy.mjs';
+import {backingScale} from '../hardware/xiao-wand-dashboard/lair.mjs';
+import {furnish,unpack,sample} from '../hardware/xiao-wand-dashboard/furnishings.mjs';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {gunzipSync} from 'node:zlib';
+
+function furnishings(){
+  const file=new URL('../hardware/xiao-wand-dashboard/furnishings.bin',import.meta.url);
+  return new Uint8Array(gunzipSync(readFileSync(file))).buffer;
+}
+
+test('the library matches the editable Blender scenes, with intact bevels and animation tracks',()=>{
+  const bytes=furnishings();
+  const {sources,models,contact}=unpack(bytes);
+  assert.deepEqual(Object.keys(sources),['armillary.py','build.py','refractor.py','sconce.py','studio.py']);
+  for(const [name,digest] of Object.entries(sources)){
+    const file=new URL('../scripts/observatory/'+name,import.meta.url);
+    assert.equal(createHash('sha256').update(readFileSync(file)).digest('hex'),digest,name);
+  }
+  const normal=new Vector3();
+  for(const {geometry,count,cast,axis} of Object.values(models).flat()){
+    for(const key of ['position','normal','finish','local'])assert.equal(geometry.attributes[key].count,count);
+    assert.ok(geometry.index.count>=3);
+    for(let i=0;i<count;i++){
+      normal.fromBufferAttribute(geometry.attributes.normal,i);
+      assert.ok(Math.abs(normal.length()-1)<.0001);
+    }
+    if(cast.length){
+      assert.ok(Math.abs(new Vector3(...axis).length()-1)<1e-6);
+      assert.equal(cast[0],0);
+      assert.ok(Math.abs(Math.cos(cast.at(-1))-1)<1e-7);
+      assert.ok(cast.every((angle,i)=>!i||Math.abs(angle-cast[i-1])<.55));
+    }
+  }
+  const {size,texture}=contact;
+  const mask=texture.image.data;
+  assert.equal(mask.length,size*size*2);
+  // Contact fades to zero before the border so clamping cannot paint
+  // shadow streaks across the rest of the desk. Each stand casts its own.
+  const covered=[0,0];
+  for(let i=0;i<size*size;i++){
+    const x=i%size,y=Math.floor(i/size);
+    for(const c of [0,1]){
+      const shade=mask[2*i+c];
+      if(!x||!y||x===size-1||y===size-1)assert.equal(shade,0);
+      if(shade>200)covered[c]++;
+    }
+  }
+  assert.ok(covered[0]>covered[1]&&covered[1]>20);
+  assert.throws(()=>unpack(furnishings().slice(0,-10)));
+});
+
+test('the brass rings wind a full turn on a tap and the telescope follows the mouse on its own axle',()=>{
+  const room=new Group(),rail=new Group(),library=unpack(furnishings());
+  const animate=furnish(room,rail,undefined,library);
+  const sky=rail.getObjectByName('sky spindle'),tube=rail.getObjectByName('elevation spindle');
+  const ring=library.models.armillary.find(group=>group.name==='sky');
+  const axis=new Vector3(...ring.axis).normalize();
+  const base=rail.children[1].getObjectByName('fixed');
+  rail.updateMatrixWorld(true);
+  const start=base.matrixWorld.clone();
+  assert.equal(room.children.length,2);
+  // Both lanterns draw from a single mesh. Lighting varies with position.
+  assert.equal(room.children[0].children[0].geometry,room.children[1].children[0].geometry);
+  animate(0,0,0,{age:0});
+  const pivot=sky.position.clone(),initial=tube.quaternion.clone();
+  let turn=0;
+  for(let frame=1;frame<=60;frame++){
+    const prior=sky.quaternion.clone(),time=frame/library.fps;
+    animate(time,0,0,frame===14?{age:0}:null);
+    turn+=prior.angleTo(sky.quaternion);
+    const expected=prior.setFromAxisAngle(axis,sample(ring.cast,frame)+.23*Math.sin(.48*time));
+    assert.ok(expected.angleTo(sky.quaternion)<1e-6);
+    assert.deepEqual(sky.position,pivot);
+  }
+  assert.ok(turn>Math.PI*2&&turn<7);
+  assert.ok(initial.angleTo(tube.quaternion)<1e-6);
+  rail.updateMatrixWorld(true);
+  assert.ok(base.matrixWorld.equals(start));
+  animate(2,0,1,null);
+  rail.updateMatrixWorld(true);
+  assert.ok(initial.angleTo(tube.quaternion)>.08);
+  assert.ok(base.matrixWorld.equals(start));
+});
+
+test('a desktop uses every backing pixel within the real GPU limits',()=>{
+  assert.equal(backingScale(1720,907,2,[16384,16384],16384),2);
+  assert.equal(backingScale(3440,1440,2,[16384,16384],16384),2);
+  assert.equal(backingScale(3000,6000,2,[8192,7200],8192),1.2);
+  assert.equal(backingScale(10000,5000,1,[16384,16384],8192),.8192);
+  assert.equal(detailAt(22),0);assert.equal(detailAt(106),1);
+  assert.ok(detailAt(36)>0&&detailAt(36)<detailAt(84));
+});
+
+test('a first mouse move gets consecutive display frames before the first click',async t=>{
+  const a=fixture(t);window.devicePixelRatio=2;
+  await a.events.visible(true);a.frame(100);
+  assert.equal(a.sizes[0][2],2);
+  for(let i=0;i<5;i++){
+    const n=a.draws.length;
+    a.events.pointermove({pointerType:'mouse',clientX:540+12*i,clientY:87});
+    a.frame(108+8*i);
+    assert.equal(a.draws.length,n+1);
+    assert.ok(a.draws.at(-1)[1]>0&&a.draws.at(-1)[2]>0);
+  }
+});
+
+test('the same depth-resolved galaxy fills in on approach, rotating dust and stars together',()=>{
+  let state=42;
+  const random=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/2**32;
+  const group=new Group(),paint=galaxy('spiral',.49,group,random);
+  const disc=group.children[0],cloud=disc.children.find(o=>o.isPoints);
+  const geometry=cloud.geometry;
+  const xyz=geometry.getAttribute('position');
+  assert.ok(xyz.count>40000&&xyz.array.every(Number.isFinite));
+  let high=false,low=false;
+  for(let i=0;i<xyz.count;i++){
+    high ||= xyz.getZ(i)>.1;low ||= xyz.getZ(i)<-.1;
+  }
+  assert.ok(high&&low);
+  const seen=[];
+  for(const size of [14,35,58,85,164]){
+    paint(0,null,null,size);seen.push(geometry.drawRange.count);
+    assert.equal(geometry.getAttribute('position'),xyz);
+  }
+  assert.ok(seen[0]>1000&&seen[0]<seen[1]&&seen[1]<seen[2]&&seen[2]<seen[3]);
+  assert.equal(seen[3],xyz.count);assert.equal(seen[4],xyz.count);
+  const before=disc.rotation.z;
+  paint(2,null,null,140);assert.notEqual(disc.rotation.z,before);
+  assert.equal(cloud.parent,disc.children[0].parent);
+  paint(3,null,null,14);assert.equal(geometry.drawRange.count,seen[0]);
+});
+
+test('moving sun, eclipse and eye stay in the same frame as a tumbling planet',()=>{
+  const [planet,sun,other]=['rings','sun','ocean'].map(kind=>universe().bodies.find(b=>b.kind===kind));
+  const parent=new Group(),surface=new Group(),eye=new Vector3(0,0,8);
+  parent.add(surface);
+  const paint=celestial(planet.kind,planet.radius,surface,{});
+  const globe=surface.children[0],u=globe.children[0].material.uniforms;
+  assert.equal(globe.children[1].material.uniforms,u);
+  for(const scale of [1,.67,.04]){
+    surface.rotation.set(scale*.58,-scale,scale*.93);
+    parent.rotation.z=-.48;parent.scale.setScalar(scale);
+    sun.scale=scale;
+    paint(2,planet,sun,76,other,eye);
+    parent.updateMatrixWorld(true);
+    const displaced=(point)=>point.clone().sub(planet.p);
+    const delta=displaced(sun.p).normalize();
+    assert.ok(u.light.value.clone().transformDirection(globe.matrixWorld).distanceTo(delta)<1e-6);
+    assert.ok(u.eye.value.clone().applyMatrix4(globe.matrixWorld).distanceTo(displaced(eye))<1e-6);
+    const obstacle=new Vector3().copy(u.blocker.value);
+    assert.ok(obstacle.applyMatrix4(globe.matrixWorld).distanceTo(displaced(other.p))<1e-6);
+    assert.equal(u.sunlight.value,scale);
+    assert.ok(Number.isFinite(accretionRoll(surface.rotation)));
+  }
+  sun.phase=other.phase='gone';paint(3,planet,sun,85,other,eye);
+  assert.equal(u.sunlight.value,0);assert.equal(u.blocker.value.w,0);
 });
