@@ -8,7 +8,9 @@ import {vault} from './vault.mjs';
 import {chamberMaps} from './finishes.mjs';
 import {planetMaps} from './worlds.mjs';
 import {halfHeight} from './orbit.mjs';
-import {createBeam} from './beam.mjs';
+import {createLens} from './lens.mjs';
+import {galaxyMaps} from './galaxy.mjs';
+import {createBeam,resonance} from './beam.mjs';
 import {fittedWand} from './assembly.mjs';
 
 function randomSequence(seed) {
@@ -23,18 +25,13 @@ async function makeSky(){
   image.anisotropy=4;
   image.wrapS=image.wrapT=T.MirroredRepeatWrapping;
   const height=26.78,width=height*image.image.width/image.image.height;
-  // Bend the distant sky around the projected hole without distorting the
-  // foreground Wand or chamber. The lens is an artistic approximation.
   const material=new T.ShaderMaterial({
-    uniforms:{sky:{value:image},lens:{value:new T.Vector2()},dimensions:{value:new T.Vector2(width,height)}},
+    uniforms:{sky:{value:image},dimensions:{value:new T.Vector2(width,height)}},
     vertexShader:`varying vec2 xy;
       void main(){xy=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader:`varying vec2 xy;uniform sampler2D sky;uniform vec2 lens,dimensions;
+    fragmentShader:`varying vec2 xy;uniform sampler2D sky;uniform vec2 dimensions;
       void main(){
-        vec2 d=xy-lens;
-        float r=dot(d,d);
-        vec2 bend=.74*d/(.19+r)*(1.-smoothstep(.7,6.,r));
-        vec3 c=texture2D(sky,.5+(xy-bend)/dimensions).rgb;
+        vec3 c=texture2D(sky,.5+xy/dimensions).rgb;
         gl_FragColor=vec4(c*vec3(.247,.312,.424),1.);
         #include <colorspace_fragment>
       }`
@@ -45,28 +42,42 @@ async function makeSky(){
 // One small diffraction star anchors the threads to the tip.
 const novaShader=`
   varying vec2 v;
-  uniform float time;
+  uniform float time,power,phase,flare;
+  uniform vec3 primary,secondary;
   void main(){
-    vec2 p=abs(v-.5);float d=length(p);
-    float crossLight=exp(-min(p.x,p.y)*250.)*exp(-d*8.);
-    vec3 c=vec3(.34,.74,1.)*.39*exp(-d*9.);
-    c+=vec3(1.,.79,.53)*(crossLight*.76+exp(-d*55.)*2.);
-    gl_FragColor=vec4(c*(.92+.08*sin(time*2.)),1.);
+    vec2 q=v-.5,p=abs(q);float d=length(p);
+    float ray=exp(-min(p.x,p.y)*230.);
+    float a=phase*.15+.48;
+    vec2 k=abs(mat2(cos(a),sin(a),-sin(a),cos(a))*q);
+    float spike=exp(-min(k.x,k.y)*314.);
+    float pulse=.9+.1*sin(phase*1.4+time);
+    vec3 c=primary*exp(-d*11.)*(.42+power*.72);
+    c+=(primary*ray+secondary*spike*(.41+flare))*exp(-d*10.)*(.81+.83*power);
+    c+=vec3(1.,.94,.84)*exp(-d*57.)*(2.1+power);
+    gl_FragColor=vec4(c*pulse*(1.-smoothstep(.34,.5,d)),1.);
   }`;
 
 const up=new T.Vector3(0,1,0);
 const vector=(x,y,z)=>new T.Vector3(x,y,z);
-function fitGrip(scene,model){
-  // The model is centred on the 500 mm tube. Pivot at the fitted keys,
-  // with the XIAO near the tip. The back of the rod extends below the sill.
-  const wand=new T.Group(),tip=vector(.38,.69,1.33);
-  const axis=vector(-.70,.46,-.55).normalize(),size=5.14;
-  model.scale.setScalar(size/500);
-  model.position.copy(tip).addScaledVector(axis,-size/2);
+export function fitGrip(scene,model){
+  // Ethan's wrist stays put. The keys are 84 mm up the fitted tube from
+  // centre. Rotate the whole assembly around that point, including the tip.
+  const wand=new T.Group(),axis=vector(-.70,.46,-.55).normalize();
+  const scale=5.14/500,lever=(250-84)*scale;
+  model.scale.setScalar(scale);
+  model.position.copy(axis).multiplyScalar(-84*scale);
   model.quaternion.setFromUnitVectors(up,axis);
   model.rotateY(-.65);
   wand.add(model);scene.add(wand);
-  return {wand,tip,axis};
+  const aim=new T.Vector3();
+  return (camera,direction,point)=>{
+    const span=9.4/camera.projectionMatrix.elements[5];
+    const pivot=wand.position.set(Math.min(.39,camera.aspect*.42)*span,-.34*span,-4.7)
+      .applyMatrix4(camera.matrixWorld);
+    aim.copy(direction).multiplyScalar(1.32).sub(pivot).normalize();
+    wand.quaternion.setFromUnitVectors(axis,aim);
+    point.copy(pivot).addScaledVector(aim,lever+.08);
+  };
 }
 
 // Three reserves a backing buffer for the whole window. Scale both axes
@@ -78,32 +89,31 @@ export function backingScale(w,h,density,viewport,buffer){
 // Shared still-frame renderer for the native header, no-WebGL fallback and
 // reduced motion. The interactive page advances only while actually visible.
 export async function observatory(canvas,context){
-  const [sky,model,maps,finishes,library]=await Promise.all([
-    makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings()
+  const [sky,model,maps,finishes,library,discs]=await Promise.all([
+    makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps()
   ]);
   const renderer=new T.WebGLRenderer({canvas,context,antialias:true,powerPreference:'low-power'});
   // A failed GPU program must leave the static picture in place.
   renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
     throw new Error('Observatory shader unavailable '+gl.getShaderInfoLog(vertex)+gl.getShaderInfoLog(fragment));
   };
-  const scene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
+  const scene=new T.Scene(),skyScene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
   const clouds=nebula();
-  sky.position.z=-14.6;scene.add(sky,clouds);
-  const planets=cosmos(scene,randomSequence(106),maps);
+  sky.position.z=-14.6;skyScene.add(sky,clouds);
+  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs);
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
-  const {wand,tip,axis}=fitGrip(scene,model),point=new T.Vector3();
+  const pose=fitGrip(scene,model),point=new T.Vector3();
   const halo=new T.PlaneGeometry(1.2,1.2);
   const nova=new T.Mesh(halo,new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
-    uniforms:{time:{value:0}},
+    uniforms:{time:{value:0},phase:{value:0},primary:{value:null},secondary:{value:null},power:{value:0},flare:{value:0}},
     vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:novaShader
   }));
-  nova.position.copy(tip);nova.position.z+=.14;
   nova.material.depthTest=false;nova.renderOrder=8;scene.add(nova);
   const flash=new T.PointLight(0xffdaa7,15,12,1.65);
-  flash.position.copy(tip).add(vector(0,.11,.37)); scene.add(flash);
+  scene.add(flash);
   const blue=new T.DirectionalLight(0x80cafa,1.25);
   blue.position.set(-5,5,2);
   const rim=new T.DirectionalLight(0xffc884,1.35);
@@ -124,7 +134,7 @@ export async function observatory(canvas,context){
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     camera.aspect=width/opening;
   }
-  const aim=new T.Vector3(),castLight=new T.Color(),pivot=vector(1.83,-1.19,3.66);
+  const lens=createLens(renderer,camera),absorb=resonance();
   function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,playing=true){
     // One continuous frame, cropped at the bottom of the header. Skip it
     // entirely once the aperture has scrolled away.
@@ -141,44 +151,36 @@ export async function observatory(canvas,context){
     camera.updateProjectionMatrix();
     camera.position.set(.23*x,.14*y,8);
     camera.lookAt(0,0,0);
-    const {direction,target,holeCentre,radius,tether}=planets(time,x,y,cast,open,opening,camera.aspect,hover,playing,camera.position);
-    const eye=camera.position,depth=(sky.position.z-eye.z)/(holeCentre.z-eye.z);
-    sky.material.uniforms.lens.value.set(eye.x+(holeCentre.x-eye.x)*depth,eye.y+(holeCentre.y-eye.y)*depth);
-    for(const layer of clouds.children){
-      const z=(layer.position.z-eye.z)/(holeCentre.z-eye.z),u=layer.material.uniforms;
-      u.phase.value=time;
-      u.lens.value.set(eye.x+(holeCentre.x-eye.x)*z,eye.y+(holeCentre.y-eye.y)*z)
-        .multiplyScalar(8/(8-layer.position.z));
-    }
-    const force=cast?(1-cast.fade)*(1-Math.exp(-cast.age*18)):0;
-    // The grip floats up, down and sideways with the hand. Maintain
-    // space between the near tip and the far end, even on short casts.
-    const lift=.038*Math.sin(time*1.83);
-    pivot.set(1.47+.405*direction.x,-1.08+.405*direction.y+lift,3.66+.08*Math.cos(time));
-    aim.subVectors(direction,pivot).normalize();
-    wand.quaternion.setFromUnitVectors(axis,aim);
-    point.copy(pivot).lerp(direction,.30+.019*force);
-    wand.position.copy(tip).applyQuaternion(wand.quaternion).negate().add(point);
-    // Keep the diffraction spike just ahead of the PCB in the viewer's ray.
-    nova.position.copy(point).addScaledVector(aim,.116);nova.position.z+=.176;
+    camera.updateMatrixWorld();
+    const {direction,target,holeCentre,holeRadius,charge,roll,kind,radius,tether}=
+      planets(time,x,y,cast,open,opening,camera.aspect,hover,playing,camera.position);
+    for(const layer of clouds.children)layer.material.uniforms.phase.value=time;
+    const energy=absorb(time,kind,hover,cast);
+    pose(camera,direction,point);
+    nova.position.copy(point);nova.position.z+=.08;
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);
-    nova.scale.setScalar(.41+.25*force);
-    nova.material.uniforms.time.value=time;
-    flash.intensity=2.86+force*3.5;
-    flash.color.setHex(0xffdaa7);
-    if(cast)flash.color.lerp(castLight.setHSL((.51+cast.age*.09)%1,.6,.68),force);
-    chamber(time,x,y,open,force,flash.position,opening,cast);
-    beam(tether?cast:null,point,target,radius,camera,opening);
+    nova.scale.setScalar(.49+.42*energy.power);
+    const u=nova.material.uniforms;
+    u.time.value=time;u.primary.value=energy.a;u.secondary.value=energy.b;
+    for(const k of ['phase','flare','power'])u[k].value=energy[k];
+    flash.intensity=2.86+energy.power*5.2;
+    flash.color.copy(energy.a);
+    chamber(time,x,y,open,energy.power,flash.position,opening,cast,energy.a);
+    beam(tether?cast:null,point,target,radius,camera,opening,energy);
+    renderer.render(skyScene,camera);
+    lens.draw(holeCentre,holeRadius,charge,roll,width,height,bottom,opening);
+    renderer.clearDepth();
     renderer.render(scene,camera);
   }
   function dispose(){
-    scene.traverse(obj=>{
+    lens.dispose();
+    for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();
     });
     sky.material.uniforms.sky.value.dispose();
-    for(const texture of Object.values({...maps,...finishes}))texture.dispose();
+    for(const texture of Object.values({...maps,...finishes,...discs.maps}))texture.dispose();
     renderer.dispose();
   }
   return {resize,draw,dispose};

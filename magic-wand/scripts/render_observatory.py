@@ -63,7 +63,7 @@ def main():
             if name == path:
                 mime, data = 'text/html', page
             elif name in FILES:
-                mime = {'.bin':'application/octet-stream', '.jpg':'image/jpeg'}.get(FILES[name].suffix,'text/javascript')
+                mime = {'.bin':'application/octet-stream', '.jpg':'image/jpeg','.png':'image/png'}.get(FILES[name].suffix,'text/javascript')
                 data = FILES[name].read_bytes()
             else:
                 return self.send_error(404)

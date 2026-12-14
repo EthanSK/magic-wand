@@ -2,6 +2,8 @@
 // the same aperture, in world units at the centre of the orbital plane.
 import {Vector3} from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
+
 const step=1/120;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 export function halfHeight(open,aspect,hover=0){
@@ -31,7 +33,7 @@ const layout=[
 export function universe(){
   const bodies=layout.map(([kind,mass,radius,x,y,z,vx,vy])=>({
     kind,mass,radius,p:new Vector3(x,y,z),v:new Vector3(vx,vy,.06),spin:new Vector3(),
-    home:new Vector3(x,y,z),hit:0,scale:1,phase:'orbit',elapsed:0,entry:new Vector3()
+    home:new Vector3(x,y,z),hit:0,scale:1,breakup:null,phase:'orbit',elapsed:0,entry:new Vector3()
   }));
   const hole=bodies.find(b=>b.kind==='void');
   const delta=new Vector3(),normal=new Vector3(),impulse=new Vector3(),target=new Vector3();
@@ -59,21 +61,31 @@ export function universe(){
     // unbroken hold can sweep up more worlds and throw the hole itself.
     if(b===held)held=lit=hole;
     b.phase=phase;b.elapsed=0;
-    if(phase==='swirl')b.entry.subVectors(b.p,hole.p);
+    if(phase==='infall'){
+      b.entry.subVectors(b.p,hole.p);
+      b.stream=tidalStream(b,hole);
+    }
     else b.entry.copy(b.p);
   }
   function recycle(b){
     b.elapsed+=step;
-    if(b.phase==='swirl'){
-      // A capture winds inward faster and faster, then feeds two polar jets.
-      const t=Math.min(1,b.elapsed/.76),a=t*(1+6*t),c=Math.cos(a),s=Math.sin(a);
-      const {x,y,z}=b.entry;
-      b.p.set(x*c-y*s,x*s+y*c,z).multiplyScalar(1-t*t).add(hole.p);
-      b.scale=1-t**1.5;b.spin.z=5+13*t;
-      if(t>=1){burst(hole,'jet',1);hole.hit=.86;remove(b,'gone');}
+    if(b.phase==='infall'){
+      const fraction=advanceTide(b.stream,step,hole.radius);
+      b.hit=0;b.spin.multiplyScalar(Math.exp(-step*3));
+      // Loose material follows the moving well. Its outer edge may
+      // extend past the limit on intact bodies during a quick throw.
+      b.p.copy(hole.p).add(b.stream.centre.p);
+      if(!b.stream.fed&&fraction>.24){
+        b.stream.fed=true;
+        burst(hole,'jet',.57);hole.hit=.57;
+      }
+      if(fraction===1){
+        b.stream=null;b.scale=0;b.phase='gone';b.elapsed=0;
+      }
     }else{
       b.scale=0;
-      if(b.elapsed<.68)return;
+      if(b.elapsed<(b.breakup?1.28:.68))return;
+      b.breakup=null;
       // Come back from the opposite rim. Use a tangential component to
       // avoid shooting straight through the same collision again.
       const angle=Math.atan2(-b.entry.y,-b.entry.x)+.26;
@@ -93,8 +105,9 @@ export function universe(){
     a.v.addScaledVector(delta,gravity*b.mass);
     b.v.addScaledVector(delta,-gravity*a.mass);
     if(isHole){
-      // A deep well can capture a near miss along the line of sight.
-      if(Math.hypot(delta.x,delta.y,delta.z*.48)<a.radius+b.radius)remove(a===hole?b:a,'swirl');
+      const radial=impulse.subVectors(b.v,a.v).dot(normal);
+      const world=a===hole?b:a;
+      if(intersectsTide(r,radial,impulse.lengthSq(),world.radius,hole.radius))remove(world,'infall');
       return;
     }
     const depth=a.radius+b.radius-r;
@@ -117,7 +130,12 @@ export function universe(){
       // lighter world, preserving the one in the grip for a second strike.
       if(approaching>3.15){
         const broken=held===a?b:held===b?a:a.mass<b.mass?a:b;
-        burst(broken,'shards',energy);remove(broken,'gone');
+        const event=burst(broken,'shards',energy);
+        if(broken.kind==='spiral'||broken.kind==='whorl'){
+          // Keep the impact independent of the bounded ring of flash events.
+          broken.breakup={energy,axis:normal.clone().multiplyScalar(broken===a?-1:1),velocity:event.v.clone()};
+        }
+        remove(broken,'gone');
       }else burst(a,'bounce',energy).p.addScaledVector(normal,a.radius);
     }
   }
@@ -128,7 +146,7 @@ export function universe(){
       for(let j=i+1;j<bodies.length;j++)pair(bodies[i],bodies[j]);
     }
     for(const b of bodies){
-      if(b.phase==='gone'||b.phase==='swirl'){recycle(b);continue;}
+      if(b.phase==='gone'||b.phase==='infall')continue;
       b.hit*=Math.exp(-6*step);
       b.spin.multiplyScalar(Math.exp(-1.3*step));
       if(b.phase==='arriving'){
@@ -161,6 +179,9 @@ export function universe(){
         b.v.addScaledVector(normal,-1.73*Math.max(0,b.v.dot(normal)));
       }
     }
+    // Integrate all streams in the same current frame of the moving hole,
+    // independent of body order, even when the grip has just transferred.
+    for(const b of bodies)if(b.phase==='gone'||b.phase==='infall')recycle(b);
   }
   return {bodies,flares,nearest,
     get caught(){return held;},

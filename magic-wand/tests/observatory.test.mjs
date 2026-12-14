@@ -6,12 +6,12 @@ import {animateBackdrop,portalCast} from '../hardware/xiao-wand-dashboard/backdr
 // connection of any kind is required to exercise the visibility boundaries.
 function fixture(t,{motion=true,context=true,load=null,control=null}={}){
   const events={},classes=new Set(),draws=[],sizes=[];
-  let tick=null,loads=0,disposals=0;
+  let tick=null,nap=null,loads=0,disposals=0;
   const listen=(name,fn)=>{events[name]=fn};
   const media={matches:!motion,addEventListener:listen};
   const panel={offsetLeft:16};
   const page={hidden:false,getElementById:id=>id==='cast'?control:null,addEventListener:listen,querySelector:()=>panel};
-  const scope={window:{addEventListener:listen,innerWidth:950,innerHeight:600,scrollY:0},document:page,matchMedia:()=>media,
+  const scope={window:{addEventListener:listen,setTimeout(fn,ms){nap={fn,ms};return 1;},clearTimeout(){nap=null;},innerWidth:950,innerHeight:600,scrollY:0},document:page,matchMedia:()=>media,
     requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
     ResizeObserver:class{constructor(fn){events.resize=fn}observe(){}},
     IntersectionObserver:class{constructor(fn){events.visible=v=>fn([{isIntersecting:v}])}observe(){}}
@@ -28,7 +28,7 @@ function fixture(t,{motion=true,context=true,load=null,control=null}={}){
     loads++;
     return {observatory:load??(()=>({draw:(...args)=>draws.push(args),resize:(...args)=>sizes.push(args),dispose:()=>{disposals++}}))};
   });
-  return {page,events,canvas,media,panel,sizes,draws,frame:now=>{const f=tick;tick=null;f?.(now);},active:()=>tick!==null,
+  return {page,events,canvas,media,panel,sizes,draws,nap:()=>nap,frame:now=>{const f=tick;tick=null;f?.(now);},active:()=>tick!==null,
     lit:()=>classes.has('lit'),loads:()=>loads,disposals:()=>disposals};
 }
 
@@ -252,7 +252,7 @@ test('direct aim matches the visible sky at different widths and zooms',()=>{
   }
 });
 
-test('one tap latches the opening, sleeps at rest and wakes without shrinking or replaying time',async t=>{
+test('one tap latches the opening, leaves idle motion running and wakes on the first press',async t=>{
   const {button,send}=sky();
   const a=fixture(t,{control:button});
   await a.events.visible(true);a.frame(100);
@@ -262,9 +262,16 @@ test('one tap latches the opening, sleeps at rest and wakes without shrinking or
   for(let i=1400;i<7600;i+=20)a.frame(i);
   assert.equal(a.draws.at(-1)[5],1);assert.equal(a.active(),false);
   const before=a.draws.at(-1)[0];
+  assert.ok(a.nap().ms>=48);
+  a.nap().fn();a.frame(7650);
+  assert.ok(a.draws.at(-1)[0]>before);
+  assert.ok(a.nap());send('pointerdown');assert.equal(a.nap(),null);
+  a.frame(7660);assert.equal(a.draws.at(-1)[4].age,0);
+  send('pointerup');
+  for(let i=7680;i<14500;i+=20)a.frame(i);
+  assert.ok(a.nap());
   a.events.pointermove({pointerType:'mouse',clientX:435,clientY:73});
-  a.frame(80000);
-  assert.equal(a.draws.at(-1)[0],before);assert.ok(a.active());
+  assert.equal(a.nap(),null);assert.ok(a.active());
   await a.events.visible(false);await a.events.visible(true);a.frame(90000);
   assert.equal(a.draws.at(-1)[5],1);
   window.scrollY=999;a.events.scroll();a.frame(90020);
@@ -307,18 +314,19 @@ test('gentle contact bounces and a high-speed crash ejects shards and replaces t
   }
 });
 
-test('feeding the hole transfers the grip, spirals in, jets dust and respawns opposite',()=>{
+test('feeding the hole transfers the grip, tears the disc, jets dust and respawns opposite',()=>{
   const sim=universe(),b=sim.bodies[0],hole=sim.bodies[4];
   const cast={held:true},aim=b.p.clone();
   sim.update(0,aim,cast,1);assert.equal(sim.caught,b);
   hole.p.copy(aim);hole.p.x+=.41;
   const tick=()=>sim.update(1/120,aim,cast,1);
-  tick();assert.equal(sim.caught,hole);assert.equal(b.phase,'swirl');
+  tick();assert.equal(sim.caught,hole);assert.equal(b.phase,'infall');
   for(let i=0;i<47;i++)tick();
-  assert.ok(b.scale>0&&b.scale<.9);assert.ok(Math.abs(b.p.y-hole.p.y)>.02);
-  for(let i=0;i<48;i++)tick();
+  assert.equal(b.scale,1);assert.equal(b.spin.z,0);
+  assert.ok(b.stream.consumed>0&&b.stream.consumed<b.stream.slices.length);
+  for(let i=0;i<600&&b.phase==='infall';i++)tick();
   assert.ok(sim.flares.some(f=>f.type==='jet'));assert.equal(b.phase,'gone');
-  for(let i=0;i<80;i++)tick();
+  for(let i=0;i<90;i++)tick();
   assert.equal(b.phase,'arriving');assert.ok(b.entry.dot(b.p)<0);
 });
 
@@ -335,7 +343,14 @@ test('orbital timing matches at 30 and 120 Hz and remains finite under repeated 
     if(n%63===0)grip={held:true};
     if(n%63===51)grip=null;
     a.update(n%183?1/60:10,aimPoint(Math.cos(n*.13),Math.sin(n*.31),1),grip,1);
-    for(const body of a.bodies)assert.ok(body.p.length()<4&&body.v.length()<22&&Number.isFinite(body.scale));
+    for(const body of a.bodies){
+      const limit=body.stream?5.5:4;
+      assert.ok(body.p.length()<limit&&body.v.length()<22&&Number.isFinite(body.scale));
+      if(body.stream){
+        assert.ok(body.stream.centre.p.length()<2.3&&body.elapsed<7);
+        for(const s of body.stream.slices)assert.ok(s.p.length()<3&&s.width>=0&&s.width<=1);
+      }
+    }
   }
   assert.equal(a.flares.length,9);assert.equal(a.bodies.length,6);
 });
@@ -351,10 +366,10 @@ test('the four emblems follow the firmware roles, bottom-key swap, permission an
   assert.equal(keys[1].href,keys[2].href);
 });
 
-import {Group,Vector3} from '../../docs/lib/three-0.185.1/three.module.min.js';
+import {Group,Vector3,PerspectiveCamera} from '../../docs/lib/three-0.185.1/three.module.min.js';
 import {celestial,detailAt,accretionRoll} from '../hardware/xiao-wand-dashboard/worlds.mjs';
-import {galaxy} from '../hardware/xiao-wand-dashboard/galaxy.mjs';
-import {backingScale} from '../hardware/xiao-wand-dashboard/lair.mjs';
+import {galaxy,decodeSpirals} from '../hardware/xiao-wand-dashboard/galaxy.mjs';
+import {backingScale,fitGrip} from '../hardware/xiao-wand-dashboard/lair.mjs';
 import {furnish,unpack,sample} from '../hardware/xiao-wand-dashboard/furnishings.mjs';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
@@ -462,9 +477,11 @@ test('a first mouse move gets consecutive display frames before the first click'
 });
 
 test('the same depth-resolved galaxy fills in on approach, rotating dust and stars together',()=>{
-  let state=42;
-  const random=()=>((state=Math.imul(state,1664525)+1013904223|0)>>>0)/2**32;
-  const group=new Group(),paint=galaxy('spiral',.49,group,random);
+  const raw=new Uint8Array(readFileSync(new URL('../hardware/xiao-wand-dashboard/spirals.bin',import.meta.url)));
+  const geometryPair=decodeSpirals(raw.buffer);
+  assert.throws(()=>decodeSpirals(raw.slice(0,-1).buffer));
+  assert.equal(geometryPair.whorl.attributes.position.count,65536);
+  const group=new Group(),paint=galaxy('spiral',.49,group,{geometry:geometryPair,maps:{}});
   const disc=group.children[0],cloud=disc.children.find(o=>o.isPoints);
   const geometry=cloud.geometry;
   const xyz=geometry.getAttribute('position');
@@ -511,4 +528,110 @@ test('moving sun, eclipse and eye stay in the same frame as a tumbling planet',(
   }
   sun.phase=other.phase='gone';paint(3,planet,sun,85,other,eye);
   assert.equal(u.sunlight.value,0);assert.equal(u.blocker.value.w,0);
+});
+
+import {resonance} from '../hardware/xiao-wand-dashboard/beam.mjs';
+import {lensWindow} from '../hardware/xiao-wand-dashboard/lens.mjs';
+
+test('a change of target blends the two colours and reverses the winding without a jump',()=>{
+  const absorb=resonance();
+  for(let i=0;i<=60;i++)absorb(i/60,'spiral',1,null);
+  const blue=absorb(1,'spiral',1,null),start=blue.a.clone();
+  assert.ok(start.b>start.r&&blue.twist>0);
+  const cast={age:0,fade:0};
+  const strike=absorb(1,'void',1,cast);
+  assert.ok(strike.a.equals(start)&&strike.power>=1);
+  for(let i=1;i<60;i++){cast.age=i/60;absorb(1+cast.age,'void',1,cast);}
+  const changed=absorb(2,'void',1,cast);
+  assert.ok(changed.a.r>changed.a.b&&changed.twist<0&&changed.b.b>changed.b.r);
+  assert.ok(absorb(2.1,'sun',0,null).power<changed.power);
+});
+
+test('wrist stays fixed on screen as the keys pivot and the tip follows the hand',()=>{
+  const view=new PerspectiveCamera(39,1.6,.12,60);
+  const model=new Group(),frame=new Group(),pose=fitGrip(frame,model);
+  let last;
+  for(const x of [-1,0,1]){
+    view.position.set(x*.23,0,8);view.lookAt(0,0,0);view.updateMatrixWorld();
+    const point=new Vector3();
+    pose(view,new Vector3(x*3,1,-2.6),point);
+    const grip=model.localToWorld(new Vector3(0,84,0)).project(view);
+    assert.ok(Math.abs(grip.x-.78/1.6)<1e-6&&Math.abs(grip.y+.68)<1e-6);
+    const tip=model.localToWorld(new Vector3(0,250,0));
+    assert.ok(Math.abs(tip.distanceTo(point)-.08)<1e-6);
+    const screen=point.project(view);
+    if(last)assert.ok(screen.x>last.x);
+    last=screen;
+  }
+});
+
+test('the moving lens reads only the available sky even at a clipped edge',()=>{
+  for(const cx of [-40,0,341,643])for(const cy of [12,88,540])for(const radius of [1,30,160]){
+    const {x,y,w,h}=lensWindow(cx,cy,radius,640,480);
+    assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=640&&y+h<=480);
+    if(cx>0&&cx<640)assert.ok(x<=cx&&x+w>=cx);
+  }
+});
+
+test('an impacting galaxy splits along the contact normal, drifts apart and reforms',()=>{
+  const sim=universe(),aim=new Vector3();
+  const a=sim.bodies.find(b=>b.kind==='spiral'),b=sim.bodies.find(b=>b.kind==='whorl');
+  a.p.set(-.44,0,0);b.p.set(.44,0,0);a.v.set(3,0,0);b.v.set(-3,0,0);
+  sim.update(1/120,aim,null,1);
+  assert.equal(b.phase,'gone');assert.equal(a.phase,'orbit');
+  assert.ok(b.breakup.axis.x>.99&&b.breakup.velocity.x>0&&b.breakup.energy>.7);
+  for(let i=0;i<11;i++)sim.update(.1,aim,null,1);
+  assert.equal(b.phase,'gone');
+  for(let i=0;i<3;i++)sim.update(.1,aim,null,1);
+  assert.equal(b.phase,'arriving');assert.equal(b.breakup,null);
+});
+
+test('visible idle frames continue, but offscreen and reduced motion cancel the timer',async t=>{
+  const {button}=sky(),a=fixture(t,{control:button});
+  await a.events.visible(true);a.frame(100);
+  for(let now=160;now<1400;now+=60)a.frame(now);
+  assert.ok(a.nap());assert.ok(!a.active());
+  for(let i=0;i<20;i++){a.nap().fn();a.frame(1460+i*70);}
+  assert.ok(a.draws.at(-1)[0]>2&&a.nap());
+  await a.events.visible(false);assert.equal(a.nap(),null);assert.ok(!a.active());
+  const before=a.draws.at(-1)[0];
+  await a.events.visible(true);a.frame(100000);
+  assert.equal(a.draws.at(-1)[0],before);assert.ok(a.nap());
+  a.media.matches=true;await a.events.change();
+  assert.equal(a.nap(),null);assert.ok(!a.active());
+});
+
+import {tidalStream,advanceTide,intersectsTide} from '../hardware/xiao-wand-dashboard/tides.mjs';
+
+test('a direct infall stretches the near limb, compresses across and never invents angular momentum',()=>{
+  const hole={p:new Vector3(),v:new Vector3()};
+  const earth={p:new Vector3(1.48,0,0),v:new Vector3(-.79,0,0),radius:.38};
+  const fall=tidalStream(earth,hole);
+  const near=fall.slices[0],far=fall.slices.at(-1);
+  for(let i=0;i<60;i++)advanceTide(fall,1/120,.33);
+  assert.ok(far.p.x-near.p.x>3.8*earth.radius);
+  assert.ok(near.width<fall.centre.width&&fall.centre.width<far.width);
+  assert.ok(near.v.x<far.v.x);
+  for(let i=0;i<640;i++){
+    advanceTide(fall,1/120,.33);
+    for(const s of fall.slices)assert.ok(s.p.y===0&&s.p.z===0&&s.p.x>=0);
+    if(fall.centre.spent)assert.ok(near.spent);
+    if(far.spent)assert.ok(fall.centre.spent);
+  }
+  assert.equal(fall.consumed,fall.slices.length);
+});
+
+test('incoming momentum chooses the side of the arc and a fast grazing orbit can escape',()=>{
+  assert.ok(intersectsTide(1.42,-1,1,.38,.33));
+  assert.ok(!intersectsTide(1.42,-.1,6,.38,.33));
+  assert.ok(!intersectsTide(1.42,1,1,.38,.33));
+  const sweep=y=>{
+    const stream=tidalStream({p:new Vector3(1.48,0,0),v:new Vector3(-.79,y,0),radius:.38},
+      {p:new Vector3(),v:new Vector3()});
+    for(let i=0;i<100;i++)advanceTide(stream,1/120,.33);
+    return stream.centre.p;
+  };
+  const left=sweep(-.58),right=sweep(.58);
+  assert.ok(left.y<-.2&&right.y>.2);
+  assert.equal(left.y,-right.y);assert.equal(left.x,right.x);
 });

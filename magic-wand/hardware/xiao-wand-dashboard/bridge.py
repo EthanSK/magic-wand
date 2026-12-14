@@ -710,9 +710,9 @@ def make_handler(store,assets,port,actions=None):
     # The renderer, native bundle and HTTP allowlist share one manifest.
     # Only its literal basenames can be addressed via the local service.
     files['/orientation.png']=('orientation.png','image/png')
-    types={'.bin':'application/octet-stream','.mjs':'text/javascript','.jpg':'image/jpeg'}
+    types={'.bin':'application/octet-stream','.mjs':'text/javascript','.jpg':'image/jpeg','.png':'image/png'}
     for name in Path(__file__).with_name('observatory-assets.txt').read_text().splitlines():
-        if not re.fullmatch(r'[a-z0-9-]+\.(?:bin|mjs|jpg)',name):raise ValueError('Invalid observatory asset')
+        if not re.fullmatch(r'[a-z0-9-]+\.(?:bin|mjs|jpg|png)',name):raise ValueError('Invalid observatory asset')
         files['/'+name]=(name,types[Path(name).suffix])
     files['/library.png']=('library.png','image/png')
     icons={'/icons/'+key+'.png':key_icon(Path('/Applications')/(app+'.app')) for key,app in KEY_APPS.items()}
