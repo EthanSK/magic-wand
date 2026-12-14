@@ -47,6 +47,8 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
+   self.assertIn('beam.mjs',seen)
+   self.assertIn('id="cast"',html)
    for name,mime in [('assembly.bin','application/octet-stream'),('roman.jpg','image/jpeg'),('orientation.png','image/png')]:
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
      self.assertEqual(response.headers.get_content_type(),mime)

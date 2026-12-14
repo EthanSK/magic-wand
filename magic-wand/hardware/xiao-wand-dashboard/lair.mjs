@@ -2,6 +2,7 @@
 // scale and wand sit at different depths. The sky is Roman’s view of Abell 3128.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {createBeam} from './beam.mjs';
 import {fittedWand} from './assembly.mjs';
 
 const TAU = 2 * Math.PI;
@@ -369,6 +370,7 @@ export async function observatory(canvas,context){
   const rim=new T.DirectionalLight(0xffc884,1.35);
   rim.position.set(2,3,-5);
   scene.add(blue,rim,new T.HemisphereLight(0xb6d9ff,0x745137,.54));
+  const beam=createBeam(scene,renderer,camera);
   let width,height,opening,edge,scale,library;
   renderer.setClearColor(0x090f16);
   renderer.autoClear=false;
@@ -384,8 +386,8 @@ export async function observatory(canvas,context){
     camera.updateProjectionMatrix();
     sparks.material.uniforms.scale.value=opening/385;
   }
-  const aim=new T.Vector3();
-  function draw(time,x=0,y=0,scroll=0){
+  const aim=new T.Vector3(),castLight=new T.Color();
+  function draw(time,x=0,y=0,scroll=0,cast=null){
     // Same canvas and GL context for the view ahead and both sides. Don't
     // render anything behind the controls when the aperture has scrolled away.
     const shift=Math.round(scroll*scale);
@@ -402,7 +404,10 @@ export async function observatory(canvas,context){
     // Ethan's "mouse on the website" aims a rigid wand about its grip.
     // Read only the on-page mouse position. Never sample the actual gyro.
     aim.copy(tip).sub(grip);
-    aim.x+=1.32*x;aim.y+=.57*y;
+    // A short, smooth recoil opens the space between the light source
+    // and the target, even for a click directly on the idle supernova.
+    const force=cast?(1-cast.fade)*(1-Math.exp(-cast.age*18)):0;
+    aim.x+=1.32*x+.66*force;aim.y+=.57*y-1.25*force;
     aim.normalize();
     wand.quaternion.setFromUnitVectors(axis,aim);
     wand.position.copy(grip).applyQuaternion(wand.quaternion).negate().add(grip);
@@ -413,7 +418,10 @@ export async function observatory(canvas,context){
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);
     sparks.material.uniforms.time.value=nova.material.uniforms.time.value=time;
-    flash.intensity=14+Math.sin(time*1.2);
+    flash.intensity=14+Math.sin(time*1.2)+force*31;
+    flash.color.setHex(0xffdaa7);
+    if(cast)flash.color.lerp(castLight.setHSL((.51+cast.age*.16)%1,.94,.68),force);
+    beam(cast,sparks.position,camera,opening);
     renderer.render(scene,camera);
   }
   function dispose(){
