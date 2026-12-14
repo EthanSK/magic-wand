@@ -31,7 +31,7 @@
 </svg>
 <main>
 <header>
-  <button type="button" id="cast" aria-label="Cast a beam. Hold to steer." hidden></button>
+  <button type="button" id="cast" aria-label="Catch a world. Hold and drag the grip to swing it." hidden></button>
   <div class="brand"><img class="mark" src="mark.png" alt="" width="78" height="78">
     <div><h1>Magic Wand Debug View</h1>
       <div class="versions" id="versions" aria-label="Running versions"><span>Firmware unknown</span><span>Receiver unknown</span></div>
@@ -42,6 +42,7 @@
     <div class="power"><p id="battery" class="battery" title="Estimated from battery voltage. Runtime isn’t measured." hidden>Battery unknown</p></div>
   </div>
 </header>
+<nav id="wand-keys" aria-label="Wand keys and required apps"></nav>
 <div class="toolbar" role="group" aria-label="Data source and wand controls">
   <div class="sources">
     <button id="usb">Connect USB</button><button id="ble">Connect Bluetooth</button>

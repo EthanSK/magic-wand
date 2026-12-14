@@ -29,7 +29,7 @@ cp "$ROOT/receiver/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 mkdir -p "$APP/Contents/Resources/magic-wand/hardware/xiao-wand-dashboard" "$APP/Contents/Resources/magic-wand/prototypes"
 mkdir -p "$APP/Contents/Resources/docs/lib/three-0.185.1"
 cp "$ROOT"/../docs/lib/three-0.185.1/{LICENSE.txt,three.core.min.js,three.module.min.js} "$APP/Contents/Resources/docs/lib/three-0.185.1/"
-for asset in bridge.py backdrop.mjs lair.mjs beam.mjs assembly.mjs assembly.bin roman.jpg orientation.png mark.png observatory.jpg index.html styles.css app.mjs model.mjs control-roles.mjs transports.mjs replacement-keys.json; do
+for asset in bridge.py backdrop.mjs lair.mjs beam.mjs cosmos.mjs orbit.mjs library.mjs library.png assembly.mjs assembly.bin roman.jpg orientation.png mark.png observatory.jpg index.html styles.css app.mjs model.mjs control-roles.mjs transports.mjs replacement-keys.json; do
   cp "$ROOT/hardware/xiao-wand-dashboard/$asset" "$APP/Contents/Resources/magic-wand/hardware/xiao-wand-dashboard/$asset"
 done
 cp "$ROOT/prototypes/sense-r58.json" "$APP/Contents/Resources/magic-wand/prototypes/sense-r58.json"

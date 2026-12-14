@@ -1,3 +1,16 @@
+// Ethan wants the taller view to stay open. Size and animation have
+// separate lifetimes, so putting the sky to sleep cannot move the page.
+export function aperture(){
+  let progress=0,latched=false;
+  return {
+    get growing(){return latched&&progress<1;},
+    update(dt,cast){
+      if(cast)latched=true;
+      if(latched)progress=Math.min(1,progress+Math.min(.1,dt)/1.14);
+      return progress*progress*(3-2*progress);
+    }
+  };
+}
 // Decoration is independent of the dashboard, its polling and the IMU.
 // Only a primary press inside the portal captures a pointer. Hover stays passive.
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
@@ -8,7 +21,16 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const active=()=>visible && !document.hidden && !quiet.matches && !failed;
   const button=document.getElementById?.('cast');
   const beam=button&&portalCast(button,room,active,sync);
+  const door=aperture(),root=document.documentElement;
+  let open=0,hover=0,over=false,rest=0,playing=false;
+  let mouseY=null;
+  function widen(value){
+    if(value===open)return;
+    open=value;dirty=true;
+    root?.style.setProperty('--unfold',String(value));
+  }
   function stop(){
+    over=false;mouseY=null;dirty=true;
     beam?.cancel();
     if(button)button.hidden=true;
     cancelAnimationFrame(frame);frame=then=0;
@@ -20,31 +42,44 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   function paint(now){
     if(!active() || !engine){stop();return;}
     frame=0;
-    // When only the shelves remain, rest until the next mouse move or scroll.
-    const moving=Math.abs(x-wantX)+Math.abs(y-wantY)>.004;
-    if(!beam?.playing && then && now-then<(moving?16:49) && !dirty){
+    const moving=Math.abs(x-wantX)+Math.abs(y-wantY)>.001 || Math.abs(hover-Number(over))>.001;
+    const interval=playing?14:moving?30:49;
+    if(then&&now-then<interval&&!dirty&&!beam?.playing){
       frame=requestAnimationFrame(paint);return;
     }
     const dt=then?Math.min(.1,(now-then)/1000):0;
     then=now;seconds+=dt;
-    const mix=1-Math.exp(-dt*11);
+    const cast=beam?.sample(now);
+    if(cast){playing=true;rest=0;}
+    else rest+=dt;
+    widen(door.update(dt,cast));
+    hover+=(Number(over)-hover)*(1-Math.exp(-dt*7));
+    if(cast?.held||cast?.age===0){
+      wantX=cast.x*2-1;wantY=cast.y*2-1;
+      if(cast.age===0){x=cast.startX*2-1;y=cast.startY*2-1;}
+    }else if(mouseY!==null){
+      wantY=Math.max(-1,Math.min(1,1-(mouseY+window.scrollY)/Math.max(1,room.clientHeight)*2));
+    }
+    const mix=cast?.age===0?0:1-Math.exp(-dt*(cast?33:23));
     x+=(wantX-x)*mix;y+=(wantY-y)*mix;
     try{
       if(dirty){
         opening=room.clientHeight;
         side=panel?Math.max(0,panel.offsetLeft-16):0;
-        engine.resize(canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio||1,opening,side);
+        engine.resize(canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio||1,opening,side,...(beam?[open]:[]));
         dirty=false;
       }
-      offset=side>=16?Math.max(0,window.scrollY):0;
+      offset=Math.max(0,window.scrollY);
       if(beam){
         if(offset>=opening)beam.cancel();
-        engine.draw(seconds,x,y,offset,beam.sample(now));
+        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,playing);
         if(button.hidden)button.hidden=false;
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
-      if(offset<opening || moving)frame=requestAnimationFrame(paint);
-      else then=0;
+      // No idle RAF polling. A pointer event, resize or scroll wakes us.
+      if(offset<opening&&(beam?.playing||door.growing||moving||rest<(playing?5:.82))){
+        frame=requestAnimationFrame(paint);
+      }else{then=0;rest=0;playing=false;}
     }catch{fallback();}
   }
   async function sync(){
@@ -81,16 +116,29 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('scroll',()=>{
     beam?.cancel();
-    if(side>=16 && (offset<opening || window.scrollY<opening)){then=0;sync();}
+    if(offset<opening || window.scrollY<opening){then=0;sync();}
   },{passive:true});
-  function centre(){beam?.cancel();wantX=0;wantY=0;sync();}
+  function centre(){
+    beam?.cancel();mouseY=null;over=false;wantX=0;wantY=0;
+    if(offset>=opening){x=y=hover=0;return;}
+    sync();
+  }
   window.addEventListener('blur',centre);
   document.addEventListener('pointerleave',centre);
   window.addEventListener('pagehide',centre);
   window.addEventListener('pointermove',event=>{
-    if(!active() || event.pointerType==='touch')return;
+    if(!active() || event.pointerType==='touch' || offset>=opening)return;
+    mouseY=event.clientY;
+    const dx=event.clientX-window.innerWidth*.5,dy=mouseY+window.scrollY-opening*.5;
+    const inside=Math.hypot(dx,dy)<Math.min(opening*(.78-.25*open),window.innerWidth*.49);
+    if(mouseY+window.scrollY>opening&&!beam?.holding){
+      if(over){over=false;sync();}
+      mouseY=null;return;
+    }
+    rest=0;over=inside;
+    if(beam?.holding)return;
     wantX=Math.max(-1,Math.min(1,event.clientX/window.innerWidth*2-1));
-    wantY=Math.max(-1,Math.min(1,1-event.clientY/window.innerHeight*2));
+    wantY=Math.max(-1,Math.min(1,1-(event.clientY+offset)/Math.max(1,opening)*2));
     if(!frame)sync();
   },{passive:true});
 }
@@ -102,6 +150,7 @@ export function portalCast(button,room,active,wake){
   const enabled=()=>!button.hidden&&active();
   const clamp=v=>Math.max(0,Math.min(1,v));
   function aim(event){
+    cast.clientY=event.clientY;
     const bounds=room.getBoundingClientRect();
     cast.x=clamp((event.clientX-bounds.left)/Math.max(1,bounds.width));
     cast.y=1-clamp((event.clientY-bounds.top)/Math.max(1,bounds.height));
@@ -111,6 +160,7 @@ export function portalCast(button,room,active,wake){
     owner=id;
     cast={x:.27,y:.68,age:0,fade:0,first:null,released:null};
     if(event)aim(event);
+    cast.startX=cast.x;cast.startY=cast.y;
     wake();
   }
   function release(id){
@@ -130,6 +180,8 @@ export function portalCast(button,room,active,wake){
   button.addEventListener('pointermove',event=>{
     if(owner!==event.pointerId)return;
     if(!(event.buttons&1)){release(owner);return;}
+    // Integrate in the same frame as the visible opening. Keep the
+    // click point for picking even if the first drag precedes that frame.
     aim(event);
   });
   button.addEventListener('pointerup',event=>release(event.pointerId));
@@ -149,9 +201,15 @@ export function portalCast(button,room,active,wake){
   });
   button.addEventListener('blur',cancel);
   return {cancel,
+    get holding(){return owner!==null;},
     get playing(){return cast!==null;},
     sample(now){
       if(!cast)return null;
+      cast.held=owner!==null;
+      if(cast.held&&cast.clientY!==undefined){
+        const bounds=room.getBoundingClientRect();
+        cast.y=1-clamp((cast.clientY-bounds.top)/Math.max(1,bounds.height));
+      }
       cast.first??=now;
       cast.age=(now-cast.first)*.001;
       if(owner===null){

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Local Sense dashboard. --hardware reads the diagnostic sketch; --receiver observes Wand Receiver. Importing opens nothing."""
+import plistlib
 import argparse, asyncio, calendar, collections, ctypes, json, math, re, threading, time, os, socket, stat, uuid, queue, logging, logging.handlers
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -670,11 +671,40 @@ def parse_feature_post(headers,body,port):
     return 400,'shape'
     return 200,value
 
+# Only the five local marks used by the four keys. Read the existing PNG
+# representation once, never expose an application path or launch it. — GPT-6.3 Astra
+KEY_APPS={'mouse':'AgenticMouse','flow':'AgentFlow','codex':'Codex','chrome':'Google Chrome',
+          'screenshot':'/System/Applications/Utilities/Screenshot'}
+
+def key_icon(bundle):
+    try:
+        contents=bundle/'Contents'
+        info=plistlib.loads((contents/'Info.plist').read_bytes())
+        if not isinstance(info,dict):return None
+        icon=Path(info.get('CFBundleIconFile') or 'AppIcon').with_suffix('.icns')
+        if icon.name!=str(icon):return None
+        with (contents/'Resources'/icon).open('rb') as source:
+            if source.read(4)!=b'icns':return None
+            remaining=int.from_bytes(source.read(4),'big')-8
+            while remaining>=8:
+                header=source.read(8)
+                size=int.from_bytes(header[4:],'big')
+                if not 8<=size<=remaining:break
+                if header[:4]==b'ic07' and size<=250000:
+                    png=source.read(size-8)
+                    if len(png)==size-8 and png.startswith(b'\x89PNG\r\n\x1a\n'):return png
+                else:source.seek(size-8,1)
+                remaining-=size
+    except (OSError,ValueError,TypeError,plistlib.InvalidFileException):pass
+    return None
+
 def make_handler(store,assets,port,actions=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
     files.update({'/assembly.bin':('assembly.bin','application/octet-stream'),'/roman.jpg':('roman.jpg','image/jpeg'),'/orientation.png':('orientation.png','image/png')})
-    for module in ('backdrop.mjs','lair.mjs','assembly.mjs','beam.mjs'):
+    files['/library.png']=('library.png','image/png')
+    icons={'/icons/'+key+'.png':key_icon(Path('/Applications')/(app+'.app')) for key,app in KEY_APPS.items()}
+    for module in ('orbit.mjs','cosmos.mjs','library.mjs','backdrop.mjs','lair.mjs','assembly.mjs','beam.mjs'):
         files['/'+module]=(module,'text/javascript')
     # Match the relative imports under the repo root and in the signed app.
     # Only these two pinned modules are public. Never map an arbitrary path.
@@ -685,7 +715,11 @@ def make_handler(store,assets,port,actions=None):
         def do_GET(self):
             if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):self.send_error(403);return
             uri=urlparse(self.path)
-            if uri.path=='/api/actions':
+            if uri.path in icons:
+                if self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':self.send_error(403);return
+                data=icons[uri.path];mime='image/png'
+                if not data:self.send_error(404);return
+            elif uri.path=='/api/actions':
                 data=json.dumps(actions.state() if actions else {'available':False,'paused':None},allow_nan=False).encode();mime='application/json'
             elif uri.path=='/api/r58':
                 data=json.dumps({'battery':r58_battery()},allow_nan=False).encode();mime='application/json'

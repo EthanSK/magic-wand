@@ -63,7 +63,7 @@ test('the lair stops offscreen, resizes, and returns without replaying elapsed t
   await a.events.webglcontextrestored();a.frame(52000);assert.ok(a.lit());
 });
 
-test('the mouse aims the wand, touch leaves it alone and the side shelves sleep below the header',async t=>{
+test('the mouse aims the wand, touch leaves it alone and the hidden header sleeps until it returns',async t=>{
   const a=fixture(t);
   a.panel.offsetLeft=76;a.canvas.clientHeight=600;
   await a.events.visible(true);a.frame(100);
@@ -77,8 +77,7 @@ test('the mouse aims the wand, touch leaves it alone and the side shelves sleep 
   for(let now=270;now<1300;now+=50)a.frame(now);
   assert.equal(a.draws.at(-1)[3],450);assert.ok(!a.active());
   a.events.pointermove({pointerType:'mouse',clientX:0,clientY:620});
-  assert.ok(a.active());a.frame(1400);a.frame(1500);
-  assert.ok(a.draws.at(-1)[1]<0&&a.draws.at(-1)[2]<0);
+  assert.ok(!a.active());
   a.events.pointerleave();
   for(let now=1600;now<2600;now+=50)a.frame(now);
   assert.ok(!a.active());
@@ -198,4 +197,117 @@ test('the first cast bypasses the idle frame limit and stops on scroll, hide and
   assert.equal(a.draws.at(-1)[4],null);
   send('pointerdown');a.media.matches=true;await a.events.change();
   assert.equal(capture(),null);assert.equal(button.hidden,true);assert.ok(!a.active());
+});
+
+import {aimPoint,universe,halfHeight} from '../hardware/xiao-wand-dashboard/orbit.mjs';
+import {keyLayout} from '../hardware/xiao-wand-dashboard/library.mjs';
+
+test('direct aim matches the visible sky at different widths and zooms',()=>{
+  for(const aspect of [.74,1.6,4.1])for(const open of [0,.5,1])for(const hover of [0,1]){
+    const h=halfHeight(open,aspect,hover);
+    const point=aimPoint(.51/(h*aspect),.94/h,open,undefined,aspect,hover);
+    assert.ok(Math.abs(point.x-.51)<1e-6&&Math.abs(point.y-.94)<1e-6);
+    assert.ok(aimPoint(-.6,-.1,open).x<0);
+    assert.ok(aimPoint(1,1,open).length()<3.12);
+    assert.ok(halfHeight(open,aspect,1)<halfHeight(open,aspect,0));
+  }
+});
+
+test('one tap latches the opening, sleeps at rest and wakes without shrinking or replaying time',async t=>{
+  const {button,send}=sky();
+  const a=fixture(t,{control:button});
+  await a.events.visible(true);a.frame(100);
+  for(let i=150;i<1300;i+=50)a.frame(i);
+  assert.ok(!a.active());
+  send('pointerdown');send('pointerup');
+  for(let i=1400;i<7600;i+=20)a.frame(i);
+  assert.equal(a.draws.at(-1)[5],1);assert.equal(a.active(),false);
+  const before=a.draws.at(-1)[0];
+  a.events.pointermove({pointerType:'mouse',clientX:435,clientY:73});
+  a.frame(80000);
+  assert.equal(a.draws.at(-1)[0],before);assert.ok(a.active());
+  await a.events.visible(false);await a.events.visible(true);a.frame(90000);
+  assert.equal(a.draws.at(-1)[5],1);
+  window.scrollY=999;a.events.scroll();a.frame(90020);
+  assert.equal(a.active(),false);
+});
+
+test('a short rightward flick picks at press and still throws between frames',()=>{
+  const sim=universe(),b=sim.bodies[0];
+  const start=b.p.clone(),end=start.clone();end.x+=1.3;
+  const item=sim.update(1/120,start,{held:false},1,end);
+  assert.equal(item,b);assert.ok(b.v.x>5);assert.equal(sim.caught,null);
+});
+
+test('a held world trails a change in aim and carries its motion past release',()=>{
+  const sim=universe(),a=sim.bodies[0],start=a.p.clone(),cast={held:true};
+  sim.update(0,start,cast,1);
+  const aim=start.clone();aim.y-=1;
+  sim.update(.05,aim,cast,1);
+  assert.equal(sim.caught,a);assert.ok(a.p.y>aim.y&&a.p.y<start.y);
+  const last=a.p.y;
+  cast.held=false;sim.update(.05,aim,cast,1);
+  assert.equal(sim.caught,null);assert.ok(a.p.y<last);
+});
+
+test('gentle contact bounces and a high-speed crash ejects shards and replaces the lost body',()=>{
+  for(const hard of [false,true]){
+    const sim=universe(),[a,b]=sim.bodies;
+    a.p.set(-.46,0,0);b.p.set(.46,0,0);
+    a.v.set(hard?3:.68,0,0);b.v.set(-a.v.x,0,0);
+    const tick=()=>sim.update(1/120,a.home,null,1);
+    tick();
+    assert.ok(a.v.x<0&&b.v.x>0);
+    assert.equal(sim.flares[0].type,hard?'shards':'bounce');
+    if(!hard){assert.equal(b.phase,'orbit');continue;}
+    assert.equal(b.phase,'gone');
+    for(let i=0;i<87;i++)tick();
+    assert.equal(b.phase,'arriving');assert.ok(b.p.x<-2);
+    for(let i=0;i<56;i++)tick();
+    assert.equal(b.phase,'orbit');assert.equal(b.scale,1);
+  }
+});
+
+test('feeding the hole transfers the grip, spirals in, jets dust and respawns opposite',()=>{
+  const sim=universe(),b=sim.bodies[0],hole=sim.bodies[4];
+  const cast={held:true},aim=b.p.clone();
+  sim.update(0,aim,cast,1);assert.equal(sim.caught,b);
+  hole.p.copy(aim);hole.p.x+=.41;
+  const tick=()=>sim.update(1/120,aim,cast,1);
+  tick();assert.equal(sim.caught,hole);assert.equal(b.phase,'swirl');
+  for(let i=0;i<47;i++)tick();
+  assert.ok(b.scale>0&&b.scale<.9);assert.ok(Math.abs(b.p.y-hole.p.y)>.02);
+  for(let i=0;i<48;i++)tick();
+  assert.ok(sim.flares.some(f=>f.type==='jet'));assert.equal(b.phase,'gone');
+  for(let i=0;i<80;i++)tick();
+  assert.equal(b.phase,'arriving');assert.ok(b.entry.dot(b.p)<0);
+});
+
+test('orbital timing matches at 30 and 120 Hz and remains finite under repeated reversals',()=>{
+  function run(rate){
+    const s=universe(),aim=aimPoint(.21,.17,1),cast={held:true};
+    for(let i=0;i<rate*3;i++)s.update(1/rate,aim,cast,1);
+    return s;
+  }
+  const a=run(30),b=run(120);
+  a.bodies.forEach((item,i)=>assert.ok(item.p.distanceTo(b.bodies[i].p)<1e-8));
+  let grip;
+  for(let n=0;n<5400;n++){
+    if(n%63===0)grip={held:true};
+    if(n%63===51)grip=null;
+    a.update(n%183?1/60:10,aimPoint(Math.cos(n*.13),Math.sin(n*.31),1),grip,1);
+    for(const body of a.bodies)assert.ok(body.p.length()<4&&body.v.length()<22&&Number.isFinite(body.scale));
+  }
+  assert.equal(a.flares.length,9);assert.equal(a.bodies.length,6);
+});
+
+test('the four emblems follow the firmware roles, bottom-key swap, permission and native link list',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const swift=await readFile(new URL('../receiver/Sources/WandReceiverApplication.swift',import.meta.url),'utf8');
+  const keys=keyLayout({});
+  assert.deepEqual(keys.map(k=>k.icons),[['screenshot'],['codex','chrome'],['mouse'],['flow']]);
+  assert.deepEqual(keyLayout({swapBottomKeys:true}).map(k=>k.icons),[keys[0].icons,keys[1].icons,['flow'],['mouse']]);
+  assert.match(keyLayout({circleScreenshot:false})[0].description,/off.*screen recording/);
+  for(const key of keys)assert.ok(swift.includes('"'+key.href+'"'));
+  assert.equal(keys[1].href,keys[2].href);
 });

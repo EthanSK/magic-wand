@@ -20,6 +20,11 @@ export const SENSE_CONTROL_ROLES = {
     }
   }
 };
+export const KEY_LINKS = {
+  "hud": "https://ethansk.github.io/agentic-mouse/",
+  "speech": "https://ethansk.github.io/AgentFlow/",
+  "screen": "https://support.apple.com/en-gb/guide/mac-help/mchl592e5686/mac"
+};
 export function senseRolePin(role, firmware, swapped=false) {
   if (!(firmware >= SENSE_CONTROL_ROLES.minimumFirmware)) return null;
   if (swapped) role = role === 'hud' ? 'speech' : role === 'speech' ? 'hud' : role;

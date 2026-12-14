@@ -279,11 +279,30 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
         let url = action.request.url
+        // The four key links go to their dependencies in the default
+        // browser. Keep Diagnostics on its verified local page.
+        if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame,
+           webView.url == service.url, let destination = url,
+           Self.isKeyLink(destination) {
+            decisionHandler(.cancel)
+            NSWorkspace.shared.open(destination)
+            return
+        }
         if action.shouldPerformDownload, url?.scheme == "blob",
            url?.absoluteString.hasPrefix("blob:" + service.url.absoluteString) == true {
             decisionHandler(.download)
         } else {
             decisionHandler(action.targetFrame?.isMainFrame == true && url == service.url ? .allow : .cancel)
+        }
+    }
+
+    // External navigation is a separate trust boundary. Match complete
+    // destinations, including path and scheme. — GPT-6.3 Astra
+    static func isKeyLink(_ url: URL) -> Bool {
+        switch url.absoluteString {
+        case "https://ethansk.github.io/agentic-mouse/", "https://ethansk.github.io/AgentFlow/",
+             "https://support.apple.com/en-gb/guide/mac-help/mchl592e5686/mac": return true
+        default: return false
         }
     }
 

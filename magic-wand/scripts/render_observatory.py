@@ -13,7 +13,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'hardware/xiao-wand-dashboard'
 LIB = 'docs/lib/three-0.185.1'
-FILES = {'/'+name: ART/name for name in ('lair.mjs','beam.mjs', 'assembly.mjs', 'assembly.bin', 'roman.jpg')}
+FILES = {'/'+name: ART/name for name in ('lair.mjs','beam.mjs','cosmos.mjs','orbit.mjs', 'assembly.mjs', 'assembly.bin', 'roman.jpg')}
 for module in ('three.module.min.js', 'three.core.min.js'):
     FILES[f'/{LIB}/{module}'] = ROOT.parent/LIB/module
 

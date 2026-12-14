@@ -8,6 +8,30 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_library_keys_only_read_the_named_icon_and_handle_missing_or_damaged_resources(self):
+  import plistlib
+  from bridge import key_icon,KEY_APPS
+  self.assertEqual(set(KEY_APPS),{'codex','mouse','flow','screenshot','chrome'})
+  with tempfile.TemporaryDirectory() as folder:
+   app=Path(folder)
+   self.assertIsNone(key_icon(app))
+   resources=app/'Contents'/'Resources'
+   resources.mkdir(parents=True)
+   info=resources.parent/'Info.plist'
+   def field(tag,payload):return tag+(8+len(payload)).to_bytes(4,'big')+payload
+   png=bytes.fromhex('89504e470d0a1a0a')+b'test'
+   icns=field(b'icns',field(b'info',b'_')+field(b'ic07',png))
+   image=resources/'Logo.icns'
+   image.write_bytes(icns)
+   info.write_bytes(plistlib.dumps({'CFBundleIconFile':'Logo'}))
+   self.assertEqual(key_icon(app),png)
+   image.write_bytes(icns[:-2])
+   self.assertIsNone(key_icon(app))
+   (resources.parent/'Other.icns').write_bytes(icns)
+   for plist in ([],{'CFBundleIconFile':'../Other'}, {'CFBundleIconFile':42}):
+    info.write_bytes(plistlib.dumps(plist))
+    self.assertIsNone(key_icon(app))
+
  def test_update_status_survives_offline_handoff_and_exposes_only_confirmed_progress(self):
   control=ActionControl(alive=lambda pid:pid==13)
   update=dict(state='transferring',acknowledgedBytes=4096,imageBytes=9000,detail='private',request='private')
@@ -47,9 +71,10 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
-   self.assertIn('beam.mjs',seen)
+   for module in ['beam.mjs','orbit.mjs','cosmos.mjs','library.mjs']:
+    self.assertIn(module,seen)
    self.assertIn('id="cast"',html)
-   for name,mime in [('assembly.bin','application/octet-stream'),('roman.jpg','image/jpeg'),('orientation.png','image/png')]:
+   for name,mime in [('assembly.bin','application/octet-stream'),('roman.jpg','image/jpeg'),('library.png','image/png'),('orientation.png','image/png')]:
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
      self.assertEqual(response.headers.get_content_type(),mime)
      self.assertEqual(response.read(),(assets/name).read_bytes())

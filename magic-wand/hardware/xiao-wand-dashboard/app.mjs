@@ -2,6 +2,7 @@
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
@@ -10,6 +11,7 @@ let eventKey='',gpioKey='',contactKey='';
 // Ethan's “Magic Wand Debug View” names the tool. The firmware tells us
 // which inputs to show, never what to call the page or tab.
 const localMode=document.documentElement.dataset.localBridge==='1';
+const updateKeys=libraryKeys($('wand-keys'),localMode);
 let localCursor=-1,localSession=null,localMeta=null,inputCursor=-1,lastKnownFirmware=null;
 const activityPins=new Set();
 function notice(text,kind=''){if($('notice').textContent!==text)$('notice').textContent=text;$('notice').className=`notice ${kind}`;}
@@ -604,6 +606,7 @@ if(localMode){notice('Looking for the connected Sense through the local reader�
 
 const PAUSED_TEXT='WAND ACTIONS PAUSED · Readings continue, but the wand doesn\u2019t move the pointer, click, scroll, or send HUD, review, screenshot or dictation commands. A recording already in progress keeps going.';
 function renderActions(){
+  updateKeys(actions?.features?.settings?.values);
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;
   button.hidden=!localMode;button.disabled=actionsBusy||!available;
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
