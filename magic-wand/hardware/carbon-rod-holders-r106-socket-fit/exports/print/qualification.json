@@ -36,7 +36,7 @@
     "adhesion_panel": null,
     "source_relative_to": "R106 exports"
   },
-  "layout_sha256": "19bf7744c13ad34be0fa594d6a18c176e100985a601d494d0670d3a174601f61",
+  "layout_sha256": "381e2811cf53a5e5c600242c9379cce617d0a1f1a29f0b10513de5562823cafd",
   "fit_report_sha256": "28cb0a9da4be0ce364ccb87328fdd3a6972906faa38c93030a64e8a3f8ab4724",
   "release_after_cut": {
     "xy_expansion_each_side_mm": 0.001,
@@ -48,11 +48,11 @@
     "review106.py": "a6d292e5acb5e0aa8279b00499dde1083bf6e6b24e7fdc20b3cb7793fea056c9",
     "paths106.py": "879ba26f36bd3c95d1ecdc6767684d089d2e20a0a91cd98567a6df1283e35466",
     "check106.py": "e1e87609e6f8f069e1d51d7ab4b822abbc6d77d3119759fbf20da724c8d8a0c0",
-    "release106.py": "f121df1e2141df8a468a45c62b6010525b7f76b62a9a8c82830a4221a30c8b31",
-    "fixture106.py": "c30a7dede64ada5eb12a5d7fd85de5edaff1686e777cf80b0e5a5f439c4d4b13",
+    "release106.py": "9f253dba5f6fa0438972eacab9f3c4d30e77a65da32e275836a7c5987885c2f4",
+    "fixture106.py": "006e255ef6e58d26438d4384d529a92b85e9a2cb8335fdc394b8ee174e679ebe",
     "assess106.py": "03f12b719517699ff37845527fa32cb1470cdf5fb800cbaa322ce7c2ec457cbc",
     "sections106.py": "bf15f60e519a7dc2370b31ba880103527e2829d6ccbdae21432190ae5842fecd",
-    "plate106.py": "7f42cbfc8518b87bb03fd6effb910a3792ff850d923315aa882bc32375fa01b1",
+    "plate106.py": "03df8b53baad91f99f206eb578a191a60e55378864218a3b708437cd1bb72a2d",
     "design106.py": "cbc5fb5e0b2f5b7c0fc34071c187c00b4e6d0c39bfe595a3d042f0b10776255f",
     "roof106.py": "ba4c5a48184839cd65db886e5b3031203acb387796193686f77b23aecfe9b11d"
   },
@@ -60,7 +60,7 @@
     "primary": {
       "machine": {
         "passed": true,
-        "project_sha256": "ff80ff10a9c8ba26bfb651e168f245dec4958aa1f917c9b8cf5d6100c5b494f6",
+        "project_sha256": "3ff402c2d381620aa23cdf31901326cb3e7cb3f3531cb446333140438b900d22",
         "official_machine_templates_match": [
           "machine_start_gcode",
           "machine_end_gcode",
@@ -273,7 +273,7 @@
         }
       ],
       "windows": {
-        "source": "ff80ff10a9c8ba26bfb651e168f245dec4958aa1f917c9b8cf5d6100c5b494f6",
+        "source": "3ff402c2d381620aa23cdf31901326cb3e7cb3f3531cb446333140438b900d22",
         "holes": [
           {
             "xy": [
@@ -331,10 +331,14 @@
         ]
       },
       "min_support_to_slide_pocket_mm": 4.6002,
+      "high_guard_layers_checked": [
+        245,
+        265
+      ],
       "rod": {
-        "gcode_sha256": "1e3702e4be85c9978c5f3ec339bba2e52f0845f43aa68c183e27e58528e02ca6",
+        "gcode_sha256": "122602bf68b736c90e3ba8c853af3190655f71972dc65ff881bc4dd712114722",
         "layers": 329,
-        "PETG_g": "22.56",
+        "PETG_g": "22.71",
         "classes": [
           "Prime tower",
           "Support",
@@ -352,7 +356,7 @@
           "Sparse infill",
           "Floating vertical shell"
         ],
-        "min_auxiliary_radius_mm": 1.5208,
+        "min_auxiliary_radius_mm": 0.1241,
         "brim_inside_rod_layers": [
           1
         ],
@@ -396,9 +400,9 @@
             "radial_step_in_mm": 0.0
           }
         ],
-        "raw_samples": 3343349,
-        "nearby_samples": 90101,
-        "arc_moves": 28156,
+        "raw_samples": 3360467,
+        "nearby_samples": 90411,
+        "arc_moves": 28155,
         "tower": {
           "root_joints": [
             {
@@ -486,7 +490,7 @@
               "unbacked_islands": []
             }
           ],
-          "archive_sha256": "ff80ff10a9c8ba26bfb651e168f245dec4958aa1f917c9b8cf5d6100c5b494f6",
+          "archive_sha256": "3ff402c2d381620aa23cdf31901326cb3e7cb3f3531cb446333140438b900d22",
           "width_setting_mm": 12.0,
           "tower_and_brim_bounds_mm": [
             [
@@ -508,7 +512,7 @@
         "baseline_gcode_sha256": "f80e75eabe7bca0d84cd8cffc7f97f98bb391108dd5a31ea567daf7dde40fe8c"
       },
       "roof": {
-        "source": "ff80ff10a9c8ba26bfb651e168f245dec4958aa1f917c9b8cf5d6100c5b494f6",
+        "source": "3ff402c2d381620aa23cdf31901326cb3e7cb3f3531cb446333140438b900d22",
         "layer": 182,
         "centre_paths": [
           "Bridge"
@@ -768,7 +772,7 @@
         ]
       },
       "warnings": [],
-      "time_s": 12416.9326171875,
+      "time_s": 15360.6259765625,
       "spans_reviewed": 36,
       "one_ended_runs": [],
       "longest_trace": {
@@ -787,8 +791,8 @@
           115.94
         ],
         "gcode_lines": [
-          350627,
-          350649
+          368762,
+          368784
         ],
         "assembly_midpoint_mm": [
           -21.15,
@@ -800,7 +804,7 @@
     "reopened": {
       "machine": {
         "passed": true,
-        "project_sha256": "0d272e8f00196ffc6398a06eabd1252e2a03241f124d3ca6cefa9897362fbd81",
+        "project_sha256": "5addbb79140b4915927b37660266c6e1e1d8bc5f0ad769f08cc058de0167549c",
         "official_machine_templates_match": [
           "machine_start_gcode",
           "machine_end_gcode",
@@ -1013,7 +1017,7 @@
         }
       ],
       "windows": {
-        "source": "0d272e8f00196ffc6398a06eabd1252e2a03241f124d3ca6cefa9897362fbd81",
+        "source": "5addbb79140b4915927b37660266c6e1e1d8bc5f0ad769f08cc058de0167549c",
         "holes": [
           {
             "xy": [
@@ -1071,10 +1075,14 @@
         ]
       },
       "min_support_to_slide_pocket_mm": 4.6002,
+      "high_guard_layers_checked": [
+        245,
+        265
+      ],
       "rod": {
-        "gcode_sha256": "0393a7436aaf37b322a01e52ee9e729e3fec724c0fbb123552a54267544175d7",
+        "gcode_sha256": "f16165430f45be32ced1f37135dfde7d82bf22b731ccd5ba741688cb0f02aa47",
         "layers": 329,
-        "PETG_g": "22.56",
+        "PETG_g": "22.71",
         "classes": [
           "Prime tower",
           "Support",
@@ -1092,7 +1100,7 @@
           "Sparse infill",
           "Floating vertical shell"
         ],
-        "min_auxiliary_radius_mm": 1.5208,
+        "min_auxiliary_radius_mm": 0.1241,
         "brim_inside_rod_layers": [
           1
         ],
@@ -1136,9 +1144,9 @@
             "radial_step_in_mm": 0.0
           }
         ],
-        "raw_samples": 3343319,
-        "nearby_samples": 90058,
-        "arc_moves": 28120,
+        "raw_samples": 3360436,
+        "nearby_samples": 90369,
+        "arc_moves": 28117,
         "tower": {
           "root_joints": [
             {
@@ -1226,7 +1234,7 @@
               "unbacked_islands": []
             }
           ],
-          "archive_sha256": "0d272e8f00196ffc6398a06eabd1252e2a03241f124d3ca6cefa9897362fbd81",
+          "archive_sha256": "5addbb79140b4915927b37660266c6e1e1d8bc5f0ad769f08cc058de0167549c",
           "width_setting_mm": 12.0,
           "tower_and_brim_bounds_mm": [
             [
@@ -1248,7 +1256,7 @@
         "baseline_gcode_sha256": "f80e75eabe7bca0d84cd8cffc7f97f98bb391108dd5a31ea567daf7dde40fe8c"
       },
       "roof": {
-        "source": "0d272e8f00196ffc6398a06eabd1252e2a03241f124d3ca6cefa9897362fbd81",
+        "source": "5addbb79140b4915927b37660266c6e1e1d8bc5f0ad769f08cc058de0167549c",
         "layer": 182,
         "centre_paths": [
           "Bridge"
@@ -1508,7 +1516,7 @@
         ]
       },
       "warnings": [],
-      "time_s": 12418.1220703125,
+      "time_s": 15360.9775390625,
       "spans_reviewed": 36,
       "one_ended_runs": [],
       "longest_trace": {
@@ -1527,8 +1535,8 @@
           115.94
         ],
         "gcode_lines": [
-          350185,
-          350207
+          368317,
+          368339
         ],
         "assembly_midpoint_mm": [
           -21.15,

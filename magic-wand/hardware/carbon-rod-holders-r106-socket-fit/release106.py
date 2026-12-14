@@ -8,7 +8,7 @@ from zipfile import ZipFile
 from audit103 import package
 from plate104 import write_json
 from review106 import OUT, PRIOR, HERE, sha
-from verify106 import read
+from verify106 import check_high_walls, read
 
 
 def inspect(folder, layout):
@@ -31,6 +31,7 @@ def inspect(folder, layout):
     with ZipFile(path) as z:
         code = z.read('Metadata/plate_1.gcode')
         assert sha256(code).hexdigest() == ties['gcode_sha256'] == rod['gcode_sha256']
+        check_high_walls(code)
         assert b'; FEATURE: Bridge' in code.split(b'; Z_HEIGHT:')[182]
     # The right side still has normal perimeter paths. Only the short
     # loop at the centre of the left roof needed a different sequence.
@@ -57,10 +58,11 @@ def inspect(folder, layout):
     assert peel['all_fixture_min_radial_rod_clearance_mm'] > 0
     assert peel['all_fixture_min_pouch_rectangle_clearance_mm'] > 0
     carrier = runs['parts']['Key_Carrier']
-    assert carrier['layers'] == 183 and not carrier['completely_unsupported_starts']
+    assert carrier['layers'] == 265 and not carrier['completely_unsupported_starts']
     spans = carrier['runs_requiring_review']
     assert spans and all(s['two_anchors'] for s in spans), [s for s in spans if not s['two_anchors']]
-    result.update(rod=rod, roof=roof, peel=peel, connections=ends, crossings=cross, warnings=[],
+    assert not any(245 <= span['layer'] <= 265 for span in spans)
+    result.update(high_guard_layers_checked=[245, 265], rod=rod, roof=roof, peel=peel, connections=ends, crossings=cross, warnings=[],
                   time_s=part['total_predication'], spans_reviewed=len(spans),
                   one_ended_runs=[], longest_trace=max(spans, key=lambda s: s['mm']))
     return result

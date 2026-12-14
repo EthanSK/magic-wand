@@ -22,7 +22,9 @@ The two round plastic collars on each socket locate it in the carrier. The metal
 
 [Print-only file](exports/print/R106-Push-Fit-Key-Carrier-A1-mini-PETG-print-only.3mf) · [Editable Studio plate](exports/print/layout.3mf) · [Slice checks](exports/print/qualification.json) · [File identity](exports/print/print-only.json)
 
-One upright carrier on textured PEI with gold PETG at 245/60 °C. Allow about 3 hours 27 minutes and 22.56 g with the removable braces, supports and timelapse tower. Cut the thin stabilizer ties before separating the brace. Check the rod opening for the first-layer brim and clear the key seats before fitting the sockets.
+One upright carrier on textured PEI with gold PETG at 245/60 °C. Allow about 4 hours 16 minutes and 22.71 g with the removable braces, supports and timelapse tower. Cut the thin stabilizer ties before separating the brace. Check the rod opening for the first-layer brim and clear the key seats before fitting the sockets.
+
+During the R105 trial the carrier and its supporting pad moved together, leaving the thin rim on the plate. The first cause is unknown. This plate increases the carrier rim from 3 to 5 mm and keeps the separate timelapse tower unchanged. It reduces travel acceleration and slows the upper section from 44 mm. In both programs the actual wall moves on layers 245–265 stay at or below 23 mm/s outside and 30 mm/s inside, with acceleration limits of 450 and 600 mm/s² respectively. Monitor the tall part against its rim even after a good first layer. Physical adhesion is unverified.
 
 The carrier mesh is unchanged from the [socket review](exports/fit.json). Two print settings address places where the original program began a line with little to hold it up.
 
@@ -39,4 +41,4 @@ Run `python3 verify106.py` to check the saved carrier, guide, two slice reports,
 3. Run `paths106.py "$BUILD"`, then `check106.py "$BUILD"` and `sections106.py "$BUILD"`. These compare the original R105 kit program with the new carrier and record the fit report and section above.
 4. Run `review106.py --register`. Registration preserves existing versions and leaves later entries in place.
 5. Run `plate106.py "$BUILD" "$PLATE"` to prepare the single gold carrier, slice it and repeat after reopening it. Run `fixture106.py`, `assess106.py` and `roof106.py` in sequence, each with `"$PLATE"` as its argument.
-6. Inspect both native previews and the reported bridge paths. Run `release106.py "$PLATE"` and then `verify106.py`. The print-only file keeps the original reviewed printer instructions byte for byte.
+6. Inspect both native previews, the first-layer rim and ties, and the reported bridge paths. Run `release106.py "$PLATE"` and then `verify106.py`. The print-only file keeps the original reviewed printer instructions byte for byte.

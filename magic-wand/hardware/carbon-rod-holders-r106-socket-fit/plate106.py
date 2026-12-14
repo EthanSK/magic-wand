@@ -37,7 +37,16 @@ def prepare(review, folder):
             profile[name], = value
     profile['filament_colour'] = ['#AF7933']
     assert profile == json.loads(gold)
-    items[pair.PROFILE] = gold
+    # The tall carrier moved as a unit inside its original rim. Ease the
+    # bed reversals, including the trips to and from the timelapse tower.
+    # Use process settings only. Keep the stock machine and PETG routines.
+    # The slicer reads acceleration from the plate even when speed is
+    # overridden per height. Object-only controls left M204 S5000 in
+    # the outer walls. Check the resulting commands before release.
+    profile.update(travel_acceleration='650', travel_speed='150', default_acceleration='800',
+                   inner_wall_acceleration=['600'], outer_wall_acceleration=['450'],
+                   top_surface_acceleration=['550'])
+    items[pair.PROFILE] = json.dumps(profile, indent=2).encode()
     # On layer 97, lay the outer span before the narrow return.
     ranges = ET.fromstring(items[LAYERS])
     obj, = ranges.findall('object')
@@ -45,6 +54,15 @@ def prepare(review, folder):
     band = ET.SubElement(obj, 'range', min_z='19.2', max_z='19.4')
     ET.SubElement(band, 'option', opt_key='layer_height').text = '0.2'
     ET.SubElement(band, 'option', opt_key='wall_infill_order').text = 'outer wall/inner wall/infill'
+    # Slow the carrier before the high finger guard, where a small push
+    # has the longest lever arm. The default overhang profile drove short
+    # wall segments up to 50 mm/s even after the outer speed fell to 23.
+    late = ET.SubElement(obj, 'range', min_z='44', max_z='66')
+    for name, value in dict(layer_height=0.2, outer_wall_speed=23, inner_wall_speed=30,
+                            internal_solid_infill_speed=35, sparse_infill_speed=35,
+                            gap_infill_speed=30, top_surface_speed=23,
+                            overhang_2_4_speed=20, overhang_3_4_speed=16).items():
+        ET.SubElement(late, 'option', opt_key=name).text = str(value)
     items[LAYERS] = ET.tostring(ranges, encoding='utf-8', xml_declaration=True)
 
     # Only the upper-left switch roof starts with a floating perimeter.
@@ -54,6 +72,13 @@ def prepare(review, folder):
     model = ET.fromstring(items[pair.MODEL])
     config = ET.fromstring(items[pair.OPTIONS])
     owner, = config.findall('object')
+    # Strengthen only the carrier footprint. Keep the camera tower's
+    # separate rim and the thin release ties beside the hinge as tested.
+    assert owner.find("metadata[@key='brim_type']").get('value') == 'outer_only'
+    assert owner.find("metadata[@key='brim_object_gap']").get('value') == '0'
+    setting(owner, 'brim_width', 5)
+    for name in ('inner_wall_acceleration', 'outer_wall_acceleration'):
+        owner.remove(owner.find(f"metadata[@key='{name}']"))
     resources = model.find(tag('resources'))
     parent = resources.find(tag('object') + "[@id='2']")
     assert owner.get('id') == '2' and resources.find(tag('object') + "[@id='1060']") is None
