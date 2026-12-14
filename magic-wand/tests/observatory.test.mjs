@@ -1,16 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {animateBackdrop} from '../hardware/xiao-wand-dashboard/backdrop.mjs';
+import {animateBackdrop,portalCast} from '../hardware/xiao-wand-dashboard/backdrop.mjs';
 
 // Use the actual scheduler with a stand-in renderer. No display, sensor or
 // connection of any kind is required to exercise the visibility boundaries.
-function fixture(t,{motion=true,context=true,load=null}={}){
+function fixture(t,{motion=true,context=true,load=null,control=null}={}){
   const events={},classes=new Set(),draws=[],sizes=[];
   let tick=null,loads=0,disposals=0;
   const listen=(name,fn)=>{events[name]=fn};
   const media={matches:!motion,addEventListener:listen};
   const panel={offsetLeft:16};
-  const page={hidden:false,addEventListener:listen,querySelector:()=>panel};
+  const page={hidden:false,getElementById:id=>id==='cast'?control:null,addEventListener:listen,querySelector:()=>panel};
   const scope={window:{addEventListener:listen,innerWidth:950,innerHeight:600,scrollY:0},document:page,matchMedia:()=>media,
     requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
     ResizeObserver:class{constructor(fn){events.resize=fn}observe(){}},
@@ -21,7 +21,7 @@ function fixture(t,{motion=true,context=true,load=null}={}){
     Object.defineProperty(globalThis,name,{configurable:true,value});
     t.after(()=>{if(prior)Object.defineProperty(globalThis,name,prior);else delete globalThis[name]});
   }
-  const canvas={clientWidth:950,clientHeight:240,parentElement:{clientHeight:240},getContext:()=>context?{}:null,
+  const canvas={clientWidth:950,clientHeight:240,parentElement:{clientHeight:240,getBoundingClientRect:bounds},getContext:()=>context?{}:null,
     classList:{add:s=>classes.add(s),remove:s=>classes.delete(s),contains:s=>classes.has(s)},
     addEventListener:listen};
   animateBackdrop(canvas,async()=>{
@@ -116,4 +116,86 @@ test('a hidden view or failed model load never promotes a partial frame',async t
   assert.ok(!a.active());assert.ok(!a.lit());
   await a.events.visible(true);a.frame(100);
   assert.ok(!a.active());assert.ok(!a.lit());
+});
+
+const bounds=()=>({left:5,top:-50,width:1000,height:250});
+function sky(){
+  let capture=null,wakes=0;
+  const events={};
+  const button={
+    hidden:false,
+    addEventListener:(name,fn)=>{events[name]=fn;},
+    setPointerCapture:id=>{assert.equal(capture,null);capture=id;},
+    releasePointerCapture:id=>{assert.equal(capture,id);capture=null;},
+    hasPointerCapture:id=>capture===id,
+  };
+  const send=(name,extra={})=>events[name]({
+    button:0,buttons:1,isPrimary:true,pointerId:7,clientX:205,clientY:50,preventDefault(){},...extra
+  });
+  const beam=portalCast(button,{getBoundingClientRect:bounds},()=>true,()=>{wakes++;});
+  return {button,beam,send,capture:()=>capture,wakes:()=>wakes};
+}
+
+test('a tap between frames gets a full first frame, a smooth release and no duplicate click',()=>{
+  const {send,beam,wakes,capture}=sky();
+  send('pointerdown');send('pointerup');send('lostpointercapture');send('click',{detail:1});
+  assert.equal(wakes(),1);assert.equal(capture(),null);
+  const hit=beam.sample(1000);
+  assert.deepEqual([hit.x,hit.y,hit.age,hit.fade],[.2,.6,0,0]);
+  assert.equal(beam.sample(1155).fade,0);
+  assert.equal(beam.sample(1320).fade,.5);
+  assert.equal(beam.sample(1485),null);assert.equal(beam.playing,false);
+});
+
+test('a captured beam stays bright, follows its own pointer and clamps outside the sky',()=>{
+  const {send,beam,capture}=sky();
+  send('pointerdown');beam.sample(1);
+  send('pointermove',{pointerId:8,clientX:555});send('pointerup',{pointerId:8});
+  assert.equal(beam.sample(30001).x,.2);assert.equal(capture(),7);
+  send('pointermove',{clientX:1200,clientY:-85});
+  const held=beam.sample(60001);
+  assert.deepEqual([held.x,held.y,held.age,held.fade],[1,1,60,0]);
+  send('pointermove',{clientX:-234,clientY:900});
+  assert.deepEqual([held.x,held.y],[0,0]);
+  send('pointermove',{buttons:0});assert.equal(capture(),null);
+  beam.sample(60020);assert.equal(beam.sample(60350),null);
+});
+
+test('secondary presses, control clicks and interruptions never leave a cast running',()=>{
+  const {send,beam,capture,button,wakes}=sky();
+  for(const props of [{button:1},{button:2},{ctrlKey:true},{isPrimary:false}])send('pointerdown',props);
+  button.hidden=true;send('pointerdown');button.hidden=false;
+  assert.equal(wakes(),0);
+  for(const end of ['pointercancel','blur','lostpointercapture']){
+    send('pointerdown');send('pointerdown',{pointerId:8});
+    assert.equal(capture(),7);send(end);
+    assert.equal(beam.playing,false);assert.equal(capture(),null);
+  }
+  assert.equal(wakes(),3);
+});
+
+test('keyboard holds ignore key repeats and support an assistive click',()=>{
+  const {send,beam,wakes}=sky();
+  for(const key of [' ','Enter']){
+    send('keydown',{key});beam.sample(100);send('keydown',{key,repeat:true});
+    send('keyup',{key:'a'});assert.equal(beam.sample(3100).age,3);
+    send('keyup',{key});beam.sample(3120);assert.equal(beam.sample(3500),null);
+  }
+  send('click',{detail:0});assert.ok(beam.sample(4000));assert.equal(beam.sample(4600),null);
+  assert.equal(wakes(),3);
+});
+
+test('the first cast bypasses the idle frame limit and stops on scroll, hide and motion changes',async t=>{
+  const {send,button,capture}=sky();button.hidden=true;
+  const a=fixture(t,{control:button});
+  await a.events.visible(true);assert.equal(button.hidden,true);
+  a.frame(100);assert.equal(button.hidden,false);
+  send('pointerdown');a.frame(107);assert.equal(a.draws.at(-1)[4].age,0);
+  a.events.scroll();a.frame(200);assert.equal(a.draws.at(-1)[4],null);assert.equal(capture(),null);
+  send('pointerdown');a.page.hidden=true;await a.events.visibilitychange();
+  assert.equal(capture(),null);assert.equal(button.hidden,true);
+  a.page.hidden=false;await a.events.visibilitychange();a.frame(300);
+  assert.equal(a.draws.at(-1)[4],null);
+  send('pointerdown');a.media.matches=true;await a.events.change();
+  assert.equal(capture(),null);assert.equal(button.hidden,true);assert.ok(!a.active());
 });
