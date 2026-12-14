@@ -70,9 +70,14 @@ like the receiver. Older private scripts that tested superseded layouts weren’
   doesn’t describe them.
 - Agent prompts, transcripts and review notes.
 - Copies of Espruino’s C sources that were kept for reference.
-- The installed receiver’s icon, which draws Apple’s 🪄 emoji glyph. The public mark in
-  `docs/icon.svg` is original, drawn by `scripts/make_images.py`, which also generates
-  `receiver/AppIcon.icns` for receiver builds.
+
+## Receiver icon
+
+[The Blender scene](scripts/render_icon.py) uses the fitted R103 assembly from
+[Diagnostics](scripts/debug_assembly.mjs). The camera looks along the carbon rod.
+The render omits the guide’s example wiring. Colours and lighting are artwork choices.
+[The packaging script](scripts/make_images.py) uses that one render for the app,
+Settings, Diagnostics, the website and the link preview.
 
 ## The demo
 

@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.48",
-    "receiverBuild": "259",
+    "receiver": "1.3.49",
+    "receiverBuild": "260",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 27
   },
   "status": [
+    "Receiver 1.3.49 (260) uses the fitted R103 Wand for its app icon. The four keys, gold touch pad and carbon fibre rod also appear in Settings, Diagnostics and on the website.",
     "Receiver 1.3.48 (259) brings the observatory right up to the window buttons. Move the mouse up and down to tilt the telescope. Click to spin the brass rings or swing a planet between Earth and the sun to cast a shadow.",
     "Single hold to resize is on by default in Debug. It recognises window edges and dividers during a first hold. The second hold still drags with this switch off.",
     "Receiver 1.3.47 (258) turns the portal into a miniature universe. Move the wand to swirl the stars. Click to open the sky, hold to catch a world and let go to throw it. Try a collision or feed the black hole. The four library emblems explain what each key needs.",
