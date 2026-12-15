@@ -344,7 +344,9 @@ test('orbital timing matches at 30 and 120 Hz and remains finite under repeated 
     if(n%63===51)grip=null;
     a.update(n%183?1/60:10,aimPoint(Math.cos(n*.13),Math.sin(n*.31),1),grip,1);
     for(const body of a.bodies){
-      const limit=body.stream?5.5:4;
+      // Only the staged visitor starts beyond the ordinary orbital bounds.
+      const approaching=body===a.bodies.at(-1)&&body.phase==='arriving';
+      const limit=approaching?(body.approach.mode==='jump'?16:5.5):body.stream?5.5:4;
       assert.ok(body.p.length()<limit&&body.v.length()<22&&Number.isFinite(body.scale));
       if(body.stream){
         assert.ok(body.stream.centre.p.length()<2.3&&body.elapsed<7);
@@ -758,6 +760,68 @@ test('the visitor cycle reaches every trajectory with every hull, and paths diff
   }
   assert.equal(pairs.size,304);assert.equal(paths.size,16);
   assert.deepEqual(flightAt(pairs.size,n),flightAt(0,n));
+});
+
+import {entranceAt,jumpLight} from '../hardware/xiao-wand-dashboard/arrivals.mjs';
+
+test('every hull on every route can use all five entrances without repeating one back to back',()=>{
+  const combinations=new Set(),n=visiting.length;
+  for(let pass=0;pass<n*courseCount*5;pass++){
+    const {ship,course}=flightAt(pass,n);
+    const {mode}=entranceAt(pass);
+    assert.notEqual(mode,entranceAt(pass+1).mode);
+    combinations.add(ship+'/'+course+'/'+mode);
+  }
+  assert.equal(combinations.size,1520);
+});
+
+test('each visitor rejoins the playable sky at its actual destination and exit velocity',()=>{
+  const aim=new Vector3(),starts=new Set();
+  for(const height of [1.26,2.1,4]){
+    for(let pass=0;pass<10;pass++){
+      const sim=universe(pass),ship=sim.bodies.at(-1);
+      for(let i=0;i<324;i++)sim.update(1/120,aim,null,1,null,height);
+      for(let i=0;i<160&&ship.phase!=='orbit';i++){
+        sim.update(1/120,aim,null,1,null,height);
+        assert.equal(sim.nearest(ship.p)===ship,ship.phase==='orbit');
+        assert.ok(ship.scale>=0&&ship.scale<=1&&ship.p.length()<16);
+      }
+      const {start,end,velocity,mode}=ship.approach;
+      starts.add(mode);
+      assert.equal(ship.phase,'orbit');
+      assert.ok(ship.p.equals(end)&&ship.v.equals(velocity)&&ship.scale===1);
+      assert.ok(Math.abs(end.y)<height&&end.length()<2.55);
+      assert.ok(start.distanceTo(end)>1);
+      assert.equal(ship.v.length()===0,mode==='jump');
+    }
+  }
+  assert.equal(starts.size,5);
+});
+
+test('jump stops at the same place at idle and display rates and leaves the hull catchable',()=>{
+  const aim=new Vector3(),space=new Group(),paint=jumpLight(space);
+  const light=space.children[0];
+  const stops=[];
+  for(const rate of [10,30,60,120]){
+    const sim=universe(),ship=sim.bodies.at(-1);
+    paint(ship);assert.equal(light.visible,false);
+    for(let i=0;i<rate*3;i++)sim.update(1/rate,aim,null,1);
+    paint(ship);
+    assert.equal(light.visible,true);
+    assert.equal(ship.phase,'arriving');
+    assert.ok(ship.p.z< -3);
+    for(let i=0;i<rate*.2;i++)sim.update(1/rate,aim,null,1);
+    assert.equal(ship.phase,'orbit');
+    stops.push(ship.p.clone());
+    assert.ok(ship.v.length()<.12);
+    paint(ship);assert.equal(light.visible,true);
+    const hold={held:true};
+    for(let i=0;i<rate;i++)sim.update(1/rate,ship.p.clone(),hold,1);
+    assert.equal(sim.caught,ship);
+    paint(ship);assert.equal(light.visible,false);
+    assert.equal(space.children.length,1);
+  }
+  for(const position of stops)assert.ok(stops[0].distanceTo(position)<1e-8);
 });
 
 test('the ambient cycle visits twenty events and gestures take priority only once per hold',()=>{

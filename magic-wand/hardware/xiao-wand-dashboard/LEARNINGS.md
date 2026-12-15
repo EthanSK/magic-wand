@@ -70,3 +70,11 @@ scroll out and back, and a deliberate cast in that order. A still image cannot
 verify that the manual choice survived. For visitors, inspect both faces of
 thin solar panels as the light moves. Keep ambient occlusion in the Blender
 export and cast directional shadows from the current star at runtime.
+
+### 15 December 2026 — Check the ends of an arrival
+
+A visitor approaching in depth can be well beyond the playable volume.
+Check its path separately, then enforce the normal limits from the moment
+it can be caught. Test the end velocity, a held beam and the disappearing
+wake at several frame rates. Keep hull and streaks on the same simulation
+clock, including the slower drift between interactions.

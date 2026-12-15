@@ -2,6 +2,7 @@
 // the same aperture, in world units at the centre of the orbital plane.
 import {Vector3} from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {planEntry,approach} from './arrivals.mjs';
 import {flightAt,waypoint} from './flights.mjs';
 import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
 
@@ -46,13 +47,13 @@ export function universe(firstPass=0){
   const visitor=bodies.at(-1);
   visitor.phase='waiting';visitor.scale=0;
   let arrival=2.7,index=firstPass,life=0,side=1,course=0,guidance=1;
-  function arrive(){
-    const pass=flightAt(index++,visiting.length);
+  function arrive(height){
+    const pass=flightAt(index,visiting.length);
     side=pass.side;course=pass.course;guidance=1;
     visitor.kind=visiting[pass.ship];
     waypoint(course,0,visitor.home,side);
-    visitor.p.copy(visitor.home);visitor.p.x=-3.48*side;visitor.p.z*=.56;
-    visitor.v.set(1.36*side,0,0);
+    visitor.approach=planEntry(index++,visitor,bodies,side,height);
+    if(visitor.approach.mode==='jump')guidance=0;
     visitor.phase='arriving';visitor.elapsed=visitor.hit=visitor.excited=life=0;
     visitor.spin.set(0,0,0);visitor.wake.set(0,0,0);
   }
@@ -114,7 +115,7 @@ export function universe(firstPass=0){
       }
     }else{
       b.scale=0;
-      if(b===visitor){b.phase='waiting';arrival=1.35;return;}
+      if(b===visitor){b.phase='waiting';b.approach=null;arrival=1.35;return;}
       if(b.elapsed<(b.breakup?1.28:.68))return;
       b.breakup=null;
       // Come back from the opposite rim. Use a tangential component to
@@ -171,7 +172,8 @@ export function universe(firstPass=0){
     }
   }
   function advance(open,height){
-    if(visitor.phase==='waiting'&&(arrival-=step)<=0)arrive();
+    if(visitor.phase==='waiting'&&(arrival-=step)<=0)arrive(height);
+    if(visitor.approach)visitor.approach.age+=step;
     clock+=step;throwTime=Math.max(0,throwTime-step);
     for(const f of flares)f.age+=step;
     for(let i=0;i<bodies.length;i++){
@@ -182,7 +184,9 @@ export function universe(firstPass=0){
       b.hit*=Math.exp(-6*step);
       b.spin.multiplyScalar(Math.exp(-1.3*step));
       if(b.phase==='arriving'){
-        b.elapsed+=step;b.scale=Math.min(1,b.elapsed/.48);
+        b.elapsed+=step;
+        if(b===visitor){approach(b);continue;}
+        b.scale=Math.min(1,b.elapsed/.48);
         b.p.addScaledVector(b.v,step);
         if(b.scale===1)b.phase='orbit';
         continue;
