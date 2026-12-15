@@ -71,7 +71,7 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
-   for module in ['lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
+   for module in ['visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
    self.assertIn('id="cast"',html)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()
@@ -84,7 +84,7 @@ class BridgeTests(unittest.TestCase):
      self.assertTrue(source.strip())
    maps={n for n in scene if n.endswith('.jpg')}
    self.assertEqual(maps,{'earth.jpg','night.jpg','clouds.jpg','roman.jpg','wood.jpg','tarnish.jpg','patina.jpg'})
-   for name,mime in [('spiral.png','image/png'),('whorl.png','image/png'),('spirals.bin','application/octet-stream'),('assembly.bin','application/octet-stream'),('furnishings.bin','application/octet-stream'),('library.png','image/png'),('orientation.png','image/png'),*((m,'image/jpeg') for m in maps)]:
+   for name,mime in [('visitors.bin','application/octet-stream'),('spiral.png','image/png'),('whorl.png','image/png'),('spirals.bin','application/octet-stream'),('assembly.bin','application/octet-stream'),('furnishings.bin','application/octet-stream'),('library.png','image/png'),('orientation.png','image/png'),*((m,'image/jpeg') for m in maps)]:
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
      self.assertEqual(response.headers.get_content_type(),mime)
      self.assertEqual(response.read(),(assets/name).read_bytes())

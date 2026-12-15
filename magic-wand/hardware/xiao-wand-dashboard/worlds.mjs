@@ -161,13 +161,50 @@ const saturn=bodyCommon+bands+/* glsl */`
     c+=vec3(.83,.54,.24)*pow(1.-mu,4.)*lit;
     gl_FragColor=vec4(torn(c),1.);
   }`;
+// Fast swings give the rings a granular outer edge. Fixed per-grain
+// orbits coast after the body stops, then fold back into the bands. — GPT-6.3 Astra
+export function iceField(globe,u){
+  const count=9700,seed=new Float32Array(3*count);
+  let state=809;
+  const sample=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+  for(let i=0;i<count;i++)seed.set([sample(),sample(),sample()],3*i);
+  const g=new T.BufferGeometry();
+  g.setAttribute('position',new T.BufferAttribute(seed,3));
+  const points=new T.Points(g,new T.ShaderMaterial({
+    transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:u,
+    vertexShader:tidalVertex+`
+      uniform float orbit,releaseIce,resolution;
+      uniform vec3 lag;
+      varying vec3 colour;
+      void main(){
+        float seed=position.z,energy=releaseIce*seed*seed;
+        float r=mix(1.45,2.29,position.x),a=position.y*6.283185+orbit*pow(1.65/r,1.5);
+        vec3 p=vec3(cos(a),0.,sin(a))*r;
+        p+=energy*(.46*lag+vec3(p.x*.32,.27*sin(4.*a+28.*seed),p.z*.32));
+        vec4 q=displace(p);
+        if(q.w<.07){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+        float sparkle=pow(.5+.5*sin(seed*146.+orbit*3.),6.);
+        colour=mix(vec3(.59,.79,1.),vec3(1.,.78,.44),position.x)
+          *(.037+.25*energy+sparkle*(.14+energy*.63))*q.w;
+        gl_PointSize=clamp((.72+seed+sparkle*1.44)*resolution,1.,5.);
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(q.xyz,1.);
+      }`,
+    fragmentShader:`varying vec3 colour;
+      void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(colour*exp(-dot(p,p)*13.),1.);}`
+  }));
+  points.frustumCulled=false;globe.add(points);
+}
+
 const ice=bodyCommon+bands+/* glsl */`
+  uniform float releaseIce,orbit;
   void main(){
     float r=length(pos.xz);
     // Closest approach of the ray to the centre, in planet radii.
     float t=max(0.,-dot(pos,light));
     float sun=incident(pos)*smoothstep(.93,1.035,length(pos+light*t));
     float d=rings(r,detail);
+    float a=atan(pos.z,pos.x)-orbit*pow(1.65/r,1.5);
+    d*=1.-releaseIce*(.22+.55*smoothstep(1.69,2.28,r))*(.76+.24*sin(9.*a+31.*r));
     vec3 gravel=mix(vec3(.43,.32,.255),vec3(.94,.865,.73),.16+.48*d+.28*noise2(vec2(r*28.,3.)));
     vec3 c=gravel*(vec3(.18,.245,.39)+sun*vec3(.98,.91,.78));
     c+=sun*vec3(.32,.205,.093)*pow(max(dot(viewAt(pos),-light),0.),3.);
@@ -289,8 +326,8 @@ export function accretionRoll(rotation){
 // body tumbles. Keep the cloud layer independent of simulated spin.
 export function celestial(kind,r,surface,maps){
   const tides=tidalUniforms();
-  let stream,halo;
-  const uniforms={...tides.u,time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
+  let stream,halo,last=0;
+  const uniforms={...tides.u,lag:{value:new T.Vector3()},releaseIce:{value:0},orbit:{value:0},resolution:{value:1},time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
     source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},sunlight:{value:1},
     light:{value:new T.Vector3()},eye:{value:new T.Vector3()},phase:{value:new T.Vector2()},
     tint:{value:kind==='ocean'?new T.Vector3(.22,.69,1.):new T.Vector3(.94,.68,.43)}};
@@ -312,6 +349,7 @@ export function celestial(kind,r,surface,maps){
       const disk=new T.Mesh(ring,new T.ShaderMaterial({side:T.DoubleSide,uniforms,transparent:true,
         depthWrite:false,vertexShader:bodyVertex,fragmentShader:ice}));
       globe.add(disk);
+      iceField(globe,uniforms);
     }
     halo=billboard(kind==='sun'?8.5:3,uniforms,kind==='sun'?corona:atmosphere);
     globe.add(halo);
@@ -326,6 +364,14 @@ export function celestial(kind,r,surface,maps){
     uniforms.roll.value=-accretionRoll(surface.rotation);
     uniforms.tilt.value=.098+.137*Math.abs(Math.sin(surface.rotation.x+.38));
     rot.copy(surface.parent.quaternion).multiply(surface.quaternion).multiply(globe.quaternion).invert();
+    if(kind==='rings'){
+      const energy=body.excited||0;
+      uniforms.lag.value.copy(body.wake).sub(body.v).applyQuaternion(rot).clampLength(0,3.3);
+      uniforms.releaseIce.value=energy;
+      uniforms.orbit.value+=(time-last)*(.42+energy*2.15);
+      uniforms.resolution.value=Math.sqrt(pixels/91);
+      last=time;
+    }
     const unit=r*surface.parent.scale.x;
     if(stream){
       tides.update(body,globe,unit);

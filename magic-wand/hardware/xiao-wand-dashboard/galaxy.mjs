@@ -44,11 +44,16 @@ export async function galaxyMaps(){
 // The dust follows that same flow until it thins into visible clusters.
 const motion=tidalVertex+/* glsl */`
   varying float width;
-  uniform float shear,age,force,spin;
+  uniform float shear,age,force,spin,reach;
   uniform vec3 normalAxis,recoil;
   vec3 transport(vec3 p,float cohort){
     float r=length(p.xy);
-    float a=shear*(1.-r);
+    // A shearing wave travels along the arm, leaving the nucleus bound.
+    // The gas and pinprick stars share this map, even when torn apart.
+    float outer=smoothstep(.11,.91,r);
+    float a=shear*(1.-r)-spin*reach*outer*1.16;
+    p.xy*=1.+reach*outer*(.58+.15*cohort);
+    p.z+=.027*outer*cohort*reach;
     p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
     float along=dot(p,normalAxis);
 
@@ -66,45 +71,52 @@ const motion=tidalVertex+/* glsl */`
 
 const stars=motion+/* glsl */`
   attribute vec3 cluster;
-  uniform float pixels,limit,clock;
+  uniform float pixels,limit,clock,orbitTime;
   varying vec3 tint;
   varying float ray;
   void main(){
     float cohort=sin(cluster.z*227.5);
-    vec3 p=transport(position,cohort);
+    vec3 source=position;
+    float r=length(position.xy);
+    float arm=smoothstep(.11,.79,r);
+    float slip=arm*cohort*(.12+.16*reach)*sin(.65*orbitTime+cluster.z*21.);
+    source.xy+=vec2(-source.y,source.x)*slip;
+    vec3 p=transport(source,cohort);
     // Stop *drawing* swallowed stars. Transparent points at the same
     // pixel otherwise make the entire galaxy queue up at the horizon.
     if(width<=0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
     float size=2.55*cluster.x;
     float front=1.-smoothstep(limit-.027,limit,float(gl_VertexID)/65536.);
-    float gleam=1.+.27*cos(clock*2.4+cluster.z*72.+position.x*23.);
+    float gleam=1.+.42*cos(clock*2.4+cluster.z*72.+position.x*23.);
     float eject=smoothstep(0.,.21,age);
     float light=(.17+.9*gleam)*cluster.y*front;
     float coverage=clamp(pixels*pixels/(34000.*limit),.048,1.);
-    tint=color*light*mix(.45*coverage,1.22,eject)*(1.-smoothstep(.39,1.28,age));
+    float spark=smoothstep(.76,.99,cluster.y);
+    tint=color*light*mix((.55+.38*arm+spark)*coverage*(1.+reach*.56),1.22,eject)*(1.-smoothstep(.39,1.28,age));
     ray=smoothstep(.56,.97,cluster.y);
-    gl_PointSize=clamp((.5+size)*pixels/136.,1.,4.)*(1.+ray*2.);
+    gl_PointSize=clamp((.58+size)*sqrt(pixels/131.),1.,3.25)*(1.+ray*2.);
     gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
     tint*=smoothstep(0.,.23,width);
   }`;
 
 export function galaxy(kind,r,group,{geometry,maps}){
   const old=kind==='whorl',spin=old?-.52:.67;
-  const disc=new T.Group(),scale=r*2.55;
+  const disc=new T.Group(),scale=r*2.72;
+  let phase=0,previous=0;
   disc.scale.setScalar(scale);group.add(disc);
   const axis=new T.Vector3(),recoil=new T.Vector3(),inverse=new T.Quaternion();
   const tides=tidalUniforms();
-  const u={...tides.u,pixels:{value:1},limit:{value:1},shear:{value:0},spin:{value:spin},clock:{value:0},
-    normalAxis:{value:axis},recoil:{value:recoil},force:{value:0},
+  const u={...tides.u,pixels:{value:1},limit:{value:1},shear:{value:0},spin:{value:spin},clock:{value:0},orbitTime:{value:0},
+    reach:{value:0},normalAxis:{value:axis},recoil:{value:recoil},force:{value:0},
     age:{value:0},atlas:{value:maps[kind]}};
   const dust=new T.Mesh(new T.PlaneGeometry(2,2,128,128),new T.ShaderMaterial({
     uniforms:u,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     vertexShader:motion+`varying vec2 st;
       void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(transport(position,0.),1.);}`,
-    fragmentShader:`uniform sampler2D atlas;uniform float age;varying vec2 st;varying float width;
+    fragmentShader:`uniform sampler2D atlas;uniform float age,reach;varying vec2 st;varying float width;
       void main(){
         vec4 c=texture2D(atlas,st);
-        gl_FragColor=vec4(c.rgb,c.a*width*(1.-smoothstep(.017,.38,age)));
+        gl_FragColor=vec4(c.rgb,c.a*width*(.75-.29*reach)*(1.-smoothstep(.017,.38,age)));
       }`
   }));
   const cloud=new T.Points(geometry[kind],new T.ShaderMaterial({
@@ -122,11 +134,17 @@ export function galaxy(kind,r,group,{geometry,maps}){
   disc.add(dust,cloud);
   const stream=tidalDust(disc,tides.u,!old);
   return (time,body,sun,pixels)=>{
-    const radius=pixels*2.55,tear=body?.breakup;
+    const radius=pixels*2.72,tear=body?.breakup;
     const instant=time-(tear||body?.stream?body.elapsed:0);
-    disc.rotation.z=(old?-1.16:.22)+instant*spin;
+    if(!tear&&!body?.stream){
+      const energy=body?.excited||0;
+      u.reach.value=energy;
+      phase+=spin*(instant-previous)*(1.+energy*1.14);
+    }
+    previous=time;
+    disc.rotation.z=(old?-1.16:.22)+phase;
     u.shear.value=.32*Math.sin(instant*.83)*spin;
-    u.clock.value=time;u.pixels.value=radius;
+    u.clock.value=time;u.orbitTime.value=instant;u.pixels.value=radius;
     u.limit.value=tear?1:Math.min(1,.12+.88*(radius/208)**2);
     cloud.geometry.setDrawRange(0,Math.ceil(u.limit.value*cloud.geometry.attributes.position.count));
     tides.update(body,disc,scale);stream(radius);

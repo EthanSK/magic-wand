@@ -2,6 +2,7 @@
 // scale and wand sit at different depths. The sky is Roman’s view of Abell 3128.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {readVisitors} from './visitors.mjs';
 import {cosmos,nebula} from './cosmos.mjs';
 import {readFurnishings} from './furnishings.mjs';
 import {vault} from './vault.mjs';
@@ -70,13 +71,15 @@ export function fitGrip(scene,model){
   model.rotateY(-.65);
   wand.add(model);scene.add(wand);
   const aim=new T.Vector3();
-  return (camera,direction,point)=>{
+  return (camera,direction,point,zoom=0)=>{
     const span=9.4/camera.projectionMatrix.elements[5];
+    const size=1-zoom+zoom*Math.min(1,span/3.64);
+    wand.scale.setScalar(size);
     const pivot=wand.position.set(Math.min(.39,camera.aspect*.42)*span,-.34*span,-4.7)
       .applyMatrix4(camera.matrixWorld);
     aim.copy(direction).multiplyScalar(1.32).sub(pivot).normalize();
     wand.quaternion.setFromUnitVectors(axis,aim);
-    point.copy(pivot).addScaledVector(aim,lever+.08);
+    point.copy(pivot).addScaledVector(aim,(lever+.08)*size);
   };
 }
 
@@ -89,8 +92,8 @@ export function backingScale(w,h,density,viewport,buffer){
 // Shared still-frame renderer for the native header, no-WebGL fallback and
 // reduced motion. The interactive page advances only while actually visible.
 export async function observatory(canvas,context){
-  const [sky,model,maps,finishes,library,discs]=await Promise.all([
-    makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps()
+  const [sky,model,maps,finishes,library,discs,guests]=await Promise.all([
+    makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps(),readVisitors()
   ]);
   const renderer=new T.WebGLRenderer({canvas,context,antialias:true,powerPreference:'low-power'});
   // A failed GPU program must leave the static picture in place.
@@ -100,7 +103,7 @@ export async function observatory(canvas,context){
   const scene=new T.Scene(),skyScene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
   const clouds=nebula();
   sky.position.z=-14.6;skyScene.add(sky,clouds);
-  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs);
+  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests);
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
   const pose=fitGrip(scene,model),point=new T.Vector3();
@@ -135,7 +138,7 @@ export async function observatory(canvas,context){
     camera.aspect=width/opening;
   }
   const lens=createLens(renderer,camera),absorb=resonance();
-  function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,playing=true){
+  function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,playing=true,zoom=0){
     // One continuous frame, cropped at the bottom of the header. Skip it
     // entirely once the aperture has scrolled away.
     const shift=Math.round(scroll*scale);
@@ -147,16 +150,16 @@ export async function observatory(canvas,context){
     const bottom=height-opening+shift;
     renderer.setViewport(0,bottom,width,opening);
     renderer.setScissor(0,bottom,width,opening);
-    camera.fov=2*Math.atan(halfHeight(open,camera.aspect,hover)/8)*180/Math.PI;
+    camera.fov=2*Math.atan(halfHeight(open,camera.aspect,hover,zoom)/8)*180/Math.PI;
     camera.updateProjectionMatrix();
     camera.position.set(.23*x,.14*y,8);
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
-    const {direction,target,holeCentre,holeRadius,charge,roll,kind,radius,tether}=
-      planets(time,x,y,cast,open,opening,camera.aspect,hover,playing,camera.position);
+    const {direction,target,holeCentre,holeRadius,charge,roll,kind,radius,grip}=
+      planets(time,x,y,cast,open,opening,camera.aspect,hover,playing,camera.position,zoom);
     for(const layer of clouds.children)layer.material.uniforms.phase.value=time;
     const energy=absorb(time,kind,hover,cast);
-    pose(camera,direction,point);
+    pose(camera,direction,point,zoom);
     nova.position.copy(point);nova.position.z+=.08;
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);
@@ -167,7 +170,7 @@ export async function observatory(canvas,context){
     flash.intensity=2.86+energy.power*5.2;
     flash.color.copy(energy.a);
     chamber(time,x,y,open,energy.power,flash.position,opening,cast,energy.a);
-    beam(tether?cast:null,point,target,radius,camera,opening,energy);
+    beam(cast,point,target,radius,camera,opening,energy,grip);
     renderer.render(skyScene,camera);
     lens.draw(holeCentre,holeRadius,charge,roll,width,height,bottom,opening);
     renderer.clearDepth();

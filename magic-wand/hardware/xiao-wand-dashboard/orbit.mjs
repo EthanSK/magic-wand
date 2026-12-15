@@ -6,11 +6,16 @@ import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
 
 const step=1/120;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
-export function halfHeight(open,aspect,hover=0){
-  return Math.max((2.68+1.13*open)*(1-hover*(.113-.069*open)),(3.94-.22*hover)/aspect);
+const smooth=q=>q*q*(3-2*q);
+export const visiting=['station','saucer','probe','geode','pod'];
+export function halfHeight(open,aspect,hover=0,zoom=0){
+  const wide=Math.max((2.68+1.13*open)*(1-hover*(.113-.069*open)),(3.94-.22*hover)/aspect);
+  // After the room opens, move up to the brass rim. The playable sky and
+  // the hand share this projection, including every intermediate frame.
+  return wide+(Math.min(wide,3.78/aspect)-wide)*zoom;
 }
-export function aimPoint(handX,handY,open,out=new Vector3(),aspect=1.6,hover=0){
-  const half=halfHeight(open,aspect,hover);
+export function aimPoint(handX,handY,open,out=new Vector3(),aspect=1.6,hover=0,zoom=0){
+  const half=halfHeight(open,aspect,hover,zoom);
   const x=handX*half*aspect,y=handY*half;
   const scale=Math.max(1,Math.hypot(x,y)/3.11);
   return out.set(x/scale,y/scale,0);
@@ -26,6 +31,7 @@ const layout=[
   ['sun',1.05,.224,-2.11,-.54,.94,.18,.39],
   ['void',2.8,.33,.1,1.08,-.42,-.33,-.08],
   ['whorl',1.54,.43,1.74,-.83,-.23,-.26,.36],
+  [visiting[0],.56,.35,-2.8,0,0,0,0],
 ];
 
 // Play-scale gravity, collisions and throws use the same fixed step even on
@@ -33,20 +39,41 @@ const layout=[
 export function universe(){
   const bodies=layout.map(([kind,mass,radius,x,y,z,vx,vy])=>({
     kind,mass,radius,p:new Vector3(x,y,z),v:new Vector3(vx,vy,.06),spin:new Vector3(),
-    home:new Vector3(x,y,z),hit:0,scale:1,breakup:null,phase:'orbit',elapsed:0,entry:new Vector3()
+    home:new Vector3(x,y,z),wake:new Vector3(),excited:0,hit:0,scale:1,breakup:null,phase:'orbit',elapsed:0,entry:new Vector3()
   }));
+  const visitor=bodies.at(-1);
+  visitor.phase='waiting';visitor.scale=0;
+  let arrival=2.7,index=0,life=0,side=1;
+  function arrive(){
+    const i=index++;
+    side=i%2?-1:1;
+    visitor.kind=visiting[i%visiting.length];
+    visitor.p.set(-3.39*side,.76*Math.sin(2.3*i+.5),.66);
+    visitor.v.set(1.36*side,.14*Math.cos(i),0);
+    visitor.home.set(2.91*side,.84*Math.cos(3.8*i),.73);
+    visitor.phase='arriving';visitor.elapsed=visitor.hit=visitor.excited=life=0;
+    visitor.spin.set(0,0,0);visitor.wake.set(0,0,0);
+  }
   const hole=bodies.find(b=>b.kind==='void');
   const delta=new Vector3(),normal=new Vector3(),impulse=new Vector3(),target=new Vector3();
   const trailVelocity=new Vector3(),previous=new Vector3(),cross=new Vector3();
   const flares=Array.from({length:9},()=>({p:new Vector3(),v:new Vector3(),age:2,energy:0}));
   let eventIndex=0,held=null,lit=null,lastCast=null,carry=0,throwTime=0,clock=0;
+  let excluded=null,gripAge=0;
   function nearest(aim){
-    let best=hole,score=Infinity;
+    let best=null,score=Infinity;
     for(const body of bodies){
-      if(body.phase!=='orbit')continue;
+      if(body.phase!=='orbit'||body.scale<.16)continue;
       const z=1-body.p.z/8;
-      const d=Math.hypot(body.p.x/z-aim.x,body.p.y/z-aim.y)-body.radius*.56;
-      if(d<score){best=body;score=d;}
+      const distance=Math.hypot(body.p.x/z-aim.x,body.p.y/z-aim.y);
+      const broad=body.kind==='rings'||body.kind==='whorl'||body.kind==='spiral'||body===visitor;
+      const reach=body.radius*(broad?1.56:1.09)/z+.12;
+      if(body===excluded){
+        if(distance>reach+.16)excluded=null;
+        continue;
+      }
+      const d=distance/reach;
+      if(d<1&&d<score){best=body;score=d;}
     }
     return best;
   }
@@ -57,9 +84,10 @@ export function universe(){
     return f;
   }
   function remove(b,phase){
-    // Feeding a world to the hole hands control to the hole. The same
-    // unbroken hold can sweep up more worlds and throw the hole itself.
-    if(b===held)held=lit=hole;
+    // An uninterrupted hold stays live after a loss. Leave the beam free
+    // until the hand clears the hole or another object enters its path.
+    if(b===held){held=null;excluded=hole;}
+    if(b===lit)lit=null;
     b.phase=phase;b.elapsed=0;
     if(phase==='infall'){
       b.entry.subVectors(b.p,hole.p);
@@ -84,6 +112,7 @@ export function universe(){
       }
     }else{
       b.scale=0;
+      if(b===visitor){b.phase='waiting';arrival=2.35;return;}
       if(b.elapsed<(b.breakup?1.28:.68))return;
       b.breakup=null;
       // Come back from the opposite rim. Use a tangential component to
@@ -139,14 +168,15 @@ export function universe(){
       }else burst(a,'bounce',energy).p.addScaledVector(normal,a.radius);
     }
   }
-  function advance(open){
+  function advance(open,height){
+    if(visitor.phase==='waiting'&&(arrival-=step)<=0)arrive();
     clock+=step;throwTime=Math.max(0,throwTime-step);
     for(const f of flares)f.age+=step;
     for(let i=0;i<bodies.length;i++){
       for(let j=i+1;j<bodies.length;j++)pair(bodies[i],bodies[j]);
     }
     for(const b of bodies){
-      if(b.phase==='gone'||b.phase==='infall')continue;
+      if(b.phase==='gone'||b.phase==='infall'||b.phase==='waiting')continue;
       b.hit*=Math.exp(-6*step);
       b.spin.multiplyScalar(Math.exp(-1.3*step));
       if(b.phase==='arriving'){
@@ -155,13 +185,28 @@ export function universe(){
         if(b.scale===1)b.phase='orbit';
         continue;
       }
+      if(b===visitor){
+        life=b===held?0:life+step;
+        if(life<=6.5)b.scale=Math.min(1,b.scale+step*2.8);
+        else{
+          b.scale=1-smooth(Math.min(1,(life-6.5)/.84));
+          if(b.scale===0){remove(b,'gone');continue;}
+        }
+      }
+      // Preserve momentum in the loose outer arms and rings. The ice
+      // drifts behind acceleration and catches up when the hand stops.
+      const speed=b.v.length();
+      const excitation=clamp((speed-.43)*.21+b.hit+(b===held?.24:0),0,1);
+      b.excited+=(excitation-b.excited)*(1-Math.exp(-step*(excitation>b.excited?6:1.85)));
+      b.wake.lerp(b.v,1-Math.exp(-step*3.6));
       if(b===held){
-        const k=129/b.mass;
+        gripAge+=step;
+        const k=129/b.mass*smooth(Math.min(1,gripAge/.23));
         b.v.addScaledVector(delta.subVectors(target,b.p),k*step);
         b.v.multiplyScalar(Math.exp(-1.09*Math.sqrt(k)*step));
         b.spin.addScaledVector(cross.set(-b.v.y,b.v.x,trailVelocity.z),step*2.9);
       }else{
-        const rest=.23+.77*(1-Math.min(1,throwTime));
+        const rest=b===visitor?.46:.23+.77*(1-Math.min(1,throwTime));
         const theta=clock*.23+b.home.x;
         delta.copy(b.home);delta.x+=.33*Math.cos(theta);delta.y+=.39*Math.sin(theta);
         delta.z+=.40*Math.cos(theta*1.5);
@@ -171,7 +216,7 @@ export function universe(){
       b.spin.clampLength(0,7);b.v.clampLength(0,15);
       b.p.addScaledVector(b.v,step);
       const max=3.53-b.radius;
-      const yLimit=Math.min(max,1.8+open*1.56-b.radius*.55);
+      const yLimit=Math.min(max,1.8+open*1.56-b.radius*.55,Math.max(.54,height-.88*b.radius));
       const d=Math.hypot(b.p.x/max,b.p.y/yLimit,b.p.z/1.45);
       if(d>1){
         b.p.multiplyScalar(1/d);
@@ -180,33 +225,42 @@ export function universe(){
       }
     }
     // Integrate all streams in the same current frame of the moving hole,
-    // independent of body order, even when the grip has just transferred.
+    // independent of body order, even when the grip has just released.
     for(const b of bodies)if(b.phase==='gone'||b.phase==='infall')recycle(b);
   }
   return {bodies,flares,nearest,
     get caught(){return held;},
-    update(dt,aim,cast,open,releaseAim=null){
+    get grip(){return lit?smooth(Math.min(1,gripAge/.56)):0;},
+    update(dt,aim,cast,open,releaseAim=null,height=4){
       dt=clamp(dt,0,.1);
-      if(cast&&cast!==lastCast){
-        held=lit=nearest(aim);
-        previous.copy(aim);trailVelocity.set(0,0,0);
-        // Even a tap launches a circular ripple through nearby orbits.
+      const first=cast&&cast!==lastCast;
+      if(first){
+        held=lit=excluded=null;
+        // A click in empty space can still send a pulse through the field.
         for(const b of bodies){
           if(b.phase!=='orbit')continue;
           delta.subVectors(b.p,aim);
           b.v.addScaledVector(delta,1.65/(.56+delta.lengthSq()));
         }
-        held.v.addScaledVector(delta.subVectors(aim,held.p).clampLength(0,1),2.75);
-        held.v.z+=.83;held.hit=.37;
-        // Down, flick and up can all arrive between display frames. Pick
-        // at the original point, then transfer that last short stroke.
-        if(!cast.held&&releaseAim){
-          delta.subVectors(releaseAim,aim).multiplyScalar(5).clampLength(0,11);
-          held.v.add(delta);
+      }
+      if(!held&&(first||cast?.held)){
+        const candidate=nearest(aim);
+        if(candidate){
+          held=lit=candidate;gripAge=0;
+          previous.copy(aim);trailVelocity.set(0,0,0);
+          if(held===visitor)life=0;
+          // A tap or short flick still transfers its momentum immediately.
+          if(!cast.held){
+            held.v.z+=.83;held.hit=.37;
+            if(releaseAim){
+              delta.subVectors(releaseAim,aim).multiplyScalar(5).clampLength(0,11);
+              held.v.add(delta);
+            }
+          }
         }
       }
       lastCast=cast;
-      if(!cast)lit=null;
+      if(!cast)lit=excluded=null;
       if(held&&!cast?.held){
         held.v.addScaledVector(trailVelocity,.24).clampLength(0,14);
         held=null;throwTime=2.4;
@@ -221,8 +275,8 @@ export function universe(){
         target.copy(aim);target.z=clamp(trailVelocity.z*.065+trailVelocity.y*.028,-.71,.71);
       }
       carry+=dt;
-      while(carry+1e-10>=step){advance(open);carry-=step;}
-      return lit||nearest(aim);
+      while(carry+1e-10>=step){advance(open,height);carry-=step;}
+      return cast?lit:nearest(aim);
     }
   };
 }

@@ -23,7 +23,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const beam=button&&portalCast(button,room,active,sync);
   const door=aperture(),root=document.documentElement;
   let open=0,hover=0,over=false,rest=0,playing=false;
-  let mouseY=null,nap=null;
+  let mouseY=null,nap=null,approach=0,zoom=0;
   function cancelNap(){
     if(nap!==null)window.clearTimeout(nap);
     nap=null;
@@ -51,12 +51,16 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(then&&now-then<interval&&!dirty&&!beam?.playing){
       frame=requestAnimationFrame(paint);return;
     }
-    const dt=then?Math.min(.1,(now-then)/1000):0;
+    const dt=then?Math.min(.14,(now-then)/1000):0;
     then=now;seconds+=dt;
     const cast=beam?.sample(now);
     if(cast){playing=true;rest=0;}
     else rest+=dt;
     widen(door.update(dt,cast));
+    // Keep the first throw legible as the header grows. A second,
+    // slower dolly fills the width and stays there after release.
+    if(open>.66)approach=Math.min(1,approach+dt/3.65);
+    zoom=approach*approach*(3-2*approach);
     hover+=(Number(over)-hover)*(1-Math.exp(-dt*7));
     if(cast?.held||cast?.age===0){
       wantX=cast.x*2-1;wantY=cast.y*2-1;
@@ -75,7 +79,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       offset=Math.max(0,window.scrollY);
       if(beam){
         if(offset>=opening)beam.cancel();
-        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,playing);
+        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,playing,zoom);
         if(button.hidden)button.hidden=false;
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
@@ -86,7 +90,10 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         frame=requestAnimationFrame(paint);
       }else{
         playing=false;
-        nap=window.setTimeout(()=>{nap=null;sync();},54);
+        // Quiet play starts at five seconds. Ethan's deeper screensaver
+        // keeps the full scene moving while waking the CPU less often.
+        const sleep=Math.max(0,Math.min(1,(rest-30)/5));
+        nap=window.setTimeout(()=>{nap=null;sync();},54+49*sleep*sleep*(3-2*sleep));
       }
     }catch{fallback();}
   }
@@ -145,7 +152,8 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(!active() || event.pointerType==='touch' || offset>=opening)return;
     mouseY=event.clientY;
     const dx=event.clientX-window.innerWidth*.5,dy=mouseY+window.scrollY-opening*.5;
-    const inside=Math.hypot(dx,dy)<Math.min(opening*(.78-.25*open),window.innerWidth*.49);
+    const rim=opening*(.78-.25*open);
+    const inside=Math.hypot(dx,dy)<Math.min(rim+(window.innerWidth*.49-rim)*zoom,window.innerWidth*.49);
     if(mouseY+window.scrollY>opening&&!beam?.holding){
       if(over){over=false;sync();}
       mouseY=null;return;
