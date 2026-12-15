@@ -1,4 +1,5 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
+import {jumpLight} from './arrivals.mjs';
 import {deepSky} from './phenomena.mjs';
 import {encounter} from './visitors.mjs';
 import {universe,aimPoint,halfHeight,visiting} from './orbit.mjs';
@@ -232,6 +233,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     group.add(shine);
     return {group,surface,paint,shine,body,rest,companion,spiral,visitor};
   });
+  const jump=jumpLight(space);
   const flares=sim.flares.map(()=>debris(space,random));
   const field=starfield(distant,random),visit=visitors(distant);
   const event=deepSky(distant,random,firstPass);
@@ -268,6 +270,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     // Ease into a slower drift between interactions. Keep picking, spin
     // and gravity in this one simulation, without replaying hidden time.
     const selected=sim.update(playing?dt:dt*.45,aim,cast,open,flick?releaseAim:null,half);
+    jump(sim.bodies.at(-1));
     visit(time);
     field(dt,aim,blackHole.p,height,hover,cast);
     event(time,cast,aim,selected,height,half);

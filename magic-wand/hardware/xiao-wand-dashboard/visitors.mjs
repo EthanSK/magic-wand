@@ -184,7 +184,7 @@ export function encounter(group,r,geometries,lighting,worlds){
     for(const mesh of meshes)mesh.visible=mesh.name===body.kind;
     if(!body.stream){
       const roll=body.kind==='asteroid'?time*.25:body.kind==='habitat'?time*.12:.085*Math.sin(time*.65);
-      model.rotation.set(.14*Math.sin(.61*time),.24*Math.cos(.44*time),roll-.29*Math.tanh(body.v.x*.3));
+      model.rotation.set(.14*Math.sin(.61*time),.24*Math.cos(.44*time),roll+(body.approach?.bank??0)-.29*Math.tanh(body.v.x*.3));
     }
     model.updateMatrix();
     inverse.copy(model.quaternion).invert();
