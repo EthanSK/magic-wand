@@ -86,3 +86,9 @@ missed much of the CPU cost of presenting a frame on every refresh.
 Advance the sky at its own pace and check the compositor transition,
 the first press between updates and hidden time separately. Measure the
 whole app separately too. Its WebKit helpers also draw the dashboard.
+
+The full Diagnostics page used more CPU than the isolated sky. In a
+visible WebKit test with the same offline responses, leaving unchanged
+labels alone and choosing the local reader labels only once per update
+cut that cost. Test with the controls over the sky. A process called
+WebKit.GPU can spend CPU time repainting text and background layers.

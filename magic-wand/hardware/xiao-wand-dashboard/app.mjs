@@ -15,14 +15,30 @@ const updateKeys=libraryKeys($('wand-keys'),localMode);
 let localCursor=-1,localSession=null,localMeta=null,inputCursor=-1,lastKnownFirmware=null;
 const activityPins=new Set();
 function notice(text,kind=''){if($('notice').textContent!==text)$('notice').textContent=text;$('notice').className=`notice ${kind}`;}
+// Ethan wants the sky to keep moving while the CPU rests. Replacing an
+// unchanged status can repaint the artwork behind it in WebKit.
+// Keep checking for new readings at the same rate. — GPT-6.3 Astra
+function setLabel(id,text){
+  const node=$(id);
+  if(node.textContent!==text)node.textContent=text;
+}
 function support() {
-  const missing=[];if(!navigator.serial)missing.push('USB');if(!navigator.bluetooth)missing.push('Bluetooth');
-  $('capabilities').textContent=missing.length?`${missing.join(' and ')} browser access is unavailable here. For hardware, open this page in Chrome or Edge on this Mac. Demo works here.`:'USB and Bluetooth readers are available. Each connection starts only after you choose a device.';
-  $('usb').disabled=busy||!navigator.serial;$('ble').disabled=busy||!navigator.bluetooth;
+  if(localMode){
+    const primary=localMeta?.usb_present||localMeta?.transport==='USB';
+    setLabel('usb',primary?'USB primary':'USB waiting');
+    setLabel('ble',primary?'Bluetooth standby':'Bluetooth fallback');
+    setLabel('capabilities','One local reader owns the board. USB takes priority; Bluetooth is used when USB is absent. No device picker is needed.');
+    $('usb').disabled=$('ble').disabled=true;
+    $('usb').classList.add('managed');$('ble').classList.add('managed');
+    $('demo').hidden=$('stop').hidden=true;
+  }else{
+    const missing=[];if(!navigator.serial)missing.push('USB');if(!navigator.bluetooth)missing.push('Bluetooth');
+    setLabel('capabilities',missing.length?`${missing.join(' and ')} browser access is unavailable here. For hardware, open this page in Chrome or Edge on this Mac. Demo works here.`:'USB and Bluetooth readers are available. Each connection starts only after you choose a device.');
+    $('usb').disabled=busy||!navigator.serial;$('ble').disabled=busy||!navigator.bluetooth;
+  }
   $('demo').disabled=busy;$('stop').disabled=!state.connected&&!busy;
   $('pause').hidden=state.source!=='Demo'||!state.connected;
   for(const b of document.querySelectorAll('[data-hold]'))b.hidden=state.source!=='Demo'||!state.connected;
-  if(localMode){$('usb').disabled=true;$('ble').disabled=true;$('usb').classList.add('managed');$('ble').classList.add('managed');$('usb').textContent=(localMeta?.usb_present||localMeta?.transport==='USB')?'USB primary':'USB waiting';$('ble').textContent=(localMeta?.usb_present||localMeta?.transport==='USB')?'Bluetooth standby':'Bluetooth fallback';$('demo').hidden=true;$('stop').hidden=true;$('capabilities').textContent='One local reader owns the board. USB takes priority; Bluetooth is used when USB is absent. No device picker is needed.';}
 }
 async function closeCurrent(){if(demoTimer!==null){clearInterval(demoTimer);demoTimer=null;}for(const b of BUTTONS)demoHeld[b.key]=false;const old=owner;owner=null;await old?.close();}
 async function stop(){++generation;state.disconnect();busy=false;support();notice('Disconnected. Button states are unknown until fresh readings arrive.');await closeCurrent();}
@@ -261,7 +277,7 @@ function renderR58(now,firmware){
   if(!show){$('key-fit-note').hidden=true;return;}
   configureInputs(firmware);
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
-  $('r58-freshness').textContent=fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`;
+  setLabel('r58-freshness',fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`);
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
   for(const input of inputsForFirmware(firmware,observedRestPin)){
     const on=r58Active(input,now);
@@ -467,7 +483,7 @@ function renderFeatures(now){
   if($('feature-rates').textContent!==view.rates)$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;
   renderedFeatures=key;
-  $('feature-freshness').textContent=view.summary;
+  setLabel('feature-freshness',view.summary);
   // Keep focus and text selection across telemetry updates. Reorder only
   // when compiled defaults arrive or the connected controller changes.
   const main=[],more=[],older=[];
@@ -516,7 +532,7 @@ function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   renderFeatures(now);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
-  $('pin-summary').textContent=firmware>=15?'XIAO nRF52840 Sense · four keys, OP1 and Touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`;
+  setLabel('pin-summary',firmware>=15?'XIAO nRF52840 Sense · four keys, OP1 and Touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
   const hideLegacy=firmware>=15||(localMode&&firmware===null);
   document.querySelector('.buttons').hidden=hideLegacy;
   $('count-note').hidden=hideLegacy||!localMode;
@@ -534,12 +550,12 @@ function render(){
 
   document.body.classList.toggle('stale',!fresh);
   if(update){
-    $('source').textContent=update.label;
+    setLabel('source',update.label);
     $('source').className=update.failed?'pill problem':'pill demo';
-    $('freshness').textContent=update.detail;
+    setLabel('freshness',update.detail);
   }else{
-    $('source').textContent=state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected';$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
-    $('freshness').textContent=fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a data source';
+    setLabel('source',state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected');$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
+    setLabel('freshness',fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a data source');
   }
   for(const b of BUTTONS){const card=document.querySelector(`[data-key="${b.key}"]`),pressed=fresh?state.latest.buttons[b.key]:null;card.classList.toggle('pressed',pressed===true);card.querySelector('[data-state]').textContent=pressed===null?'Unknown':pressed?'Pressed':'Released';card.querySelector('[data-level]').textContent=pressed===null?'No current reading':pressed?'LOW · joined to GND':'HIGH · pull-up';const count=localMode&&state.latest?.presses?state.latest.presses[b.key]:state.counts[b.key];card.querySelector('[data-count]').textContent=count;card.querySelector('[data-count]').parentElement.lastChild.textContent=count===1?' press':' presses';}
   for(const [id,keys] of [['gyro-values',['gx','gy','gz']],['accel-values',['ax','ay','az']]]){
@@ -550,9 +566,9 @@ function render(){
   }
   const note=state.latestGyro?.gyroZero?'Calibrated rotation can still drift. Zero view resets this illustration only.':'Relative rotation can drift. Zero view resets this illustration only.';
   if($('orientation-note').textContent!==note)$('orientation-note').textContent=note;
-  if(fresh){const [x,y,z]=state.orientation;rotateView(state.orientation);$('angles').textContent=`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`;}else{$('angles').textContent='X —° · Y —° · Z —°';}
+  if(fresh){const [x,y,z]=state.orientation;rotateView(state.orientation);setLabel('angles',`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`);}else{setLabel('angles','X —° · Y —° · Z —°');}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
-  $('gyro-note').textContent=fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data';
+  setLabel('gyro-note',fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data');
   $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;$('export').disabled=!state.frames.length;
   const events=activityEvents(state.events,localMode&&firmware>=14?activityPins:[]);
   const key=JSON.stringify(events);
@@ -627,17 +643,17 @@ function renderActions(){
   button.hidden=!localMode;button.disabled=actionsBusy||!available;
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
   checkButton.disabled=actionsBusy||!available||!actions?.connected||!check;
-  checkButton.textContent=check?.active?'Cancel button check':'Check buttons';
+  setLabel('button-check',check?.active?'Cancel button check':'Check buttons');
   checkButton.title=!actions?.connected?'Wake the wand to check its physical controls.':'';
   $('button-check-panel').hidden=!check||check.phase==='idle';
   if(check){
     const message=check.active?`${check.completed} / ${check.total} checked · Wand actions paused. Press and release each key, click the mouse button and touch the pad. Finishes when every control is released.`:check.phase==='complete'?'All controls checked. Previous pause setting restored.':check.phase==='timedOut'?'Button check timed out after 3 minutes. Previous pause setting restored.':check.phase==='pauseChanged'?'Button check ended. Your latest pause choice is active.':`Button check ${check.phase}. Previous pause setting restored.`;
-    $('button-check-state').textContent=message;
+    setLabel('button-check-state',message);
     const container=$('button-check-inputs');
     for(const input of check.inputs??[]){let row=container.querySelector(`[data-check-pin="${input.pin}"]`);if(!row){row=document.createElement('span');row.dataset.checkPin=input.pin;container.append(row);}row.textContent=`${input.complete?'✓':'○'} ${input.label} · ${input.pin}`;row.classList.toggle('complete',input.complete);}
   }
 
-  button.textContent=paused?'Resume wand actions':'Pause wand actions';
+  setLabel('actions',paused?'Resume wand actions':'Pause wand actions');
   button.classList.toggle('primary',paused);
   button.title=available?'':'Wand Receiver is unavailable';
   if(actionsProblem&&Date.now()>actionsProblemUntil)actionsProblem='';
@@ -650,7 +666,7 @@ function renderActions(){
   // charger flag only (model.mjs batteryHeader/batteryCard).
   const battery=available?actions.battery:null,connected=available&&actions.connected===true;
   $('battery').hidden=!localMode;$('battery').classList.toggle('stale',!batteryLive(battery,connected));
-  $('battery').textContent=batteryHeader(battery,connected);
+  setLabel('battery',batteryHeader(battery,connected));
   const charge=Number.isFinite(battery?.percent)?Math.min(100,Math.max(0,battery.percent)):0;
   $('battery').style.setProperty('--charge',charge+'%');
   // R58 battery card: the bought pack from the published record, then the same estimate.
@@ -659,8 +675,8 @@ function renderActions(){
   $('battery-card').hidden=!localMode;
   const card=batteryCard(battery,connected);
   for(const [key,text] of Object.entries(card)){const cell=document.querySelector(`[data-battery="${key}"]`);if(cell.textContent!==text)cell.textContent=text;cell.classList.toggle('unknown',text==='Unknown');}
-  const pack=packLine(r58Profile?.battery);$('battery-pack').hidden=!pack;$('battery-pack').textContent=pack;
-  $('pointer-path').textContent=!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?'Puck tuning':'Unknown';
+  const pack=packLine(r58Profile?.battery);$('battery-pack').hidden=!pack;setLabel('battery-pack',pack);
+  setLabel('pointer-path',!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?'Puck tuning':'Unknown');
 }
 async function pollActions(){
   try{const response=await fetch('/api/actions',{cache:'no-store'});actions=response.ok?await response.json():null;actionsReceived=performance.now();}

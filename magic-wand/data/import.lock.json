@@ -280,8 +280,8 @@
     "receiver/Info.plist": {
       "importedFrom": "Wand Receiver.app/Contents/Info.plist",
       "transform": "verbatim",
-      "originalSha256": "5920ebfd485c0405d177880a11b182fc3e54a3c17a6dd5e0c7bc0a8482d1905e",
-      "publicSha256": "5920ebfd485c0405d177880a11b182fc3e54a3c17a6dd5e0c7bc0a8482d1905e"
+      "originalSha256": "d480c188bb0cb80153137256a24ca3427b8d052d955c9aff0f063978d4fc2fa8",
+      "publicSha256": "d480c188bb0cb80153137256a24ca3427b8d052d955c9aff0f063978d4fc2fa8"
     }
   }
 }

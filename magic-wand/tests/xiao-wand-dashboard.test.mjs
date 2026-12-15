@@ -112,12 +112,23 @@ test('debug page names the receiver-reported pointer path only',()=>{
  assert.match(app,/actions\.pointerPath==='direct'\?'Sense':actions\.pointerPath==='tuned'\?'Puck tuning':'Unknown'/);
 });
 
+test('idle diagnostics leave unchanged header labels in place while still polling',()=>{
+ const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
+ assert.match(app,/if\(node\.textContent!==text\)node\.textContent=text/);
+ for(const id of ['source','freshness','usb','ble','capabilities','battery']){
+   assert.ok(app.includes(`setLabel('${id}',`));
+   assert.ok(!app.includes(`$('${id}').textContent=`));
+ }
+ assert.ok(app.includes('setInterval(render,100)'));
+ assert.ok(app.includes('setTimeout(pollLocal,150)'));
+});
+
 test('battery at the top shows only the receiver estimate, its age or unknown',()=>{
  const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  const model=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/model.mjs',import.meta.url),'utf8');
  assert.match(html,/<header>.*<p id="battery" class="battery" title="Estimated from battery voltage\. Runtime isn\u2019t measured\." hidden>Battery unknown<\/p>/s);
- assert.match(app,/\$\('battery'\)\.textContent=batteryHeader\(battery,connected\)/);
+ assert.match(app,/setLabel\('battery',batteryHeader\(battery,connected\)\)/);
  const live={percent:94,volts:4.099,ageSeconds:20,charging:true};
  assert.equal(batteryHeader(null,true),'Battery unknown');
  assert.equal(batteryHeader(live,true),'Battery \u224894% \u00b7 4.10 V \u00b7 charging');

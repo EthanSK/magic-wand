@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.55 (266) leaves unchanged Diagnostics labels in place while the sky moves. The dashboard still checks for new readings just as often.
 - Receiver 1.3.54 (265) lets the observatory drift gradually down to one thirtieth speed. The display blends the motion between updates. A press wakes the sky immediately. The moon keeps it at half that idle speed until you wake it.
 - Receiver 1.3.53 (264) gives visiting spacecraft five ways into the observatory. Some rush out of deep space and stop. Others bank in, skim past you, glide in from the side or dive through the rim. You can catch them as soon as they arrive.
 - Receiver 1.3.52 (263) adds a sun and moon button to keep the sky idle. Click the button again or cast to wake it. Nineteen visitors follow sixteen flight paths. Try holding the beam on Earth, drawing a circle or sweeping back and forth.
@@ -365,7 +366,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.54 (265) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 15 December 2026.
+Receiver 1.3.55 (266) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 15 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
