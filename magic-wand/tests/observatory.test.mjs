@@ -238,7 +238,7 @@ test('the first cast bypasses the idle frame limit and stops on scroll, hide and
   assert.equal(capture(),null);assert.equal(button.hidden,true);assert.ok(!a.active());
 });
 
-import {aimPoint,universe,halfHeight} from '../hardware/xiao-wand-dashboard/orbit.mjs';
+import {aimPoint,universe,halfHeight,visiting} from '../hardware/xiao-wand-dashboard/orbit.mjs';
 import {keyLayout} from '../hardware/xiao-wand-dashboard/library.mjs';
 
 test('direct aim matches the visible sky at different widths and zooms',()=>{
@@ -314,14 +314,14 @@ test('gentle contact bounces and a high-speed crash ejects shards and replaces t
   }
 });
 
-test('feeding the hole transfers the grip, tears the disc, jets dust and respawns opposite',()=>{
+test('feeding the hole frees the grip, tears the disc, jets dust and respawns opposite',()=>{
   const sim=universe(),b=sim.bodies[0],hole=sim.bodies[4];
   const cast={held:true},aim=b.p.clone();
   sim.update(0,aim,cast,1);assert.equal(sim.caught,b);
   hole.p.copy(aim);hole.p.x+=.41;
   const tick=()=>sim.update(1/120,aim,cast,1);
-  tick();assert.equal(sim.caught,hole);assert.equal(b.phase,'infall');
-  for(let i=0;i<47;i++)tick();
+  tick();assert.equal(sim.caught,null);assert.equal(b.phase,'infall');
+  for(let i=0;i<47;i++){tick();assert.notEqual(sim.caught,hole);}
   assert.equal(b.scale,1);assert.equal(b.spin.z,0);
   assert.ok(b.stream.consumed>0&&b.stream.consumed<b.stream.slices.length);
   for(let i=0;i<600&&b.phase==='infall';i++)tick();
@@ -352,7 +352,7 @@ test('orbital timing matches at 30 and 120 Hz and remains finite under repeated 
       }
     }
   }
-  assert.equal(a.flares.length,9);assert.equal(a.bodies.length,6);
+  assert.equal(a.flares.length,9);assert.equal(a.bodies.length,7);
 });
 
 test('the four emblems follow the firmware roles, bottom-key swap, permission and native link list',async()=>{
@@ -634,4 +634,79 @@ test('incoming momentum chooses the side of the arc and a fast grazing orbit can
   const left=sweep(-.58),right=sweep(.58);
   assert.ok(left.y<-.2&&right.y>.2);
   assert.equal(left.y,-right.y);assert.equal(left.x,right.x);
+});
+
+test('casting into empty sky stays free, then contact fades in and survives release without a snap',()=>{
+  const sim=universe(),rings=sim.bodies[1],hold={held:true},sky=rings.p.clone().set(0,-2.7,0);
+  assert.equal(sim.update(.03,sky,hold,1),null);
+  assert.equal(sim.caught,null);assert.equal(sim.grip,0);
+  const here=rings.p.clone();
+  sim.update(.01,here,hold,1);
+  assert.equal(sim.caught,rings);assert.ok(sim.grip<.01);
+  for(let i=0;i<3;i++)sim.update(.08,here,hold,1);
+  assert.ok(sim.grip>.25&&sim.grip<.5);
+  for(let i=0;i<5;i++)sim.update(.08,here,hold,1);
+  assert.equal(sim.grip,1);
+  sim.update(.01,sky,hold,1);assert.equal(sim.caught,rings);
+  hold.held=false;
+  assert.equal(sim.update(.01,sky,hold,1),rings);
+  assert.equal(sim.grip,1);assert.equal(sim.caught,null);
+  sim.update(.01,sky,null,1);assert.equal(sim.grip,0);
+});
+
+test('a held free beam can meet an arrival and keep it past the ordinary departure',()=>{
+  const sim=universe(),guest=sim.bodies.at(-1),hold={held:true},aim=guest.p.clone().set(0,-2.98,0);
+  for(let i=0;i<195;i++)sim.update(1/60,aim,hold,1);
+  assert.equal(sim.caught,null);assert.equal(guest.phase,'orbit');
+  aim.copy(guest.p);
+  for(let i=0;i<505;i++)sim.update(1/60,aim,hold,1);
+  assert.equal(sim.caught,guest);assert.equal(guest.kind,'station');assert.equal(guest.scale,1);
+  const seen=new Set();
+  for(let i=0;i<3600;i++){
+    sim.update(1/60,aim,null,1);
+    if(guest.phase==='orbit')seen.add(guest.kind);
+  }
+  assert.deepEqual([...seen],visiting);
+});
+
+test('each visiting Blender model has its own bounded mesh and valid indices',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {decodeVisitors}=await import('../hardware/xiao-wand-dashboard/visitors.mjs');
+  const file=await readFile(new URL('../hardware/xiao-wand-dashboard/visitors.bin',import.meta.url));
+  const data=file.buffer.slice(file.byteOffset,file.byteOffset+file.length);
+  const decoded=decodeVisitors(data);
+  assert.deepEqual(Object.keys(decoded),visiting);
+  for(const g of Object.values(decoded)){
+    assert.ok(g.index.count>3000&&g.index.count%3===0);
+    assert.ok(g.attributes.position.array.every(v=>Math.abs(v)<=1));
+    assert.equal(g.attributes.position.count,g.attributes.normal.count);
+  }
+  assert.throws(()=>decodeVisitors(data.slice(0,-1)));
+  new DataView(data).setUint32(0,0);assert.throws(()=>decodeVisitors(data));
+});
+
+test('the full portal fills the width while aim tracks the intermediate camera',()=>{
+  for(const aspect of [1.25,16/9,2.33,3.4]){
+    let h=halfHeight(1,aspect,1,0);
+    for(let i=1;i<=60;i++){
+      const next=halfHeight(1,aspect,1,i/60);
+      assert.ok(next<=h);h=next;
+      const point=aimPoint(.2,.1,1,undefined,aspect,1,i/60);
+      assert.ok(aimPoint(.99,.99,1,undefined,aspect,1,i/60).length()<=3.110001);
+      assert.ok(Math.abs(point.x-.2*h*aspect)<1e-6&&Math.abs(point.y-.1*h)<1e-6);
+    }
+    assert.ok(Math.abs(h*aspect-3.78)<1e-6);
+  }
+});
+
+test('deep idle keeps the expanded sky moving, and the next press cancels the long wait',async t=>{
+  const {button,send}=sky(),a=fixture(t,{control:button});
+  await a.events.visible(true);a.frame(100);send('pointerdown');send('pointerup');
+  for(let i=120;i<=7600;i+=20)a.frame(i);
+  assert.equal(a.draws.at(-1)[8],1);assert.ok(a.nap().ms<60);
+  const before=a.draws.at(-1)[0];
+  for(let i=7700;i<38500;i+=100){a.nap().fn();a.frame(i);}
+  assert.ok(a.nap().ms>=100);assert.ok(a.draws.at(-1)[0]>before+29);
+  send('pointerdown');assert.equal(a.nap(),null);
+  a.frame(38500);assert.equal(a.draws.at(-1)[4].age,0);assert.equal(a.draws.at(-1)[8],1);
 });

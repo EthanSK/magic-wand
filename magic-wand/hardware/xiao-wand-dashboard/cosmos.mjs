@@ -1,5 +1,6 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
-import {universe,aimPoint,halfHeight} from './orbit.mjs';
+import {encounter} from './visitors.mjs';
+import {universe,aimPoint,halfHeight,visiting} from './orbit.mjs';
 import {celestial,grain,accretionRoll} from './worlds.mjs';
 import {debris} from './flares.mjs';
 import {galaxy} from './galaxy.mjs';
@@ -203,7 +204,7 @@ function visitors(space){
   };
 }
 
-export function cosmos(scene,random,maps,skyScene,discs){
+export function cosmos(scene,random,maps,skyScene,discs,guests){
   const sim=universe(),space=new T.Group(),aim=new T.Vector3();
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
   const distant=new T.Group();
@@ -215,7 +216,8 @@ export function cosmos(scene,random,maps,skyScene,discs){
     group.add(surface);
     const spiral=kind==='spiral'||kind==='whorl',warm=['void','sun','whorl','rings'].includes(kind);
     (spiral?distant:space).add(group);
-    const paint=spiral?galaxy(kind,r,surface,discs):celestial(kind,r,surface,maps);
+    const visitor=visiting.includes(kind);
+    const paint=visitor?encounter(surface,r,guests):spiral?galaxy(kind,r,surface,discs):celestial(kind,r,surface,maps);
     const companion=sim.bodies.find(b=>b!==body&&['rings','ocean'].includes(b.kind));
     const rest=kind==='whorl'?1.08:spiral?.53:0;
     surface.rotation.x=rest;
@@ -227,21 +229,12 @@ export function cosmos(scene,random,maps,skyScene,discs){
         gl_FragColor=vec4(tint*energy*exp(-d*6.)*(1.-smoothstep(.27,.5,d)),1.);
       }`,{tint:{value:warm?new T.Vector3(1,.56,.26):new T.Vector3(.19,.62,1)},energy:{value:0}});
     group.add(shine);
-    return {group,surface,paint,shine,body,rest,companion};
+    return {group,surface,paint,shine,body,rest,companion,spiral,visitor};
   });
   const flares=sim.flares.map(()=>debris(space,random));
   const field=starfield(distant,random),visit=visitors(distant);
-  const cursor=glow(2,`
-    void main(){
-      vec2 p=v-.5;float a=atan(p.y,p.x),r=length(p);
-      float marks=smoothstep(.52,.66,cos(a*4.));
-      float c=exp(-abs(r-.402)*174.)*(.21+1.72*marks);
-      gl_FragColor=vec4(vec3(.65,.96,1.)*c,1.);
-    }`);
-  const sight=glow(.44,`void main(){vec2 p=v-.5;
-    float c=exp(-length(p)*22.)*2.+exp(-min(abs(p.x),abs(p.y))*110.)*max(0.,1.-2.*length(p));
-    gl_FragColor=vec4(vec3(.92,.97,1.)*c,1.);}`);
-  space.add(cursor,sight);
+  // No reticle chasing the nearest world. The light at the end of the
+  // strand settles onto the one the hand actually caught.
   // A short trail records the caught world's actual path through depth.
   // Stopping the hand lets the tail catch up instead of drawing a fixed arc.
   const trail=Array.from({length:30},()=>new T.Vector3());
@@ -264,27 +257,29 @@ export function cosmos(scene,random,maps,skyScene,discs){
   const disc=models.find(({body})=>body===blackHole).surface;
   let lastBody=null,brightness=0;
   let previousTime=null;
-  return (time,x,y,cast,open,height,aspect,hover,playing,camera)=>{
+  return (time,x,y,cast,open,height,aspect,hover,playing,camera,zoom=0)=>{
     const dt=previousTime===null?0:Math.max(0,time-previousTime);previousTime=time;
-    aimPoint(x,y,open,aim,aspect,hover);
+    const half=halfHeight(open,aspect,hover,zoom);
+    aimPoint(x,y,open,aim,aspect,hover,zoom);
     const flick=cast?.age===0&&!cast.held&&Number.isFinite(cast.x)&&Number.isFinite(cast.y);
-    if(flick)aimPoint(cast.x*2-1,cast.y*2-1,open,releaseAim,aspect,hover);
+    if(flick)aimPoint(cast.x*2-1,cast.y*2-1,open,releaseAim,aspect,hover,zoom);
     // Ease into a slower drift between interactions. Keep picking, spin
     // and gravity in this one simulation, without replaying hidden time.
-    const selected=sim.update(playing?dt:dt*.45,aim,cast,open,flick?releaseAim:null);
+    const selected=sim.update(playing?dt:dt*.45,aim,cast,open,flick?releaseAim:null,half);
     visit(time);
     field(dt,aim,blackHole.p,height,hover,cast);
     eye.subVectors(camera,space.position).divide(space.scale);
-    const scale=height/(2*halfHeight(open,aspect,hover));
-    for(const {group,surface,paint,shine,body,rest,companion} of models){
+    const scale=height/(2*half);
+    for(const {group,surface,paint,shine,body,rest,companion,spiral,visitor} of models){
       group.position.copy(body.p);
       group.visible=!!body.breakup||body.phase!=='gone'&&body.scale>.001;
       if(!group.visible)continue;
-      if(!body.breakup&&!body.stream){
+      // Spin the arms around the disc normal. A flick never flips the whole galaxy.
+      if(!spiral&&!visitor&&!body.breakup&&!body.stream){
         surface.rotation.x+=body.spin.x*dt;surface.rotation.y+=body.spin.y*dt;
         surface.rotation.z+=body.spin.z*dt;
         if(body.spin.lengthSq()<.04){
-          // After a flip, the spiral arms must eventually come back into view.
+          // Let the equator settle after a flip.
           const relax=1-Math.exp(-dt*.82);
           for(const key of ['x','y','z']){
             const angle=surface.rotation[key]-(key==='x'?rest:0);
@@ -295,17 +290,13 @@ export function cosmos(scene,random,maps,skyScene,discs){
       group.scale.setScalar(body.breakup?1:body.scale*(1+body.hit*.065));
       const pixels=body.radius*group.scale.x*scale/(1-body.p.z/8);
       paint(time,body,sun,pixels,companion,eye);
-      shine.material.uniforms.energy.value=(body.breakup?Math.exp(-body.elapsed*9):.82*body.hit)+(body===selected?(cast?.24:hover*.077):0);
+      shine.material.uniforms.energy.value=(body.breakup?Math.exp(-body.elapsed*9):.82*body.hit)+(body===selected?.21*sim.grip:0);
     }
     const roll=accretionRoll(disc.rotation);
     sim.flares.forEach((event,i)=>flares[i](event,blackHole.p,roll,height));
-    const tether=selected.phase==='orbit';
-    cursor.position.copy(selected.p);cursor.position.z+=.15;
-    cursor.scale.setScalar(selected.radius*2.01);cursor.rotation.z=time*.49;
-    cursor.visible=sight.visible=!cast&&hover>.1;
-    sight.position.copy(aim);sight.position.z+=.62;
+    const grip=sim.grip;
     if(lastBody&&lastBody.phase!=='orbit'){lastBody=null;brightness=0;}
-    if(cast&&tether&&lastBody!==selected){
+    if(cast&&selected&&lastBody!==selected){
       for(const q of trail)q.copy(selected.p);
       lastBody=selected;brightness=0;
     }
@@ -315,7 +306,7 @@ export function cosmos(scene,random,maps,skyScene,discs){
       trail[0].copy(lastBody.p);
       trail.forEach((q,i)=>q.toArray(vertices,i*3));
       thread.attributes.position.needsUpdate=true;
-      brightness+=((cast?Math.min(1,lastBody.v.length()*.19):0)-brightness)*(1-Math.exp(-dt*9));
+      brightness+=((cast?grip*Math.min(1,lastBody.v.length()*.19):0)-brightness)*(1-Math.exp(-dt*9));
       if(!cast&&brightness<.01)lastBody=null;
     }
     wake.visible=brightness>.01;
@@ -324,9 +315,14 @@ export function cosmos(scene,random,maps,skyScene,discs){
     space.updateMatrixWorld();
     holeCentre.copy(blackHole.p).applyMatrix4(space.matrixWorld);
     direction.copy(aim).applyMatrix4(space.matrixWorld);
-    target.copy(selected.p).applyMatrix4(space.matrixWorld);
-    return {direction,target,holeCentre,tether,roll,kind:selected.kind,
+    // Blend the beam endpoint in world space, including on a second
+    // catch. Empty sky is a perfectly valid place to cast.
+    target.copy(aim);
+    if(selected)target.lerp(selected.p,grip);
+    target.applyMatrix4(space.matrixWorld);
+    return {direction,target,holeCentre,grip,roll,kind:selected?.kind||'sky',
       holeRadius:blackHole.radius*space.scale.x*(1+blackHole.hit*.065),
-      charge:Math.min(1,blackHole.hit+(sim.caught===blackHole?.76:0)),radius:selected.radius*space.scale.x};
+      charge:Math.min(1,blackHole.hit+(sim.caught===blackHole?.76*grip:0)),
+      radius:(selected?.radius||.06)*space.scale.x};
   };
 }

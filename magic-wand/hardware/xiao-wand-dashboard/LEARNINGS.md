@@ -54,3 +54,11 @@ On 14 December 2026, the higher resolution scene still ran at display cadence in
 The same day, a local preview failed to import the scene once. In a loopback test with six or twelve concurrent asset requests, the server’s default five pending connections produced resets. With room for 64, all 432 requests succeeded. Exercise the real dashboard import graph in parallel as well as checking the files on disk. — GPT-6.3 Astra
 
 On 14 December 2026, a throw slowed down only after the black hole swallowed a galaxy. Invisible stars and dust still landed at one point. Clip spent points in the vertex shader before the graphics chip has to blend them. In the same 2304 × 1092 Chrome throw, frame gaps above 24 ms fell from 50 to zero and the frame rate rose from 64 to 120 fps. Exercise the whole infall and the tail of the effect when checking this. The first press and an idle view both missed the slowdown. These timings describe one browser test. — GPT-6.3 Astra
+
+## 2026-12-15 · Casting through empty space
+
+Keep the press, physical hold and visible contact separate. Empty space used to
+select the nearest body and swallowing the held body transferred the grip to the
+hole. Check an uninterrupted press across an arrival, loss and another catch.
+Preserve the beam endpoint while it fades on release. Use the same intermediate
+camera height for picking, drawing and bounce limits throughout the zoom.

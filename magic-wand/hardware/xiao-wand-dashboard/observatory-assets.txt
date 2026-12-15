@@ -6,6 +6,8 @@ lens.mjs
 cosmos.mjs
 worlds.mjs
 galaxy.mjs
+visitors.mjs
+visitors.bin
 spirals.bin
 spiral.png
 whorl.png

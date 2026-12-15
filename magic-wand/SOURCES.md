@@ -567,6 +567,12 @@ to `furnishings.bin`. Append `-- --check` to compare with the existing export,
 or `-- --projects DIRECTORY` to open the resulting models as separate editable
 Blender projects. Make permanent changes in the Python sources.
 
+For the five passing objects, use the same Blender command with
+`scripts/observatory/encounters.py` in place of `scripts/observatory/build.py`.
+It packs the original space station (`station.py`), saucer and camper
+(`visitors.py`), probe and geode into `visitors.bin`. Append `-- --check`
+to verify the export. The station is a visual interpretation of the ISS.
+
 Run `node scripts/debug_assembly.mjs` in this component to regenerate the two views’
 shared mesh from the fitted R103 assembly guide and its original printed parts.
 Run `python3 scripts/render_observatory.py` and again with `--pose`, opening each
