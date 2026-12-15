@@ -21,6 +21,28 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const active=()=>visible && !document.hidden && !quiet.matches && !failed;
   const button=document.getElementById?.('cast');
   const beam=button&&portalCast(button,room,active,sync);
+  // Ethan's circular idle button affects only this view. A deliberate
+  // cast always wakes it. Hovering the moon should not change the answer.
+  const idle=document.getElementById?.('sky-idle');
+  let pinned=false;
+  function showPower(mode){
+    if(!idle)return;
+    idle.hidden=false;
+    if(idle.dataset.mode===mode)return;
+    idle.dataset.mode=mode;
+    idle.setAttribute('aria-pressed',String(pinned));
+    const message=pinned?'Sky held idle. Click to wake.':mode==='active'?
+      'Sky active. Click to keep it idle.':mode==='quiet'?
+      'Sky slowing down. Click to keep it idle.':'Sky idle. Click to keep it idle.';
+    idle.setAttribute('aria-label',message);
+    idle.querySelector('span').textContent=message;
+  }
+  idle?.addEventListener('click',()=>{
+    pinned=!pinned;
+    beam?.cancel();playing=false;rest=pinned?36:0;
+    mouseY=null;over=false;wantX=x;wantY=y;
+    showPower(pinned?'held':'active');sync();
+  });
   const door=aperture(),root=document.documentElement;
   let open=0,hover=0,over=false,rest=0,playing=false;
   let mouseY=null,nap=null,approach=0,zoom=0;
@@ -37,6 +59,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     cancelNap();over=false;mouseY=null;dirty=true;
     beam?.cancel();
     if(button)button.hidden=true;
+    if(idle)idle.hidden=true;
     cancelAnimationFrame(frame);frame=then=0;
   }
   function fallback(){
@@ -47,14 +70,14 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(!active() || !engine){stop();return;}
     frame=0;
     const moving=Math.abs(x-wantX)+Math.abs(y-wantY)>.001 || Math.abs(hover-Number(over))>.001;
-    const interval=playing||moving?0:49;
+    const interval=playing||moving&&!pinned?0:49;
     if(then&&now-then<interval&&!dirty&&!beam?.playing){
       frame=requestAnimationFrame(paint);return;
     }
     const dt=then?Math.min(.14,(now-then)/1000):0;
     then=now;seconds+=dt;
     const cast=beam?.sample(now);
-    if(cast){playing=true;rest=0;}
+    if(cast){pinned=false;playing=true;rest=0;}
     else rest+=dt;
     widen(door.update(dt,cast));
     // Keep the first throw legible as the header grows. A second,
@@ -85,13 +108,19 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
       // Ethan wants a screensaver while the portal is still in view.
       // Allow one display frame after the timer. Input cancels the wait.
-      if(offset>=opening){then=0;rest=0;playing=false;}
+      if(offset>=opening){then=0;rest=0;playing=false;if(idle)idle.hidden=true;}
+      else if(pinned){
+        showPower('held');
+        nap=window.setTimeout(()=>{nap=null;sync();},128);
+      }
       else if(beam?.playing||door.growing||moving||rest<(playing?5:.82)){
+        showPower('active');
         frame=requestAnimationFrame(paint);
       }else{
         playing=false;
         // Quiet play starts at five seconds. Ethan's deeper screensaver
         // keeps the full scene moving while waking the CPU less often.
+        showPower(rest<30?'quiet':'auto');
         const sleep=Math.max(0,Math.min(1,(rest-30)/5));
         nap=window.setTimeout(()=>{nap=null;sync();},54+49*sleep*sleep*(3-2*sleep));
       }
@@ -149,7 +178,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',sync);
   window.addEventListener('pointermove',event=>{
-    if(!active() || event.pointerType==='touch' || offset>=opening)return;
+    if(!active() || pinned || event.pointerType==='touch' || offset>=opening || idle?.contains(event.target))return;
     mouseY=event.clientY;
     const dx=event.clientX-window.innerWidth*.5,dy=mouseY+window.scrollY-opening*.5;
     const rim=opening*(.78-.25*open);

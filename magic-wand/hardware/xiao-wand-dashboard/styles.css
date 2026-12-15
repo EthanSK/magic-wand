@@ -76,6 +76,26 @@ header #cast { position:absolute; inset:0 0 auto; width:100%; height:min(100%,va
 header #cast:hover:enabled { background:transparent; border:none }
 header #cast:active { cursor:grabbing }
 header #cast:focus-visible { outline-offset:-4px }
+/* Below the native Diagnostics switch, clear of the four brass seals. */
+header #sky-idle {
+  position:absolute; top:51px; right:calc(15px + (100% - 100vw) / 2); z-index:3;
+  width:36px; height:36px; min-height:36px; padding:0; border-radius:50%;
+  background:#0b111bec; border:1px solid #d4b479a8; color:#f6d396;
+  box-shadow:inset 0 0 0 3px #c7a66c16,0 1px 9px #05060988;
+}
+#sky-idle svg { width:20px; height:20px; stroke-width:1.55 }
+#sky-idle[data-mode="active"] .moon,#sky-idle:not([data-mode="active"]) .lit-sun { display:none }
+header #sky-idle:not([data-mode="active"]) { color:#b2d3e5; border-color:#9ec0d598 }
+header #sky-idle[aria-pressed="true"] .moon { fill:currentColor }
+header #sky-idle:enabled:hover,header #sky-idle:focus-visible { border-color:currentColor; background:#16202c }
+#sky-idle span {
+  position:absolute; top:2px; right:42px; width:max-content; max-width:calc(100vw - 96px);
+  padding:7px 12px; border:1px solid #ffffff28; border-radius:9px; background:#09111cf5;
+  color:var(--ink); pointer-events:none; opacity:0; transition:opacity .16s;
+  font-size:13px; line-height:1.4; font-weight:500;
+}
+#sky-idle:is(:hover,:focus-visible) span { opacity:1 }
+@media (prefers-reduced-motion:reduce) { #sky-idle span { transition:none } }
 header .brand,header .connection { position:relative }
 header { gap:18px; min-height:var(--sky); align-items:flex-end; padding:0 0 24px }
 header .connection,header .brand { color:#f3f7fa; text-shadow:0 1px 5px #050b10,0 0 20px #050b10 }

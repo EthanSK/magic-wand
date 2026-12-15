@@ -32,6 +32,13 @@
 <main>
 <header>
   <button type="button" id="cast" aria-label="Catch a world. Hold and drag the grip to swing it." hidden></button>
+  <button type="button" id="sky-idle" aria-pressed="false" aria-label="Keep the sky idle" hidden>
+    <svg aria-hidden="true" viewBox="0 0 24 24">
+      <g class="lit-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g>
+      <path class="moon" d="M11 3a9 9 0 1 0 10 11A7.6 7.6 0 0 1 11 3Z"/>
+    </svg>
+    <span role="tooltip"></span>
+  </button>
   <div class="brand"><img class="mark" src="mark.png" alt="" width="78" height="78">
     <div><h1>Magic Wand Debug View</h1>
       <div class="versions" id="versions" aria-label="Running versions"><span>Firmware unknown</span><span>Receiver unknown</span></div>

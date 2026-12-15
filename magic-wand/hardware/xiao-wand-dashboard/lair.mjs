@@ -2,13 +2,14 @@
 // scale and wand sit at different depths. The sky is Roman’s view of Abell 3128.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
-import {readVisitors} from './visitors.mjs';
+import {readVisitors,sunCamera} from './visitors.mjs';
 import {cosmos,nebula} from './cosmos.mjs';
 import {readFurnishings} from './furnishings.mjs';
 import {vault} from './vault.mjs';
 import {chamberMaps} from './finishes.mjs';
 import {planetMaps} from './worlds.mjs';
-import {halfHeight} from './orbit.mjs';
+import {courseCount} from './flights.mjs';
+import {halfHeight,visiting} from './orbit.mjs';
 import {createLens} from './lens.mjs';
 import {galaxyMaps} from './galaxy.mjs';
 import {createBeam,resonance} from './beam.mjs';
@@ -91,7 +92,7 @@ export function backingScale(w,h,density,viewport,buffer){
 
 // Shared still-frame renderer for the native header, no-WebGL fallback and
 // reduced motion. The interactive page advances only while actually visible.
-export async function observatory(canvas,context){
+export async function observatory(canvas,context,{firstPass=Math.floor(Math.random()*courseCount*visiting.length)}={}){
   const [sky,model,maps,finishes,library,discs,guests]=await Promise.all([
     makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps(),readVisitors()
   ]);
@@ -103,7 +104,8 @@ export async function observatory(canvas,context){
   const scene=new T.Scene(),skyScene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
   const clouds=nebula();
   sky.position.z=-14.6;skyScene.add(sky,clouds);
-  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests);
+  const lighting=sunCamera(renderer,sky.material.uniforms.sky.value);
+  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass);
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
   const pose=fitGrip(scene,model),point=new T.Vector3();
@@ -177,7 +179,7 @@ export async function observatory(canvas,context){
     renderer.render(scene,camera);
   }
   function dispose(){
-    lens.dispose();
+    lighting.dispose();lens.dispose();
     for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();
