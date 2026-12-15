@@ -11,11 +11,78 @@ export function aperture(){
     }
   };
 }
+// Ethan wants the physics to tend towards a very slow drift while the
+// display stays smooth. Keep the same 120 Hz orbital integrator. Change
+// how much simulated time passes, never the size of a gravity step.
+// A press still gets an immediate frame, even between poses. — GPT-6.3 Astra
+export function skyClock(){
+  let speed=1,seconds=0,resting=false;
+  return (elapsed,quiet,pinned)=>{
+    const target=pinned?1/60:quiet?1/30:1;
+    // A delayed timer belongs to the old pace. Never replay that whole
+    // wait at the new interactive speed, or jump on a background restore.
+    const dt=Math.min(elapsed,resting?.6:.1);
+    const tau=quiet?2.8:.052;
+    const old=speed;
+    const waking=resting&&!quiet;
+    if(pinned)speed=target;
+    else if(!waking)speed+=(target-speed)*(-Math.expm1(-dt/tau));
+    const delta=waking?dt*old:dt*target+(pinned?0:(old-speed)*tau);
+    seconds+=Math.min(.1,delta);
+    resting=quiet;
+    return {seconds,speed};
+  };
+}
+
+// Retain the last full-detail frame above the next one for one step.
+// Two reusable buffers let the compositor finish a transition while we
+// save the next image. No pixel reads, GPU fences or JS animation ticks.
+// Only the visible strip above the dashboard needs a copy. — GPT-6.3 Astra
+export function idleFrames(canvas){
+  const room=canvas.parentElement;
+  let layers=[],front=1,fade=null,disabled=false;
+  function clear(){
+    if(!layers.length)return;
+    fade?.cancel();fade=null;
+    for(const {element} of layers)element.remove();
+    layers=[];front=1;
+  }
+  function save(opening,interval){
+    if(disabled||!canvas.animate||!canvas.width||!canvas.clientHeight)return;
+    const width=canvas.width;
+    const height=Math.min(canvas.height,Math.ceil(opening*canvas.height/canvas.clientHeight));
+    if(height<1){clear();return;}
+    try{
+      const previous=layers[front]?.element;
+      if(previous&&(previous.width!==width||previous.height!==height))clear();
+      front=1-front;
+      if(!layers[front]){
+        const element=document.createElement('canvas');
+        element.width=width;element.height=height;
+        element.setAttribute('aria-hidden','true');
+        element.style.cssText='opacity:0;pointer-events:none;will-change:opacity;height:'+
+          (height*canvas.clientHeight/canvas.height)+'px';
+        const context=element.getContext('2d',{alpha:false});
+        if(!context)throw Error('Missing idle buffer');
+        room.append(element);layers[front]={element,context};
+      }
+      layers[front].context.drawImage(canvas,0,0,width,height,0,0,width,height);
+      fade?.cancel();
+      fade=layers[1-front]?.element.animate([{opacity:1},{opacity:0}],{duration:interval,easing:'linear'});
+    }catch{
+      // A WebGL-only canvas can still show all of the live scene.
+      clear();disabled=true;
+    }
+  }
+  return {save,clear};
+}
+
 // Decoration is independent of the dashboard, its polling and the IMU.
 // Only a primary press inside the portal captures a pointer. Hover stays passive.
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
-  let generation=0,engine=null,pending=false,visible=false,failed=false,frame=0,then=0,seconds=0;
+  let generation=0,engine=null,pending=false,visible=false,failed=false,frame=0,then=0;
+  const clock=skyClock(),frames=idleFrames(canvas);
   const room=canvas.parentElement;
   let x=0,y=0,wantX=0,wantY=0,dirty=true,opening=0,offset=0;
   const active=()=>visible && !document.hidden && !quiet.matches && !failed;
@@ -27,7 +94,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   let pinned=false;
   function showPower(mode){
     if(!idle)return;
-    idle.hidden=false;
+    if(idle.hidden)idle.hidden=false;
     if(idle.dataset.mode===mode)return;
     idle.dataset.mode=mode;
     idle.setAttribute('aria-pressed',String(pinned));
@@ -56,7 +123,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     root?.style.setProperty('--unfold',String(value));
   }
   function stop(){
-    cancelNap();over=false;mouseY=null;dirty=true;
+    frames.clear();cancelNap();over=false;mouseY=null;dirty=true;
     beam?.cancel();
     if(button)button.hidden=true;
     if(idle)idle.hidden=true;
@@ -70,15 +137,16 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(!active() || !engine){stop();return;}
     frame=0;
     const moving=Math.abs(x-wantX)+Math.abs(y-wantY)>.001 || Math.abs(hover-Number(over))>.001;
-    const interval=playing||moving&&!pinned?0:49;
-    if(then&&now-then<interval&&!dirty&&!beam?.playing){
-      frame=requestAnimationFrame(paint);return;
-    }
-    const dt=then?Math.min(.14,(now-then)/1000):0;
-    then=now;seconds+=dt;
+    const dt=then?Math.min(.6,(now-then)/1000):0;
+    then=now;
     const cast=beam?.sample(now);
     if(cast){pinned=false;playing=true;rest=0;}
     else rest+=dt;
+    const quietSky=pinned||!(cast||door.growing||moving||rest<(playing?5:.82));
+    const {seconds,speed}=clock(dt,quietSky,pinned);
+    // Keep taking live frames during the dolly. At rest, request one
+    // new pose per gravity step and let the compositor blend in between.
+    const interval=quietSky&&(!open||zoom===1)?1000*engine.step/speed:0;
     widen(door.update(dt,cast));
     // Keep the first throw legible as the header grows. A second,
     // slower dolly fills the width and stays there after release.
@@ -89,12 +157,13 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       wantX=cast.x*2-1;wantY=cast.y*2-1;
       if(cast.age===0){x=cast.startX*2-1;y=cast.startY*2-1;}
     }else if(mouseY!==null){
-      wantY=Math.max(-1,Math.min(1,1-(mouseY+window.scrollY)/Math.max(1,room.clientHeight)*2));
+      wantY=Math.max(-1,Math.min(1,1-(mouseY+window.scrollY)/Math.max(1,dirty?room.clientHeight:opening)*2));
     }
     const mix=cast?.age===0?0:1-Math.exp(-dt*(cast?33:23));
     x+=(wantX-x)*mix;y+=(wantY-y)*mix;
     try{
       if(dirty){
+        frames.clear();
         opening=room.clientHeight;
         engine.resize(canvas.clientWidth,canvas.clientHeight,window.devicePixelRatio||1,opening);
         dirty=false;
@@ -102,27 +171,21 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       offset=Math.max(0,window.scrollY);
       if(beam){
         if(offset>=opening)beam.cancel();
-        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,playing,zoom);
+        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom);
         if(button.hidden)button.hidden=false;
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
-      // Ethan wants a screensaver while the portal is still in view.
-      // Allow one display frame after the timer. Input cancels the wait.
-      if(offset>=opening){then=0;rest=0;playing=false;if(idle)idle.hidden=true;}
-      else if(pinned){
-        showPower('held');
-        nap=window.setTimeout(()=>{nap=null;sync();},128);
+      if(offset>=opening){
+        frames.clear();then=0;rest=0;playing=false;if(idle)idle.hidden=true;
+        return;
       }
-      else if(beam?.playing||door.growing||moving||rest<(playing?5:.82)){
-        showPower('active');
-        frame=requestAnimationFrame(paint);
+      if(quietSky)playing=false;
+      showPower(pinned?'held':!quietSky?'active':rest<30?'quiet':'auto');
+      if(interval>=40){
+        frames.save(opening-offset,interval);
+        nap=window.setTimeout(()=>{nap=null;sync();},interval-8);
       }else{
-        playing=false;
-        // Quiet play starts at five seconds. Ethan's deeper screensaver
-        // keeps the full scene moving while waking the CPU less often.
-        showPower(rest<30?'quiet':'auto');
-        const sleep=Math.max(0,Math.min(1,(rest-30)/5));
-        nap=window.setTimeout(()=>{nap=null;sync();},54+49*sleep*sleep*(3-2*sleep));
+        frames.clear();frame=requestAnimationFrame(paint);
       }
     }catch{fallback();}
   }
@@ -166,7 +229,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   document.addEventListener('visibilitychange',sync);
   window.addEventListener('scroll',()=>{
     beam?.cancel();
-    if(offset<opening || window.scrollY<opening){then=0;sync();}
+    if(offset<opening || window.scrollY<opening){frames.clear();then=0;sync();}
   },{passive:true});
   function centre(){
     beam?.cancel();mouseY=null;over=false;wantX=0;wantY=0;

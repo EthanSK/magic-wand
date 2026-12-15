@@ -78,3 +78,11 @@ Check its path separately, then enforce the normal limits from the moment
 it can be caught. Test the end velocity, a held beam and the disappearing
 wake at several frame rates. Keep hull and streaks on the same simulation
 clock, including the slower drift between interactions.
+
+### 15 December 2026 — Smooth idle sky
+
+Measure display work in a visible WebKit window. An offscreen renderer
+missed much of the CPU cost of presenting a frame on every refresh.
+Advance the sky at its own pace and check the compositor transition,
+the first press between updates and hidden time separately. Measure the
+whole app separately too. Its WebKit helpers also draw the dashboard.

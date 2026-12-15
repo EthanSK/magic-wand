@@ -261,15 +261,14 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
   const disc=models.find(({body})=>body===blackHole).surface;
   let lastBody=null,brightness=0;
   let previousTime=null;
-  return (time,x,y,cast,open,height,aspect,hover,playing,camera,zoom=0)=>{
+  return (time,x,y,cast,open,height,aspect,hover,camera,zoom=0)=>{
     const dt=previousTime===null?0:Math.max(0,time-previousTime);previousTime=time;
     const half=halfHeight(open,aspect,hover,zoom);
     aimPoint(x,y,open,aim,aspect,hover,zoom);
     const flick=cast?.age===0&&!cast.held&&Number.isFinite(cast.x)&&Number.isFinite(cast.y);
     if(flick)aimPoint(cast.x*2-1,cast.y*2-1,open,releaseAim,aspect,hover,zoom);
-    // Ease into a slower drift between interactions. Keep picking, spin
-    // and gravity in this one simulation, without replaying hidden time.
-    const selected=sim.update(playing?dt:dt*.45,aim,cast,open,flick?releaseAim:null,half);
+    // The scheduler now advances every sky effect on the same eased clock.
+    const selected=sim.update(dt,aim,cast,open,flick?releaseAim:null,half);
     jump(sim.bodies.at(-1));
     visit(time);
     field(dt,aim,blackHole.p,height,hover,cast);
