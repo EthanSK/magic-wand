@@ -71,7 +71,7 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
-   for module in ['visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
+   for module in ['flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
    self.assertIn('id="cast"',html)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()

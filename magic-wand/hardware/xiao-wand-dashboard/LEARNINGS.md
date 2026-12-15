@@ -62,3 +62,11 @@ select the nearest body and swallowing the held body transferred the grip to the
 hole. Check an uninterrupted press across an arrival, loss and another catch.
 Preserve the beam endpoint while it fades on release. Use the same intermediate
 camera height for picking, drawing and bounce limits throughout the zoom.
+
+### 15 December 2026 — Manual idle and a moving light source
+
+Keep a requested idle state separate from recent pointer activity. Test hover,
+scroll out and back, and a deliberate cast in that order. A still image cannot
+verify that the manual choice survived. For visitors, inspect both faces of
+thin solar panels as the light moves. Keep ambient occlusion in the Blender
+export and cast directional shadows from the current star at runtime.

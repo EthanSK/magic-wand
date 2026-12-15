@@ -4,13 +4,13 @@ import {animateBackdrop,portalCast} from '../hardware/xiao-wand-dashboard/backdr
 
 // Use the actual scheduler with a stand-in renderer. No display, sensor or
 // connection of any kind is required to exercise the visibility boundaries.
-function fixture(t,{motion=true,context=true,load=null,control=null}={}){
+function fixture(t,{motion=true,context=true,load=null,control=null,idle=null}={}){
   const events={},classes=new Set(),draws=[],sizes=[];
   let tick=null,nap=null,loads=0,disposals=0;
   const listen=(name,fn)=>{events[name]=fn};
   const media={matches:!motion,addEventListener:listen};
   const panel={offsetLeft:16};
-  const page={hidden:false,getElementById:id=>id==='cast'?control:null,addEventListener:listen,querySelector:()=>panel};
+  const page={hidden:false,getElementById:id=>id==='cast'?control:id==='sky-idle'?idle:null,addEventListener:listen,querySelector:()=>panel};
   const scope={window:{addEventListener:listen,setTimeout(fn,ms){nap={fn,ms};return 1;},clearTimeout(){nap=null;},innerWidth:950,innerHeight:600,scrollY:0},document:page,matchMedia:()=>media,
     requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
     ResizeObserver:class{constructor(fn){events.resize=fn}observe(){}},
@@ -366,7 +366,7 @@ test('the four emblems follow the firmware roles, bottom-key swap, permission an
   assert.equal(keys[1].href,keys[2].href);
 });
 
-import {Group,Vector3,PerspectiveCamera} from '../../docs/lib/three-0.185.1/three.module.min.js';
+import {Group,Vector3,PerspectiveCamera,BufferGeometry} from '../../docs/lib/three-0.185.1/three.module.min.js';
 import {celestial,detailAt,accretionRoll} from '../hardware/xiao-wand-dashboard/worlds.mjs';
 import {galaxy,decodeSpirals} from '../hardware/xiao-wand-dashboard/galaxy.mjs';
 import {backingScale,fitGrip} from '../hardware/xiao-wand-dashboard/lair.mjs';
@@ -662,7 +662,7 @@ test('a held free beam can meet an arrival and keep it past the ordinary departu
   for(let i=0;i<505;i++)sim.update(1/60,aim,hold,1);
   assert.equal(sim.caught,guest);assert.equal(guest.kind,'station');assert.equal(guest.scale,1);
   const seen=new Set();
-  for(let i=0;i<3600;i++){
+  for(let i=0;i<60*265;i++){
     sim.update(1/60,aim,null,1);
     if(guest.phase==='orbit')seen.add(guest.kind);
   }
@@ -677,11 +677,15 @@ test('each visiting Blender model has its own bounded mesh and valid indices',as
   const decoded=decodeVisitors(data);
   assert.deepEqual(Object.keys(decoded),visiting);
   for(const g of Object.values(decoded)){
+    const a=g.attributes.ambient;
+    assert.ok(a.normalized&&a.count===g.attributes.position.count);
+    assert.ok(a.array.some(x=>x<245)&&a.array.some(x=>x===255));
     assert.ok(g.index.count>3000&&g.index.count%3===0);
     assert.ok(g.attributes.position.array.every(v=>Math.abs(v)<=1));
     assert.equal(g.attributes.position.count,g.attributes.normal.count);
   }
   assert.throws(()=>decodeVisitors(data.slice(0,-1)));
+  new Uint8Array(data)[4]^=1;assert.throws(()=>decodeVisitors(data),/Mismatched/);
   new DataView(data).setUint32(0,0);assert.throws(()=>decodeVisitors(data));
 });
 
@@ -709,4 +713,88 @@ test('deep idle keeps the expanded sky moving, and the next press cancels the lo
   assert.ok(a.nap().ms>=100);assert.ok(a.draws.at(-1)[0]>before+29);
   send('pointerdown');assert.equal(a.nap(),null);
   a.frame(38500);assert.equal(a.draws.at(-1)[4].age,0);assert.equal(a.draws.at(-1)[8],1);
+});
+
+import {flightAt,waypoint,courseCount} from '../hardware/xiao-wand-dashboard/flights.mjs';
+import {skyEvents,phenomena} from '../hardware/xiao-wand-dashboard/phenomena.mjs';
+import {encounter,sunCamera} from '../hardware/xiao-wand-dashboard/visitors.mjs';
+
+test('the moon holds low power through hover and restores play on demand without a stray cast',async t=>{
+  const {button,send}=sky(),tooltip={};
+  const idle={hidden:true,dataset:{},querySelector:()=>tooltip,contains:target=>target===idle,
+    addEventListener(name,fn){this[name]=fn;},setAttribute(k,v){this[k]=v;}};
+  const a=fixture(t,{control:button,idle});
+  await a.events.visible(true);a.frame(100);
+  assert.equal(idle.dataset.mode,'active');assert.equal(idle.hidden,false);
+  idle.click();a.frame(190);
+  assert.equal(idle['aria-pressed'],'true');assert.match(tooltip.textContent,/wake/);
+  assert.equal(a.draws.at(-1)[4],null);
+  const pause=a.nap();assert.ok(pause.ms>=125);
+  a.events.pointermove({pointerType:'mouse',clientX:140,clientY:64});
+  assert.equal(a.nap(),pause);
+  pause.fn();a.frame(330);assert.equal(idle.dataset.mode,'held');
+  await a.events.visible(false);assert.ok(idle.hidden&&!a.nap());
+  await a.events.visible(true);a.frame(448);assert.ok(!idle.hidden&&a.nap());
+  idle.click();a.frame(532);assert.equal(idle['aria-pressed'],'false');
+  idle.click();a.frame(648);assert.ok(a.nap());
+  send('pointerdown');a.frame(657);assert.equal(idle.dataset.mode,'active');
+  assert.equal(a.draws.at(-1)[4].age,0);
+  assert.equal(idle['aria-pressed'],'false');
+  a.media.matches=true;await a.events.change();assert.ok(idle.hidden);
+});
+
+test('the visitor cycle reaches every trajectory with every hull, and paths differ in space',()=>{
+  const pairs=new Set(),paths=new Set(),n=visiting.length;
+  for(let i=0;i<n*courseCount;i++){
+    const {ship,course,side}=flightAt(i,n);
+    pairs.add(ship+'/'+course);
+    const p=aimPoint(0,0,1),points=[];
+    for(let t=0;t<=10;t++){
+      waypoint(course,t/10,p,side);
+      assert.ok(p.length()<3.6);
+      points.push(...p.toArray());
+    }
+    paths.add(points.join());
+  }
+  assert.equal(pairs.size,304);assert.equal(paths.size,16);
+  assert.deepEqual(flightAt(pairs.size,n),flightAt(0,n));
+});
+
+test('the ambient cycle visits twenty events and gestures take priority only once per hold',()=>{
+  const aim={x:0,y:0},events=skyEvents(),codes=new Set();
+  for(let i=1;i<=20;i++)codes.add(events(i*10,null,aim,'sky').code);
+  assert.equal(codes.size,phenomena.length);
+  for(const s of [1,-1]){
+    const cast={held:true,age:0},get=skyEvents();
+    const hits=[];
+    for(let i=0;i<=60;i++){
+      const angle=i*.128;
+      cast.age=i/60;
+      const e=get(i/60,cast,{x:Math.cos(angle),y:s*Math.sin(angle)},'sky');
+      if(e)hits.push(e.code);
+    }
+    assert.deepEqual(hits,[s===1?19:15]);
+  }
+  const cast={held:true,age:0},get=skyEvents();
+  for(let i=0;i<4;i++)assert.equal(get(i/10,cast,{x:(i%2)*2,y:0},'ocean'),null);
+  assert.equal(get(.4,cast,aim,'ocean').code,12);
+  assert.equal(get(3,{held:true,age:2.3},aim,'ocean').code,4);
+  assert.equal(get(4,{held:true,age:3.1},aim,'void').code,16);
+});
+
+test('the shadow view follows the local sun, skips a dark sun and restores the original target',()=>{
+  const original={},group=new Group(),root=new Group();root.add(group);
+  const sim=universe(),sun=sim.bodies[3],body=sim.bodies.at(-1);
+  body.phase='orbit';body.scale=1;body.p.set(0,0,0);
+  let current=original,draws=0;
+  const shadow=sunCamera({getRenderTarget:()=>current,setRenderTarget:t=>current=t,clearDepth(){},
+    render(scene,camera){draws++;assert.ok(camera.near>0);assert.notEqual(current,original);}},null);
+  const update=encounter(group,body.radius,{station:new BufferGeometry()},shadow,sim.bodies);
+  const tick=()=>update(0,body,sun,130,null,new Vector3(0,0,8));
+  sun.p.set(-1,2,1);tick();
+  const first=shadow.matrix.clone();assert.equal(current,original);
+  sun.p.x=1;tick();assert.ok(!shadow.matrix.equals(first));assert.equal(current,original);
+  sun.scale=0;tick();assert.equal(draws,2);
+  assert.equal(shadow.draw(new BufferGeometry(),new Vector3()),false);
+  shadow.dispose();
 });

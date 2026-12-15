@@ -1,4 +1,5 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
+import {deepSky} from './phenomena.mjs';
 import {encounter} from './visitors.mjs';
 import {universe,aimPoint,halfHeight,visiting} from './orbit.mjs';
 import {celestial,grain,accretionRoll} from './worlds.mjs';
@@ -204,8 +205,8 @@ function visitors(space){
   };
 }
 
-export function cosmos(scene,random,maps,skyScene,discs,guests){
-  const sim=universe(),space=new T.Group(),aim=new T.Vector3();
+export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass){
+  const sim=universe(firstPass),space=new T.Group(),aim=new T.Vector3();
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
   const distant=new T.Group();
   distant.position.copy(space.position);distant.scale.copy(space.scale);skyScene.add(distant);
@@ -217,7 +218,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests){
     const spiral=kind==='spiral'||kind==='whorl',warm=['void','sun','whorl','rings'].includes(kind);
     (spiral?distant:space).add(group);
     const visitor=visiting.includes(kind);
-    const paint=visitor?encounter(surface,r,guests):spiral?galaxy(kind,r,surface,discs):celestial(kind,r,surface,maps);
+    const paint=visitor?encounter(surface,r,guests,lighting,sim.bodies):spiral?galaxy(kind,r,surface,discs):celestial(kind,r,surface,maps);
     const companion=sim.bodies.find(b=>b!==body&&['rings','ocean'].includes(b.kind));
     const rest=kind==='whorl'?1.08:spiral?.53:0;
     surface.rotation.x=rest;
@@ -233,6 +234,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests){
   });
   const flares=sim.flares.map(()=>debris(space,random));
   const field=starfield(distant,random),visit=visitors(distant);
+  const event=deepSky(distant,random,firstPass);
   // No reticle chasing the nearest world. The light at the end of the
   // strand settles onto the one the hand actually caught.
   // A short trail records the caught world's actual path through depth.
@@ -268,6 +270,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests){
     const selected=sim.update(playing?dt:dt*.45,aim,cast,open,flick?releaseAim:null,half);
     visit(time);
     field(dt,aim,blackHole.p,height,hover,cast);
+    event(time,cast,aim,selected,height,half);
     eye.subVectors(camera,space.position).divide(space.scale);
     const scale=height/(2*half);
     for(const {group,surface,paint,shine,body,rest,companion,spiral,visitor} of models){
@@ -290,7 +293,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests){
       group.scale.setScalar(body.breakup?1:body.scale*(1+body.hit*.065));
       const pixels=body.radius*group.scale.x*scale/(1-body.p.z/8);
       paint(time,body,sun,pixels,companion,eye);
-      shine.material.uniforms.energy.value=(body.breakup?Math.exp(-body.elapsed*9):.82*body.hit)+(body===selected?.21*sim.grip:0);
+      shine.material.uniforms.energy.value=visitor?0:(body.breakup?Math.exp(-body.elapsed*9):.82*body.hit)+(body===selected?.21*sim.grip:0);
     }
     const roll=accretionRoll(disc.rotation);
     sim.flares.forEach((event,i)=>flares[i](event,blackHole.p,roll,height));

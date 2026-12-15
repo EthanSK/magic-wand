@@ -5,105 +5,48 @@ From the component directory run blender -b -t 4 --factory-startup --python-exit
 right-handed, one unit from centre to the most distant point.
 """
 import argparse
-from math import cos, sin, tau
+from math import cos, sin, tau, sqrt
 from pathlib import Path
-import random
 import struct
 import sys
 
 import bpy
 from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import station
 import visitors
+import expedition
+import science
+import outposts
 
 
-def rock():
-    """A chipped piece of a violet geode, shedding luminous quartz. — GPT-6.3 Astra"""
-    rng = random.Random(301)
-    def finish(obj, colour, name):
-        mat = bpy.data.materials.new(name)
-        mat.diffuse_color = (*colour, 1)
-        mat.metallic, mat.roughness = .29, .45
-        obj.data.materials.append(mat)
-
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=4)
-    core = bpy.context.object
-    for v in core.data.vertices:
-        v.co *= rng.uniform(.88, 1.08)
-        v.co.z *= .75
-    finish(core, (.12, .075, .18), "Basalt")
-    for n in range(50):
-        a = tau * n / 16 + rng.uniform(-.15,.15)
-        z = rng.uniform(.2, 1)
-        d = Vector((cos(a),sin(a),z*1.35)).normalized()
-        if n % 4 == 0:
-            d.z *= -1
-        size = rng.uniform(.07, .21)
-        length = size * rng.uniform(3, 6)
-        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=size, radius2=.86*size,
-            depth=length, location=d*(.66+length/2))
-        crystal = bpy.context.object
-        crystal.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
-        finish(crystal, (.21, .088, .65) if n%2 else (.045,.55,.68), 'Amethyst')
-        bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=.86*size, radius2=0,
-            depth=size*1.63, location=d*(.66+length+size*.815))
-        tip=bpy.context.object
-        tip.rotation_euler=crystal.rotation_euler
-        finish(tip, (.55, .32, 1.) if n%2 else (.27,.91,1.), 'glow facet')
+def contact_shadows(verts,triangles):
+    """Bake sky visibility at each corner. Only the moving sun casts a live shadow. — GPT-6.3 Astra"""
+    values=[struct.unpack('<3h3b6Bx',v) for v in verts]
+    positions=[Vector(v[:3])/32000 for v in values]
+    tree=BVHTree.FromPolygons(positions,triangles,all_triangles=True)
+    directions=[]
+    for i in range(24):
+        # Cosine-weighted Fibonacci hemisphere.
+        angle=tau*i*.61803398875
+        t=(i+.5)/24
+        directions.append(Vector((sqrt(t)*cos(angle),sqrt(t)*sin(angle),sqrt(1-t))))
+    for raw,v,p in zip(verts,values,positions):
+        normal=Vector(v[3:6]).normalized()
+        basis=normal.to_track_quat('Z','Y')
+        origin=p+normal*.0005
+        hit=0
+        for ray in directions:
+            distance=tree.ray_cast(origin,basis@ray,.29)[3]
+            if distance is not None:
+                hit+=1-distance/.29
+        yield raw[:-1]+bytes([round(255*(1-hit/len(directions)))])
 
 
-def probe():
-    """A brass deep space explorer with a parabolic dish and long antenna. — GPT-6.3 Astra"""
-    brass=(.97,.49,.09)
-    white=(.91,.92,1.)
-    def metal(obj, rgb, name='alloy'):
-        material=bpy.data.materials.new(name)
-        material.diffuse_color=(*rgb,1)
-        material.metallic,material.roughness=.55,.3
-        obj.data.materials.append(material)
-    def pipe(start, end, radius, rgb):
-        a=Vector(start)
-        b=Vector(end)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=radius,depth=(b-a).length,location=(a+b)/2)
-        obj=bpy.context.object
-        obj.rotation_euler=(b-a).to_track_quat('Z','Y').to_euler()
-        metal(obj,rgb)
-    axis=Vector((.15,-.86,.50)).normalized()
-    right=axis.cross(Vector((0,0,1))).normalized()
-    up=axis.cross(right)
-    def radial(a):
-        return right*cos(a)+up*sin(a)
-    pipe(-axis*.84,axis*.03,.59,brass)
-    pipe(-axis*.78,-axis*.62,.61,(.16,.08,.035))
-    for i in range(12):
-        v=radial(i*tau/12)
-        pipe(v*.59-axis*.82,v*.59,.032,white)
-    for side in (-1,1):
-        a=Vector((0,0,0))-axis*.57
-        b=a+right*side*2.14
-        pipe(a,b,.062,brass)
-        pipe(b,b+right*.47*side,.228,(.09,.12,.19))
-        for i in range(6):
-            c=b+right*side*i*.085
-            pipe(c,c+right*side*.039,.274,white)
-    for i in range(3):
-        v=radial(tau*i/3)
-        pipe(v+axis*.47,axis*1.33,.024,(.20,.12,.07))
-    pipe(axis*1.22,axis*1.47,.107,brass)
-    pipe(axis*1.47,axis*1.54,.069,(.05,.13,.24))
-    for n in range(10):
-        lo,hi=n*.103,(n+1)*.103
-        bpy.ops.mesh.primitive_cone_add(vertices=60,radius1=lo,radius2=hi,
-            depth=(hi**2-lo**2)*.4,location=axis*(.05+.2*(hi**2+lo**2)),end_fill_type='NOTHING')
-        obj=bpy.context.object
-        obj.rotation_euler=axis.to_track_quat('Z','Y').to_euler()
-        metal(obj,white if n<9 else brass)
-
-
-def pack(builder):
+def pack(name,builder):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     builder()
     bpy.context.view_layer.update()
@@ -137,19 +80,30 @@ def pack(builder):
     for i in range(0,len(corners),3):
         a,b,c=(verts[key] for key in corners[i:i+3])
         triangles.append(min((a,b,c),(b,c,a),(c,a,b)))
-    indices=[idx for tri in sorted(triangles) for idx in tri]
+    triangles.sort()
+    indices=[idx for tri in triangles for idx in tri]
     print(builder.__name__,len(verts),'vertices',len(indices)//3,'triangles')
-    return struct.pack('<II',len(verts),len(indices))+b''.join(verts)+struct.pack('<%dI'%len(indices),*indices)
+    data=b''.join(contact_shadows(verts,triangles))
+    return struct.pack('<16sII',name.encode(),len(verts),len(indices))+data+struct.pack('<%dI'%len(indices),*indices)
 
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
-    data=b'VIS1'+b''.join(pack(b) for b in [station.build, visitors.saucer, probe, rock, visitors.pod])
+    # Names travel with the geometry so a change in encounter order can
+    # never silently exchange the materials or identity of two craft.
+    fleet=[('station',station.build), ('shuttle',expedition.shuttle), ('saucer',visitors.saucer),
+           ('telescope',science.telescope), ('tug',expedition.tug), ('sail',outposts.sail),
+           ('lander',science.lander), ('ark',visitors.ark), ('habitat',outposts.habitat),
+           ('voyager',science.voyager), ('explorer',expedition.explorer),
+           ('asteroid',outposts.asteroid), ('skiff',visitors.skiff), ('clipper',expedition.clipper),
+           ('relic',visitors.relic), ('rover',science.rover), ('yard',expedition.yard),
+           ('courier',visitors.courier), ('capsule',science.capsule)]
+    data=b'VIS2'+b''.join(pack(name,b) for name,b in fleet)
     path=HERE.parents[1]/'hardware/xiao-wand-dashboard/visitors.bin'
     if args.check:
         assert data==path.read_bytes(), 'Rebuild the Blender visitors'
-        print('Verified all five visitors')
+        print('Verified all nineteen visitors')
     else:
         path.write_bytes(data)

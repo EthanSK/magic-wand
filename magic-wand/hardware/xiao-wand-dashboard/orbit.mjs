@@ -2,12 +2,14 @@
 // the same aperture, in world units at the centre of the orbital plane.
 import {Vector3} from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+import {flightAt,waypoint} from './flights.mjs';
 import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
 
 const step=1/120;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const smooth=q=>q*q*(3-2*q);
-export const visiting=['station','saucer','probe','geode','pod'];
+export const visiting=['station','shuttle','saucer','telescope','tug','sail','lander','ark','habitat',
+  'voyager','explorer','asteroid','skiff','clipper','relic','rover','yard','courier','capsule'];
 export function halfHeight(open,aspect,hover=0,zoom=0){
   const wide=Math.max((2.68+1.13*open)*(1-hover*(.113-.069*open)),(3.94-.22*hover)/aspect);
   // After the room opens, move up to the brass rim. The playable sky and
@@ -36,21 +38,21 @@ const layout=[
 
 // Play-scale gravity, collisions and throws use the same fixed step even on
 // a slow display. All particles and bodies are recycled. — GPT-6.3 Astra
-export function universe(){
+export function universe(firstPass=0){
   const bodies=layout.map(([kind,mass,radius,x,y,z,vx,vy])=>({
     kind,mass,radius,p:new Vector3(x,y,z),v:new Vector3(vx,vy,.06),spin:new Vector3(),
     home:new Vector3(x,y,z),wake:new Vector3(),excited:0,hit:0,scale:1,breakup:null,phase:'orbit',elapsed:0,entry:new Vector3()
   }));
   const visitor=bodies.at(-1);
   visitor.phase='waiting';visitor.scale=0;
-  let arrival=2.7,index=0,life=0,side=1;
+  let arrival=2.7,index=firstPass,life=0,side=1,course=0,guidance=1;
   function arrive(){
-    const i=index++;
-    side=i%2?-1:1;
-    visitor.kind=visiting[i%visiting.length];
-    visitor.p.set(-3.39*side,.76*Math.sin(2.3*i+.5),.66);
-    visitor.v.set(1.36*side,.14*Math.cos(i),0);
-    visitor.home.set(2.91*side,.84*Math.cos(3.8*i),.73);
+    const pass=flightAt(index++,visiting.length);
+    side=pass.side;course=pass.course;guidance=1;
+    visitor.kind=visiting[pass.ship];
+    waypoint(course,0,visitor.home,side);
+    visitor.p.copy(visitor.home);visitor.p.x=-3.48*side;visitor.p.z*=.56;
+    visitor.v.set(1.36*side,0,0);
     visitor.phase='arriving';visitor.elapsed=visitor.hit=visitor.excited=life=0;
     visitor.spin.set(0,0,0);visitor.wake.set(0,0,0);
   }
@@ -112,7 +114,7 @@ export function universe(){
       }
     }else{
       b.scale=0;
-      if(b===visitor){b.phase='waiting';arrival=2.35;return;}
+      if(b===visitor){b.phase='waiting';arrival=1.35;return;}
       if(b.elapsed<(b.breakup?1.28:.68))return;
       b.breakup=null;
       // Come back from the opposite rim. Use a tangential component to
@@ -187,9 +189,9 @@ export function universe(){
       }
       if(b===visitor){
         life=b===held?0:life+step;
-        if(life<=6.5)b.scale=Math.min(1,b.scale+step*2.8);
+        if(life<=5.78)b.scale=Math.min(1,b.scale+step*2.8);
         else{
-          b.scale=1-smooth(Math.min(1,(life-6.5)/.84));
+          b.scale=1-smooth(Math.min(1,(life-5.78)/.72));
           if(b.scale===0){remove(b,'gone');continue;}
         }
       }
@@ -205,8 +207,17 @@ export function universe(){
         b.v.addScaledVector(delta.subVectors(target,b.p),k*step);
         b.v.multiplyScalar(Math.exp(-1.09*Math.sqrt(k)*step));
         b.spin.addScaledVector(cross.set(-b.v.y,b.v.x,trailVelocity.z),step*2.9);
+      }else if(b===visitor){
+        // Release leaves a ballistic interval before guidance returns.
+        // Each route is a moving goal, never a prescribed position.
+        guidance=Math.min(1,guidance+step*.83);
+        waypoint(course,(life+.36)/5.46,delta,side);
+        delta.y*=Math.min(1,height/1.86);
+        if(life>5.12)delta.x+=Math.sign(delta.x)*1.85*(life-5.12);
+        b.v.addScaledVector(delta.sub(b.p),step*6.4*guidance*guidance);
+        b.v.multiplyScalar(Math.exp(-step*(.15+3.26*guidance)));
       }else{
-        const rest=b===visitor?.46:.23+.77*(1-Math.min(1,throwTime));
+        const rest=.23+.77*(1-Math.min(1,throwTime));
         const theta=clock*.23+b.home.x;
         delta.copy(b.home);delta.x+=.33*Math.cos(theta);delta.y+=.39*Math.sin(theta);
         delta.z+=.40*Math.cos(theta*1.5);
@@ -248,7 +259,7 @@ export function universe(){
         if(candidate){
           held=lit=candidate;gripAge=0;
           previous.copy(aim);trailVelocity.set(0,0,0);
-          if(held===visitor)life=0;
+          if(held===visitor){life=0;guidance=0;}
           // A tap or short flick still transfers its momentum immediately.
           if(!cast.held){
             held.v.z+=.83;held.hit=.37;
