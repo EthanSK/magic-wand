@@ -9,7 +9,7 @@ import {vault} from './vault.mjs';
 import {chamberMaps} from './finishes.mjs';
 import {planetMaps} from './worlds.mjs';
 import {courseCount} from './flights.mjs';
-import {halfHeight,visiting} from './orbit.mjs';
+import {halfHeight,step,visiting} from './orbit.mjs';
 import {createLens} from './lens.mjs';
 import {galaxyMaps} from './galaxy.mjs';
 import {createBeam,resonance} from './beam.mjs';
@@ -140,7 +140,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     camera.aspect=width/opening;
   }
   const lens=createLens(renderer,camera),absorb=resonance();
-  function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,playing=true,zoom=0){
+  function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,zoom=0){
     // One continuous frame, cropped at the bottom of the header. Skip it
     // entirely once the aperture has scrolled away.
     const shift=Math.round(scroll*scale);
@@ -158,7 +158,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
     const {direction,target,holeCentre,holeRadius,charge,roll,kind,radius,grip}=
-      planets(time,x,y,cast,open,opening,camera.aspect,hover,playing,camera.position,zoom);
+      planets(time,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
     for(const layer of clouds.children)layer.material.uniforms.phase.value=time;
     const energy=absorb(time,kind,hover,cast);
     pose(camera,direction,point,zoom);
@@ -188,5 +188,5 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     for(const texture of Object.values({...maps,...finishes,...discs.maps}))texture.dispose();
     renderer.dispose();
   }
-  return {resize,draw,dispose};
+  return {resize,draw,dispose,step};
 }

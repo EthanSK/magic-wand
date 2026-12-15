@@ -91,9 +91,23 @@ if(poseCanvas && typeof IntersectionObserver!=='undefined' && typeof ResizeObser
 }
 $('zero').addEventListener('click',()=>{state.zero();rotateView(state.orientation);state.event('View zeroed · sensor calibration unchanged',performance.now());});
 $('export').addEventListener('click',()=>{if(!state.frames.length)return;const text=state.frames.map(p=>JSON.stringify(p)).join('\n')+'\n',url=URL.createObjectURL(new Blob([text],{type:'application/x-ndjson'}));const a=document.createElement('a');a.href=url;a.download=`Magic_Wand_Sense_${state.source}_${new Date().toISOString().replace(/[:.]/g,'-')}.jsonl`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+// Skip the offscreen diagnostics canvases while the sky is visible.
+// Packet history still advances. Paint the latest window on the next tick.
+const outside=new WeakSet();
+if(typeof IntersectionObserver!=='undefined'){
+  const plots=new IntersectionObserver(entries=>{
+    for(const {target,isIntersecting} of entries){
+      if(isIntersecting)outside.delete(target);
+      else outside.add(target);
+    }
+  },{rootMargin:'180px'});
+  for(const id of ['gyro-chart','accel-chart','r58-timeline'])plots.observe($(id));
+}
 // Draw in CSS pixels so reading a scale on a narrow view doesn't require zoom.
 function plot(id,keys,now,fresh){
-  const canvas=$(id),{width:w,height:h}=canvas.getBoundingClientRect();
+  const canvas=$(id);
+  if(outside.has(canvas))return;
+  const {width:w,height:h}=canvas.getBoundingClientRect();
   if(!w||!h)return;
   const scale=window.devicePixelRatio||1;
   if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
@@ -207,7 +221,9 @@ function r58Active(input,now){
 }
 function drawTimeline(now){
   // Size the canvas to its displayed size so labels aren't stretched.
-  const canvas=$('r58-timeline'),box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
+  const canvas=$('r58-timeline');
+  if(outside.has(canvas))return;
+  const box=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   if(!box.width||!box.height)return;
   const W=Math.round(box.width*dpr),H=Math.round(box.height*dpr);if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const c=canvas.getContext('2d'),w=box.width,h=box.height;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);

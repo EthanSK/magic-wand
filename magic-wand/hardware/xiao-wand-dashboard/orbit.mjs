@@ -6,7 +6,7 @@ import {planEntry,approach} from './arrivals.mjs';
 import {flightAt,waypoint} from './flights.mjs';
 import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
 
-const step=1/120;
+export const step=1/120;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const smooth=q=>q*q*(3-2*q);
 export const visiting=['station','shuttle','saucer','telescope','tug','sail','lander','ark','habitat',

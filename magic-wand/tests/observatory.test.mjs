@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {animateBackdrop,portalCast} from '../hardware/xiao-wand-dashboard/backdrop.mjs';
+import {animateBackdrop,portalCast,skyClock,idleFrames} from '../hardware/xiao-wand-dashboard/backdrop.mjs';
 
 // Use the actual scheduler with a stand-in renderer. No display, sensor or
 // connection of any kind is required to exercise the visibility boundaries.
@@ -26,7 +26,7 @@ function fixture(t,{motion=true,context=true,load=null,control=null,idle=null}={
     addEventListener:listen};
   animateBackdrop(canvas,async()=>{
     loads++;
-    return {observatory:load??(()=>({draw:(...args)=>draws.push(args),resize:(...args)=>sizes.push(args),dispose:()=>{disposals++}}))};
+    return {observatory:load??(()=>({step,draw:(...args)=>draws.push(args),resize:(...args)=>sizes.push(args),dispose:()=>{disposals++}}))};
   });
   return {page,events,canvas,media,panel,sizes,draws,nap:()=>nap,frame:now=>{const f=tick;tick=null;f?.(now);},active:()=>tick!==null,
     lit:()=>classes.has('lit'),loads:()=>loads,disposals:()=>disposals};
@@ -52,11 +52,11 @@ test('no WebGL leaves the header and poster alone',async t=>{
 test('the lair stops offscreen, resizes, and returns without replaying elapsed time',async t=>{
   const a=fixture(t);
   await a.events.visible(true);a.frame(100);a.frame(110);a.frame(151);
-  assert.deepEqual(a.sizes,[[950,240,1,240]]);assert.equal(a.draws.length,2);
+  assert.deepEqual(a.sizes,[[950,240,1,240]]);assert.equal(a.draws.length,3);
   await a.events.visible(false);assert.ok(!a.active());
   a.canvas.clientWidth=375;a.events.resize();
   await a.events.visible(true);a.frame(50000);
-  assert.equal(a.draws[1][0],a.draws[2][0]);
+  assert.equal(a.draws[2][0],a.draws[3][0]);
   assert.deepEqual(a.sizes.at(-1),[375,240,1,240]);assert.equal(a.loads(),1);
   a.page.hidden=true;await a.events.visibilitychange();assert.ok(!a.active());
   a.page.hidden=false;await a.events.visibilitychange();a.frame(51000);
@@ -238,7 +238,7 @@ test('the first cast bypasses the idle frame limit and stops on scroll, hide and
   assert.equal(capture(),null);assert.equal(button.hidden,true);assert.ok(!a.active());
 });
 
-import {aimPoint,universe,halfHeight,visiting} from '../hardware/xiao-wand-dashboard/orbit.mjs';
+import {aimPoint,universe,halfHeight,visiting,step} from '../hardware/xiao-wand-dashboard/orbit.mjs';
 import {keyLayout} from '../hardware/xiao-wand-dashboard/library.mjs';
 
 test('direct aim matches the visible sky at different widths and zooms',()=>{
@@ -257,18 +257,18 @@ test('one tap latches the opening, leaves idle motion running and wakes on the f
   const a=fixture(t,{control:button});
   await a.events.visible(true);a.frame(100);
   for(let i=150;i<1300;i+=50)a.frame(i);
-  assert.ok(!a.active());
+  assert.ok(a.active());
   send('pointerdown');send('pointerup');
-  for(let i=1400;i<7600;i+=20)a.frame(i);
-  assert.equal(a.draws.at(-1)[5],1);assert.equal(a.active(),false);
+  for(let i=1350;i<13000;i+=20){a.nap()?.fn();a.frame(i);}
+  assert.equal(a.draws.at(-1)[5],1);assert.ok(a.nap());
   const before=a.draws.at(-1)[0];
-  assert.ok(a.nap().ms>=48);
-  a.nap().fn();a.frame(7650);
+  assert.ok(!a.active());
+  a.nap().fn();a.frame(13000);
   assert.ok(a.draws.at(-1)[0]>before);
-  assert.ok(a.nap());send('pointerdown');assert.equal(a.nap(),null);
-  a.frame(7660);assert.equal(a.draws.at(-1)[4].age,0);
+  send('pointerdown');a.frame(13008);
+  assert.equal(a.draws.at(-1)[4].age,0);assert.ok(a.active()&&!a.nap());
   send('pointerup');
-  for(let i=7680;i<14500;i+=20)a.frame(i);
+  for(let i=13028;i<26000;i+=20){a.nap()?.fn();a.frame(i);}
   assert.ok(a.nap());
   a.events.pointermove({pointerType:'mouse',clientX:435,clientY:73});
   assert.equal(a.nap(),null);assert.ok(a.active());
@@ -588,17 +588,17 @@ test('an impacting galaxy splits along the contact normal, drifts apart and refo
   assert.equal(b.phase,'arriving');assert.equal(b.breakup,null);
 });
 
-test('visible idle frames continue, but offscreen and reduced motion cancel the timer',async t=>{
+test('visible idle frames continue, but offscreen and reduced motion stop them',async t=>{
   const {button}=sky(),a=fixture(t,{control:button});
   await a.events.visible(true);a.frame(100);
   for(let now=160;now<1400;now+=60)a.frame(now);
-  assert.ok(a.nap());assert.ok(!a.active());
-  for(let i=0;i<20;i++){a.nap().fn();a.frame(1460+i*70);}
-  assert.ok(a.draws.at(-1)[0]>2&&a.nap());
+  assert.ok(!a.nap()&&a.active());
+  for(let i=0;i<20;i++)a.frame(1460+i*70);
+  assert.ok(a.draws.at(-1)[0]>2&&a.active());
   await a.events.visible(false);assert.equal(a.nap(),null);assert.ok(!a.active());
   const before=a.draws.at(-1)[0];
   await a.events.visible(true);a.frame(100000);
-  assert.equal(a.draws.at(-1)[0],before);assert.ok(a.nap());
+  assert.equal(a.draws.at(-1)[0],before);assert.ok(a.active());
   a.media.matches=true;await a.events.change();
   assert.equal(a.nap(),null);assert.ok(!a.active());
 });
@@ -705,16 +705,70 @@ test('the full portal fills the width while aim tracks the intermediate camera',
   }
 });
 
-test('deep idle keeps the expanded sky moving, and the next press cancels the long wait',async t=>{
+test('the sky eases to a steady drift at any refresh rate and picks up speed in a fraction of a second',()=>{
+  for(const hz of [10,30,60,120,144]){
+    const clock=skyClock();
+    let previous=clock(0,false,false);
+    for(let i=0;i<40*hz;i++){
+      const next=clock(1/hz,true,false);
+      assert.ok(next.speed<=previous.speed&&next.speed>=1/30);
+      assert.ok(next.seconds>previous.seconds);
+      previous=next;
+    }
+    assert.ok(Math.abs(previous.seconds-(40/30+29/30*2.8))<.00001);
+    assert.deepEqual(clock(0,true,false),previous);
+    assert.ok(clock(.25,false,false).seconds-previous.seconds<.009);
+    assert.ok(clock(.08,false,false).speed>.75);
+    assert.ok(clock(.08,false,false).speed>.95);
+    assert.equal(clock(.1,true,true).speed,1/60);
+  }
+});
+
+test('deep idle requests four new poses a second and a press cancels the wait',async t=>{
   const {button,send}=sky(),a=fixture(t,{control:button});
   await a.events.visible(true);a.frame(100);send('pointerdown');send('pointerup');
-  for(let i=120;i<=7600;i+=20)a.frame(i);
-  assert.equal(a.draws.at(-1)[8],1);assert.ok(a.nap().ms<60);
+  let now=100;
+  while(now<34400){
+    const delay=a.nap()?.ms;
+    if(delay)a.nap().fn();
+    now+=delay?delay+8:1000/60;
+    a.frame(now);
+  }
+  assert.equal(a.draws.at(-1)[7],1);
   const before=a.draws.at(-1)[0];
-  for(let i=7700;i<38500;i+=100){a.nap().fn();a.frame(i);}
-  assert.ok(a.nap().ms>=100);assert.ok(a.draws.at(-1)[0]>before+29);
-  send('pointerdown');assert.equal(a.nap(),null);
-  a.frame(38500);assert.equal(a.draws.at(-1)[4].age,0);assert.equal(a.draws.at(-1)[8],1);
+  for(let i=0;i<16;i++){
+    assert.ok(Math.abs(a.nap().ms-242)<.4);
+    a.nap().fn();a.frame(now+=250);
+  }
+  assert.ok(Math.abs(a.draws.at(-1)[0]-before-4/30)<.001);
+  send('pointerdown');assert.ok(a.active()&&!a.nap());a.frame(now+108);
+  assert.equal(a.draws.at(-1)[4].age,0);assert.equal(a.draws.at(-1)[7],1);
+  assert.ok(a.active()&&!a.nap());
+});
+
+test('two reusable views blend only the visible header and release both layers on wake',t=>{
+  const live=new Set(),copies=[],fades=[];
+  const prior=Object.getOwnPropertyDescriptor(globalThis,'document');
+  t.after(()=>{if(prior)Object.defineProperty(globalThis,'document',prior);else delete globalThis.document;});
+  globalThis.document={createElement:()=>({
+    style:{},setAttribute(){},getContext:()=>({drawImage(...args){copies.push(args);}}),
+    animate(keys,config){
+      const fade={element:this,keys,config,cancel(){this.cancelled=true;}};
+      fades.push(fade);return fade;
+    },
+    remove(){live.delete(this);}
+  })};
+  const canvas={width:2400,height:1440,clientHeight:720,animate(){},parentElement:{append:v=>live.add(v)}};
+  const layers=idleFrames(canvas);
+  for(let i=0;i<5;i++)layers.save(300,250);
+  assert.equal(live.size,2);assert.equal(copies.length,5);
+  assert.deepEqual(copies[0],[canvas,0,0,2400,600,0,0,2400,600]);
+  assert.equal(fades.length,4);assert.equal(fades[0].element,fades[2].element);
+  assert.notEqual(fades[0].element,fades[1].element);
+  assert.deepEqual(fades[3].keys,[{opacity:1},{opacity:0}]);
+  assert.deepEqual(fades[3].config,{duration:250,easing:'linear'});
+  layers.save(100,250);assert.ok(fades.every(v=>v.cancelled));
+  assert.equal(live.size,1);layers.clear();assert.equal(live.size,0);
 });
 
 import {flightAt,waypoint,courseCount} from '../hardware/xiao-wand-dashboard/flights.mjs';
@@ -731,7 +785,7 @@ test('the moon holds low power through hover and restores play on demand without
   idle.click();a.frame(190);
   assert.equal(idle['aria-pressed'],'true');assert.match(tooltip.textContent,/wake/);
   assert.equal(a.draws.at(-1)[4],null);
-  const pause=a.nap();assert.ok(pause.ms>=125);
+  const pause=a.nap();assert.ok(pause.ms>=490);
   a.events.pointermove({pointerType:'mouse',clientX:140,clientY:64});
   assert.equal(a.nap(),pause);
   pause.fn();a.frame(330);assert.equal(idle.dataset.mode,'held');
