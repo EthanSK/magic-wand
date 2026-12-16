@@ -2,6 +2,10 @@
   "schemaVersion": 1,
   "title": "Wand guide",
   "circleKey": "Top left",
+  "writingRow": [
+    "Press both left buttons",
+    "Hold the top left button to write. Touch to move between strokes. Tap the bottom left to undo. Press both again to submit."
+  ],
   "circleRow": [
     "Hold and draw any shape",
     "Release to save the rectangle around the entire stroke."

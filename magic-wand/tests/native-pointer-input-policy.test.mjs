@@ -100,6 +100,7 @@ struct Stream {var suspensions=0;mutating func suspend(){suspensions+=1}}
 struct Shot {var ownsPointer=false,isTracing=false}
 struct Dwell {var following=false;mutating func follow(_ active:Bool){following=active}}
 final class Rig {
+ var handwriting:Bool?
  var navStream=Stream(),moveStream=Stream(),legacyHUDStream=Stream()
  var pointerInputPolicy=WandPointerInputPolicy(),appliedSenseTouch:Bool?
  var ready=true,restoring=false,actionPause=Pause(),pointerRouter=Router(),motionFilter=Motion(),screenshot=Shot(),dwell=Dwell()
@@ -119,6 +120,12 @@ _ = rig.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.system
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following && rig.commands.last=="setMouseFollow(false);")
 precondition(rig.rawLastArrival==0 && rig.rawLastSample==0 && rig.invalidations==3)
 precondition(rig.navStream.suspensions==2 && rig.moveStream.suspensions==2 && rig.legacyHUDStream.suspensions==2,"lifting the pad also suspends all HUD motion baselines")
+let pen=Rig()
+pen.pointerInputPolicy.requiresTouch=true
+pen.handwriting=true
+_ = pen.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+pen.refreshSenseTouchFollowing()
+precondition(pen.commands.isEmpty && pen.invalidations==0,"aiming the pen must leave the system pointer alone")
 let tracing=Rig()
 tracing.pointerInputPolicy.requiresTouch=true
 tracing.screenshot=Shot(ownsPointer:true,isTracing:true)

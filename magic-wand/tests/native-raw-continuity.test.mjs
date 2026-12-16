@@ -18,6 +18,10 @@ test('continuous physical readings preserve smoothing and stillness across a hos
  const code=`import Foundation
 func AXIsProcessTrusted()->Bool {true}
 final class Harness {
+ final class Pen { func move(_ dx:Double, _ dy:Double, at:Double) {} }
+ var handwriting:Pen?
+ var writingButtons=(draining:false, drawing:false)
+ func stopWriting() { handwriting=nil }
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true

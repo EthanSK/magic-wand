@@ -133,6 +133,7 @@ extension WandReceiver {
     /// HUD and review timers. Agent Flow is not contacted, so dictation in
     /// progress continues. Sensors, lights, power and calibration keep running.
     private func pauseActions() {
+        stopWriting(); writingButtons.cancel()
         controls.suspended = true
         if isSense { senseVirtual?.holdSensor(true) }
         guard !actionPause.paused else { return }

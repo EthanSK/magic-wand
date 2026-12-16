@@ -26,6 +26,7 @@ second wand.
 - A [Puck.js](https://www.espruino.com/Puck.js) v2.1 running Espruino.
 - Three momentary push buttons, wire, and a tube or handle. Ethan’s wand is a roughly 50 cm carbon-fibre tube with the Puck at the tip and the buttons on the grip.
 - A Mac with macOS 13 or later and the Xcode command line tools (`swiftc`, `codesign`).
+  Build the receiver with the macOS 27 SDK or later. Its handwriting feature uses PencilKit on macOS 27 or later.
 - Python 3.10+ and Node.js 22+ for the build and tests.
 - Optional, for the HUD button and the speech button: [Agentic Mouse](https://ethansk.github.io/agentic-mouse/) and [Agent Flow](https://ethansk.github.io/AgentFlow/) builds with wand support. Neither is published yet, so with public builds only pointing, clicking, dragging and scrolling work.
 

@@ -176,7 +176,7 @@ extension WandReceiver {
     /// Startup levels, repeated heartbeats, long holds and other held controls are not taps.
     func handleSenseTouchEvent(_ text:String, at arrival:Double) {
         guard pointerInputPolicy.observe(text,at:arrival) else{return}
-        let eligible=hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
+        let eligible=handwriting == nil && hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
             !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
         if !eligible || pointerInputPolicy.resetTouchGesture {touchRecenter.cancel()}
         var center=false
@@ -199,7 +199,7 @@ extension WandReceiver {
         let active=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
         guard appliedSenseTouch != active else{return}
         appliedSenseTouch=active
-        if screenshot.isTracing {return}
+        if screenshot.isTracing || handwriting != nil {return}
         if !active {navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()}
         invalidatePointerMotion();performPointer(pointerRouter.interrupt())
         motionFilter.reset();rawLastArrival=0;rawLastSample=0
@@ -280,8 +280,10 @@ extension WandReceiver {
             }
             for rawStep in steps {
                 let wasDown=senseRoleRouter.circleDown
-                let step=WandSenseSession.Step(mask:senseRoleRouter.frame(rawStep.mask),synthetic:rawStep.synthetic)
-                if !rawStep.synthetic && (wasDown || senseRoleRouter.circleDown) {
+                let mapped = senseRoleRouter.frame(rawStep.mask)
+                let consumed = writingMask(mapped, synthetic: rawStep.synthetic, at: arrival)
+                let step=WandSenseSession.Step(mask:consumed ?? mapped,synthetic:rawStep.synthetic)
+                if consumed == nil && !rawStep.synthetic && (wasDown || senseRoleRouter.circleDown) {
                     circleKey(wasDown:wasDown,down:senseRoleRouter.circleDown,other:step.mask,at:arrival)
                 }
                 senseMouseButtonTimer.note(mask: step.mask, at: time, synthetic: step.synthetic)
@@ -302,11 +304,13 @@ extension WandReceiver {
         case .event(let text):
             observeButtonCheck(text,at:arrival)
             for mask in senseRoleRouter.observe(text,at:arrival) {
-                if senseRoleRouter.circleDown {circleKey(wasDown:true,down:true,other:mask,at:arrival)}
+                if handwriting != nil { stopWriting() }
+                let mask = writingButtons.draining ? mask & ~WandSenseButtons.hudButton : mask
+                if !writingButtons.draining && senseRoleRouter.circleDown {circleKey(wasDown:true,down:true,other:mask,at:arrival)}
                 senseHUDButtonTimer.note(mask:mask,at:arrival)
                 virtual.deliver(time:arrival,mask:mask,accel:nil,gyro:nil)
             }
-            if senseRoleRouter.appHUDPress(text,at:arrival) {openCurrentAppHUD()}
+            if senseRoleRouter.appHUDPress(text,at:arrival), handwriting == nil {openCurrentAppHUD()}
             handleSenseTouchEvent(text,at:arrival)
             experiment.reply(text)
             log("SENSE_EVENT", text)
@@ -459,5 +463,64 @@ extension WandReceiver {
             log("DESK_CALIBRATION","stable")
             virtual.send("global.restoreWandCalibration("+json+");")
         }
+    }
+}
+
+extension WandReceiver {
+    func stopWriting() {
+        guard let current = handwriting else { return }
+        handwriting = nil
+        current.end()
+        writingButtons.cancel()
+        invalidatePointerMotion()
+        motionFilter.reset(); rawLastArrival = 0; rawLastSample = 0
+        if ready && !restoring { queue("global.wandShot=0;sleepGyro();") }
+        restoreCircleFollow()
+        status()
+    }
+
+    /// On the normal touch layout the top key is a screenshot and the bottom
+    /// key opens the HUD. Do not intercept a swapped lower key's speech press.
+    var writingSupported: Bool {
+        if #available(macOS 27, *) {
+            return senseRoleRouter.hasReplacementKeys && pointerInputPolicy.requiresTouch && !senseRoleRouter.hasSwappedControls
+        }
+        return false
+    }
+
+    func writingMask(_ mapped: Int, synthetic: Bool, at time: Double) -> Int? {
+        guard writingSupported else {
+            stopWriting(); return nil
+        }
+        let bottom = WandSenseButtons.hudButton
+        let available = ready && !restoring && !actionPause.paused && !recording.isRecording &&
+            !screenshotActive && (!screenshot.ownsPointer || screenshot.isTracing) &&
+            !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons == 0 &&
+            selectedReviewMode == nil && (!hudSession || hudButtonHeld) && mapped & ~bottom == 0
+        if !available && handwriting != nil { stopWriting() }
+        let action = writingButtons.route(top: senseRoleRouter.circleDown, bottom: mapped & bottom != 0,
+            synthetic: synthetic, eligible: available, open: handwriting != nil)
+        switch action {
+        case .pass: return nil
+        case .open:
+            if screenshot.isTracing { endScreenshot(reason: "writing", contextActive: false) }
+            if hudSession || hudButtonHeld { closeHUD(reason: "writing") }
+            hudButtonLastRelease = -100
+            hudButtonTap?.invalidate(); hudButtonTap = nil; hudButtonClosedTap = false
+            let session = WandWritingSession { [weak self] finished in
+                WandInputLane.shared.async { [weak self] in
+                    if self?.handwriting === finished { self?.stopWriting() }
+                }
+            }
+            handwriting = session
+            touchRecenter.cancel()
+            takeScreenshotPointer(follow: "moveLatched")
+            dwell.follow(false); dwellTimer?.invalidate(); dwellTimer = nil
+            session.send(.open, at: time)
+            status()
+        case .consume: break
+        default: handwriting?.send(action, at: time)
+        }
+        return mapped & ~bottom
     }
 }

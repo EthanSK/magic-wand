@@ -7,12 +7,12 @@
     "headline": "The age of AI doesn’t need a keyboard.",
     "detail": "The wand is my step toward that. It’s not a mouse replacement: lounge back with the wand and ask Computer Use for most things, ideally by talking through Hello Chat, then reach for your mouse and Agentic Mouse when you need precision. Keep the keyboard for text that has to be typed exactly, which I find is rare."
   },
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.55",
-    "receiverBuild": "266",
+    "receiver": "1.3.56",
+    "receiverBuild": "267",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -21,6 +21,7 @@
     "senseFirmware": 27
   },
   "status": [
+    "Receiver 1.3.56 (267) adds Handwriting on macOS 27 for the touch pad Sense with the usual button layout. Press both left buttons to write, then press them together again to insert the preview. PencilKit reads the strokes on the Mac.",
     "Receiver 1.3.55 (266) leaves unchanged Diagnostics labels in place while the sky moves. The dashboard still checks for new readings just as often.",
     "Receiver 1.3.54 (265) lets the observatory drift gradually down to one thirtieth speed. The display blends the motion between updates. A press wakes the sky immediately. The moon keeps it at half that idle speed until you wake it.",
     "Receiver 1.3.53 (264) gives visiting spacecraft five ways into the observatory. Some rush out of deep space and stop. Others bank in, skim past you, glide in from the side or dive through the rim. You can catch them as soon as they arrive.",
@@ -790,6 +791,10 @@
   "appHUDHint": [
     "Press once",
     "Open the HUD for the current app."
+  ],
+  "writingHint": [
+    "Press both left buttons",
+    "Hold the top left button to write. Touch to move between strokes. Tap the bottom left to undo. Press both again to submit."
   ],
   "circleScreenshotHint": [
     "Hold and draw any shape",
