@@ -57,6 +57,7 @@ def guide(manifest: dict) -> dict:
         "schemaVersion": 1,
         "title": "Wand guide",
         "circleKey": manifest["senseControlRoles"]["positions"]["circleScreenshot"].replace("-", " ").capitalize(),
+        "writingRow": manifest["writingHint"],
         "circleRow": manifest["circleScreenshotHint"],
         "appKey": manifest["senseControlRoles"]["positions"]["appHUD"].replace("-", " ").capitalize(),
         "appRow": manifest["appHUDHint"],

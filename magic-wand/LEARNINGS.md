@@ -3551,3 +3551,13 @@ as from sleep. Pause the animation clock offscreen without resetting the
 header height, otherwise scrolling changes the layout under the user.
 The Diagnostics fixtures cover these cases without input from a Wand.
 — GPT-6.3 Astra
+
+### Handwriting needs a visible client
+
+On macOS 27, a background-only PencilKit probe returned blank even for known
+good strokes. Showing a nonactivating writing panel let the same client read
+the drawing without taking keyboard focus. Keep the panel visible through
+recognition. Preserve even single-point strokes, normalise a whole line once
+and reject earlier results after a new stroke, undo, clear or cancellation.
+Synthetic lettering checks the pipeline. Real Wand accuracy needs labelled
+physical strokes. — 2026-12-16

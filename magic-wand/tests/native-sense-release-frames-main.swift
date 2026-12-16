@@ -61,6 +61,12 @@ final class Receiver {
     var senseHUDButtonTimer = WandSenseMouseButtonTimer(logicalButton:WandSenseButtons.hudButton)
     var senseSpeechButtons = WandSenseSpeechButtons()
     var senseRoleRouter = WandSenseRoleRouter()
+    // The legacy, non-touch fixture never owns the handwriting HUD.
+    var handwriting:Bool?
+    struct PenButtons { let draining = false }
+    let writingButtons = PenButtons()
+    func stopWriting() { handwriting=nil }
+    func writingMask(_ mapped:Int,synthetic:Bool,at:Double)->Int? { nil }
     var appEntries=0
     func openCurrentAppHUD(){appEntries+=1}
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double){}

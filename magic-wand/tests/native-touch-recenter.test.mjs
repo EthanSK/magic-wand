@@ -20,6 +20,7 @@ struct Hold {var active=false}
 struct Router {var mouseButtonHeld=false}
 struct Dwell {var following=false;mutating func follow(_ value:Bool){following=value}}
 final class Rig {
+ var handwriting:Bool?
  var pointerInputPolicy=WandPointerInputPolicy(),touchRecenter=WandRecenterGesture()
  var ready=true,restoring=false,actionPause=Pause(),screenshot=Shot(),heldScroll=Hold(),pointerRouter=Router(),hudSession=false,dwell=Dwell()
  var hasTouchRecenter=true
@@ -34,8 +35,8 @@ final class Rig {
 }
 // Replay both kinds of delivery skew. Physical milliseconds decide the
 // gesture, and only local arrival refreshes touch. — GPT-6.3 Astra
-func replay(_ ticks:[UInt32], _ arrivals:[Double], count:UInt32 = 0, skip:Int? = nil)->Rig {
- let rig=Rig();rig.pointerInputPolicy.requiresTouch=true
+func replay(_ ticks:[UInt32], _ arrivals:[Double], count:UInt32 = 0, skip:Int? = nil, writing:Bool = false)->Rig {
+ let rig=Rig();rig.pointerInputPolicy.requiresTouch=true;rig.handwriting=writing ? true : nil
  rig.handleSenseTouchEvent("in D4=0:\\(count) t4=\\(ticks[0] &- 900)",at:0)
  for i in ticks.indices {
   let c=count &+ UInt32(i+1+(skip.map{i >= $0 ? 2:0} ?? 0))
@@ -51,6 +52,7 @@ let ticks:[UInt32]=[1000,1080,1300,1380], late=[1.0,1.08,1.6,1.61]
 precondition(replay(ticks,late).centers==1)
 precondition(replay([1000,1220,1300,1380],late).centers==0)
 precondition(replay(ticks,late,skip:2).centers==0)
+precondition(replay(ticks,late,writing:true).centers==0,"two regrips while writing must not recenter")
 let wrap=replay(ticks.map{$0 &- 1200},late,count:UInt32.max-1)
 precondition(wrap.centers==1)
 precondition(!wrap.pointerInputPolicy.observe("in D4=1:1 t4=100",at:2))

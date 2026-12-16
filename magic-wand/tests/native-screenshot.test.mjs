@@ -43,6 +43,10 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ final class Pen { func move(_ dx:Double, _ dy:Double, at:Double) {} }
+ var handwriting:Pen?
+ var writingButtons=(draining:false, drawing:false)
+ func stopWriting() { handwriting=nil }
  var nativeClicks=WandNativeClicks()
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true

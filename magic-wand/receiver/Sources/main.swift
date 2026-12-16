@@ -101,6 +101,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
     // Screenshot mode: temporary pointer and mouse-button ownership while the native
     // selection is active. It never changes the ordinary follow choice.
+    var writingButtons = WandWritingButtons()
+    var handwriting: WandWritingSession?
     let screenshot=WandScreenshotGesture()
     let circleOverlay=WandCircleOverlay()
     var screenshotTimer:Timer?
@@ -763,6 +765,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Why stop-to-click is blocked right now, and the HUD session behind it.
         value["clickGate"]=clickGate ?? "open"
         value["hudSession"]=hudSession
+        value["writing"]=handwriting != nil
         if let request=guide?.lastRequest {value["guideRequest"]=request}
         // Everyday settings as applied, why any are unavailable, and an agent request's result.
         value["settings"]=settingsState.status
@@ -858,6 +861,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
     }
     func reset() {
+        stopWriting(); writingButtons = WandWritingButtons()
         invalidatePointerMotion()
         navigationFeedback.dismiss()
         powerPolicyReady=false;loadingPowerPolicy=false;batteryRequested=Date.distantPast
@@ -1164,7 +1168,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker=line.range(of:"@MIDDLE "){
                 nativeClicks.cancel()
                 let value=String(line[marker.upperBound...])
-                if actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value)}
+                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value)}
             }
             if let marker=line.range(of:"@NAV "), !paused {handleNavigation(String(line[marker.upperBound...]))}
             if let marker = line.range(of: "@SCROLL "), !paused { handleScroll(String(line[marker.upperBound...])) }
@@ -1293,6 +1297,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// `true` without resetting progress; expiry or an end is a cancellation,
     /// never permission for an ordinary click in the app underneath.
     func screenshotContextChanged(_ active:Bool) {
+        if active { stopWriting() }
         if screenshot.isTracing {
             guard active else{return}
             endScreenshot(reason:"native selector",contextActive:false)
@@ -1401,6 +1406,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:false,resetState:v[3]&2 != 0 || gap>0.25,applyStillness:false) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         guard sample.x != 0 || sample.y != 0 else{return}
+        if let handwriting {
+            if !writingButtons.draining && (writingButtons.drawing || pointerInputPolicy.allowsPointer(at: now)) {
+                handwriting.move(Double(sample.x), Double(sample.y), at: now)
+            }
+            return
+        }
         if let trace=screenshot.trace {
             trace.move(x:sample.x,y:sample.y,now:now)
             return
@@ -2112,6 +2123,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         senseVirtual?.discardPendingPointerMotion()
     }
     func refreshPointerDisplays() {
+        stopWriting()
         var ids=[CGDirectDisplayID](repeating:0,count:32),count:UInt32=0
         if CGGetActiveDisplayList(UInt32(ids.count),&ids ,&count) == .success {
             pointerDisplays=ids.prefix(Int(count)).map{CGDisplayBounds($0)}.filter{!$0.isEmpty}
@@ -2433,6 +2445,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if !pointerInterpolation.pending {pointerInterpolationTimer?.invalidate();pointerInterpolationTimer=nil}
     }
     func handle(_ payload: String) {
+        guard handwriting == nil else { return }
         // Raw motion and physical edges own the normal mouse trial; discard
         // legacy JavaScript click/drag packets so release cannot click twice.
         // Written by GPT-6.1 Sol.
@@ -2586,7 +2599,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         WandInputTiming.shared.raw()
         // Screenshot mode precedes every ordinary mouse-button guard: its latched
         // drag must survive the latching tap's physical release.
-        if screenshot.ownsPointer {handleScreenshotRaw(v,now:now,sampleTime:sampleTime);return}
+        if handwriting != nil || screenshot.ownsPointer {handleScreenshotRaw(v,now:now,sampleTime:sampleTime);return}
         let released=heldScroll.active && v[3]&1 == 0
         reconcileMouseButtonHold(down:v[3]&1 != 0,now:now,reason:"motion button state")
         guard !released,!scrollActive,AXIsProcessTrusted() else{return}
