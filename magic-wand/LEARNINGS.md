@@ -155,6 +155,13 @@ the carbon rod. Its split rings provide that grip. The sliding keeper retains th
 board inside the holder. At the other end, the separate paddle stop limits lift.
 Identify which interface moved before tightening anything.
 
+Fitted observation — 2026-12-17. The old centre catch engaged poorly, but
+the slack insulated leads routed under the clip helped press it against
+its grooves. [R107](hardware/carbon-rod-holders-r107-wire-keeper/) uses that
+contact plus spring sides. There is no positive lock. Check that it still
+holds after repeated removal, without pinching insulation or pulling on
+solder joints. Example wire routes certify neither spring force nor fit.
+
 In the [R102 grip trial](hardware/carbon-rod-holders-r102-rod-grip/), a small radial
 adjustment on a tapered entry inverted a narrow triangle in the first candidate.
 Matching bounding boxes and a closed mesh missed it. Compare the direction of

@@ -1,0 +1,14 @@
+{
+  "source": "XIAO-Wire-Keeper.gcode.3mf",
+  "source_sha256": "cf4a8a7cba8798cca7c95c050e01ee3847b50b37ea4abef513917294900904dd",
+  "file": "R107-XIAO-Wire-Keeper-A1-mini-PETG-print-only.3mf",
+  "sha256": "d4ec6398da9d37271bcdd235af7be307826a906ec4ab216c03a8126b8cdd2906",
+  "gcode_sha256": "58d60e7f68d0ddab1ea2f98a7e9b0739dadece15a020d846119e3e605b161bd3",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Near_Keeper"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "847804594124e5a86e99e2f588ccb1106f3d1c94ab7feaaedb07061b874d138b"
+  }
+}

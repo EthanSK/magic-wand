@@ -86,7 +86,7 @@
   },
   {
     "id": "sense-keeper-outward-spring",
-    "status": "active",
+    "status": "superseded",
     "text": "Make the sliding XIAO holder keeper engage its intended clips without bending upward or bypassing the catch, and give its clips a little more flexible outward spring pressure so it stays retained. Preserve deliberate insertion and removal, the holder's board fit, the current wire-side-up assembly and clearance from wires and solder joints. Check the exact keeper, holder, engagement path and flex direction before changing clip geometry."
   },
   {
@@ -107,7 +107,7 @@
   {
     "id": "sense-fresh-direct-wiring",
     "status": "active",
-    "text": "Keep the existing lightweight holder and keeper for the fresh original XIAO Sense build. Solder the leads directly to the board in the fresh-build orientation. Drop header-based retention, including pin rails, clips, caps and heat-shrink used to hold headers. Preserve joint insulation and the existing board keeper.",
+    "text": "Keep the existing lightweight holder for the fresh original XIAO Sense build. Solder the leads directly to the board in the fresh-build orientation. Drop header-based retention, including pin rails, clips, caps and heat-shrink used to hold headers. Preserve joint insulation and the sliding keeper interface.",
     "supersedes": [
       "sense-header-rail-trial"
     ]
@@ -116,5 +116,18 @@
     "id": "sense-fresh-header-melt-report",
     "status": "evidence",
     "text": "While preparing the fresh build for the R105/R106 holder design, the user reported melting a header during soldering and abandoned the header idea. The rails received no physical fit test. The user was using lead-free solder. The cause of melting remains unknown."
+  },
+  {
+    "id": "sense-keeper-wire-loop",
+    "status": "active",
+    "text": "On the direct-wired Sense, slide a single light keeper into the existing tracks. Keep flexible outward grip and deliberate release. Use gentle upward pressure from the loop of insulated top wires beneath a broad rounded strap to assist grip without relying on a fine centre tooth. Allow seven signal leads, supply and shared ground, leaving the battery pair below. Keep conductors, soldered joints, splice, shield, board seat and USB path clear throughout. Check groove engagement, wear, withdrawal and wire condition with the fitted harness. Do not use taut leads to retain the board.",
+    "supersedes": [
+      "sense-keeper-outward-spring"
+    ]
+  },
+  {
+    "id": "sense-keeper-loop-fit-report",
+    "status": "evidence",
+    "text": "During the direct-wired build the existing centre catch engaged weakly. With the insulated wires rising from the marking side and running under the keeper, the user reported much better retention and some force to fit it. The R105 and R106 guides pair the R102 holder and R101 keeper. Physical part revisions, loop geometry, forces and long-term performance are unverified."
   }
 ]

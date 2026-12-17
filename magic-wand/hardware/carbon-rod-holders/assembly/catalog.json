@@ -1,6 +1,12 @@
 {
-  "current": "r106",
+  "current": "r107",
   "versions": [
+    {
+      "id": "r107",
+      "label": "R107 · XIAO wire clip",
+      "guide": "../../carbon-rod-holders-r107-wire-keeper/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r106",
       "label": "R106 · Push-fit key sockets",

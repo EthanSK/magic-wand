@@ -1,0 +1,20 @@
+{
+  "example_count": 9,
+  "example_diameter_mm": 0.8,
+  "example_sha256": "9f418f7de9e082c68bc23fa6b4ed0beaa37d1af34b3be9a895a82526d604b7e9",
+  "checked_parts": [
+    "holder",
+    "battery_wiring",
+    "board",
+    "board_usb_c",
+    "board_shield",
+    "board_antenna",
+    "board_pdm_microphone",
+    "board_reset_button",
+    "board_user_led",
+    "board_charge_led"
+  ],
+  "slide_samples": 85,
+  "max_overlap_mm3": 0.0,
+  "physical_fit_verified": false
+}

@@ -1,0 +1,37 @@
+{
+  "parts": {
+    "XIAO_Near_Keeper": {
+      "source": "../XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "950f59ba9490a975e59736da84324e91022d9fa285bb516fd5afd9dfdd558361",
+      "print_sha256": "d9b3f0193deb524feb38d9b6e73c929d44d6cbc5016f87df0b5393fd8b4388ea",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          132.30000019073486
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          144.0
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "donor_layout_sha256": "d9440b1c11fcd063ce5bb5999b9cab117c77408ab53794312718c0d547cf4a81",
+  "layout_sha256": "485fc6775ddd8cbcca3dedbbbe78f7c6c54bc2686e3e7f7e8115e61396d5a00e"
+}
