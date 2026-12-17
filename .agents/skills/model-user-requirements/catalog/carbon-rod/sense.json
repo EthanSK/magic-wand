@@ -93,5 +93,28 @@
     "id": "sense-keeper-falls-out-report",
     "status": "evidence",
     "text": "On 11 December the user first tentatively reported that the piece clipping into the XIAO holder falls out, then clarified that it bends upward and does not clip onto the holder as intended. He asked for a little more bendy outward spring friction and a redesign. The current model pair is the R99 holder and reused R83 sliding keeper. The exact printed copy, amount of play and physical cause are unmeasured; successful catch engagement was not reported."
+  },
+  {
+    "id": "sense-fresh-solder-orientation",
+    "status": "active",
+    "text": "For the fresh original XIAO nRF52840 Sense build, face the Seeed marking and soldered signal, supply and common ground leads away from the rod. Route the battery pair beneath the board with room for the connector and bends. Preserve access for soldering and keep the strain off the joints. Keep conductors insulated from one another and the carbon rod."
+  },
+  {
+    "id": "sense-header-rail-trial",
+    "status": "superseded",
+    "text": "Explore a light, home-made removable rail mount for the fresh build in place of the full cradle and keeper. Compare the supplied male headers through printed holes with simpler edge retention. Keep electrical joints soldered without female sockets. Compare friction, a small clip or cap and heat-shrink for secure retention, deliberate removal, wear and total carried mass including pins. Verify the actual strips, solder access, wired insertion path, USB travel and rod clearance before adopting. No fit or retention test is implied."
+  },
+  {
+    "id": "sense-fresh-direct-wiring",
+    "status": "active",
+    "text": "Keep the existing lightweight holder and keeper for the fresh original XIAO Sense build. Solder the leads directly to the board in the fresh-build orientation. Drop header-based retention, including pin rails, clips, caps and heat-shrink used to hold headers. Preserve joint insulation and the existing board keeper.",
+    "supersedes": [
+      "sense-header-rail-trial"
+    ]
+  },
+  {
+    "id": "sense-fresh-header-melt-report",
+    "status": "evidence",
+    "text": "While preparing the fresh build for the R105/R106 holder design, the user reported melting a header during soldering and abandoned the header idea. The rails received no physical fit test. The user was using lead-free solder. The cause of melting remains unknown."
   }
 ]
