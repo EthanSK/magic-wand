@@ -1,13 +1,13 @@
 ---
 name: magic-wand-wiring
-description: Identify Magic Wand wiring and guide soldering, OP1/Choc/DFRobot lead checks, or XIAO Sense board replacement. Use for pin maps, wire colours, ground junctions and transferring an assembled loom. Does not own Control Stones wiring, firmware installation or CAD design.
+description: Identify Magic Wand wiring and guide soldering, OP1/Choc/DFRobot lead checks, or XIAO Sense board replacement. Use when starting a soldering session and for pin maps, wire colours, ground junctions and transferring an assembled loom. Does not own Control Stones wiring, firmware installation or CAD design.
 ---
 
 # Magic Wand Wiring and Soldering
 
 ## Continuous improvement
 
-Preserve Ethan's explicit wiring preferences and corrections in the owning project guidance during the same task. For agent-discovered lessons, retain only verified findings likely to help future wiring work or prevent a serious mistake; skip guesses and isolated incidents. Keep this skill a concise workflow and source index, and put measured facts in the existing assembly/profile records below. Improve the relevant guidance, validate links and affected behaviour, and preserve unrelated edits. Mark agent-initiated changes with a date, reason and evidence; distinguish them from user-requested changes. Keep private photos, device identifiers, raw logs and transient state out of public files.
+Where installed, read and follow Skill Factory’s shared guidance in `references/continuous-improvement.md`. Preserve Ethan's explicit wiring preferences and corrections in the owning project guidance during the same task. For agent-discovered lessons, retain only verified findings likely to help future wiring work or prevent a serious mistake; skip guesses and isolated incidents. Keep this skill a concise workflow and source index, and put measured facts in the existing assembly/profile records below. Improve the relevant guidance, validate links and affected behaviour, and preserve unrelated edits. Mark agent-initiated changes with a date, reason and evidence; distinguish them from user-requested changes. Keep private photos, device identifiers, raw logs and transient state out of public files.
 
 ## Skill usage announcement
 
@@ -16,6 +16,8 @@ Tell Ethan this skill is being used and briefly why before skill-directed action
 ## Scope and source priority
 
 Ethan asked for a wiring/soldering skill that collects the material spread across the project, including the earlier OP1 setup that worked with Wand Receiver. User-requested — 2026-12-05.
+
+When Ethan says “I’m soldering” or is starting to solder now, use the installed `philips-hue-lights` skill’s “Soldering at the desk” preference once if available. Skip plans, questions and quoted speech. Check for an existing session or another agent handling it first. Never repeat it during that session or override a later manual choice. User-requested — 2026-12-17.
 
 1. Identify the exact board variant, assembly revision and installed firmware from current evidence. Original XIAO nRF52840 Sense and Sense Plus are different boards. Read the owning component's instructions and [Magic Wand Dev](../magic-wand-dev/SKILL.md); this public checkout never flashes, reconnects or restarts hardware or installed controller apps.
 2. Consult the matching records below before proposing a connection. Current source shows what a build would read; it does not prove what is installed. A continuity check identifies the actual loom, while the matching firmware defines the required inputs. Resolve a disagreement before energising or changing either.
