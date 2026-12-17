@@ -24,6 +24,8 @@
 
 ## Project skills
 
+- For Magic Wand measurements, weights, balance or empirical data and their sources, use [Magic Wand Measurements](.agents/skills/magic-wand-measurements/SKILL.md) to find or record what was actually measured, even outside design work.
+
 - For Magic Wand manufacturing, materials/colour/finish choices, repeat builds, pilot planning, assembly QA or production handoff, use [magic-wand-manufacturing](.agents/skills/magic-wand-manufacturing/SKILL.md). Keep provisional product choices in the existing private plan and preserve the CAD, printing and wiring owners. User-requested — 2026-12-06.
 
 - For Magic Wand wiring, soldering, OP1 leads or a replacement XIAO, use [Magic Wand Wiring and Soldering](.agents/skills/magic-wand-wiring/SKILL.md). Look up the earlier working setup before proposing connections. User-requested — 2026-12-05.

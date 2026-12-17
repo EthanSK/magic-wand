@@ -1,0 +1,3 @@
+interface:
+  display_name: "Magic Wand Measurements"
+  short_description: "Find and record measured Wand parts and their sources"
