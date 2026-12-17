@@ -15,6 +15,8 @@ Before running CAD, exporters or geometry probes, follow the printability audit'
 
 ## Continuous improvement
 
+Where installed, read and follow Skill Factory’s shared guidance in `references/continuous-improvement.md`.
+
 Preserve Ethan's explicit project rules and useful verified mechanical lessons here or in the owning component's LEARNINGS.md. Refine guidance when it changes future design decisions; preserve unrelated rules, distinguish measured evidence from physical acceptance and keep guesses, private transcripts, paths, receipts and credentials out of public files. Mark agent-discovered material workflow additions Self-improved with date, reason and evidence; user-requested changes retain their own attribution. Validate affected models/checks and the skill before finishing.
 
 ## Skill usage announcement
@@ -45,6 +47,7 @@ User-requested — 2026-11-07: think through the whole held assembly from the ac
 - Use the [purchased tube mesh](../../../magic-wand/hardware/carbon-rod-holders/README.md#carbon-rod-in-3d-models) for component and whole-rod views. Check retained and released poses with the correct bought geometry.
 - Check deposited plastic on both base layers and through the tower foot. Compare the [R48 wide pad](../../../magic-wand/hardware/carbon-rod-holders-r48-edge-click/README.md#wide-pad-print-retry) on heavy parts. Inspect cut points, local ties on fixed faces, brim clearance and slicer collisions. Keep wells and sliding routes open.
 - Generate the guide alongside each new model version from its actual meshes and checked motion. Register it in the [assembly catalog](../../../magic-wand/hardware/carbon-rod-holders/assembly/catalog.json), keep old versions selectable, and make the latest checked revision the default. Identify disposable print helpers separately from installed parts.
+- User-requested — 2026-12-17: “Everything needs to go in the wand assembly.” Before sharing **any** design detail, intermediate result or review request, integrate the change into the normal Wand Assembly from the real CAD. Open the user-facing viewer, update an existing tab that still points at an older revision and visually check the changed part in place, with the relevant motion and surrounding parts visible. Check the default and the exact component link. A separate preview, an export or a successful load alone cannot establish what the user sees. Include that working link from the first design update. Continue authorised work without waiting for another approval. Report operational or safety issues promptly.
 - User-requested — 2026-11-20: “always send me the link to the 3D model in the viewer.” Include a clickable viewer link to the relevant revision and component in every Magic Wand 3D-model handoff. Verify that the link renders the intended model before sending it. When only disposable print helpers change, reuse the assembly guide for the same permanent geometry.
 
 These prototype-holder priorities do not import the full Shard wand's helix or loop geometry into carbon-rod accessories. Keep the applicable design's established interfaces and ergonomic layout.
