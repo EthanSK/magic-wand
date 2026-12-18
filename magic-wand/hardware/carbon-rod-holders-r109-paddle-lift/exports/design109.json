@@ -1,0 +1,363 @@
+{
+ "revision": "R109",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "written": {
+  "models/Lift_Stop_Bar-assembly.stl": {
+   "sha256": "820091f10bf93bbef56e4d3c413f5b9d6a83ac38f03b476cd40ca4c81c98311c",
+   "volume_mm3": 97.74,
+   "parent": "R105 ad060a5b366f31c4813c6dcae4c933b071f59bf38bb77fb6e5876967d3c3401e"
+  },
+  "Pin_Clip-assembly.stl": {
+   "sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+   "volume_mm3": 20.71,
+   "parent": "R108 1564710338191d7db5fda36b078e74d4ac62802f17fc10f2db25db597cda3f4b"
+  }
+ },
+ "not_changed": "Touch_Paddle (R105), key carrier (R106), Hinge_Pin (R61), the OP1 board seat and posts, keys",
+ "bar": {
+  "relief": {
+   "depth_mm": 0.2,
+   "flat_x_mm": [
+    [
+     7.85,
+     10.75
+    ],
+    [
+     -10.75,
+     -7.85
+    ]
+   ],
+   "ends": "45 degrees",
+   "bar_thick_there_mm": 1.0,
+   "removed_mm3": 2.694,
+   "each_sill_x_mm": [
+    8.36,
+    10.33
+   ]
+  },
+  "free_lift": {
+   "r105": [
+    {
+     "deg": 2.033,
+     "at_pad_middle_mm": 1.204
+    },
+    {
+     "deg": 3.129,
+     "at_pad_middle_mm": 1.852
+    }
+   ],
+   "r109": [
+    {
+     "deg": 2.816,
+     "at_pad_middle_mm": 1.667
+    },
+    {
+     "deg": 3.913,
+     "at_pad_middle_mm": 2.315
+    }
+   ],
+   "gain_at_pad_middle_mm": [
+    0.463,
+    0.463
+   ],
+   "order": "bar on the deck, bar up against the ears"
+  },
+  "bar_to_paddle_mm": {
+   "at_rest_bar_on_deck": {
+    "r105": 0.5,
+    "r109": 0.5
+   },
+   "full_press_bar_up": {
+    "r105": 0.476,
+    "r109": 0.481
+   }
+  },
+  "loops_still_caught_mm3": {
+   "r105": 8.97,
+   "r109": 7.298,
+   "note": "what a loop lifted 8 degrees would have to pass through"
+  },
+  "unchanged": "top, plan, fork, barbs, grip, the thin middle under the plug, and every face that bears on the deck or under the ears",
+  "printed": "flat, underside on the bed as before. Each relief is one layer high and 2.9 mm long: the second layer bridges it, along the bar"
+ },
+ "clip": {
+  "lower_on_the_pin_mm": 0.3,
+  "mouth_mm": 1.56,
+  "r108_mouth_mm": 1.5,
+  "leg_opening_to_pass_mm": 0.17,
+  "box_mm": [
+   -0.6,
+   37.9,
+   13.62,
+   0.6,
+   43.6,
+   20.1
+  ],
+  "r108_box_mm": [
+   -0.6,
+   37.9,
+   13.62,
+   0.6,
+   43.6,
+   20.4
+  ],
+  "top_edge_inside_the_back_of_the_holder_mm": 0.32,
+  "about_the_pin_mm": {
+   "tips_z": -2.65,
+   "shoulder_z": 2.78,
+   "top_z": 3.83,
+   "slot_top_z": 2.55,
+   "left_over_each_slot": 1.28,
+   "middle_stop_z": 1.07
+  },
+  "model": {
+   "r108": {
+    "middle_depth_mm": 3.06,
+    "over_each_slot_mm": 1.281,
+    "thinnest_anywhere_mm": 0.842,
+    "travel_before_the_mouth_holds_mm": 0.056,
+    "travel_before_the_middle_stops_mm": 0.12,
+    "leg_stiffness_n_per_mm": 6.11,
+    "pull_to_remove_n": 1.32,
+    "push_to_fit_n": 0.95,
+    "stretch_as_the_waist_passes_percent": {
+     "raw_anywhere": 1.82,
+     "raw_in_the_middle": 1.45,
+     "averaged_anywhere": 1.33,
+     "averaged_in_the_middle": 1.06
+    },
+    "where_yz": {
+     "raw_anywhere": [
+      0.99,
+      2.56
+     ],
+     "raw_in_the_middle": [
+      0.57,
+      2.86
+     ],
+     "averaged_anywhere": [
+      0.97,
+      2.58
+     ],
+     "averaged_in_the_middle": [
+      0.59,
+      2.86
+     ]
+    }
+   },
+   "r109": {
+    "middle_depth_mm": 2.76,
+    "over_each_slot_mm": 1.281,
+    "thinnest_anywhere_mm": 0.842,
+    "travel_before_the_mouth_holds_mm": 0.068,
+    "travel_before_the_middle_stops_mm": 0.12,
+    "leg_stiffness_n_per_mm": 7.5,
+    "pull_to_remove_n": 1.38,
+    "push_to_fit_n": 0.98,
+    "stretch_as_the_waist_passes_percent": {
+     "raw_anywhere": 1.71,
+     "raw_in_the_middle": 1.42,
+     "averaged_anywhere": 1.26,
+     "averaged_in_the_middle": 1.03
+    },
+    "where_yz": {
+     "raw_anywhere": [
+      -0.99,
+      2.26
+     ],
+     "raw_in_the_middle": [
+      -0.57,
+      2.56
+     ],
+     "averaged_anywhere": [
+      -0.97,
+      2.28
+     ],
+     "averaged_in_the_middle": [
+      -0.59,
+      2.56
+     ]
+    }
+   },
+   "assumed": {
+    "stiffness_mpa": 2000.0,
+    "friction": 0.3
+   }
+  },
+  "in_the_holder": {
+   "r108": {
+    "box": [
+     -0.6,
+     40.25,
+     9.4,
+     0.6,
+     47.03,
+     15.1
+    ],
+    "seated": {
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_pin": 0.025,
+     "to_paddle": 0.4,
+     "to_holder": 0.4981,
+     "to_hardware": {
+      "connector": 4.4195,
+      "gravity_plug": 0.8306,
+      "sensor_lead": 1.4246
+     }
+    },
+    "rock_in_the_paddle_slot_deg": {
+     "with_a_press": 14.99,
+     "with_a_lift": 14.99
+    },
+    "rocked_to_riding_hardware": {
+     "connector": 4.0723,
+     "gravity_plug": 0.7304,
+     "sensor_lead": 1.0342
+    },
+    "over_travel_and_rock": {
+     "angles_deg": [
+      -20.0,
+      17.0
+     ],
+     "into_mm3": {
+      "holder": 0.0,
+      "switch": 0.0,
+      "plunger": 0.0,
+      "board": 0.0,
+      "housing": 0.0,
+      "plug": 0.0,
+      "connector_locator": 0.0,
+      "rounded_locator": 0.0
+     },
+     "least_gap": {
+      "holder": 0.3599,
+      "switch": 5.0,
+      "plunger": 5.0,
+      "board": 5.0,
+      "housing": 5.0,
+      "plug": 5.0,
+      "connector_locator": 5.0,
+      "rounded_locator": 5.0
+     }
+    },
+    "would_meet_the_holder_at_deg": {
+     "with_a_press": 90.0,
+     "with_a_lift": 38.0
+    },
+    "pushed_past_home": {
+     "by": 0.12,
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_paddle": 0.4,
+     "to_holder": 0.5357
+    },
+    "drawn_back": {
+     "by": 0.056,
+     "grip_stands_out_of_the_rear_face": 0.036
+    },
+    "way_in": {
+     "into_mm3": 0.0,
+     "least_gap": {
+      "paddle": 0.4,
+      "holder": 0.4819,
+      "connector": 4.6695,
+      "gravity_plug": 1.0783,
+      "sensor_lead": 1.4959
+     }
+    }
+   },
+   "r109": {
+    "box": [
+     -0.6,
+     40.25,
+     9.4,
+     0.6,
+     46.73,
+     15.1
+    ],
+    "seated": {
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_pin": 0.025,
+     "to_paddle": 0.4,
+     "to_holder": 0.6256,
+     "to_hardware": {
+      "connector": 4.4195,
+      "gravity_plug": 0.8306,
+      "sensor_lead": 1.4246
+     }
+    },
+    "rock_in_the_paddle_slot_deg": {
+     "with_a_press": 14.99,
+     "with_a_lift": 14.99
+    },
+    "rocked_to_riding_hardware": {
+     "connector": 4.0723,
+     "gravity_plug": 0.7304,
+     "sensor_lead": 1.0342
+    },
+    "over_travel_and_rock": {
+     "angles_deg": [
+      -20.0,
+      17.0
+     ],
+     "into_mm3": {
+      "holder": 0.0,
+      "switch": 0.0,
+      "plunger": 0.0,
+      "board": 0.0,
+      "housing": 0.0,
+      "plug": 0.0,
+      "connector_locator": 0.0,
+      "rounded_locator": 0.0
+     },
+     "least_gap": {
+      "holder": 0.52,
+      "switch": 5.0,
+      "plunger": 5.0,
+      "board": 5.0,
+      "housing": 5.0,
+      "plug": 5.0,
+      "connector_locator": 5.0,
+      "rounded_locator": 5.0
+     }
+    },
+    "would_meet_the_holder_at_deg": {
+     "with_a_press": 90.0,
+     "with_a_lift": 46.0
+    },
+    "pushed_past_home": {
+     "by": 0.12,
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_paddle": 0.4,
+     "to_holder": 0.6877
+    },
+    "drawn_back": {
+     "by": 0.068,
+     "grip_stands_out_of_the_rear_face": -0.252
+    },
+    "way_in": {
+     "into_mm3": 0.0,
+     "least_gap": {
+      "paddle": 0.4,
+      "holder": 0.4819,
+      "connector": 4.6695,
+      "gravity_plug": 1.0783,
+      "sensor_lead": 1.4959
+     }
+    }
+   }
+  }
+ },
+ "source_sha256": {
+  "design109.py": "2ce90769ebdfbcd125d9a5173fc96413aae81cef9a1269468b201ada0f9ef18c",
+  "design108.py": "79819af2d2a2f80107d972b2414185746e3cbee91bc3b2f63378a27f0b3e9557"
+ }
+}
