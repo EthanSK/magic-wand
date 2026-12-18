@@ -59,7 +59,7 @@
   },
   {
     "id": "pin-clip-friction",
-    "status": "candidate",
+    "status": "superseded",
     "text": "Increase the spring friction of the centre clip only if testing shows that it works loose. The fitted reference clip held in handling."
   },
   {
@@ -132,7 +132,7 @@
   },
   {
     "id": "pin-clip-small-tightening",
-    "status": "active",
+    "status": "superseded",
     "text": "Increase the hinge pin clip’s retention only slightly. The fitted R81 clip could be pulled out too easily. Preserve deliberate removal and the existing pin fit."
   },
   {
@@ -169,5 +169,49 @@
     "id": "touch-shorter-switch-reach",
     "status": "candidate",
     "text": "Compare moving the complete OP1 seat toward the raised touch area to improve upper-edge leverage and reduce the lower projection. Evaluate the rod grip separately. Keep the lower click area, aligned posts, wire and connector access and all working clearances. The higher touch position is experimental."
+  },
+  {
+    "id": "pin-clip-strong-bridge",
+    "status": "active",
+    "text": "Strengthen the middle of the removable hinge-pin clip and increase its grip on the existing grooved pin so the clip stays put. Preserve a deliberate, tool-free release, seating, wire clearance and light click travel. Check the central connection and flexible jaws in the printed paths, including removal from the base.",
+    "supersedes": [
+      "pin-clip-friction",
+      "pin-clip-small-tightening"
+    ]
+  },
+  {
+    "id": "pin-clip-snaps-and-slips",
+    "status": "evidence",
+    "text": "The user reports that the pin retainer on the current fitted key hinge can snap in the middle and can come off. The R107 guide uses the R82 centre clip with the R61 pin. The physical copy, fracture location within the middle and cause are unverified."
+  },
+  {
+    "id": "touch-higher-free-range",
+    "status": "active",
+    "text": "Give the retained DFRobot paddle a little more free travel towards the open position. Shift the available angular range higher without reducing click clearance or resting against the stop. Preserve the reinforced windows and catch before a sticky finger can pull the paddle open."
+  },
+  {
+    "id": "touch-held-down-still-rigid",
+    "status": "evidence",
+    "text": "The fitted touch holder still feels too tightly held down, though close. The user wants more wiggle room higher in its angular range. The physical copy and source of the resistance remain unconfirmed."
+  },
+  {
+    "id": "pin-clip-lower-seat",
+    "status": "active",
+    "text": "Seat the removable hinge pin clip a little lower for more grip. Keep the pin axis, board and holder interfaces. The fork must fully capture the waist without loading the moving paddle or trapping the clip."
+  },
+  {
+    "id": "pin-clip-lower-fit",
+    "status": "evidence",
+    "text": "The user identified the hinge pin clip as the loose clip and prefers a lower seat over an arbitrary increase in overall thickness. No R108 printed clip had yet been tested."
+  },
+  {
+    "id": "touch-side-registration",
+    "status": "active",
+    "text": "Check both side gaps and the hinge, stop, wiring and OP1 interfaces before shifting the touch paddle. Keep free movement and the switch aligned. Correct a verified offset at its source."
+  },
+  {
+    "id": "touch-right-bias",
+    "status": "evidence",
+    "text": "A fitted touch paddle appears pulled to the right with a larger gap at the left. The cause and amount are unknown. The OP1 board guides were suggested as a possibility."
   }
 ]

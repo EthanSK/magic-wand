@@ -1,0 +1,57 @@
+{
+ "revision": "R108",
+ "part": "Pin_Clip",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "file": "Pin_Clip-assembly.stl",
+ "sha256": "1564710338191d7db5fda36b078e74d4ac62802f17fc10f2db25db597cda3f4b",
+ "replaces": {
+  "revision": "R82",
+  "sha256": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02"
+ },
+ "frame": "the R61 to R82 clip file frame: pin axis along X through Y 40.30, Z 16.27; legs toward -Z",
+ "box_mm": [
+  -0.6,
+  37.9,
+  13.62,
+  0.6,
+  43.6,
+  20.4
+ ],
+ "r82_box_mm": [
+  -0.6,
+  37.9,
+  13.62,
+  0.6,
+  43.6,
+  20.4
+ ],
+ "volume_mm3": 21.68,
+ "r82_volume_mm3": 23.04,
+ "printed": {
+  "orientation": "flat, as R57 to R82: the profile on the bed",
+  "layers": 6,
+  "supports": false,
+  "note": "legs bend in the printed plane, along the perimeters"
+ },
+ "profile_about_the_pin_mm": {
+  "thick": 1.2,
+  "tips_z": -2.65,
+  "shoulder_z": 3.08,
+  "top_z": 4.13,
+  "legs_outer_y": 1.95,
+  "grip_y": [
+   -2.4,
+   3.3
+  ],
+  "mouth": 1.5,
+  "slot": 1.95,
+  "waist": 1.9,
+  "mouth_corner_z": -0.661,
+  "middle_stop_z": 1.0699999999999998,
+  "slot_top_z": 2.85
+ },
+ "source_sha256": {
+  "design108.py": "79819af2d2a2f80107d972b2414185746e3cbee91bc3b2f63378a27f0b3e9557"
+ }
+}

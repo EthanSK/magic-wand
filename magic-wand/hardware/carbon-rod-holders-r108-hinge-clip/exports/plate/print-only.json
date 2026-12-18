@@ -1,0 +1,23 @@
+{
+  "source": "Small-Spares.gcode.3mf",
+  "source_sha256": "915bbaf82b14516ee8cc31d7e469d5afb9cc3aedb015d19e5e3d4ed8d6ab0296",
+  "file": "R108-Hinge-Pins-and-Spares-A1-mini-PETG-print-only.3mf",
+  "sha256": "0efb7c15d55832e47d9b3d5053e74e9e5aa639ee6433d64f7cd03e9962ccfbdd",
+  "gcode_sha256": "e756fd0c75aaccad8d9f9616e9056936fa907351154236973f9cf2dc8ad0b0c5",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Hinge_Pin_2",
+    "Hinge_Pin_3",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "XIAO_Near_Keeper"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "071e83bb56a07ae41408a685942491b84b24f97f73390e0c6196a411b3a44144"
+  }
+}

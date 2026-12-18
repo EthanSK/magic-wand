@@ -1,0 +1,24 @@
+{
+ "Press and release the touch pad": {
+  "minimum_gap_mm": {
+   "pin_clip_to_cap": 0.4,
+   "pin_clip_to_carrier": 0.49805,
+   "pin_clip_to_hinge_pin": 0.025,
+   "pin_clip_to_gravity_plug": 0.83065,
+   "cap_to_carrier": 0.16,
+   "cap_to_hinge_pin": 0.29828
+  },
+  "frames": 41
+ },
+ "Lift and lower the paddle": {
+  "minimum_gap_mm": {
+   "pin_clip_to_cap": 0.4,
+   "pin_clip_to_carrier": 0.20104,
+   "pin_clip_to_hinge_pin": 0.025,
+   "pin_clip_to_gravity_plug": 0.83065,
+   "cap_to_carrier": 0.16,
+   "cap_to_hinge_pin": 0.29828
+  },
+  "frames": 41
+ }
+}

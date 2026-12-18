@@ -1,7 +1,7 @@
 [
   {
     "id": "flush-key-deck",
-    "status": "active",
+    "status": "superseded",
     "text": "Remove the raised key platforms. Keep the four keycaps close in height to the touch surface; a tiny difference is acceptable. Preserve the actual cap, socket and contact assembly paths."
   },
   {
@@ -25,7 +25,7 @@
   {
     "id": "key-flip",
     "status": "superseded",
-    "text": "Rotate the bottom key mounting holes 180 degrees to clear the backing socket\u2019s insertion path."
+    "text": "Rotate the bottom key mounting holes 180 degrees to clear the backing socket’s insertion path."
   },
   {
     "id": "key-layout",
@@ -109,5 +109,18 @@
     "id": "key-socket-clip-fallback",
     "status": "candidate",
     "text": "Only if a socket still backs out during repeated presses, consider a removable clip over its plastic body with tabs through the carrier. Keep the solder, wires, contacts and switches clear. Preserve individual socket removal."
+  },
+  {
+    "id": "touch-key-level",
+    "status": "active",
+    "text": "Bring the touch electrode and flush lower pressing lip closer to the height of the four resting keycaps. Reduce the relative step by lowering the touch assembly if it clears or raising the keys as needed. Keep full independent switch travel, socket insertion and wire access. Use the actual fitted cap height where known.",
+    "supersedes": [
+      "flush-key-deck"
+    ]
+  },
+  {
+    "id": "touch-sits-proud",
+    "status": "evidence",
+    "text": "Both touch surfaces feel significantly higher than the surrounding keys. The user estimated about two millimetres, without a measurement. Distinguish the illustrative switch body from its fitted cap."
   }
 ]

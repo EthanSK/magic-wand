@@ -1,0 +1,641 @@
+{
+ "revision": "R108",
+ "part": "Pin_Clip",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "assumed": {
+  "stiffness_mpa": 2000.0,
+  "poisson": 0.38,
+  "friction": 0.3,
+  "note": "forces scale with the stiffness and rise with the friction; strains for a given opening do not depend on either"
+ },
+ "files": {
+  "Pin_Clip-assembly.stl": "1564710338191d7db5fda36b078e74d4ac62802f17fc10f2db25db597cda3f4b",
+  "r82/Pin_Clip-assembly.stl": "54357f5270b00444a63c087485c77e0b913b75b5e50e9cd06034b41b6f83af02",
+  "design108.py": "79819af2d2a2f80107d972b2414185746e3cbee91bc3b2f63378a27f0b3e9557",
+  "check108.py": "3ab4b36e1206dce75d531a13a769232c8c4d4ed7640957d380a5b3e6393a0cbe"
+ },
+ "clips": {
+  "r82": {
+   "section_mm": {
+    "middle_depth": 0.78,
+    "middle_from_z": 3.35,
+    "top_z": 4.13,
+    "least_depth_over_the_cut": 0.78,
+    "least_depth_at_y": 0.29,
+    "thinnest_anywhere": 0.335,
+    "legs_free_to_z": 3.35,
+    "leg_width_beside_the_pin": 0.975,
+    "leg_width_least_above_the_pin": 0.975,
+    "leg_width_at_its_root": 1.65
+   },
+   "catch_mm": {
+    "mouth": 1.6,
+    "slot_beside_the_waist": 1.95,
+    "travel_before_the_mouth_holds": 0.304,
+    "travel_before_the_middle_stops": 0.324,
+    "leg_opening_to_pass": 0.15,
+    "bears_at": {
+     "pulling_off": [
+      0.8,
+      -0.825
+     ],
+     "widest": [
+      0.8,
+      -1.1
+     ],
+     "pushing_on": [
+      0.8,
+      -1.375
+     ]
+    },
+    "pull_off_mm": 0.1454,
+    "push_on_mm": 0.1388,
+    "work_to_pull_off_mm2": 0.1275
+   },
+   "spring": {
+    "leg_stiffness_n_per_mm": 1.71,
+    "on_the_coarser_grid": 1.53,
+    "squares": 47975,
+    "strain_for_each_0p1_mm_a_leg_opens": {
+     "raw_anywhere": {
+      "percent": 2.31,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 2.31,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 1.18,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 1.18,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     }
+    },
+    "strain_as_the_waist_passes": {
+     "raw_anywhere": {
+      "percent": 3.47,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 3.47,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 1.77,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 1.77,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     }
+    },
+    "pull_to_remove_n": 0.28,
+    "push_to_fit_n": 0.21,
+    "work_to_remove_mj": 0.248,
+    "one_ended_pull_strain_per_newton": {
+     "raw_anywhere": {
+      "percent": 1.17,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 1.17,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 0.68,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 0.68,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     }
+    },
+    "one_ended_pull_strain_at_the_pull_to_remove": {
+     "raw_anywhere": {
+      "percent": 0.33,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 0.33,
+      "at_yz": [
+       -0.29,
+       3.36
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 0.19,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 0.19,
+      "at_yz": [
+       -0.25,
+       3.36
+      ]
+     }
+    }
+   }
+  },
+  "r108": {
+   "section_mm": {
+    "middle_depth": 3.06,
+    "middle_from_z": 1.07,
+    "top_z": 4.13,
+    "least_depth_over_the_cut": 1.281,
+    "least_depth_at_y": -0.64,
+    "thinnest_anywhere": 0.842,
+    "legs_free_to_z": 2.85,
+    "leg_width_beside_the_pin": 0.854,
+    "leg_width_least_above_the_pin": 0.854,
+    "leg_width_at_its_root": 0.968
+   },
+   "catch_mm": {
+    "mouth": 1.5,
+    "slot_beside_the_waist": 1.95,
+    "travel_before_the_mouth_holds": 0.056,
+    "travel_before_the_middle_stops": 0.12,
+    "leg_opening_to_pass": 0.2,
+    "bears_at": {
+     "pulling_off": [
+      0.753,
+      -0.664
+     ],
+     "widest": [
+      0.75,
+      -0.736
+     ],
+     "pushing_on": [
+      0.753,
+      -1.025
+     ]
+    },
+    "pull_off_mm": 0.207,
+    "push_on_mm": 0.1905,
+    "work_to_pull_off_mm2": 0.1675
+   },
+   "spring": {
+    "leg_stiffness_n_per_mm": 6.11,
+    "on_the_coarser_grid": 6.3,
+    "squares": 45118,
+    "strain_for_each_0p1_mm_a_leg_opens": {
+     "raw_anywhere": {
+      "percent": 0.91,
+      "at_yz": [
+       0.99,
+       2.56
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 0.72,
+      "at_yz": [
+       0.57,
+       2.86
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 0.67,
+      "at_yz": [
+       0.97,
+       2.58
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 0.53,
+      "at_yz": [
+       0.59,
+       2.86
+      ]
+     }
+    },
+    "strain_as_the_waist_passes": {
+     "raw_anywhere": {
+      "percent": 1.82,
+      "at_yz": [
+       0.99,
+       2.56
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 1.45,
+      "at_yz": [
+       0.57,
+       2.86
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 1.33,
+      "at_yz": [
+       0.97,
+       2.58
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 1.06,
+      "at_yz": [
+       0.59,
+       2.86
+      ]
+     }
+    },
+    "pull_to_remove_n": 1.32,
+    "push_to_fit_n": 0.95,
+    "work_to_remove_mj": 1.069,
+    "one_ended_pull_strain_per_newton": {
+     "raw_anywhere": {
+      "percent": 0.53,
+      "at_yz": [
+       0.99,
+       -0.22
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 0.31,
+      "at_yz": [
+       0.57,
+       2.86
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 0.37,
+      "at_yz": [
+       0.97,
+       -0.24
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 0.23,
+      "at_yz": [
+       0.59,
+       2.86
+      ]
+     }
+    },
+    "one_ended_pull_strain_at_the_pull_to_remove": {
+     "raw_anywhere": {
+      "percent": 0.7,
+      "at_yz": [
+       0.99,
+       -0.22
+      ]
+     },
+     "raw_in_the_middle": {
+      "percent": 0.41,
+      "at_yz": [
+       0.57,
+       2.86
+      ]
+     },
+     "averaged_anywhere": {
+      "percent": 0.49,
+      "at_yz": [
+       0.97,
+       -0.24
+      ]
+     },
+     "averaged_in_the_middle": {
+      "percent": 0.31,
+      "at_yz": [
+       0.59,
+       2.86
+      ]
+     }
+    }
+   }
+  }
+ },
+ "model_test": {
+  "model_mm_per_n": 0.21398,
+  "book_mm_per_n": 0.21523
+ },
+ "installed": {
+  "pose_is_the_guides": true,
+  "pin_waist": {
+   "radius": 0.95,
+   "centre_yz": [
+    42.9,
+    12.7
+   ],
+   "clip_end_play_each_side": 0.15,
+   "slot_in_paddle_each_side": 0.4
+  },
+  "hardware_meshes": {
+   "turning_with_the_paddle": [
+    "clip_left",
+    "clip_right",
+    "connector",
+    "electrode",
+    "flat_electrode",
+    "gravity_plug",
+    "post_bar",
+    "sensor",
+    "sensor_lead"
+   ],
+   "fixed": [
+    "board",
+    "connector_locator",
+    "housing",
+    "plug",
+    "plunger",
+    "rounded_locator",
+    "switch"
+   ],
+   "not_closed_or_absent": []
+  },
+  "clips": {
+   "r82": {
+    "box": [
+     -0.6,
+     40.25,
+     9.4,
+     0.6,
+     47.03,
+     15.1
+    ],
+    "seated": {
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_pin": 0.025,
+     "to_paddle": 0.3999,
+     "to_holder": 0.4823,
+     "to_hardware": {
+      "connector": 4.4195,
+      "gravity_plug": 0.8195,
+      "sensor_lead": 1.2498
+     }
+    },
+    "rock_in_the_paddle_slot_deg": {
+     "with_a_press": 14.99,
+     "with_a_lift": 14.99
+    },
+    "rocked_to_riding_hardware": {
+     "connector": 4.0053,
+     "gravity_plug": 0.5964,
+     "sensor_lead": 0.8629
+    },
+    "over_travel_and_rock": {
+     "angles_deg": [
+      -19.0,
+      17.0
+     ],
+     "into_mm3": {
+      "holder": 0.0,
+      "switch": 0.0,
+      "plunger": 0.0,
+      "board": 0.0,
+      "housing": 0.0,
+      "plug": 0.0,
+      "connector_locator": 0.0,
+      "rounded_locator": 0.0
+     },
+     "least_gap": {
+      "holder": 0.3107,
+      "switch": 5.0,
+      "plunger": 5.0,
+      "board": 5.0,
+      "housing": 5.0,
+      "plug": 5.0,
+      "connector_locator": 5.0,
+      "rounded_locator": 5.0
+     }
+    },
+    "would_meet_the_holder_at_deg": {
+     "with_a_press": 90.0,
+     "with_a_lift": 36.0
+    },
+    "pushed_past_home": {
+     "by": 0.324,
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_paddle": 0.3999,
+     "to_holder": 0.5921
+    },
+    "drawn_back": {
+     "by": 0.304,
+     "grip_stands_out_of_the_rear_face": 0.284
+    },
+    "way_in": {
+     "into_mm3": 0.0,
+     "least_gap": {
+      "paddle": 0.3998,
+      "holder": 0.4819,
+      "connector": 4.6695,
+      "gravity_plug": 1.0695,
+      "sensor_lead": 1.3177
+     }
+    }
+   },
+   "r108": {
+    "box": [
+     -0.6,
+     40.25,
+     9.4,
+     0.6,
+     47.03,
+     15.1
+    ],
+    "seated": {
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_pin": 0.025,
+     "to_paddle": 0.4,
+     "to_holder": 0.4981,
+     "to_hardware": {
+      "connector": 4.4195,
+      "gravity_plug": 0.8306,
+      "sensor_lead": 1.4246
+     }
+    },
+    "rock_in_the_paddle_slot_deg": {
+     "with_a_press": 14.99,
+     "with_a_lift": 14.99
+    },
+    "rocked_to_riding_hardware": {
+     "connector": 4.0723,
+     "gravity_plug": 0.7304,
+     "sensor_lead": 1.0342
+    },
+    "over_travel_and_rock": {
+     "angles_deg": [
+      -19.0,
+      17.0
+     ],
+     "into_mm3": {
+      "holder": 0.0,
+      "switch": 0.0,
+      "plunger": 0.0,
+      "board": 0.0,
+      "housing": 0.0,
+      "plug": 0.0,
+      "connector_locator": 0.0,
+      "rounded_locator": 0.0
+     },
+     "least_gap": {
+      "holder": 0.3599,
+      "switch": 5.0,
+      "plunger": 5.0,
+      "board": 5.0,
+      "housing": 5.0,
+      "plug": 5.0,
+      "connector_locator": 5.0,
+      "rounded_locator": 5.0
+     }
+    },
+    "would_meet_the_holder_at_deg": {
+     "with_a_press": 90.0,
+     "with_a_lift": 38.0
+    },
+    "pushed_past_home": {
+     "by": 0.12,
+     "into_pin_mm3": 0.0,
+     "into_paddle_mm3": 0.0,
+     "into_holder_mm3": 0.0,
+     "to_paddle": 0.4,
+     "to_holder": 0.5357
+    },
+    "drawn_back": {
+     "by": 0.056,
+     "grip_stands_out_of_the_rear_face": 0.036
+    },
+    "way_in": {
+     "into_mm3": 0.0,
+     "least_gap": {
+      "paddle": 0.4,
+      "holder": 0.4819,
+      "connector": 4.6695,
+      "gravity_plug": 1.0783,
+      "sensor_lead": 1.4959
+     }
+    }
+   }
+  },
+  "plastic_r108_has_where_r82_had_none": {
+   "mm3": 2.901,
+   "boxes": [
+    [
+     -0.6,
+     41.64,
+     13.45,
+     0.6,
+     42.72,
+     13.67
+    ],
+    [
+     -0.6,
+     43.97,
+     10.75,
+     0.6,
+     47.03,
+     13.05
+    ],
+    [
+     -0.6,
+     46.58,
+     13.05,
+     0.6,
+     47.03,
+     15.1
+    ],
+    [
+     -0.6,
+     41.64,
+     11.72,
+     0.6,
+     42.72,
+     11.95
+    ]
+   ],
+   "least_gap": {
+    "paddle": 0.4,
+    "holder": 1.8736,
+    "gravity_plug": 2.4076,
+    "sensor_lead": 2.8019
+   }
+  },
+  "plastic_r82_had_that_r108_has_not_mm3": 4.255
+ },
+ "inside_the_r82_box": true,
+ "printing": {
+  "orientation": "flat, as R57 to R82: the profile on the bed",
+  "layers": 6,
+  "supports": false,
+  "note": "legs bend in the printed plane, along the perimeters",
+  "footprint_mm": [
+   5.7,
+   6.78
+  ],
+  "height_mm": 1.2,
+  "overhangs": "none: one outline straight up",
+  "narrowest_plastic_mm": 0.6,
+  "narrowest_gap_mm": 0.675
+ },
+ "passed": {
+  "the model agrees with a plain beam within 3 per cent": true,
+  "inside the R82 clip's box": true,
+  "fills the same box in the holder as R82": true,
+  "middle at least three times as deep": true,
+  "thinnest place at least twice as thick": true,
+  "less stretch anywhere as the waist passes, though the legs open further": true,
+  "the middle stretches less than the legs": true,
+  "stretch as the waist passes under 2 per cent": true,
+  "a one-ended pull stretches the middle less for the same pull": true,
+  "holds harder than R82 and still comes off by hand": true,
+  "held closer to home both ways, without squeezing the waist": true,
+  "same slot beside the waist": true,
+  "seated in nothing": true,
+  "seated no nearer anything than R82": true,
+  "rocks no further in the paddle's slot": true,
+  "rocked no nearer the plug, lead and board parts": true,
+  "clear of everything fixed over the paddle's travel and rock": true,
+  "pushed past home it meets only the pin": true,
+  "the way in is clear and no tighter": true
+ }
+}
