@@ -1,0 +1,300 @@
+{
+ "guide": "dee60808dd2751158dcfe2abc1a11d0341fd762dd61c1bfcfdd78c5c3b484212",
+ "height": {
+  "estimated_keycap_rims_mm": [
+   20.970000190734865,
+   20.970000190734865,
+   20.970000190734865,
+   20.970000190734865
+  ],
+  "active_touch_face_mm": 20.969999313354492,
+  "estimated_steps_mm": [
+   -0.0,
+   -0.0,
+   -0.0,
+   -0.0
+  ],
+  "forward_projection_past_board_mm": 0.9005,
+  "touch_centre_y_mm": -0.6095
+ },
+ "physical_fit_verified": false,
+ "paths_mm3": {
+  "socket_0": {
+   "maximum": 0.051606,
+   "slide": 0.0,
+   "terminals": 0.005688,
+   "installed": 0.045924,
+   "poses": 93
+  },
+  "socket_2": {
+   "maximum": 0.051607,
+   "slide": 0.0,
+   "terminals": 0.005689,
+   "installed": 0.045919,
+   "poses": 94
+  },
+  "socket_3": {
+   "maximum": 0.051742,
+   "slide": 0.0,
+   "terminals": 0.005827,
+   "installed": 0.045926,
+   "poses": 77
+  },
+  "socket_4": {
+   "maximum": 0.051604,
+   "slide": 0.0,
+   "terminals": 0.005688,
+   "installed": 0.045943,
+   "poses": 77
+  },
+  "switch_0": {
+   "maximum": 0.931284,
+   "slide": 0.0,
+   "terminals": 0.0,
+   "installed": 0.0,
+   "poses": 21
+  },
+  "switch_2": {
+   "maximum": 0.931284,
+   "slide": 0.0,
+   "terminals": 0.0,
+   "installed": 5e-06,
+   "poses": 21
+  },
+  "switch_3": {
+   "maximum": 0.856848,
+   "slide": 0.0,
+   "terminals": 0.0,
+   "installed": 0.0,
+   "poses": 21
+  },
+  "switch_4": {
+   "maximum": 0.709323,
+   "slide": 0.0,
+   "terminals": 0.0,
+   "installed": 0.0,
+   "poses": 21
+  },
+  "battery": {
+   "maximum": 1.500763,
+   "slide": 1.500763,
+   "terminals": 0.0,
+   "installed": 1.500763,
+   "poses": 25
+  }
+ },
+ "reference": {
+  "guide": "86bfd1b22cad43b7256c49804515f8a8b86f281648f87d5d2f6df7954ad2e59e",
+  "height": {
+   "estimated_keycap_rims_mm": [
+    19.92000019073486,
+    19.92000019073486,
+    19.92000019073486,
+    19.92000019073486
+   ],
+   "active_touch_face_mm": 20.969999313354492,
+   "estimated_steps_mm": [
+    1.05,
+    1.05,
+    1.05,
+    1.05
+   ],
+   "forward_projection_past_board_mm": 10.4805,
+   "touch_centre_y_mm": 8.9705
+  },
+  "physical_fit_verified": false,
+  "paths_mm3": {
+   "socket_0": {
+    "maximum": 0.051606,
+    "slide": 0.0,
+    "terminals": 0.005688,
+    "installed": 0.045924,
+    "poses": 93
+   },
+   "socket_2": {
+    "maximum": 0.051607,
+    "slide": 0.0,
+    "terminals": 0.005688,
+    "installed": 0.045919,
+    "poses": 94
+   },
+   "socket_3": {
+    "maximum": 0.051742,
+    "slide": 0.0,
+    "terminals": 0.005827,
+    "installed": 0.045926,
+    "poses": 76
+   },
+   "socket_4": {
+    "maximum": 0.051604,
+    "slide": 0.0,
+    "terminals": 0.005688,
+    "installed": 0.045943,
+    "poses": 79
+   },
+   "switch_0": {
+    "maximum": 0.931284,
+    "slide": 0.0,
+    "terminals": 0.0,
+    "installed": 0.0,
+    "poses": 21
+   },
+   "switch_2": {
+    "maximum": 0.931284,
+    "slide": 0.0,
+    "terminals": 0.0,
+    "installed": 5e-06,
+    "poses": 21
+   },
+   "switch_3": {
+    "maximum": 0.856848,
+    "slide": 0.0,
+    "terminals": 0.0,
+    "installed": 0.0,
+    "poses": 21
+   },
+   "switch_4": {
+    "maximum": 0.709323,
+    "slide": 0.0,
+    "terminals": 0.0,
+    "installed": 0.0,
+    "poses": 21
+   },
+   "battery": {
+    "maximum": 1.500763,
+    "slide": 1.500763,
+    "terminals": 0.0,
+    "installed": 1.500763,
+    "poses": 25
+   }
+  }
+ },
+ "travel": {
+  "board_assembly_overlap_mm3": {
+   "clip_left": 0.0,
+   "clip_right": 0.0,
+   "connector": 0.0,
+   "electrode": 12.48702,
+   "flat_electrode": 0.0,
+   "gravity_plug": 0.0,
+   "post_bar": 0.0,
+   "sensor": 0.001119,
+   "sensor_lead": 0.0
+  },
+  "stops": [
+   {
+    "bar_offset_mm": -0.0,
+    "catch_deg": 2.81591796875,
+    "lift_at_active_centre_mm": 2.1275643957651145,
+    "plug_stop_gap_mm": 2.02051,
+    "connector_stop_gap_mm": 2.16744,
+    "wire_stop_gap_mm": 3.64309,
+    "press_to_stop_mm": 0.47794
+   },
+   {
+    "bar_offset_mm": 0.2799072265625,
+    "catch_deg": 3.91259765625,
+    "lift_at_active_centre_mm": 2.949673168560595,
+    "plug_stop_gap_mm": 1.74064,
+    "connector_stop_gap_mm": 2.06205,
+    "wire_stop_gap_mm": 3.36318,
+    "press_to_stop_mm": 0.48288
+   }
+  ],
+  "minima": {
+   "fixed": 1.66367,
+   "case": 0.32671,
+   "holder": 0.16,
+   "pin": 0.29828,
+   "clip_to_holder": 0.55877,
+   "pin_clip_to_plug": 5.0,
+   "plug_to_holder": 2.774,
+   "wire_to_holder": 4.44309,
+   "plunger_gap": 0.0,
+   "plunger_overlap": 0.0,
+   "engaged_mm2": 0.31856
+  },
+  "max_button_gap": 0.00033,
+  "max_button_overlap": 1e-06,
+  "samples": 30
+ },
+ "registration": {
+  "centre_x_mm": {
+   "paddle": 0.0,
+   "sensor": 0.0,
+   "pin": 0.0,
+   "plunger": 0.4
+  },
+  "travel_to_first_interference_mm": {
+   "barrel": {
+    "-1": 0.1599,
+    "1": 0.1599
+   },
+   "fins": {
+    "-1": 0.62,
+    "1": 0.62
+   }
+  },
+  "neutral_board_clearance_mm": 3.625,
+  "at_drift_limit_mm": [
+   {
+    "side": -1,
+    "board": 3.625,
+    "stop": 0.5,
+    "clip": 0.2401
+   },
+   {
+    "side": 1,
+    "board": 3.625,
+    "stop": 0.5,
+    "clip": 0.2401
+   }
+  ]
+ },
+ "service": {
+  "Press and release the touch pad": {
+   "minimum_gap_mm": {
+    "pin_clip_to_cap": 0.4,
+    "pin_clip_to_carrier": 0.5908,
+    "pin_clip_to_hinge_pin": 0.025,
+    "pin_clip_to_gravity_plug": 5.0,
+    "cap_to_carrier": 0.16,
+    "cap_to_hinge_pin": 0.29828
+   },
+   "frames": 61
+  },
+  "Lift and lower the paddle": {
+   "minimum_gap_mm": {
+    "pin_clip_to_cap": 0.4,
+    "pin_clip_to_carrier": 0.35104,
+    "pin_clip_to_hinge_pin": 0.025,
+    "pin_clip_to_gravity_plug": 5.0,
+    "cap_to_carrier": 0.16,
+    "cap_to_hinge_pin": 0.29828
+   },
+   "frames": 41
+  }
+ },
+ "stop_insertion": {
+  "cap": {
+   "overlap_mm3": 0.0,
+   "gap_mm": 0.29
+  },
+  "connector": {
+   "overlap_mm3": 0.0,
+   "gap_mm": 1.92736
+  },
+  "gravity_plug": {
+   "overlap_mm3": 0.0,
+   "gap_mm": 1.88
+  },
+  "carrier": {
+   "overlap_mm3": 0.100617,
+   "gap_mm": 0.0
+  },
+  "board": {
+   "overlap_mm3": 0.0,
+   "gap_mm": 5.0
+  }
+ }
+}

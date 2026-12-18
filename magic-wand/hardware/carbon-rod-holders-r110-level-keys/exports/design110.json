@@ -1,0 +1,505 @@
+{
+ "key_raise": 1.05,
+ "split_z": 5.25,
+ "bank_edges_x": [
+  -11.0,
+  13.2
+ ],
+ "bank_top_y": 26.95,
+ "switch_top_z": 17.97,
+ "estimated_cap_rim_z": 20.97,
+ "touch_face_z": 20.97,
+ "guard_lobe": {
+  "copied_from_zone": [
+   [
+    15.6,
+    4.75,
+    -2.0
+   ],
+   [
+    28.4,
+    10.7,
+    3.4
+   ]
+  ],
+  "set_lower_by": 1.3,
+  "volume": 115.49,
+  "box": [
+   -27.663,
+   3.45,
+   -0.47,
+   -15.6,
+   9.4,
+   2.277
+  ],
+  "added_volume": 47.9,
+  "to_upper_left_socket_way_up": 0.3,
+  "to_lower_left_socket_raised": 4.383,
+  "to_battery": 4.553
+ },
+ "battery": {
+  "inside_before": 1.501,
+  "inside_after": 1.501,
+  "gap_before": 0.0,
+  "gap_after": 0.0
+ },
+ "board_back": 9.58,
+ "board_edge_y": -7.7495,
+ "active_pad_y": [
+  -7.169,
+  5.95
+ ],
+ "lip": {
+  "front_y": -8.65,
+  "face_y": -7.8495,
+  "printed_depth": 0.8005,
+  "to_board_edge": 0.9005,
+  "crest_z": 20.925,
+  "roof_skin_under_board": 0.4
+ },
+ "actor_moves": {
+  "translate_0_0_plus_raise": [
+   "socket_0",
+   "switch_0",
+   "socket_2",
+   "switch_2",
+   "socket_3",
+   "switch_3",
+   "socket_4",
+   "switch_4",
+   "keycaps"
+  ],
+  "translate_0_minus_back_0": [
+   "sensor",
+   "electrode",
+   "flat_electrode",
+   "connector",
+   "gravity_plug",
+   "post_bar",
+   "clip_left",
+   "clip_right",
+   "sensor_lead (plug end)"
+  ]
+ },
+ "key_seats": {
+  "socket_0": {
+   "inside_before": 0.046,
+   "inside_after": 0.046,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "switch_0": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "socket_2": {
+   "inside_before": 0.046,
+   "inside_after": 0.046,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "switch_2": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "socket_3": {
+   "inside_before": 0.046,
+   "inside_after": 0.046,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "switch_3": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "socket_4": {
+   "inside_before": 0.046,
+   "inside_after": 0.046,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "switch_4": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  }
+ },
+ "board_fittings": {
+  "sensor": {
+   "inside_before": 0.001,
+   "inside_after": 0.001,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "electrode": {
+   "inside_before": 4.596,
+   "inside_after": 12.487,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "flat_electrode": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 1.22,
+   "gap_after": 0.68
+  },
+  "connector": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 1.3,
+   "gap_after": 1.3
+  },
+  "gravity_plug": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 0.585,
+   "gap_after": 4.234
+  },
+  "post_bar": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 0.0,
+   "gap_after": 0.0
+  },
+  "clip_left": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 1.6,
+   "gap_after": 1.6
+  },
+  "clip_right": {
+   "inside_before": 0.0,
+   "inside_after": 0.0,
+   "gap_before": 1.6,
+   "gap_after": 1.6
+  }
+ },
+ "travel": {
+  "0.000": {
+   "board_group_to": {
+    "board": 5.218,
+    "sockets": 6.0,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 1.73,
+    "terminals": 6.0,
+    "op1_mask": 5.195,
+    "op1_silk": 5.993,
+    "op1_barrels": 6.0,
+    "op1_tails": 5.067,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "paddle_stop": 2.28,
+    "carrier": 2.025
+   },
+   "paddle_to": {
+    "board": 3.625,
+    "sockets": 3.831,
+    "housing": 5.101,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.62,
+    "terminals": 4.066,
+    "op1_mask": 3.6,
+    "op1_silk": 3.601,
+    "op1_barrels": 3.969,
+    "op1_tails": 3.056,
+    "rounded_locator": 2.289,
+    "connector_locator": 2.9,
+    "paddle_stop": 0.5,
+    "carrier": 0.16
+   },
+   "r105_paddle_to": {
+    "board": 3.625,
+    "sockets": 3.831,
+    "housing": 5.101,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.62,
+    "terminals": 4.066,
+    "op1_mask": 3.6,
+    "op1_silk": 3.601,
+    "op1_barrels": 3.969,
+    "op1_tails": 3.056,
+    "rounded_locator": 2.289,
+    "connector_locator": 2.9,
+    "paddle_stop": 0.5,
+    "carrier": 0.16
+   }
+  },
+  "1.011": {
+   "board_group_to": {
+    "board": 4.739,
+    "sockets": 6.0,
+    "housing": 5.636,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.846,
+    "terminals": 6.0,
+    "op1_mask": 4.716,
+    "op1_silk": 5.51,
+    "op1_barrels": 6.0,
+    "op1_tails": 4.734,
+    "rounded_locator": 5.221,
+    "connector_locator": 6.0,
+    "paddle_stop": 2.021,
+    "carrier": 1.601
+   },
+   "paddle_to": {
+    "board": 2.812,
+    "sockets": 3.2,
+    "housing": 4.536,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.022,
+    "terminals": 3.474,
+    "op1_mask": 2.788,
+    "op1_silk": 2.839,
+    "op1_barrels": 3.355,
+    "op1_tails": 2.591,
+    "rounded_locator": 1.664,
+    "connector_locator": 2.228,
+    "paddle_stop": 0.478,
+    "carrier": 0.16
+   },
+   "r105_paddle_to": {
+    "board": 2.812,
+    "sockets": 3.2,
+    "housing": 4.536,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.022,
+    "terminals": 3.474,
+    "op1_mask": 2.788,
+    "op1_silk": 2.839,
+    "op1_barrels": 3.355,
+    "op1_tails": 2.591,
+    "rounded_locator": 1.664,
+    "connector_locator": 2.228,
+    "paddle_stop": 0.478,
+    "carrier": 0.16
+   }
+  },
+  "1.200": {
+   "board_group_to": {
+    "board": 4.65,
+    "sockets": 6.0,
+    "housing": 5.548,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.68,
+    "terminals": 6.0,
+    "op1_mask": 4.627,
+    "op1_silk": 5.421,
+    "op1_barrels": 6.0,
+    "op1_tails": 4.675,
+    "rounded_locator": 5.053,
+    "connector_locator": 6.0,
+    "paddle_stop": 1.972,
+    "carrier": 1.521
+   },
+   "paddle_to": {
+    "board": 2.648,
+    "sockets": 3.084,
+    "housing": 4.43,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.0,
+    "terminals": 3.368,
+    "op1_mask": 2.624,
+    "op1_silk": 2.683,
+    "op1_barrels": 3.243,
+    "op1_tails": 2.509,
+    "rounded_locator": 1.551,
+    "connector_locator": 2.102,
+    "paddle_stop": 0.474,
+    "carrier": 0.16
+   },
+   "r105_paddle_to": {
+    "board": 2.648,
+    "sockets": 3.084,
+    "housing": 4.43,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.0,
+    "terminals": 3.368,
+    "op1_mask": 2.624,
+    "op1_silk": 2.683,
+    "op1_barrels": 3.243,
+    "op1_tails": 2.509,
+    "rounded_locator": 1.551,
+    "connector_locator": 2.102,
+    "paddle_stop": 0.474,
+    "carrier": 0.16
+   }
+  },
+  "-3.000": {
+   "board_group_to": {
+    "board": 6.0,
+    "sockets": 6.0,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 3.719,
+    "terminals": 6.0,
+    "op1_mask": 6.0,
+    "op1_silk": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 6.0,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "paddle_stop": 2.835,
+    "carrier": 2.896
+   },
+   "paddle_to": {
+    "board": 5.512,
+    "sockets": 5.767,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.551,
+    "terminals": 5.934,
+    "op1_mask": 5.487,
+    "op1_silk": 5.542,
+    "op1_barrels": 5.879,
+    "op1_tails": 4.595,
+    "rounded_locator": 4.516,
+    "connector_locator": 4.817,
+    "paddle_stop": 0.0,
+    "carrier": 0.16
+   },
+   "r105_paddle_to": {
+    "board": 5.512,
+    "sockets": 5.767,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "switch": 0.551,
+    "terminals": 5.934,
+    "op1_mask": 5.487,
+    "op1_silk": 5.542,
+    "op1_barrels": 5.879,
+    "op1_tails": 4.595,
+    "rounded_locator": 4.516,
+    "connector_locator": 4.817,
+    "paddle_stop": 0.0,
+    "carrier": 0.16
+   }
+  }
+ },
+ "carrier_neighbours_inside_before_after": {
+  "board": [
+   0.0,
+   0.0
+  ],
+  "sockets": [
+   0.0,
+   0.0
+  ],
+  "housing": [
+   0.0,
+   0.0
+  ],
+  "plug": [
+   0.0,
+   0.0
+  ],
+  "op1_wire": [
+   0.0,
+   0.0
+  ],
+  "switch": [
+   0.0,
+   0.0
+  ],
+  "terminals": [
+   0.0,
+   0.0
+  ],
+  "plunger": [
+   0.0,
+   0.0
+  ],
+  "hinge_pin": [
+   0.0,
+   0.0
+  ],
+  "pin_clip": [
+   0.0,
+   0.0
+  ],
+  "op1_mask": [
+   0.0,
+   0.0
+  ],
+  "op1_silk": [
+   0.008,
+   0.008
+  ],
+  "op1_barrels": [
+   0.0,
+   0.0
+  ],
+  "op1_tails": [
+   0.0,
+   0.0
+  ],
+  "rounded_locator": [
+   -0.0,
+   -0.0
+  ],
+  "connector_locator": [
+   0.0,
+   0.0
+  ],
+  "paddle_stop": [
+   0.0,
+   0.0
+  ]
+ },
+ "pieces": {
+  "carrier_before": 1,
+  "carrier_after": 1,
+  "paddle_after": 1
+ },
+ "volume": {
+  "carrier": [
+   10220.5,
+   10344.6
+  ],
+  "paddle": [
+   1985.9,
+   1712.8
+  ]
+ },
+ "box": {
+  "carrier": [
+   -32.3,
+   -18.846,
+   -4.781,
+   32.3,
+   47.05,
+   15.95
+  ],
+  "paddle": [
+   -10.6,
+   -8.65,
+   9.3,
+   10.6,
+   46.2,
+   20.925
+  ]
+ },
+ "sha256": {
+  "exports/key-carrier.stl": "1a67ca6bcb42aaa8e775998d96c607ca6be638b8fa7d33542e43fb1ef4ae244a",
+  "exports/models/Touch_Paddle-assembly.stl": "8d1d6949eeb7e5e0eda912231ab63b9541bd113f29acb68085c992dbcdd553e7"
+ }
+}
