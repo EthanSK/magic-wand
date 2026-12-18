@@ -1,6 +1,12 @@
 {
-  "current": "r107",
+  "current": "r108",
   "versions": [
+    {
+      "id": "r108",
+      "label": "R108 · Hinge pin clip",
+      "guide": "../../carbon-rod-holders-r108-hinge-clip/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r107",
       "label": "R107 · XIAO wire clip",

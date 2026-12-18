@@ -1,0 +1,48 @@
+{
+  "parts": {
+    "XIAO_Near_Keeper": {
+      "source": "../../../carbon-rod-holders-r107-wire-keeper/exports/XIAO_Near_Keeper-assembly.stl",
+      "source_sha256": "950f59ba9490a975e59736da84324e91022d9fa285bb516fd5afd9dfdd558361",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          119.30000019073486
+        ],
+        [
+          0.0,
+          -1.0,
+          -1.2246467991473532e-16,
+          150.0
+        ],
+        [
+          0.0,
+          1.2246467991473532e-16,
+          -1.0,
+          11.949999809265138
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "kit_sha256": "f9913355dd23640db6f89f608ddc9c4f05f46d9ef29503daeb8034385c5da0f9",
+  "names": [
+    "Lift_Stop_Bar",
+    "Hinge_Pin",
+    "DFR_Post_Bar",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "XIAO_Near_Keeper",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "Hinge_Pin_2",
+    "Hinge_Pin_3"
+  ],
+  "layout_sha256": "f6cb6c871052e53558453321cf807d6d977bfba5feab8cbc2575c11481d16ea4"
+}
