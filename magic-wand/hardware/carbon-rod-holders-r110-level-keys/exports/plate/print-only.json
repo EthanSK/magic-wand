@@ -1,0 +1,23 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "92e9462f7dcbf305477a62468bf44d11b72fff73bc7b1c4c434276206ac26ff8",
+  "file": "R110-Touch-Paddle-Key-Holder-and-Hinge-Kit-A1-mini-PETG-print-only.3mf",
+  "sha256": "2f4307db0731ecad12122283942bd2e747d4e29a28df5b364af9f8057190e530",
+  "gcode_sha256": "b47299fcf85531361d9f161bee6edb3c1bec5af86e60df962d3acd7015ce81c3",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "Pin_Clip",
+    "Pin_Clip_3",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "3d5006aafb9386c6564bdd8e226021f160e70673975ea6108ac9dcd56864482d"
+  }
+}

@@ -1,6 +1,12 @@
 {
-  "current": "r109",
+  "current": "r110",
   "versions": [
+    {
+      "id": "r110",
+      "label": "R110 · Touchpad, finger rests and hinge",
+      "guide": "../../carbon-rod-holders-r110-level-keys/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r109",
       "label": "R109 · Hinge clip and paddle travel",

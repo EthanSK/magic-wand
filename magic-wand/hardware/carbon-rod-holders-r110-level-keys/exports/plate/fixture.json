@@ -1,0 +1,3475 @@
+{
+  "layout": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+  "primary": {
+    "ties": {
+      "gcode_sha256": "b47299fcf85531361d9f161bee6edb3c1bec5af86e60df962d3acd7015ce81c3",
+      "native_object": "Key_Carrier",
+      "source_layout": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "filament": {
+        "id": "1",
+        "tray_info_idx": "GFG99",
+        "type": "PETG",
+        "color": "#AF7933",
+        "used_m": "8.72",
+        "used_g": "26.63",
+        "group_id": "0",
+        "nozzle_diameter": "0.40",
+        "volume_type": "Standard",
+        "used_for_object": "true",
+        "used_for_support": "true",
+        "directly_used": "true",
+        "total_load_time": "28.00",
+        "total_unload_time": "0.00"
+      },
+      "layers": {
+        "1": {
+          "present_area": 1970.56,
+          "connected_from_carrier_deck": 1882.67,
+          "tie_widths_at_y_7": [
+            0.8,
+            0.8
+          ],
+          "both_pad_interiors_reached": [
+            true,
+            true
+          ],
+          "high_brace_leg_locs": [
+            true,
+            true
+          ]
+        },
+        "2": {
+          "present_area": 1950.37,
+          "connected_from_carrier_deck": 1864.19,
+          "tie_widths_at_y_7": [
+            0.8,
+            0.8
+          ],
+          "both_pad_interiors_reached": [
+            true,
+            true
+          ],
+          "high_brace_leg_locs": [
+            true,
+            true
+          ]
+        },
+        "3": {
+          "present_area": 293.04,
+          "connected_from_carrier_deck": 119.37,
+          "tie_widths_at_y_7": [
+            0.0,
+            0.0
+          ],
+          "both_pad_interiors_reached": [
+            false,
+            false
+          ],
+          "high_brace_leg_locs": [
+            false,
+            false
+          ]
+        },
+        "91": {},
+        "92": {},
+        "93": {},
+        "94": {},
+        "95": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.0,
+            0.0
+          ],
+          "reaches_outboard_tip_positive": false,
+          "reaches_outboard_tip_negative": false
+        },
+        "96": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "97": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "98": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "99": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "100": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.0,
+            0.0
+          ],
+          "reaches_outboard_tip_positive": false,
+          "reaches_outboard_tip_negative": false
+        },
+        "101": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.0,
+            0.0
+          ],
+          "reaches_outboard_tip_positive": false,
+          "reaches_outboard_tip_negative": false
+        }
+      }
+    },
+    "cross": {
+      "96": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.752
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.75
+        }
+      ],
+      "1": [
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 6.85,
+          "count": 2,
+          "longest_mm": 1.587
+        },
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 8.75,
+          "count": 2,
+          "longest_mm": 1.587
+        }
+      ],
+      "2": [
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 6.85,
+          "count": 2,
+          "longest_mm": 1.536
+        },
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 8.75,
+          "count": 2,
+          "longest_mm": 1.53
+        }
+      ],
+      "97": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.752
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.751
+        }
+      ],
+      "98": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.749
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.75
+        }
+      ],
+      "99": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.752
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.75
+        }
+      ]
+    },
+    "peel": {
+      "deposited_riser_mm": [
+        0.2,
+        10.4
+      ],
+      "cap_layer_deposit_mm2": 42.44,
+      "all_riser_layers_present": true,
+      "riser_unsupported_components": [],
+      "minimum_inner_bead_radius_after_first_layer_mm": 4.272,
+      "ring_bottom_first_deposit_z": 10.8,
+      "intervening_layer_z": 10.6,
+      "intervening_deposit_under_ring_mm2": 0.0,
+      "ring_outline_sample_footprint_mm2": 17.23,
+      "ring_outline_directly_above_split_support_mm2": 16.78,
+      "actual_unfilled_gap_mm": 0.2,
+      "tip_gap_centre_x_mm": [
+        -1.7,
+        1.7
+      ],
+      "physical_peel_test": "pending",
+      "all_fixture_roof_area_mm2": 42.4,
+      "intervening_deposit_directly_between_fixture_and_its_overhang_mm2": 0.0,
+      "intervening_overlap_xz_mm": [],
+      "intervening_overlap_features_mm2": {},
+      "all_fixture_min_radial_rod_clearance_mm": 0.272,
+      "all_fixture_min_pouch_rectangle_clearance_mm": 1.533,
+      "archive_sha256": "92e9462f7dcbf305477a62468bf44d11b72fff73bc7b1c4c434276206ac26ff8"
+    },
+    "load-paths": {
+      "archive_sha256": "92e9462f7dcbf305477a62468bf44d11b72fff73bc7b1c4c434276206ac26ff8",
+      "landing_only": false,
+      "parts": {
+        "Key_Carrier": {
+          "layers": 183,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": [
+            {
+              "layer": 54,
+              "mm": 2.224,
+              "two_anchors": true,
+              "bend_mm": 0.872,
+              "midpoint_machine_xy": [
+                86.369,
+                111.081
+              ],
+              "extent_machine_xy": [
+                86.261,
+                111.081,
+                86.806,
+                112.07
+              ],
+              "gcode_lines": [
+                188956,
+                188958
+              ],
+              "assembly_midpoint_mm": [
+                -7.63,
+                36.25,
+                6.08
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 3.695,
+              "two_anchors": true,
+              "bend_mm": 1.244,
+              "midpoint_machine_xy": [
+                86.622,
+                110.784
+              ],
+              "extent_machine_xy": [
+                85.964,
+                110.571,
+                87.102,
+                112.07
+              ],
+              "gcode_lines": [
+                189134,
+                189137
+              ],
+              "assembly_midpoint_mm": [
+                -7.38,
+                36.25,
+                5.78
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 7.813,
+              "two_anchors": false,
+              "bend_mm": 3.11,
+              "midpoint_machine_xy": [
+                84.417,
+                104.787
+              ],
+              "extent_machine_xy": [
+                84.417,
+                104.787,
+                87.393,
+                105.899
+              ],
+              "gcode_lines": [
+                189263,
+                189297
+              ],
+              "assembly_midpoint_mm": [
+                -9.58,
+                36.25,
+                -0.21
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 2.297,
+              "two_anchors": false,
+              "bend_mm": 0.013,
+              "midpoint_machine_xy": [
+                86.028,
+                105.12
+              ],
+              "extent_machine_xy": [
+                84.75,
+                105.12,
+                87.047,
+                105.134
+              ],
+              "gcode_lines": [
+                189319,
+                189324
+              ],
+              "assembly_midpoint_mm": [
+                -7.97,
+                36.25,
+                0.12
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.176,
+              "two_anchors": true,
+              "bend_mm": 0.225,
+              "midpoint_machine_xy": [
+                107.36,
+                109.761
+              ],
+              "extent_machine_xy": [
+                106.769,
+                109.761,
+                107.774,
+                110.175
+              ],
+              "gcode_lines": [
+                190206,
+                190207
+              ],
+              "assembly_midpoint_mm": [
+                13.36,
+                36.25,
+                4.76
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.422,
+              "two_anchors": true,
+              "bend_mm": 0.272,
+              "midpoint_machine_xy": [
+                107.483,
+                109.464
+              ],
+              "extent_machine_xy": [
+                106.771,
+                109.464,
+                107.985,
+                109.966
+              ],
+              "gcode_lines": [
+                190293,
+                190294
+              ],
+              "assembly_midpoint_mm": [
+                13.48,
+                36.25,
+                4.46
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.667,
+              "two_anchors": true,
+              "bend_mm": 0.319,
+              "midpoint_machine_xy": [
+                107.607,
+                109.167
+              ],
+              "extent_machine_xy": [
+                106.774,
+                109.167,
+                108.196,
+                109.756
+              ],
+              "gcode_lines": [
+                190381,
+                190382
+              ],
+              "assembly_midpoint_mm": [
+                13.61,
+                36.25,
+                4.17
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 8.205,
+              "two_anchors": false,
+              "bend_mm": 3.766,
+              "midpoint_machine_xy": [
+                74.749,
+                111.212
+              ],
+              "extent_machine_xy": [
+                74.749,
+                111.119,
+                78.501,
+                111.504
+              ],
+              "gcode_lines": [
+                190493,
+                190497
+              ],
+              "assembly_midpoint_mm": [
+                -19.25,
+                36.25,
+                6.21
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 10.639,
+              "two_anchors": true,
+              "bend_mm": 4.306,
+              "midpoint_machine_xy": [
+                74.459,
+                110.784
+              ],
+              "extent_machine_xy": [
+                74.414,
+                110.747,
+                78.836,
+                111.879
+              ],
+              "gcode_lines": [
+                190505,
+                190510
+              ],
+              "assembly_midpoint_mm": [
+                -19.54,
+                36.25,
+                5.78
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 6.484,
+              "two_anchors": false,
+              "bend_mm": 2.442,
+              "midpoint_machine_xy": [
+                74.117,
+                105.011
+              ],
+              "extent_machine_xy": [
+                74.117,
+                104.787,
+                76.483,
+                105.793
+              ],
+              "gcode_lines": [
+                190531,
+                190535
+              ],
+              "assembly_midpoint_mm": [
+                -19.88,
+                36.25,
+                0.01
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.7,
+              "two_anchors": false,
+              "bend_mm": 0.0,
+              "midpoint_machine_xy": [
+                75.243,
+                105.12
+              ],
+              "extent_machine_xy": [
+                74.45,
+                105.12,
+                76.15,
+                105.12
+              ],
+              "gcode_lines": [
+                190543,
+                190543
+              ],
+              "assembly_midpoint_mm": [
+                -18.76,
+                36.25,
+                0.12
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 11.515,
+              "two_anchors": true,
+              "bend_mm": 3.719,
+              "midpoint_machine_xy": [
+                74.459,
+                110.487
+              ],
+              "extent_machine_xy": [
+                74.117,
+                110.2,
+                79.137,
+                112.123
+              ],
+              "gcode_lines": [
+                190627,
+                190631
+              ],
+              "assembly_midpoint_mm": [
+                -19.54,
+                36.25,
+                5.49
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 5.003,
+              "two_anchors": true,
+              "bend_mm": 1.634,
+              "midpoint_machine_xy": [
+                86.924,
+                110.427
+              ],
+              "extent_machine_xy": [
+                85.667,
+                110.128,
+                87.394,
+                112.07
+              ],
+              "gcode_lines": [
+                190737,
+                190769
+              ],
+              "assembly_midpoint_mm": [
+                -7.08,
+                36.25,
+                5.43
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.912,
+              "two_anchors": true,
+              "bend_mm": 0.366,
+              "midpoint_machine_xy": [
+                107.73,
+                108.87
+              ],
+              "extent_machine_xy": [
+                106.776,
+                108.87,
+                108.407,
+                109.547
+              ],
+              "gcode_lines": [
+                191166,
+                191167
+              ],
+              "assembly_midpoint_mm": [
+                13.73,
+                36.25,
+                3.87
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 28.405,
+              "two_anchors": true,
+              "bend_mm": 8.469,
+              "midpoint_machine_xy": [
+                76.78,
+                104.764
+              ],
+              "extent_machine_xy": [
+                73.82,
+                104.49,
+                79.432,
+                112.42
+              ],
+              "gcode_lines": [
+                191293,
+                191356
+              ],
+              "assembly_midpoint_mm": [
+                -17.22,
+                36.25,
+                -0.24
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 15.254,
+              "two_anchors": true,
+              "bend_mm": 3.362,
+              "midpoint_machine_xy": [
+                86.841,
+                105.75
+              ],
+              "extent_machine_xy": [
+                84.12,
+                104.49,
+                87.666,
+                112.07
+              ],
+              "gcode_lines": [
+                191435,
+                191450
+              ],
+              "assembly_midpoint_mm": [
+                -7.16,
+                36.25,
+                0.75
+              ]
+            },
+            {
+              "layer": 97,
+              "mm": 1.85,
+              "two_anchors": true,
+              "bend_mm": 0.25,
+              "midpoint_machine_xy": [
+                86.386,
+                108.479
+              ],
+              "extent_machine_xy": [
+                86.386,
+                107.284,
+                86.653,
+                108.917
+              ],
+              "gcode_lines": [
+                288741,
+                288747
+              ],
+              "assembly_midpoint_mm": [
+                -7.61,
+                27.65,
+                3.48
+              ]
+            },
+            {
+              "layer": 180,
+              "mm": 1.295,
+              "two_anchors": true,
+              "bend_mm": 0.621,
+              "midpoint_machine_xy": [
+                115.964,
+                105.88
+              ],
+              "extent_machine_xy": [
+                115.342,
+                105.696,
+                115.964,
+                106.063
+              ],
+              "gcode_lines": [
+                444936,
+                444950
+              ],
+              "assembly_midpoint_mm": [
+                21.96,
+                11.05,
+                0.88
+              ]
+            },
+            {
+              "layer": 180,
+              "mm": 2.424,
+              "two_anchors": true,
+              "bend_mm": 1.082,
+              "midpoint_machine_xy": [
+                116.464,
+                105.951
+              ],
+              "extent_machine_xy": [
+                115.41,
+                105.416,
+                116.525,
+                106.35
+              ],
+              "gcode_lines": [
+                445034,
+                445042
+              ],
+              "assembly_midpoint_mm": [
+                22.46,
+                11.05,
+                0.95
+              ]
+            },
+            {
+              "layer": 181,
+              "mm": 1.184,
+              "two_anchors": true,
+              "bend_mm": 0.452,
+              "midpoint_machine_xy": [
+                117.458,
+                105.88
+              ],
+              "extent_machine_xy": [
+                117.005,
+                105.533,
+                117.458,
+                106.227
+              ],
+              "gcode_lines": [
+                447656,
+                447663
+              ],
+              "assembly_midpoint_mm": [
+                23.46,
+                10.85,
+                0.88
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 2.588,
+              "two_anchors": true,
+              "bend_mm": 1.136,
+              "midpoint_machine_xy": [
+                66.152,
+                116.99
+              ],
+              "extent_machine_xy": [
+                65.97,
+                115.832,
+                66.27,
+                116.99
+              ],
+              "gcode_lines": [
+                451180,
+                451183
+              ],
+              "assembly_midpoint_mm": [
+                -27.85,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 2.509,
+              "two_anchors": true,
+              "bend_mm": 1.107,
+              "midpoint_machine_xy": [
+                66.768,
+                116.99
+              ],
+              "extent_machine_xy": [
+                66.569,
+                115.86,
+                66.868,
+                116.99
+              ],
+              "gcode_lines": [
+                451185,
+                451188
+              ],
+              "assembly_midpoint_mm": [
+                -27.23,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                68.563,
+                116.99
+              ],
+              "extent_machine_xy": [
+                68.364,
+                115.069,
+                68.663,
+                116.99
+              ],
+              "gcode_lines": [
+                451200,
+                451202
+              ],
+              "assembly_midpoint_mm": [
+                -25.44,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                69.161,
+                116.99
+              ],
+              "extent_machine_xy": [
+                68.962,
+                115.069,
+                69.261,
+                116.99
+              ],
+              "gcode_lines": [
+                451204,
+                451206
+              ],
+              "assembly_midpoint_mm": [
+                -24.84,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                69.759,
+                116.99
+              ],
+              "extent_machine_xy": [
+                69.56,
+                115.069,
+                69.859,
+                116.99
+              ],
+              "gcode_lines": [
+                451208,
+                451210
+              ],
+              "assembly_midpoint_mm": [
+                -24.24,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                70.357,
+                116.99
+              ],
+              "extent_machine_xy": [
+                70.158,
+                115.069,
+                70.457,
+                116.99
+              ],
+              "gcode_lines": [
+                451212,
+                451214
+              ],
+              "assembly_midpoint_mm": [
+                -23.64,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                70.956,
+                116.99
+              ],
+              "extent_machine_xy": [
+                70.757,
+                115.069,
+                71.056,
+                116.99
+              ],
+              "gcode_lines": [
+                451216,
+                451218
+              ],
+              "assembly_midpoint_mm": [
+                -23.04,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 17.077,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                72.851,
+                115.32
+              ],
+              "extent_machine_xy": [
+                71.853,
+                114.97,
+                74.246,
+                116.99
+              ],
+              "gcode_lines": [
+                451223,
+                451245
+              ],
+              "assembly_midpoint_mm": [
+                -21.15,
+                10.65,
+                10.32
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.142,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                76.939,
+                116.99
+              ],
+              "extent_machine_xy": [
+                76.739,
+                115.069,
+                77.039,
+                116.99
+              ],
+              "gcode_lines": [
+                451262,
+                451264
+              ],
+              "assembly_midpoint_mm": [
+                -17.06,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                77.537,
+                116.99
+              ],
+              "extent_machine_xy": [
+                77.338,
+                115.069,
+                77.637,
+                116.99
+              ],
+              "gcode_lines": [
+                451266,
+                451268
+              ],
+              "assembly_midpoint_mm": [
+                -16.46,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.885,
+              "two_anchors": true,
+              "bend_mm": 1.721,
+              "midpoint_machine_xy": [
+                79.133,
+                116.99
+              ],
+              "extent_machine_xy": [
+                79.133,
+                115.114,
+                79.432,
+                116.99
+              ],
+              "gcode_lines": [
+                451280,
+                451283
+              ],
+              "assembly_midpoint_mm": [
+                -14.87,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.7,
+              "two_anchors": true,
+              "bend_mm": 1.698,
+              "midpoint_machine_xy": [
+                79.848,
+                116.873
+              ],
+              "extent_machine_xy": [
+                79.731,
+                115.284,
+                80.03,
+                116.99
+              ],
+              "gcode_lines": [
+                451285,
+                451289
+              ],
+              "assembly_midpoint_mm": [
+                -14.15,
+                10.65,
+                11.87
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 2.926,
+              "two_anchors": true,
+              "bend_mm": 0.692,
+              "midpoint_machine_xy": [
+                115.698,
+                115.812
+              ],
+              "extent_machine_xy": [
+                115.064,
+                115.12,
+                116.653,
+                115.812
+              ],
+              "gcode_lines": [
+                452636,
+                452639
+              ],
+              "assembly_midpoint_mm": [
+                21.7,
+                10.65,
+                10.81
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.973,
+              "two_anchors": true,
+              "bend_mm": 0.986,
+              "midpoint_machine_xy": [
+                115.875,
+                116.109
+              ],
+              "extent_machine_xy": [
+                114.811,
+                115.12,
+                116.95,
+                116.109
+              ],
+              "gcode_lines": [
+                452728,
+                452730
+              ],
+              "assembly_midpoint_mm": [
+                21.88,
+                10.65,
+                11.11
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.415,
+              "two_anchors": true,
+              "bend_mm": 0.692,
+              "midpoint_machine_xy": [
+                109.283,
+                115.812
+              ],
+              "extent_machine_xy": [
+                108.058,
+                115.12,
+                110.386,
+                115.812
+              ],
+              "gcode_lines": [
+                452829,
+                452834
+              ],
+              "assembly_midpoint_mm": [
+                15.28,
+                10.65,
+                10.81
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.254,
+              "two_anchors": true,
+              "bend_mm": 0.806,
+              "midpoint_machine_xy": [
+                109.92,
+                116.109
+              ],
+              "extent_machine_xy": [
+                108.241,
+                115.253,
+                110.639,
+                116.109
+              ],
+              "gcode_lines": [
+                452923,
+                452924
+              ],
+              "assembly_midpoint_mm": [
+                15.92,
+                10.65,
+                11.11
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 5.086,
+              "two_anchors": true,
+              "bend_mm": 1.219,
+              "midpoint_machine_xy": [
+                115.934,
+                116.406
+              ],
+              "extent_machine_xy": [
+                114.514,
+                115.186,
+                117.236,
+                116.406
+              ],
+              "gcode_lines": [
+                453322,
+                453325
+              ],
+              "assembly_midpoint_mm": [
+                21.93,
+                10.65,
+                11.41
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.764,
+              "two_anchors": true,
+              "bend_mm": 1.053,
+              "midpoint_machine_xy": [
+                110.223,
+                116.406
+              ],
+              "extent_machine_xy": [
+                108.322,
+                115.256,
+                110.936,
+                116.406
+              ],
+              "gcode_lines": [
+                453423,
+                453424
+              ],
+              "assembly_midpoint_mm": [
+                16.22,
+                10.65,
+                11.41
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.548,
+              "two_anchors": true,
+              "bend_mm": 1.441,
+              "midpoint_machine_xy": [
+                119.1,
+                116.703
+              ],
+              "extent_machine_xy": [
+                118.767,
+                115.262,
+                119.433,
+                116.703
+              ],
+              "gcode_lines": [
+                453743,
+                453745
+              ],
+              "assembly_midpoint_mm": [
+                25.1,
+                10.65,
+                11.7
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 6.202,
+              "two_anchors": true,
+              "bend_mm": 1.445,
+              "midpoint_machine_xy": [
+                115.875,
+                116.703
+              ],
+              "extent_machine_xy": [
+                114.217,
+                115.258,
+                117.533,
+                116.703
+              ],
+              "gcode_lines": [
+                453868,
+                453870
+              ],
+              "assembly_midpoint_mm": [
+                21.88,
+                10.65,
+                11.7
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.358,
+              "two_anchors": true,
+              "bend_mm": 1.295,
+              "midpoint_machine_xy": [
+                110.534,
+                116.703
+              ],
+              "extent_machine_xy": [
+                108.32,
+                115.258,
+                111.233,
+                116.703
+              ],
+              "gcode_lines": [
+                453997,
+                453998
+              ],
+              "assembly_midpoint_mm": [
+                16.53,
+                10.65,
+                11.7
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.41,
+              "two_anchors": true,
+              "bend_mm": 0.539,
+              "midpoint_machine_xy": [
+                120.984,
+                117.0
+              ],
+              "extent_machine_xy": [
+                120.984,
+                116.298,
+                121.681,
+                117.0
+              ],
+              "gcode_lines": [
+                454145,
+                454146
+              ],
+              "assembly_midpoint_mm": [
+                26.98,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.736,
+              "two_anchors": true,
+              "bend_mm": 1.738,
+              "midpoint_machine_xy": [
+                119.043,
+                117.0
+              ],
+              "extent_machine_xy": [
+                118.47,
+                115.262,
+                119.73,
+                117.0
+              ],
+              "gcode_lines": [
+                454159,
+                454161
+              ],
+              "assembly_midpoint_mm": [
+                25.04,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 7.387,
+              "two_anchors": true,
+              "bend_mm": 1.739,
+              "midpoint_machine_xy": [
+                115.816,
+                117.0
+              ],
+              "extent_machine_xy": [
+                113.92,
+                115.261,
+                117.83,
+                117.0
+              ],
+              "gcode_lines": [
+                454174,
+                454176
+              ],
+              "assembly_midpoint_mm": [
+                21.82,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.947,
+              "two_anchors": true,
+              "bend_mm": 1.529,
+              "midpoint_machine_xy": [
+                110.817,
+                117.0
+              ],
+              "extent_machine_xy": [
+                108.322,
+                115.261,
+                111.53,
+                117.0
+              ],
+              "gcode_lines": [
+                454190,
+                454191
+              ],
+              "assembly_midpoint_mm": [
+                16.82,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.207,
+              "two_anchors": true,
+              "bend_mm": 0.476,
+              "midpoint_machine_xy": [
+                115.751,
+                115.559
+              ],
+              "extent_machine_xy": [
+                115.55,
+                115.069,
+                115.851,
+                115.559
+              ],
+              "gcode_lines": [
+                454302,
+                454304
+              ],
+              "assembly_midpoint_mm": [
+                21.75,
+                10.65,
+                10.56
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.292,
+              "two_anchors": true,
+              "bend_mm": 0.49,
+              "midpoint_machine_xy": [
+                109.362,
+                115.559
+              ],
+              "extent_machine_xy": [
+                109.258,
+                115.069,
+                109.57,
+                115.559
+              ],
+              "gcode_lines": [
+                454318,
+                454320
+              ],
+              "assembly_midpoint_mm": [
+                15.36,
+                10.65,
+                10.56
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.197,
+              "two_anchors": true,
+              "bend_mm": 0.477,
+              "midpoint_machine_xy": [
+                108.752,
+                115.559
+              ],
+              "extent_machine_xy": [
+                108.632,
+                115.069,
+                108.945,
+                115.559
+              ],
+              "gcode_lines": [
+                454322,
+                454325
+              ],
+              "assembly_midpoint_mm": [
+                14.75,
+                10.65,
+                10.56
+              ]
+            }
+          ]
+        },
+        "Touch_Paddle": {
+          "layers": 55,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": [
+            {
+              "layer": 53,
+              "mm": 3.232,
+              "two_anchors": false,
+              "bend_mm": 0.563,
+              "midpoint_machine_xy": [
+                98.038,
+                49.686
+              ],
+              "extent_machine_xy": [
+                97.4,
+                48.773,
+                98.038,
+                51.527
+              ],
+              "gcode_lines": [
+                185725,
+                185731
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 3.584,
+              "two_anchors": true,
+              "bend_mm": 0.68,
+              "midpoint_machine_xy": [
+                98.43,
+                49.227
+              ],
+              "extent_machine_xy": [
+                97.729,
+                48.64,
+                98.43,
+                51.527
+              ],
+              "gcode_lines": [
+                185916,
+                185942
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 1.124,
+              "two_anchors": true,
+              "bend_mm": 0.45,
+              "midpoint_machine_xy": [
+                100.454,
+                63.55
+              ],
+              "extent_machine_xy": [
+                100.454,
+                63.41,
+                101.095,
+                63.76
+              ],
+              "gcode_lines": [
+                186520,
+                186521
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 2.945,
+              "two_anchors": true,
+              "bend_mm": 0.408,
+              "midpoint_machine_xy": [
+                115.962,
+                49.864
+              ],
+              "extent_machine_xy": [
+                115.962,
+                48.966,
+                116.387,
+                51.527
+              ],
+              "gcode_lines": [
+                187984,
+                187986
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 3.467,
+              "two_anchors": true,
+              "bend_mm": 0.572,
+              "midpoint_machine_xy": [
+                115.57,
+                49.132
+              ],
+              "extent_machine_xy": [
+                115.57,
+                48.641,
+                116.154,
+                51.527
+              ],
+              "gcode_lines": [
+                188197,
+                188219
+              ]
+            }
+          ]
+        },
+        "Lift_Stop_Bar": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Hinge_Pin": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Pin_Clip": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Pin_Clip_Spare": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "DFR_Post_Bar": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "DFR_Clip_Left": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "DFR_Clip_Right": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Pin_Clip_3": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        }
+      }
+    },
+    "windows": {
+      "source": "92e9462f7dcbf305477a62468bf44d11b72fff73bc7b1c4c434276206ac26ff8",
+      "holes": [
+        {
+          "xy": [
+            -8.75,
+            7.65
+          ],
+          "min_clear_diagonal_mm": 2.73
+        },
+        {
+          "xy": [
+            -8.75,
+            11.95
+          ],
+          "min_clear_diagonal_mm": 2.73
+        },
+        {
+          "xy": [
+            -6.6,
+            9.8
+          ],
+          "min_clear_diagonal_mm": 2.73
+        }
+      ],
+      "links": [
+        {
+          "centres": [
+            [
+              -8.75,
+              7.65
+            ],
+            [
+              -6.6,
+              9.8
+            ]
+          ],
+          "nominal_mm": 0.919,
+          "min_sampled_mm": 0.85,
+          "median_mm": 0.85
+        },
+        {
+          "centres": [
+            [
+              -8.75,
+              11.95
+            ],
+            [
+              -6.6,
+              9.8
+            ]
+          ],
+          "nominal_mm": 0.919,
+          "min_sampled_mm": 1.0,
+          "median_mm": 1.0
+        }
+      ]
+    },
+    "source": "92e9462f7dcbf305477a62468bf44d11b72fff73bc7b1c4c434276206ac26ff8"
+  },
+  "reopened": {
+    "ties": {
+      "gcode_sha256": "4c21a3d1bc1a21658ee392fc211a0e3e15ad12353f5d51c8a831ef25ec3feec9",
+      "native_object": "Key_Carrier",
+      "source_layout": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "filament": {
+        "id": "1",
+        "tray_info_idx": "GFG99",
+        "type": "PETG",
+        "color": "#AF7933",
+        "used_m": "8.72",
+        "used_g": "26.63",
+        "group_id": "0",
+        "nozzle_diameter": "0.40",
+        "volume_type": "Standard",
+        "used_for_object": "true",
+        "used_for_support": "true",
+        "directly_used": "true",
+        "total_load_time": "28.00",
+        "total_unload_time": "0.00"
+      },
+      "layers": {
+        "1": {
+          "present_area": 1970.56,
+          "connected_from_carrier_deck": 1882.67,
+          "tie_widths_at_y_7": [
+            0.8,
+            0.8
+          ],
+          "both_pad_interiors_reached": [
+            true,
+            true
+          ],
+          "high_brace_leg_locs": [
+            true,
+            true
+          ]
+        },
+        "2": {
+          "present_area": 1950.37,
+          "connected_from_carrier_deck": 1864.19,
+          "tie_widths_at_y_7": [
+            0.8,
+            0.8
+          ],
+          "both_pad_interiors_reached": [
+            true,
+            true
+          ],
+          "high_brace_leg_locs": [
+            true,
+            true
+          ]
+        },
+        "3": {
+          "present_area": 293.04,
+          "connected_from_carrier_deck": 119.37,
+          "tie_widths_at_y_7": [
+            0.0,
+            0.0
+          ],
+          "both_pad_interiors_reached": [
+            false,
+            false
+          ],
+          "high_brace_leg_locs": [
+            false,
+            false
+          ]
+        },
+        "91": {},
+        "92": {},
+        "93": {},
+        "94": {},
+        "95": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.0,
+            0.0
+          ],
+          "reaches_outboard_tip_positive": false,
+          "reaches_outboard_tip_negative": false
+        },
+        "96": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "97": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "98": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "99": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.9,
+            0.9
+          ],
+          "reaches_outboard_tip_positive": true,
+          "reaches_outboard_tip_negative": true
+        },
+        "100": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.0,
+            0.0
+          ],
+          "reaches_outboard_tip_positive": false,
+          "reaches_outboard_tip_negative": false
+        },
+        "101": {
+          "upper_neck_widths_at_abs_x_30_35": [
+            0.0,
+            0.0
+          ],
+          "reaches_outboard_tip_positive": false,
+          "reaches_outboard_tip_negative": false
+        }
+      }
+    },
+    "cross": {
+      "96": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.752
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.75
+        }
+      ],
+      "1": [
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 6.85,
+          "count": 2,
+          "longest_mm": 1.587
+        },
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 8.75,
+          "count": 2,
+          "longest_mm": 1.587
+        }
+      ],
+      "2": [
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 6.85,
+          "count": 2,
+          "longest_mm": 1.536
+        },
+        {
+          "name": "lower",
+          "axis": 1,
+          "lane": 8.75,
+          "count": 2,
+          "longest_mm": 1.53
+        }
+      ],
+      "97": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.752
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.751
+        }
+      ],
+      "98": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.749
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.75
+        }
+      ],
+      "99": [
+        {
+          "name": "right",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.752
+        },
+        {
+          "name": "left",
+          "axis": 0,
+          "lane": 9.5,
+          "count": 2,
+          "longest_mm": 1.75
+        }
+      ]
+    },
+    "peel": {
+      "deposited_riser_mm": [
+        0.2,
+        10.4
+      ],
+      "cap_layer_deposit_mm2": 42.44,
+      "all_riser_layers_present": true,
+      "riser_unsupported_components": [],
+      "minimum_inner_bead_radius_after_first_layer_mm": 4.272,
+      "ring_bottom_first_deposit_z": 10.8,
+      "intervening_layer_z": 10.6,
+      "intervening_deposit_under_ring_mm2": 0.0,
+      "ring_outline_sample_footprint_mm2": 17.23,
+      "ring_outline_directly_above_split_support_mm2": 16.78,
+      "actual_unfilled_gap_mm": 0.2,
+      "tip_gap_centre_x_mm": [
+        -1.7,
+        1.7
+      ],
+      "physical_peel_test": "pending",
+      "all_fixture_roof_area_mm2": 42.4,
+      "intervening_deposit_directly_between_fixture_and_its_overhang_mm2": 0.0,
+      "intervening_overlap_xz_mm": [],
+      "intervening_overlap_features_mm2": {},
+      "all_fixture_min_radial_rod_clearance_mm": 0.272,
+      "all_fixture_min_pouch_rectangle_clearance_mm": 1.533,
+      "archive_sha256": "29be67d5b96e178d399ac1d6ec4818474ea013d561ef6609cb27c1a230916d09"
+    },
+    "load-paths": {
+      "archive_sha256": "29be67d5b96e178d399ac1d6ec4818474ea013d561ef6609cb27c1a230916d09",
+      "landing_only": false,
+      "parts": {
+        "Key_Carrier": {
+          "layers": 183,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": [
+            {
+              "layer": 54,
+              "mm": 2.224,
+              "two_anchors": true,
+              "bend_mm": 0.872,
+              "midpoint_machine_xy": [
+                86.369,
+                111.081
+              ],
+              "extent_machine_xy": [
+                86.261,
+                111.081,
+                86.806,
+                112.07
+              ],
+              "gcode_lines": [
+                188969,
+                188971
+              ],
+              "assembly_midpoint_mm": [
+                -7.63,
+                36.25,
+                6.08
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 3.695,
+              "two_anchors": true,
+              "bend_mm": 1.244,
+              "midpoint_machine_xy": [
+                86.622,
+                110.784
+              ],
+              "extent_machine_xy": [
+                85.964,
+                110.571,
+                87.102,
+                112.07
+              ],
+              "gcode_lines": [
+                189147,
+                189150
+              ],
+              "assembly_midpoint_mm": [
+                -7.38,
+                36.25,
+                5.78
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 7.813,
+              "two_anchors": false,
+              "bend_mm": 3.11,
+              "midpoint_machine_xy": [
+                84.417,
+                104.787
+              ],
+              "extent_machine_xy": [
+                84.417,
+                104.787,
+                87.393,
+                105.899
+              ],
+              "gcode_lines": [
+                189276,
+                189310
+              ],
+              "assembly_midpoint_mm": [
+                -9.58,
+                36.25,
+                -0.21
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 2.297,
+              "two_anchors": false,
+              "bend_mm": 0.013,
+              "midpoint_machine_xy": [
+                86.028,
+                105.12
+              ],
+              "extent_machine_xy": [
+                84.75,
+                105.12,
+                87.047,
+                105.134
+              ],
+              "gcode_lines": [
+                189332,
+                189337
+              ],
+              "assembly_midpoint_mm": [
+                -7.97,
+                36.25,
+                0.12
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.176,
+              "two_anchors": true,
+              "bend_mm": 0.225,
+              "midpoint_machine_xy": [
+                107.36,
+                109.761
+              ],
+              "extent_machine_xy": [
+                106.769,
+                109.761,
+                107.774,
+                110.175
+              ],
+              "gcode_lines": [
+                190219,
+                190220
+              ],
+              "assembly_midpoint_mm": [
+                13.36,
+                36.25,
+                4.76
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.422,
+              "two_anchors": true,
+              "bend_mm": 0.272,
+              "midpoint_machine_xy": [
+                107.483,
+                109.464
+              ],
+              "extent_machine_xy": [
+                106.771,
+                109.464,
+                107.985,
+                109.966
+              ],
+              "gcode_lines": [
+                190306,
+                190307
+              ],
+              "assembly_midpoint_mm": [
+                13.48,
+                36.25,
+                4.46
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.667,
+              "two_anchors": true,
+              "bend_mm": 0.319,
+              "midpoint_machine_xy": [
+                107.607,
+                109.167
+              ],
+              "extent_machine_xy": [
+                106.774,
+                109.167,
+                108.196,
+                109.756
+              ],
+              "gcode_lines": [
+                190394,
+                190395
+              ],
+              "assembly_midpoint_mm": [
+                13.61,
+                36.25,
+                4.17
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 8.205,
+              "two_anchors": false,
+              "bend_mm": 3.766,
+              "midpoint_machine_xy": [
+                74.749,
+                111.212
+              ],
+              "extent_machine_xy": [
+                74.749,
+                111.119,
+                78.501,
+                111.504
+              ],
+              "gcode_lines": [
+                190506,
+                190510
+              ],
+              "assembly_midpoint_mm": [
+                -19.25,
+                36.25,
+                6.21
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 10.639,
+              "two_anchors": true,
+              "bend_mm": 4.306,
+              "midpoint_machine_xy": [
+                74.459,
+                110.784
+              ],
+              "extent_machine_xy": [
+                74.414,
+                110.747,
+                78.836,
+                111.879
+              ],
+              "gcode_lines": [
+                190518,
+                190523
+              ],
+              "assembly_midpoint_mm": [
+                -19.54,
+                36.25,
+                5.78
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 6.484,
+              "two_anchors": false,
+              "bend_mm": 2.442,
+              "midpoint_machine_xy": [
+                74.117,
+                105.011
+              ],
+              "extent_machine_xy": [
+                74.117,
+                104.787,
+                76.483,
+                105.793
+              ],
+              "gcode_lines": [
+                190544,
+                190548
+              ],
+              "assembly_midpoint_mm": [
+                -19.88,
+                36.25,
+                0.01
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.7,
+              "two_anchors": false,
+              "bend_mm": 0.0,
+              "midpoint_machine_xy": [
+                75.243,
+                105.12
+              ],
+              "extent_machine_xy": [
+                74.45,
+                105.12,
+                76.15,
+                105.12
+              ],
+              "gcode_lines": [
+                190556,
+                190556
+              ],
+              "assembly_midpoint_mm": [
+                -18.76,
+                36.25,
+                0.12
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 11.515,
+              "two_anchors": true,
+              "bend_mm": 3.719,
+              "midpoint_machine_xy": [
+                74.459,
+                110.487
+              ],
+              "extent_machine_xy": [
+                74.117,
+                110.2,
+                79.137,
+                112.123
+              ],
+              "gcode_lines": [
+                190640,
+                190644
+              ],
+              "assembly_midpoint_mm": [
+                -19.54,
+                36.25,
+                5.49
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 5.003,
+              "two_anchors": true,
+              "bend_mm": 1.634,
+              "midpoint_machine_xy": [
+                86.924,
+                110.427
+              ],
+              "extent_machine_xy": [
+                85.667,
+                110.128,
+                87.394,
+                112.07
+              ],
+              "gcode_lines": [
+                190750,
+                190782
+              ],
+              "assembly_midpoint_mm": [
+                -7.08,
+                36.25,
+                5.43
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 1.912,
+              "two_anchors": true,
+              "bend_mm": 0.366,
+              "midpoint_machine_xy": [
+                107.73,
+                108.87
+              ],
+              "extent_machine_xy": [
+                106.776,
+                108.87,
+                108.407,
+                109.547
+              ],
+              "gcode_lines": [
+                191179,
+                191180
+              ],
+              "assembly_midpoint_mm": [
+                13.73,
+                36.25,
+                3.87
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 28.405,
+              "two_anchors": true,
+              "bend_mm": 8.469,
+              "midpoint_machine_xy": [
+                76.78,
+                104.764
+              ],
+              "extent_machine_xy": [
+                73.82,
+                104.49,
+                79.432,
+                112.42
+              ],
+              "gcode_lines": [
+                191306,
+                191369
+              ],
+              "assembly_midpoint_mm": [
+                -17.22,
+                36.25,
+                -0.24
+              ]
+            },
+            {
+              "layer": 54,
+              "mm": 15.254,
+              "two_anchors": true,
+              "bend_mm": 3.362,
+              "midpoint_machine_xy": [
+                86.841,
+                105.75
+              ],
+              "extent_machine_xy": [
+                84.12,
+                104.49,
+                87.666,
+                112.07
+              ],
+              "gcode_lines": [
+                191448,
+                191463
+              ],
+              "assembly_midpoint_mm": [
+                -7.16,
+                36.25,
+                0.75
+              ]
+            },
+            {
+              "layer": 97,
+              "mm": 1.85,
+              "two_anchors": true,
+              "bend_mm": 0.25,
+              "midpoint_machine_xy": [
+                86.386,
+                108.479
+              ],
+              "extent_machine_xy": [
+                86.386,
+                107.284,
+                86.653,
+                108.917
+              ],
+              "gcode_lines": [
+                288754,
+                288760
+              ],
+              "assembly_midpoint_mm": [
+                -7.61,
+                27.65,
+                3.48
+              ]
+            },
+            {
+              "layer": 180,
+              "mm": 1.295,
+              "two_anchors": true,
+              "bend_mm": 0.621,
+              "midpoint_machine_xy": [
+                115.964,
+                105.88
+              ],
+              "extent_machine_xy": [
+                115.342,
+                105.696,
+                115.964,
+                106.063
+              ],
+              "gcode_lines": [
+                444960,
+                444974
+              ],
+              "assembly_midpoint_mm": [
+                21.96,
+                11.05,
+                0.88
+              ]
+            },
+            {
+              "layer": 180,
+              "mm": 2.424,
+              "two_anchors": true,
+              "bend_mm": 1.082,
+              "midpoint_machine_xy": [
+                116.464,
+                105.951
+              ],
+              "extent_machine_xy": [
+                115.41,
+                105.416,
+                116.525,
+                106.35
+              ],
+              "gcode_lines": [
+                445058,
+                445066
+              ],
+              "assembly_midpoint_mm": [
+                22.46,
+                11.05,
+                0.95
+              ]
+            },
+            {
+              "layer": 181,
+              "mm": 1.184,
+              "two_anchors": true,
+              "bend_mm": 0.452,
+              "midpoint_machine_xy": [
+                117.458,
+                105.88
+              ],
+              "extent_machine_xy": [
+                117.005,
+                105.533,
+                117.458,
+                106.227
+              ],
+              "gcode_lines": [
+                447680,
+                447687
+              ],
+              "assembly_midpoint_mm": [
+                23.46,
+                10.85,
+                0.88
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 2.588,
+              "two_anchors": true,
+              "bend_mm": 1.136,
+              "midpoint_machine_xy": [
+                66.152,
+                116.99
+              ],
+              "extent_machine_xy": [
+                65.97,
+                115.832,
+                66.27,
+                116.99
+              ],
+              "gcode_lines": [
+                451204,
+                451207
+              ],
+              "assembly_midpoint_mm": [
+                -27.85,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 2.509,
+              "two_anchors": true,
+              "bend_mm": 1.107,
+              "midpoint_machine_xy": [
+                66.768,
+                116.99
+              ],
+              "extent_machine_xy": [
+                66.569,
+                115.86,
+                66.868,
+                116.99
+              ],
+              "gcode_lines": [
+                451209,
+                451212
+              ],
+              "assembly_midpoint_mm": [
+                -27.23,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                68.563,
+                116.99
+              ],
+              "extent_machine_xy": [
+                68.364,
+                115.069,
+                68.663,
+                116.99
+              ],
+              "gcode_lines": [
+                451224,
+                451226
+              ],
+              "assembly_midpoint_mm": [
+                -25.44,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                69.161,
+                116.99
+              ],
+              "extent_machine_xy": [
+                68.962,
+                115.069,
+                69.261,
+                116.99
+              ],
+              "gcode_lines": [
+                451228,
+                451230
+              ],
+              "assembly_midpoint_mm": [
+                -24.84,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                69.759,
+                116.99
+              ],
+              "extent_machine_xy": [
+                69.56,
+                115.069,
+                69.859,
+                116.99
+              ],
+              "gcode_lines": [
+                451232,
+                451234
+              ],
+              "assembly_midpoint_mm": [
+                -24.24,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                70.357,
+                116.99
+              ],
+              "extent_machine_xy": [
+                70.158,
+                115.069,
+                70.457,
+                116.99
+              ],
+              "gcode_lines": [
+                451236,
+                451238
+              ],
+              "assembly_midpoint_mm": [
+                -23.64,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                70.956,
+                116.99
+              ],
+              "extent_machine_xy": [
+                70.757,
+                115.069,
+                71.056,
+                116.99
+              ],
+              "gcode_lines": [
+                451240,
+                451242
+              ],
+              "assembly_midpoint_mm": [
+                -23.04,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 17.077,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                72.851,
+                115.32
+              ],
+              "extent_machine_xy": [
+                71.853,
+                114.97,
+                74.246,
+                116.99
+              ],
+              "gcode_lines": [
+                451247,
+                451269
+              ],
+              "assembly_midpoint_mm": [
+                -21.15,
+                10.65,
+                10.32
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.142,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                76.939,
+                116.99
+              ],
+              "extent_machine_xy": [
+                76.739,
+                115.069,
+                77.039,
+                116.99
+              ],
+              "gcode_lines": [
+                451286,
+                451288
+              ],
+              "assembly_midpoint_mm": [
+                -17.06,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.141,
+              "two_anchors": true,
+              "bend_mm": 1.921,
+              "midpoint_machine_xy": [
+                77.537,
+                116.99
+              ],
+              "extent_machine_xy": [
+                77.338,
+                115.069,
+                77.637,
+                116.99
+              ],
+              "gcode_lines": [
+                451290,
+                451292
+              ],
+              "assembly_midpoint_mm": [
+                -16.46,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.885,
+              "two_anchors": true,
+              "bend_mm": 1.721,
+              "midpoint_machine_xy": [
+                79.133,
+                116.99
+              ],
+              "extent_machine_xy": [
+                79.133,
+                115.114,
+                79.432,
+                116.99
+              ],
+              "gcode_lines": [
+                451304,
+                451307
+              ],
+              "assembly_midpoint_mm": [
+                -14.87,
+                10.65,
+                11.99
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.7,
+              "two_anchors": true,
+              "bend_mm": 1.698,
+              "midpoint_machine_xy": [
+                79.848,
+                116.873
+              ],
+              "extent_machine_xy": [
+                79.731,
+                115.284,
+                80.03,
+                116.99
+              ],
+              "gcode_lines": [
+                451309,
+                451313
+              ],
+              "assembly_midpoint_mm": [
+                -14.15,
+                10.65,
+                11.87
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 2.926,
+              "two_anchors": true,
+              "bend_mm": 0.692,
+              "midpoint_machine_xy": [
+                115.698,
+                115.812
+              ],
+              "extent_machine_xy": [
+                115.064,
+                115.12,
+                116.653,
+                115.812
+              ],
+              "gcode_lines": [
+                452660,
+                452663
+              ],
+              "assembly_midpoint_mm": [
+                21.7,
+                10.65,
+                10.81
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.973,
+              "two_anchors": true,
+              "bend_mm": 0.986,
+              "midpoint_machine_xy": [
+                115.875,
+                116.109
+              ],
+              "extent_machine_xy": [
+                114.811,
+                115.12,
+                116.95,
+                116.109
+              ],
+              "gcode_lines": [
+                452752,
+                452754
+              ],
+              "assembly_midpoint_mm": [
+                21.88,
+                10.65,
+                11.11
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.415,
+              "two_anchors": true,
+              "bend_mm": 0.692,
+              "midpoint_machine_xy": [
+                109.283,
+                115.812
+              ],
+              "extent_machine_xy": [
+                108.058,
+                115.12,
+                110.386,
+                115.812
+              ],
+              "gcode_lines": [
+                452853,
+                452858
+              ],
+              "assembly_midpoint_mm": [
+                15.28,
+                10.65,
+                10.81
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.254,
+              "two_anchors": true,
+              "bend_mm": 0.806,
+              "midpoint_machine_xy": [
+                109.92,
+                116.109
+              ],
+              "extent_machine_xy": [
+                108.241,
+                115.253,
+                110.639,
+                116.109
+              ],
+              "gcode_lines": [
+                452947,
+                452948
+              ],
+              "assembly_midpoint_mm": [
+                15.92,
+                10.65,
+                11.11
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 5.086,
+              "two_anchors": true,
+              "bend_mm": 1.219,
+              "midpoint_machine_xy": [
+                115.934,
+                116.406
+              ],
+              "extent_machine_xy": [
+                114.514,
+                115.186,
+                117.236,
+                116.406
+              ],
+              "gcode_lines": [
+                453346,
+                453349
+              ],
+              "assembly_midpoint_mm": [
+                21.93,
+                10.65,
+                11.41
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.764,
+              "two_anchors": true,
+              "bend_mm": 1.053,
+              "midpoint_machine_xy": [
+                110.223,
+                116.406
+              ],
+              "extent_machine_xy": [
+                108.322,
+                115.256,
+                110.936,
+                116.406
+              ],
+              "gcode_lines": [
+                453447,
+                453448
+              ],
+              "assembly_midpoint_mm": [
+                16.22,
+                10.65,
+                11.41
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 3.548,
+              "two_anchors": true,
+              "bend_mm": 1.441,
+              "midpoint_machine_xy": [
+                119.1,
+                116.703
+              ],
+              "extent_machine_xy": [
+                118.767,
+                115.262,
+                119.433,
+                116.703
+              ],
+              "gcode_lines": [
+                453767,
+                453769
+              ],
+              "assembly_midpoint_mm": [
+                25.1,
+                10.65,
+                11.7
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 6.202,
+              "two_anchors": true,
+              "bend_mm": 1.445,
+              "midpoint_machine_xy": [
+                115.875,
+                116.703
+              ],
+              "extent_machine_xy": [
+                114.217,
+                115.258,
+                117.533,
+                116.703
+              ],
+              "gcode_lines": [
+                453892,
+                453894
+              ],
+              "assembly_midpoint_mm": [
+                21.88,
+                10.65,
+                11.7
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.358,
+              "two_anchors": true,
+              "bend_mm": 1.295,
+              "midpoint_machine_xy": [
+                110.534,
+                116.703
+              ],
+              "extent_machine_xy": [
+                108.32,
+                115.258,
+                111.233,
+                116.703
+              ],
+              "gcode_lines": [
+                454021,
+                454022
+              ],
+              "assembly_midpoint_mm": [
+                16.53,
+                10.65,
+                11.7
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.41,
+              "two_anchors": true,
+              "bend_mm": 0.539,
+              "midpoint_machine_xy": [
+                120.984,
+                117.0
+              ],
+              "extent_machine_xy": [
+                120.984,
+                116.298,
+                121.681,
+                117.0
+              ],
+              "gcode_lines": [
+                454169,
+                454170
+              ],
+              "assembly_midpoint_mm": [
+                26.98,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.736,
+              "two_anchors": true,
+              "bend_mm": 1.738,
+              "midpoint_machine_xy": [
+                119.043,
+                117.0
+              ],
+              "extent_machine_xy": [
+                118.47,
+                115.262,
+                119.73,
+                117.0
+              ],
+              "gcode_lines": [
+                454183,
+                454185
+              ],
+              "assembly_midpoint_mm": [
+                25.04,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 7.387,
+              "two_anchors": true,
+              "bend_mm": 1.739,
+              "midpoint_machine_xy": [
+                115.816,
+                117.0
+              ],
+              "extent_machine_xy": [
+                113.92,
+                115.261,
+                117.83,
+                117.0
+              ],
+              "gcode_lines": [
+                454198,
+                454200
+              ],
+              "assembly_midpoint_mm": [
+                21.82,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 4.947,
+              "two_anchors": true,
+              "bend_mm": 1.529,
+              "midpoint_machine_xy": [
+                110.817,
+                117.0
+              ],
+              "extent_machine_xy": [
+                108.322,
+                115.261,
+                111.53,
+                117.0
+              ],
+              "gcode_lines": [
+                454214,
+                454215
+              ],
+              "assembly_midpoint_mm": [
+                16.82,
+                10.65,
+                12.0
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.207,
+              "two_anchors": true,
+              "bend_mm": 0.476,
+              "midpoint_machine_xy": [
+                115.751,
+                115.559
+              ],
+              "extent_machine_xy": [
+                115.55,
+                115.069,
+                115.851,
+                115.559
+              ],
+              "gcode_lines": [
+                454326,
+                454328
+              ],
+              "assembly_midpoint_mm": [
+                21.75,
+                10.65,
+                10.56
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.292,
+              "two_anchors": true,
+              "bend_mm": 0.49,
+              "midpoint_machine_xy": [
+                109.362,
+                115.559
+              ],
+              "extent_machine_xy": [
+                109.258,
+                115.069,
+                109.57,
+                115.559
+              ],
+              "gcode_lines": [
+                454342,
+                454344
+              ],
+              "assembly_midpoint_mm": [
+                15.36,
+                10.65,
+                10.56
+              ]
+            },
+            {
+              "layer": 182,
+              "mm": 1.197,
+              "two_anchors": true,
+              "bend_mm": 0.477,
+              "midpoint_machine_xy": [
+                108.752,
+                115.559
+              ],
+              "extent_machine_xy": [
+                108.632,
+                115.069,
+                108.945,
+                115.559
+              ],
+              "gcode_lines": [
+                454346,
+                454349
+              ],
+              "assembly_midpoint_mm": [
+                14.75,
+                10.65,
+                10.56
+              ]
+            }
+          ]
+        },
+        "Touch_Paddle": {
+          "layers": 55,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": [
+            {
+              "layer": 53,
+              "mm": 3.232,
+              "two_anchors": false,
+              "bend_mm": 0.563,
+              "midpoint_machine_xy": [
+                98.038,
+                49.686
+              ],
+              "extent_machine_xy": [
+                97.4,
+                48.773,
+                98.038,
+                51.527
+              ],
+              "gcode_lines": [
+                185739,
+                185745
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 3.584,
+              "two_anchors": true,
+              "bend_mm": 0.68,
+              "midpoint_machine_xy": [
+                98.43,
+                49.227
+              ],
+              "extent_machine_xy": [
+                97.729,
+                48.64,
+                98.43,
+                51.527
+              ],
+              "gcode_lines": [
+                185930,
+                185956
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 1.124,
+              "two_anchors": true,
+              "bend_mm": 0.45,
+              "midpoint_machine_xy": [
+                100.454,
+                63.55
+              ],
+              "extent_machine_xy": [
+                100.454,
+                63.41,
+                101.095,
+                63.76
+              ],
+              "gcode_lines": [
+                186534,
+                186535
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 2.957,
+              "two_anchors": true,
+              "bend_mm": 0.415,
+              "midpoint_machine_xy": [
+                115.962,
+                49.864
+              ],
+              "extent_machine_xy": [
+                115.962,
+                48.958,
+                116.396,
+                51.527
+              ],
+              "gcode_lines": [
+                188015,
+                188017
+              ]
+            },
+            {
+              "layer": 53,
+              "mm": 3.467,
+              "two_anchors": true,
+              "bend_mm": 0.572,
+              "midpoint_machine_xy": [
+                115.57,
+                49.132
+              ],
+              "extent_machine_xy": [
+                115.57,
+                48.641,
+                116.154,
+                51.527
+              ],
+              "gcode_lines": [
+                188210,
+                188232
+              ]
+            }
+          ]
+        },
+        "Lift_Stop_Bar": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Hinge_Pin": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Pin_Clip": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Pin_Clip_Spare": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "DFR_Post_Bar": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "DFR_Clip_Left": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "DFR_Clip_Right": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        },
+        "Pin_Clip_3": {
+          "layers": 3,
+          "completely_unsupported_starts": [],
+          "runs_requiring_review": []
+        }
+      }
+    },
+    "windows": {
+      "source": "29be67d5b96e178d399ac1d6ec4818474ea013d561ef6609cb27c1a230916d09",
+      "holes": [
+        {
+          "xy": [
+            -8.75,
+            7.65
+          ],
+          "min_clear_diagonal_mm": 2.73
+        },
+        {
+          "xy": [
+            -8.75,
+            11.95
+          ],
+          "min_clear_diagonal_mm": 2.73
+        },
+        {
+          "xy": [
+            -6.6,
+            9.8
+          ],
+          "min_clear_diagonal_mm": 2.73
+        }
+      ],
+      "links": [
+        {
+          "centres": [
+            [
+              -8.75,
+              7.65
+            ],
+            [
+              -6.6,
+              9.8
+            ]
+          ],
+          "nominal_mm": 0.919,
+          "min_sampled_mm": 0.85,
+          "median_mm": 0.85
+        },
+        {
+          "centres": [
+            [
+              -8.75,
+              11.95
+            ],
+            [
+              -6.6,
+              9.8
+            ]
+          ],
+          "nominal_mm": 0.919,
+          "min_sampled_mm": 1.0,
+          "median_mm": 1.0
+        }
+      ]
+    },
+    "source": "29be67d5b96e178d399ac1d6ec4818474ea013d561ef6609cb27c1a230916d09"
+  },
+  "release": {
+    "geometry_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+    "intersection_each_web_mm3": [
+      0.1008,
+      0.1008,
+      0.220849,
+      0.220849
+    ],
+    "unintended_carrier_intersection_mm3": 0.0,
+    "existing_riser_intersection_mm3": 0.0,
+    "stabilizer_to_existing_risers_min_gap_mm": 0.69,
+    "clearance_after_cut_samples": [
+      {
+        "withdrawal_mm": 0,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 0.1,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 0.2,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 0.4,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 0.6,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 0.8,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 1,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 1.5,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 2,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 3,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 4,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 5,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 6,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 8,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 10,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 12,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 14,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 16,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 18,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      },
+      {
+        "withdrawal_mm": 20,
+        "carrier_overlap_mm3": 0.0,
+        "riser_overlap_mm3": 0.0
+      }
+    ],
+    "minimum_nominal_rod_distance_mm": null,
+    "continuous_20mm_sweep_after_cut": {
+      "xy_expansion_each_side_mm": 0.001,
+      "carrier_overlap_mm3": 0.0,
+      "riser_overlap_mm3": 0.0
+    }
+  }
+}
