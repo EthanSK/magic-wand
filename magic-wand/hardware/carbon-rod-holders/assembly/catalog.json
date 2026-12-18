@@ -1,6 +1,12 @@
 {
-  "current": "r108",
+  "current": "r109",
   "versions": [
+    {
+      "id": "r109",
+      "label": "R109 · Hinge clip and paddle travel",
+      "guide": "../../carbon-rod-holders-r109-paddle-lift/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r108",
       "label": "R108 · Hinge pin clip",
