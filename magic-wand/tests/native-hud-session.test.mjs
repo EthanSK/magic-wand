@@ -114,16 +114,26 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  init(){${callback}
 ${modeCallback}
 ${selectionCallback}}
- ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','openCurrentAppHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
+ ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','clearMissingHUD','openCurrentAppHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
 }
 func settle(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
 do {
+ let missing=Harness()
+ missing.openCurrentAppHUD()
+ let opened=missing.hudOpenedAt
+ precondition(!missing.clearMissingHUD(now:opened+0.95))
+ precondition(missing.clearMissingHUD(now:opened+1.1) && !missing.hudSession)
+ precondition(missing.controls.phases==["appSpecific"],"no activation or dismiss to an absent menu")
  let app=Harness()
  app.openCurrentAppHUD()
  precondition(app.hudSession && !app.hudButtonHeld && !app.hudActive && app.commands.contains("setHUDOpen(true);"))
  precondition(app.controls.phases==["appSpecific"] && app.transitions.isEmpty)
  app.context.set(true)
+ precondition(!app.clearMissingHUD(now:app.hudOpenedAt+5))
  app.handleHUDButton("1")
+ app.context.isActive=false
+ precondition(!app.clearMissingHUD(now:app.hudOpenedAt+6) && app.hudButtonHeld)
+ app.context.isActive=true
  precondition(app.controls.phases==["appSpecific","navigate"])
  app.openCurrentAppHUD()
  precondition(app.controls.phases.count==2)

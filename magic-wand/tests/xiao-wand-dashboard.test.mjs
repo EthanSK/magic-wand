@@ -674,6 +674,13 @@ test('Automatic calibration is a main session control showing confirmed desk che
  const first=()=>receiverFeatures(actions).flags.find(f=>f.id==='desk-calibration');
  assert.equal(first().id,'desk-calibration');assert(first().large && first().canToggle && first().defaultValue && first().processingPath);
  assert.match(first().note,/Not calibrated/);
+ state.motionNotice='Leave the wand on the desk.';
+ assert.equal(receiverFeatures(actions).motionNotice,state.motionNotice);
+ assert.equal(first().note,state.motionNotice);
+ assert.equal(receiverFeatures(actions,3500).motionNotice,'');
+ assert.equal(receiverFeatures({...actions,connected:false}).motionNotice,'');
+ state.known=true;assert.equal(receiverFeatures(actions).motionNotice,'');
+ state.known=false;delete state.motionNotice;
  state.phase='checking';assert.match(first().note,/Calibrating/);
  state.known=true;state.phase='checked';assert.match(first().note,/couldn’t be saved/);
  state.saved=true;assert.match(first().note,/Saved/);

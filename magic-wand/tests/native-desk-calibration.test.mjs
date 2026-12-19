@@ -7,6 +7,98 @@ import {join} from 'node:path';
 import {execFileSync} from 'node:child_process';
 const source=name=>fileURLToPath(new URL('../receiver/Sources/'+name+'.swift',import.meta.url));
 
+// Execute the receiver's real eligibility, sensor hold and delivery calls.
+// No live transport, calibration file or mouse event is used.
+test('A new board can finish its first measurement during pause or an idle HUD, without overriding either',()=>{
+ const dir=mkdtempSync(join(tmpdir(),'wand-first-'));
+ try {
+  const sense=readFileSync(source('WandReceiverSense'),'utf8');
+  const start=sense.indexOf('    var usesDeskCalibration:Bool');
+  const end=sense.indexOf('\n}',start);assert(start>=0 && end>start);
+  const main=join(dir,'main.swift'),out=join(dir,'first');
+  writeFileSync(main,`
+import Foundation
+func log(_ args:Any...){}
+final class Virtual {
+ var holds=[Bool](), commands=[String]()
+ func holdSensor(_ on:Bool){holds.append(on)}
+ func send(_ message:String){commands.append(message)}
+}
+struct Activity {var active=false,paused=false,isRecording=false,busy=false,ownsPointer=false
+ var mouseButtonHeld=false,hasHeldControls=false,circleDown=false,parked=false,deepSleeping=false
+ var hasReplacementKeys=true
+}
+struct Update {var flow=Activity(),preparation=Activity()}
+struct Orientation {var senseZero:SIMD3<Double>?}
+struct Filter {var orientation=Orientation()}
+enum Flag {case automaticCalibration}
+final class Receiver {
+ var ready=true,restoring=false,isSense=true,deskInputsAtRest=true,hudSession=false,hudButtonHeld=false,scrollActive=false
+ var buttonCheck=Activity(),actionPause=Activity(),recording=Activity(),senseRoleRouter=Activity(),heldScroll=Activity()
+ var pointerRouter=Activity(),restDetection=Activity(),deskSleep=Activity(),screenshot=Activity(),senseUpdate=Update()
+ var selectedReviewMode:String?,deskCalibrationTimer:Timer?,senseVirtual:Virtual?=Virtual()
+ var deskCalibration=WandDeskCalibration(),motionFilter=Filter(),pointerInputPolicy=WandPointerInputPolicy()
+ var debugControlFlags:[Flag:Bool]=[.automaticCalibration:true]
+ func status(){}
+ init(){
+   pointerInputPolicy.requiresTouch=true
+   pointerInputPolicy.touchPin="D0"
+   pointerInputPolicy.observe("in D0=0:0",at:0)
+ }
+ func read(_ i:Int,buttons:Bool=false){
+   let time=Double(i)/100
+   checkDeskCalibration(at:time,time:time,accel:[0,0,8192],gyro:[140,38,53],samples:2,buttons:buttons)
+ }
+${sense.slice(start,end)}
+}
+for pause in [true,false] {for menu in [true,false] {
+ let r=Receiver(),v=r.senseVirtual!
+ r.actionPause.paused=pause;r.hudSession=menu
+ precondition(r.motionNotice != nil)
+ for i in 0...415 {r.read(i)}
+ precondition(v.commands.count==1 && v.commands[0].hasPrefix("global.restoreWandCalibration("))
+ precondition(v.holds == [true,pause] && r.actionPause.paused==pause && r.hudSession==menu)
+ r.motionFilter.orientation.senseZero=SIMD3(140,38,53)
+ precondition(!r.waitingForFirstCalibration() && r.motionNotice==nil)
+ r.restDetection.parked=true;r.deskCalibration.cancel()
+ r.read(416)
+ precondition(r.deskCalibration.sampling == (!pause && !menu))
+ r.cancelDeskCalibration()
+}}
+for mode in ["pad","key","stale","recording","update","checking","review","screenshot","held","optout","offdesk","drag","noMotion"] {
+ let r=Receiver()
+ r.actionPause.paused=true
+ switch mode {
+ case "pad": r.pointerInputPolicy.observe("in D0=1:1",at:0)
+ case "key": r.deskInputsAtRest=false
+ case "recording": r.recording.isRecording=true
+ case "checking": r.buttonCheck.active=true
+ case "update": r.senseUpdate.flow.busy=true
+ case "review": r.selectedReviewMode="files"
+ case "screenshot": r.screenshot.ownsPointer=true
+ case "held": r.hudButtonHeld=true
+ case "drag": r.pointerRouter.mouseButtonHeld=true
+ case "optout": r.debugControlFlags[.automaticCalibration]=false;precondition(r.motionNotice==nil)
+ case "offdesk": r.senseRoleRouter.hasHeldControls=true
+ case "noMotion": r.ready=false;precondition(r.motionNotice==nil)
+ default:break
+ }
+ for i in 0...410 {r.read(i+(mode=="stale" ? 2000:0))}
+ precondition(r.senseVirtual!.holds.isEmpty && r.senseVirtual!.commands.isEmpty,mode)
+}
+let r=Receiver()
+r.actionPause.paused=true
+for i in 0...300 {r.read(i)}
+r.read(301,buttons:true)
+precondition(!r.deskCalibration.sampling && r.senseVirtual!.commands.isEmpty)
+r.actionPause.paused=false
+for i in 302...702 {r.read(i)}
+precondition(r.senseVirtual!.commands.count==1)
+`);
+  execFileSync('swiftc',[...['WandDeskCalibration','WandCalibration','WandSenseProtocol','WandSenseUpdate','WandRunLoop','WandPointerInputPolicy'].map(source),main,'-o',out]);execFileSync(out);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
 test('Automatic desk calibration needs fresh three-axis evidence, with bounded sensor power and no aiming samples',()=>{
  const dir=mkdtempSync(join(tmpdir(),'wand-zero-'));
  try {

@@ -142,7 +142,8 @@ export function receiverFeatures(actions,ageMs=0){
   const pageScrolling=sense&&facts.controlVersion===3&&facts.settings?.values?.sustainedScroll!==false&&facts.settings?.values?.heldScrolling!==false;
   const zero=sense?facts.deskCalibration:null;
   const auto=facts?.settings?.values?.automaticCalibration;
-  const calibrationNote=!sense?'Connect a touch-pad Sense wand to check calibration.':
+  const motionNotice=zero?.known===false && typeof zero.motionNotice==='string'?zero.motionNotice:'';
+  const calibrationNote=motionNotice || (!sense?'Connect a touch-pad Sense wand to check calibration.':
     !zero?'Waiting for calibration status.':
     !auto?(zero.saved?'Off. Using the last saved calibration.':'Off. No saved calibration for this wand.'):
     zero.phase==='checking'?'Calibrating… Leave the wand on the desk.':
@@ -151,7 +152,7 @@ export function receiverFeatures(actions,ageMs=0){
     zero.phase==='mismatch'?'Reading changed too much. Kept the previous calibration.':
     zero.phase==='checked'?'Calibrated on the desk. Saved for this wand.':
     zero.phase==='retry'?'Kept your calibration. Waiting for a steady reading.':
-    'Using saved calibration. Checks again when the wand rests on a desk.';
+    'Using saved calibration. Checks again when the wand rests on a desk.');
   const aim=facts?.op1Aim;
   const aimNote=!sense?'Connect a touch-pad Sense wand.':actions.paused?'Resume actions to compare clicks.':
     !contextual?'Turn on Hold to scroll to compare short taps.':
@@ -221,7 +222,7 @@ export function receiverFeatures(actions,ageMs=0){
   const rate=(key,suffix)=>typeof facts?.rates?.[key]==='number'?`${Math.round(facts.rates[key])} ${suffix}`:'Unknown';
   const calibration=live&&zero?.known&&Array.isArray(zero.zeroDps)&&zero.zeroDps.length===3&&
     zero.zeroDps.every(v=>Number.isFinite(v)&&Math.abs(v)<=10)?zero:null;
-  return {live:!!live,available:!!available,flags,processing,calibration,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:available?'Receiver available · Waiting for wand':'Waiting for live receiver state',
+  return {live:!!live,available:!!available,flags,processing,calibration,motionNotice,summary:live?`Live receiver · Control V${facts.controlVersion??'?'}`:available?'Receiver available · Waiting for wand':'Waiting for live receiver state',
     rates:live?`Sensor: ${rate('sensorHz','Hz')} · Motion reports: ${rate('reportsPerSecond','/s')} · Pointer events: ${rate('pointerEventsPerSecond','/s')}`:'Motion rate unknown'};
 }
 

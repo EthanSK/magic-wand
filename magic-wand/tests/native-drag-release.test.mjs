@@ -47,7 +47,7 @@ final class Harness {
  func setCircleLight(_ on:Bool){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){}
  func performPointer(_ actions:[WandPointerRouter.Action]){}
- ${['finishMouseButtonHold','reconcileMouseButtonHold','handleFrame'].map(method).join('\n')}
+ ${['finishMouseButtonHold','reconcileMouseButtonHold','clearMissingHUD','handleFrame'].map(method).join('\n')}
 }
 let legacy=Harness();legacy.controlVersion = .pointerV1
 _=legacy.pointerRouter.mouseButton(down:true);legacy.buttons=1

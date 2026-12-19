@@ -19,7 +19,8 @@ test("Sense release frames never replay obsolete stroke motion into the pointer"
   assert(start >= 0, "senseLine");
   let end = sense.indexOf("{", start) + 1, depth = 1;
   while (depth) { if (sense[end] === "{") depth++; if (sense[end] === "}") depth--; end++; }
-  const fixed = sense.slice(start, end);
+  const gate=sense.indexOf("    func waitingForFirstCalibration()");assert(gate>=0);
+  const fixed = sense.slice(gate,sense.indexOf("\n    }",gate)+6)+"\n"+sense.slice(start, end);
   assert.match(fixed, /allowHistory: false/, "live modes never expand merged history");
   assert.doesNotMatch(fixed, /WandSenseStaleness.isStale/, "late delivery alone cannot reset continuous input");
   const original = fixed.replace("allowHistory: false", "allowHistory: !steps.contains(where: { $0.synthetic })");

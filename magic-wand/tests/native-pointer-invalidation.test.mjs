@@ -77,6 +77,7 @@ var senseStaleReadings=0
 struct Orientation {var senseZero:[Int]?}
 struct Filter {var orientation=Orientation()}
 var usesDeskCalibration=true,motionFilter=Filter()
+${method('waitingForFirstCalibration',s)}
 ${s.slice(a,b)}
 precondition(motion(at:10.01)==nil)
 motionFilter.orientation.senseZero=[0,0,0]
