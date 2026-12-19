@@ -162,6 +162,14 @@ contact plus spring sides. There is no positive lock. Check that it still
 holds after repeated removal, without pinching insulation or pulling on
 solder joints. Example wire routes certify neither spring force nor fit.
 
+Wire comparison — 2026-12-18. Keep the standard stranded 30 AWG silicone
+leads for this build. Two wires of the same gauge can have different
+insulation diameters and behave differently under the strap. The proposed
+saving used an average from a mixed, untrimmed batch. No lighter set was
+fitted or weighed. If revisited, compare the same trimmed signal runs
+and check clip retention and joint strain. The private Magic Wand parts
+inventory links the component audit and alternatives.
+
 In the [R102 grip trial](hardware/carbon-rod-holders-r102-rod-grip/), a small radial
 adjustment on a tapered entry inverted a narrow triangle in the first candidate.
 Matching bounding boxes and a closed mesh missed it. Compare the direction of
