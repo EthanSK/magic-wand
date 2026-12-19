@@ -4,6 +4,21 @@ Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.
 
+## 2026-12-19 — Check idle levels before changing the wiring profile
+
+Firmware 27 treats low D0 and D2 as pressed. Both measured low at rest
+on the direct-wired replacement. The firmware checks physical switches
+before accepting a wireless update, even when the Mac has paused actions.
+Installing firmware 28 over USB resolved that mismatch. Check the new
+rest levels and update readiness on the same board after reconnecting.
+
+An OP1 press report gives the Mac a sampling point. Only a separate
+earlier rest-contact edge can show movement before that report. D7 on
+the direct-wired profile is a HUD key. Never count its transitions as
+evidence of a third OP1 wire. In the Debug view, test both reading the
+setting and posting a change. A letters-only validator rejected the
+digit in op1Aim even though the receiver handled it correctly.
+
 ## Calibration and movement in Debug
 
 The desktop pointer subtracts the saved gyro offset in mounted axes. The
@@ -137,8 +152,8 @@ needs its own Git directory and access to historical objects for assembly checks
 ## Sense standby needs the physical switches, including report-only keys
 
 Firmware 26 used the three legacy channels for System OFF. D6 and D8
-appeared on the debug page yet could never wake the board. D7 is the
-normally closed rest contact on the current loom. Wake eligibility must
+appeared on the debug page yet could never wake the board. D7 was the
+normally closed rest contact on that loom. Wake eligibility must
 come from the mechanical switches independently of assigned Mac commands.
 
 Set up the nRF52840 wake inputs before the radio goodbye. An entire short

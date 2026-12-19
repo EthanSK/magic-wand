@@ -142,6 +142,19 @@ button.managed+button.managed:before { content:'·'; color:var(--muted) }
 .feature-flags,.feature-flags-compact,.motion-grid,.bottom-grid,.r58-grid,.buttons { display:grid; gap:var(--gap) }
 /* Automatic calibration spans the controls it affects. */
 .feature-flags { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.feature-flag[data-feature=op1-aim]:not(.feature-chip) {
+  grid-column:1/-1; --tone:#74e7ff; border-color:#429eb7;
+  background:radial-gradient(ellipse at top left,#174354,transparent 78%),#101f2b;
+}
+.feature-flag[data-feature=op1-aim] .feature-description { font-variant-numeric:tabular-nums }
+.aim-help { font:600 14px/1.4 var(--display); background:none; border:0; color:var(--tone); padding:2px 0; text-decoration:underline; cursor:help }
+.aim-tooltip {
+  position:fixed; margin:0; inset:auto; width:min(480px,calc(100vw - 24px)); padding:20px;
+  max-height:calc(100dvh - 24px); overflow:auto; background:#0c1d29; color:#e5f3ff;
+  border:1px solid #489fb7; border-radius:18px; box-shadow:0 14px 45px #0009; font-size:16px; line-height:1.48;
+}
+.aim-tooltip h4 { color:#74e7ff; font-size:18px; margin:0 }
+.aim-tooltip p { margin:12px 0 0 }
 .feature-flag[data-feature=desk-calibration] { --tone:#8de2bb; grid-column:1/-1 }
 .feature-flag[data-feature=gyro-rotation] { --tone:#91caff }
 @media (min-width:650px) {

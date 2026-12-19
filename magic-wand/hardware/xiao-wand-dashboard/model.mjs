@@ -72,6 +72,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
   "automaticCalibration": "Same movement path · ON checks all three gyro axes while the Wand rests. Off keeps the last calibration.",
   "singleHoldResize": "ON: longer path · checks the window edge when the app gives no handle. Same pointer speed.",
+  "op1Aim": "Same movement path · ON measures ordinary taps on the Mac. It never delays or redirects the click.",
   "nativeTripleClick": "Same movement path · ON marks the third click for the app. No extra wait.",
   "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
   "pointerDuringHUD": "ON: different path · allows pointer output during held HUD selection if touch allows. OFF suppresses it. No intentional wait.",
@@ -107,20 +108,22 @@ export function receiverFeatures(actions,ageMs=0){
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
   // Ethan: promote to the main switches, relegate to More. Placement and
   // selection are independent. Historical controls stay searchable in More.
-  const large=new Set(['desk-calibration','single-resize','smooth-page','tiny-shake','jolt','sensor-step-limit','steady-aim','filtering']);
+  const large=new Set(['op1-aim','desk-calibration','single-resize','smooth-page','tiny-shake','jolt','sensor-step-limit','steady-aim','filtering']);
   const older=new Set(['fine-page','flick','quiet-hold','output-interpolation','playback','catchup','scroll-smoothing','review-axis','inversion']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
   const steady=direct&&fractional&&facts.settings?.values?.steadyAim===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
-  const keys={'desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const keys={'op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
     const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
     const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
+      id==='op1-aim'&&actions?.paused?'Resume actions to measure a tap':
+      id==='op1-aim'&&!contextual?'Needs Hold to scroll on a touch wand':
       id==='single-resize'&&!contextual?'Needs Hold to scroll on a touch wand':
       id==='single-resize'&&control.values?.nativeDragging===false?'Turn on dragging first':
       id==='native-triple'&&control.values?.screenshotTripleClick===true?'Inactive while Screenshot triple-click is on':
@@ -149,7 +152,15 @@ export function receiverFeatures(actions,ageMs=0){
     zero.phase==='checked'?'Calibrated on the desk. Saved for this wand.':
     zero.phase==='retry'?'Kept your calibration. Waiting for a steady reading.':
     'Using saved calibration. Checks again when the wand rests on a desk.';
+  const aim=facts?.op1Aim;
+  const aimNote=!sense?'Connect a touch-pad Sense wand.':actions.paused?'Resume actions to compare clicks.':
+    !contextual?'Turn on Hold to scroll to compare short taps.':
+    !facts?.settings?.values?.op1Aim?'Compare your aim at the press with the click sent to the Mac. Your clicks stay the same.':
+    !aim?.samples?'Aim at a small target and tap once. Waiting for a short click…':
+    'Last '+aim.last.toFixed(1)+' pt · Average '+aim.mean.toFixed(1)+' pt · '+aim.samples+(aim.samples===1?' tap':' taps')+
+      (aim.legacy?(Number.isFinite(aim.early)?' · From rest contact '+aim.early.toFixed(1)+' pt':' · No separate rest edge'): ' · One switch signal');
   const flags=[
+    flag('op1-aim','OP1 click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation between gravity readings to keep the pointer level during quick sideways movements.',!sense||!rotation),
     flag('single-resize','Single hold to resize',facts?.settings?.values?.singleHoldResize,'Hold the mouse button and move a window edge or divider. If the app hides the handle, click once and hold the second click.',!contextual||facts?.settings?.values?.nativeDragging===false),
@@ -194,7 +205,7 @@ export function receiverFeatures(actions,ageMs=0){
   const gap=flags.find(row=>row.id==='sensor-step-limit');
   gap.parameter={setting:'maximumPointerStepMilliseconds',label:'Max step (ms)',value:facts?.settings?.values?.maximumPointerStepMilliseconds,minimum:1,maximum:50};
   // Stable order within each group. Switching a trial must never move its card.
-  const rank=flag=>flag.large?0:flag.older?2:1;
+  const rank=flag=>flag.id==='op1-aim'?-1:flag.large?0:flag.older?2:1;
   flags.sort((a,b)=>rank(a)-rank(b)||Number(b.defaultValue===true)-Number(a.defaultValue===true));
   // These are processing explanations, not invented on/off runtime flags.
   // Actual independently switchable features remain above. — GPT-6.1 Sol

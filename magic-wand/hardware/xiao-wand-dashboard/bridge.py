@@ -440,6 +440,10 @@ def read_receiver_status(support):
     except (OSError,ValueError,UnicodeError):return None
     return value if isinstance(value,dict) else None
 
+# Settings such as op1Aim contain digits. Readback and trial requests must
+# agree on spelling. The receiver still decides which settings are supported.
+SESSION_KEY = re.compile(r'[A-Za-z][A-Za-z0-9]{0,63}')
+
 class ActionControl:
     """Ethan's debug pause, owned by Wand Receiver, not this page.
 
@@ -489,6 +493,15 @@ class ActionControl:
         # Found and fixed by GPT-6.1 Sol.
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
+        # OP1 shares relative point distances only. No screen coordinates.
+        aim=status.get('op1Aim')
+        if (isinstance(aim,dict) and type(aim.get('legacy')) is bool
+            and all(type(aim.get(k)) is int for k in ('samples','separate'))
+            and 0<=aim['separate']<=aim['samples']):
+            distance={k:aim[k] for k in ('last','mean','early') if type(aim.get(k)) in (int,float) and 0<=aim[k]<=100000}
+            if not aim['samples'] or {'last','mean'}<=distance.keys():
+                result['op1Aim']={k:aim[k] for k in ('samples','separate','legacy')}
+                if aim['samples']:result['op1Aim'].update(distance)
         calibration=status.get('deskCalibration')
         if isinstance(calibration,dict) and calibration.get('phase') in ('waiting','checking','checked','retry','mismatch') and all(type(calibration.get(key)) is bool for key in ('known','saved')):
             details={key:calibration[key] for key in ('known','saved','phase')}
@@ -520,7 +533,7 @@ class ActionControl:
                     and 0<=row['comparedSeconds']<=row['activeSeconds']]
         settings=status.get('settings')
         if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
-            keys=[key for key in settings['sessionSupported'][:64] if isinstance(key,str) and re.fullmatch(r'[A-Za-z]{1,64}',key)]
+            keys=[key for key in settings['sessionSupported'][:64] if isinstance(key,str) and SESSION_KEY.fullmatch(key)]
             values=settings.get('values',{});unavailable=settings.get('unavailable',{});trials=settings.get('sessionOnly',[])
             result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) in (bool,int)},
                 'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) in (bool,int)},
@@ -663,7 +676,7 @@ def parse_feature_post(headers,body,port):
     code,value=parse_local_post(headers,body,port,160)
     if code!=200:return code,value
     if isinstance(value,dict) and value=={'resetSession':True} and type(value.get('resetSession')) is bool:return 200,value
-    if not isinstance(value,dict) or not isinstance(value.get('setting'),str) or not re.fullmatch(r'[A-Za-z]{1,64}',value['setting']):return 400,'shape'
+    if not isinstance(value,dict) or not isinstance(value.get('setting'),str) or not SESSION_KEY.fullmatch(value['setting']):return 400,'shape'
     if set(value)=={'setting','enabled'} and type(value['enabled']) is bool:return 200,value
     # The receiver owns the list of supported trials and validates membership.
     if set(value)=={'setting','value'} and value['setting']=='sensorRate' and type(value['value']) is int and 1<=value['value']<=1000:return 200,{'setting':'sensorRate','enabled':value['value']}

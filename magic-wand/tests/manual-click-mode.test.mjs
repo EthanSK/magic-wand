@@ -151,7 +151,7 @@ final class Harness {
  var senseVirtual:Virtual?=Virtual(),commands:[String]=[],clicks=0
  func mouseButtonPhysicalTapDuration()->Double?{physicalDuration}
  func currentPointerOrigin()->CGPoint{.zero}
- func transition(to value:Int,at point:CGPoint){if value==1 {clicks+=1};buttons=value}
+ func transition(to value:Int,at point:CGPoint,op1Tap:Bool=false){if value==1 {clicks+=1};buttons=value}
  func finishNativeScroll(cancelled:Bool){nativeScroll.active=false}
  func postSustainedScroll(x:Int32,y:Int32,at:CGPoint?){}
  func queue(_ text:String){commands.append(text)}

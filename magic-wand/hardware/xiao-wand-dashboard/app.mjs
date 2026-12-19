@@ -237,7 +237,7 @@ function configureInputs(firmware){
   $('contact-note').hidden=contacts.rest===null;
   $('contact-history').parentElement.querySelector('.note').hidden=contacts.rest===null;
   $('contact-note').textContent=firmware>=17&&observedRestPin!==null?`Observed sequence: ${observedRestPin} leaves rest, then D0 confirms press. D0 opens before ${observedRestPin} returns, or both arrive in one report.`:replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
-  $('aim-state').textContent='Early aim: not installed. Logical click uses the press contact; wand action status is shown separately.';
+  $('aim-state').textContent=wiring?'OP1 opens on press. The click comparison uses this one signal.':'See OP1 click accuracy in Feature Flags to compare taps.';
 }
 function r58Active(input,now){
   if(input.source==='wire')return state.fresh(now)?state.latest.buttons[input.key]:null;
@@ -429,6 +429,36 @@ function createFeatureCard(flag){
   // Ethan wants only the actual switch to change the setting. Leave the
   // entire card, text and status available for ordinary selection.
   button.addEventListener('click',()=>toggleFeature(node.flag));
+  if(flag.id==='op1-aim'){
+    const help=document.createElement('button'),tip=document.createElement('aside');
+    help.type='button';help.textContent='How to try it';help.className='aim-help';
+    tip.className='aim-tooltip';tip.id='aim-tooltip';tip.setAttribute('popover','manual');tip.setAttribute('role','tooltip');
+    help.setAttribute('aria-describedby',tip.id);
+    for(const text of [
+      'Does pressing the switch move your aim?',
+      'Turn this on, rest your finger on the pad and tap a small target several times. Try a lighter grip, then compare. Use single taps. Holds, drags and scrolls do not count.',
+      'Last and Average show the distance in screen points from the first press report the Mac received to the click it sent. Smaller means less movement during that time. Zero can also mean the existing click protection kept the pointer still.',
+      'The new two-wire OP1 uses one switch contact and ground. It cannot time the gap to a second contact. Older three-wire switches need ground plus both switch contacts. An extra distance appears only if the rest contact changed in an earlier report.',
+      'This measures movement after the report arrives. It cannot tell exactly when your finger started moving or prove better aim. It does not stabilise the pointer or speed up release. Turn it off to clear the results.'
+    ]){
+      const row=document.createElement(tip.childElementCount?'p':'h4');row.textContent=text;tip.append(row);
+    }
+    status.append(help);card.append(tip);
+    const hide=()=>{if(tip.matches(':popover-open'))tip.hidePopover();};
+    const show=()=>{
+      if(!tip.matches(':popover-open'))tip.showPopover();
+      const r=help.getBoundingClientRect(),space=innerHeight-r.bottom-20;
+      tip.style.left=Math.max(10,Math.min(r.left,innerWidth-tip.offsetWidth-12))+'px';
+      tip.style.top=Math.max(10,space>=tip.offsetHeight?r.bottom+6:r.top-tip.offsetHeight-6)+'px';
+    };
+    help.addEventListener('mouseenter',show);help.addEventListener('focus',show);
+    help.addEventListener('click',show);
+    const leave=()=>{if(!help.matches(':focus,:hover')&&!tip.matches(':hover'))hide();};
+    help.addEventListener('blur',leave);
+    for(const item of [help,tip])item.addEventListener('mouseleave',()=>setTimeout(leave,160));
+    document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
+    window.addEventListener('resize',hide);window.addEventListener('scroll',hide);
+  }
   if(flag.id==='desk-calibration'){
     note.setAttribute('role','status');
     node.zero=document.createElement('p');node.zero.className='calibration-readout';
@@ -502,6 +532,11 @@ function renderFeatures(now){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;
     const {card,label,value,baseline,note,button,trial,reason}=node;
     card.dataset.state=flag.state;card.title=[flag.processingPath,flag.reason,flag.note].filter(Boolean).join('\n');
+    if(flag.id==='op1-aim'){
+      card.removeAttribute('title');
+      button.title=flag.processingPath;
+      node.note.title=flag.reason||flag.processingPath;
+    }
     const disabled=!flag.canToggle||featureBusy||featureUnknown;
     const selected=view.available?flag.selected:undefined;
     const hasSelection=typeof selected==='boolean';

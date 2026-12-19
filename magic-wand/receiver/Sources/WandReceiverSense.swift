@@ -69,6 +69,7 @@ extension WandReceiver {
         }
         WandInputTiming.shared.reset()
         senseSessionNumber += 1
+        op1Aim=nil
         senseRoleRouter=WandSenseRoleRouter(firmware:info.update.firmwareNumber ?? 0)
         senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
         pointerInputPolicy.touchPin = senseRoleRouter.firmware >= WandSenseControlRoles.directFirmware
@@ -150,6 +151,7 @@ extension WandReceiver {
         pointerInputPolicy.resetTouch(); appliedSenseTouch=nil; touchRecenter.cancel()
         senseInfo = nil; senseTransport = nil; senseSession.reset(); senseClock.reset(); senseMouseButtonTimer.reset(); senseHUDButtonTimer.reset()
         senseSpeechButtons=WandSenseSpeechButtons()
+        op1Aim=nil
         senseRoleRouter=WandSenseRoleRouter()
         dwell.repeatInterval = nil // A later Puck session stays single-shot.
         senseDashboard.status(["type": "status", "state": "searching", "session": senseSessionNumber])
@@ -207,6 +209,16 @@ extension WandReceiver {
         motionFilter.reset();rawLastArrival=0;rawLastSample=0
         if !screenshot.ownsPointer {dwell.follow(active);queue("setMouseFollow("+(active ? "true":"false")+");")}
         log("TOUCH_FOLLOW",active ? "ON":"OFF");status()
+    }
+
+    private func observeOP1(mask:Int?=nil,synthetic:Bool=false,report:String?=nil,at now:Double) {
+        guard let op1Aim else{return}
+        guard ready,!restoring,!actionPause.paused,!hudSession,!screenshot.ownsPointer,
+              !buttonCheck.active,handwriting==nil,hasContextualMouseHold else{op1Aim.interrupt();return}
+        // Do not call currentPointerOrigin here. It reconciles pointer state,
+        // while the experiment only reads the position reported by macOS.
+        if let mask {op1Aim.frame(mask:mask,synthetic:synthetic,at:now){CGEvent(source:nil)?.location}}
+        if let report {op1Aim.report(report,at:now){CGEvent(source:nil)?.location}}
     }
 
     func senseLine(_ line: WandSenseLine, _ arrival: Double) {
@@ -281,6 +293,7 @@ extension WandReceiver {
                 return gyro
             }
             for rawStep in steps {
+                if op1Aim != nil {observeOP1(mask:rawStep.mask,synthetic:rawStep.synthetic,at:arrival)}
                 let wasDown=senseRoleRouter.circleDown
                 let mapped = senseRoleRouter.frame(rawStep.mask)
                 let consumed = writingMask(mapped, synthetic: rawStep.synthetic, at: arrival)
@@ -304,6 +317,7 @@ extension WandReceiver {
             virtual.battery(volts: usable ? volts : nil,
                             percent: usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil)
         case .event(let text):
+            if op1Aim != nil {observeOP1(report:text,at:arrival)}
             observeButtonCheck(text,at:arrival)
             for mask in senseRoleRouter.observe(text,at:arrival) {
                 if handwriting != nil { stopWriting() }

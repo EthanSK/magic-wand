@@ -49,7 +49,7 @@ final class Harness {
  var physicalDuration:Double?
  func mouseButtonPhysicalTapDuration()->Double?{physicalDuration}
  func currentPointerOrigin()->CGPoint{point}
-  func transition(to next:Int,at point:CGPoint){if next==1 && buttons==0 {clicks.append(point)};buttons=next}
+  func transition(to next:Int,at point:CGPoint,op1Tap:Bool=false){if next==1 && buttons==0 {clicks.append(point)};buttons=next}
  func releaseButtons(){buttons=0}
  func finishNativeScroll(cancelled:Bool){}
  func setCircleLight(_ on:Bool){}

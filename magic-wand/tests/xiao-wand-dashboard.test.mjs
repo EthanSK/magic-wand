@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['desk-calibration','single-resize','smooth-page','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['op1-aim','desk-calibration','single-resize','smooth-page','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -655,7 +655,7 @@ test('Automatic calibration is a main session control showing confirmed desk che
    sessionSelectable:['automaticCalibration'],sessionSupported:['automaticCalibration']};
  const state={known:false,saved:false,phase:'waiting'};
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings,deskCalibration:state}};
- const first=()=>receiverFeatures(actions).flags[0];
+ const first=()=>receiverFeatures(actions).flags.find(f=>f.id==='desk-calibration');
  assert.equal(first().id,'desk-calibration');assert(first().large && first().canToggle && first().defaultValue && first().processingPath);
  assert.match(first().note,/Not calibrated/);
  state.phase='checking';assert.match(first().note,/Calibrating/);
@@ -674,7 +674,7 @@ test('Default-on comes first within main, More and old controls, independently o
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
  for(const group of [f=>f.large,f=>!f.large&&!f.older,f=>f.older]){
-  const order=flags.filter(group).map(f=>Number(f.defaultValue===true));
+  const order=flags.filter(f=>f.id!=='op1-aim'&&group(f)).map(f=>Number(f.defaultValue===true));
   assert.deepEqual(order,order.slice().sort((a,b)=>b-a));
  }
  for(const key of keys)settings.values[key]=!settings.values[key];
@@ -759,4 +759,20 @@ test('direct wiring routes all four keys plus the normally closed mouse and touc
     }
   }
  }
+});
+
+test('OP1 comparison stays first, starts off and distinguishes separate reports from one signal',()=>{
+ const settings={values:{op1Aim:false},defaults:{op1Aim:false},sessionSupported:['op1Aim'],sessionSelectable:['op1Aim']};
+ const actions={available:true,ready:true,connected:true,paused:false,features:{device:'sense',hasContextualMouseHold:true,settings}};
+ const flag=()=>receiverFeatures(actions).flags[0];
+ assert.equal(flag().id,'op1-aim');assert(flag().canToggle && flag().large && flag().processingPath);
+ assert.equal(flag().defaultValue,false);assert.equal(flag().state,'off');
+ settings.values.op1Aim=true;settings.sessionOnly=['op1Aim'];
+ assert.equal(flag().state,'on');assert(flag().sessionOnly);assert.match(flag().note,/Waiting/);
+ actions.features.op1Aim={samples:3,mean:1.5,last:2.8,legacy:false};
+ assert.match(flag().note,/Last 2.8 pt · Average 1.5 pt · 3 taps · One switch signal/);
+ actions.features.op1Aim.legacy=true;assert.match(flag().note,/No separate rest edge/);
+ actions.features.op1Aim.early=4;assert.match(flag().note,/rest contact 4.0 pt/);
+ actions.paused=true;assert.equal(flag().state,'inactive');assert(flag().canToggle);
+ actions.connected=false;assert.doesNotMatch(flag().note,/2.8 pt/);
 });

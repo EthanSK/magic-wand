@@ -14,9 +14,12 @@ import CoreGraphics
 func log(_ x:Any...){}
 enum Tap {case cghidEventTap}
 struct Posted {let kind:String,from:CGPoint,to:CGPoint}
-final class Event {let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
+final class Event {
+ var location:CGPoint {value.to}
+ let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
 enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
 final class Harness {
+ var op1Aim:WandClickAim?
  var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[]
  struct Experiment {func postedPointerEvent(){}}
@@ -131,7 +134,7 @@ print("PASS: default off, exact deltas, retargeting bound, stale discard, native
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=name=>fileURLToPath(new URL('../receiver/Sources/'+name,import.meta.url));
-  const result=spawnSync('swiftc',['-Onone',S('WandPointerInterpolation.swift'),S('WandPointerControl.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const result=spawnSync('swiftc',['-Onone',S('WandPointerInterpolation.swift'),S('WandClickAim.swift'),S('WandPointerControl.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(result.status,0,result.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr+'\n'+code.split('\n').map((line,index)=>`${index+1}: ${line}`).filter((_,index)=>index>=150&&index<180).join('\n'));
  }finally{rmSync(dir,{recursive:true,force:true});}
