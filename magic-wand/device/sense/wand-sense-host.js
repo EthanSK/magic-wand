@@ -22,6 +22,13 @@
   // Logical control mask, matching the Puck @IMU mask: mouse button 1, HUD button 2,
   // speech button 4.
   var PINS = [["D1", 1], ["D2", 2], ["D30", 4]];
+  // RGB from wand.json, converted once to the virtual LED levels.
+  // BEGIN GENERATED TOUCH LIGHT
+  var TOUCH_LIGHT = {"touch": [0, 78, 180], "touchAndPress": [255, 175, 0], "press": [103, 0, 224]};
+  // END GENERATED TOUCH LIGHT
+  Object.keys(TOUCH_LIGHT).forEach(function (key) {
+    TOUCH_LIGHT[key] = TOUCH_LIGHT[key].map(function (channel) { return channel / 255; });
+  });
 
   function create(G, native) {
     var timers = {}, nextTimer = 1, dead = false, booting = true, bootErrors = 0;
@@ -32,6 +39,7 @@
     var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2", recording: "D30" };
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
+    var touchLightEnabled = false, padTouched = false;
 
     var host = {
       now: function () { return override !== undefined ? override : native.now(); },
@@ -75,17 +83,19 @@
     G.E.getBattery = function () { return batteryPercent; };
 
     function lightContext() {
-      return [G.wandLastLightState, !!G.wandRecording, G.digitalRead(G.D1), G.digitalRead(G.D2), G.digitalRead(G.D30)].join(":");
+      return [G.wandLastLightState, !!G.wandRecording, padTouched, G.digitalRead(G.D1), G.digitalRead(G.D2), G.digitalRead(G.D30)].join(":");
     }
     function stopLightDemo(reason) {
       if (lightDemoTimer === undefined) return;
       host.clearInterval(lightDemoTimer); lightDemoTimer = undefined;
       native.log("LIGHT_DEMO_" + reason);
     }
-    function lightDemoAllowed() {
+    function feedbackAllowed() {
       return !dead && !booting && linkUp && !G.WAND_UPDATING && G.wandMotionReady !== false &&
-        !G.calibrationLit && !G.wandDeskSleeping && !G.wandPowerStandby && G.wandPowerWarnPhase === undefined &&
-        ["idle", "mouse", "hud", "app", "recording", "scroll"].indexOf(G.wandLastLightState) >= 0;
+        !G.calibrationLit && !G.wandDeskSleeping && !G.wandPowerStandby && G.wandPowerWarnPhase === undefined;
+    }
+    function lightDemoAllowed() {
+      return feedbackAllowed() && ["idle", "mouse", "hud", "app", "recording", "scroll"].indexOf(G.wandLastLightState) >= 0;
     }
     function stopClickLight() {
       if (clickLightTimer !== undefined) host.clearTimeout(clickLightTimer);
@@ -95,11 +105,22 @@
     // otherwise briefly show dim blue (including from recording red). Only
     // outgoing RGB changes; the current mode is restored from live state.
     function clickLight() {
-      if (!lightDemoAllowed() || lightDemoTimer !== undefined) return false;
+      // A sent-click dip after release would hide a finger still on the pad.
+      if (touchLightEnabled || !lightDemoAllowed() || lightDemoTimer !== undefined) return false;
       stopClickLight();
       clickBlue = G.wandLastLightState === "mouse" ? 0.025 : 0.25;
       clickLightTimer = host.setTimeout(function () { clickLightTimer = undefined; sync(); }, 90);
       sync(); native.log("CLICK_LIGHT"); return true;
+    }
+    // Ethan's "hovering" means actual pad contact. The receiver has already
+    // checked freshness. The existing logical mouse bit supplies the switch,
+    // independent of scroll classification, pointer follow and action pause.
+    function touchLight(enabled, touched) {
+      if (dead) return;
+      touchLightEnabled = !!enabled && !!G.wandHasTouchFollow;
+      padTouched = touchLightEnabled && !!touched;
+      if (touchLightEnabled) stopClickLight();
+      sync();
     }
     // An explicitly requested, bounded hardware demonstration. Only the emitted
     // RGB value changes: canonical mode state, controls and stored firmware do not.
@@ -136,6 +157,11 @@
       if (clickLightTimer !== undefined) {
         if (!lightDemoAllowed()) stopClickLight();
         else levels = [0, 0, clickBlue];
+      }
+      if (touchLightEnabled && (padTouched || (previousMask & 1)) && lightDemoTimer === undefined &&
+          (G.wandLastLightState === "mouse" || G.wandLastLightState === "idle") && feedbackAllowed()) {
+        if (previousMask & 1) levels = padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press;
+        else if (padTouched) levels = TOUCH_LIGHT.touch;
       }
       var key = levels.join(",");
       if (key !== lastLight) { lastLight = key; native.light(levels[0], levels[1], levels[2]); }
@@ -276,7 +302,7 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
       teardown: function () { stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },

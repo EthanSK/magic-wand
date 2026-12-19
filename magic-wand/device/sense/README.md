@@ -12,6 +12,21 @@ The touch pad does not wake it. Use the matching firmware for the physical layou
 A board running the previous layout can interpret idle wires as held keys and
 refuse a wireless update. In that case migrate over USB.
 
+## Touch and click light
+
+On a connected touch-pad Sense, the light follows the pad and the mouse
+switch even while Mac actions are paused. Rest a finger on the pad, press
+the switch and release it again. The touch colour returns until you lift.
+The sensor reports contact, not the distance to a hovering finger. Other
+mode and power indicators keep priority, including recording and sleep.
+The board can still flash white briefly to acknowledge a press in the dark.
+
+See [the colour key](../../wand.json) under `senseLightFeedback`. Turn
+off **Touch and click light** in Settings to restore the usual mode light
+and sent-click pulse. The switch in Diagnostics is temporary.
+
+## Previous wake layout
+
 On the previous touch-pad layout, firmware 27 arms all five switches for deep
 standby. Click the mouse button (D0) or any corner key (D2, D6, D8, D9) once.
 There is no need to hold it. The wake click starts the board. Wait for the

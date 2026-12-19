@@ -93,7 +93,18 @@ final class WandVirtualPuck {
         return api?.invokeMethod("lightDemo", withArguments: [on])?.toBool() ?? false
     }
 
-    /// A sent click briefly acknowledges in blue without changing mode state.
+    // Only cross into JavaScript when the contact or its setting changes.
+    // nil restores the original mode lights. This cache dies with the link.
+    var touchLightEnabled = false
+    private var shownTouch: Bool?
+    func showTouch(_ touched: Bool) {
+        let contact = touchLightEnabled ? touched : nil
+        guard !dead, contact != shownTouch else { return }
+        shownTouch = contact
+        _ = api?.invokeMethod("touchLight", withArguments: [touchLightEnabled, touched])
+    }
+
+    /// Outside the contact display, a sent click briefly acknowledges in blue.
     func clickLight() {
         guard !dead else { return }
         _ = api?.invokeMethod("clickLight", withArguments: [])

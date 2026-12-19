@@ -86,6 +86,7 @@ struct WandSettingsView: View {
                         // Ethan's firmware-17 rule, not an option: report it, never offer to turn it off.
                         Label("Moves only while your finger is on the touch pad.", systemImage: "hand.point.up.left")
                             .foregroundStyle(.secondary)
+                        toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
                     }
                 }
                 panel("Controls", icon: "switch.2") {

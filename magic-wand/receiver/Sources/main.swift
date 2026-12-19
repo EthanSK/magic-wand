@@ -499,7 +499,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
         let oldCircle=debugControlFlags[.circleScreenshot]
-        for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.hudRightClick,
+        for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,
             .screenshotTripleClick,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
@@ -510,6 +510,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if oldSwap != senseRoleRouter.hasSwappedControls || oldCircle != debugControlFlags[.circleScreenshot] {guide?.refreshVisibleContent()}
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
+        if let virtual=senseVirtual, pointerInputPolicy.requiresTouch {
+            virtual.touchLightEnabled = debugControlFlags[.touchLight] == true
+            virtual.showTouch(pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime))
+        }
         hasHUDRightClick=debugControlFlags[.hudRightClick] == true
         let shortcut=debugControlFlags[.screenshotTripleClick] == true
         if shortcut != hasScreenshotTripleClick {nativeClicks.cancel();tripleClick.cancel()}

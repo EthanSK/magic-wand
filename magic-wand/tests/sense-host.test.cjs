@@ -438,3 +438,74 @@ test("normal native drag trial emits no legacy release click or follow choice", 
  assert(!s.lines.some(l=>/^@WAND .*,1$/.test(l)),"native edges own the click even before the host-held flag arrives");
  assert.equal(s.ctx.moveLatched,false,"release cannot enable follow");
 });
+
+test("Sense pad contact and the physical switch have independent, steady lights", () => {
+  const s = createSense({zero:'{"x":0,"y":0,"z":0}', options:{hasTouchFollow:true,hasNativeMouseDrag:true}});
+  const palette = JSON.parse(read("wand.json")).senseLightFeedback.touchLight;
+  const current = () => s.lights.at(-1).map(c => Math.round(c * 255));
+  assert.equal(new Set(Object.values(palette).map(String)).size, 3);
+  s.api.repl("global.wandManualClickExperiment=true;setMouseFollow(false);");
+  s.api.holdSensor(true); // Diagnostics pause: no follow or sent-click needed.
+  s.api.touchLight(true,false);
+  assert.deepEqual(current(),[0,0,0]);
+  const before=s.lines.length;
+  s.api.touchLight(true,true);
+  assert.deepEqual(current(),palette.touch);
+  const count = s.lights.length;
+  s.frames(200,0);
+  assert.equal(s.lights.length,count,"no repeated writes during a steady contact");
+  assert(!s.lines.slice(before).some(l=>/^@(BOTTOM|MIDDLE|STT) /.test(l)));
+  for(let i=0;i<3;i++) {
+    s.frames(1,1);
+    assert.deepEqual(current(),palette.touchAndPress);
+    s.frames(34,1);
+    assert.deepEqual(current(),palette.touchAndPress,"stays on past the board's brief wake flash");
+    s.frames(1,0);
+    assert.equal(s.api.clickLight(),false,"late click acknowledgement cannot hide contact");
+    assert.deepEqual(current(),palette.touch);
+    s.advance(.2);
+    assert.deepEqual(current(),palette.touch);
+  }
+  s.frames(1,1);s.api.touchLight(true,false);
+  assert.deepEqual(current(),palette.press,"lift while switch held");
+  s.api.touchLight(true,true);assert.deepEqual(current(),palette.touchAndPress);
+  s.frames(1,0);s.api.touchLight(true,false);
+  assert.deepEqual(current(),[0,0,0]);
+  s.api.repl("setMouseFollow(true);");
+  s.api.touchLight(true,true);assert.deepEqual(current(),palette.touch);
+  s.api.touchLight(false,true);assert.deepEqual(s.lights.at(-1),[0,0,.35]);
+  assert(s.api.clickLight(),"off restores sent-click acknowledgement");
+  s.api.touchLight(true,true);s.advance(.2);assert.deepEqual(current(),palette.touch);
+  const legacy=createSense({zero:'{"x":0,"y":0,"z":0}'});
+  legacy.api.repl("setMouseFollow(true);");legacy.api.touchLight(true,true);
+  assert.deepEqual(legacy.lights.at(-1),[0,0,.35]);
+});
+
+test("Sense touch light yields to modes, warning phases, demos and teardown", () => {
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}', options:{hasTouchFollow:true}});
+  s.api.repl("setMouseFollow(true);");
+  s.api.touchLight(true,true);
+  const touch=s.lights.at(-1);
+  for(const [on,off,rgb] of [
+    ["setWandRecording(true)","setWandRecording(false)",[.35,0,0]],
+    ["setHUDOpen(true)","setHUDOpen(false)",[0,.35,0]],
+    ["scrollHeld=true","scrollHeld=false",[0,.35,.35]],
+    ["calibrationLit=true","calibrationLit=false",[.45,.45,.45]],
+    ["global.wandDeskSleeping=true","global.wandDeskSleeping=false",[0,0,0]]
+  ]){
+    s.api.repl(on+";updateLights();");
+    assert.deepEqual(s.lights.at(-1),rgb,on);
+    s.api.touchLight(true,false);s.api.touchLight(true,true);
+    assert.deepEqual(s.lights.at(-1),rgb);
+    s.api.repl(off+";updateLights();");
+    assert.deepEqual(s.lights.at(-1),touch,off);
+  }
+  assert(s.api.lightDemo(true));assert.deepEqual(s.lights.at(-1),[1,0,0]);
+  s.api.touchLight(true,false);
+  assert(s.logs.includes("LIGHT_DEMO_CANCELLED"));
+  s.api.touchLight(true,true);
+  s.api.repl("global.WAND_UPDATING=true;updateLights();");
+  assert.notDeepEqual(s.lights.at(-1),touch);
+  s.api.teardown();const n=s.lights.length;s.api.touchLight(true,false);s.advance(4);
+  assert.equal(s.lights.length,n);
+});

@@ -2046,6 +2046,15 @@ physical preference for the stronger speed still needs user confirmation.
 
 ## 2026-10-31 — Sense light feedback must retain mode ownership
 
+On a touch-pad Sense, physical contact, allowed pointer movement and a
+click sent to macOS are three different signals. Paused actions still
+receive contact. Free follow allows movement even without contact. Use
+the existing fresh pad reading and logical switch mask for the light,
+and keep the delayed sent-click dip from hiding a held colour. Test both
+release orders, disabled feedback and mode changes in the Sense host and
+through JavaScriptCore. RGB commands cannot establish the colour seen
+through the shell. — 2026-12-19
+
 The canonical program still chooses the mode and RGB hue. Scale only the
 Sense adapter's outgoing values for that mode's own physical button; do not
 brighten the HUD light when only the mouse button is down. Raw sleep-warning

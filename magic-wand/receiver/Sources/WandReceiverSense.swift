@@ -111,7 +111,11 @@ extension WandReceiver {
         let booted = virtual.boot(sources, zero: zero, runtime: runtimeVersion, revision: bridgeRevision(sources.bridge),
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
                                   hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
-        if booted {virtual.send("global.wandHasButtonJoltGuard="+(debugControlFlags[.buttonJoltGuard] == true ? "true":"false")+";")}
+        if booted {
+            virtual.touchLightEnabled = pointerInputPolicy.requiresTouch && debugControlFlags[.touchLight] == true
+            virtual.showTouch(false)
+            virtual.send("global.wandHasButtonJoltGuard="+(debugControlFlags[.buttonJoltGuard] == true ? "true":"false")+";")
+        }
         appliedSensePointerGain = booted ? sensePointerGain : nil
         if actionPause.paused { virtual.holdSensor(true) } // Debug pause keeps full-rate telemetry.
         log("SENSE_CONNECTED", transport.rawValue, info.firmware, "program", booted ? "complete" : "FAILED", "knownZero", zero != nil,
@@ -199,8 +203,11 @@ extension WandReceiver {
 
     func refreshSenseTouchFollowing() {
         guard pointerInputPolicy.requiresTouch else{return}
+        // Pausing Mac actions must not hide Ethan's finger on the pad.
+        let now=ProcessInfo.processInfo.systemUptime
+        senseVirtual?.showTouch(pointerInputPolicy.isTouching(at:now))
         guard ready,!restoring,!actionPause.paused else{appliedSenseTouch=nil;return}
-        let active=pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let active=pointerInputPolicy.allowsPointer(at:now)
         guard appliedSenseTouch != active else{return}
         appliedSenseTouch=active
         if screenshot.isTracing || handwriting != nil {return}

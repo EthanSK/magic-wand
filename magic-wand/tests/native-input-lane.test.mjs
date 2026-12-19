@@ -49,6 +49,35 @@ lane.sync {
  }
  precondition(rows.contains{$0.hasPrefix("@RAW ")},"canonical motion is delivered before main can run")
  print("movement verified")
+ // The real Swift-to-JavaScript light adapter must distinguish contact
+ // from a switch press even when the host isn't following the pointer.
+ let lamp=WandVirtualPuck(sources:sources,clock:{t})!
+ var rgb:[[Int]]=[]
+ lamp.onLight={r,g,b in rgb.append([r,g,b].map { Int(($0 * 255).rounded()) })}
+ precondition(lamp.boot(sources,zero:#"{"x":0,"y":0,"z":0}"#,runtime:"fixture",revision:"fixture",hasTouchFollow:true,hasNativeMouseDrag:true))
+ lamp.send("global.wandManualClickExperiment=true;setMouseFollow(false);")
+ lamp.holdSensor(true)
+ let manifest=try! JSONSerialization.jsonObject(with:Data(text("wand.json").utf8)) as! [String:Any]
+ let feedback=manifest["senseLightFeedback"] as! [String:Any]
+ let palette=feedback["touchLight"] as! [String:[Int]]
+ lamp.touchLightEnabled=true
+ lamp.showTouch(true)
+ precondition(rgb.last==palette["touch"])
+ let writes=rgb.count
+ for _ in 0..<100 { lamp.showTouch(true) }
+ precondition(rgb.count==writes)
+ lamp.deliver(time:t,mask:1,accel:nil,gyro:nil)
+ precondition(rgb.last==palette["touchAndPress"])
+ lamp.showTouch(false)
+ precondition(rgb.last==palette["press"])
+ lamp.showTouch(true)
+ lamp.deliver(time:t+0.05,mask:0,accel:nil,gyro:nil)
+ lamp.clickLight()
+ precondition(rgb.last==palette["touch"])
+ lamp.touchLightEnabled=false
+ lamp.showTouch(true)
+ precondition(rgb.last==[0,0,0])
+ lamp.teardown()
  puck.send("setTimeout(function(){print('worker-timer');},5);")
 }
 // Deliberately do not pump RunLoop.main while the worker timer fires.

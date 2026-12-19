@@ -94,12 +94,14 @@ test('the real Sense touch lifecycle starts, releases and rearms without replay'
   writeFileSync(join(dir,'main.swift'),`import Foundation
 func log(_ items:Any...){}
 struct Pause {var paused=false}
+final class Lamp {var on=false;func showTouch(_ on:Bool){self.on=on}}
 struct Router {mutating func interrupt()->Int{0}}
 struct Motion {mutating func reset(){}}
 struct Stream {var suspensions=0;mutating func suspend(){suspensions+=1}}
 struct Shot {var ownsPointer=false,isTracing=false}
 struct Dwell {var following=false;mutating func follow(_ active:Bool){following=active}}
 final class Rig {
+ var senseVirtual:Lamp?=Lamp()
  var handwriting:Bool?
  var navStream=Stream(),moveStream=Stream(),legacyHUDStream=Stream()
  var pointerInputPolicy=WandPointerInputPolicy(),appliedSenseTouch:Bool?
@@ -139,8 +141,21 @@ precondition(tracing.dwell.following && tracing.commands.last=="setMouseFollow(t
 rig.actionPause.paused=true
 _ = rig.pointerInputPolicy.observe("in D4=1:3",at:ProcessInfo.processInfo.systemUptime)
 rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following)
+precondition(rig.senseVirtual?.on==true,"pausing Mac actions leaves physical contact visible")
 rig.actionPause.paused=false;rig.refreshSenseTouchFollowing();precondition(rig.dwell.following)
 rig.pointerInputPolicy.resetTouch();rig.refreshSenseTouchFollowing();precondition(!rig.dwell.following)
+precondition(rig.senseVirtual?.on==false)
+rig.pointerInputPolicy.touchGateEnabled=false
+rig.pointerInputPolicy.touchPin="D0"
+_ = rig.pointerInputPolicy.observe("in D0=1:24 t0=1",at:ProcessInfo.processInfo.systemUptime-14)
+rig.refreshSenseTouchFollowing()
+precondition(rig.dwell.following && rig.senseVirtual?.on==false,"free follow never fabricates or retains expired contact")
+_ = rig.pointerInputPolicy.observe("in D0=1:24 t0=1",at:ProcessInfo.processInfo.systemUptime)
+rig.refreshSenseTouchFollowing()
+precondition(rig.senseVirtual?.on==true && rig.dwell.following)
+_ = rig.pointerInputPolicy.observe("in D0=0:25 t0=2",at:ProcessInfo.processInfo.systemUptime)
+rig.refreshSenseTouchFollowing()
+precondition(rig.senseVirtual?.on==false && rig.dwell.following)
 print("PASS")`);
   const policy=fileURLToPath(new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url));
   const built=spawnSync('swiftc',[policy,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);

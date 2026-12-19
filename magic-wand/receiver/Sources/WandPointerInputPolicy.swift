@@ -72,10 +72,13 @@ struct WandPointerInputPolicy {
         touched = level; touchedAt = now
         return true
     }
-    func allowsPointer(at now: Double) -> Bool {
-        guard requiresTouch && touchGateEnabled else { return true }
+    // The pad light follows physical contact, even when "Touch to move" is off.
+    func isTouching(at now: Double) -> Bool {
         guard touched == true, let touchedAt, now >= touchedAt else { return false }
         return now - touchedAt <= Self.touchLifetime
+    }
+    func allowsPointer(at now: Double) -> Bool {
+        !requiresTouch || !touchGateEnabled || isTouching(at: now)
     }
     func delta(x: Int, y: Int, at now: Double) -> (x: Int, y: Int)? {
         guard allowsPointer(at: now) else { return nil }

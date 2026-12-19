@@ -30,6 +30,22 @@ def direct_firmware(layout):
     return {sketch: source[:source.index(start)] + "\n".join(rows) + "\n" + source[source.index(end):]}
 
 
+def touch_light(wand):
+    # The Sense adapter is bundled directly in the receiver. Derive only its
+    # contact colours here, keeping the Puck program and its hashes unchanged.
+    host = ROOT / "device" / "sense" / "wand-sense-host.js"
+    palette = wand["senseLightFeedback"]["touchLight"]
+    if set(palette) != {"touch", "press", "touchAndPress"} or any(
+        len(rgb) != 3 or any(type(c) is not int or not 0 <= c <= 255 for c in rgb)
+        for rgb in palette.values()
+    ):
+        raise ValueError("Invalid Sense touch light colours")
+    start, end = "// BEGIN GENERATED TOUCH LIGHT", "// END GENERATED TOUCH LIGHT"
+    source = host.read_text()
+    return {host: (source[:source.index(start)] + start + "\n  var TOUCH_LIGHT = " +
+                 json.dumps(palette) + ";\n  " + source[source.index(end):])}
+
+
 def artifacts():
     wand = json.loads((ROOT / "wand.json").read_text())
     keys = json.loads((ROOT / "hardware/xiao-wand-dashboard/replacement-keys.json").read_text())
@@ -119,10 +135,16 @@ def artifacts():
               f'            inputs.append(("{mouse["rest"]}", "Mouse rest contact", 0))',
               "        }", '        inputs.append(("D4", "Touch pad", 0))',
               "        return inputs", "    }", "}"]
+    # Both controls explain the same physical LED. Keep their legend together.
+    copy = wand["senseLightFeedback"]["touchLightCopy"]
+    js += f"export const TOUCH_LIGHT_COPY = {json.dumps(copy, ensure_ascii=False)};\n"
+    swift += ["enum WandTouchLightCopy {",
+              f'    static let label = {json.dumps(copy["label"], ensure_ascii=False)}',
+              f'    static let note = {json.dumps(copy["note"], ensure_ascii=False)}', "}"]
     protocol = ROOT / "receiver/Sources/WandSenseProtocol.swift"
     source = protocol.read_text()
     start, end = "// BEGIN GENERATED SENSE CONTROL ROLES", "// END GENERATED SENSE CONTROL ROLES"
     a, b = source.index(start), source.index(end) + len(end)
     source = source[:a] + start + "\n" + "\n".join(swift) + "\n" + end + source[b:]
     return {ROOT / "hardware/xiao-wand-dashboard/control-roles.mjs": js, protocol: source,
-            **direct_firmware(direct)}
+            **direct_firmware(direct), **touch_light(wand)}

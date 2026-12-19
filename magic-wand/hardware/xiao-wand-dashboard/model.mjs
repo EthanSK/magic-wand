@@ -1,6 +1,6 @@
 // Hardware-independent wire protocol and display state. No device access.
 // Read by app.mjs and the dashboard tests. — author unverified; GPT-6.1 Sol
-import {SENSE_CONTROL_ROLES,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
+import {TOUCH_LIGHT_COPY,SENSE_CONTROL_ROLES,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
 export {senseRolePin,sensePinRole};
 export const BUTTONS = [
   // Ethan: "They no longer have specific fingers, just have them like one,
@@ -64,6 +64,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "reviewAxisGestures": "ON: different path · chooses nod/shake instead of the existing review circles. Applies only in review.",
   "wandGuide": "Same movement path · ON shows an instruction panel. Movement processing does not change.",
   "verticalInversion": "Same movement path · ON reverses vertical direction from the adopted mounting. OFF is normal.",
+  "touchLight": "Same movement path · ON shows touch and click colours even while actions are paused. OFF restores the usual mode light.",
   "touchRecenter": "Same movement path · ON watches touch double taps for the centre command. OFF skips that command.",
   "hudRightClick": "Same movement path · ON treats a closed-HUD double press as a native right click. OFF: the double press only closes.",
   "smoothPageScroll": "ON scrolls the page in every direction. OFF restores Back and Forward swipes and your Fine scroll steps setting.",
@@ -115,7 +116,7 @@ export function receiverFeatures(actions,ageMs=0){
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
   const steady=direct&&fractional&&facts.settings?.values?.steadyAim===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
-  const keys={'op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const keys={'op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
@@ -190,6 +191,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('inversion','Vertical inversion',sense?facts.touchFollow?.hasVerticalInversion:undefined,'Off matches the adopted wire-side-up mounting. On reverses up and down for a session comparison.'),
   ];
   const fixed=(id,label,value,note,inactive=false)=>flags.push(flag(id,label,value,note,inactive));
+  fixed('touch-light',TOUCH_LIGHT_COPY.label,facts?.settings?.values?.touchLight,TOUCH_LIGHT_COPY.note,!touch);
   fixed('touch-centre','Touch double-tap to centre',sense&&touch,'Two short touch-pad taps centre the pointer. Held mouse/HUD actions suppress this gesture.');
   fixed('hud-right-click','HUD double-click to right-click',typeof native==='boolean'?true:undefined,'Double-click the HUD button from closed for a normal right-click. With the HUD open, double-click closes it.');
   fixed('screenshot','Screenshot triple-click',typeof native==='boolean'?true:undefined,'Three mouse-button clicks enter screenshot selection. Screenshot HUD controls are also available.');

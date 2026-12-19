@@ -799,3 +799,15 @@ test('OP1 comparison stays first, starts off and distinguishes separate reports 
  actions.paused=true;assert.equal(flag().state,'inactive');assert(flag().canToggle);
  actions.connected=false;assert.doesNotMatch(flag().note,/2.8 pt/);
 });
+
+test('Touch and click light remains available during pause independently of touch to move',()=>{
+ const settings={values:{touchLight:true,touchToMove:false},defaults:{touchLight:true},sessionSupported:['touchLight'],sessionSelectable:['touchLight']};
+ const actions={available:true,ready:true,connected:true,paused:true,features:{device:'sense',touchFollow:{required:true},settings}};
+ const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='touch-light');
+ assert.equal(flag().state,'on');assert.equal(flag().defaultValue,true);
+ assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Sky blue.*gold.*violet/);
+ settings.values.touchLight=false;settings.sessionOnly=['touchLight'];
+ assert.equal(flag().state,'off');assert(flag().sessionOnly);
+ actions.features.touchFollow.required=false;settings.sessionSelectable=[];
+ assert.equal(flag().state,'inactive');assert(!flag().canToggle);
+});
