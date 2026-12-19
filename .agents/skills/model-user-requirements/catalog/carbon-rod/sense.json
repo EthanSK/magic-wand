@@ -139,5 +139,10 @@
     "id": "sense-usb-cross-lock",
     "status": "active",
     "text": "React USB insertion loads on the holder with a removable transverse keeper or equivalent positive stop. Prevent the keeper sliding out or lifting clear. Preserve the board seat, direct wiring, rounded strap and light grip, deliberate release, USB access and rod fit. Keep the catch load off wires and solder joints. A separate removable lock is acceptable if needed."
+  },
+  {
+    "id": "r114-sense-peg-fit",
+    "status": "evidence",
+    "text": "The user reported a good initial fit with the printed R114 XIAO lock. The two pegs sit in the holder and block the sliding clip’s exit path without requiring matching holes in the clip. Retention over repeated USB insertions remains unverified."
   }
 ]

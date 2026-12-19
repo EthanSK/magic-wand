@@ -104,5 +104,10 @@
     "id": "r100-rail-support-identification",
     "status": "evidence",
     "text": "On R100 the top-left outer battery rail looked broken during cleanup. A removable rod support may have been mistaken for part of the rail. No rail damage or filament fault was confirmed. Distinguish the removable supports from the permanent battery guides in future release checks."
+  },
+  {
+    "id": "r114-inner-rail-cleanup",
+    "status": "evidence",
+    "text": "On R114 the user reported that a piece snapped off inside the battery rail. It is unclear whether the piece was disposable support or part of the permanent guide. Both slices show a straight pull can catch the support under the curved finger rest. The long inner guide, its retaining lip and the joint to the rest should remain intact. The condition of the printed rail is unconfirmed."
   }
 ]
