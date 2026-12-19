@@ -75,6 +75,7 @@ def artifacts():
           "}\n")
     swift = ["// Generated from wand.json roles and replacement-keys.json electrical identities.",
              "enum WandSenseControlRoles {", f"    static let minimumFirmware = {roles['minimumFirmware']}",
+             f'    static let previousContacts = ("{mouse["press"]}", "{mouse["rest"]}")',
              f"    static let directFirmware = {boundary}",
              f'    static let directMouse = "{direct["mouse"]}", directTouch = "{direct["touch"]}"',
              f'    static let mouseRest = {1-direct["mousePressed"]}',

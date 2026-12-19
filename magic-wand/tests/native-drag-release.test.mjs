@@ -41,7 +41,7 @@ final class Harness {
  final class Ctx {var isActive=false};let context=Ctx();var hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false,hudOpenedAt=0.0,clickGate:String?
  func closeHUD(reason:String,notifyNative:Bool=true){hudSession=false}
  func noteClickGate(_ gate:String?){clickGate=gate}
- func transition(to next:Int,at:CGPoint){buttons=next;transitions.append(next)}
+ func transition(to next:Int,at:CGPoint,op1Tap:Bool=false){buttons=next;transitions.append(next)}
  func queue(_ s:String){}
  func scheduleDwell(){}
  func setCircleLight(_ on:Bool){}

@@ -23,6 +23,7 @@ func log(_ v:Any...) {}
 enum Tap {case cghidEventTap}
 struct Posted:Equatable {let kind:String,at:CGPoint,dx:Int,dy:Int}
 final class Event {
+ var location:CGPoint {p.at}
  let p:Posted;var flags=CGEventFlags()
  init(_ p:Posted){self.p=p}
  func post(tap:Tap){Harness.posted.append(p)}
@@ -30,6 +31,7 @@ final class Event {
 }
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
 final class Harness {
+ var op1Aim:WandClickAim?
  var nativeClicks=WandNativeClicks()
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
@@ -183,7 +185,7 @@ print("PASS: fresh immediate input; late net movement, edges, clamping, HUD and 
  try {
   writeFileSync(join(dir,'main.swift'),code);
   const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
-  const built=spawnSync('swiftc',['-Onone',S('WandRunLoop.swift'),S('WandPointerCatchup.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const built=spawnSync('swiftc',['-Onone',S('WandRunLoop.swift'),S('WandPointerCatchup.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandClickAim.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
   assert.equal(run.status,0,run.stdout+run.stderr);

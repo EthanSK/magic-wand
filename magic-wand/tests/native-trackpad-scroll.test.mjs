@@ -93,7 +93,7 @@ ${wheel}
  func currentPointerOrigin()->CGPoint{.zero}
  var physicalDuration:Double?
  func mouseButtonPhysicalTapDuration()->Double?{physicalDuration}
- func transition(to next:Int,at:CGPoint){buttons=next}
+ func transition(to next:Int,at:CGPoint,op1Tap:Bool=false){buttons=next}
  func queue(_ s:String){}
  func setCircleLight(_ on:Bool){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){mouseOn+=1}
@@ -339,7 +339,7 @@ final class ReleaseHarness {
  let anchor=CGPoint(x:90,y:120)
  func currentPointerOrigin()->CGPoint {anchor}
  func mouseButtonPhysicalTapDuration()->Double? {physicalDuration}
- func transition(to next:Int,at:CGPoint) {buttons=next}
+ func transition(to next:Int,at:CGPoint,op1Tap:Bool=false) {buttons=next}
  func scheduleDwell(){}
  func queue(_ message:String){}
  func setCircleLight(_ on:Bool){}

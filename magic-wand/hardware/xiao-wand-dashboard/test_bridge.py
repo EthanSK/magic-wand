@@ -181,6 +181,11 @@ class BridgeTests(unittest.TestCase):
   status={'pid':4242,'actionsPaused':False,'updatedAt':'2026-12-10T20:00:00Z','device':'sense','directPointerSmoothing':True,'directPointerStillnessRejection':False,'nativeMouseDrag':True,'hasDoubleClickHoldScroll':True,'guideVisible':False,'devicePath':'private','experiment':{'sensorHz':416,'reportsPerSecond':225.5,'pointerEventsPerSecond':0,'label':'private'},'options':{'controlVersion':3,'quietMouseHold':False,'flickScroll':False,'private':'secret'},'touchFollow':{'required':True,'hasVerticalInversion':False},'settings':{'values':{'flickScroll':True}}}
   _,a=self.actions(status);a.wall=lambda:calendar.timegm(time.strptime('2026-12-10T20:00:02Z','%Y-%m-%dT%H:%M:%SZ'))
   result=a.state()['features'];self.assertTrue(result['directPointerSmoothing']);self.assertFalse(result['options']['flickScroll']);self.assertEqual(result['rates']['sensorHz'],416);self.assertEqual(result['ageSeconds'],2)
+  status['op1Aim']={'samples':1,'separate':0,'legacy':False,'mean':2.5,'last':2.5,'x':100,'y':200}
+  self.assertEqual(a.features(status)['op1Aim'],{'samples':1,'separate':0,'legacy':False,'mean':2.5,'last':2.5})
+  status['op1Aim']['last']=float('nan')
+  self.assertNotIn('op1Aim',a.features(status))
+  del status['op1Aim']
   self.assertNotIn('private',json.dumps(result));self.assertNotIn('settings',result)
   a.wall=lambda:calendar.timegm(time.strptime('2026-12-10T20:00:06Z','%Y-%m-%dT%H:%M:%SZ'));self.assertTrue(a.state()['features']['directPointerSmoothing'],'unchanged state stays current while its exact receiver process lives')
   a.alive=lambda pid:False;self.assertNotIn('features',a.state());a.alive=lambda pid:True
@@ -258,6 +263,21 @@ class BridgeTests(unittest.TestCase):
   def restarted(root):
    status=self.trial_status();status['pid']=9999;(root/'status.json').write_text(json.dumps(status))
   root,a=self.actions(self.trial_status(),receiver=restarted);self.assertEqual(a.trial('pointerSmoothing',False,.1)[1]['outcome'],'unknown')
+ def test_op1_trial_and_readback_use_the_same_setting_name(self):
+  status=self.trial_status()
+  keys=['op1Aim','1op','op1.aim','op-1','A'*65]
+  status['settings'].update(sessionSupported=keys,sessionSelectable=keys,sessionOnly=keys,
+      values={key:True for key in keys},defaults={key:False for key in keys})
+  _,a=self.actions(status)
+  settings=a.features(status)['settings']
+  for field in ('sessionSupported','sessionSelectable','sessionOnly'):
+   self.assertEqual(settings[field],['op1Aim'])
+  self.assertEqual(settings['defaults'],{'op1Aim':False})
+  self.assertEqual(settings['values'],{'op1Aim':True})
+  headers={'Host':'127.0.0.1:8872','Origin':'http://127.0.0.1:8872','Content-Type':'application/json'}
+  for key in keys:
+   body=json.dumps({'setting':key,'enabled':False}).encode()
+   self.assertEqual(parse_feature_post(headers,body,8872)[0],200 if key=='op1Aim' else 400)
  def test_session_trial_post_refuses_cross_origin_persistence_and_arbitrary_shapes(self):
   ok={'Host':'127.0.0.1:8872','Origin':'http://127.0.0.1:8872','Content-Type':'application/json','Sec-Fetch-Site':'same-origin'}
   self.assertEqual(parse_feature_post(ok,b'{"setting":"pointerSmoothing","enabled":false}',8872),(200,{'setting':'pointerSmoothing','enabled':False}))

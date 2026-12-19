@@ -70,7 +70,7 @@ final class Harness {
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
   return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,singleHoldResize:resize)
  }
- func transition(to:Int,at:CGPoint){
+ func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
   if to==1 && buttons==0 {downs+=1}
   if to != buttons {counts.append(nativeClicks.count(down:to==1,at:at))}
   buttons=to

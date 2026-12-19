@@ -38,6 +38,8 @@ struct Settings { var senseAxes = WandSenseAxes.standard }
 final class Dashboard { func packet(_ v: @escaping () -> [String: Any]) {} }
 enum Transport: String { case bluetooth = "Bluetooth" }
 final class Receiver {
+    let op1Aim:Bool?=nil
+    func observeOP1(mask:Int?=nil,synthetic:Bool=false,report:String?=nil,at now:Double) {}
     var pointerInputPolicy=WandPointerInputPolicy()
     func refreshSenseTouchFollowing() {}
     func handleSenseTouchEvent(_ text:String,at arrival:Double) {}

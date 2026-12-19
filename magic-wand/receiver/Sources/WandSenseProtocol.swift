@@ -139,6 +139,7 @@ enum WandSenseButtons {
 // Generated from wand.json roles and replacement-keys.json electrical identities.
 enum WandSenseControlRoles {
     static let minimumFirmware = 17
+    static let previousContacts = ("D0", "D7")
     static let directFirmware = 28
     static let directMouse = "D2", directTouch = "D0"
     static let mouseRest = 0

@@ -259,6 +259,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var senseMouseButtonTimer=WandSenseMouseButtonTimer()
     var senseSpeechButtons=WandSenseSpeechButtons()
     var senseRoleRouter=WandSenseRoleRouter()
+    var op1Aim:WandClickAim?
     var debugControlFlags: [WandSetting:Bool] = [:]
     var hasTouchRecenter=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
     var hasPointerDuringHUD=true, hasSustainedScrolling=true
@@ -511,6 +512,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let shortcut=debugControlFlags[.screenshotTripleClick] == true
         if shortcut != hasScreenshotTripleClick {nativeClicks.cancel();tripleClick.cancel()}
         hasScreenshotTripleClick=shortcut
+        let compare=settings.sessionFlag(.op1Aim,otherwise:WandSetting.op1Aim.defaultFlag)
+        debugControlFlags[.op1Aim]=compare
+        if compare && senseRoleRouter.hasReplacementKeys {
+            if op1Aim == nil {
+                let previous=senseRoleRouter.firmware < WandSenseControlRoles.directFirmware
+                op1Aim=WandClickAim(legacyContacts:previous ? WandSenseControlRoles.previousContacts:nil)
+            }
+        } else {op1Aim=nil}
         debugControlFlags[.automaticCalibration]=settings.sessionFlag(.automaticCalibration,otherwise:WandSetting.automaticCalibration.defaultFlag)
         if !usesDeskCalibration { cancelDeskCalibration() }
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
@@ -759,6 +768,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         value["buttonCheck"]=buttonCheck.status
+        if let op1Aim {value["op1Aim"]=op1Aim.status}
         // The instruction panel's actual visibility; an agent's request id once applied.
         value["guideVisible"]=guide?.visible ?? false
         value["experiment"]=experiment.status
@@ -2540,7 +2550,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // No double-click delay: the existing physical-time double/triple
             // recogniser follows this release and keeps its recenter/screenshot.
             let point=currentPointerOrigin()
-            transition(to:1,at:point);transition(to:0,at:point)
+            transition(to:1,at:point,op1Tap:true);transition(to:0,at:point)
             senseVirtual?.clickLight();log("MANUAL_TAP_CLICK")
         }
         // A delayed short tap is not an accepted scroll. Cancel its native
@@ -2832,7 +2842,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         event.setIntegerValueField(.mouseEventClickState,value:clickCount)
         return event
     }
-    func transition(to next: Int, at point: CGPoint) {
+    func transition(to next: Int, at point: CGPoint, op1Tap:Bool=false) {
         // Paused: a held native button may still be released, never pressed.
         let next = actionPause.paused ? next & buttons : next
         var point=pointerCatchupButtonPoint(next:next) ?? point
@@ -2847,6 +2857,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
             if event==nil {nativeClicks.cancel()}
             event?.post(tap:.cghidEventTap)
+            // Compare only the point sent for an accepted physical tap. Exclude
+            // native drags, shortcuts, automatic clicks and failed event creation.
+            if op1Tap,button == .left,down,let event {
+                op1Aim?.posted(event.location,at:ProcessInfo.processInfo.systemUptime)
+            }
             log("BUTTON",button == .left ? "LEFT":"RIGHT",down ? "DOWN":"UP","flags",event?.flags.rawValue ?? 0,"clickCount",event?.getIntegerValueField(.mouseEventClickState) ?? 0)
         }
         buttons = next

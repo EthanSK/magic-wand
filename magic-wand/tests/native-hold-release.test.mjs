@@ -43,7 +43,7 @@ final class Harness {
  var recordingPointerPaused=false
  var scrollAnchor:CGPoint?,scrollWatchdog:Timer?
  var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,wheels=0,frames=0,ups=0,downs=0,light=false
- func transition(to:Int,at:CGPoint){if to==1 && buttons==0 {downs+=1;clickPoints.append(at)};buttons=to;if to==0 {ups+=1}}
+ func transition(to:Int,at:CGPoint,op1Tap:Bool=false){if to==1 && buttons==0 {downs+=1;clickPoints.append(at)};buttons=to;if to==0 {ups+=1}}
  func queue(_ s:String){commands.append(s)}
  func enterPointerMode(){hudSession=false}
  func resumeHUDNavigation(){}
