@@ -61,7 +61,7 @@
   },
   {
     "id": "touch-thumb-edge",
-    "status": "active",
+    "status": "superseded",
     "text": "Bring the active pad partway back toward the lower end for a low thumb position. Reduce the separate pressing area to a tiny lip, aiming for under a millimetre of exposed edge with a comfortable rounded, slightly angled ridge. Keep it near flush so the thumb can push up against the lower edge and still touch the pad. Preserve board fit, connector and clip access, independent OP1 retention, full click high and low, free return, lift stop clearance and deliberate opening. Check through travel and in the printed orientation.",
     "supersedes": [
       "touch-lower-click-lip"
@@ -91,5 +91,13 @@
     "id": "touch-post-easy-entry",
     "status": "active",
     "text": "Redesign both upright posts and their path through the DFRobot cradle for easy, straight insertion without forcing the tips or breaking a post. Preserve board location, flat removable clips, release and free click. Check the tightest printed throat and root strength, including the print orientation."
+  },
+  {
+    "id": "touch-edge-full-width",
+    "status": "active",
+    "text": "Make the lower press lip about twice the R111 thickness, rounded and continuous out to both board corners. Keep the edge near flush, the low thumb position and the board, plug and clip clearances.",
+    "supersedes": [
+      "touch-thumb-edge"
+    ]
   }
 ]

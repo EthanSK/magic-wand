@@ -231,5 +231,15 @@
     "id": "touch-off-axis-return",
     "status": "active",
     "text": "Prioritise a free return through the whole permitted press and lift, including off-centre loads and lateral play. Check the moving rim against both OP1 heads, the fixed switch shell and surrounding hardware. Relieve only where needed. Keep reliable button contact and positive retention."
+  },
+  {
+    "id": "switch-snug-free-click",
+    "status": "active",
+    "text": "Keep the switch surround close and the paddle guided sideways without using the switch as a rubbing stop. Remove thin hanging remnants. Keep the vertical click, release, intentional lift and service opening free."
+  },
+  {
+    "id": "loop-open-bottom",
+    "status": "active",
+    "text": "Open both recesses under the moving lift-stop loops through the key-holder deck so the lower edges cannot hit a pocket floor. Preserve the bar, battery retention and hinge support."
   }
 ]

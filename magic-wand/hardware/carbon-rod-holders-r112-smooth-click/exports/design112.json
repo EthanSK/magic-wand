@@ -1,0 +1,25 @@
+{
+  "parts": {
+    "cap": {
+      "before_mm3": 1514.895,
+      "after_mm3": 1757.066,
+      "sha256": "ad9f359d02792eba2436ef78c27e87abaaf9dcaea91ddfacbe6c863d7841f2c1"
+    },
+    "carrier": {
+      "before_mm3": 9410.123,
+      "after_mm3": 9689.504,
+      "sha256": "2e53cc7ce37f5a9974a75445f55e4d12571c4159c3152f825df732c2a77a18b3"
+    }
+  },
+  "guide": "85bdf85213f9bda2a3f3f40d36a7b27fece80621a1cc137a7716846660338fa0",
+  "lip_depth_mm": 2.2,
+  "switch_offset_mm": 0.62,
+  "guide_each_side_mm": 0.4,
+  "slot": [
+    7.5,
+    10.95,
+    25.6,
+    33.4
+  ],
+  "physical_fit_verified": false
+}

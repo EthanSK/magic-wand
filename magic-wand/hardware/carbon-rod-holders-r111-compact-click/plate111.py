@@ -63,13 +63,13 @@ def from_solid(node, shape, ns):
     pair.replace(node.find('{*}mesh'),t,ns)
 
 
-def key(folder):
+def key(folder, assembly=None):
     folder.mkdir(parents=True,exist_ok=True)
     old=read(OLD/'layout.frame.json')
     assert digest(OLD/'layout.3mf')==old['layout_sha256']
     data,m,o,r=unpack(OLD/'layout.3mf')
     ns=m.tag.split('}')[0]+'}'
-    assembly=OUT/'key-carrier.stl'
+    assembly=assembly or OUT/'key-carrier.stl'
     raw=trimesh.load_mesh(assembly,process=False)
     matrix=np.asarray(old['parts']['Key_Carrier']['assembly_to_machine'],dtype=float)
     delta=matrix[2,3]-raw.bounds[1,1]
@@ -130,8 +130,10 @@ def key(folder):
     save_frame(path,frame)
 
 
-def loose(folder):
+def loose(folder, paddle=None):
     paths={name:OUT/'models'/(name+('-assembly' if name in LOOSE[:2] else '')+'.stl') for name in LOOSE}
+    if paddle is not None:
+        paths['Touch_Paddle']=paddle
     build_plate(folder,LOOSE,'R111 touchpad and board posts',paths,'DFR_Post_Bar',[])
     path=folder/'layout.3mf'
     data,m,o,r=unpack(path)

@@ -21,14 +21,14 @@ LABEL='R111-Compact-Keys-Touch-and-XIAO-Lock-A1-mini-PETG-print-only.3mf'
 SLICE=next(H.glob('*-r45-*/slice45.py'))
 
 
-def assemble(folder):
+def assemble(folder, *, carrier=None, paddle=None, title='R111 compact keys, touchpad and XIAO lock'):
     from kit105 import SHIFTS
     from audit108 import checks
     # Regenerate the qualified subassemblies. Preserve the painted supports
     # and their object-specific speeds. Only the placement changes in XY.
     src=Path(os.environ['AGENT_SCRATCH_DIR'])/'components'
-    key(src/'key')
-    loose(src/'moving')
+    key(src/'key',carrier)
+    loose(src/'moving',paddle)
     for kind in ('holder','peg'):
         xiao(src/kind)
     path=src/'key/layout.3mf'
@@ -42,7 +42,7 @@ def assemble(folder):
     ids={n.get('id') for n in resources}
     fresh=iter(range(1201,1300))
     plate=o.find('plate')
-    pair.put(plate,'plater_name','R111 compact keys, touchpad and XIAO lock')
+    pair.put(plate,'plater_name',title)
     for group,alias in [('moving',None),('fittings',None),('holder',None),('peg',PEGS[0]),('peg',PEGS[1])]:
         file=(OLD if group=='fittings' else src/group)/'layout.3mf'
         _,geom,config,layers=unpack(file)

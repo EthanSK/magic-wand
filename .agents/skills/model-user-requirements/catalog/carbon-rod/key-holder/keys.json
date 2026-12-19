@@ -122,5 +122,10 @@
     "id": "touch-sits-proud",
     "status": "evidence",
     "text": "Both touch surfaces feel significantly higher than the surrounding keys. The user estimated about two millimetres, without a measurement. Distinguish the illustrative switch body from its fitted cap."
+  },
+  {
+    "id": "rear-shoulder-curve",
+    "status": "active",
+    "text": "Blend the back of the key holder into the hinge with the same curve on both sides. Keep the compact pivot and short outer battery rail. Round the opposite fingertip rest."
   }
 ]

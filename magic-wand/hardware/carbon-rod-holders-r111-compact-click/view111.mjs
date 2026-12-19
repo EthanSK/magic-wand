@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {groupKeys, validateGuide} from '../carbon-rod-holders/assembly/assembly-data.mjs'
 
-const guide = JSON.parse(readFileSync(new URL('./exports/assembly-guide.json', import.meta.url)))
+const guide = JSON.parse(readFileSync(process.argv[2] ?? new URL('./exports/assembly-guide.json', import.meta.url)))
 const {modules, views} = groupKeys(validateGuide(guide).modules)
 const last = step => step.samples.at(-1)
 const finish = view => last(view.steps.at(-1))
