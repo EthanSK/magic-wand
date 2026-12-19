@@ -3549,6 +3549,13 @@ Cancel on contact or lost continuity. The first calibration cannot wait for
 the ordinary desk detector because its IMU reports already require a zero.
 Keep the calibration key scoped to the board, axes and units. — GPT-6.3 Astra
 
+A two-wire OP1 leaves its unused normally closed input pulled high. Requiring
+that pin to read low prevents the first automatic correction even when all
+controls are idle. Generate the required button checks from the same profile
+as the contact display. Verify open, closed and absent optional readings, and
+reject missing or active required inputs independently. These are replay checks,
+not a physical fit or cursor accuracy test.
+
 ### Sleeping dashboard animation and quick presses
 
 A down, drag and up can all land before the next display frame. Keep both

@@ -227,6 +227,9 @@ function configureInputs(firmware){
   }
   $('holder-controls').replaceChildren();
   for(const input of inputsForFirmware(firmware,observedRestPin).filter(i=>i.group==='click'||i.group==='touch'))$('holder-controls').append(inputRow(input,true));
+  const contacts=contactsForFirmware(firmware,observedRestPin);
+  $('contact-note').hidden=contacts.rest===null;
+  $('contact-history').parentElement.querySelector('.note').hidden=contacts.rest===null;
   $('contact-note').textContent=firmware>=17&&observedRestPin!==null?`Observed sequence: ${observedRestPin} leaves rest, then D0 confirms press. D0 opens before ${observedRestPin} returns, or both arrive in one report.`:replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
   $('aim-state').textContent='Early aim: not installed. Logical click uses the press contact; wand action status is shown separately.';
 }
@@ -264,7 +267,8 @@ function drawTimeline(now){
 function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
-  $('wiring-note').textContent=firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  const mouse=contactsForFirmware(firmware,observedRestPin);
+  $('wiring-note').textContent=mouse.rest===null?`OP1 ${mouse.press} / GND · Touchpad D4`:firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   // Keep hardware status available even before the first firmware packet.
   $('input-details').hidden=!localMode&&!show;
   if($('input-details').dataset.profile!==String(show)){
@@ -318,13 +322,13 @@ function renderR58(now,firmware){
       }));
     }
   }
-  const contacts=contactsForFirmware(firmware,observedRestPin),click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now)):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
+  const contacts=mouse,click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now),firmware):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
   $('logical-mouse-state').textContent=state.fresh(now)?(state.latest.buttons.thumb?'Pressed':'Released'):'Unknown';
   const signature=JSON.stringify([contacts,pins.contactHistory]);
   if(signature!==contactKey){
     contactKey=signature;
-    const reports=pins.contactHistory.map(event=>`${event.state} · ${event.restPin??contacts.rest} ${event.rest?'open':'closed'} / ${event.pressPin??contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`);
-    if(!reports.length)reports.push('Waiting for both contact readings');
+    const reports=pins.contactHistory.map(event=>`${event.state} · ${event.restPin===null?'':`${event.restPin??contacts.rest} ${event.rest?'open':'closed'} / `}${event.pressPin??contacts.press} ${event.press?'open':'closed'}${event.baseline?' · baseline':event.merged?' · coalesced: edge order and gap unknown':''}`);
+    if(!reports.length)reports.push(contacts.rest===null?'No current reading':'Waiting for both contact readings');
     $('contact-history').replaceChildren(...reports.map(text=>{
       const li=document.createElement('li');li.textContent=text;return li;
     }));

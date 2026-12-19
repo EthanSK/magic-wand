@@ -13,11 +13,18 @@ def artifacts():
     wand = json.loads((ROOT / "wand.json").read_text())
     keys = json.loads((ROOT / "hardware/xiao-wand-dashboard/replacement-keys.json").read_text())
     roles = wand["senseControlRoles"]
+    # Ethan's “two wires” are the press contact and common ground. The extra
+    # rest lead can still be probed on older builds and three-wire assemblies.
+    mouse = keys["observedOP1"]
+    optional_rest = mouse["optionalRestFromFirmware"]
+    if type(optional_rest) is not int or optional_rest < roles["minimumFirmware"]:
+        raise ValueError("Invalid OP1 rest contact firmware boundary")
     pins = {role: keys["positions"][position]["pin"] for role, position in roles["positions"].items()}
     overrides = keys.get("firmwarePinOverrides", {})
     role_overrides = {version: {role: changes[position] for role, position in roles["positions"].items() if position in changes}
                       for version, changes in overrides.items()}
     data = {"minimumFirmware": roles["minimumFirmware"], "positions": roles["positions"],
+            "mouse": {field: mouse[field] for field in ("press", "rest", "optionalRestFromFirmware")},
             "physicalPins": {position:entry["pin"] for position,entry in keys["positions"].items()}, "firmwarePinOverrides": overrides}
     dependencies = {d["name"]: d["url"] for d in wand["dependencies"]}
     links = {"hud": dependencies["Agentic Mouse"], "speech": dependencies["Agent Flow"],
@@ -55,7 +62,8 @@ def artifacts():
               "    static func reportedKeyPin(firmware: Int) -> String? {",
               "        guard firmware >= minimumFirmware else {return nil}",
               f"        return {reported_pin}", "    }",
-              "    static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {", "        return ["]
+              "    static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {",
+              "        var inputs: [(pin:String,label:String,rest:Int)] = ["]
     for position, entry in keys["positions"].items():
         pin = entry["pin"]
         replacements = [(int(version), changes[position]) for version, changes in overrides.items() if position in changes]
@@ -63,9 +71,11 @@ def artifacts():
         for version, alternate in replacements:
             expression = f'firmware == {version} ? "{alternate}" : ({expression})'
         swift.append(f'            ({expression}, "{position.replace("-", " ").title()}", 1),')
-    swift += [f'            ("{keys["observedOP1"]["press"]}", "Mouse button", 1),',
-              f'            ("{keys["observedOP1"]["rest"]}", "Mouse rest contact", 0),',
-              '            ("D4", "Touch pad", 0)', "        ]", "    }", "}"]
+    swift += [f'            ("{mouse["press"]}", "Mouse button", 1),', "        ]",
+              f"        if firmware < {optional_rest} {{",
+              f'            inputs.append(("{mouse["rest"]}", "Mouse rest contact", 0))',
+              "        }", '        inputs.append(("D4", "Touch pad", 0))',
+              "        return inputs", "    }", "}"]
     protocol = ROOT / "receiver/Sources/WandSenseProtocol.swift"
     source = protocol.read_text()
     start, end = "// BEGIN GENERATED SENSE CONTROL ROLES", "// END GENERATED SENSE CONTROL ROLES"

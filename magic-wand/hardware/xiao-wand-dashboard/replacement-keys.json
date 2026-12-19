@@ -45,6 +45,7 @@
   "observedOP1": {
     "press": "D0",
     "rest": "D7",
+    "optionalRestFromFirmware": 27,
     "evidenceNote": "In the same labelled sequence, D7 left rest before D0 closed. On release, D0 opened and D7 returned in one received report. Exact edge timing within a combined report remains unknown."
   },
   "touchPower": {

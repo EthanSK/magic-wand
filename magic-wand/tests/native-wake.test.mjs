@@ -50,6 +50,27 @@ for pin in ["D0","D2","D6","D8","D9","D4","D7","D5"] {
  h.observeButtonCheck("in "+pin+"=1:6",at:65)
  precondition(h.parkedInterrupt==false)
 }
+// Run the same input gate as calibration and the native button check.
+let idle="in D0=1:0 D4=0:0 D6=1:0 D8=1:0 D9=1:0 D2=1:0"
+let required=WandSenseControlRoles.checkInputs(firmware:27)
+precondition(Set(required.map{$0.pin})==Set(["D0","D2","D4","D6","D8","D9"]))
+for suffix in [""," D7=1:0"," D7=0:8"] {
+ let rig=Harness()
+ rig.observeButtonCheck(idle+suffix,at:0)
+ precondition(rig.deskInputsAtRest && rig.checksCancelled==0)
+ for input in required {
+  let field=input.pin+"="+String(input.rest)+":0"
+  for replacement in ["",field+" "+field,input.pin+"=x:0",input.pin+"="+String(1-input.rest)+":1"] {
+   rig.observeButtonCheck(idle.replacingOccurrences(of:field,with:replacement)+suffix,at:1)
+   precondition(!rig.deskInputsAtRest)
+  }
+ }
+ rig.observeButtonCheck(idle+suffix,at:2)
+ precondition(rig.deskInputsAtRest)
+}
+let legacy=Harness();legacy.senseInfo?.update.firmwareNumber=26
+legacy.observeButtonCheck(idle+" D7=1:0",at:0);precondition(!legacy.deskInputsAtRest)
+legacy.observeButtonCheck(idle+" D7=0:1",at:1);precondition(legacy.deskInputsAtRest)
 let h=Harness();h.park();h.senseInfo?.update.firmwareNumber=19
 h.observeButtonCheck("in D6=0:1",at:62);precondition(h.deskSleep.sleeping)
 h.observeButtonCheck("in D5=0:1",at:63);precondition(!h.deskSleep.sleeping)

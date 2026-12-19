@@ -347,6 +347,18 @@ test('last verified firmware and receive-time order survive a reconnect without 
  for(let i=0;i<200;i++)s.event(String(i),30+i);assert.equal(s.events.length,120);
 });
 
+test('two-wire OP1 follows the press contact and keeps optional readings out of click history',()=>{
+ const r=new PinReports(27);r.setObservedRest('D7');
+ const sample=(level,changes,rest)=>({D0:{level,changes},...(rest===undefined?{}:{D7:{level:rest,changes}})});
+ r.accept(sample(1,0,1),0);r.accept(sample(0,1,1),30);r.accept(sample(1,2,1),60);
+ r.accept(sample(1,2),90);r.accept(sample(0,3),120);r.accept(sample(1,4),150);
+ assert.deepEqual(r.contactHistory.map(row=>row.state),['Released','Pressed','Released','Pressed','Released']);
+ assert.equal(clickState(null,1,27),null);
+ assert.equal(clickState(1,1,26),'Between contacts');
+ assert.equal(contactsForFirmware(27,'D7').rest,null);
+ assert.equal(contactsForFirmware(26,'D7').rest,'D7');
+});
+
  test('latest D7 resting contact keeps D8 available as an unmapped key signal',()=>{
  const r=new PinReports(15);r.setObservedRest('D7');
  const sample=(d0,d7,n)=>({D0:{level:d0,changes:n},D7:{level:d7,changes:n},D6:{level:1,changes:0},D8:{level:1,changes:0}});

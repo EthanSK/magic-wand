@@ -8,6 +8,11 @@ export const SENSE_CONTROL_ROLES = {
     "circleScreenshot": "top-left",
     "appHUD": "top-right"
   },
+  "mouse": {
+    "press": "D0",
+    "rest": "D7",
+    "optionalRestFromFirmware": 27
+  },
   "physicalPins": {
     "top-left": "D9",
     "top-right": "D8",

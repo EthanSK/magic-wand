@@ -11,6 +11,17 @@ There is no need to hold it. The wake click starts the board. Wait for the
 connection before clicking to issue a command. The touch pad (D4) and mouse
 rest contact (D7) do not wake a powered-down board.
 
+### Two-wire OP1
+
+With Wand Receiver 1.3.57 and Sense firmware 27, connect the switch common
+to GND and the normally open contact to D0. D0 closes on press and opens
+on release. Leave the normally closed contact unconnected or retain the
+existing D7 lead for raw readings. The button check and automatic calibration
+require the mouse button, the four corner keys and the touch pad to be idle.
+The [input profile](../../hardware/xiao-wand-dashboard/replacement-keys.json)
+defines which firmware versions support an optional rest lead. Older
+receivers can still require that lead for calibration.
+
 ## How the controls are reused
 
 The Sense does not get a second copy of the gestures. Wand Receiver runs the canonical Puck

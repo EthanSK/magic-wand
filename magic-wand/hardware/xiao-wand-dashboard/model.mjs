@@ -1,6 +1,6 @@
 // Hardware-independent wire protocol and display state. No device access.
 // Read by app.mjs and the dashboard tests. — author unverified; GPT-6.1 Sol
-import {senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
+import {SENSE_CONTROL_ROLES,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
 export {senseRolePin,sensePinRole};
 export const BUTTONS = [
   // Ethan: "They no longer have specific fingers, just have them like one,
@@ -232,13 +232,19 @@ export const REPLACEMENT_INPUTS = [
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => {
   if(!(firmware>=15))return R58_INPUTS;
+  if(firmware>=SENSE_CONTROL_ROLES.mouse.optionalRestFromFirmware)
+    observedRest=SENSE_CONTROL_ROLES.mouse.rest;
   // Only firmware 19 used D5; later builds retain Ethan's physically wired D6.
   // Found and fixed by GPT-6.1 Sol.
   const bottomRight=sensePositionPin('bottom-right',firmware)??'D6';
   const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,pin:bottomRight,group:'key',name:bottomRight,trace:`Key ${bottomRight}`,colour:'#edc96d'}:input.pin==='D9'?{...input,role:'Unassigned'}:input):REPLACEMENT_INPUTS;
   return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'&&firmware<17?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
 };
-export const contactsForFirmware = (firmware,observedRest=null) => firmware>=15?{press:'D0',rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
+export function contactsForFirmware(firmware,observedRest=null) {
+  const mouse=SENSE_CONTROL_ROLES.mouse;
+  if(firmware>=mouse.optionalRestFromFirmware)return {press:mouse.press,rest:null};
+  return firmware>=15?{press:mouse.press,rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
+}
 // Actual pin reports remain visible even without an assigned app command. — GPT-6.1 Sol
 function reportedInput(pin,inputs){
   return {active:0,...(inputs.find(input=>input.pin===pin)??{pin,group:'unknown',name:'Unknown command'}),source:'report'};
@@ -291,7 +297,11 @@ export function validatePinReport(levels) {
 // making the other, so "Between contacts" is a normal brief state and both closed is
 // not. On the bench (23 November 2026) D8 opened in an earlier report than D6 closed
 // on 78 of 89 presses; on the other 11 both changed within one 25 ms report.
-export function clickState(press, rest) {
+export function clickState(press, rest, firmware) {
+  // A disconnected rest wire reads high even after release. On the two-wire
+  // profile, only the press contact determines the centre paddle's state.
+  if(firmware>=SENSE_CONTROL_ROLES.mouse.optionalRestFromFirmware)
+    return press===0?'Pressed':press===1?'Released':null;
   if (press===null || press===undefined || rest===null || rest===undefined) return null;
   const pressed=press===0, resting=rest===0;
   return pressed && !resting ? 'Pressed' : !pressed && resting ? 'Released' : !pressed ? 'Between contacts' : 'Both closed · check wiring';
@@ -376,12 +386,13 @@ export class PinReports {
       if (count>seen) texts.push(`${input.pin}: ${count} level changes reported by board`);
     }
     const {press,rest}=contactsForFirmware(this.firmware,this.observedRest),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
-    if(p&&r){
-      const baseline=!a||!b||p.changes<a.changes||r.changes<b.changes;
-      const changed=!baseline&&(p.changes!==a.changes||r.changes!==b.changes);
-      if(baseline||changed){
-        const merged=changed&&((p.changes>a.changes&&r.changes>b.changes)||p.changes-a.changes>1||r.changes-b.changes>1);
-        this.contactHistory.unshift({now,state:clickState(p.level,r.level),press:p.level,rest:r.level,pressPin:press,restPin:rest,baseline,merged});
+    if(p&&(rest===null||r)){
+      const baseline=!a||p.changes<a.changes||(rest!==null&&(!b||r.changes<b.changes));
+      const pressChanges=baseline?0:p.changes-a.changes;
+      const restChanges=baseline||!r?0:r.changes-b.changes;
+      if(baseline||pressChanges||restChanges){
+        const merged=pressChanges+restChanges>1;
+        this.contactHistory.unshift({now,state:clickState(p.level,r?.level,this.firmware),press:p.level,rest:r?.level??null,pressPin:press,restPin:rest,baseline,merged});
         this.contactHistory.length=Math.min(this.contactHistory.length,32);
       }
     }
