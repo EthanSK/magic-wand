@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -197,10 +197,16 @@ function placeInputPanels(firmware){
   $('unmapped-key-heading').hidden=!replacement||hasCurrentKeyMap;
 }
 function configureInputs(firmware){
+  const wiring=directWiring(firmware);
+  const positions=positionsForFirmware(keyPositions,firmware);
   const replacement=firmware>=15,profile=replacement?15:14;
   const profileKey=`${!!keyPositions}:${firmware}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
+  const touchPin=inputsForFirmware(firmware,observedRestPin).find(i=>i.group==='touch').pin;
+  $('touch-heading').textContent=`Touchpad · ${touchPin}`;
+  $('common-wire').textContent=wiring?'GND · Keys LOW, OP1 HIGH':'GND · active LOW';
+  $('raw-note').textContent=(wiring?'The four keys read LOW when pressed. OP1 reads HIGH when pressed.':'LOW closes a switch contact.')+' The touchpad reads HIGH when touched. Unknown means stale or missing data. Not sampled pins are not read by this firmware.';
   $('r58').dataset.profile=String(profile);
   const overview=$('live-overview');overview.classList.toggle('replacement',replacement);
   overview.insertBefore($('r58'),overview.querySelector('.motion-head'));
@@ -219,7 +225,7 @@ function configureInputs(firmware){
   }
   const descriptions={'isolated-test':'Isolated test',elimination:'By elimination','user-identified':'User identified','no-change':'No recorded change'};
   $('key-evidence').replaceChildren();
-  if(replacement)for(const [position,entry] of Object.entries(keyPositions??{})){
+  if(replacement)for(const [position,entry] of Object.entries(positions??{})){
     const row=document.createElement('div'),name=document.createElement('dt'),info=document.createElement('dd');
     name.textContent=document.querySelector(`[data-position="${position}"] span`).textContent;
     info.textContent=[entry.pin,entry.fitted?'Fitted':'Not fitted',descriptions[entry.evidence]??'Pin unverified'].filter(Boolean).join(' · ');
@@ -251,7 +257,7 @@ function drawTimeline(now){
   for(let s=0;s<=TIMELINE_MS/1000;s++){const gx=right-s*1000/TIMELINE_MS*(right-left);c.strokeStyle=s%5?'#1f2a31':'#2e3c45';c.beginPath();c.moveTo(gx,top);c.lineTo(gx,bottom);c.stroke();if(s%5===0){c.fillStyle='#9baeb9';c.textAlign=s?(s===10?'left':'center'):'right';c.fillText(s?`\u2212${s} s`:'now',gx,h-10);}}
   inputs.forEach((input,i)=>{
     const pin=input.pin,y0=top+i*rowH,hi=y0+5,lo=y0+rowH-5,mid=(hi+lo)/2;
-    c.textAlign='left';c.fillStyle='#cad6dc';c.fillText(input.group==='touch'&&touchSignalOnly?'Signal D4':input.trace,4,mid);
+    c.textAlign='left';c.fillStyle='#cad6dc';c.fillText(input.group==='touch'&&touchSignalOnly?`Signal ${input.pin}`:input.trace,4,mid);
     // A dashed line marks unknown time; known levels are drawn over it.
     c.setLineDash([3,4]);c.strokeStyle='#3a4852';c.beginPath();c.moveTo(left,mid);c.lineTo(right,mid);c.stroke();c.setLineDash([]);
     const segments=input.source==='wire'?traceSegments(state.buttonTrace,r=>r.buttons[input.key],now,1500):traceSegments(pins.rows,r=>r.report[pin]?r.report[pin].level===input.active:null,now,PIN_REPORT_STALE_MS);
@@ -268,7 +274,7 @@ function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
   const mouse=contactsForFirmware(firmware,observedRestPin);
-  $('wiring-note').textContent=mouse.rest===null?`OP1 ${mouse.press} / GND · Touchpad D4`:firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  $('wiring-note').textContent=mouse.rest===null?`OP1 ${mouse.press} / GND · Touchpad ${directWiring(firmware)?.touch??'D4'}`:firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   // Keep hardware status available even before the first firmware packet.
   $('input-details').hidden=!localMode&&!show;
   if($('input-details').dataset.profile!==String(show)){
@@ -280,6 +286,7 @@ function renderR58(now,firmware){
   }
   if(!show){$('key-fit-note').hidden=true;return;}
   configureInputs(firmware);
+  const positions=positionsForFirmware(keyPositions,firmware);
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
   setLabel('r58-freshness',fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`);
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
@@ -289,13 +296,13 @@ function renderR58(now,firmware){
     row.style.setProperty('--input-colour',input.colour);row.classList.toggle('on',on===true);row.classList.toggle('unknown',on===null);
     const reading=pins.latest?.[input.pin];
     const count=row.querySelector('[data-report-count]');if(count)count.textContent=on===null||!reading?'No current reading':`${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`;
-    row.querySelector('[data-state]').textContent=on===null?'Unknown':input.group==='touch'&&touchSignalOnly?`${on?'HIGH':'LOW'} · source unverified`:(firmware>=15&&input.group==='key'?(on?'Closed':'Open'):R58_TEXT[input.group][on?0:1])+(firmware>=15&&input.group==='key'?` · ${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`:'');
+    row.querySelector('[data-state]').textContent=on===null?'Unknown':input.group==='touch'&&touchSignalOnly?`${on?'HIGH':'LOW'} · source unverified`:(firmware>=15&&input.group==='key'?(on?'Closed':'Open'):directWiring(firmware)&&input.group==='click'?(on?'Pressed':'Released'):R58_TEXT[input.group][on?0:1])+(firmware>=15&&input.group==='key'?` · ${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`:'');
     const fitted=row.querySelector('[data-fitted]');if(fitted)fitted.textContent=input.fitted===false?'Not fitted':'';
     }
   }
   if(firmware>=15){
-    $('key-fit-note').textContent=keyAssemblyNote;$('key-fit-note').hidden=!keyAssemblyNote;
-    for(const [position,entry] of Object.entries(keyPositions??{})){
+    $('key-fit-note').textContent=directWiring(firmware)?'':keyAssemblyNote;$('key-fit-note').hidden=!!directWiring(firmware)||!keyAssemblyNote;
+    for(const [position,entry] of Object.entries(positions??{})){
       const hasCurrentAssignment=hasCurrentKeyMap||entry.hasCurrentAssignment===true;
       const hasFirmware=firmware>=(entry.minimumFirmware??15);
       const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&hasFirmware&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;

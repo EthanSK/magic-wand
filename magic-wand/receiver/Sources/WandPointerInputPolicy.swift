@@ -4,6 +4,10 @@ import Foundation
 /// Touch gates output; it never accumulates motion to replay on re-entry.
 struct WandPointerInputPolicy {
     var requiresTouch = false
+    var touchPin = "D4" {
+        didSet { if oldValue != touchPin { resetTouch() } }
+    }
+    private var stampPrefix: String { "t" + touchPin.dropFirst() + "=" }
     var touchGateEnabled = true
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.
     // Written by GPT-6.1 Sol.
@@ -33,19 +37,19 @@ struct WandPointerInputPolicy {
     @discardableResult mutating func observe(_ event: String, at now: Double) -> Bool {
         guard event.hasPrefix("in "), now.isFinite else { return false }
         let fields = event.dropFirst(3).split(separator: " ")
-        let values = fields.filter { $0.hasPrefix("D4=") }
+        let values = fields.filter { $0.hasPrefix(touchPin + "=") }
         guard values.count == 1 else { return false }
-        let parts = values[0].dropFirst(3).split(separator: ":", omittingEmptySubsequences: false)
+        let parts = values[0].dropFirst(touchPin.count+1).split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 2, parts[0] == "0" || parts[0] == "1", let count = UInt32(parts[1]) else { return false }
         let level = parts[0] == "1"
-        let stamps = fields.filter { $0.hasPrefix("t4=") }
+        let stamps = fields.filter { $0.hasPrefix(stampPrefix) }
         touchEdgeTime = nil
         resetTouchGesture = false
         if stamps.isEmpty && touchStamp == nil {
             // Firmware through 25 has no edge clock. Keep its existing behaviour.
             if let touched, touched != level { touchEdgeTime = now }
         } else {
-            guard stamps.count == 1, let tick = UInt32(stamps[0].dropFirst(3)) else { return false }
+            guard stamps.count == 1, let tick = UInt32(stamps[0].dropFirst(stampPrefix.count)) else { return false }
             if let prior = touchStamp {
                 let changes = count &- prior.count, delta = tick &- prior.tick
                 if changes == 0 {

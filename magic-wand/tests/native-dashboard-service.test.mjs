@@ -2,7 +2,7 @@
 // recordings, native input or user settings are touched.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, copyFileSync, readFileSync, rmSync} from 'node:fs';
+import {mkdtempSync, copyFileSync, readFileSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -57,4 +57,28 @@ test('receiver owns an always-available dashboard independently of windows', {sk
     }
     rmSync(directory, {recursive:true,force:true});
   }
+});
+
+test('the empty title bar takes a window drag without stealing the scene or controls', {skip:process.platform!=='darwin'},()=>{
+  const application=readFileSync(new URL('../receiver/Sources/WandReceiverApplication.swift',import.meta.url),'utf8');
+  const geometry=application.slice(application.indexOf('static func dragArea'),application.indexOf('override func sendEvent'));
+  assert.match(application,/area.contains\(event.locationInWindow\)[\s\S]*performDrag\(with: event\)[\s\S]*super.sendEvent/);
+  const dir=mkdtempSync(join(tmpdir(),'wand-window-'));
+  try {
+    const harness=`import AppKit
+enum Title {
+${geometry}
+}
+for width:CGFloat in [640,1280,1920] {
+ let size=NSSize(width:width,height:width*9/16)
+ let rect=Title.dragArea(size:size,contentTop:size.height-40,controlsEnd:78,switcherStart:width-200)
+ func drag(_ x:CGFloat,_ fromTop:CGFloat)->Bool { rect.contains(NSPoint(x:x,y:size.height-fromTop)) }
+ precondition(drag(width/2,20))
+ precondition(!drag(72,20) && !drag(width-155,20))
+ precondition(!drag(width/2,1) && !drag(width/2,41))
+}`;
+    writeFileSync(join(dir,'main.swift'),harness);
+    const run=spawnSync('swift',[join(dir,'main.swift')],{encoding:'utf8'});
+    assert.equal(run.status,0,run.stderr);
+  } finally { rmSync(dir,{recursive:true,force:true}); }
 });

@@ -251,7 +251,10 @@ test('R58 page text matches the reviewed wording and keeps the three-switch page
  const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert.match(html,/<section id="r58" class="panel r58" aria-label="R58 key holder" hidden>/);
- for(const text of ['Touchpad · D4','DFRobot output, high while touched','Recent OP1 contact reports','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
+ assert.match(html,/id="touch-heading">Touchpad/);
+ assert.match(app,/Touchpad · \$\{touchPin\}/);
+ assert.deepEqual([14,27,28].map(f=>inputsForFirmware(f).find(i=>i.group==='touch').pin),['D4','D4','D0']);
+ for(const text of ['DFRobot output, high while touched','Recent OP1 contact reports','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
  for(const text of ['No pin report for over 12 seconds','Waiting for firmware 14 pin reports',"click:['Closed','Open']","touch:['Touched','Not touched']","key:['Pressed','Released']"])assert(app.includes(text),text);
  assert.match(app,/const show=firmware!==null&&firmware>=14;/);
  assert.match(app,/firmware=labelFirmware\(state\.latest\?firmwareNumber\(state\.latest\):null,pins\.latest!==null,lastKnownFirmware\)/,'labels use pin reports when no packet arrived');
@@ -733,4 +736,27 @@ test('Sensor rate shows the actual and requested rates separately and qualifies 
  a.paused=true;assert.match(view().note,/Debug keeps the sensor active/);
  a.connected=false;assert.equal(view().editable,false);assert.doesNotMatch(view().current,/Wand 208/);
  assert.equal(sensorRateView(null,receiverFeatures(null,0)).visible,false);
+});
+
+test('direct wiring routes all four keys plus the normally closed mouse and touch pad',()=>{
+ for(const version of [28,29]){
+  const pins=new PinReports(version);pins.keyPositions={};
+  const idle={D2:0,D0:0,D8:1,D6:1,D7:1,D9:1};
+  const levels=Object.fromEntries(Object.entries(idle).map(([k,level])=>[k,{level,changes:0}]));
+  assert.deepEqual(pins.accept(structuredClone(levels),0),[]);
+  assert.deepEqual(contactsForFirmware(version),{press:'D2',rest:null});
+  assert.equal(clickState(0,null,version),'Released');
+  assert.equal(clickState(1,null,version),'Pressed');
+  for(const [key,pin] of Object.entries({thumb:'D2',index:'D8',middle:'D7'}))
+    assert.equal(buttonPin(BUTTONS.find(b=>b.key===key),version),pin);
+  let now=0;
+  for(const [pin,label] of Object.entries({D8:'Top left',D6:'Top right',D7:'Bottom left',D9:'Bottom right',D2:'OP1',D0:'touch'})){
+    for(const changes of [1,2]){
+      const down=changes===1,edge=down?'pressed':'released';
+      levels[pin]={level:down?1-idle[pin]:idle[pin],changes};
+      const message=pin==='D0'?(down?'D0 touched':'D0 not touched'):pin==='D2'?'OP1 '+edge+' · D2':label+' ('+pin+') '+edge;
+      assert.deepEqual(pins.accept(structuredClone(levels),now+=25),[message]);
+    }
+  }
+ }
 });

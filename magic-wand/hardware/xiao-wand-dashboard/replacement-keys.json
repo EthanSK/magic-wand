@@ -67,5 +67,18 @@
     "19": {
       "bottom-right": "D5"
     }
+  },
+  "directWired": {
+    "minimumFirmware": 28,
+    "positions": {
+      "top-left": "D8",
+      "top-right": "D6",
+      "bottom-left": "D7",
+      "bottom-right": "D9"
+    },
+    "mouse": "D2",
+    "mousePressed": 1,
+    "touch": "D0",
+    "evidence": "Labelled 19 December input sequence. The mouse switch opens on press. No separate rest wire."
   }
 }

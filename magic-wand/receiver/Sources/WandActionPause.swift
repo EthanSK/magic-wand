@@ -114,13 +114,13 @@ struct WandButtonCheck {
 
     // A short click may start and finish between the 1.6 Hz desk readings.
     // Count a complete pulse even in a single report. This never outputs a key.
-    static func wakeActivity(_ event:String,previous:String?,switches:[String])->Bool {
+    static func wakeActivity(_ event:String,previous:String?,switches:[String],activeHigh:String?=nil)->Bool {
         guard event.hasPrefix("in ") else{return false}
         let fields=event.dropFirst(3).split(separator:" ")
         let prior=previous?.dropFirst(3).split(separator:" ") ?? []
         for pin in switches {
             guard let (level,count)=reading(fields,pin:pin) else{continue}
-            if level==0 {return true} // Held heartbeat also keeps the rest clock clear.
+            if level == (pin == activeHigh ? 1 : 0) {return true} // Held heartbeat also keeps the rest clock clear.
             guard let (before,old)=reading(prior,pin:pin) else{continue}
             let delta=count &- old
             if delta>0 && delta<0x8000_0000 && (delta%2==0)==(before==level) {return true}

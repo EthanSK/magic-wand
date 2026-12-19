@@ -7,20 +7,21 @@
     "headline": "The age of AI doesn’t need a keyboard.",
     "detail": "The wand is my step toward that. It’s not a mouse replacement: lounge back with the wand and ask Computer Use for most things, ideally by talking through Hello Chat, then reach for your mouse and Agentic Mouse when you need precision. Keep the keyboard for text that has to be typed exactly, which I find is rare."
   },
-  "updated": "2026-12-18",
+  "updated": "2026-12-19",
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.57",
-    "receiverBuild": "268",
+    "receiver": "1.3.58",
+    "receiverBuild": "269",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
     "agenticMouseBuild": "334",
     "persistentImage": "full-20261025a",
-    "senseFirmware": 27
+    "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.58 (269) supports the direct-wired Sense on firmware 28. Drag the window by the top of the animated sky. The previous wiring still works with its matching firmware.",
     "Receiver 1.3.57 (268) supports a two-wire mouse switch on Sense firmware 27 and later. Automatic calibration and the button check use the press contact. The second contact is optional.",
     "Receiver 1.3.56 (267) adds Handwriting on macOS 27 for the touch pad Sense with the usual button layout. Press both left buttons to write, then press them together again to insert the preview. PencilKit reads the strokes on the Mac.",
     "Receiver 1.3.55 (266) leaves unchanged Diagnostics labels in place while the sky moves. The dashboard still checks for new readings just as often.",

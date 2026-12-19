@@ -28,7 +28,7 @@ final class Harness {
  func queue(_ js:String){commands.append(js)}
  func restoreAfterButtonCheck(){}
  func status(){}
- ${extract('WandReceiverActions.swift','    func observeButtonCheck','    func finishButtonCheck')}
+ ${extract('WandReceiverActions.swift','    func physicalSwitchActivity','    func finishButtonCheck')}
  func park(){
   restDetection.parked=true
   for i in 0...61 {_=deskSleep.sample(parked:true,buttons:false,now:Double(i))}
@@ -51,6 +51,15 @@ for pin in ["D0","D2","D6","D8","D9","D4","D7","D5"] {
  precondition(h.parkedInterrupt==false)
 }
 // Run the same input gate as calibration and the native button check.
+let current="in D2=0:0 D0=0:0 D8=1:0 D6=1:0 D7=1:0 D9=1:0 t0=0"
+for input in WandSenseControlRoles.checkInputs(firmware:28) {
+ let rig=Harness();rig.senseInfo?.update.firmwareNumber=28
+ rig.observeButtonCheck(current,at:0);precondition(rig.deskInputsAtRest)
+ rig.park();rig.observeButtonCheck(current,at:62);precondition(rig.deskSleep.sleeping)
+ let down=current.replacingOccurrences(of:input.pin+"="+String(input.rest)+":0",with:input.pin+"="+String(1-input.rest)+":1")
+ rig.observeButtonCheck(down,at:63)
+ precondition(!rig.deskInputsAtRest && rig.deskSleep.sleeping == (input.pin=="D0"))
+}
 let idle="in D0=1:0 D4=0:0 D6=1:0 D8=1:0 D9=1:0 D2=1:0"
 let required=WandSenseControlRoles.checkInputs(firmware:27)
 precondition(Set(required.map{$0.pin})==Set(["D0","D2","D4","D6","D8","D9"]))

@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.58 (269) supports the direct-wired Sense on firmware 28. Drag the window by the top of the animated sky. The previous wiring still works with its matching firmware.
 - Receiver 1.3.57 (268) supports a two-wire mouse switch on Sense firmware 27 and later. Automatic calibration and the button check use the press contact. The second contact is optional.
 - Receiver 1.3.56 (267) adds Handwriting on macOS 27 for the touch pad Sense with the usual button layout. Press both left buttons to write, then press them together again to insert the preview. PencilKit reads the strokes on the Mac.
 - Receiver 1.3.55 (266) leaves unchanged Diagnostics labels in place while the sky moves. The dashboard still checks for new readings just as often.
@@ -368,7 +369,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.57 (268) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 18 December 2026.
+Receiver 1.3.58 (269) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 19 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

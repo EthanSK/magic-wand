@@ -11,7 +11,7 @@ test("Sense roles preserve input baselines and route the complete swapped contro
   try {
     const source=name=>fileURLToPath(new URL(`../receiver/Sources/${name}`,import.meta.url));
     copyFileSync(fileURLToPath(new URL("native-sense-speech-main.swift",import.meta.url)),join(dir,"main.swift"));
-    const build=spawnSync("swiftc",["-O",...["WandSenseProtocol.swift","WandSenseUpdate.swift","WandRunLoop.swift","WandCalibration.swift","WandSenseSpeechButtons.swift","WandControlTransport.swift"].map(source),join(dir,"main.swift"),"-o",join(dir,"check")],{encoding:"utf8"});
+    const build=spawnSync("swiftc",["-O",...["WandSenseProtocol.swift","WandSenseUpdate.swift","WandRunLoop.swift","WandCalibration.swift","WandSenseSpeechButtons.swift","WandPointerInputPolicy.swift","WandControlTransport.swift"].map(source),join(dir,"main.swift"),"-o",join(dir,"check")],{encoding:"utf8"});
     assert.equal(build.status,0,build.stderr);
     const run=spawnSync(join(dir,"check"),[],{encoding:"utf8",timeout:10000});
     assert.equal(run.status,0,run.stdout+run.stderr);

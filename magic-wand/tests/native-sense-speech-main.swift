@@ -1,6 +1,6 @@
 import Foundation
 
-for number in [17,18,20,21,100] { precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:number) == .d6) }
+for number in [17,18,20,21,27] { precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:number) == .d6) }
 precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:19) == .d5)
 
 func report(_ high: Bool, _ count: UInt32) -> String { "in D0=1:0 D4=0:0 D6=\(high ? 1 : 0):\(count) D7=0:0 D9=1:0 D2=1:0" }
@@ -68,7 +68,7 @@ precondition(moved.observe(movedReport(true,4),at:0.5) == [true,false])
 print("PASS: D5 assignment, D6 isolation and unchanged shared speech ownership")
 
 // A single source routes the complete role, before JavaScript controls.
-for firmware in [17,18,19,20,25,100] {
+for firmware in [17,18,19,20,25,27] {
  var roles=WandSenseRoleRouter(firmware:firmware,swapped:true)
  precondition(roles.speechPin == "D2" && roles.hudPin == (firmware == 19 ? "D5":"D6"))
  precondition(roles.frame(0) == 0)
@@ -104,3 +104,32 @@ for swapped in [false,true] {
 var originalLayout=WandSenseRoleRouter(firmware:14)
 precondition(!originalLayout.appHUDPress("in D8=1:0",at:0))
 precondition(!originalLayout.appHUDPress("in D8=0:1",at:0.01))
+
+// The new loom moves all six signals. Verify both bottom-key assignments
+// without dispatching a recording or invoking a real screenshot.
+for number in [28,100] {
+ for swapped in [false,true] {
+    var r=WandSenseRoleRouter(firmware:number,swapped:swapped)
+    precondition(r.speechPin == (swapped ? "D7":"D9") && r.hudPin == (swapped ? "D9":"D7"))
+    precondition(r.frame(1)==1 && !r.circleDown)
+    precondition(r.frame(4)==0 && r.circleDown)
+    precondition(r.frame(2)==(swapped ? 4:2) && !r.circleDown)
+    precondition(r.frame(0)==0)
+    let idle="in D2=0:0 D0=0:0 D8=1:0 D6=1:0 D7=1:0 D9=1:0 t0=0"
+    precondition(r.observe(idle,at:0).isEmpty && !r.appHUDPress(idle,at:0))
+    let app=idle.replacingOccurrences(of:"D6=1:0",with:"D6=0:1")
+    precondition(r.observe(app,at:0.1).isEmpty && r.appHUDPress(app,at:0.1))
+    precondition(!r.appHUDPress(app,at:0.11))
+    precondition(r.observe("in D9=0:1",at:0.2)==[swapped ? 2:4])
+    precondition(r.observe("in D9=1:2",at:0.3)==[0])
+ }
+}
+var pad=WandPointerInputPolicy()
+pad.requiresTouch=true
+precondition(pad.observe("in D4=1:1 t4=9",at:0) && pad.allowsPointer(at:0))
+pad.touchPin=WandSenseControlRoles.directTouch
+precondition(!pad.allowsPointer(at:0) && !pad.observe("in D4=1:2 t4=10",at:0.1))
+precondition(pad.observe("in D0=0:0 D2=1:1 t0=52",at:0.2) && !pad.allowsPointer(at:0.2))
+precondition(pad.observe("in D0=1:1 D2=0:2 t0=78",at:0.3) && pad.allowsPointer(at:0.3))
+precondition(pad.touchEdgeTime == 0.026)
+precondition(pad.observe("in D0=0:2 D2=0:2 t0=118",at:0.4) && !pad.allowsPointer(at:0.4))
