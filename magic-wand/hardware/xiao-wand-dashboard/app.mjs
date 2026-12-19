@@ -22,15 +22,21 @@ function setLabel(id,text){
   const node=$(id);
   if(node.textContent!==text)node.textContent=text;
 }
+// The receiver selects the transport. Only the standalone dashboard
+// offers connection buttons. Decide once so idle polls leave these alone.
+if(localMode){
+  $('routes').hidden=false;
+  $('connection-buttons').hidden=true;
+  $('usb').disabled=$('ble').disabled=true;
+  $('action-state').hidden=false;
+  $('actions-notice').title='The wand won’t move the pointer, click, scroll or send HUD, review, screenshot or dictation commands.';
+}
 function support() {
   if(localMode){
     const primary=localMeta?.usb_present||localMeta?.transport==='USB';
-    setLabel('usb',primary?'USB primary':'USB waiting');
-    setLabel('ble',primary?'Bluetooth standby':'Bluetooth fallback');
-    setLabel('capabilities','One local reader owns the board. USB takes priority; Bluetooth is used when USB is absent. No device picker is needed.');
-    $('usb').disabled=$('ble').disabled=true;
-    $('usb').classList.add('managed');$('ble').classList.add('managed');
-    $('demo').hidden=$('stop').hidden=true;
+    setLabel('usb-role',!localMeta?'Unknown':primary?'Primary':'Waiting');
+    setLabel('ble-role',!localMeta?'Unknown':primary?'Standby':'Fallback');
+    setLabel('capabilities','Wand Receiver uses USB first and switches to Bluetooth when USB is unplugged.');
   }else{
     const missing=[];if(!navigator.serial)missing.push('USB');if(!navigator.bluetooth)missing.push('Bluetooth');
     setLabel('capabilities',missing.length?`${missing.join(' and ')} browser access is unavailable here. For hardware, open this page in Chrome or Edge on this Mac. Demo works here.`:'USB and Bluetooth readers are available. Each connection starts only after you choose a device.');
@@ -68,7 +74,7 @@ function demoPacket(){
   state.accept({schema:1,sensor:'wand',seq:++demoSeq,ms:Math.floor(now)>>>0,
     buttons:{...demoHeld},presses:{...demoCounts},imu:{ax:.28*Math.sin(t*.8),ay:.22*Math.cos(t*.7),az:.98+.05*Math.sin(t),gx:18*Math.sin(t*.6),gy:12*Math.cos(t*.8),gz:9*Math.sin(t*.4)}},now);
 }
-async function startDemo(){const ticket=++generation;state.disconnect();await closeCurrent();if(ticket!==generation)return;state.connect('Demo');demoSeq=0;demoPaused=false;for(const b of BUTTONS)demoCounts[b.key]=0;$('pause').textContent='Pause demo data';demoPacket();demoTimer=setInterval(demoPacket,20);notice('DEMO · simulated motion. Hold the three demo buttons, or keys 1 / 2 / 3. No hardware is connected.','demo');support();}
+async function startDemo(){const ticket=++generation;state.disconnect();await closeCurrent();if(ticket!==generation)return;state.connect('Demo');demoSeq=0;demoPaused=false;for(const b of BUTTONS)demoCounts[b.key]=0;$('pause').textContent='Pause demo data';demoPacket();demoTimer=setInterval(demoPacket,20);notice('Simulated motion. Hold a demo button or press 1, 2 or 3. No hardware is connected.','demo');support();}
 function hold(key,pressed){if(state.source!=='Demo'||!state.connected||demoPaused)return;if(pressed&&!demoHeld[key])++demoCounts[key];demoHeld[key]=pressed;demoPacket();}
 for(const button of document.querySelectorAll('[data-hold]')){
   button.addEventListener('pointerdown',e=>{button.setPointerCapture(e.pointerId);hold(button.dataset.hold,true);});
@@ -81,7 +87,7 @@ window.addEventListener('keydown',e=>{if(keys[e.code]&&!e.metaKey&&!e.ctrlKey&&!
 window.addEventListener('keyup',e=>{if(keys[e.code])hold(keys[e.code],false);});
 window.addEventListener('blur',()=>{for(const b of BUTTONS)hold(b.key,false);});
 $('usb').addEventListener('click',()=>connect('USB'));$('ble').addEventListener('click',()=>connect('Bluetooth'));$('demo').addEventListener('click',startDemo);$('stop').addEventListener('click',stop);
-$('pause').addEventListener('click',()=>{for(const b of BUTTONS)hold(b.key,false);demoPaused=!demoPaused;$('pause').textContent=demoPaused?'Resume demo data':'Pause demo data';notice(demoPaused?'DEMO PAUSED · after 1.5 seconds the inputs become Unknown. Resume to receive simulated readings.':'DEMO · simulated readings resumed.','demo');});
+$('pause').addEventListener('click',()=>{for(const b of BUTTONS)hold(b.key,false);demoPaused=!demoPaused;$('pause').textContent=demoPaused?'Resume demo data':'Pause demo data';notice(demoPaused?'Demo paused. Inputs show Unknown after 1.5 seconds. Resume to see simulated readings.':'Demo resumed. Readings are simulated.','demo');});
 // Enlarge the existing live view without creating another renderer or
 // changing the relative zero. The marker holds the card's layout on return.
 const detail=$('wand-detail'),scene=$('pose-scene'),enlarge=$('enlarge-wand');
@@ -206,13 +212,13 @@ function configureInputs(firmware){
   const touchPin=inputsForFirmware(firmware,observedRestPin).find(i=>i.group==='touch').pin;
   $('touch-heading').textContent=`Touchpad · ${touchPin}`;
   $('common-wire').textContent=wiring?'GND · Keys LOW, OP1 HIGH':'GND · active LOW';
-  $('raw-note').textContent=(wiring?'The four keys read LOW when pressed. OP1 reads HIGH when pressed.':'LOW closes a switch contact.')+' The touchpad reads HIGH when touched. Unknown means stale or missing data. Not sampled pins are not read by this firmware.';
+  $('raw-note').textContent=(wiring?'The four keys read LOW when pressed. OP1 reads HIGH when pressed.':'LOW closes a switch contact.')+' The touchpad reads HIGH when touched. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.';
   $('r58').dataset.profile=String(profile);
   const overview=$('live-overview');overview.classList.toggle('replacement',replacement);
   overview.insertBefore($('r58'),overview.querySelector('.motion-head'));
   $('r58').setAttribute('aria-labelledby','input-heading');
-  $('input-heading').textContent=replacement?'Live Inputs':'R58 key holder';
-  $('input-note').textContent=`Firmware ${firmware} pin reports. Times are when the Mac received each report, not when the input changed.`;
+  $('input-heading').textContent=replacement?'Live inputs':'R58 key holder';
+  $('input-note').textContent=`Firmware ${firmware} · Times show when the Mac received each report. An input may have changed earlier.`;
   $('key-layout').hidden=!replacement;
   $('key-heading').hidden=replacement&&!keyPositions;
   $('holder-controls').parentElement.hidden=!keyPositions;
@@ -437,9 +443,9 @@ function createFeatureCard(flag){
     for(const text of [
       'Does pressing the switch move your aim?',
       'Turn this on, rest your finger on the pad and tap a small target several times. Try a lighter grip, then compare. Use single taps. Holds, drags and scrolls do not count.',
-      'Last and Average show the distance in screen points from the first press report the Mac received to the click it sent. Smaller means less movement during that time. Zero can also mean the existing click protection kept the pointer still.',
-      'The new two-wire OP1 uses one switch contact and ground. It cannot time the gap to a second contact. Older three-wire switches need ground plus both switch contacts. An extra distance appears only if the rest contact changed in an earlier report.',
-      'This measures movement after the report arrives. It cannot tell exactly when your finger started moving or prove better aim. It does not stabilise the pointer or speed up release. Turn it off to clear the results.'
+      'Last and Average show how far the pointer moved, in screen points, between the first press report and the click. Zero can mean click protection held the pointer still.',
+      'A two-wire OP1 has one switch contact and ground. With a three-wire switch, you’ll also see the distance from the rest contact if it changed in an earlier report.',
+      'This measures movement after the report arrives. It can’t tell when your finger started moving or prove better aim. Clicks and pointer movement stay the same. Turn it off to clear the results.'
     ]){
       const row=document.createElement(tip.childElementCount?'p':'h4');row.textContent=text;tip.append(row);
     }
@@ -545,16 +551,16 @@ function renderFeatures(now){
       const zero=view.calibration;
       renderOffset(zero);
       const stamp=zero?.savedAt&&Number.isFinite(zero.savedAt)?new Date(zero.savedAt*1000):null;
-      const when=stamp?'Saved '+stamp.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'})+' · ':'';
+      const when=stamp?'Saved '+stamp.toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit'}):'';
       const values=zero?.zeroDps.map((v,i)=>'XYZ'[i]+' '+v.toFixed(3)).join('   ');
-      const line=zero?when+'Gyro offsets (°/s)   '+values:'';
+      const line=zero?['Gyro offsets (°/s)',when].filter(Boolean).join(' · ')+'\n'+values:'';
       if(node.zero.textContent!==line)node.zero.textContent=line;
       node.zero.hidden=!line;
       card.classList.toggle('calibrating',view.live && actions?.features?.deskCalibration?.phase==='checking');
     }
     if(flag.state!=='unknown'||!label.textContent)label.textContent=flag.label;
-    value.textContent=hasSelection?(selected?'ON':'OFF'):flag.state.toUpperCase();
-    baseline.textContent=`Default: ${typeof flag.defaultValue==='boolean'?(flag.defaultValue?'ON':'OFF'):'Unknown'}`;
+    value.textContent=hasSelection?(selected?'On':'Off'):flag.state[0].toUpperCase()+flag.state.slice(1);
+    baseline.textContent=typeof flag.defaultValue==='boolean'?(flag.defaultValue?'Default on':'Default off'):'';
     if(note.textContent!==flag.note)note.textContent=flag.note;
     button.setAttribute('aria-label',`${label.textContent} for this session`);
     if(hasSelection)button.setAttribute('aria-pressed',String(selected));
@@ -564,7 +570,9 @@ function renderFeatures(now){
     button.disabled=!flag.canToggle||featureUnknown;
     button.setAttribute('aria-disabled',String(disabled));
     trial.hidden=!view.available||!flag.sessionOnly;
-    reason.textContent=flag.state==='inactive'?'Inactive':'';
+    reason.textContent=flag.state==='inactive'&&hasSelection?'Inactive':'';
+    reason.title=flag.reason||'';
+    button.setAttribute('aria-description',[baseline.textContent,flag.reason].filter(Boolean).join('. '));
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   for(const [parent,ordered] of [[$('feature-flags'),main],[$('feature-flags-compact'),[...more,$('older-flags'),...older]]]){
@@ -601,7 +609,7 @@ function render(){
     setLabel('freshness',update.detail);
   }else{
     setLabel('source',state.connected?`${state.source}${state.source==='Demo'?' · simulated':fresh?' · live':' · waiting'}`:'Not connected');$('source').className=`pill ${state.connected?(state.source==='Demo'?'demo':fresh?'live':''):''}`;
-    setLabel('freshness',fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a data source');
+    setLabel('freshness',fresh?`${Math.round(now-state.received)} ms since last packet`:state.connected?(state.latest?'No recent readings':'Waiting for a wand packet'):'Waiting for a connection');
   }
   for(const b of BUTTONS){const card=document.querySelector(`[data-key="${b.key}"]`),pressed=fresh?state.latest.buttons[b.key]:null;card.classList.toggle('pressed',pressed===true);card.querySelector('[data-state]').textContent=pressed===null?'Unknown':pressed?'Pressed':'Released';card.querySelector('[data-level]').textContent=pressed===null?'No current reading':pressed?'LOW · joined to GND':'HIGH · pull-up';const count=localMode&&state.latest?.presses?state.latest.presses[b.key]:state.counts[b.key];card.querySelector('[data-count]').textContent=count;card.querySelector('[data-count]').parentElement.lastChild.textContent=count===1?' press':' presses';}
   for(const [id,keys] of [['gyro-values',['gx','gy','gz']],['accel-values',['ax','ay','az']]]){
@@ -610,7 +618,7 @@ function render(){
       el.textContent=fresh&&reading?reading.imu[keys[i]].toFixed(3):'—';
     });
   }
-  const note=state.latestGyro?.gyroZero?'Calibrated rotation can still drift. Zero view resets this illustration only.':'Relative rotation can drift. Zero view resets this illustration only.';
+  const note=state.latestGyro?.gyroZero?'This view can drift after calibration. Zero view resets the illustration only.':'This view can drift. Zero view resets the illustration only.';
   if($('orientation-note').textContent!==note)$('orientation-note').textContent=note;
   if(fresh){const [x,y,z]=state.orientation;rotateView(state.orientation);setLabel('angles',`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`);}else{setLabel('angles','X —° · Y —° · Z —°');}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
@@ -640,7 +648,7 @@ function render(){
     }
   }
 }
-if(localMode)$('dashboard-mode').textContent='Wand Receiver reads USB first and switches to Bluetooth when USB is unplugged.';
+if(localMode)$('dashboard-mode').textContent='Wand Receiver manages the connection automatically.';
 support();render();setInterval(render,100);
 
 // Local bridge mode is enabled only by the opt-in local hardware server.
@@ -673,7 +681,7 @@ async function pollLocal(){
     else if(meta.transport)state.connected=true;
     notice(firmwareUpdateView(actions,performance.now()-actionsReceived)||meta.status==='live'?'':meta.message,meta.status.endsWith('error')?'problem':'');
     support();
-  }catch{state.disconnect();notice('The local reader is unavailable. Retrying the connection…','problem');}
+  }catch{localMeta=null;support();state.disconnect();notice('The local reader is unavailable. Retrying the connection…','problem');}
   setTimeout(pollLocal,150);
 }
 if(localMode){notice('Looking for the connected Sense through the local reader…');pollLocal();}
@@ -682,11 +690,11 @@ if(localMode){notice('Looking for the connected Sense through the local reader�
 // the receiver reports and never assumes a request worked. Every tab polls the
 // same state; closing a tab never resumes actions.
 
-const PAUSED_TEXT='WAND ACTIONS PAUSED · Readings continue, but the wand doesn\u2019t move the pointer, click, scroll, or send HUD, review, screenshot or dictation commands. A recording already in progress keeps going.';
 function renderActions(){
   updateKeys(actions?.features?.settings?.values);
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;
-  button.hidden=!localMode;button.disabled=actionsBusy||!available;
+  button.hidden=!localMode;
+  button.disabled=actionsBusy||!available;
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
   checkButton.disabled=actionsBusy||!available||!actions?.connected||!check;
   setLabel('button-check',check?.active?'Cancel button check':'Check buttons');
@@ -699,13 +707,16 @@ function renderActions(){
     for(const input of check.inputs??[]){let row=container.querySelector(`[data-check-pin="${input.pin}"]`);if(!row){row=document.createElement('span');row.dataset.checkPin=input.pin;container.append(row);}row.textContent=`${input.complete?'✓':'○'} ${input.label} · ${input.pin}`;row.classList.toggle('complete',input.complete);}
   }
 
-  setLabel('actions',paused?'Resume wand actions':'Pause wand actions');
+  setLabel('actions',paused?'Resume':'Pause wand actions');
+  const actionLabel=paused?'Resume wand actions':'Pause wand actions';
+  if(button.getAttribute('aria-label')!==actionLabel)button.setAttribute('aria-label',actionLabel);
   button.classList.toggle('primary',paused);
-  button.title=available?'':'Wand Receiver is unavailable';
+  button.title=available?(paused?'Resume wand actions':'Pause without stopping readings or an existing recording'):'Wand Receiver is unavailable';
+  if(banner.hidden===paused)banner.hidden=!paused;
+  // A failed request should never hide the last confirmed pause state.
   if(actionsProblem&&Date.now()>actionsProblemUntil)actionsProblem='';
-  const text=actionsProblem||(paused?PAUSED_TEXT:'');
-  banner.hidden=!text;banner.className=`notice ${actionsProblem?'problem':'demo'}`;
-  if(banner.textContent!==text)banner.textContent=text;
+  if($('actions-error').hidden===!!actionsProblem)$('actions-error').hidden=!actionsProblem;
+  setLabel('actions-error',actionsProblem);
   // The receiver's actual pointer conversion, so readings are compared knowingly.
   $('pointer-row').hidden=!localMode;
   // Ethan's battery readout: the receiver's voltage estimate, its age and the

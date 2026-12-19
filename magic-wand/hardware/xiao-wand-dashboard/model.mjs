@@ -163,22 +163,22 @@ export function receiverFeatures(actions,ageMs=0){
     flag('op1-aim','OP1 click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation between gravity readings to keep the pointer level during quick sideways movements.',!sense||!rotation),
-    flag('single-resize','Single hold to resize',facts?.settings?.values?.singleHoldResize,'Hold the mouse button and move a window edge or divider. If the app hides the handle, click once and hold the second click.',!contextual||facts?.settings?.values?.nativeDragging===false),
+    flag('single-resize','Single hold to resize',facts?.settings?.values?.singleHoldResize,'Hold and drag a window edge or divider. If the handle is hidden, click once and hold the second click.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll left and right just like up and down. Flick again to speed up. Release to stop.',!pageScrolling),
-    flag('steady-aim','Steady aim',facts?.settings?.values?.steadyAim,'Keeps slow aim while cancelling small shakes. Very small turns back can feel sticky. Overrides Holding still detection and Tiny shake smoothing.',!direct||!fractional),
+    flag('steady-aim','Steady aim',facts?.settings?.values?.steadyAim,'Reduces wobble while aiming slowly. Small reversals can feel sticky. Replaces Holding still detection and Tiny shake smoothing.',!direct||!fractional),
     flag('tiny-shake','Tiny shake smoothing',sense?facts.settings?.values?.tinyShakeSmoothing:undefined,'Softens small shakes. As you move faster, the pointer follows your hand more closely.',!direct||steady||stillness===true),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Uses an 8 ms movement average to soften hand jitter. Adds a small delay to aiming.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Spreads each new pointer step into smaller steps. Trial: up to 3 ms added delay, no prediction; late steps are discarded.',!direct||playback),
     flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Keeps tiny hand wobble from moving the pointer. Small deliberate restarts may need up to 60 ms; larger movement passes immediately.',!direct||steady),
-    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck tuning to soften jitter and slow small movements. Can feel steadier but less immediate. On bypasses the direct pointer controls.'),
-    flag('acceleration','Speed response',facts?.settings?.values?.pointerAcceleration,'On: slow aiming uses less gain and fast movement uses more, along a continuous curve. Off: the same gain at every speed.',!direct),
+    flag('filtering','Pointer filtering',sense&&['direct','tuned'].includes(actions.pointerPath)?actions.pointerPath==='tuned':undefined,'Uses Puck smoothing for small movements. The pointer can feel steadier but slower to respond. Bypasses direct pointer controls.'),
+    flag('acceleration','Speed response',facts?.settings?.values?.pointerAcceleration,'Move slowly for fine control or faster to travel farther. Turn off for the same sensitivity at every speed.',!direct),
     flag('scroll-smoothing','Scroll-speed smoothing',facts?.settings?.values?.heldScrollSmoothing,'Averages held-scroll speed over 40 ms. Off: the scroll classifier uses each new angular rate directly.',facts?.controlVersion!==3),
     flag('native-triple','Native triple-click',facts?.settings?.values?.nativeTripleClick,'Click three times in the same spot. The app decides what to select. Off sends ordinary clicks.',!sense||native!==true||facts?.settings?.values?.screenshotTripleClick===true),
     flag('catchup','Catch up late movement',sense?facts.pointerCatchup:undefined,'Combines steps more than 25 ms late in the same delivery into one move. Adds no wait.',playback),
     flag('playback','Play back late movement',sense?facts.settings?.values?.pointerPlayback:undefined,'Plays late pointer steps in order at double speed. Can add up to 50 ms of waiting. Overrides catch-up and output smoothing.',!sense),
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps pointer, HUD and scrolling directions upright as you roll the wand.'),
-    flag('touch','Touch to move',touch,'On: touch the pad to move; lifting stops the pointer. Off: the pointer follows without touch.'),
-    flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'On: touch the pad to move the HUD selection. Off: HUD selection can move without touch.'),
+    flag('touch','Touch to move',touch,'Touch the pad to move the pointer. Lift to stop. When off, the pointer follows without touch.'),
+    flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'Touch the pad to move the HUD selection. When off, you can aim without touching the pad.'),
     flag('drag',dragLabel,native,!live?'Allows normal dragging when connected. The live wand reports which hold gesture applies.':contextual?'Click, then hold the second press to drag or select, including over scroll areas. A first hold also drags a proven non-scroll target. Off: holds do not drag. Release to drop.':'Hold the mouse button to drag; release to drop. Off: holds do not drag.'),
     flag('scroll',scrollLabel,sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,!live?'Allows held scrolling when connected. The live wand reports which hold gesture applies.':contextual?'On: a first hold scrolls over a scroll area. Off: holds use normal dragging. Release stops.':'Click, then hold the second press and move the wand to scroll. Release stops.'),
     flag('flick','Flick scrolling · V1',facts?.options?.flickScroll,'In Control V1, flick up then lower slowly to scroll up. No buttons needed.',facts?.controlVersion!==1),
@@ -195,7 +195,7 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('held-hud-pointer','Pointer while HUD is held',sense&&touch,'Touching the pad still moves the pointer while the widgets HUD is open. Holding the HUD key keeps selection mode open.');
   fixed('scroll-latch','Keep scrolling while held',Number.isInteger(facts?.controlVersion)?facts.controlVersion===3:undefined,'In V3 a stroke sets scroll speed; holding still continues it. Another stroke changes it; release stops.',facts?.controlVersion!==3);
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'On keeps fractions until they form a whole step. Off truncates every direct pointer step and loses tiny motion. Switching clears the remainder; no timer or replay queue.',!direct);
-  fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Limits how far one late reading can move the pointer. A 50 ms gap counts as 25 ms at the default setting.',!direct);
+  fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Limits jumps after a late reading. By default, a 50 ms gap counts as 25 ms.',!direct);
   fixed('jolt','Button jolt guards',facts?.settings?.values?.buttonJoltGuard,'Reduces pointer movement when you press and release the button and between clicks. Helps keep a double-click in one spot.');
   fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'With Smooth scrolling off, splits slow scrolling into pixels after the first wheel step.',!pageScrolling||facts?.settings?.values?.smoothPageScroll===true);
   fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key and draw any shape. Release to save the rectangle around the whole stroke.',!sense);
@@ -633,7 +633,7 @@ export function sensorRateView(actions,view) {
     settings?.sessionOnly?.includes('sensorRate')?`Session ${selected} Hz`:'',result].filter(Boolean).join(' · ');
   const note=rates.storageProblem?'Battery history unavailable.':
     !editable?'Connect a compatible wand and release the buttons to change the rate.':
-    actions.paused?'Actions paused. Debug keeps the sensor active. Comparison paused.':
+    actions.paused?'Debug keeps the sensor active. Battery comparison resumes with wand actions.':
     'Lower rates take fewer readings. Higher rates pick up changes sooner.';
   const rows=choices.map(hz=>{
     const row=facts.rateComparison?.find(t=>t.hz===hz);

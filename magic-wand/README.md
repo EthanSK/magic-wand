@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.60 (271) puts Resume beside the pause message, separates connection status from controls and makes the settings and live readings easier to scan.
 - Receiver 1.3.59 (270) adds a session switch in Debug to compare aim at the first OP1 press report with the click sent to macOS. It starts off and leaves the pointer and click unchanged.
 - Receiver 1.3.58 (269) supports the direct-wired Sense on firmware 28. Drag the window by the top of the animated sky. The previous wiring still works with its matching firmware.
 - Receiver 1.3.57 (268) supports a two-wire mouse switch on Sense firmware 27 and later. Automatic calibration and the button check use the press contact. The second contact is optional.
@@ -370,7 +371,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.59 (270) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 19 December 2026.
+Receiver 1.3.60 (271) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 19 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

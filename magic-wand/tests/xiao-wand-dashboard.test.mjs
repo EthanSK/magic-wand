@@ -92,11 +92,27 @@ test('an unexpected Bluetooth disconnect clears handlers and reports the end wit
  await openBluetooth(device,()=>{},()=>++ended);deviceListeners.get('gattserverdisconnected')();assert.equal(ended,1);assert.equal(listeners.size,0);assert.equal(deviceListeners.size,0);
 });
 
+test('automatic transport roles are readouts and standalone connection controls stay separate',()=>{
+ const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
+ const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
+ const routes=html.match(/<div id="routes"[^>]*hidden>([\s\S]*?)<\/div>/)?.[1];
+ assert.match(routes,/USB <small id="usb-role"/);
+ assert.match(routes,/Bluetooth <small id="ble-role"/);
+ assert.doesNotMatch(routes,/<button/);
+ assert.match(html,/<button id="usb">Connect USB/);
+ assert.match(html,/<button id="ble">Connect Bluetooth/);
+ assert.match(app,/if\(localMode\)\{[^}]*\$\('routes'\).hidden=false;[^}]*\$\('connection-buttons'\).hidden=true/);
+ assert.doesNotMatch(app,/setLabel\('(usb|ble)',/);
+});
+
 test('debug pause control starts hidden and shows only the receiver-reported state',()=>{
  const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert.match(html,/<button id="actions" hidden disabled>Pause wand actions<\/button>/);
- assert.match(html,/<p id="actions-notice" class="notice demo" role="status" hidden><\/p>/);
+ assert.match(html,/<div id="actions-notice" role="status" hidden>\s*<strong>Wand actions paused<\/strong>/);
+ assert.match(html,/<p id="actions-error" class="notice problem" role="alert" hidden>/);
+ assert.match(app,/banner\.hidden=!paused/,'errors must not replace a confirmed pause');
+ assert.match(html,/Readings and any current recording continue/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
  assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/actions'"],'only native session trials and the pause request can write');
@@ -115,7 +131,7 @@ test('debug page names the receiver-reported pointer path only',()=>{
 test('idle diagnostics leave unchanged header labels in place while still polling',()=>{
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert.match(app,/if\(node\.textContent!==text\)node\.textContent=text/);
- for(const id of ['source','freshness','usb','ble','capabilities','battery']){
+ for(const id of ['source','freshness','usb-role','ble-role','capabilities','battery']){
    assert.ok(app.includes(`setLabel('${id}',`));
    assert.ok(!app.includes(`$('${id}').textContent=`));
  }
@@ -152,7 +168,7 @@ test('R58 battery card shows the bought pack, estimated charge, charger and unme
  assert.equal(packLine(null),'');assert.equal(packLine({}),'');
  assert(html.includes('<article id="battery-card" class="r58-card" data-group="battery" hidden>'),'hidden outside the local reader');
  assert.match(fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8'),/\$\('battery-card'\)\.hidden=!localMode;/);
- for(const text of ['<h3>Battery</h3>','<p id="battery-pack" class="battery-pack" hidden></p>','<span>Estimated charge</span>','<span>Charger</span>','<span>Runtime</span><b data-battery="runtime">Not measured</b>','Pack ratings are the supplier’s. Charge is estimated from voltage, not calibrated for this pack, and reads high while charging.'])assert(html.includes(text),text);
+ for(const text of ['<h3>Battery</h3>','<p id="battery-pack" class="battery-pack" hidden></p>','<span>Estimated charge</span>','<span>Charger</span>','<span>Runtime</span><b data-battery="runtime">Not measured</b>','Charge is estimated from voltage and reads high while charging. The estimate isn’t calibrated for this pack. Ratings come from the supplier.'])assert(html.includes(text),text);
  const live={percent:68,volts:3.881,ageSeconds:30,charging:false};
  assert.deepEqual(batteryCard(live,true),{charge:'\u224868% \u00b7 3.88 V',charger:'Not charging',runtime:'Not measured'});
  assert.equal(batteryCard({...live,charging:true},true).charger,'Charging');
