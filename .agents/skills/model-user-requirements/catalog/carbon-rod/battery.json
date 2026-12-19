@@ -104,5 +104,10 @@
     "id": "battery-lower-clean-rails",
     "status": "active",
     "text": "Bring the pack 0.8 mm closer to the keypad base than R77, accepting 2 mm more projection at the battery end. Move the rails to support this position. Blend the rail ends and remove redundant ledges and bumps. Keep the removable spring grip and clear the seated socket, solder and flat wire during rear insertion."
+  },
+  {
+    "id": "battery-short-outer-guide",
+    "status": "active",
+    "text": "Move the integrated pack and guide toward the click end where the fitted sockets, solder, leads and finger rest allow. Shorten the outer rail while keeping the rod-side rail long enough to retain the pouch. Check insertion, withdrawal and rounded support without squeezing the cell. Preserve the low seat where possible."
   }
 ]

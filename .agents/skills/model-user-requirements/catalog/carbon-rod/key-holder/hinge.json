@@ -34,7 +34,7 @@
   },
   {
     "id": "touch-face-upper-reach",
-    "status": "active",
+    "status": "superseded",
     "text": "Move the DFRobot pivot and exposed touch area further up the key holder so the touch area lies centrally under the thumb in the working grip, with access from above or below. Extend the carrier only around the new hinge at the upper end. Keep reliable contact with the OP1 switch, free return, positive lift retention and deliberate opening. Remove a lower OP1-related protrusion only if its function is redundant after checking the new click, board retention and connector access."
   },
   {
@@ -213,5 +213,23 @@
     "id": "touch-right-bias",
     "status": "evidence",
     "text": "A fitted touch paddle appears pulled to the right with a larger gap at the left. The cause and amount are unknown. The OP1 board guides were suggested as a possibility."
+  },
+  {
+    "id": "r110-blocked-click",
+    "status": "evidence",
+    "text": "The R110 trial would not click. Using the new DFRobot cradle on an older carrier improved the click. The older revision, interference point and roles of the pivot, posts, wiring and stop were not isolated. A later intermittent catch may occur near the switch surround during off-axis presses. The exact contact and fitted offset remain unverified."
+  },
+  {
+    "id": "compact-pivot-return",
+    "status": "active",
+    "text": "Recover the compact pre-extension carrier length now the thumb target has moved back. Bring the pivot towards the touch board, leaving plug and lead room. Keep the low reach, light high and low presses, free return with and without the lift bar and both index supports. Check all moving hardware against the assembled fixed parts.",
+    "supersedes": [
+      "touch-face-upper-reach"
+    ]
+  },
+  {
+    "id": "touch-off-axis-return",
+    "status": "active",
+    "text": "Prioritise a free return through the whole permitted press and lift, including off-centre loads and lateral play. Check the moving rim against both OP1 heads, the fixed switch shell and surrounding hardware. Relieve only where needed. Keep reliable button contact and positive retention."
   }
 ]

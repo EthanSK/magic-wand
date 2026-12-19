@@ -1,0 +1,54 @@
+{
+  "native": {
+    "error_string": "Success.",
+    "return_code": 0,
+    "layer_height": 0.20000000298023224,
+    "plates": [
+      {
+        "warning_message": "",
+        "total_predication": 3329.78466796875,
+        "total_filament": null,
+        "triangle_count": 10686
+      }
+    ],
+    "gcode_sha256": "a57d2edd7adbc0d47b680b107c391ce93131e838420edc515ead881c74a5a6bb"
+  },
+  "parts": {
+    "XIAO_Rod_Holder": {
+      "layers": 176,
+      "contact_mm2": 1506.26,
+      "with_brim_mm2": 1506.26,
+      "second_layer_join_mm2": 1502.81,
+      "floating": [],
+      "source_sha256": "bf073320db92080f82be7e96dbd120829ebf4d5bf922873bb3eb93ebda1772ee"
+    }
+  },
+  "physical_fit_verified": false,
+  "tower_clearance_mm": 44.134,
+  "rod": {
+    "minimum_radius_mm": 3.8992,
+    "brim_across_rod_layers": []
+  },
+  "lock_sections": {
+    "-1": {
+      "clear_x_mm": 2.6,
+      "both_rails_layers": 9,
+      "rear_wall_layers": 8,
+      "opening_at_z_mm": {
+        "15.6": 2.2,
+        "16.45": 2.2,
+        "17.3": 2.4
+      }
+    },
+    "1": {
+      "clear_x_mm": 2.6,
+      "both_rails_layers": 9,
+      "rear_wall_layers": 8,
+      "opening_at_z_mm": {
+        "15.6": 2.2,
+        "16.45": 2.2,
+        "17.3": 2.4
+      }
+    }
+  }
+}

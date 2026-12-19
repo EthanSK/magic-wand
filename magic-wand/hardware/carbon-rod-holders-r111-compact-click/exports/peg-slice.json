@@ -1,0 +1,38 @@
+{
+  "native": {
+    "error_string": "Success.",
+    "return_code": 0,
+    "layer_height": 0.20000000298023224,
+    "plates": [
+      {
+        "warning_message": "",
+        "total_predication": 661.5415649414062,
+        "total_filament": null,
+        "triangle_count": 88
+      }
+    ],
+    "gcode_sha256": "813651045411022d682ba5913871e2ad2960352f798928e07be1e69b593df858"
+  },
+  "parts": {
+    "XIAO_Keeper_Lock_Peg": {
+      "layers": 12,
+      "contact_mm2": 12.35,
+      "with_brim_mm2": 209.4,
+      "second_layer_join_mm2": 12.35,
+      "floating": [],
+      "source_sha256": "ea28f6367f602b0c06257aec96ee4fceca3738136356c2260ecbec4766e3a175"
+    }
+  },
+  "physical_fit_verified": false,
+  "tower_clearance_mm": 104.695,
+  "lock_sections": {
+    "layers": 12,
+    "width_mm": 2.4,
+    "thickness_at_z_mm": {
+      "13.2": 1.4344,
+      "15.6": 1.8843,
+      "16.45": 2.0317,
+      "17.3": 2.179
+    }
+  }
+}

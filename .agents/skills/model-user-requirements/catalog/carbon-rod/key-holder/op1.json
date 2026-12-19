@@ -218,5 +218,15 @@
     "id": "op1-square-slip-guides",
     "status": "candidate",
     "text": "On hold at the user’s direction. If revisited, check the matching insert against the intended keyed slot. Provide parallel guides on both sides with clearance for square placement and deliberate removal, without making the board ride up or tilt. Use only the local guide material needed, preserve the through-hole retention, connector and wire path, and full paddle travel. Keep the carrier or guide changes off the top-post-only reprint."
+  },
+  {
+    "id": "r110-post-push-through",
+    "status": "evidence",
+    "text": "On the R110 build the OP1 fastener could be pushed through. The precise failed bearing surface was not observed."
+  },
+  {
+    "id": "op1-positive-head",
+    "status": "active",
+    "text": "Use a low head wider than the actual through opening so the post has a positive stop even under firm insertion. Retain the located board on its seat, preserve removal, keep the connector accessible and leave clearance for a full click and opening. Check both holes and distinguish the board from the carrier bore."
   }
 ]
