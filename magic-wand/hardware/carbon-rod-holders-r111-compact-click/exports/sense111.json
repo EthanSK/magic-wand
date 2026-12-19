@@ -1,0 +1,369 @@
+{
+ "revision": "R111",
+ "physical_fit_verified": false,
+ "sliced": false,
+ "asked": "a positive removable stop across the keeper's way out, carrying the USB plug's push into the holder, clear of the wires",
+ "why_the_holder_changes": "behind its near face the R102 holder has only backward-looking faces and 45 degree chamfers; a stop needs a face that looks toward the USB end, so one is added behind each groove roof",
+ "frame": "the fitted holder's: X across the board, +Y toward USB, +Z above the rod, rod through X = Z = 0",
+ "parts": {
+  "holder": {
+   "file": "exports/models/XIAO_Rod_Holder-assembly.stl",
+   "pose": "identity (the R102 holder's own pose)",
+   "replaces": "R102 XIAO_Rod_Holder-assembly.stl",
+   "r102_sha256": "295240118f4c44acf37b69161da0060a88a54c615721795595fc70e82343b0b8",
+   "print_file": "not written here: turn the assembly file as below",
+   "print_pose": {
+    "axes": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ],
+     [
+      0.0,
+      -1.0,
+      0.0
+     ]
+    ],
+    "shift_mm": [
+     14.6,
+     4.829629,
+     23.4
+    ],
+    "reading": "print = axes @ assembly + shift, exactly as R102: USB end on the bed",
+    "height_mm": 35.15,
+    "r102_height_mm": 28.4
+   }
+  },
+  "keeper": {
+   "file": "R107 XIAO_Near_Keeper-assembly.stl, unchanged",
+   "pose": "translate 0 0 3.30, as in the R110 guide",
+   "sha256": "950f59ba9490a975e59736da84324e91022d9fa285bb516fd5afd9dfdd558361"
+  },
+  "peg": {
+   "file": "exports/models/XIAO_Keeper_Lock_Peg-assembly.stl",
+   "count": 2,
+   "pose_right": "identity: exported seated behind the +X tab",
+   "pose_left": "translate -24.50 0 0 (the same part; it is symmetric)",
+   "approach": "straight down: translate 0 0 +9 to 0",
+   "print_file": "exports/models/XIAO_Keeper_Lock_Peg-SOURCE-REQUIRES-PREPARATION.stl",
+   "print_to_assembly_is_the_inverse_of": [
+    [
+     0,
+     1,
+     0,
+     9.14
+    ],
+    [
+     0,
+     0,
+     1,
+     -12.85
+    ],
+    [
+     1,
+     0,
+     0,
+     -11.05
+    ]
+   ],
+   "print_pose": "lying on one flat face, 2.4 mm tall, so the printed lines run round the wedge outline"
+  }
+ },
+ "holder": {
+  "added_mm3": 96.45,
+  "added_grams_at_1p27": 0.122,
+  "removed_mm3": 0.0,
+  "changed_in_front_of_the_near_face_mm3": 0.0,
+  "pieces": 1,
+  "box": [
+   -14.6,
+   -11.75,
+   -4.83,
+   14.6,
+   23.4,
+   18.6
+  ],
+  "r102_box": [
+   -14.6,
+   -5.0,
+   -4.83,
+   14.6,
+   23.4,
+   18.6
+  ],
+  "wings_mirror_each_other_within_mm3": 0.0,
+  "not_touched": [
+   "both rod rings and their lead-ins",
+   "the board seat and its side rails",
+   "both grooves, their roofs, floors and closed ends",
+   "the USB end",
+   "the centre ramp under the wires"
+  ],
+  "visor": {
+   "x": [
+    9.9,
+    14.6
+   ],
+   "y": [
+    -11.75,
+    -5.0
+   ],
+   "z": [
+    15.55,
+    17.35
+   ],
+   "underside_above_groove_roof": 0.1,
+   "grows_at_45_degrees_over_mm": 1.0,
+   "web": {
+    "x": [
+     13.65,
+     14.6
+    ],
+    "from_z": 13.0,
+    "runs_out_at_y": -8.4
+   },
+   "mirrored": "the same at -X"
+  },
+  "slot": {
+   "x": [
+    10.95,
+    13.55
+   ],
+   "y_at_underside": [
+    -10.16,
+    -8.12
+   ],
+   "y_at_top": [
+    -10.317,
+    -7.963
+   ],
+   "each_face_leans_degrees": 5.0,
+   "strip_each_side_mm": [
+    1.05,
+    1.05
+   ],
+   "visor_behind_it_mm": [
+    1.43,
+    1.59
+   ]
+  }
+ },
+ "peg": {
+  "volume_mm3": 33.42,
+  "grams_each_at_1p27": 0.042,
+  "box_seated": [
+   11.05,
+   -11.087,
+   12.85,
+   13.45,
+   -7.193,
+   19.05
+  ],
+  "pieces": 1,
+  "width_mm": 2.4,
+  "thick_mm": {
+   "tip": 1.568,
+   "at_the_tab_top": 1.988,
+   "at_visor_underside": 2.04,
+   "at_visor_top": 2.355
+  },
+  "head": {
+   "stands_above_visor_mm": 0.8,
+   "thick_mm": 0.9,
+   "overhangs_front_and_back_mm": 0.7,
+   "top_z": 19.05
+  },
+  "room_in_slot_each_side_mm": 0.1,
+  "face_edges_cut_back_mm": 0.15,
+  "seat": "the two leaning faces of the peg meet the two leaning faces of the slot; it does not press on the keeper",
+  "a_slot_printed_0.1_mm_short_seats_it_higher_by_mm": 0.57,
+  "a_slot_printed_long_lets_it_drop_until_its_head_lands_mm": 0.8
+ },
+ "lock": {
+  "keeper_comes_back_before_it_meets_the_pegs_mm": 0.148,
+  "where": "the upper rear edge of each side tab, on the peg's front face just under the visor",
+  "ears_still_in_their_grooves_then_mm": 4.35,
+  "keeper_must_come_back_to_leave_the_grooves_mm": 4.5,
+  "tab_width_on_each_peg_mm": 1.95,
+  "peg_below_the_tab_top_mm": 2.4,
+  "lifting": "the ears stay under the groove roofs as long as the keeper cannot slide back, so it cannot lift clear either",
+  "held_keeper_inside_holder_mm3": 0.160376,
+  "r107_seated_keeper_inside_r102_holder_mm3": 0.160376,
+  "load_path": "board and wires, keeper, tab rear edge, peg, slot rear wall, the two strips beside the slot, groove roof and web, holder"
+ },
+ "fits": {
+  "keeper_slide": {
+   "poses": 522,
+   "from_y": -14.0,
+   "floats": "sideways 0.30 both ways, down 0.10, up 0.20",
+   "most_keeper_inside_the_new_material_mm3": 0.0,
+   "least_room_to_the_new_material_mm": 0.05,
+   "crown_to_web_mm": 0.35,
+   "tab_top_to_visor_mm": 0.3
+  },
+  "keeper_set_down_at_y": {
+   "y": -12.0,
+   "least_room_to_the_new_material_mm": 0.5,
+   "ear_noses_behind_the_visor_end_by_mm": 0.75
+  },
+  "peg_drop": {
+   "poses": 91,
+   "most_inside_holder_mm3": 0.0,
+   "most_inside_home_keeper_mm3": 0.0,
+   "seated_inside_holder_mm3": 0.0,
+   "pushed_0.3_past_its_seat_inside_holder_mm3": 0.1769,
+   "tip_passes_the_tab_with_the_keeper_this_far_from_home_mm": 0.327,
+   "then": "the lead on the tip and the 5 degree face bring the keeper the rest of the way home as the peg goes down"
+  },
+  "seated_peg_to": {
+   "keeper_home": 0.147,
+   "keeper_at_its_own_stop": 0.197,
+   "board": 6.0,
+   "board_usb_c": 6.0,
+   "board_shield": 6.0,
+   "board_antenna": 6.0,
+   "board_pdm_microphone": 6.0,
+   "board_reset_button": 6.0,
+   "board_user_led": 6.0,
+   "board_charge_led": 6.0,
+   "top_wiring": 5.97,
+   "battery_wiring": 3.178
+  },
+  "new_holder_material_to": {
+   "board": 6.0,
+   "board_usb_c": 6.0,
+   "board_shield": 6.0,
+   "board_antenna": 6.0,
+   "board_pdm_microphone": 6.0,
+   "board_reset_button": 6.0,
+   "board_user_led": 6.0,
+   "board_charge_led": 6.0,
+   "top_wiring": 5.157,
+   "battery_wiring": 4.749
+  }
+ },
+ "sizes_not_strength": {
+  "peg_at_the_visor_underside": {
+   "section_mm": [
+    2.4,
+    2.04
+   ],
+   "modulus_mm3": 1.66
+  },
+  "peg_held_over_mm": 1.8,
+  "tab_edge_below_the_visor_mm": 0.3,
+  "two_strips_beside_the_slot": {
+   "section_mm": [
+    2.1,
+    1.8
+   ],
+   "modulus_mm3": 1.13
+  },
+  "visor_behind_the_slot": {
+   "section_mm": [
+    1.8,
+    1.43
+   ],
+   "span_mm": 2.6
+  },
+  "root_on_the_near_face": "groove roof 3.7 x 0.9 with the web 0.95 x 2.55 under its outer edge",
+  "note": "no force, stiffness or strength is claimed"
+ },
+ "printing": {
+  "holder": {
+   "pose": "as R102, USB end on the bed; the visors are the last 6.75 mm of the print",
+   "layer_mm": 0.2,
+   "layers_with_area_over_nothing": [
+    {
+     "print_height": 33.7,
+     "area_mm2": 6.913,
+     "boxes_print_xy": [
+      [
+       25.77,
+       20.38,
+       27.93,
+       21.98
+      ],
+      [
+       1.27,
+       20.38,
+       3.43,
+       21.98
+      ]
+     ]
+    }
+   ],
+   "expected": "only the slot's rear wall, a 2.6 mm bridge between the two strips; the visor and web grow at 45 degrees or less"
+  },
+  "peg": {
+   "pose": "flat",
+   "height_mm": 2.4,
+   "layers": 12.0
+  }
+ },
+ "order": [
+  "fit the board, wires and keeper as R107: set the keeper down at least 12 mm behind its seat and slide it home",
+  "push one peg down through each visor slot until it is snug; either way round",
+  "if a peg will not start, the keeper is not home: push the keeper in and try again"
+ ],
+ "release": [
+  "pull both pegs up by their heads, or push their tips up from underneath",
+  "slide the keeper back as before; its side tabs come out from under the visors after 3.75 mm and can be pinched from there"
+ ],
+ "limits": [
+  "the holder is a new print and the board has to be moved into it; the fitted holder cannot take the pegs",
+  "the pegs are held by their taper only: nothing snaps",
+  "the keeper's side tabs are under the visors when it is home, so its first few millimetres out are by pushing on the strap or the paws",
+  "the slot's rear wall prints as a short bridge and is the face that takes the load",
+  "the push of a USB plug was not measured"
+ ],
+ "pieces": {
+  "exports/models/XIAO_Rod_Holder-assembly.stl": 1,
+  "exports/models/XIAO_Keeper_Lock_Peg-assembly.stl": 1,
+  "exports/models/XIAO_Keeper_Lock_Peg-SOURCE-REQUIRES-PREPARATION.stl": 1
+ },
+ "box": {
+  "exports/models/XIAO_Rod_Holder-assembly.stl": [
+   -14.6,
+   -11.75,
+   -4.83,
+   14.6,
+   23.4,
+   18.6
+  ],
+  "exports/models/XIAO_Keeper_Lock_Peg-assembly.stl": [
+   11.05,
+   -11.087,
+   12.85,
+   13.45,
+   -7.193,
+   19.05
+  ],
+  "exports/models/XIAO_Keeper_Lock_Peg-SOURCE-REQUIRES-PREPARATION.stl": [
+   -1.947,
+   0.0,
+   0.0,
+   1.947,
+   6.2,
+   2.4
+  ]
+ },
+ "volume": {
+  "exports/models/XIAO_Rod_Holder-assembly.stl": 2404.43,
+  "exports/models/XIAO_Keeper_Lock_Peg-assembly.stl": 33.42,
+  "exports/models/XIAO_Keeper_Lock_Peg-SOURCE-REQUIRES-PREPARATION.stl": 33.42,
+  "r102 holder": 2307.98,
+  "r107 keeper": 190.06
+ },
+ "sha256": {
+  "exports/models/XIAO_Rod_Holder-assembly.stl": "bf073320db92080f82be7e96dbd120829ebf4d5bf922873bb3eb93ebda1772ee",
+  "exports/models/XIAO_Keeper_Lock_Peg-assembly.stl": "ea28f6367f602b0c06257aec96ee4fceca3738136356c2260ecbec4766e3a175",
+  "exports/models/XIAO_Keeper_Lock_Peg-SOURCE-REQUIRES-PREPARATION.stl": "2b2fa16ab47e28a14203fe29fa63e28e4f767c0470c30f33ff7f3e0f59543646"
+ }
+}

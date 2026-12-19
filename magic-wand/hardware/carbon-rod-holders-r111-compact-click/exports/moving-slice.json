@@ -1,0 +1,110 @@
+{
+  "native": {
+    "error_string": "Success.",
+    "return_code": 0,
+    "layer_height": 0.20000000298023224,
+    "plates": [
+      {
+        "warning_message": "",
+        "total_predication": 2621.794921875,
+        "total_filament": null,
+        "triangle_count": 20330
+      }
+    ],
+    "gcode_sha256": "20a2417c28a51bd4981ad0d7724456f056fdc60f382bb3210632d3db27f19322"
+  },
+  "parts": {
+    "Touch_Paddle": {
+      "layers": 58,
+      "contact_mm2": 17.11,
+      "with_brim_mm2": 592.27,
+      "second_layer_join_mm2": 15.34,
+      "floating": [],
+      "source_sha256": "5d8875eba511d7bfb70b9670b9f497b0dfc72b6ee2d2d8131dff742a698b1bf0"
+    },
+    "DFR_Post_Bar": {
+      "layers": 13,
+      "contact_mm2": 416.51,
+      "with_brim_mm2": 416.51,
+      "second_layer_join_mm2": 414.53,
+      "floating": [],
+      "source_sha256": "a7bb60309e83dada1bae92def3c113029fb810bb668de55e338936717580673a"
+    },
+    "OP1_Rounded_End_Post": {
+      "layers": 38,
+      "contact_mm2": 24.73,
+      "with_brim_mm2": 219.58,
+      "second_layer_join_mm2": 24.56,
+      "floating": [],
+      "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795"
+    },
+    "OP1_Connector_End_Post": {
+      "layers": 36,
+      "contact_mm2": 28.17,
+      "with_brim_mm2": 228.27,
+      "second_layer_join_mm2": 28.17,
+      "floating": [],
+      "source_sha256": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b"
+    }
+  },
+  "physical_fit_verified": false,
+  "tower_clearance_mm": 42.862,
+  "features": {
+    "switch": {
+      "poses": 189,
+      "worst_case_mm": 0.2475,
+      "reach_error_mm": [
+        0.0094,
+        0.02
+      ]
+    },
+    "passages": {
+      "-1": {
+        "layer_count": 13,
+        "board_envelope_diameter_mm": 2.8001,
+        "min_projected_gap_mm": 0.221,
+        "min_including_root_mm": 0.12,
+        "neck_extents_mm": [
+          1.692,
+          2.2
+        ],
+        "at_paddle_mm": [
+          2.099,
+          2.4
+        ]
+      },
+      "1": {
+        "layer_count": 13,
+        "board_envelope_diameter_mm": 2.8001,
+        "min_projected_gap_mm": 0.221,
+        "min_including_root_mm": 0.115,
+        "neck_extents_mm": [
+          1.692,
+          2.2
+        ],
+        "at_paddle_mm": [
+          2.109,
+          2.4
+        ]
+      }
+    },
+    "heads": {
+      "OP1_Rounded_End_Post": {
+        "printed_head_layers": 6,
+        "span_mm": [
+          6.282,
+          5.948
+        ],
+        "sectors_beyond_rim_by_0p2_mm": 293
+      },
+      "OP1_Connector_End_Post": {
+        "printed_head_layers": 3,
+        "span_mm": [
+          6.279,
+          6.188
+        ],
+        "sectors_beyond_rim_by_0p2_mm": 360
+      }
+    }
+  }
+}

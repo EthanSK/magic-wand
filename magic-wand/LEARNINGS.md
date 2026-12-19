@@ -185,6 +185,17 @@ fitted or weighed. If revisited, compare the same trimmed signal runs
 and check clip retention and joint strain. The private Magic Wand parts
 inventory links the component audit and alternatives.
 
+Self-improved — 2026-12-19. Check the two upright posts on the touch-board bar
+through the entire insertion, including the heads. The R110 paths put each old
+spring tip about 0.27 mm into the wall of the printed hole during entry, even
+though its shaft cleared once seated. The repeated breakage during fitting does
+not establish a fracture site or a filament defect. Review that path separately
+from the two OP1 board locators, the hinge axle and the sliding lift stop.
+Measure click travel against the fixed switch case with the button aperture
+accounted for. Keep a separate check on the surrounding plastic, including
+sideways and angled presses. An assembled view alone cannot establish return
+force or exclude a catch on a physical part.
+
 In the [R102 grip trial](hardware/carbon-rod-holders-r102-rod-grip/), a small radial
 adjustment on a tapered entry inverted a narrow triangle in the first candidate.
 Matching bounding boxes and a closed mesh missed it. Compare the direction of

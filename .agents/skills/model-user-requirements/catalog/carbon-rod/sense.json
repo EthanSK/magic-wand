@@ -129,5 +129,15 @@
     "id": "sense-keeper-loop-fit-report",
     "status": "evidence",
     "text": "During the direct-wired build the existing centre catch engaged weakly. With the insulated wires rising from the marking side and running under the keeper, the user reported much better retention and some force to fit it. The R105 and R106 guides pair the R102 holder and R101 keeper. Physical part revisions, loop geometry, forces and long-term performance are unverified."
+  },
+  {
+    "id": "sense-usb-keeper-release",
+    "status": "evidence",
+    "text": "USB insertion can push the fitted keeper out. The R110 guide uses the R102 holder and the R107 friction keeper. The exact physical revisions, direction of escape and force are unknown."
+  },
+  {
+    "id": "sense-usb-cross-lock",
+    "status": "active",
+    "text": "React USB insertion loads on the holder with a removable transverse keeper or equivalent positive stop. Prevent the keeper sliding out or lifting clear. Preserve the board seat, direct wiring, rounded strap and light grip, deliberate release, USB access and rod fit. Keep the catch load off wires and solder joints. A separate removable lock is acceptable if needed."
   }
 ]

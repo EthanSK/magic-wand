@@ -1,0 +1,124 @@
+{
+  "native": {
+    "error_string": "Success.",
+    "return_code": 0,
+    "layer_height": 0.20000000298023224,
+    "plates": [
+      {
+        "warning_message": "",
+        "total_predication": 14116.8681640625,
+        "total_filament": null,
+        "triangle_count": 311880
+      }
+    ],
+    "gcode_sha256": "ad0b03b69ca2f293788b8df1225b4819e5d5fa9607f73a15524e509a1eae1927"
+  },
+  "parts": {
+    "Key_Carrier": {
+      "layers": 304,
+      "contact_mm2": 1976.72,
+      "with_brim_mm2": 3846.44,
+      "second_layer_join_mm2": 1946.28,
+      "floating": [],
+      "source_sha256": "5407e2032e485de3abea2973c86239681f70f005064d0f696994f6e2164f7370"
+    }
+  },
+  "physical_fit_verified": false,
+  "socket_collars": {
+    "0.0": {
+      "minimum_radial_gap_mm": -0.0652,
+      "gap_per_rib_mm": {
+        "20.0": -0.0652,
+        "340.0": -0.0641,
+        "200.0": -0.0637,
+        "160.0": -0.0651
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 5339,
+      "layers_close_to_collar": 4
+    },
+    "0.1": {
+      "minimum_radial_gap_mm": -0.0547,
+      "gap_per_rib_mm": {
+        "200.0": -0.0533,
+        "160.0": -0.0547
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 4517,
+      "layers_close_to_collar": 4
+    },
+    "2.0": {
+      "minimum_radial_gap_mm": -0.0652,
+      "gap_per_rib_mm": {
+        "20.0": -0.0652,
+        "340.0": -0.0641,
+        "200.0": -0.0637,
+        "160.0": -0.0651
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 5329,
+      "layers_close_to_collar": 4
+    },
+    "2.1": {
+      "minimum_radial_gap_mm": -0.0547,
+      "gap_per_rib_mm": {
+        "200.0": -0.0533,
+        "160.0": -0.0547
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 4505,
+      "layers_close_to_collar": 4
+    },
+    "3.0": {
+      "minimum_radial_gap_mm": -0.0665,
+      "gap_per_rib_mm": {
+        "20.0": -0.0599,
+        "340.0": -0.0661,
+        "200.0": -0.0665,
+        "160.0": -0.0593
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 5639,
+      "layers_close_to_collar": 4
+    },
+    "3.1": {
+      "minimum_radial_gap_mm": -0.0559,
+      "gap_per_rib_mm": {
+        "20.0": -0.0515,
+        "340.0": -0.0559
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 3530,
+      "layers_close_to_collar": 4
+    },
+    "4.0": {
+      "minimum_radial_gap_mm": -0.0669,
+      "gap_per_rib_mm": {
+        "20.0": -0.0577,
+        "340.0": -0.0506,
+        "200.0": -0.0591,
+        "160.0": -0.0669
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 5215,
+      "layers_close_to_collar": 4
+    },
+    "4.1": {
+      "minimum_radial_gap_mm": -0.0558,
+      "gap_per_rib_mm": {
+        "200.0": -0.0465,
+        "160.0": -0.0558
+      },
+      "closest_feature": "Outer wall",
+      "check_points": 4811,
+      "layers_close_to_collar": 4
+    }
+  },
+  "tower_clearance_mm": 32.93,
+  "rod": {
+    "minimum_radius_mm": 3.8078,
+    "brim_across_rod_layers": [
+      1
+    ]
+  }
+}

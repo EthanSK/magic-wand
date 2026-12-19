@@ -1,0 +1,1135 @@
+{
+ "hinge_down_the_rod": 5.0,
+ "pivot_yz": [
+  37.9,
+  12.7
+ ],
+ "old_pivot_yz": [
+  42.9,
+  12.7
+ ],
+ "carrier_end_y": 42.05,
+ "old_carrier_end_y": 47.05,
+ "r95_end_y": 36.45,
+ "what_stops_it_there": "the lift-stop bar must stay above the upper keycaps (Y 26.2) to slide out to the right; its ears and the loop pockets end at Y 33.4 and the hinge seat now starts at 33.5",
+ "lift_stop": {
+  "bar": "R109 Lift_Stop_Bar, same file and pose",
+  "bar_offset": [
+   0,
+   0,
+   0
+  ],
+  "contact_y": 28.2,
+  "lever_mm": 9.7,
+  "old_lever_mm": 14.7,
+  "sill_top_z": 10.9,
+  "window_top_z": 13.9,
+  "gap_to_bar_underside": 0.42,
+  "bar_slides_over_sill_with": 0.22,
+  "free_lift_degrees": {
+   "bar_on_deck": 2.483,
+   "bar_up_in_its_slots": 4.149
+  },
+  "free_lift_at_pad_middle_mm": {
+   "bar_on_deck": 1.655,
+   "bar_up_in_its_slots": 2.764
+  },
+  "holder_meets_paddle_at_lift_degrees": 14.0
+ },
+ "click": {
+  "plunger_y": -3.819,
+  "lever_mm": 41.719,
+  "old_lever_mm": 46.719,
+  "degrees": {
+   "click": 1.111,
+   "stop_by_design": 1.132,
+   "tip_meets_switch_case": 1.16,
+   "old_1.2_equivalent": 1.344
+  },
+  "tip_travel_mm": {
+   "click": 0.809,
+   "stop_by_design": 0.824,
+   "tip_meets_switch_case": 0.845,
+   "old_1.2_equivalent": 0.978
+  },
+  "tip_to_plunger_at_rest": 0.0
+ },
+ "hinge_running_room": {
+  "before": 0.16,
+  "after": 0.212,
+  "asked": {
+   "sideways": 0.22,
+   "around": 0.22
+  },
+  "cut_from": "the holder",
+  "pin_to_holder": 0.37,
+  "clip_to_holder": 0.626,
+  "pin_inside_holder_mm3": 0.0,
+  "pin_inside_r110_holder_mm3": 0.0,
+  "clip_inside_holder_mm3": 0.0,
+  "clip_inside_r110_holder_mm3": 0.0
+ },
+ "raised_plates_end_y": 26.5,
+ "plate_end_to_bar_head": 0.8,
+ "hinge_slab_side_walls_x": [
+  -13.7,
+  13.7
+ ],
+ "touch_board": {
+  "back_from_r105": 9.28,
+  "move_against_r110_guide": [
+   0,
+   0.3,
+   0
+  ],
+  "board_edge_y": -7.4495,
+  "pad_middle_y": -0.3095,
+  "lip": {
+   "front_y": -8.65,
+   "face_y": -7.5495,
+   "depth": 1.1005,
+   "was": 0.8,
+   "crest_z": 20.97,
+   "roof_under_board": 0.4,
+   "ends_at_x": [
+    -9.75,
+    9.75
+   ],
+   "depth_at_its_ends": 0.5,
+   "ends": "rounded, on the full-thickness paddle; they used to run out to knife edges at X 10.3",
+   "tie": {
+    "lip_tie_area_mm2": 7.04,
+    "lip_tie_bounds": [
+     [
+      4.19,
+      -8.63,
+      8.5,
+      -7.6
+     ],
+     [
+      -8.5,
+      -8.63,
+      -5.64,
+      -7.6
+     ]
+    ],
+    "lip_tie_z": [
+     18.05,
+     18.9
+    ]
+   },
+   "why_not_more": "the click switch is under the middle of the lip, 0.5 mm below the roof at full click"
+  }
+ },
+ "touch_posts": {
+  "file": "exports/models/DFR_Post_Bar-assembly.stl",
+  "pose": "identity: exported seated, in assembly coordinates, for the board at its R111 place",
+  "replaces": "R80 DFR_Post_Bar (guide pose translate 0 1.02 0, which would be 0 1.32 0 here)",
+  "what_changed": [
+   "no sprung finger and no slot: one rigid bar with two solid posts",
+   "post section in the paddle and board 2.10 x 2.40 with shank corners on a 2.80 circle (R80: 2.54 x 1.57 rigid body plus a 0.55 finger)",
+   "nothing has to be squeezed through the paddle: the holes are 2.85 x 3.24 (were 2.66 x 2.95) with sloped lower edges",
+   "the bar is placed by four pads beside it and by the rails at its ends, not by the holes",
+   "the bar bears upward on a sill inboard of each hole",
+   "neck and head above the board are the R80 ones, so the R59 flat clips fit as before",
+   "drawn to be printed lying on its rear face, so the printed lines run the length of each post"
+  ],
+  "print": {
+   "lying_on": "its rear face, the one toward the hinge (Y 17.91)",
+   "layer_mm": 0.2,
+   "why": "upright, every post is a stack of small layers and snaps across them",
+   "section_drawn_for_this": "half a layer shallower than the circle above and below the axis, so the printed step corners land on it; printed upright it would be 0.1 mm slack fore and aft"
+  },
+  "bar": {
+   "above_the_board_differs_from_r80_mm3": 0.00015,
+   "bar_end_x": 9.13,
+   "bar_y": [
+    15.51,
+    17.91
+   ],
+   "bar_z": [
+    15.9,
+    17.7
+   ],
+   "post_top_z": 23.9,
+   "pieces": 1,
+   "volume": 124.63,
+   "r80_volume": 129.19
+  },
+  "paddle_seat": {
+   "hole_x": [
+    6.35,
+    9.2
+   ],
+   "hole_y": [
+    15.09,
+    18.33
+   ],
+   "hole_was_x": [
+    6.42,
+    9.08
+   ],
+   "hole_was_y": [
+    15.18,
+    18.13
+   ],
+   "floor_z": [
+    17.7,
+    19.3
+   ],
+   "rail_face_x": 9.25,
+   "pads_x": [
+    5.3,
+    6.35
+   ],
+   "pad_faces_y": [
+    15.39,
+    18.03
+   ],
+   "pads_z": [
+    16.6,
+    17.7
+   ],
+   "bar_bears_on_x": [
+    5.3,
+    6.2
+   ]
+  },
+  "room": {
+   "route_front_and_back_mm": 0.42,
+   "seat_each_side_mm": 0.12
+  },
+  "order": [
+   "hold the bare paddle upside down and drop the bar in, posts through the two holes, until it sits between the pads",
+   "turn it over holding the bar up, lower the touch board onto the posts",
+   "slide each flat clip on from the lower end as before"
+  ],
+  "held_by": "the two flat clips only: nothing grips the paddle or the board, so until the clips are on the bar must be held in",
+  "through_the_paddle": {
+   "bar_centred": {
+    "least_room_round_the_posts_mm": 0.275,
+    "with_the_bar_this_far_below_its_seat_mm": 3.9,
+    "most_bar_inside_paddle_mm3": 0.0
+   },
+   "bar_hard_to_one_side": {
+    "least_room_round_the_posts_mm": 0.155,
+    "with_the_bar_this_far_below_its_seat_mm": 3.9,
+    "most_bar_inside_paddle_mm3": 0.0
+   },
+   "bar_hard_forward": {
+    "least_room_round_the_posts_mm": 0.18,
+    "with_the_bar_this_far_below_its_seat_mm": 3.9,
+    "most_bar_inside_paddle_mm3": 0.0
+   },
+   "bar_hard_back": {
+    "least_room_round_the_posts_mm": 0.275,
+    "with_the_bar_this_far_below_its_seat_mm": 3.9,
+    "most_bar_inside_paddle_mm3": 0.0
+   },
+   "bar_hard_into_a_corner": {
+    "least_room_round_the_posts_mm": 0.155,
+    "with_the_bar_this_far_below_its_seat_mm": 3.9,
+    "most_bar_inside_paddle_mm3": 0.0
+   }
+  },
+  "r80_bar_through_r110_paddle_most_inside_mm3": 0.57654,
+  "in_the_board": {
+   "hole_mm": 3.0,
+   "hole_measured": false,
+   "bar_inside_board_mm3": 0.0,
+   "r80_bar_inside_board_mm3": 0.91658,
+   "room_as_drawn_mm": 0.162,
+   "shank_corner_target_diameter_mm": 2.8,
+   "shank_radial_target_mm": 0.1,
+   "full_section_z": [
+    19.3,
+    20.5
+   ],
+   "full_section_left_under_a_board_lifted_0.8_mm": 0.4,
+   "inside_board_lifted_0.8_mm3": 0.0
+  },
+  "flat_clips": {
+   "clip_left": {
+    "seated_inside_bar_mm3": 0.0,
+    "most_while_sliding_on_mm3": 0.1483,
+    "r80_most_while_sliding_on_mm3": 0.1483,
+    "most_difference_from_r80_mm3": 1e-05,
+    "head_over_a_lifted_clip_mm3": 0.1251,
+    "clip_to_paddle": 1.6
+   },
+   "clip_right": {
+    "seated_inside_bar_mm3": 0.0,
+    "most_while_sliding_on_mm3": 0.1483,
+    "r80_most_while_sliding_on_mm3": 0.1483,
+    "most_difference_from_r80_mm3": 0.0,
+    "head_over_a_lifted_clip_mm3": 0.1251,
+    "clip_to_paddle": 1.6
+   }
+  },
+  "sections": {
+   "new_post_in_the_paddle_and_board": {
+    "area_mm2": 4.64,
+    "modulus_for_a_push_along_the_bar_mm3": 1.49,
+    "modulus_for_a_push_across_the_bar_mm3": 1.55
+   },
+   "r80_rigid_body_in_the_board": {
+    "area_mm2": 3.76,
+    "modulus_for_a_push_along_the_bar_mm3": 1.45,
+    "modulus_for_a_push_across_the_bar_mm3": 0.9
+   },
+   "r80_rigid_body_in_the_paddle": {
+    "area_mm2": 3.63,
+    "modulus_for_a_push_along_the_bar_mm3": 1.37,
+    "modulus_for_a_push_across_the_bar_mm3": 0.88
+   },
+   "clip_neck_both": {
+    "area_mm2": 2.48,
+    "modulus_for_a_push_along_the_bar_mm3": 0.49,
+    "modulus_for_a_push_across_the_bar_mm3": 0.5
+   },
+   "note": "section sizes only; no strength is claimed"
+  },
+  "to_board_fittings": {
+   "sensor": 0.162,
+   "electrode": 6.0,
+   "flat_electrode": 6.0,
+   "connector": 0.991,
+   "gravity_plug": 6.0,
+   "clip_left": 0.095,
+   "clip_right": 0.095
+  }
+ },
+ "hood": {
+  "room_to_switch_case": 2.25,
+  "was": 0.62,
+  "relieved_below_z": 18.78,
+  "roof_and_tip": "unchanged",
+  "stiffening_rib_mm2": 34.21,
+  "rib_bounds": [
+   [
+    1.93,
+    -8.65,
+    9.19,
+    7.5
+   ],
+   [
+    -7.02,
+    -8.65,
+    -0.5,
+    7.5
+   ]
+  ],
+  "lip_tie_area_mm2": 7.04,
+  "lip_tie_bounds": [
+   [
+    4.19,
+    -8.63,
+    8.5,
+    -7.6
+   ],
+   [
+    -8.5,
+    -8.63,
+    -5.64,
+    -7.6
+   ]
+  ],
+  "lip_tie_z": [
+   18.05,
+   18.9
+  ],
+  "click_tip": "unchanged: same face, same place over the plunger",
+  "skirt_depth": "short ribs start at Z 16.40, with the centre cleared for the switch"
+ },
+ "off_axis": {
+  "test_leans": {
+   "sideways_mm": 0.16,
+   "along_mm": 0.15,
+   "roll_deg": 0.35,
+   "yaw_deg": 0.2
+  },
+  "about": "the middle of the hinge line; every combination of all four, both ways",
+  "cases": {
+   "rest": {
+    "tip_travel_mm": 0.0,
+    "degrees": 0.0,
+    "click_tip_to_switch": {
+     "square": 0.85,
+     "leaning": 0.846,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "click_tip_to_plunger": {
+     "square": 0.0,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "hood_and_roof_to_switch": {
+     "square": 1.3,
+     "leaning": 1.261,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "hood_and_roof_to_plunger": {
+     "square": 0.58,
+     "leaning": 0.567,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_carrier": {
+     "square": 0.212,
+     "leaning": 0.005,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_bar": {
+     "square": 0.42,
+     "leaning": 0.314,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    },
+    "whole_paddle_to_hinge_pin": {
+     "square": 0.298,
+     "leaning": 0.114,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_pin_clip": {
+     "square": 0.4,
+     "leaning": 0.219,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    }
+   },
+   "click": {
+    "tip_travel_mm": 0.809,
+    "degrees": 1.111,
+    "click_tip_to_switch": {
+     "square": 0.037,
+     "leaning": 0.03,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "click_tip_to_plunger": {
+     "square": 0.0,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": 0.0,
+      "along_mm": 0.0,
+      "roll_deg": 0.0,
+      "yaw_deg": 0.0
+     }
+    },
+    "hood_and_roof_to_switch": {
+     "square": 0.496,
+     "leaning": 0.466,
+     "worst_lean": {
+      "sideways_mm": 0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    },
+    "hood_and_roof_to_rounded_locator": {
+     "square": 1.791,
+     "leaning": 1.591,
+     "worst_lean": {
+      "sideways_mm": 0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    },
+    "hood_and_roof_to_plunger": {
+     "square": 0.0,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": 0.0,
+      "along_mm": 0.0,
+      "roll_deg": 0.0,
+      "yaw_deg": 0.0
+     }
+    },
+    "whole_paddle_to_carrier": {
+     "square": 0.181,
+     "leaning": 0.005,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_bar": {
+     "square": 0.475,
+     "leaning": 0.288,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    },
+    "whole_paddle_to_hinge_pin": {
+     "square": 0.298,
+     "leaning": 0.114,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_pin_clip": {
+     "square": 0.4,
+     "leaning": 0.219,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": 0.2
+     }
+    }
+   },
+   "old_1.2_equivalent": {
+    "tip_travel_mm": 0.978,
+    "degrees": 1.343,
+    "click_tip_to_switch": {
+     "square": 0.0,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": 0.0,
+      "along_mm": 0.0,
+      "roll_deg": 0.0,
+      "yaw_deg": 0.0
+     }
+    },
+    "click_tip_to_plunger": {
+     "square": 0.0,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": 0.0,
+      "along_mm": 0.0,
+      "roll_deg": 0.0,
+      "yaw_deg": 0.0
+     }
+    },
+    "hood_and_roof_to_switch": {
+     "square": 0.307,
+     "leaning": 0.295,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "hood_and_roof_to_rounded_locator": {
+     "square": 1.635,
+     "leaning": 1.418,
+     "worst_lean": {
+      "sideways_mm": 0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    },
+    "hood_and_roof_to_plunger": {
+     "square": 0.0,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": 0.0,
+      "along_mm": 0.0,
+      "roll_deg": 0.0,
+      "yaw_deg": 0.0
+     }
+    },
+    "whole_paddle_to_carrier": {
+     "square": 0.176,
+     "leaning": 0.0,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_bar": {
+     "square": 0.47,
+     "leaning": 0.283,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": 0.2
+     }
+    },
+    "whole_paddle_to_hinge_pin": {
+     "square": 0.298,
+     "leaning": 0.114,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": -0.15,
+      "roll_deg": -0.35,
+      "yaw_deg": -0.2
+     }
+    },
+    "whole_paddle_to_pin_clip": {
+     "square": 0.4,
+     "leaning": 0.219,
+     "worst_lean": {
+      "sideways_mm": -0.16,
+      "along_mm": 0.15,
+      "roll_deg": 0.35,
+      "yaw_deg": 0.2
+     }
+    }
+   }
+  },
+  "click_end_swings_until": {
+   "at_rest": {
+    "click_end_toward_plus_x": {
+     "yaw_degrees": 1.8,
+     "click_tip_moves_sideways_mm": 1.31,
+     "meets": [
+      "carrier"
+     ]
+    },
+    "click_end_toward_minus_x": {
+     "yaw_degrees": 1.8,
+     "click_tip_moves_sideways_mm": 1.31,
+     "meets": [
+      "carrier"
+     ]
+    }
+   },
+   "at_click": {
+    "click_end_toward_plus_x": {
+     "yaw_degrees": 2.0,
+     "click_tip_moves_sideways_mm": 1.46,
+     "meets": [
+      "carrier"
+     ]
+    },
+    "click_end_toward_minus_x": {
+     "yaw_degrees": 2.0,
+     "click_tip_moves_sideways_mm": 1.46,
+     "meets": [
+      "carrier"
+     ]
+    }
+   }
+  }
+ },
+ "posts": {
+  "order": [
+   "seat the click board flat in the holder with its plug, with no posts in the holder",
+   "push each post straight down through its board hole into the holder, flat of its journal toward the white connector as before, until it snaps and the head sits on the board"
+  ],
+  "to_take_the_board_out": "push each post back up from under the holder first",
+  "pose": "identity, assembly coordinates",
+  "head_underside_z": 11.0,
+  "board_top_z": 10.97,
+  "board_hole_radius": 2.38,
+  "print": "head down on the bed",
+  "heads": {
+   "OP1_Rounded_End_Post": {
+    "centre_xy": [
+     -2.157,
+     -10.23
+    ],
+    "gauge_radius": 2.35,
+    "head_radius_most": 3.15,
+    "head_radius_least": 2.2,
+    "flats_toward_degrees": [
+     70.0,
+     68.9,
+     159.7,
+     158.8
+    ],
+    "flats_at_radius": [
+     2.2,
+     2.2,
+     3.1,
+     3.1
+    ],
+    "degrees_of_hole_rim_under_head": {
+     "by_0.2_or_more": 296,
+     "by_0.5_or_more": 278
+    },
+    "pieces": 1,
+    "head_z": [
+     11.0,
+     12.2
+    ],
+    "flange_trimmed_mm3": 0.696,
+    "head_to_neighbours": 0.25
+   },
+   "OP1_Connector_End_Post": {
+    "centre_xy": [
+     4.199,
+     6.771
+    ],
+    "gauge_radius": 2.349,
+    "head_radius_most": 3.149,
+    "head_radius_least": 3.025,
+    "flats_toward_degrees": [
+     -110.5,
+     -139.4,
+     72.2
+    ],
+    "flats_at_radius": [
+     2.65,
+     3.062,
+     3.146
+    ],
+    "degrees_of_hole_rim_under_head": {
+     "by_0.2_or_more": 360,
+     "by_0.5_or_more": 314
+    },
+    "pieces": 1,
+    "head_z": [
+     11.0,
+     11.7
+    ],
+    "flange_trimmed_mm3": 0.696,
+    "head_to_neighbours": 0.25
+   }
+  },
+  "to_neighbours": {
+   "OP1_Rounded_End_Post": {
+    "switch": 0.25,
+    "board": 0.025,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 1.12,
+    "sockets": 0.521,
+    "op1_barrels": 0.806,
+    "op1_tails": 6.0,
+    "carrier": 0.0
+   },
+   "OP1_Connector_End_Post": {
+    "switch": 0.25,
+    "board": 0.025,
+    "housing": 0.495,
+    "plug": 0.705,
+    "op1_wire": 4.355,
+    "terminals": 1.12,
+    "sockets": 0.52,
+    "op1_barrels": 0.67,
+    "op1_tails": 0.25,
+    "carrier": 0.0
+   }
+  }
+ },
+ "battery": {
+  "move": [
+   0,
+   -1.8,
+   0
+  ],
+  "outer_rail_y": [
+   20.5,
+   27.4
+  ],
+  "outer_rail_was_to_y": 36.45,
+  "left_corner_cut": {
+   "x_below": -13.9,
+   "y_above": 27.65
+  },
+  "inside_carrier_mm3": {
+   "r110_place_r110_carrier": 1.501,
+   "new_place": 1.501,
+   "one_mm_further": 1.698
+  },
+  "to_r110_guide_parts_before_and_after": {
+   "socket_3": [
+    1.68,
+    1.68
+   ],
+   "switch_3": [
+    2.35,
+    2.35
+   ]
+  },
+  "to_click_parts_after": {},
+  "front_end_to_carrier": 0.046,
+  "bare_past_the_cut_corner": {
+   "x": [
+    -19.45,
+    -13.9
+   ],
+   "y": [
+    27.65,
+    39.15
+   ]
+  },
+  "box": [
+   -19.45,
+   12.15,
+   1.07,
+   -7.65,
+   39.15,
+   4.97
+  ],
+  "past_carrier_end": -2.9
+ },
+ "actor_moves_against_r110_guide": {
+  "translate_0_minus_5.00_0": [
+   "hinge_pin",
+   "pin_clip"
+  ],
+  "translate_0_plus_0.30_0": [
+   "sensor",
+   "electrode",
+   "flat_electrode",
+   "connector",
+   "gravity_plug",
+   "clip_left",
+   "clip_right"
+  ],
+  "translate_0_minus_1.80_0": [
+   "battery"
+  ],
+  "new_file_identity_pose": [
+   "key carrier",
+   "paddle",
+   "DFR_Post_Bar",
+   "OP1_Rounded_End_Post",
+   "OP1_Connector_End_Post"
+  ],
+  "unchanged": [
+   "paddle_stop",
+   "sockets",
+   "key switches",
+   "click board, switch and plug"
+  ]
+ },
+ "travel": {
+  "rest": {
+   "degrees": 0.0,
+   "paddle_to": {
+    "switch": 0.85,
+    "board": 3.7,
+    "housing": 5.101,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 5.908,
+    "sockets": 5.453,
+    "op1_barrels": 5.692,
+    "op1_tails": 3.056,
+    "carrier": 0.212,
+    "bar": 0.42,
+    "rounded_locator": 2.597,
+    "connector_locator": 3.236,
+    "hinge_pin": 0.298,
+    "pin_clip": 0.4
+   },
+   "board_group_to": {
+    "switch": 1.73,
+    "board": 5.372,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 5.401,
+    "carrier": 2.025,
+    "bar": 2.058,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "hinge_pin": 6.0,
+    "pin_clip": 5.102
+   }
+  },
+  "click": {
+   "degrees": 1.111,
+   "paddle_to": {
+    "switch": 0.037,
+    "board": 2.818,
+    "housing": 4.577,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 5.416,
+    "sockets": 4.914,
+    "op1_barrels": 5.172,
+    "op1_tails": 2.621,
+    "carrier": 0.181,
+    "bar": 0.475,
+    "rounded_locator": 1.791,
+    "connector_locator": 2.713,
+    "hinge_pin": 0.298,
+    "pin_clip": 0.4
+   },
+   "board_group_to": {
+    "switch": 0.861,
+    "board": 4.952,
+    "housing": 5.858,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 5.111,
+    "carrier": 1.662,
+    "bar": 1.94,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "hinge_pin": 6.0,
+    "pin_clip": 5.133
+   }
+  },
+  "stop": {
+   "degrees": 1.132,
+   "paddle_to": {
+    "switch": 0.021,
+    "board": 2.802,
+    "housing": 4.567,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 5.408,
+    "sockets": 4.905,
+    "op1_barrels": 5.163,
+    "op1_tails": 2.613,
+    "carrier": 0.18,
+    "bar": 0.475,
+    "rounded_locator": 1.776,
+    "connector_locator": 2.703,
+    "hinge_pin": 0.298,
+    "pin_clip": 0.4
+   },
+   "board_group_to": {
+    "switch": 0.844,
+    "board": 4.944,
+    "housing": 5.85,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 5.106,
+    "carrier": 1.655,
+    "bar": 1.938,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "hinge_pin": 6.0,
+    "pin_clip": 5.134
+   }
+  },
+  "over": {
+   "degrees": 1.344,
+   "paddle_to": {
+    "switch": 0.0,
+    "board": 2.636,
+    "housing": 4.466,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 5.326,
+    "sockets": 4.814,
+    "op1_barrels": 5.076,
+    "op1_tails": 2.535,
+    "carrier": 0.176,
+    "bar": 0.47,
+    "rounded_locator": 1.635,
+    "connector_locator": 2.607,
+    "hinge_pin": 0.298,
+    "pin_clip": 0.4
+   },
+   "board_group_to": {
+    "switch": 0.678,
+    "board": 4.864,
+    "housing": 5.771,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 5.054,
+    "carrier": 1.584,
+    "bar": 1.917,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "hinge_pin": 6.0,
+    "pin_clip": 5.14
+   }
+  },
+  "lift_bar_down": {
+   "degrees": -2.483,
+   "paddle_to": {
+    "switch": 2.126,
+    "board": 5.054,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 4.122,
+    "carrier": 0.168,
+    "bar": 0.001,
+    "rounded_locator": 4.528,
+    "connector_locator": 4.472,
+    "hinge_pin": 0.298,
+    "pin_clip": 0.4
+   },
+   "board_group_to": {
+    "switch": 3.159,
+    "board": 6.0,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 6.0,
+    "carrier": 2.516,
+    "bar": 2.363,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "hinge_pin": 6.0,
+    "pin_clip": 5.036
+   }
+  },
+  "lift_bar_up": {
+   "degrees": -4.149,
+   "paddle_to": {
+    "switch": 2.13,
+    "board": 5.932,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 4.874,
+    "carrier": 0.16,
+    "bar": 0.001,
+    "rounded_locator": 5.854,
+    "connector_locator": 5.325,
+    "hinge_pin": 0.298,
+    "pin_clip": 0.4
+   },
+   "board_group_to": {
+    "switch": 4.122,
+    "board": 6.0,
+    "housing": 6.0,
+    "plug": 6.0,
+    "op1_wire": 6.0,
+    "terminals": 6.0,
+    "sockets": 6.0,
+    "op1_barrels": 6.0,
+    "op1_tails": 6.0,
+    "carrier": 2.845,
+    "bar": 2.377,
+    "rounded_locator": 6.0,
+    "connector_locator": 6.0,
+    "hinge_pin": 6.0,
+    "pin_clip": 4.996
+   }
+  }
+ },
+ "pieces": {
+  "exports/key-carrier.stl": 1,
+  "exports/models/Touch_Paddle-assembly.stl": 1,
+  "exports/models/DFR_Post_Bar-assembly.stl": 1,
+  "exports/models/OP1_Rounded_End_Post.stl": 1,
+  "exports/models/OP1_Connector_End_Post.stl": 1
+ },
+ "box": {
+  "exports/key-carrier.stl": [
+   -32.3,
+   -18.846,
+   -4.781,
+   32.3,
+   42.05,
+   15.95
+  ],
+  "exports/models/Touch_Paddle-assembly.stl": [
+   -10.6,
+   -8.65,
+   9.3,
+   10.6,
+   41.2,
+   20.97
+  ],
+  "exports/models/DFR_Post_Bar-assembly.stl": [
+   -9.13,
+   15.39,
+   15.9,
+   9.13,
+   17.911,
+   23.9
+  ],
+  "exports/models/OP1_Rounded_End_Post.stl": [
+   -5.307,
+   -13.38,
+   4.55,
+   0.993,
+   -7.42,
+   12.2
+  ],
+  "exports/models/OP1_Connector_End_Post.stl": [
+   1.05,
+   3.705,
+   4.55,
+   7.349,
+   9.92,
+   11.7
+  ]
+ },
+ "volume": {
+  "exports/key-carrier.stl": 9410.1,
+  "exports/models/Touch_Paddle-assembly.stl": 1514.9,
+  "exports/models/DFR_Post_Bar-assembly.stl": 124.6,
+  "exports/models/OP1_Rounded_End_Post.stl": 88.8,
+  "exports/models/OP1_Connector_End_Post.stl": 76.5,
+  "r110 carrier": 10344.6,
+  "r110 paddle": 1712.8
+ },
+ "sha256": {
+  "exports/key-carrier.stl": "5407e2032e485de3abea2973c86239681f70f005064d0f696994f6e2164f7370",
+  "exports/models/Touch_Paddle-assembly.stl": "5d8875eba511d7bfb70b9670b9f497b0dfc72b6ee2d2d8131dff742a698b1bf0",
+  "exports/models/DFR_Post_Bar-assembly.stl": "a7bb60309e83dada1bae92def3c113029fb810bb668de55e338936717580673a",
+  "exports/models/OP1_Rounded_End_Post.stl": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+  "exports/models/OP1_Connector_End_Post.stl": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b"
+ }
+}

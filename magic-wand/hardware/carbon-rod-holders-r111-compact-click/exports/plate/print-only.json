@@ -1,0 +1,28 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "324db54c472e1907efb22e44f79527ab61f920509e78e22594a101cb5bd1fc6d",
+  "file": "R111-Compact-Keys-Touch-and-XIAO-Lock-A1-mini-PETG-print-only.3mf",
+  "sha256": "29a1939b94cdc0447f05d0923f7a588bc0aa0a697d3255cbfc7c0fb6486380b8",
+  "gcode_sha256": "cf2134ebb4bb3dcfdbf1873e7618c43660cb456f9b1fba93e5321c4e19b9e332",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "e41470e3eb11b977bbac818bb6681e4d25e2a22590ceb3f14958d1147bc87062",
+    "fixture.json": "4f4790e6a2218eabc2f37469f21f7290321ab6ccaa1cdd6193fd07f2507bb420"
+  }
+}

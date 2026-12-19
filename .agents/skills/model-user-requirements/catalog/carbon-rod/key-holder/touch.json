@@ -71,5 +71,25 @@
     "id": "touch-lap-reach",
     "status": "evidence",
     "text": "With the hand resting on a bent leg, the user has difficulty reaching the active face from the extended lower thumb rest. The final small lip request supersedes earlier intermediate fractions of the rest."
+  },
+  {
+    "id": "r110-lip-removal",
+    "status": "evidence",
+    "text": "The small lower edge on the R110 paddle may have been torn off during support removal. The fractured feature was not confirmed."
+  },
+  {
+    "id": "touch-lip-root",
+    "status": "active",
+    "text": "Thicken the root of the small angled thumb lip a little so it survives cleanup. Keep the pad within reach at the lower edge and distinguish the permanent lip from removable support."
+  },
+  {
+    "id": "r110-two-post-breaks",
+    "status": "evidence",
+    "text": "During assembly with R110 parts two of the upright touch-board posts broke after resistance at the cradle. The posts and holes use the R80 spring-through design. Stringing or surface roughness could contribute. The fracture site and physical dimensions are unknown."
+  },
+  {
+    "id": "touch-post-easy-entry",
+    "status": "active",
+    "text": "Redesign both upright posts and their path through the DFRobot cradle for easy, straight insertion without forcing the tips or breaking a post. Preserve board location, flat removable clips, release and free click. Check the tightest printed throat and root strength, including the print orientation."
   }
 ]

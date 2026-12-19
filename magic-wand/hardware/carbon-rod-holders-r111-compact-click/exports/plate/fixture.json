@@ -1,0 +1,37 @@
+{
+  "layout": "4762f7e8ccb56b6bde568b865466abba1faaa13ac65412a4db1d993cbdb1ed3d",
+  "release": {
+    "joints_mm3": [
+      0.1008,
+      0.1008,
+      0.246951,
+      0.20372
+    ],
+    "withdrawal_20mm_overlap_mm3": [
+      0.0,
+      0.0
+    ]
+  },
+  "primary": {
+    "archive": "324db54c472e1907efb22e44f79527ab61f920509e78e22594a101cb5bd1fc6d",
+    "layers": {
+      "1": "both connected",
+      "2": "both connected",
+      "76": "both connected",
+      "77": "both connected",
+      "78": "both connected",
+      "79": "both connected"
+    }
+  },
+  "reopened": {
+    "archive": "75a6aa436e4a833a3c73a3294367e2da2258922481d72d4b0f6acf7a0faf7892",
+    "layers": {
+      "1": "both connected",
+      "2": "both connected",
+      "76": "both connected",
+      "77": "both connected",
+      "78": "both connected",
+      "79": "both connected"
+    }
+  }
+}

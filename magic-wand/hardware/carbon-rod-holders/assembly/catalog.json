@@ -1,6 +1,12 @@
 {
-  "current": "r110",
+  "current": "r111",
   "versions": [
+    {
+      "id": "r111",
+      "label": "R111 · Compact key holder and touchpad",
+      "guide": "../../carbon-rod-holders-r111-compact-click/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r110",
       "label": "R110 · Touchpad, finger rests and hinge",
