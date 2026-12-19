@@ -105,7 +105,8 @@ struct WandButtonCheck {
         return (level,count)
     }
 
-    // Reuse the physical key map, including the normally closed mouse contact.
+    // Only the profile decides which contacts must be present. Every required
+    // reading still has to be unique, valid and idle before desk calibration.
     static func allAtRest(_ event:String,inputs:[(pin:String,label:String,rest:Int)]) -> Bool {
         let fields=event.split(separator:" ")
         return fields.first=="in" && !inputs.isEmpty && inputs.allSatisfy {reading(fields,pin:$0.pin)?.0==$0.rest}

@@ -149,15 +149,18 @@ enum WandSenseControlRoles {
         return firmware == 19 ? "D5" : ("D6")
     }
     static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {
-        return [
+        var inputs: [(pin:String,label:String,rest:Int)] = [
             ("D9", "Top Left", 1),
             ("D8", "Top Right", 1),
             ("D2", "Bottom Left", 1),
             (firmware == 19 ? "D5" : ("D6"), "Bottom Right", 1),
             ("D0", "Mouse button", 1),
-            ("D7", "Mouse rest contact", 0),
-            ("D4", "Touch pad", 0)
         ]
+        if firmware < 27 {
+            inputs.append(("D7", "Mouse rest contact", 0))
+        }
+        inputs.append(("D4", "Touch pad", 0))
+        return inputs
     }
 }
 // END GENERATED SENSE CONTROL ROLES
