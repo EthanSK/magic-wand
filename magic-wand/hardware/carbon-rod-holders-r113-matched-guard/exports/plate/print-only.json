@@ -1,0 +1,28 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "b3446022e2074e6df8682f44b58bd326aa2e1f842242970c611ab9d6bddae14a",
+  "file": "R113-Matching-Finger-Rests-and-XIAO-Lock-A1-mini-PETG-print-only.3mf",
+  "sha256": "4243dd1fbd663deaa96ff3cb3e3164ceba42cf5b13d4cd2b1798cced603acfe4",
+  "gcode_sha256": "67b8f3151209320d415222f1be65fd4e6502a7b9ba74d1575550abdaedb6c2ca",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "59466de3e2f0e5c2dc4d30fea2fed3655611987cf4a8a123b3cbc270c3aed9db",
+    "fixture.json": "fefaf9b0efb802e7eaf67d7ad886283bceefe97db285a8ebc97b07c8ea28ad37"
+  }
+}

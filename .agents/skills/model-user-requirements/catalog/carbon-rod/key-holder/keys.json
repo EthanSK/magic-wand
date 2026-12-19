@@ -127,5 +127,10 @@
     "id": "rear-shoulder-curve",
     "status": "active",
     "text": "Blend the back of the key holder into the hinge with the same curve on both sides. Keep the compact pivot and short outer battery rail. Round the opposite fingertip rest."
+  },
+  {
+    "id": "inside-bottom-socket",
+    "status": "active",
+    "text": "Fit the lower battery-side wired key socket from the inside, beside the rod channel. With the carrier upside down this is the lower right socket. Leave room for that approach under the curved arm and show it in the assembly sequence."
   }
 ]

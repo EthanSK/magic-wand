@@ -41,8 +41,13 @@ def check():
             else:
                 assert sha(OUT/item['file'])==sha(old.parent/source['actors'][actor]['file'])
     subprocess.run(['node',PRIOR/'view111.mjs',GUIDE],check=True)
-    fit=read(OUT/'fit.json')
-    swing=read(OUT/'yaw.json')
+    reports(OUT,doc,model)
+
+
+def reports(out,doc,model):
+    plate=out/'plate'
+    fit=read(out/'fit.json')
+    swing=read(out/'yaw.json')
     assert key_digest(doc)==fit['key_modules_sha256']==swing['key_modules_sha256']
     assert not fit['physical_fit_verified'] and not swing['physical_fit_verified']
     assert not fit['hinge']['peak_overlaps_mm3']
@@ -62,8 +67,8 @@ def check():
     for item in swing['contacts'].values():
         assert item['first']=='carrier' and .30<item['limits_deg']['carrier']<.75
         assert item['gaps_mm']['switch']>0
-    audit=read(PLATE/'checks.json')
-    clearances=read(PLATE/'clearances.json')
+    audit=read(plate/'checks.json')
+    clearances=read(plate/'clearances.json')
     assert set(clearances)=={'primary','reopened'}
     for name,record in clearances.items():
         assert record['archive']==audit[name]['archive']
@@ -72,8 +77,8 @@ def check():
             assert min(row['slot_wall_layers'])>=30
             assert row['loop_clearance_mm']>.3 and .24<row['guide_clearance_mm']<.52
         assert record['checks']['lip']['minimum_depth_mm']>model['lip_depth_mm']-.32
-    prev.OUT=OUT
-    prev.GUIDE=GUIDE
+    prev.OUT=out
+    prev.GUIDE=out/'assembly-guide.json'
     prev.verify_release()
 
 

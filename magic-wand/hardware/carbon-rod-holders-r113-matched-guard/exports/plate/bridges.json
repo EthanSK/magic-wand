@@ -1,0 +1,103 @@
+{
+  "layout": "7031a2ad0e2ed8c63d45d42fabdcb3fb579d190981378bd01caf047211fcc7fc",
+  "primary": {
+    "archive": "b3446022e2074e6df8682f44b58bd326aa2e1f842242970c611ab9d6bddae14a",
+    "support": {
+      "deposited_riser_mm": [
+        0.2,
+        5.4
+      ],
+      "cap_layer_deposit_mm2": 42.45,
+      "all_riser_layers_present": true,
+      "riser_unsupported_components": [],
+      "minimum_inner_bead_radius_after_first_layer_mm": 4.272,
+      "ring_bottom_first_deposit_z": 5.8,
+      "intervening_layer_z": 5.6,
+      "intervening_deposit_under_ring_mm2": 0.0,
+      "ring_outline_sample_footprint_mm2": 17.18,
+      "ring_outline_directly_above_split_support_mm2": 16.73,
+      "actual_unfilled_gap_mm": 0.2,
+      "tip_gap_centre_x_mm": [
+        -1.7,
+        1.7
+      ],
+      "physical_peel_test": "pending",
+      "all_fixture_roof_area_mm2": 42.41,
+      "intervening_deposit_directly_between_fixture_and_its_overhang_mm2": 0.0,
+      "intervening_overlap_xz_mm": [],
+      "intervening_overlap_features_mm2": {},
+      "all_fixture_min_radial_rod_clearance_mm": 0.272,
+      "all_fixture_min_pouch_rectangle_clearance_mm": 1.533
+    },
+    "roof": {
+      "layer": 157,
+      "kinds": [
+        "Bridge"
+      ],
+      "checks": {
+        "socket_3": {
+          "sections": 305,
+          "area_mm2": 0.0
+        },
+        "switch_3": {
+          "sections": 105,
+          "area_mm2": 0.0
+        },
+        "switch_4": {
+          "sections": 105,
+          "area_mm2": 0.0
+        }
+      }
+    }
+  },
+  "reopened": {
+    "archive": "7c4b698e2668ea007ec7c34b6ad03352f0fe7a2c39c4aa014d20f95c79f0ad9f",
+    "support": {
+      "deposited_riser_mm": [
+        0.2,
+        5.4
+      ],
+      "cap_layer_deposit_mm2": 42.45,
+      "all_riser_layers_present": true,
+      "riser_unsupported_components": [],
+      "minimum_inner_bead_radius_after_first_layer_mm": 4.272,
+      "ring_bottom_first_deposit_z": 5.8,
+      "intervening_layer_z": 5.6,
+      "intervening_deposit_under_ring_mm2": 0.0,
+      "ring_outline_sample_footprint_mm2": 17.18,
+      "ring_outline_directly_above_split_support_mm2": 16.73,
+      "actual_unfilled_gap_mm": 0.2,
+      "tip_gap_centre_x_mm": [
+        -1.7,
+        1.7
+      ],
+      "physical_peel_test": "pending",
+      "all_fixture_roof_area_mm2": 42.41,
+      "intervening_deposit_directly_between_fixture_and_its_overhang_mm2": 0.0,
+      "intervening_overlap_xz_mm": [],
+      "intervening_overlap_features_mm2": {},
+      "all_fixture_min_radial_rod_clearance_mm": 0.272,
+      "all_fixture_min_pouch_rectangle_clearance_mm": 1.533
+    },
+    "roof": {
+      "layer": 157,
+      "kinds": [
+        "Bridge"
+      ],
+      "checks": {
+        "socket_3": {
+          "sections": 305,
+          "area_mm2": 0.0
+        },
+        "switch_3": {
+          "sections": 105,
+          "area_mm2": 0.0
+        },
+        "switch_4": {
+          "sections": 105,
+          "area_mm2": 0.0
+        }
+      }
+    }
+  }
+}

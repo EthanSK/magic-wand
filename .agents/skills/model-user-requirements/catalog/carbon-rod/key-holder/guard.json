@@ -69,7 +69,15 @@
   },
   {
     "id": "guard-clean-return",
-    "status": "active",
+    "status": "superseded",
     "text": "Use one continuous curved return per branch on the battery side, matching the smooth opposite guard. Keep both lobes without stacking a second loop on the earlier one. Retain the shorter socket entry route."
+  },
+  {
+    "id": "guard-full-size-battery-arc",
+    "status": "active",
+    "text": "Match the overall width, length and thickness of the complete opposite finger rest on the battery side. Keep both smooth lobes, one continuous curve per branch. Carry the arm across before it bends back to the deck, ending just before the battery. Check both sides together from underneath and rule out an intersection with the battery.",
+    "supersedes": [
+      "guard-clean-return"
+    ]
   }
 ]

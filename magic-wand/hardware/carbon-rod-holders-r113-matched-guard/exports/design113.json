@@ -1,0 +1,11 @@
+{
+  "parts": {
+    "carrier": {
+      "before_mm3": 9689.504,
+      "after_mm3": 9714.011,
+      "sha256": "129c0a6cfa7f30764ff9532514ed959aa28fd7777357cadb263a4ef325fbae4d"
+    }
+  },
+  "guide": "78d3a89b20050bb51b3d22bac3688f45fd6fc49a969720a60c3cf42230984c6a",
+  "physical_fit_verified": false
+}

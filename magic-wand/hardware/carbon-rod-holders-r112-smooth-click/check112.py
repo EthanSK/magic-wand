@@ -10,8 +10,8 @@ from check103 import gap, overlap
 GUIDE=OUT/'assembly-guide.json'
 
 
-def features():
-    scene=Scene(GUIDE,'pin_hinge')
+def features(guide=GUIDE):
+    scene=Scene(guide,'pin_hinge')
     deck,arm=scene.at('carrier'),scene.at('cap')
     # The moving loop has no floor. The independent battery rail is below
     # the battery, which never enters the deck's open-ended passage.
@@ -51,17 +51,18 @@ def features():
                 minimum_skirt_section_mm2=round(min(areas),4))
 
 
-def run():
-    info=features()
+def run(out=OUT):
+    guide=out/'assembly-guide.json'
+    info=features(guide)
     print('Local sections',info,flush=True)
-    fit=interfaces111.run(GUIDE)
+    fit=interfaces111.run(guide)
     fit['local']=info
-    (OUT/'fit.json').write_text(json.dumps(fit,indent=2,allow_nan=False)+'\n')
-    yaw111.GUIDE=GUIDE
+    (out/'fit.json').write_text(json.dumps(fit,indent=2,allow_nan=False)+'\n')
+    yaw111.GUIDE=guide
     contacts=yaw111.measure()
-    results=dict(key_modules_sha256=key_digest(read(GUIDE)),physical_fit_verified=False,
+    results=dict(key_modules_sha256=key_digest(read(guide)),physical_fit_verified=False,
                  probe_step_deg=.2,probe_limit_deg=2.6,contacts=contacts)
-    (OUT/'yaw.json').write_text(json.dumps(results,indent=2,allow_nan=False)+'\n')
+    (out/'yaw.json').write_text(json.dumps(results,indent=2,allow_nan=False)+'\n')
     for label,contact in contacts.items():
         # The actuator approaches the plunger through the shell. This gap
         # includes its tip, unlike the separate rim measurement above.

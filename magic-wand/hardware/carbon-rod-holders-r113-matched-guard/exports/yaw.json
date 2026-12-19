@@ -1,0 +1,200 @@
+{
+  "key_modules_sha256": "186f72a15aae04a56dbbb9f6c31bd67153328adc5a8d21ff72ca45500f03853c",
+  "physical_fit_verified": false,
+  "probe_step_deg": 0.2,
+  "probe_limit_deg": 2.6,
+  "contacts": {
+    "rest_left": {
+      "first": "carrier",
+      "limits_deg": {
+        "carrier": 0.55781,
+        "paddle_stop": null,
+        "hinge_pin": 2.15352,
+        "pin_clip": null,
+        "rounded_locator": null,
+        "connector_locator": null,
+        "switch": 0.82192,
+        "op1_wire": null
+      },
+      "gaps_mm": {
+        "carrier": 0.0,
+        "paddle_stop": 0.39895,
+        "hinge_pin": 0.22188,
+        "pin_clip": 0.36783,
+        "rounded_locator": 4.2,
+        "connector_locator": 2.60591,
+        "switch": 0.19871,
+        "op1_wire": 5.0
+      },
+      "plunger_gap_mm": 0.00022,
+      "interference_bounds_mm": [
+        -10.801,
+        -3.177,
+        13.65,
+        -10.8,
+        -3.061,
+        16.45
+      ]
+    },
+    "rest_right": {
+      "first": "carrier",
+      "limits_deg": {
+        "carrier": 0.55781,
+        "paddle_stop": null,
+        "hinge_pin": 2.15352,
+        "pin_clip": null,
+        "rounded_locator": null,
+        "connector_locator": null,
+        "switch": 0.79072,
+        "op1_wire": null
+      },
+      "gaps_mm": {
+        "carrier": 0.0,
+        "paddle_stop": 0.39895,
+        "hinge_pin": 0.22188,
+        "pin_clip": 0.36783,
+        "rounded_locator": 4.2,
+        "connector_locator": 3.02979,
+        "switch": 0.18087,
+        "op1_wire": 5.0
+      },
+      "plunger_gap_mm": 0.00613,
+      "interference_bounds_mm": [
+        10.8,
+        -3.177,
+        13.65,
+        10.801,
+        -3.061,
+        16.45
+      ]
+    },
+    "middle_left": {
+      "first": "carrier",
+      "limits_deg": {
+        "carrier": 0.55781,
+        "paddle_stop": null,
+        "hinge_pin": 2.15313,
+        "pin_clip": null,
+        "rounded_locator": null,
+        "connector_locator": null,
+        "switch": 0.83882,
+        "op1_wire": null
+      },
+      "gaps_mm": {
+        "carrier": 0.0,
+        "paddle_stop": 0.38603,
+        "hinge_pin": 0.22132,
+        "pin_clip": 0.36783,
+        "rounded_locator": 3.73955,
+        "connector_locator": 2.38819,
+        "switch": 0.21024,
+        "op1_wire": 5.0
+      },
+      "plunger_gap_mm": 0.00165,
+      "interference_bounds_mm": [
+        -10.801,
+        -3.177,
+        13.251,
+        -10.8,
+        -3.061,
+        16.45
+      ]
+    },
+    "middle_right": {
+      "first": "carrier",
+      "limits_deg": {
+        "carrier": 0.55781,
+        "paddle_stop": null,
+        "hinge_pin": 2.15313,
+        "pin_clip": null,
+        "rounded_locator": null,
+        "connector_locator": null,
+        "switch": 0.7834,
+        "op1_wire": null
+      },
+      "gaps_mm": {
+        "carrier": 0.0,
+        "paddle_stop": 0.38603,
+        "hinge_pin": 0.22132,
+        "pin_clip": 0.36783,
+        "rounded_locator": 3.73955,
+        "connector_locator": 2.82321,
+        "switch": 0.17373,
+        "op1_wire": 5.0
+      },
+      "plunger_gap_mm": 0.00015,
+      "interference_bounds_mm": [
+        10.8,
+        -3.177,
+        13.251,
+        10.801,
+        -3.061,
+        16.45
+      ]
+    },
+    "click_left": {
+      "first": "carrier",
+      "limits_deg": {
+        "carrier": 0.55781,
+        "paddle_stop": 2.59834,
+        "hinge_pin": 2.152,
+        "pin_clip": null,
+        "rounded_locator": null,
+        "connector_locator": null,
+        "switch": 0.85298,
+        "op1_wire": null
+      },
+      "gaps_mm": {
+        "carrier": 0.0,
+        "paddle_stop": 0.37403,
+        "hinge_pin": 0.22088,
+        "pin_clip": 0.36783,
+        "rounded_locator": 3.27879,
+        "connector_locator": 2.17464,
+        "switch": 0.03664,
+        "op1_wire": 5.0
+      },
+      "plunger_gap_mm": 0.00184,
+      "interference_bounds_mm": [
+        -10.801,
+        -3.177,
+        12.851,
+        -10.8,
+        -3.061,
+        16.45
+      ]
+    },
+    "click_right": {
+      "first": "carrier",
+      "limits_deg": {
+        "carrier": 0.55781,
+        "paddle_stop": 2.59834,
+        "hinge_pin": 2.152,
+        "pin_clip": null,
+        "rounded_locator": null,
+        "connector_locator": null,
+        "switch": 0.76958,
+        "op1_wire": null
+      },
+      "gaps_mm": {
+        "carrier": 0.0,
+        "paddle_stop": 0.37403,
+        "hinge_pin": 0.22088,
+        "pin_clip": 0.36783,
+        "rounded_locator": 3.27879,
+        "connector_locator": 2.63509,
+        "switch": 0.03664,
+        "op1_wire": 5.0
+      },
+      "plunger_gap_mm": 0.0,
+      "interference_bounds_mm": [
+        10.8,
+        -3.177,
+        12.851,
+        10.801,
+        -3.061,
+        16.45
+      ]
+    }
+  }
+}

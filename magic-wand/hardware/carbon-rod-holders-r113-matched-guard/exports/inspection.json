@@ -1,0 +1,202 @@
+{
+  "guide": "78d3a89b20050bb51b3d22bac3688f45fd6fc49a969720a60c3cf42230984c6a",
+  "physical_fit_verified": false,
+  "geometry": {
+    "mirror_difference_to_branch_mm3": 2e-06,
+    "battery_min_mm": 0.4969,
+    "battery_poses": 25,
+    "contact_outside_spring_mm3": 0,
+    "eyes": [
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      },
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      }
+    ]
+  },
+  "paths": {
+    "socket_0": {
+      "poses": 234,
+      "step_mm": 0.1,
+      "lower_carrier_gap_mm": 0.1332,
+      "electronics_gap_capped_mm": 0.8,
+      "seated_to_pack_mm": 4.2894
+    },
+    "socket_3": {
+      "poses": 155,
+      "step_mm": 0.1,
+      "lower_carrier_gap_mm": 0.121,
+      "electronics_gap_capped_mm": 0.8,
+      "seated_to_pack_mm": 0.45
+    }
+  },
+  "slices": {
+    "primary": {
+      "archive": "b3446022e2074e6df8682f44b58bd326aa2e1f842242970c611ab9d6bddae14a",
+      "checks": {
+        "socket_0": {
+          "layers": 36,
+          "solid_hits": 0,
+          "support_hits": 0
+        },
+        "socket_3": {
+          "layers": 49,
+          "solid_hits": 0,
+          "support_hits": 7086
+        },
+        "support_access": {
+          "layers": 124,
+          "samples": 128771,
+          "screened_samples": 4203,
+          "screened_layers": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108
+          ],
+          "shift_towards_hinge_mm": 7.0,
+          "trapped_layers": []
+        },
+        "arm_start": {
+          "153": {
+            "area_mm2": 5.81,
+            "over_support_mm2": 2.92,
+            "over_model_mm2": 0.0,
+            "gap_layer_edge_overlap_mm2": 0.04,
+            "centre_backing_fraction": 0.5381,
+            "farthest_centre_mm": 0.2828,
+            "nominal_interface_gap_mm": 0.2
+          },
+          "154": {
+            "area_mm2": 18.56,
+            "over_support_mm2": 6.02,
+            "over_model_mm2": 5.82,
+            "gap_layer_edge_overlap_mm2": 0.0,
+            "centre_backing_fraction": 0.6737,
+            "farthest_centre_mm": 0.3606,
+            "nominal_interface_gap_mm": 0.2
+          }
+        }
+      }
+    },
+    "reopened": {
+      "archive": "7c4b698e2668ea007ec7c34b6ad03352f0fe7a2c39c4aa014d20f95c79f0ad9f",
+      "checks": {
+        "socket_0": {
+          "layers": 36,
+          "solid_hits": 0,
+          "support_hits": 0
+        },
+        "socket_3": {
+          "layers": 49,
+          "solid_hits": 0,
+          "support_hits": 7086
+        },
+        "support_access": {
+          "layers": 124,
+          "samples": 128771,
+          "screened_samples": 4203,
+          "screened_layers": [
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99,
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107,
+            108
+          ],
+          "shift_towards_hinge_mm": 7.0,
+          "trapped_layers": []
+        },
+        "arm_start": {
+          "153": {
+            "area_mm2": 5.81,
+            "over_support_mm2": 2.92,
+            "over_model_mm2": 0.0,
+            "gap_layer_edge_overlap_mm2": 0.04,
+            "centre_backing_fraction": 0.5381,
+            "farthest_centre_mm": 0.2828,
+            "nominal_interface_gap_mm": 0.2
+          },
+          "154": {
+            "area_mm2": 18.56,
+            "over_support_mm2": 6.02,
+            "over_model_mm2": 5.82,
+            "gap_layer_edge_overlap_mm2": 0.0,
+            "centre_backing_fraction": 0.6737,
+            "farthest_centre_mm": 0.3606,
+            "nominal_interface_gap_mm": 0.2
+          }
+        }
+      }
+    }
+  }
+}

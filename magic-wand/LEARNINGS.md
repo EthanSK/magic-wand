@@ -88,6 +88,16 @@ the underside in thin sections. Small remnants can share the roof with
 the main body and still hang down beside the switch. Printed clearance
 and return force remain untested.
 
+The [R113 underside review](hardware/carbon-rod-holders-r113-matched-guard/)
+on 19 December 2026 showed why changing one branch did not restore the
+full rest. R77 had moved both ends of the battery-side eye for a straight
+upper socket approach. Use the original three curves together. With the
+holder flipped over and the hinge up, the lower right socket travels out
+from the empty rod channel. The upper socket can pass the full loop by
+starting nearer the hinge before the pack goes in. Check the whole solder
+allowance during those slides. Distinguish the side spring's intentional
+contact from interference at the front of the battery.
+
 For weight comparisons use identical fixture-free scratch slices and count
 only fitted plastic. Extra perimeters can take back some of the material
 removed by holes. Three deck diamonds saved an estimated 0.041 g here.

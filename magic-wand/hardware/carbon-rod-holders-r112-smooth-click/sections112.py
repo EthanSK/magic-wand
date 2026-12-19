@@ -10,7 +10,7 @@ import paths106
 PLATE=OUT/'plate'
 
 
-def section(path,parts):
+def section(path,parts,return_band=(4.45,7.58)):
     with ZipFile(path) as z:
         raw=z.read('Metadata/plate_1.gcode').decode()
     carrier=np.asarray(parts['Key_Carrier']['assembly_to_machine'])
@@ -68,7 +68,7 @@ def section(path,parts):
     result['lip']=dict(sections=len(depths),minimum_depth_mm=round(float(min(depths)),4))
     # The new curve rejoins the existing guard at both ends. Inspect each
     # intervening layer, including the outer turn, for a substantial strand.
-    arc=(x<-23.6)&(x>-27.5)&(y>4.45)&(y<7.58)&(z>-.55)&(z<2.32)&~np.isin(t,helpers)
+    arc=(x<-23.6)&(x>-27.5)&(y>return_band[0])&(y<return_band[1])&(z>-.55)&(z<2.32)&~np.isin(t,helpers)
     layers=np.unique(y[arc])
     span=[max((z+r)[arc&(y==k)])-min((z-r)[arc&(y==k)]) for k in layers]
     print('Return',len(layers),min(span),flush=True)
@@ -77,10 +77,10 @@ def section(path,parts):
     return dict(archive=digest(path),checks=result)
 
 
-def check(work):
-    parts=read(PLATE/'layout.frame.json')['parts']
-    report={label:section(work/label/'Complete.gcode.3mf',parts) for label in ('primary','reopened')}
-    save(PLATE/'clearances.json',report)
+def check(work,plate=PLATE,**options):
+    parts=read(plate/'layout.frame.json')['parts']
+    report={label:section(work/label/'Complete.gcode.3mf',parts,**options) for label in ('primary','reopened')}
+    save(plate/'clearances.json',report)
 
 
 if __name__=='__main__':

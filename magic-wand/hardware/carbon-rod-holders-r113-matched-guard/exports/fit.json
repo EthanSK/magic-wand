@@ -1,0 +1,481 @@
+{
+  "key_modules_sha256": "186f72a15aae04a56dbbb9f6c31bd67153328adc5a8d21ff72ca45500f03853c",
+  "physical_fit_verified": false,
+  "height": {
+    "estimated_keycap_rims_mm": [
+      20.970000190734865,
+      20.970000190734865,
+      20.970000190734865,
+      20.970000190734865
+    ],
+    "active_touch_face_mm": 20.969999313354492,
+    "estimated_steps_mm": [
+      -0.0,
+      -0.0,
+      -0.0,
+      -0.0
+    ],
+    "forward_projection_past_board_mm": 2.3,
+    "touch_centre_y_mm": -0.3095
+  },
+  "paths": {
+    "touch_posts": {
+      "cap": {
+        "poses": 25,
+        "min_mm": 0.0,
+        "peak_mm3": 0,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 0.0
+      }
+    },
+    "touch_board": {
+      "post_bar": {
+        "poses": 25,
+        "min_mm": 0.09934,
+        "peak_mm3": 0,
+        "fitted_mm": 0.16248,
+        "fitted_mm3": 0
+      },
+      "cap": {
+        "poses": 25,
+        "min_mm": 0.0,
+        "peak_mm3": 0.001116,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 0.001116
+      }
+    },
+    "clip_left": {
+      "post_bar": {
+        "poses": 25,
+        "min_mm": 0.0,
+        "peak_mm3": 0.146964,
+        "fitted_mm": 0.09499,
+        "fitted_mm3": 0
+      },
+      "cap": {
+        "poses": 25,
+        "min_mm": 1.6,
+        "peak_mm3": 0,
+        "fitted_mm": 1.6,
+        "fitted_mm3": 0
+      },
+      "sensor": {
+        "poses": 25,
+        "min_mm": 0.0,
+        "peak_mm3": 5e-06,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 1e-06
+      }
+    },
+    "clip_right": {
+      "post_bar": {
+        "poses": 25,
+        "min_mm": 0.0,
+        "peak_mm3": 0.146964,
+        "fitted_mm": 0.09499,
+        "fitted_mm3": 0
+      },
+      "cap": {
+        "poses": 25,
+        "min_mm": 1.59997,
+        "peak_mm3": 0,
+        "fitted_mm": 1.59997,
+        "fitted_mm3": 0
+      },
+      "sensor": {
+        "poses": 25,
+        "min_mm": 0.0,
+        "peak_mm3": 5e-06,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 1e-06
+      }
+    },
+    "pin": {
+      "carrier": {
+        "poses": 25,
+        "min_mm": 0.37,
+        "peak_mm3": 0,
+        "fitted_mm": 0.37,
+        "fitted_mm3": 0
+      },
+      "cap": {
+        "poses": 25,
+        "min_mm": 0.29828,
+        "peak_mm3": 0,
+        "fitted_mm": 0.29828,
+        "fitted_mm3": 0
+      }
+    },
+    "stop": {
+      "carrier": {
+        "poses": 31,
+        "min_mm": 0.0,
+        "peak_mm3": 0.100618,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 7.2e-05
+      },
+      "cap": {
+        "poses": 31,
+        "min_mm": 0.22,
+        "peak_mm3": 0,
+        "fitted_mm": 0.42,
+        "fitted_mm3": 0
+      },
+      "gravity_plug": {
+        "poses": 31,
+        "min_mm": 1.88,
+        "peak_mm3": 0,
+        "fitted_mm": 2.28,
+        "fitted_mm3": 0
+      },
+      "connector": {
+        "poses": 31,
+        "min_mm": 1.66164,
+        "peak_mm3": 0,
+        "fitted_mm": 2.0576,
+        "fitted_mm3": 0
+      },
+      "post_bar": {
+        "poses": 31,
+        "min_mm": 5.0,
+        "peak_mm3": 0,
+        "fitted_mm": 5.0,
+        "fitted_mm3": 0
+      }
+    },
+    "rounded_locator": {
+      "board": {
+        "poses": 41,
+        "min_mm": 0.02261,
+        "peak_mm3": 0,
+        "fitted_mm": 0.025,
+        "fitted_mm3": 0
+      },
+      "carrier": {
+        "poses": 41,
+        "min_mm": 0.0,
+        "peak_mm3": 0.143812,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 0.0
+      },
+      "plug": {
+        "poses": 41,
+        "min_mm": 5.0,
+        "peak_mm3": 0,
+        "fitted_mm": 5.0,
+        "fitted_mm3": 0
+      },
+      "housing": {
+        "poses": 41,
+        "min_mm": 5.0,
+        "peak_mm3": 0,
+        "fitted_mm": 5.0,
+        "fitted_mm3": 0
+      },
+      "sockets": {
+        "poses": 41,
+        "min_mm": 0.5213,
+        "peak_mm3": 0,
+        "fitted_mm": 0.5213,
+        "fitted_mm3": 0
+      },
+      "op1_tails": {
+        "poses": 41,
+        "min_mm": 5.0,
+        "peak_mm3": 0,
+        "fitted_mm": 5.0,
+        "fitted_mm3": 0
+      },
+      "op1_barrels": {
+        "poses": 41,
+        "min_mm": 0.80605,
+        "peak_mm3": 0,
+        "fitted_mm": 0.80605,
+        "fitted_mm3": 0
+      }
+    },
+    "connector_locator": {
+      "board": {
+        "poses": 41,
+        "min_mm": 0.02293,
+        "peak_mm3": 0,
+        "fitted_mm": 0.025,
+        "fitted_mm3": 0
+      },
+      "carrier": {
+        "poses": 41,
+        "min_mm": 0.0,
+        "peak_mm3": 0.143812,
+        "fitted_mm": 0.0,
+        "fitted_mm3": 0.0
+      },
+      "plug": {
+        "poses": 41,
+        "min_mm": 0.705,
+        "peak_mm3": 0,
+        "fitted_mm": 0.705,
+        "fitted_mm3": 0
+      },
+      "housing": {
+        "poses": 41,
+        "min_mm": 0.495,
+        "peak_mm3": 0,
+        "fitted_mm": 0.495,
+        "fitted_mm3": 0
+      },
+      "sockets": {
+        "poses": 41,
+        "min_mm": 0.52,
+        "peak_mm3": 0,
+        "fitted_mm": 0.52,
+        "fitted_mm3": 0
+      },
+      "op1_tails": {
+        "poses": 41,
+        "min_mm": 0.25,
+        "peak_mm3": 0,
+        "fitted_mm": 0.25,
+        "fitted_mm3": 0
+      },
+      "op1_barrels": {
+        "poses": 41,
+        "min_mm": 0.66981,
+        "peak_mm3": 0,
+        "fitted_mm": 0.66981,
+        "fitted_mm3": 0
+      }
+    }
+  },
+  "hinge": {
+    "pivot_yz_mm": [
+      37.89999923855066,
+      12.699999503791332
+    ],
+    "press_degrees": 1.1111290038322341,
+    "limits": [
+      {
+        "bar_offset_mm": -0.0,
+        "catch_deg": 2.49169921875,
+        "gravity_plug_to_stop_mm": 2.09175,
+        "connector_to_stop_mm": 1.93968,
+        "sensor_lead_to_stop_mm": 3.72235,
+        "cap_to_stop_mm": 0.42
+      },
+      {
+        "bar_offset_mm": 0.280029296875,
+        "catch_deg": 4.157958984375,
+        "gravity_plug_to_stop_mm": 1.81178,
+        "connector_to_stop_mm": 1.80976,
+        "sensor_lead_to_stop_mm": 3.44233,
+        "cap_to_stop_mm": 0.48049
+      }
+    ],
+    "side_play_mm": [
+      -0.21987304687499998,
+      0.21987304687499998
+    ],
+    "sampled_side_mm": 0.15,
+    "minimum_gaps_mm": {
+      "clip_to_deck": 0.55348,
+      "clip_to_pin": 0.025,
+      "arm_to_deck": 0.01,
+      "arm_to_clip": 0.25,
+      "arm_to_pin": 0.29828,
+      "arm_to_rounded_locator": 3.27879,
+      "arm_to_connector_locator": 2.28414,
+      "arm_to_sockets": 4.58765,
+      "arm_to_plug": 5.0,
+      "arm_to_housing": 3.15802,
+      "arm_to_board": 2.10003,
+      "arm_to_op1_wire": 5.0,
+      "arm_to_op1_tails": 2.36732,
+      "arm_to_op1_barrels": 4.68536,
+      "arm_to_terminals": 4.73065,
+      "sensor_to_deck": 2.04535,
+      "sensor_to_clip": 5.0,
+      "connector_to_deck": 1.66148,
+      "connector_to_clip": 5.0,
+      "connector_to_board": 5.0,
+      "connector_to_lead": 5.0,
+      "post_bar_to_deck": 3.70332,
+      "post_bar_to_clip": 5.0,
+      "post_bar_to_board": 4.95142,
+      "post_bar_to_lead": 5.0,
+      "gravity_plug_to_deck": 2.84297,
+      "gravity_plug_to_clip": 5.0,
+      "sensor_lead_to_deck": 4.52235,
+      "sensor_lead_to_clip": 3.35
+    },
+    "peak_overlaps_mm3": {}
+  },
+  "off_axis": {
+    "poses": 525,
+    "stations": 21,
+    "full_travel_mm": 0.809,
+    "limits": {
+      "dx_mm": [
+        -0.15,
+        0.15
+      ],
+      "dy_mm": [
+        -0.15,
+        0.15
+      ],
+      "roll_deg": [
+        -0.35,
+        0.35
+      ],
+      "yaw_deg": [
+        -0.2,
+        0.2
+      ]
+    },
+    "minima": {
+      "rim": 0.11683,
+      "case": 0.07652,
+      "closed_block": 0.0324,
+      "contact": 0.00044,
+      "rounded_locator": 3.26628,
+      "connector_locator": 2.14619
+    },
+    "worst_case_pose": {
+      "rim": 0.11683,
+      "step": 20,
+      "travel": 0.809,
+      "dx": 0.15,
+      "dy": -0.15,
+      "roll": 0.35,
+      "yaw": 0.2,
+      "case": 0.07652,
+      "closed_block": 0.0324,
+      "button": 0.0,
+      "squeeze": 0.000111,
+      "contact": 0.33419999999999994,
+      "rounded_locator": 3.28646,
+      "connector_locator": 2.54688
+    },
+    "max_button_gap_mm": 0.02138,
+    "max_button_overlap_mm3": 0.000305
+  },
+  "service": {
+    "Press and release the touch pad": {
+      "minimum_gap_mm": {
+        "pin_clip_to_cap": 0.4,
+        "pin_clip_to_carrier": 0.59446,
+        "pin_clip_to_hinge_pin": 0.025,
+        "pin_clip_to_gravity_plug": 5.0,
+        "cap_to_carrier": 0.16913,
+        "cap_to_hinge_pin": 0.29828
+      },
+      "frames": 61
+    },
+    "Lift and lower the paddle": {
+      "minimum_gap_mm": {
+        "pin_clip_to_cap": 0.4,
+        "pin_clip_to_carrier": 0.35104,
+        "pin_clip_to_hinge_pin": 0.025,
+        "pin_clip_to_gravity_plug": 5.0,
+        "cap_to_carrier": 0.02686,
+        "cap_to_hinge_pin": 0.29828
+      },
+      "frames": 41
+    }
+  },
+  "outer_keycap_lower_bounds_mm": {
+    "sensor": 1.55,
+    "cap": 1.55,
+    "clip_left": 3.0,
+    "clip_right": 3.0,
+    "post_bar": 3.42
+  },
+  "paths_mm3": {
+    "socket_0": {
+      "maximum": 0.051606,
+      "slide": 0.0,
+      "terminals": 0.005688,
+      "installed": 0.045924,
+      "poses": 94
+    },
+    "socket_2": {
+      "maximum": 0.051607,
+      "slide": 0.0,
+      "terminals": 0.005689,
+      "installed": 0.045919,
+      "poses": 94
+    },
+    "socket_3": {
+      "maximum": 0.051742,
+      "slide": 0.0,
+      "terminals": 0.005827,
+      "installed": 0.045926,
+      "poses": 77
+    },
+    "socket_4": {
+      "maximum": 0.051604,
+      "slide": 0.0,
+      "terminals": 0.005688,
+      "installed": 0.045943,
+      "poses": 77
+    },
+    "switch_0": {
+      "maximum": 0.931284,
+      "slide": 0.0,
+      "terminals": 0.0,
+      "installed": 0.0,
+      "poses": 21
+    },
+    "switch_2": {
+      "maximum": 0.931284,
+      "slide": 0.0,
+      "terminals": 0.0,
+      "installed": 6e-06,
+      "poses": 21
+    },
+    "switch_3": {
+      "maximum": 0.856848,
+      "slide": 0.0,
+      "terminals": 0.0,
+      "installed": 0.0,
+      "poses": 21
+    },
+    "switch_4": {
+      "maximum": 0.709323,
+      "slide": 0.0,
+      "terminals": 0.0,
+      "installed": 0.0,
+      "poses": 21
+    },
+    "battery": {
+      "maximum": 0.551311,
+      "slide": 0.551311,
+      "terminals": 0.0,
+      "installed": 0.551311,
+      "poses": 25
+    }
+  },
+  "local": {
+    "guide_travel_gap_mm": 0.4,
+    "guide_to_fixed_parts_mm": {
+      "board": 2.57336,
+      "switch": 4.75942,
+      "rounded_locator": 5.0,
+      "connector_locator": 3.53039,
+      "housing": 4.1018,
+      "sockets": 5.0,
+      "op1_wire": 5.0,
+      "op1_tails": 5.0,
+      "op1_barrels": 5.0,
+      "terminals": 5.0,
+      "plug": 5.0
+    },
+    "slot_obstruction_mm3": 0,
+    "lip_xy_mm": [
+      -11.0,
+      -9.7495,
+      11.0,
+      -7.5495
+    ],
+    "wing_each_mm3": 333.811,
+    "minimum_skirt_section_mm2": 15.1892
+  }
+}
