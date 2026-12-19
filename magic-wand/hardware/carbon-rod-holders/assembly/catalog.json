@@ -1,6 +1,12 @@
 {
-  "current": "r113",
+  "current": "r114",
   "versions": [
+    {
+      "id": "r114",
+      "label": "R114 · Finger rest up to the battery rail",
+      "guide": "../../carbon-rod-holders-r114-rail-rest/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r113",
       "label": "R113 · Matching finger rests",

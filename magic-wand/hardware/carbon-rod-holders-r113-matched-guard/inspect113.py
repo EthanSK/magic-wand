@@ -19,7 +19,7 @@ ORIGIN=np.array([-34.,-8.])
 SIZE=(200,380)
 
 
-def jaws(key):
+def jaws(key, extension=None):
     deck=key.part('carrier')
     pack=key.at('battery',6)
     guard=deck ^ box((-31.,.1,-2.),(-9.6,15.9,6.90))
@@ -27,8 +27,12 @@ def jaws(key):
     positions=[key.at('battery',pose=f) for f in key.mod['steps'][6]['samples']]
     edges=[p.bounding_box()[1] for p in positions]
     assert np.all(np.diff(edges)<0)
-    gap=pack.min_gap(guard,1.)
-    assert gap>.4 and guard.bounding_box()[4]<edges[-1]-.4
+    if extension is None:
+        assert guard.bounding_box()[4]<edges[-1]-.4
+    else:
+        guard=deck ^ extension
+    gap=min(p.min_gap(guard,1.) for p in positions)
+    assert gap>.4,gap
     # Existing spring is meant to touch the pack. Isolate it so a second
     # contact cannot hide behind a similar total volume.
     spring=box((-8.,24.,1.6),(-7.55,25.61,4.4))
@@ -57,14 +61,14 @@ def jaws(key):
                 battery_poses=len(positions),contact_outside_spring_mm3=0,eyes=sizes)
 
 
-def routes(key):
+def routes(key, guide=GUIDE):
     # The R77 fit envelope includes both solder joints and the tape allowance.
     # Its seats moved with the key banks in R110. Sweep that same envelope
-    # with the translations from the actual R113 guide up to the axial press.
+    # with the translations from the actual assembly guide up to the axial press.
     sys.path.insert(0,str(HERE.parent/'carbon-rod-holders-r77-even-keys'))
     import design77
     spaces=design77.spaces()
-    hinge=Scene(GUIDE,'dfr')
+    hinge=Scene(guide,'dfr')
     fixed=['board','switch','plug','housing','rounded_locator','connector_locator',
            'op1_wire','op1_barrels','op1_tails','terminals','sockets']
     parts=[hinge.at(k,-1) for k in fixed]

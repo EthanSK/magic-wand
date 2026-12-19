@@ -1,0 +1,68 @@
+{
+  "primary": {
+    "archive": "4a1c81658e7a4a138e915889966de722deb2029f8e4a28a2f09009c2d799e20c",
+    "checks": {
+      "-1": {
+        "slot_wall_layers": [
+          32,
+          32
+        ],
+        "loop_clearance_mm": 0.598,
+        "guide_clearance_mm": 0.4,
+        "fixed_layers": 18,
+        "moving_layers": 14
+      },
+      "1": {
+        "slot_wall_layers": [
+          32,
+          32
+        ],
+        "loop_clearance_mm": 0.598,
+        "guide_clearance_mm": 0.3901,
+        "fixed_layers": 18,
+        "moving_layers": 14
+      },
+      "lip": {
+        "sections": 425,
+        "minimum_depth_mm": 2.1694
+      },
+      "return": {
+        "layers": 20,
+        "min_z_span_mm": 2.4831
+      }
+    }
+  },
+  "reopened": {
+    "archive": "a042d658db57b968beb0dc5d16d655911f6628510d5876861289b8515948a003",
+    "checks": {
+      "-1": {
+        "slot_wall_layers": [
+          32,
+          32
+        ],
+        "loop_clearance_mm": 0.598,
+        "guide_clearance_mm": 0.4,
+        "fixed_layers": 18,
+        "moving_layers": 14
+      },
+      "1": {
+        "slot_wall_layers": [
+          32,
+          32
+        ],
+        "loop_clearance_mm": 0.598,
+        "guide_clearance_mm": 0.3901,
+        "fixed_layers": 18,
+        "moving_layers": 14
+      },
+      "lip": {
+        "sections": 425,
+        "minimum_depth_mm": 2.1694
+      },
+      "return": {
+        "layers": 20,
+        "min_z_span_mm": 2.4831
+      }
+    }
+  }
+}

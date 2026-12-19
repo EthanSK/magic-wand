@@ -1,0 +1,28 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "4a1c81658e7a4a138e915889966de722deb2029f8e4a28a2f09009c2d799e20c",
+  "file": "R114-Rail-Rest-and-XIAO-Lock-A1-mini-PETG-print-only.3mf",
+  "sha256": "1bfd40409db2c142dca0a1d3db0ec7f7fa98827018f7fd082fa898c08788fe7b",
+  "gcode_sha256": "0f85ed54c7f5939c74c579a5e6296210ba554c9ea6b8c1c4755ba39bc9dacec2",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "d8b514efe7936b83fa3ec866e6c9c9916d17b7d0a4fac2c007c108aeac8f48a7",
+    "fixture.json": "015cc6060f9f0578b39c1bd37befb8aea6b19d7f56904a8841f1f2683ff94ac5"
+  }
+}

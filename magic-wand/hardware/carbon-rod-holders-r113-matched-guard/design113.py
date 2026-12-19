@@ -14,7 +14,7 @@ LABEL = 'R113 · Matching finger rests'
 MIRROR = (1.,0.,0.)
 
 
-def guard(c):
+def guard(c, return_arm=None):
     # In the upside-down view the battery side is on the right. Replace
     # the short eye entirely, including the old early bend and its foot.
     sys.path.insert(0,str(HERE.parent/'carbon-rod-holders-r76-matched-finger-rest'))
@@ -30,6 +30,8 @@ def guard(c):
     foot = box((-14.85,10.8,7.18),(-11.875,15.375,8.32))
     body = c - (replace + stem + foot)
     base = c.mirror(MIRROR) ^ fork
+    if return_arm is not None:
+        return body + base + (eye - fork) + return_arm
     # Carry the arm across first, then ease down beside the empty rod
     # channel. Keep the full radius until it meets the deck. The pack end
     # must clear the entire bend, including the skin on the back of the arm.

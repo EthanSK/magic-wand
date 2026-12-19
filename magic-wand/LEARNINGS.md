@@ -98,6 +98,14 @@ starting nearer the hinge before the pack goes in. Check the whole solder
 allowance during those slides. Distinguish the side spring's intentional
 contact from interference at the front of the battery.
 
+The [R114 finger rest](hardware/carbon-rod-holders-r114-rail-rest/)
+on 19 December 2026 separates two landmarks in Back view. The battery
+starts at 12.15 mm along the holder and the guide starts at 20.40 mm.
+Using the pouch end as the limit left the return visibly short. Follow
+the return to the fixed inner lip and check the sliding pack separately,
+including the surface facing the cell. Keep temporary support accessible
+from the open side. A clear model still needs a trial with the wrapped cell.
+
 For weight comparisons use identical fixture-free scratch slices and count
 only fitted plastic. Extra perimeters can take back some of the material
 removed by holes. Three deck diamonds saved an estimated 0.041 g here.
