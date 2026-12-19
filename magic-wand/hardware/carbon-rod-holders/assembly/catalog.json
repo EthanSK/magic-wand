@@ -1,6 +1,12 @@
 {
-  "current": "r111",
+  "current": "r112",
   "versions": [
+    {
+      "id": "r112",
+      "label": "R112 · Curved key holder and guided touchpad",
+      "guide": "../../carbon-rod-holders-r112-smooth-click/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r111",
       "label": "R111 · Compact key holder and touchpad",

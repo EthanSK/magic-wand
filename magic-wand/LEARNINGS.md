@@ -78,6 +78,16 @@ off-axis rubbing. Compare presses with and without the slide on the same
 assembly. The [R104 checks](hardware/carbon-rod-holders-r104-clean-carrier/)
 record a narrow residual margin and still need a physical trial.
 
+The [R112 checks](hardware/carbon-rod-holders-r112-smooth-click/) on
+19 December 2026 found two unsupported starts despite a warning-free slice.
+The outer guard return rose above its starting hub, and the diagonal switch
+cut left a 0.13 mm taper below the lip. Making the return tangent to the
+hub and rounding the two supports back from the switch removed both
+starts. Inspect whole bead widths through the loop openings and check
+the underside in thin sections. Small remnants can share the roof with
+the main body and still hang down beside the switch. Printed clearance
+and return force remain untested.
+
 For weight comparisons use identical fixture-free scratch slices and count
 only fitted plastic. Extra perimeters can take back some of the material
 removed by holes. Three deck diamonds saved an estimated 0.041 g here.

@@ -1,0 +1,28 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "fabccc8e0e6b09cf7f5a7bfc690fc87758b05bf649656e23048df59ea700758c",
+  "file": "R112-Curved-Keys-Touch-and-XIAO-Lock-A1-mini-PETG-print-only.3mf",
+  "sha256": "02cdfed50d65c1748f6fba0935359e684c467f31a3ec13d0ef47a0549e7513cb",
+  "gcode_sha256": "80552bd214abcb1cfc402fd6fd1047ae2512467b8b6e8af4f8120cd007188f1a",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "484c526a666b64006f6d03074c2d776380fdd397f4430a004a3c137e8ce2c62f",
+    "fixture.json": "44605c51613532ca6d23cf78c0be85b76a5ec1c452afb2d7fe94a9f2362b25d9"
+  }
+}
