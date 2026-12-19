@@ -23,7 +23,16 @@ export function firmwareNumber(packet) {
 // mouse button and blocked wireless updates. The wire channel (thumb) is unchanged,
 // so only the visible pin label depends on the firmware. BUTTONS keeps the original
 // three-switch pins because pin-plan.json and firmware 13 still use them.
-export const buttonPin = (button, firmware) => button.key==='middle' && firmware>=17 ? 'D2' : button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
+const direct=SENSE_CONTROL_ROLES.directWired;
+export const directWiring=firmware=>firmware>=direct.minimumFirmware ? direct : null;
+export function positionsForFirmware(positions,firmware){
+  if(!positions||!directWiring(firmware))return positions;
+  return Object.fromEntries(Object.entries(direct.positions).map(([position,pin])=>
+    [position,{pin,fitted:true,hasCurrentAssignment:true,evidence:'user-identified',minimumFirmware:direct.minimumFirmware}]));
+}
+export const buttonPin = (button, firmware) => directWiring(firmware)
+  ? ({thumb:direct.mouse,index:direct.positions['top-left'],middle:direct.positions['bottom-left']})[button.key]
+  : button.key==='middle' && firmware>=17 ? 'D2' : button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
 // The firmware to label pins for. Packets say it directly. With no packet (wand
 // asleep, or the page opened before the first one), a received pin report is
 // evidence of firmware 14 or later, which introduced them; without this a reload
@@ -231,6 +240,11 @@ export const REPLACEMENT_INPUTS = [
 ];
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => {
+  if(directWiring(firmware))return [
+    {pin:direct.mouse,group:'click',name:'OP1',trace:`OP1 ${direct.mouse}`,source:'report',active:direct.mousePressed,colour:'#78b9fa'},
+    {pin:direct.touch,group:'touch',name:'Touchpad',trace:`Touch ${direct.touch}`,source:'report',active:1,colour:'#c9a7f5'},
+    ...Object.values(direct.positions).map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
+  ];
   if(!(firmware>=15))return R58_INPUTS;
   if(firmware>=SENSE_CONTROL_ROLES.mouse.optionalRestFromFirmware)
     observedRest=SENSE_CONTROL_ROLES.mouse.rest;
@@ -241,6 +255,7 @@ export const inputsForFirmware = (firmware,observedRest=null) => {
   return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'&&firmware<17?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
 };
 export function contactsForFirmware(firmware,observedRest=null) {
+  if(directWiring(firmware))return {press:direct.mouse,rest:null};
   const mouse=SENSE_CONTROL_ROLES.mouse;
   if(firmware>=mouse.optionalRestFromFirmware)return {press:mouse.press,rest:null};
   return firmware>=15?{press:mouse.press,rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
@@ -252,13 +267,14 @@ function reportedInput(pin,inputs){
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
 export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null){
   const inputs=inputsForFirmware(firmware,observedRest);
+  positions=positionsForFirmware(positions,firmware);
   return Array.from({length:11},(_,n)=>{
     const pin=`D${n}`,value=levels?.[pin],input=value?reportedInput(pin,inputs):inputs.find(i=>i.pin===pin&&i.source==='report');
     if(!input)return {pin,level:'Not sampled',changes:'—',meaning:'Not sampled',active:null};
     if(!fresh||!value)return {pin,level:'Unknown',changes:'—',meaning:input.name,active:null};
     const active=input.group==='unknown'?null:value.level===input.active;
     const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===pin)?.[0]?.replaceAll('-',' ');
-    const meaning=input.group==='unknown'?input.name:input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?`${input.name} ${active?'closed':'open'}`:position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
+    const meaning=input.group==='unknown'?input.name:input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?(directWiring(firmware)?`OP1 ${active?'pressed':'released'}`:`${input.name} ${active?'closed':'open'}`):position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
     return {pin,level:value.level?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
   });
 }
@@ -300,6 +316,7 @@ export function validatePinReport(levels) {
 export function clickState(press, rest, firmware) {
   // A disconnected rest wire reads high even after release. On the two-wire
   // profile, only the press contact determines the centre paddle's state.
+  if(directWiring(firmware))return press===0||press===1?(press===direct.mousePressed?'Pressed':'Released'):null;
   if(firmware>=SENSE_CONTROL_ROLES.mouse.optionalRestFromFirmware)
     return press===0?'Pressed':press===1?'Released':null;
   if (press===null || press===undefined || rest===null || rest===undefined) return null;
@@ -345,6 +362,7 @@ export function packLine(pack) {
 function pinEventText(input, level, firmware=14,positions=null) {
   if(input.group==='unknown')return `${input.pin} ${level?'HIGH':'LOW'} · Unknown command`;
   if(firmware>=15){
+    if(input.group==='click'&&directWiring(firmware))return `OP1 ${level===input.active?'pressed':'released'} · ${input.pin}`;
     if(input.group==='click')return `${input.pin} ${input.name.toLowerCase()} ${level===input.active?'closed':'opened'}`;
     if(input.group==='touch')return `${input.pin} ${level===input.active?'touched':'not touched'}`;
     const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===input.pin)?.[0]?.replaceAll('-',' ');
@@ -382,7 +400,7 @@ export class PinReports {
       const a=previous[input.pin], b=report[input.pin];
       if (input.source!=='report' || !a || !b || b.changes<a.changes) continue;
       const seen=a.level!==b.level ? 1 : 0, count=b.changes-a.changes;
-      if (seen) texts.push(input.group==='touch'&&this.touchSignalOnly?`${input.pin} ${b.level?'HIGH':'LOW'} · touch source unverified`:pinEventText(input,b.level,this.firmware,this.keyPositions));
+      if (seen) texts.push(input.group==='touch'&&this.touchSignalOnly?`${input.pin} ${b.level?'HIGH':'LOW'} · touch source unverified`:pinEventText(input,b.level,this.firmware,positionsForFirmware(this.keyPositions,this.firmware)));
       if (count>seen) texts.push(`${input.pin}: ${count} level changes reported by board`);
     }
     const {press,rest}=contactsForFirmware(this.firmware,this.observedRest),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
@@ -568,8 +586,8 @@ export function activityPresentation(text){
     .replace(/^D(?:10|[0-9]) press\/click contact/,'OP1 press contact')
     .replace(/^D(?:10|[0-9]) observed rest contact/,'OP1 rest contact')
     .replace(/^D(?:10|[0-9]) firmware rest contact/,'Firmware rest contact')
-    .replace(/^D4 (touched|not touched)$/,'Touchpad $1')
-    .replace(/^D4 (HIGH|LOW) · touch source unverified$/,'Touch signal $1 · source unverified');
+    .replace(/^D(?:10|[0-9]) (touched|not touched)$/,'Touchpad $1')
+    .replace(/^D(?:10|[0-9]) (HIGH|LOW) · touch source unverified$/,'Touch signal $1 · source unverified');
   return {label:combined?prefix+text.slice(prefix.length).split('; ').map(clean).join('; '):clean(text),pins};
 }
 

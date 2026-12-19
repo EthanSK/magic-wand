@@ -8,6 +8,19 @@ export const SENSE_CONTROL_ROLES = {
     "circleScreenshot": "top-left",
     "appHUD": "top-right"
   },
+  "directWired": {
+    "minimumFirmware": 28,
+    "positions": {
+      "top-left": "D8",
+      "top-right": "D6",
+      "bottom-left": "D7",
+      "bottom-right": "D9"
+    },
+    "mouse": "D2",
+    "mousePressed": 1,
+    "touch": "D0",
+    "evidence": "Labelled 19 December input sequence. The mouse switch opens on press. No separate rest wire."
+  },
   "mouse": {
     "press": "D0",
     "rest": "D7",
@@ -36,6 +49,7 @@ export function senseRolePin(role, firmware, swapped=false) {
   return sensePositionPin(SENSE_CONTROL_ROLES.positions[role], firmware);
 }
 export function sensePositionPin(position, firmware) {
+  if (firmware >= SENSE_CONTROL_ROLES.directWired.minimumFirmware) return SENSE_CONTROL_ROLES.directWired.positions[position] ?? null;
   return SENSE_CONTROL_ROLES.firmwarePinOverrides[firmware]?.[position] ?? SENSE_CONTROL_ROLES.physicalPins[position] ?? null;
 }
 export function sensePinRole(pin, firmware, swapped=false) {

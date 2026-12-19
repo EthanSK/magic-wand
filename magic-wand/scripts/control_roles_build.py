@@ -6,13 +6,41 @@ No source here changes or flashes a board. — GPT-6.1 Sol
 from __future__ import annotations
 
 import json
+import re
 from paths import ROOT
+
+
+def direct_firmware(layout):
+    """Keep the real GPIOs and their diagnostic labels together in the sketch."""
+    sketch = ROOT / "device/sense/wand_sense/wand_sense.ino"
+    source = sketch.read_text()
+    names = {"mouseButton": layout["mouse"], "touch": layout["touch"], **layout["positions"]}
+    pins = list(names.values())
+    if (len(set(pins)) != 6 or not all(re.fullmatch(r"D(?:[0-9]|10)", pin) for pin in pins)
+            or layout["mousePressed"] not in (0, 1)):
+        raise ValueError("Invalid direct-wired Sense layout")
+    start, end = "// BEGIN GENERATED SENSE WIRING", "// END GENERATED SENSE WIRING"
+    rows = [start, "// Generated from replacement-keys.json by control_roles_build.py."]
+    for key, pin in names.items():
+        key = key.replace("mouseButton", "mouse-button").replace("-", "_").upper()
+        rows.append(f"static const uint8_t {key}_PIN = {pin};")
+    rows.append(f'static const bool MOUSE_ACTIVE_HIGH = {str(bool(layout["mousePressed"])).lower()};')
+    rows.append(f'static const char TOUCH_STAMP[] = "t{layout["touch"][1:]}";')
+    rows.append("#define WAND_PROBES " + ", ".join(f'{{{pin}, "{pin}"}}' for pin in pins))
+    return {sketch: source[:source.index(start)] + "\n".join(rows) + "\n" + source[source.index(end):]}
 
 
 def artifacts():
     wand = json.loads((ROOT / "wand.json").read_text())
     keys = json.loads((ROOT / "hardware/xiao-wand-dashboard/replacement-keys.json").read_text())
     roles = wand["senseControlRoles"]
+    direct = keys["directWired"]
+    boundary = direct["minimumFirmware"]
+    if not roles["minimumFirmware"] < boundary <= wand["versions"]["senseFirmware"]:
+        raise ValueError("Invalid direct-wired firmware boundary")
+    positions = direct["positions"]
+    if set(positions) != set(keys["positions"]):
+        raise ValueError("Missing direct-wired key position")
     # Ethan's “two wires” are the press contact and common ground. The extra
     # rest lead can still be probed on older builds and three-wire assemblies.
     mouse = keys["observedOP1"]
@@ -23,7 +51,7 @@ def artifacts():
     overrides = keys.get("firmwarePinOverrides", {})
     role_overrides = {version: {role: changes[position] for role, position in roles["positions"].items() if position in changes}
                       for version, changes in overrides.items()}
-    data = {"minimumFirmware": roles["minimumFirmware"], "positions": roles["positions"],
+    data = {"minimumFirmware": roles["minimumFirmware"], "positions": roles["positions"], "directWired": direct,
             "mouse": {field: mouse[field] for field in ("press", "rest", "optionalRestFromFirmware")},
             "physicalPins": {position:entry["pin"] for position,entry in keys["positions"].items()}, "firmwarePinOverrides": overrides}
     dependencies = {d["name"]: d["url"] for d in wand["dependencies"]}
@@ -39,6 +67,7 @@ def artifacts():
           "  return sensePositionPin(SENSE_CONTROL_ROLES.positions[role], firmware);\n"
           "}\n"
           "export function sensePositionPin(position, firmware) {\n"
+          "  if (firmware >= SENSE_CONTROL_ROLES.directWired.minimumFirmware) return SENSE_CONTROL_ROLES.directWired.positions[position] ?? null;\n"
           "  return SENSE_CONTROL_ROLES.firmwarePinOverrides[firmware]?.[position] ?? SENSE_CONTROL_ROLES.physicalPins[position] ?? null;\n"
           "}\n"
           "export function sensePinRole(pin, firmware, swapped=false) {\n"
@@ -46,9 +75,16 @@ def artifacts():
           "}\n")
     swift = ["// Generated from wand.json roles and replacement-keys.json electrical identities.",
              "enum WandSenseControlRoles {", f"    static let minimumFirmware = {roles['minimumFirmware']}",
+             f"    static let directFirmware = {boundary}",
+             f'    static let directMouse = "{direct["mouse"]}", directTouch = "{direct["touch"]}"',
+             f'    static let mouseRest = {1-direct["mousePressed"]}',
              "    static func pin(_ requestedRole: String, firmware: Int, swapped: Bool = false) -> String? {",
              "        guard firmware >= minimumFirmware else {return nil}",
              '        let role = swapped ? (requestedRole == "hud" ? "speech" : requestedRole == "speech" ? "hud" : requestedRole):requestedRole']
+    swift += ["        if firmware >= directFirmware {", "            switch role {"]
+    for role, position in roles["positions"].items():
+        swift.append(f'            case "{role}": return "{positions[position]}"')
+    swift += ["            default: return nil", "            }", "        }"]
     for version, changes in sorted(role_overrides.items(), key=lambda row: int(row[0])):
         for role, pin in changes.items():
             swift.append(f'        if firmware == {int(version)} && role == "{role}" {{return "{pin}"}}')
@@ -61,8 +97,14 @@ def artifacts():
     swift += ["        default: return nil", "        }", "    }",
               "    static func reportedKeyPin(firmware: Int) -> String? {",
               "        guard firmware >= minimumFirmware else {return nil}",
+              '        if firmware >= directFirmware {return pin("speech",firmware:firmware)}',
               f"        return {reported_pin}", "    }",
               "    static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {",
+              "        if firmware >= directFirmware {", "            return ["]
+    for position, pin in positions.items():
+        swift.append(f'                ("{pin}", "{position.replace("-", " ").title()}", 1),')
+    swift += ['                (directMouse, "Mouse button", mouseRest),',
+              '                (directTouch, "Touch pad", 0)', "            ]", "        }",
               "        var inputs: [(pin:String,label:String,rest:Int)] = ["]
     for position, entry in keys["positions"].items():
         pin = entry["pin"]
@@ -81,4 +123,5 @@ def artifacts():
     start, end = "// BEGIN GENERATED SENSE CONTROL ROLES", "// END GENERATED SENSE CONTROL ROLES"
     a, b = source.index(start), source.index(end) + len(end)
     source = source[:a] + start + "\n" + "\n".join(swift) + "\n" + end + source[b:]
-    return {ROOT / "hardware/xiao-wand-dashboard/control-roles.mjs": js, protocol: source}
+    return {ROOT / "hardware/xiao-wand-dashboard/control-roles.mjs": js, protocol: source,
+            **direct_firmware(direct)}

@@ -34,7 +34,7 @@
 // Replacement loom (firmware 15, 6 December 2026): D0 is OP1 press, D6
 // resting diagnostic, D4 touch, four keys D7/D8/D9/D10. D9/D10 keep existing
 // speech/HUD channels; D7/D8 are reported without new actions until mapped.
-// Current loom (27): D0 mouse, D9/D8 top keys, D2/D6 bottom keys.
+// Previous loom (27): D0 mouse, D9/D8 top keys, D2/D6 bottom keys.
 // All five switches wake. D7 is OP1 rest and D4 is touch. Earlier wiring
 // above is historical. Button actions and swapping still live on the Mac.
 //
@@ -89,12 +89,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
 // 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-27";
-static const uint32_t FIRMWARE_NUMBER = 27;
+static const char FIRMWARE[] = "wand-sense-28";
+static const uint32_t FIRMWARE_NUMBER = 28;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;27";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;28";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -157,15 +157,30 @@ static WandUpdateResult updateResult = WAND_UPDATE_RESULT_NONE;
 static bool verifyBlink = false;                   // Offline after an installed update, until a host confirms.
 static uint32_t verifySince = 0;
 
+// Firmware 28. Ethan's direct-wired OP1 opens when pressed. Use that same
+// electrical edge for clicks, wake, and the update/sleep interlock.
+// BEGIN GENERATED SENSE WIRING
+// Generated from replacement-keys.json by control_roles_build.py.
+static const uint8_t MOUSE_BUTTON_PIN = D2;
+static const uint8_t TOUCH_PIN = D0;
+static const uint8_t TOP_LEFT_PIN = D8;
+static const uint8_t TOP_RIGHT_PIN = D6;
+static const uint8_t BOTTOM_LEFT_PIN = D7;
+static const uint8_t BOTTOM_RIGHT_PIN = D9;
+static const bool MOUSE_ACTIVE_HIGH = true;
+static const char TOUCH_STAMP[] = "t0";
+#define WAND_PROBES {D2, "D2"}, {D0, "D0"}, {D8, "D8"}, {D6, "D6"}, {D7, "D7"}, {D9, "D9"}
+// END GENERATED SENSE WIRING
+static bool activeHigh(uint8_t pin) { return pin == MOUSE_BUTTON_PIN && MOUSE_ACTIVE_HIGH; }
 struct Button {
   uint8_t pin; bool raw, pressed, masked; uint32_t changedAt, presses;
   void begin(uint32_t now) {
     pinMode(pin, INPUT_PULLUP);
-    raw = digitalRead(pin) == LOW; pressed = raw; changedAt = now; presses = 0;
+    raw = digitalRead(pin) == (activeHigh(pin) ? HIGH : LOW); pressed = raw; changedAt = now; presses = 0;
     masked = raw; // Held at power-on or wake: reported released until let go.
   }
   bool update(uint32_t now) {
-    const bool v = digitalRead(pin) == LOW;
+    const bool v = digitalRead(pin) == (activeHigh(pin) ? HIGH : LOW);
     if (v != raw) { raw = v; changedAt = now; }
     if (raw == pressed || wandElapsed(now, changedAt) < DEBOUNCE_MS) return false;
     pressed = raw;
@@ -175,17 +190,11 @@ struct Button {
   }
   bool down() const { return pressed && !masked; }
 };
-// Wire channel order (mouse, speech, HUD; legacy names D8, D9, D10) is unchanged.
-// Replacement loom: the mouse button is the D0 OP1 press contact.
-static const uint8_t MOUSE_BUTTON_PIN = D0; // D7 is the separate resting contact.
-// Bottom-left moved from D10 to D2 for soldering clearance; other controls keep their roles.
-static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {D9}, {D2}};
+// Stable wire order: mouse, top left, bottom left. The receiver maps roles.
+static Button buttons[3] = {{MOUSE_BUTTON_PIN}, {TOP_LEFT_PIN}, {BOTTOM_LEFT_PIN}};
 
-// The receiver reads the two right keys from these reports. They wake
-// locally without being added to the three wire channels or their chord.
-// Firmware 26. t4 is the onset of the last accepted touch transition in board
-// milliseconds. A bounce, a queued report or a heartbeat must never move that
-// edge into Ethan's double tap. Found and fixed by GPT-6.3 Astra.
+// The two right keys use input reports. The touch timestamp is the onset
+// of the accepted transition, independent of Bluetooth delivery time.
 struct InputProbe {
   uint8_t pin; const char* label; bool level, raw; uint32_t changedAt, changes, edgeAt;
   void begin(uint32_t now) { raw = level = digitalRead(pin) == HIGH; changedAt = edgeAt = now; changes = 0; }
@@ -196,23 +205,21 @@ struct InputProbe {
     level = raw; edgeAt = changedAt; ++changes; return true;
   }
 };
-static InputProbe probes[7] = {{D0, "D0"}, {D4, "D4"}, {D6, "D6"}, {D7, "D7"}, {D8, "D8"}, {D9, "D9"}, {D2, "D2"}};
+static InputProbe probes[] = {WAND_PROBES};
 static bool probesDirty = false;        // A report is owed: a level changed or a session or 10 s tick began.
 static uint32_t lastProbeReportAt = 0;
 static const uint32_t PROBE_REPORT_MIN_MS = 25; // Bounds event traffic; counts keep every change.
 static void beginProbes(uint32_t now) {
-  pinMode(D6, INPUT_PULLUP); pinMode(D7, INPUT_PULLUP); pinMode(D8, INPUT_PULLUP);
-  // DFR0030: the module drives its output. The pull-down only keeps the pin
-  // defined if the module is unplugged or unpowered (it then reads LOW).
-  pinMode(D4, INPUT_PULLDOWN);
-  // D0, D9 and D2 already have their control pull-ups (configured first).
+  pinMode(TOP_RIGHT_PIN, INPUT_PULLUP);
+  pinMode(BOTTOM_RIGHT_PIN, INPUT_PULLUP);
+  pinMode(TOUCH_PIN, INPUT_PULLDOWN);
   for (auto &p : probes) p.begin(now);
 }
 
 static uint8_t buttonMask() { uint8_t m = 0; for (int i = 0; i < 3; ++i) if (buttons[i].down()) m |= 1 << i; return m; }
 // Ethan wants one short click of ANY button to wake the wand. These two
-// extra bits are local only. D4 and D7 must never keep the board awake.
-static uint8_t extraWakeBit(uint8_t pin) { return pin == D6 ? 8 : pin == D8 ? 16 : 0; }
+// extra bits are local only. The touchpad must never keep the board awake.
+static uint8_t extraWakeBit(uint8_t pin) { return pin == BOTTOM_RIGHT_PIN ? 8 : pin == TOP_RIGHT_PIN ? 16 : 0; }
 static bool wakePin(uint8_t pin) {
   for (const auto &b : buttons) if (b.pin == pin) return true;
   return extraWakeBit(pin) != 0;
@@ -535,10 +542,10 @@ static void sendProbes(uint32_t now) {
   for (const auto &p : probes) {
     if (n <= 0 || n >= int(sizeof(text))) return;
     n += snprintf(text + n, sizeof(text) - n, " %s=%u:%lu", p.label, unsigned(p.level), (unsigned long)p.changes);
-    if (p.pin == D4) touchAt = p.edgeAt;
+    if (p.pin == TOUCH_PIN) touchAt = p.edgeAt;
   }
   if (n <= 0 || n >= int(sizeof(text))) return;
-  n += snprintf(text + n, sizeof(text) - n, " t4=%lu", (unsigned long)touchAt);
+  n += snprintf(text + n, sizeof(text) - n, " %s=%lu", TOUCH_STAMP, (unsigned long)touchAt);
   if (n > 0 && n < int(sizeof(text)) - 1) { text[n++] = '\n'; text[n] = 0; } else return;
   if (n > 0 && n < int(sizeof(text)) && writeTo(session, text, n)) { probesDirty = false; lastProbeReportAt = now; }
 }
@@ -552,7 +559,7 @@ static void armWakePins() {
     const uint32_t gpio = g_ADigitalPinMap[p.pin];
     if (!wakePin(p.pin)) { nrf_gpio_cfg_default(gpio); continue; }
     nrf_gpio_pin_latch_clear(gpio);
-    nrf_gpio_cfg_sense_input(gpio, NRF_GPIO_PIN_PULLUP, NRF_GPIO_PIN_SENSE_LOW);
+    nrf_gpio_cfg_sense_input(gpio, NRF_GPIO_PIN_PULLUP, activeHigh(p.pin) ? NRF_GPIO_PIN_SENSE_HIGH : NRF_GPIO_PIN_SENSE_LOW);
   }
 }
 static bool pressedDuringShutdown() {
@@ -870,7 +877,7 @@ void setup() {
   Serial.begin(115200);
   const uint32_t now = millis();
   for (auto &b : buttons) b.begin(now);
-  beginProbes(now); // After buttons: D0 keeps the mouse button's pull-up.
+  beginProbes(now); // After the three primary channel pull-ups.
   pinMode(VBAT_ENABLE, OUTPUT);
   digitalWrite(VBAT_ENABLE, LOW); // Keep P0.14 low whenever a battery may be fitted.
   pinMode(CHARGE_STATUS, INPUT_PULLUP);

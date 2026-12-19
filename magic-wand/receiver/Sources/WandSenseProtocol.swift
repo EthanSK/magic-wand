@@ -119,6 +119,13 @@ enum WandSenseButtons {
     }
     /// Electrical identity of the unchanged firmware lanes, independent of role.
     static func sourceBit(pin: String?, firmware: Int) -> Int {
+        // The wire aliases are stable across moves to different physical pins.
+        if firmware >= WandSenseControlRoles.directFirmware {
+            if pin == WandSenseControlRoles.directMouse { return mouseButton }
+            if pin == WandSenseControlRoles.pin("circleScreenshot", firmware: firmware) { return speechButton }
+            if pin == WandSenseControlRoles.pin("hud", firmware: firmware) { return hudButton }
+            return 0
+        }
         switch pin {
         case firmware >= 15 ? "D0" : firmware >= 14 ? "D6" : "D8": return mouseButton
         case "D9": return speechButton
@@ -132,9 +139,21 @@ enum WandSenseButtons {
 // Generated from wand.json roles and replacement-keys.json electrical identities.
 enum WandSenseControlRoles {
     static let minimumFirmware = 17
+    static let directFirmware = 28
+    static let directMouse = "D2", directTouch = "D0"
+    static let mouseRest = 0
     static func pin(_ requestedRole: String, firmware: Int, swapped: Bool = false) -> String? {
         guard firmware >= minimumFirmware else {return nil}
         let role = swapped ? (requestedRole == "hud" ? "speech" : requestedRole == "speech" ? "hud" : requestedRole):requestedRole
+        if firmware >= directFirmware {
+            switch role {
+            case "speech": return "D9"
+            case "hud": return "D7"
+            case "circleScreenshot": return "D8"
+            case "appHUD": return "D6"
+            default: return nil
+            }
+        }
         if firmware == 19 && role == "speech" {return "D5"}
         switch role {
         case "speech": return "D6"
@@ -146,9 +165,20 @@ enum WandSenseControlRoles {
     }
     static func reportedKeyPin(firmware: Int) -> String? {
         guard firmware >= minimumFirmware else {return nil}
+        if firmware >= directFirmware {return pin("speech",firmware:firmware)}
         return firmware == 19 ? "D5" : ("D6")
     }
     static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {
+        if firmware >= directFirmware {
+            return [
+                ("D8", "Top Left", 1),
+                ("D6", "Top Right", 1),
+                ("D7", "Bottom Left", 1),
+                ("D9", "Bottom Right", 1),
+                (directMouse, "Mouse button", mouseRest),
+                (directTouch, "Touch pad", 0)
+            ]
+        }
         var inputs: [(pin:String,label:String,rest:Int)] = [
             ("D9", "Top Left", 1),
             ("D8", "Top Right", 1),

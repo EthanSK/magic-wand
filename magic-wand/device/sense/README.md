@@ -5,13 +5,20 @@ profile, its firmware and its installed program are unchanged and remain the def
 
 ## Wake with one click
 
-On the current touch-pad layout, firmware 27 arms all five switches for deep
+Firmware 28 is for the direct-wired layout in the [input profile](../../hardware/xiao-wand-dashboard/replacement-keys.json).
+Use Receiver 1.3.58 or later. The normally closed OP1 switch opens when pressed.
+The four corner keys close when pressed. All five can wake the board.
+The touch pad does not wake it. Use the matching firmware for the physical layout.
+A board running the previous layout can interpret idle wires as held keys and
+refuse a wireless update. In that case migrate over USB.
+
+On the previous touch-pad layout, firmware 27 arms all five switches for deep
 standby. Click the mouse button (D0) or any corner key (D2, D6, D8, D9) once.
 There is no need to hold it. The wake click starts the board. Wait for the
 connection before clicking to issue a command. The touch pad (D4) and mouse
 rest contact (D7) do not wake a powered-down board.
 
-### Two-wire OP1
+### Two-wire OP1 on firmware 27
 
 With Wand Receiver 1.3.57 and Sense firmware 27, connect the switch common
 to GND and the normally open contact to D0. D0 closes on press and opens

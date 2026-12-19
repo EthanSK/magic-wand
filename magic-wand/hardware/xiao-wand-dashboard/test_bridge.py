@@ -319,6 +319,11 @@ class BridgeTests(unittest.TestCase):
   for suffix in ('','-1','2.5','4294967296','12345678901','1 t4=2','1 D3=0:0','2 other','1 '):
    self.assertIsNone(parse_input_report(line+' t4='+suffix))
   self.assertIsNone(parse_input_report(line.replace(' D4=0:8','')+' t4=1'))
+  current='2026-12-19T00:00:00Z SENSE_EVENT in D2=0:0 D0=1:1 D8=1:0 D6=1:0 D7=1:0 D9=1:0'
+  self.assertTrue(parse_input_report(current))
+  self.assertEqual(parse_input_report(current+' t0=4294967295'),parse_input_report(current))
+  self.assertIsNone(parse_input_report(current+' t4=1'))
+  self.assertIsNone(parse_input_report(current+' t0=4294967296'))
  def test_pin_reports_have_their_own_bounded_cursor(self):
   now=[10.0];s=Store(lambda:now[0])
   self.assertEqual(s.snapshot()['inputs'],{'cursor':0,'age_ms':None,'rows':[]})

@@ -71,6 +71,8 @@ extension WandReceiver {
         senseSessionNumber += 1
         senseRoleRouter=WandSenseRoleRouter(firmware:info.update.firmwareNumber ?? 0)
         senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
+        pointerInputPolicy.touchPin = senseRoleRouter.firmware >= WandSenseControlRoles.directFirmware
+            ? WandSenseControlRoles.directTouch : "D4"
         pointerInputPolicy.requiresTouch = (info.update.firmwareNumber ?? 0) >= 17
         pointerInputPolicy.hasNativeMouseDrag = pointerInputPolicy.requiresTouch
         pointerInputPolicy.hasVerticalInversion = deviceSettings.hasVerticalInversion

@@ -3,13 +3,13 @@ import Foundation
 /// Ethan's bottom-right key is D6 in firmware 17/18; the adopted next layout
 /// moves it to D5 in firmware 19 to keep its joint clear of the clip. Firmware20
 /// is the updater-compatibility build for the still-fitted D6 loom. — GPT-6.1 Sol
-/// Ethan's current D6 layout uses only the bottom-right key for Agent Flow.
+/// Firmware 28 moves bottom right to D9. The top-left channel stays independent.
 /// Older layouts retain their existing wire speech channel. — GPT-6.1 Sol
 struct WandSenseSpeechButtons {
-    enum Pin: String { case d5 = "D5", d6 = "D6" }
+    enum Pin: String { case d5 = "D5", d6 = "D6", d9 = "D9" }
     let bottomRightPin: Pin
     var hasBottomRightKey = false
-    var hasWireSpeech: Bool { !hasBottomRightKey || bottomRightPin != .d6 }
+    var hasWireSpeech: Bool { !hasBottomRightKey || bottomRightPin == .d5 }
     private var wireDown = false, extraDown = false, outputDown = false
     private var level: Bool?, changes: UInt32?, receivedAt: Double?
     private var masked = true
@@ -20,9 +20,8 @@ struct WandSenseSpeechButtons {
     }
 
     static func bottomRightPin(firmwareNumber: Int) -> Pin {
-        // Firmware19 is the historical D5 image; the current D6 source also
-        // remains D6 after its next ordinary version bump. Gemini 4 Neon review.
-        WandSenseControlRoles.reportedKeyPin(firmware:firmwareNumber) == "D5" ? .d5:.d6
+        // Select the reported right-hand switch from the same wiring map as the HUD.
+        WandSenseControlRoles.reportedKeyPin(firmware:firmwareNumber).flatMap(Pin.init(rawValue:)) ?? .d6
     }
 
     mutating func wire(down: Bool) -> [Bool] {
@@ -36,7 +35,7 @@ struct WandSenseSpeechButtons {
         return observePin(bottomRightPin.rawValue, event, at:now)
     }
 
-    // D8 and D6 are separate switch counters. Each instance tracks its own
+    // The right keys have separate switch counters. Each instance tracks its own
     // baseline, masked startup press and short pulses on the same report.
     mutating func observePin(_ pin:String, _ event:String, at now:Double) -> [Bool] {
         guard event.hasPrefix("in "), now.isFinite,
@@ -81,7 +80,7 @@ struct WandSenseSpeechButtons {
 /// Ethan's optional full role swap (2026-12-11), OFF by default.
 /// The firmware's three historical channels remain electrical identities. Map
 /// them once, before the canonical virtual controls, so every HUD gesture and
-/// light follows the same role. D9 retains raw diagnostics, with no speech action.
+/// light follows the same role. The top-left wire channel never triggers speech.
 struct WandSenseRoleRouter {
     let firmware: Int
     var hasSwappedControls = false
@@ -103,7 +102,7 @@ struct WandSenseRoleRouter {
         hasSwappedControls=swapped
         let pin=WandSenseControlRoles.reportedKeyPin(firmware:firmware)
         reportedKey=WandSenseSpeechButtons(hasBottomRightKey:pin != nil,
-            bottomRightPin:pin == "D5" ? .d5:.d6)
+            bottomRightPin:WandSenseSpeechButtons.bottomRightPin(firmwareNumber:firmware))
     }
     private var mask: Int {
         guard hasReplacementKeys else{return sourceMask}

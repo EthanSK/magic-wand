@@ -281,8 +281,8 @@ test('firmware lights stay in their own colour families and stop like every boar
  assert.match(loop,/wandNotReadyColour\(now, notReadySince\)/);
 });
 
-test('the replacement loom reports both OP1 contacts and all four key pins',()=>{
- const inputs=firmware.slice(firmware.indexOf('struct Button {'),firmware.indexOf('static void wakeLoop()'));
+test('the direct loom reports six real inputs with active-high click and touch',()=>{
+ const inputs=firmware.slice(firmware.indexOf('// BEGIN GENERATED SENSE WIRING'),firmware.indexOf('static void wakeLoop()'));
  const report=blockAt('static void sendProbes(');
  run(`
  enum{D0=0,D2=2,D4=4,D5=5,D6=6,D7=7,D8=8,D9=9,D10=10,LOW=0,HIGH=1,INPUT_PULLUP=1,INPUT_PULLDOWN=2};
@@ -298,42 +298,42 @@ test('the replacement loom reports both OP1 contacts and all four key pins',()=>
  ${report}
  int main(){
   for(auto &level:levels)level=HIGH;
-  levels[D7]=LOW;
+  levels[D2]=LOW;levels[D0]=LOW;
   for(auto &button:buttons)button.begin(0);
   beginProbes(0);
-  assert(MOUSE_BUTTON_PIN==D0&&buttons[1].pin==D9&&buttons[2].pin==D2);
-  assert(!anyPhysical()&&buttonMask()==0); // The resting contact never holds a control.
-  for(int pin:{D0,D2,D6,D7,D8,D9})assert(modes[pin]==INPUT_PULLUP);
-  assert(modes[D4]==INPUT_PULLDOWN);
-  assert(modes[D5]==0 && modes[D10]==0); // The moved signal must not leave the old pin configured.
-  assert(sizeof(probes)/sizeof(probes[0])==7);
-  levels[D0]=LOW;levels[D7]=HIGH;
+  assert(MOUSE_BUTTON_PIN==D2&&buttons[1].pin==D8&&buttons[2].pin==D7);
+  assert(!anyPhysical()&&buttonMask()==0);
+  for(int pin:{D2,D6,D7,D8,D9})assert(modes[pin]==INPUT_PULLUP);
+  assert(modes[D0]==INPUT_PULLDOWN);
+  assert(modes[D4]==0 && modes[D5]==0 && modes[D10]==0);
+  assert(sizeof(probes)/sizeof(probes[0])==6);
+  levels[D2]=HIGH;
   for(uint32_t now:{100,110}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
-  assert(buttonMask()==1&&probes[0].level==LOW&&probes[3].level==HIGH);
-  levels[D0]=HIGH;levels[D7]=LOW;
+  assert(buttonMask()==1&&anyPhysical()&&probes[0].level==HIGH&&buttons[0].presses==1);
+  levels[D2]=LOW;
   for(uint32_t now:{200,210}){for(auto &button:buttons)button.update(now);for(auto &probe:probes)probe.update(now);}
-  assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2&&probes[3].changes==2);
-  levels[D4]=LOW;
+  assert(buttonMask()==0&&!anyPhysical()&&probes[0].changes==2);
+  levels[D0]=HIGH;
   for(uint32_t now:{211,221})for(auto &p:probes)p.update(now);
-  levels[D4]=HIGH;for(auto &p:probes)p.update(223); // Bounce, still pending at report.
+  levels[D0]=LOW;for(auto &p:probes)p.update(223);
   probesDirty=true;sendProbes(250);
-  assert(sent.find(" D4=0:1 ")!=std::string::npos&&sent.find(" t4=211\\n")!=std::string::npos);
+  assert(sent.find(" D0=1:1 ")!=std::string::npos&&sent.find(" t0=211\\n")!=std::string::npos);
   for(auto &probe:probes)probe.changes=probe.edgeAt=UINT32_MAX;
   probesDirty=true;sendProbes(300);
-  for(const char *pin:{"D0","D4","D6","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
-  assert(sent.find(" D2=1:4294967295")!=std::string::npos&&sent.find(" D1=")==std::string::npos);
-  assert(sent.size()==131&&sent.back()=='\\n'&&!probesDirty);
+  for(const char *pin:{"D0","D6","D7","D8","D9","D2"})assert(sent.find(std::string(" ")+pin+"=")!=std::string::npos);
+  assert(sent.find(" D2=0:4294967295")!=std::string::npos&&sent.find(" D1=")==std::string::npos);
+  assert(sent.size()==115&&sent.back()=='\\n'&&!probesDirty);
  }`);
 });
 
 test('a short click on any fitted switch wakes without inventing a wire action',()=>{
- const inputs=firmware.slice(firmware.indexOf('struct Button {'),firmware.indexOf('static void wakeLoop()'));
+ const inputs=firmware.slice(firmware.indexOf('// BEGIN GENERATED SENSE WIRING'),firmware.indexOf('static void wakeLoop()'));
  const sample=firmware.slice(firmware.indexOf('  bool buttonChanged = false;'),firmware.indexOf('  usbOutput.drain(Serial); // Also'));
  const off=blockAt('static void powerOff()');
  assert(off.indexOf('armWakePins();')>0 && off.indexOf('armWakePins();')<off.indexOf('delay(20)'));
  assert.match(off,/delay\(20\)[\s\S]*if \(pressedDuringShutdown\(\)\) NVIC_SystemReset\(\);\s*sd_power_system_off\(\)/);
  const map=JSON.parse(readFileSync(new URL('../hardware/xiao-wand-dashboard/replacement-keys.json',import.meta.url)));
- const keys=[map.observedOP1.press,...Object.values(map.positions).map(k=>k.pin)];
+ const keys=[map.directWired.mouse,...Object.values(map.directWired.positions)];
  run(`
  enum{D0=0,D2=2,D4=4,D5=5,D6=6,D7=7,D8=8,D9=9,D10=10,LOW=0,HIGH=1,INPUT_PULLUP=1,INPUT_PULLDOWN=2};
  int levels[11]={},modes[11]={};
@@ -343,12 +343,12 @@ test('a short click on any fitted switch wakes without inventing a wire action',
  ${inputs}
  const uint32_t g_ADigitalPinMap[]={24,3,11,5,6,7,39,40,41,42,43};
  bool armed[64]={},latch[64]={};
- enum{NRF_GPIO_PIN_PULLUP=1,NRF_GPIO_PIN_SENSE_LOW=2};
+ enum{NRF_GPIO_PIN_PULLUP=1,NRF_GPIO_PIN_SENSE_LOW=2,NRF_GPIO_PIN_SENSE_HIGH=3};
  void nrf_gpio_cfg_default(unsigned p){armed[p]=false;}
  void nrf_gpio_pin_latch_clear(unsigned p){latch[p]=false;}
  bool nrf_gpio_pin_latch_get(unsigned p){return latch[p];}
  void nrf_gpio_cfg_sense_input(unsigned p,int pull,int sense){
-   assert(pull==NRF_GPIO_PIN_PULLUP&&sense==NRF_GPIO_PIN_SENSE_LOW);armed[p]=true;
+   assert(pull==NRF_GPIO_PIN_PULLUP&&sense==(p==g_ADigitalPinMap[D2]?NRF_GPIO_PIN_SENSE_HIGH:NRF_GPIO_PIN_SENSE_LOW));armed[p]=true;
  }
  ${blockAt('static void armWakePins()')}
  ${blockAt('static bool pressedDuringShutdown()')}
@@ -360,33 +360,33 @@ test('a short click on any fitted switch wakes without inventing a wire action',
  void tick(uint32_t now){${sample}}
  int main(){
   for(auto &v:levels)v=HIGH;
-  levels[D7]=LOW;levels[D4]=LOW;
+  levels[D2]=LOW;levels[D0]=LOW;
   for(auto &b:buttons)b.begin(0);beginProbes(0);
   assert(lastProbeReportAt==0);
   for(int pin:{${keys.join(',')}}){
    session=NONE;stateDirty=false;cleared=0;
    latch[g_ADigitalPinMap[pin]]=true;armWakePins();
    assert(!pressedDuringShutdown()&&armed[g_ADigitalPinMap[pin]]);
-   assert(!armed[g_ADigitalPinMap[D4]]&&!armed[g_ADigitalPinMap[D7]]);
+   assert(!armed[g_ADigitalPinMap[D4]]&&!armed[g_ADigitalPinMap[D0]]);
    latch[g_ADigitalPinMap[pin]]=true;
    assert(pressedDuringShutdown()); // Key already up during final radio shutdown.
-   levels[pin]=LOW;tick(100);assert(anyPhysical()&&!stateDirty);
+   levels[pin]=pin==D2?HIGH:LOW;tick(100);assert(anyPhysical()&&!stateDirty);
    tick(110);assert(stateDirty&&physicalButtonMask()!=0);
-   levels[pin]=HIGH;tick(120);tick(130);
+   levels[pin]=pin==D2?LOW:HIGH;tick(120);tick(130);
    assert(!anyPhysical()&&!physicalButtonMask()&&!buttonMask());
    // Awake: the two right keys never enter the wire channels, discard
    // motion, or change the three-key shutdown chord.
    session=BLE_LINK;stateDirty=false;cleared=0;
-   levels[pin]=LOW;tick(200);tick(210);
-   if(pin==D8||pin==D6)assert(!buttonMask()&&!stateDirty&&!cleared);
+   levels[pin]=pin==D2?HIGH:LOW;tick(200);tick(210);
+   if(pin==D9||pin==D6)assert(!buttonMask()&&!stateDirty&&!cleared);
    else assert(buttonMask()&&stateDirty&&cleared==1);
    // Boot held, then release: never produces a wire tap or press count.
    for(auto &b:buttons)b.begin(220);beginProbes(220);
-   assert(!buttonMask());levels[pin]=HIGH;tick(225);tick(235);
+   assert(!buttonMask());levels[pin]=pin==D2?LOW:HIGH;tick(225);tick(235);
    for(auto &b:buttons)assert(!b.down()&&!b.presses);
   }
   session=NONE;stateDirty=false;
-  levels[D4]=HIGH;levels[D7]=HIGH;tick(300);tick(320);
+  levels[D4]=HIGH;levels[D0]=HIGH;tick(300);tick(320);
   assert(!anyPhysical()&&!stateDirty&&!physicalButtonMask());
   levels[D6]=LOW;tick(330);levels[D6]=HIGH;tick(335);tick(345);
   assert(!anyPhysical()&&!stateDirty&&!physicalButtonMask());
@@ -409,7 +409,7 @@ test('update replies never send a truncated line length to the transport',()=>{
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-27";\nstatic const uint32_t FIRMWARE_NUMBER = 27;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-28";\nstatic const uint32_t FIRMWARE_NUMBER = 28;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');

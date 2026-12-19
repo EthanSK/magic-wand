@@ -54,14 +54,19 @@ extension WandReceiver {
         }
         log("BUTTON_CHECK","started");status()
     }
+    func physicalSwitchActivity(_ event:String,firmware:Int) -> Bool {
+        let high = firmware >= WandSenseControlRoles.directFirmware && WandSenseControlRoles.mouseRest == 0
+            ? WandSenseControlRoles.directMouse : nil
+        let pins = WandSenseControlRoles.checkInputs(firmware:firmware).filter{$0.rest==1 || $0.pin==high}.map(\.pin)
+        return WandButtonCheck.wakeActivity(event,previous:senseLatestInput?.text,switches:pins,activeHigh:high)
+    }
     func observeButtonCheck(_ event:String,at now:Double) {
         guard event.hasPrefix("in ") else{return}
         // Ethan: ANY physical button wakes, including a key with no command.
-        // Only the active-low switches in the fitted map normally rest high.
+        // Ethan's two-wire direct OP1 rests low. Never count the touch pad as a wake key.
         // Observe them before role routing, regardless of the debug action pause.
         if let firmware=senseInfo?.update.firmwareNumber,firmware>=WandSenseControlRoles.minimumFirmware,
-           WandButtonCheck.wakeActivity(event,previous:senseLatestInput?.text,
-              switches:WandSenseControlRoles.checkInputs(firmware:firmware).filter{$0.rest==1}.map(\.pin)) {
+           physicalSwitchActivity(event, firmware:firmware) {
             let wasAsleep=deskSleep.sleeping
             deskSleep.reset()
             if wasAsleep || standbyResume != nil {

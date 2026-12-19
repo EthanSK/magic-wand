@@ -4,6 +4,34 @@ import AppKit
 import SwiftUI
 import WebKit
 
+// The animated sky accepts a drag in WebKit. In the clear title bar the
+// same press belongs to AppKit, even when the page has scrolled underneath.
+final class WandReceiverWindow: NSWindow {
+    static func dragArea(size: NSSize, contentTop: CGFloat, controlsEnd: CGFloat, switcherStart: CGFloat) -> NSRect {
+        let left = max(84, controlsEnd + 8)
+        let right = min(size.width - 12, switcherStart - 8)
+        // Keep the resizing edge, traffic lights and pane selector native.
+        return NSRect(x: left, y: contentTop, width: max(0, right - left), height: max(0, size.height - contentTop - 4))
+    }
+
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .leftMouseDown, event.clickCount == 1, !event.modifierFlags.contains(.control),
+           isMovable, !styleMask.contains(.fullScreen), attachedSheet == nil,
+           contentView is WandDiagnosticsView {
+            let lights = standardWindowButton(.zoomButton)
+            let selector = toolbar?.items.first { $0.itemIdentifier == WandReceiverApplication.paneSwitcherIdentifier }?.view
+            let area = Self.dragArea(size: frame.size, contentTop: contentLayoutRect.maxY,
+                controlsEnd: lights.map { $0.convert($0.bounds, to: nil).maxX } ?? 84,
+                switcherStart: selector.map { $0.convert($0.bounds, to: nil).minX } ?? frame.width - 192)
+            if area.contains(event.locationInWindow) {
+                performDrag(with: event)
+                return
+            }
+        }
+        super.sendEvent(event)
+    }
+}
+
 final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDelegate,
                                      NSMenuItemValidation {
     enum Pane: Int { case diagnostics, settings }
@@ -146,7 +174,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
 
     private func makeWindow() -> NSWindow {
         let size = NSSize(width: 1280, height: 720)
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size),
+        let window = WandReceiverWindow(contentRect: NSRect(origin: .zero, size: size),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                               backing: .buffered, defer: false)
         window.title = "Wand Receiver"
