@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.59",
-    "receiverBuild": "270",
+    "receiver": "1.3.60",
+    "receiverBuild": "271",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.60 (271) puts Resume beside the pause message, separates connection status from controls and makes the settings and live readings easier to scan.",
     "Receiver 1.3.59 (270) adds a session switch in Debug to compare aim at the first OP1 press report with the click sent to macOS. It starts off and leaves the pointer and click unchanged.",
     "Receiver 1.3.58 (269) supports the direct-wired Sense on firmware 28. Drag the window by the top of the animated sky. The previous wiring still works with its matching firmware.",
     "Receiver 1.3.57 (268) supports a two-wire mouse switch on Sense firmware 27 and later. Automatic calibration and the button check use the press contact. The second contact is optional.",

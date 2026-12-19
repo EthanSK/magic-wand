@@ -46,33 +46,46 @@
     </div>
   </div>
   <div class="connection">
-    <div class="transport"><span id="source" class="pill">Not connected</span><span id="freshness">Waiting for a data source</span></div>
+    <div class="transport"><span id="source" class="pill">Not connected</span><span id="freshness">Waiting for a connection</span></div>
     <div class="power"><p id="battery" class="battery" title="Estimated from battery voltage. Runtime isn’t measured." hidden>Battery unknown</p></div>
   </div>
 </header>
 <nav id="wand-keys" aria-label="Wand keys and required apps"></nav>
 <div class="toolbar" role="group" aria-label="Data source and wand controls">
-  <div class="sources">
+  <div id="routes" role="group" aria-label="Receiver connections" hidden>
+    <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 18V4m-3 3 3-4 3 4M6 10v3l6 3m6-7v3l-6 3"/><circle cx="12" cy="20" r="2"/><circle cx="6" cy="9" r="1.3"/><rect x="16.6" y="6" width="2.8" height="2.8"/></svg>
+      <span>USB <small id="usb-role"></small></span></span>
+    <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12-6 4V2l6 4L6 18"/></svg>
+      <span>Bluetooth <small id="ble-role"></small></span></span>
+  </div>
+  <div id="connection-buttons" class="sources">
     <button id="usb">Connect USB</button><button id="ble">Connect Bluetooth</button>
     <button id="demo" class="primary">Try demo</button><button id="stop" disabled>Disconnect</button>
   </div>
-  <div class="actions">
+  <div id="action-state" class="action-state" hidden>
+    <div id="actions-notice" role="status" hidden>
+      <strong>Wand actions paused</strong>
+      <span>Readings and any current recording continue.</span>
+    </div>
     <button id="actions" hidden disabled>Pause wand actions</button>
+  </div>
+  <div class="actions">
     <button id="button-check" hidden disabled>Check buttons</button>
     <button id="pause" hidden>Pause demo data</button>
     <button id="export" disabled><svg aria-hidden="true"><use href="#download"/></svg>Save readings</button>
   </div>
 </div>
-<p id="actions-notice" class="notice demo" role="status" hidden></p>
-<section id="button-check-panel" class="panel" hidden aria-live="polite"><h2>Button Check</h2><p id="button-check-state"></p><div id="button-check-inputs" class="check-inputs"></div></section>
+<p id="actions-error" class="notice problem" role="alert" hidden></p>
+<section id="button-check-panel" class="panel" hidden aria-live="polite"><h2>Button check</h2><p id="button-check-state"></p><div id="button-check-inputs" class="check-inputs"></div></section>
 <p id="notice" class="notice" role="status">Connect a wand or try the demo.</p>
 
 <section id="feature-panel" class="feature-panel" aria-labelledby="feature-heading" hidden>
   <div class="section-head">
-    <h2 id="feature-heading"><svg aria-hidden="true"><use href="#sliders"/></svg>Feature Flags</h2>
+    <h2 id="feature-heading"><svg aria-hidden="true"><use href="#sliders"/></svg>Feature flags</h2>
     <span id="feature-freshness" class="note">Waiting for Wand Receiver</span>
-    <button id="feature-reset" type="button" disabled><svg aria-hidden="true"><use href="#revert"/></svg>Reset session overrides</button>
+    <button id="feature-reset" type="button" title="Clear all session overrides and return to saved settings" disabled><svg aria-hidden="true"><use href="#revert"/></svg>Reset overrides</button>
   </div>
+  <p class="feature-session-banner">Changes last until Wand Receiver restarts. To keep a change, ask the agent to save it.</p>
   <div id="feature-flags" class="feature-flags"></div>
   <section id="sensor-trial" class="sensor-trial" aria-labelledby="sensor-title" hidden>
     <div class="sensor-head"><h3 id="sensor-title">Sensor rate</h3><span id="sensor-current" role="status"></span></div>
@@ -83,11 +96,10 @@
     </details>
   </section>
   <div class="flag-tools">
-    <p class="feature-session-banner">Changes last until Wand Receiver restarts. Ask the agent to save a setting to keep it.</p>
     <p id="feature-result" role="status" aria-live="polite"></p>
   </div>
   <details class="more-flags">
-    <summary>More Feature Flags <span id="more-count"></span></summary>
+    <summary>More feature flags <span id="more-count"></span></summary>
     <div class="flag-filter"><input type="search" id="flag-filter" placeholder="Find a feature" aria-label="Find a feature">
       <label><input id="flag-descriptions" type="checkbox"> Show descriptions</label>
     </div>
@@ -95,7 +107,7 @@
       <h3 id="older-flags" hidden>Older controls and experiments</h3>
     </div>
     <p id="no-flags" class="note" hidden>No matching features.</p>
-    <details class="feature-processing"><summary>Other Movement Processing</summary><ul id="feature-processing"></ul></details>
+    <details class="feature-processing"><summary>How movement is processed</summary><ul id="feature-processing"></ul></details>
   </details>
 </section>
 
@@ -118,7 +130,7 @@
 <div data-position="bottom-left"><span>Bottom left</span><small>Fitted · pin unverified</small><b data-key-level></b></div><div data-position="bottom-right"><span>Bottom right</span><small>Fitted · pin unverified</small><b data-key-level></b></div></div>
 <h4 id="unmapped-key-heading" hidden>Unmapped key signals</h4><div id="unmapped-key-slot"></div>
 </div>
-<div id="keys-live"><div class="key-grid" id="key-inputs"></div><div id="raw-gpio" hidden><h3>Raw D pins</h3><table><thead><tr><th>Pin</th><th>Level</th><th>Changes</th><th>Meaning</th></tr></thead><tbody id="raw-gpio-rows"></tbody></table><p id="raw-note" class="note">Live electrical levels. LOW closes a switch contact; Touchpad is active HIGH. Unknown means stale or missing data. Not sampled pins are not read by this firmware.</p></div></div></article>
+<div id="keys-live"><div class="key-grid" id="key-inputs"></div><div id="raw-gpio" hidden><h3>Raw D pins</h3><table><thead><tr><th>Pin</th><th>Level</th><th>Changes</th><th>Meaning</th></tr></thead><tbody id="raw-gpio-rows"></tbody></table><p id="raw-note" class="note">LOW indicates a closed switch. The touchpad is active HIGH. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.</p></div></div></article>
 
 </div>
 </section>
@@ -145,14 +157,14 @@
   </button>
   <span role="tooltip" id="bias-tip" hidden></span>
 </div>
-</div><p id="angles" class="mono">X —° · Y —° · Z —°</p><p id="orientation-note" class="note">Relative rotation can drift. Zero view resets this illustration only.</p></article>
-<article class="panel"><div class="card-head"><h3>Rotation Speed</h3><span class="unit">°/s</span></div><div class="axis-values" id="gyro-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="gyro-chart" width="640" height="280" aria-label="Gyroscope X Y Z history"></canvas><p class="note" id="gyro-note">Raw gyro readings</p></article>
-<article class="panel"><div class="card-head"><h3>Acceleration</h3><span class="unit">g</span></div><div class="axis-values" id="accel-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="accel-chart" width="640" height="280" aria-label="Acceleration X Y Z history"></canvas><p class="note">Includes gravity · a still sensor can read about 1 g</p></article>
+</div><p id="angles" class="mono">X —° · Y —° · Z —°</p><p id="orientation-note" class="note">This view can drift. Zero view resets the illustration only.</p></article>
+<article class="panel"><div class="card-head"><h3>Rotation speed</h3><span class="unit">°/s</span></div><div class="axis-values" id="gyro-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="gyro-chart" width="640" height="280" aria-label="Gyroscope X Y Z history"></canvas><p class="note" id="gyro-note">Raw gyro readings</p></article>
+<article class="panel"><div class="card-head"><h3>Acceleration</h3><span class="unit">g</span></div><div class="axis-values" id="accel-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="accel-chart" width="640" height="280" aria-label="Acceleration X Y Z history"></canvas><p class="note">Includes gravity. A still sensor can read about 1 g.</p></article>
 </section>
-<details id="input-details" class="panel r58"><summary>Input Details</summary><section id="hardware-status" class="panel" aria-label="Hardware and firmware connection" hidden>
+<details id="input-details" class="panel r58"><summary>Input details</summary><section id="hardware-status" class="panel" aria-label="Hardware and firmware connection" hidden>
 <div class="hardware-status"><div><span>USB device</span><strong id="hardware-usb">Unknown</strong></div><div><span>Bluetooth link</span><strong id="hardware-bluetooth">Unknown</strong></div><div><span>Firmware</span><strong id="hardware-firmware">Unknown</strong></div><div><span>Readings</span><strong id="hardware-readings">No live readings</strong></div></div>
 <details><summary>Connection history</summary><ol id="hardware-history"><li>Waiting for receiver hardware status</li></ol></details>
-<p class="note">USB detection, Bluetooth link and firmware readings are separate. Observed by Wand Receiver about once a second; a detected board does not verify its solder joints.</p>
+<p class="note">Wand Receiver checks USB, Bluetooth and firmware separately about once a second. Detecting a board doesn’t confirm its solder joints.</p>
 </section><p id="pin-summary" class="note">XIAO nRF52840 Sense</p><p class="note" id="input-note">Firmware 14 pin reports. Times are when the Mac received each report, not when the input changed.</p><p class="note">R95 family: four keys around the centre paddle. Positions use the names from the live bench test.</p><p id="key-fit-note" class="note" hidden></p><dl id="key-evidence"></dl><div class="r58-grid"><article class="r58-card" data-group="click"><h3>Centre click</h3><strong id="click-state" class="r58-state">Unknown</strong>
 <div id="click-inputs"></div><p class="note">Logical mouse button: <b id="logical-mouse-state">Unknown</b></p><p class="note" id="contact-note"></p><p class="note" id="aim-state"></p></article>
 <article class="r58-card" data-group="touch"><h3 id="touch-heading">Touchpad</h3><div id="touch-inputs"></div><p class="note">DFRobot output, high while touched</p></article>
@@ -160,15 +172,15 @@
 <div class="r58-row"><span>Estimated charge</span><b data-battery="charge">Unknown</b></div>
 <div class="r58-row"><span>Charger</span><b data-battery="charger">Unknown</b></div>
 <div class="r58-row"><span>Runtime</span><b data-battery="runtime">Not measured</b></div>
-<p class="note">Pack ratings are the supplier’s. Charge is estimated from voltage, not calibrated for this pack, and reads high while charging.</p></article>
-</div><div class="contact-history"><h3>Recent OP1 contact reports</h3><ol id="contact-history"><li>Waiting for both contact readings</li></ol><p class="note">Newest first, up to 32 recent recorded contact reports. Both-open travel can be brief. A combined report cannot establish edge order or the time between edges.</p></div>
+<p class="note">Charge is estimated from voltage and reads high while charging. The estimate isn’t calibrated for this pack. Ratings come from the supplier.</p></article>
+</div><div class="contact-history"><h3>Recent OP1 contact reports</h3><ol id="contact-history"><li>Waiting for both contact readings</li></ol><p class="note">Latest 32 reports, newest first. Both contacts can open briefly. When changes arrive together, their order and timing are unknown.</p></div>
 <div class="card-head timeline-head"><h3>Last 10 seconds</h3></div>
 <canvas id="r58-timeline" aria-label="Step traces of the inputs over the last 10 seconds"></canvas>
 <p class="note">Raw changes count both press and release after the board’s 10 ms filter. A LOW signal alone does not prove a physical press. Reports are at least 25 ms apart; quicker changes can appear together.</p>
 </details>
 </div>
-<section class="bottom-grid"><article class="panel" id="activity-panel"><div id="button-activity-feed"><div class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button Activity</h2><span class="note">Newest first</span></div><ol id="events"><li>No button changes received.</li></ol></div></article><article class="panel"><h2>Data Check</h2><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></article></section>
-<details class="technical-versions panel"><summary>Technical Details</summary><div id="technical-versions" class="versions"></div></details>
+<section class="bottom-grid"><article class="panel" id="activity-panel"><div id="button-activity-feed"><div class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></div><ol id="events"><li>No button changes received.</li></ol></div></article><article class="panel"><h2>Data check</h2><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></article></section>
+<details class="technical-versions panel"><summary>Technical details</summary><div id="technical-versions" class="versions"></div></details>
 <footer><span id="dashboard-mode">Demo readings are simulated. Connecting to a device only reads data.</span></footer>
 </main>
 <dialog id="wand-detail" aria-labelledby="wand-title">

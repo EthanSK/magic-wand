@@ -92,3 +92,12 @@ visible WebKit test with the same offline responses, leaving unchanged
 labels alone and choosing the local reader labels only once per update
 cut that cost. Test with the controls over the sky. A process called
 WebKit.GPU can spend CPU time repainting text and background layers.
+
+## Keep automatic connections separate from connection buttons
+
+In the managed dashboard, the old disabled USB and Bluetooth buttons inherited
+the disabled fill even after their padding was removed. That made transport
+roles look like unavailable actions. Show the roles as text and reserve the
+connection buttons for standalone use. Keep the confirmed pause state visible
+beside Resume even when a command fails. Check both states at the actual
+Receiver width and with the secondary features expanded.

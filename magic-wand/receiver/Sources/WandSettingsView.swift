@@ -79,9 +79,9 @@ struct WandSettingsView: View {
                 WandSettingsConnectionRow(facts: model.state.facts)
                 panel("Pointer", icon: "cursorarrow.motionlines") {
                     sensitivity
-                    toggle(.tapToClick, "Tap to click", "Tap the mouse button to click. Off: stop the pointer to click.")
+                    toggle(.tapToClick, "Tap to click", "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")
                     toggle(.pointerFiltering, "Pointer filtering",
-                           "Puck smoothing, slack and slower speed for small movements. Off uses direct gyro movement.")
+                           "Smooths small movements and slows the pointer for fine adjustments. Turn off for direct gyro control.")
                     if model.state.facts.touchOnly == true {
                         // Ethan's firmware-17 rule, not an option: report it, never offer to turn it off.
                         Label("Moves only while your finger is on the touch pad.", systemImage: "hand.point.up.left")
@@ -96,22 +96,22 @@ struct WandSettingsView: View {
                             Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
                         }
                         .pickerStyle(.radioGroup)
-                        WandSettingDetail(text: "Changes what holding the mouse button does.")
+                        WandSettingDetail(text: "Choose what happens when you hold the mouse button.")
                         WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
                     }
                     toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
-                    toggle(.orientationCompensation, "Rotation-independent",
-                           "Keep mouse, HUD and scroll directions upright when you rotate the wand.")
+                    toggle(.orientationCompensation, "Rotation compensation",
+                           "Keeps the pointer, HUD and scrolling upright as you roll the wand.")
                 }
                 panel("Review", icon: "arrow.triangle.2.circlepath") {
                     toggle(.reviewAxisGestures, "Nods and shakes",
-                           "Up/down goes next; side-to-side goes previous. Replaces review circles and flicks.")
+                           "Nod for the next change or shake sideways for the previous one. Replaces circles and flicks.")
                 }
                 panel("Help", icon: "questionmark.circle") {
                     toggle(.wandGuide, "Wand Guide", "Show every wand control in a small panel at the top right.")
                 }
             }
-            .frame(maxWidth: 740)
+            .frame(maxWidth: 800)
             .padding(20)
             .frame(maxWidth: .infinity)
         }
@@ -125,16 +125,20 @@ struct WandSettingsView: View {
     private func panel<Content: View>(_ title: LocalizedStringKey, icon: String,
                                      @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(title, systemImage: icon)
-                .font(.system(size: 19, weight: .semibold, design: .serif))
-                .foregroundStyle(Color(red: 0.97, green: 0.83, blue: 0.64))
-                .accessibilityAddTraits(.isHeader)
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: icon).foregroundStyle(Color(red: 0.93, green: 0.78, blue: 0.58))
+            }
+            .font(.system(size: 18, weight: .semibold))
+            .accessibilityAddTraits(.isHeader)
             Divider()
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background(Color(red: 0.088, green: 0.138, blue: 0.18), in: RoundedRectangle(cornerRadius: 16))
+        .font(.system(size: 14))
+        .padding(20)
+        .background(Color(red: 0.067, green: 0.106, blue: 0.145), in: RoundedRectangle(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12)))
     }
 
@@ -149,7 +153,7 @@ struct WandSettingsView: View {
                 .labelsHidden()
                 .accessibilityLabel("Pointer sensitivity")
                 .accessibilityValue("\(percent) percent")
-            WandSettingDetail(text: "How far the pointer moves when you turn the wand. Standard is 100%.")
+            WandSettingDetail(text: "Sets how far the pointer moves when you turn the wand. Standard is 100%.")
             WandSettingNotes(reason: reason, error: model.errors[.pointerSensitivity])
         }
         .disabled(reason != nil)
@@ -160,7 +164,7 @@ struct WandSettingsView: View {
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(title).fontWeight(.medium)
+                    Text(title).fontWeight(.semibold)
                     WandSettingDetail(text: detail)
                 }
                 Spacer(minLength: 0)
@@ -236,8 +240,9 @@ struct WandSettingDetail: View {
 
     var body: some View {
         Text(text)
-            .font(.callout)
-            .foregroundStyle(.secondary)
+            .font(.system(size: 13))
+            .lineSpacing(2)
+            .foregroundStyle(Color(red: 0.76, green: 0.82, blue: 0.86))
             .fixedSize(horizontal: false, vertical: true)
     }
 }
@@ -252,13 +257,14 @@ struct WandSettingNotes: View {
     var body: some View {
         if let reason {
             Label(reason, systemImage: "info.circle")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13))
+                .foregroundStyle(Color(red: 0.69, green: 0.78, blue: 0.85))
+                .fixedSize(horizontal: false, vertical: true)
         }
         if let error {
             Label(error, systemImage: "exclamationmark.triangle.fill")
                 .font(.callout)
-                .foregroundStyle(.red)
+                .foregroundStyle(Color(red: 1, green: 0.61, blue: 0.67))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
