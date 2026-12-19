@@ -192,6 +192,14 @@ class BridgeTests(unittest.TestCase):
   status['updatedAt']='bad';self.assertIsNone(a.features(status))
   status['updatedAt']='2026-12-10T20:00:06Z';status['directPointerSmoothing']=1;status['experiment']['reportsPerSecond']=float('inf')
   result=a.features(status);self.assertNotIn('directPointerSmoothing',result);self.assertNotIn('reportsPerSecond',result['rates'])
+ def test_motion_notice_only_for_a_live_waiting_sense(self):
+  detail={'phase':'waiting','known':False,'saved':False,'motionNotice':'Set the wand down.','private':'private'}
+  status={'pid':4242,'actionsPaused':True,'updatedAt':'2026-12-10T20:00:00Z','device':'sense','ready':True,'connected':True,'deskCalibration':detail}
+  _,a=self.actions(status);a.wall=lambda:calendar.timegm(time.strptime('2026-12-10T20:00:02Z','%Y-%m-%dT%H:%M:%SZ'))
+  self.assertEqual(a.state()['features']['deskCalibration'],{k:v for k,v in detail.items() if k!='private'})
+  for change in [{'ready':False},{'connected':False},{'device':'puck'},{'deskCalibration':dict(detail,known=True)},
+                 *[{'deskCalibration':dict(detail,motionNotice=x)} for x in (None,False,'','a\nb','x'*161)]]:
+   self.assertNotIn('motionNotice',a.features({**status,**change})['deskCalibration'])
  def test_battery_is_the_receivers_voltage_estimate_with_its_age_only(self):
   root,a=self.actions({'pid':4242,'actionsPaused':False,'connected':True,'battery':{'percent':81,'volts':3.987,'measuredAt':1000}})
   a.wall=lambda:1090

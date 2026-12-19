@@ -34,6 +34,7 @@ extension WandReceiver: WandSettingsOwner {
 
     private var calibrationSummary: String? {
         guard isSense,ready else {return nil}
+        if let motionNotice {return motionNotice}
         if deskCalibration.sampling {return "Calibrating… Leave the wand on the desk."}
         if deskCalibrationSaved {return "Calibrated"}
         if motionFilter.orientation.senseZero != nil {return "Calibration in use · Not saved"}

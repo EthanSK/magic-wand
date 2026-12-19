@@ -524,6 +524,7 @@ function renderOffset(zero){
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown]);
+  setLabel('motion-notice',view.motionNotice);
   renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
   $('feature-reset').disabled=!view.available||featureBusy||featureUnknown;
   $('feature-rates').hidden=false;

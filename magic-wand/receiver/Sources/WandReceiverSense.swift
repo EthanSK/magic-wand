@@ -288,7 +288,7 @@ extension WandReceiver {
                 // physical button edges; do not move the new pointer origin.
                 // On first pairing, do not let the old short gyro-only
                 // calibration win before a quiet, untouched desk reading.
-                if usesDeskCalibration && motionFilter.orientation.senseZero == nil {return nil}
+                if waitingForFirstCalibration() {return nil}
                 if reading <= pointerMotionCutoff {return nil}
                 return gyro
             }
@@ -424,6 +424,19 @@ extension WandReceiver {
         debugControlFlags[.automaticCalibration] == true
     }
 
+    // Ethan's "touchpad not moving the mouse": the switch can be working
+    // while a new board has no gyro zero. Report the actual motion gate.
+    func waitingForFirstCalibration() -> Bool {
+        usesDeskCalibration && motionFilter.orientation.senseZero == nil
+    }
+
+    var motionNotice:String? {
+        guard isSense,ready,!restoring,waitingForFirstCalibration() else{return nil}
+        if buttonCheck.active {return "Motion needs calibration. Finish the button check first."}
+        if recording.isRecording {return "Motion needs calibration. Calibration starts after recording."}
+        return "Motion needs calibration. Leave the wand untouched on a desk for about 4 seconds."
+    }
+
     func cancelDeskCalibration(whileParked:Bool=false) {
         let running=deskCalibration.sampling
         deskCalibration.interrupt(parked:whileParked)
@@ -440,13 +453,17 @@ extension WandReceiver {
     func checkDeskCalibration(at now:Double,time:Double,accel:[Int]?,gyro:[Int]?,samples:Int,buttons:Bool) {
         guard usesDeskCalibration, let virtual=senseVirtual else{return}
         let current=motionFilter.orientation.senseZero
-        guard ready,!restoring,!buttons,!actionPause.paused,!buttonCheck.active,!recording.isRecording,
+        // A new board needs a zero before it can steer the HUD. An idle
+        // menu or an output pause must not prevent getting that first zero.
+        // Rechecks still require the usual unpaused, parked wand and closed HUD.
+        guard ready,!restoring,!buttons,!buttonCheck.active,!recording.isRecording,
               !senseUpdate.flow.busy,!senseUpdate.preparation.busy,deskInputsAtRest,
               pointerInputPolicy.touched==false,let stamp=pointerInputPolicy.touchedAt,
               (0...WandPointerInputPolicy.touchLifetime).contains(now-stamp),
-              !hudSession,!hudButtonHeld,!scrollActive,!heldScroll.active,!pointerRouter.mouseButtonHeld,
+              !hudButtonHeld,!scrollActive,!heldScroll.active,!pointerRouter.mouseButtonHeld,
               !screenshot.ownsPointer,selectedReviewMode==nil,!senseRoleRouter.hasHeldControls,
-              !senseRoleRouter.circleDown, !deskSleep.deepSleeping, current==nil || restDetection.parked
+              !senseRoleRouter.circleDown, !deskSleep.deepSleeping,
+              current==nil || (!actionPause.paused && !hudSession && restDetection.parked)
         else {
             if deskCalibration.sampling || deskCalibration.phase != "waiting" {
                 cancelDeskCalibration(whileParked:restDetection.parked && current != nil)

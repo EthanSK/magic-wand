@@ -100,6 +100,7 @@ final class Harness {
  func closeHUD(reason:String,notifyNative:Bool){hudSession=false}
  func noteClickGate(_ gate:String?){}
  ${method('recenterPointer')}
+ ${method('clearMissingHUD')}
  ${method('handleFrame')}
  static var wheelPairs:[(Int32,Int32)]=[]
  func finishNativeScroll(cancelled:Bool){}

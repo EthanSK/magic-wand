@@ -3,7 +3,7 @@ import ScreenCaptureKit
 import ImageIO
 
 extension WandReceiver {
-    /// D9 is still a wire channel on the Sense. Only an actual new press may
+    /// The role router owns the top-left pin. Only an actual new press may
     /// take the screenshot pointer. Reconnects and restored short taps cannot.
     func circleKey(wasDown:Bool,down:Bool,other:Int,at now:Double) {
         let eligible=ready && !restoring && !actionPause.paused && !hudSession && !hudButtonHeld &&

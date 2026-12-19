@@ -421,6 +421,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard let self else{return}
             let now=ProcessInfo.processInfo.systemUptime
             let online=self.ready && !self.restoring && !self.senseUpdate.flow.busy && !self.senseUpdate.preparation.busy
+            // Also recover when no motion frames can arrive (first calibration).
+            if online && !self.actionPause.paused {self.clearMissingHUD(now:now)}
             self.experiment.tick(now:now,maySend:online && !self.heldScroll.active && !self.senseRoleRouter.hasHeldControls && !self.deskCalibration.sampling,
                 send:{self.senseLink?.send($0)})
             if let info=self.senseInfo,let firmware=info.update.firmwareNumber {
@@ -785,6 +787,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             value["senseFirmwareUpdate"]=firmwareStatus
             let zero=motionFilter.orientation.senseZero
             var calibration:[String:Any]=["known":zero != nil,"saved":deskCalibrationSaved,"phase":deskCalibration.phase]
+            if let motionNotice {calibration["motionNotice"]=motionNotice}
             if let zero,ready {
                 calibration["zeroDps"]=deviceSettings.senseAxes.boardZero(zero)
                 if deskCalibrationSaved,let calibrationSavedAt {calibration["savedAt"]=calibrationSavedAt}
@@ -1471,6 +1474,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hudButtonLastRelease = -100;hudButtonClosedTap=false;hudButtonDoubleConsumed=false
         cancelCircleScroll()
         openWandHUD(now:ProcessInfo.processInfo.systemUptime,currentApp:true)
+        log("CURRENT_APP_HUD_REQUESTED")
+    }
+
+    // Keep the existing one-second allowance for Agentic Mouse to show its
+    // menu. Never dismiss a visible menu or interrupt a held selection.
+    @discardableResult
+    func clearMissingHUD(now:Double,newPress:Bool=false) -> Bool {
+        guard hudSession, newPress || !hudButtonHeld, !context.isActive, now-hudOpenedAt>1 else{return false}
+        closeHUD(reason:"context missing",notifyNative:false)
+        return true
     }
 
     func openWandHUD(now:Double,currentApp:Bool=false) {
@@ -1517,7 +1530,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let closedTapPending=hudButtonClosedTap;hudButtonClosedTap=false
             // A session Agentic Mouse no longer shows (it quit or lost the
             // lease) is stale: start a fresh HUD instead of steering nothing.
-            if hudSession && !context.isActive && now-hudOpenedAt>1 {closeHUD(reason:"context missing",notifyNative:false);acceptHUDContext=true}
+            if clearMissingHUD(now:now,newPress:true) {acceptHUDContext=true}
             if let pending=hudButtonTap {
                 // A tap whose double-click window just ended: use it now, before
                 // this new hold, rather than lose it to a late timer.
@@ -1612,7 +1625,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // Releasing a hold uses the outlined card at once; a card that
                 // needs more motion is armed for the next hold instead.
                 controls.persistent("choose");log("HUD_HOLD_RELEASED")
-                if !context.isActive && now-hudOpenedAt>1 {closeHUD(reason:"context missing",notifyNative:false)}
+                clearMissingHUD(now:now)
             }
         default:break
         }
@@ -2483,9 +2496,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let routed=pointerRouter.frame(dx:x,dy:y,buttons:b,hud:false,now:ProcessInfo.processInfo.systemUptime)
         // A HUD session Agentic Mouse no longer shows never blocks clicks: the
         // same stale rule a HUD-button press applies, checked as the mouse moves.
-        if hudSession && !hudButtonHeld && !context.isActive && ProcessInfo.processInfo.systemUptime-hudOpenedAt>1 {
-            closeHUD(reason:"context missing",notifyNative:false)
-        }
+        if hudSession {clearMissingHUD(now:ProcessInfo.processInfo.systemUptime)}
         // Stop-to-click follows the tuned stop counts on either pointer path.
         let gate = !pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime) ? "touch released" : manualClickExperiment ? "manual-click experiment" : WandClickGate.blocker(recordingPaused:recordingPointerPaused,mouseButtonHeld:pointerRouter.mouseButtonHeld,buttons:b,
                                        hudSession:hudSession,hudShown:context.isActive,scrollActive:scrollActive,

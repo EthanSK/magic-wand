@@ -173,7 +173,8 @@ extension WandReceiver {
         }
         if ready && !restoring { queue("global.wandShot=0;setMouseFollow(" + (dwell.following ? "true" : "false") + ");") }
         invalidatePointerMotion()
-        if isSense { senseVirtual?.holdSensor(false) }
+        // Resuming actions must not cut a first desk measurement in half.
+        if isSense { senseVirtual?.holdSensor(deskCalibration.sampling) }
         motionFilter.reset(); rawLastArrival = 0
         let generation = actionPauseGeneration
         WandInputLane.shared.async { [weak self] in

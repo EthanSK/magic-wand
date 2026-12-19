@@ -505,6 +505,12 @@ class ActionControl:
         calibration=status.get('deskCalibration')
         if isinstance(calibration,dict) and calibration.get('phase') in ('waiting','checking','checked','retry','mismatch') and all(type(calibration.get(key)) is bool for key in ('known','saved')):
             details={key:calibration[key] for key in ('known','saved','phase')}
+            # The receiver owns the motion gate. An absent saved file alone
+            # does not mean that this connection is waiting for calibration.
+            notice=calibration.get('motionNotice')
+            if (not calibration['known'] and status.get('ready') is True and status.get('connected') is True
+                and result['device']=='sense' and isinstance(notice,str) and 0<len(notice)<=160 and notice.isprintable()):
+                details['motionNotice']=notice
             if calibration['known'] and valid_zero(calibration.get('zeroDps')):
                 details['zeroDps']=calibration['zeroDps']
                 stamp=calibration.get('savedAt')
