@@ -58,6 +58,14 @@ still go behind the strap. Seat the board with the signal wires above and
 the battery pair below. Keep slack at the solder joints. Check both wedges
 and make sure cable insertion does not push the strap out.
 
+## Print speed
+
+The three-part plate uses the regular [R116](../carbon-rod-holders-r116-flat-rest/)
+speeds. The slower retry was a one-off. The paddle keeps its wider brim and
+the carrier keeps its local supports. The print check compares the first
+layer, each part and each height range with the regular project on both
+slices. Check paddle adhesion on the physical print.
+
 ## Rebuild
 
 Use the [R115 environment](../carbon-rod-holders-r115-deck-return/README.md#reproduce)

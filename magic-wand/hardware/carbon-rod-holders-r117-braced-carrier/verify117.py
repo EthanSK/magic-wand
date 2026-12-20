@@ -2,6 +2,7 @@
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 from hashlib import sha256
+import json
 import subprocess
 from design117 import *
 from release117 import PLATE,NAMES,KIT,checks,save
@@ -31,9 +32,47 @@ def inputs():
     subprocess.run(['node',H/'carbon-rod-holders-r111-compact-click/view111.mjs',NEW],check=True)
 
 
+def motion_settings(path,profile_keys=None):
+    """The regular R116 project owns the reference, including local speed bands."""
+    def motion(key):
+        return 'speed' in key or 'acceleration' in key
+    with ZipFile(path) as z:
+        build=ET.fromstring(z.read('3D/3dmodel.model')).findall('{*}build/{*}item')
+        settings=json.loads(z.read('Metadata/project_settings.config'))
+        models=ET.fromstring(z.read('Metadata/model_settings.config'))
+        bands=ET.fromstring(z.read('Metadata/layer_config_ranges.xml'))
+    # Studio adds unrelated defaults and wraps single settings in lists.
+    keys=profile_keys if profile_keys is not None else [k for k in settings if motion(k)]
+    data={'profile':{k:(settings[k] if isinstance(settings[k],list) else [settings[k]])
+                     for k in keys}}
+    # Height ranges use build order, which changes when spare parts are omitted.
+    # Studio may also reorder metadata entries when reopening the first slice.
+    by_id={obj.get('id'):obj for obj in models.findall('object')}
+    for i,item in enumerate(build,1):
+        obj=by_id[item.get('objectid')]
+        name=obj.find("metadata[@key='name']").get('value')
+        if name not in NAMES:
+            continue
+        overrides={m.get('key'):m.get('value') for m in obj.findall('metadata')
+                   if motion(m.get('key',''))}
+        ranges=[]
+        for band in bands.findall(f"object[@id='{i}']/range"):
+            values={v.get('opt_key'):v.text for v in band if motion(v.get('opt_key'))}
+            if values:
+                ranges.append((float(band.get('min_z')),float(band.get('max_z')),values))
+        assert name not in data
+        data[name]=(overrides,ranges)
+    assert set(data)=={'profile',*NAMES}
+    return data
+
+
 def package(work):
     inputs()
+    baseline=DONOR/'plate/layout.3mf'
+    normal=motion_settings(baseline)
+    assert motion_settings(PLATE/'layout.3mf')==normal, 'Unexpected plate speed override'
     proof=read(PLATE/'measured.json')
+    proof['normal_motion_reference_sha256']=sha(baseline)
     frames=read(PLATE/'layout.frame.json')
     assert frames==proof['frame']
     paths=[PLATE/(f+'.json') for f in ('fixture','bridges','interfaces')]
@@ -48,6 +87,8 @@ def package(work):
     assert rail['guide']==sha(NEW)
     for k in ('primary','reopened'):
         folder=work/k
+        native=motion_settings(folder/'Complete.gcode.3mf',normal['profile'])
+        assert native==normal, f'Unexpected speed in {k}'
         run=proof[k]
         assert run['archive']==fixture[k]['archive']==bridges[k]['archive']==interfaces[k]['archive']==rail['slices'][k]['archive']==sha(folder/'Complete.gcode.3mf')
         assert run['archive']==joints[k]['archive'] and len(joints[k]['sections'])==13

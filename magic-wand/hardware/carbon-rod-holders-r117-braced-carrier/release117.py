@@ -1,15 +1,14 @@
 """Build the three replacement parts, without duplicating already printed fittings."""
-import json
 from pathlib import Path
 import sys
 from design117 import OUT, FILES, LABEL, box
-from kit111 import assemble, read, write, save_frame, unpack, metaval, pair, PROFILE, reslice, save
+from kit111 import assemble, read, write, save_frame, unpack, metaval, pair, reslice, save
 from release115 import tag, add_modifiers, set_layers
 from audit108 import check, checks
 
 PLATE=OUT/'plate'
 NAMES=['Key_Carrier','Touch_Paddle','XIAO_Rod_Holder']
-KIT='R117-Reinforced-Wand-Three-A1-mini-PETG-print-only.3mf'
+KIT='R117-Standard-Reinforced-Wand-Three-A1-mini-PETG-print-only.3mf'
 
 
 def compose(work):
@@ -41,26 +40,15 @@ def compose(work):
         ordinal[i]=NAMES.index(name)+1
         selected.add(key)
         if name=='Touch_Paddle':
-            # Keep the wider contacting brim and calmer moves that held
-            # the last cradle to the plate for its entire stroke.
-            for setting,v in dict(brim_width=8,outer_wall_speed=17,inner_wall_speed=22,
-                    internal_solid_infill_speed=25,sparse_infill_speed=25,top_surface_speed=24,
-                    gap_infill_speed=24,overhang_2_4_speed=17,overhang_3_4_speed=15,
-                    outer_wall_acceleration=350).items():
-                pair.put(obj,setting,str(v))
+            # Keep the wider brim. The slow R116 retry was a one-off.
+            # Inherit the regular kit speeds for all three parts.
+            pair.put(obj,'brim_width','8')
             item=build.find("{*}item[@objectid='%s']"%key)
             xf=item.get('transform').split()
             for j,offset in enumerate((-11.,17.)):
                 xf[9+j]=str(float(xf[9+j])+offset)
                 frame['parts'][name]['assembly_to_machine'][j][3]+=offset
             item.set('transform',' '.join(xf))
-        if name=='Key_Carrier':
-            for k,limit in [('outer_wall_speed',22),('inner_wall_speed',30),
-                            ('outer_wall_acceleration',400),('overhang_2_4_speed',18),
-                            ('overhang_3_4_speed',15)]:
-                old=obj.find("metadata[@key='%s']"%k)
-                if old is None or float(old.get("value"))>limit:
-                    pair.put(obj,k,str(limit))
     for item in list(build):
         if item.get('objectid') not in selected: build.remove(item)
     keep=selected|{part.get('id') for part in o.findall('object/part')}
@@ -74,11 +62,6 @@ def compose(work):
         else:r.remove(band)
     assert sorted(int(elem.get('id')) for elem in r)==[1,2,3]
     frame={'names':NAMES,'parts':{k:frame['parts'][k] for k in NAMES}}
-    cfg=json.loads(data[PROFILE])
-    for k,v in dict(initial_layer_speed=11,initial_layer_infill_speed=15,
-                    initial_layer_acceleration=350,initial_layer_travel_acceleration=650).items():
-        cfg[k]=[str(v)]
-    data[PROFILE]=json.dumps(cfg,indent=2).encode()
     layout=write(PLATE,data,m,o,r,frame)
     save_frame(layout,frame)
     checks.NAMES=NAMES

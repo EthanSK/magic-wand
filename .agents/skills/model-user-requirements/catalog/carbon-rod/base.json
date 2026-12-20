@@ -117,7 +117,15 @@
   },
   {
     "id": "r116-slower-cradle-trial",
-    "status": "candidate",
+    "status": "superseded",
     "text": "For this R116 retry, try a slower first layer and gentler touch-cradle moves with the wider removable brim. Verify the actual speeds at corners and check adhesion and release in the print before adopting this as a default."
+  },
+  {
+    "id": "normal-plate-speed",
+    "status": "active",
+    "text": "Use the usual carbon-rod plate speeds from R114 and the original R116. Treat slower retry settings as a one-off for the requested run. Preserve appropriate adhesion, local support and cooling when returning to the normal speeds.",
+    "supersedes": [
+      "r116-slower-cradle-trial"
+    ]
   }
 ]

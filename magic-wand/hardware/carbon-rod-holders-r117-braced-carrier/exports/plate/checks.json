@@ -97,7 +97,7 @@
         ]
       }
     },
-    "layout_sha256": "03e6830036a692702b3e9db1d939319ddd2fb32d980431d09f3763e372816fd3"
+    "layout_sha256": "c9670b0f040d234e88812abf44f04e2b5f9c683eed7a43d383e1274203fefb35"
   },
   "physical_fit_verified": false,
   "primary": {
@@ -188,7 +188,7 @@
           "unbacked_islands": []
         }
       ],
-      "archive_sha256": "1858584b8c1e47ed52c313b2efce078d0cc1966387f514ad5b3a82033f2e276c",
+      "archive_sha256": "e001884f80515ee2b5e28e0f0ebb458dee43b9c799a2d6eb7860b6566456cc28",
       "width_setting_mm": 12.0,
       "tower_and_brim_bounds_mm": [
         [
@@ -208,7 +208,7 @@
       "minimum_other_part_gap_first_two_layers_mm": 18.52
     },
     "tower_layers": 304,
-    "gcode_sha256": "fc8cf48dbbeb7bd57ef9b998aae2a11dd2438e09f8aedc88139811a6689de98e",
+    "gcode_sha256": "c31224614101f77f983a82527d77cd986b0bd70985ecba0f19f5d01cbfd6733d",
     "materials": {
       "id": "1",
       "tray_info_idx": "GFG99",
@@ -225,7 +225,7 @@
       "total_load_time": "28.00",
       "total_unload_time": "0.00"
     },
-    "archive": "1858584b8c1e47ed52c313b2efce078d0cc1966387f514ad5b3a82033f2e276c",
+    "archive": "e001884f80515ee2b5e28e0f0ebb458dee43b9c799a2d6eb7860b6566456cc28",
     "heights": {},
     "rod": {
       "Key_Carrier": {
@@ -367,7 +367,7 @@
           "unbacked_islands": []
         }
       ],
-      "archive_sha256": "6a4da840237f4aad1f03a6f0abeb53edcb48cd476ae168d53aee6e067d06b62e",
+      "archive_sha256": "c563289b1cb10e3c8943e56989c7407b6ebadc2b217cc0808e6569d3449cd8e7",
       "width_setting_mm": 12.0,
       "tower_and_brim_bounds_mm": [
         [
@@ -387,7 +387,7 @@
       "minimum_other_part_gap_first_two_layers_mm": 18.52
     },
     "tower_layers": 304,
-    "gcode_sha256": "596f1ec85b312318850e556d1f5d175c679c265eca4c306fcbcc95b55ec0d853",
+    "gcode_sha256": "dea8a6f7759231bc0927f278ca1ea45d404c1c1a7d8298822e446b9673577503",
     "materials": {
       "id": "1",
       "tray_info_idx": "GFG99",
@@ -404,7 +404,7 @@
       "total_load_time": "28.00",
       "total_unload_time": "0.00"
     },
-    "archive": "6a4da840237f4aad1f03a6f0abeb53edcb48cd476ae168d53aee6e067d06b62e",
+    "archive": "c563289b1cb10e3c8943e56989c7407b6ebadc2b217cc0808e6569d3449cd8e7",
     "heights": {},
     "rod": {
       "Key_Carrier": {
@@ -458,6 +458,7 @@
       "foot-76.png": "4debde4981292b5ccb8648eb1a98c272a5c51b2cacfbb598b07f0d37050e17b0"
     }
   },
+  "normal_motion_reference_sha256": "91c18705d86a7e943136d9751382d3f170c453e16e7fa5dfbdd596841613cf35",
   "guide_sha256": "eec3acba071ce9576382cee10e8cdcba1cee927dc08b0e1d9d9b09d9aa20b3bb",
   "physical_adhesion_verified": false
 }
