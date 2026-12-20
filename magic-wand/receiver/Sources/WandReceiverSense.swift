@@ -113,6 +113,7 @@ extension WandReceiver {
                                   hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
         if booted {
             virtual.touchLightEnabled = pointerInputPolicy.requiresTouch && debugControlFlags[.touchLight] == true
+            virtual.setRecordingBrightness(recordingBrightness)
             virtual.showTouch(false)
             virtual.send("global.wandHasButtonJoltGuard="+(debugControlFlags[.buttonJoltGuard] == true ? "true":"false")+";")
         }

@@ -261,6 +261,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var senseRoleRouter=WandSenseRoleRouter()
     var op1Aim:WandClickAim?
     var debugControlFlags: [WandSetting:Bool] = [:]
+    var recordingBrightness = WandRecordingLight.defaultPeak
     var hasTouchRecenter=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
     var hasPointerDuringHUD=true, hasSustainedScrolling=true
     var buttonCheck=WandButtonCheck()
@@ -498,6 +499,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// do not refresh click ownership before its virtual program boots. — GPT-6.1 Sol
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
+        let peak = saved[WandSetting.recordingBrightness.rawValue] as? Int
+        let brightness = peak.flatMap { WandRecordingLight.range.contains($0) ? $0 : nil } ?? WandRecordingLight.defaultPeak
+        if brightness != recordingBrightness {
+            recordingBrightness = brightness
+            senseVirtual?.setRecordingBrightness(brightness)
+        }
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,
             .screenshotTripleClick,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {

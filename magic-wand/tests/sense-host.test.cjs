@@ -4,6 +4,9 @@ const test = require("node:test"), assert = require("node:assert/strict");
 const vm = require("node:vm"), crypto = require("node:crypto");
 const { read } = require("./harness.cjs");
 
+const voicePulse = JSON.parse(read("wand.json")).senseLightFeedback.voicePulse;
+const voicePeak = Math.round(voicePulse.peakPercent * 255 / 100) / 255;
+
 function createSense({ zero, options } = {}) {
   let now = 100, next = 0;
   const timers = new Map(), lines = [], lights = [], imu = [], logs = [];
@@ -38,7 +41,7 @@ function createSense({ zero, options } = {}) {
   function frames(count, mask, gyro = [0, 0, 0], acc = [0, 0, 8192]) {
     for (let i = 0; i < count; i++) { advance(1 / 104); api.deliver(now, mask, acc, gyro); }
   }
-  return { api, ctx, ok, lines, lights, imu, logs, runtime, revision, advance, frames, get sleeps() { return sleeps; }, get now() { return now; } };
+  return { api, ctx, ok, lines, lights, imu, logs, runtime, revision, advance, frames, timers, get sleeps() { return sleeps; }, get now() { return now; } };
 }
 
 test("boots the complete canonical program and passes the receiver's own handshake", () => {
@@ -166,14 +169,11 @@ test("Sense mode lights brighten only for their own held button, preserving prio
   assert.deepEqual(s.lights.at(-1), [0, .35, 0]);
 
   s.api.repl("setHUDOpen(false);setMouseFollow(false);setWandRecording(true);");
-  assert.deepEqual(s.lights.at(-1), [.35, 0, 0], "recording remains red when released");
-  s.frames(1, 1);
-  assert.deepEqual(s.lights.at(-1), [.35, 0, 0], "mouse button does not brighten recording red");
-  s.frames(1, 0); s.frames(1, 4);
-  assert.deepEqual(s.lights.at(-1), [1, 0, 0]);
+  assert.deepEqual(s.lights.at(-1), [voicePeak, 0, 0]);
+  s.frames(1, 1); s.frames(1, 0); s.frames(1, 4);
+  assert.deepEqual(s.lights.at(-1), [voicePeak, 0, 0], "presses cannot override the voice brightness");
   s.frames(1, 0);
-  assert.deepEqual(s.lights.at(-1), [.35, 0, 0]);
-
+  assert.deepEqual(s.lights.at(-1), [voicePeak, 0, 0]);
   s.api.repl("setWandRecording(false);global.wandAppMode=true;global.wandReviewFiles=true;updateLights();");
   assert.deepEqual(s.lights.at(-1), [.35, 0, .35], "review keeps its magenta hue while released");
   s.frames(1, 1); assert.deepEqual(s.lights.at(-1), [.35, 0, .35]);
@@ -231,24 +231,26 @@ test("the explicit LED-only demo is bounded, cancels for input or priority state
   const count=idle.lights.length; idle.advance(9); assert.equal(idle.lights.length,count, "teardown kills the demo timer");
 });
 
-test("a sent-click pulse dips blue, briefly replaces recording red and restores live mode", () => {
+test("a sent-click pulse dips blue but cannot hide an active recording", () => {
   const s = createSense({ zero: '{"x":0,"y":0,"z":0}' });
   s.api.repl("global.WAND_UPDATING=false;setMouseFollow(true);");
   assert.deepEqual(s.lights.at(-1), [0, 0, .35]);
   const before = s.lines.length;
   assert(s.api.clickLight());
   assert.deepEqual(s.lights.at(-1), [0, 0, .025]);
-  s.advance(.1);
+  s.advance(.05); assert(s.api.clickLight()); s.advance(.05);
+  assert.deepEqual(s.lights.at(-1), [0, 0, .025], "a second click extends the dip");
+  s.advance(.05);
   assert.deepEqual(s.lights.at(-1), [0, 0, .35]);
-  s.api.repl("setWandRecording(true);");
-  assert.deepEqual(s.lights.at(-1), [.35, 0, 0]);
   assert(s.api.clickLight());
-  assert.deepEqual(s.lights.at(-1), [0, 0, .25]);
-  s.advance(.05);assert(s.api.clickLight());s.advance(.05);
-  assert.deepEqual(s.lights.at(-1), [0, 0, .25], "a repeated click cannot restore the earlier pulse prematurely");
-  s.advance(.05);assert.deepEqual(s.lights.at(-1), [.35, 0, 0]);
+  s.api.repl("setWandRecording(true);");
+  assert.deepEqual(s.lights.at(-1), [voicePeak, 0, 0]);
+  assert(!s.api.clickLight());
+  s.advance(.2);
+  assert(s.lights.at(-1)[0] > 0 && s.lights.at(-1)[2] === 0);
   assert(s.ctx.wandRecording && s.ctx.moveLatched, "the pulse never changes modes");
   assert(!s.lines.slice(before).some(l=>/^@(WAND|BOTTOM|MIDDLE|STT) /.test(l)), "feedback never generates input");
+  s.api.repl("setWandRecording(false);");
   assert(s.api.clickLight());
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert(!s.api.clickLight(), "updating takes priority over a click pulse");
@@ -487,7 +489,7 @@ test("Sense touch light yields to modes, warning phases, demos and teardown", ()
   s.api.touchLight(true,true);
   const touch=s.lights.at(-1);
   for(const [on,off,rgb] of [
-    ["setWandRecording(true)","setWandRecording(false)",[.35,0,0]],
+    ["setWandRecording(true)","setWandRecording(false)",[voicePeak,0,0]],
     ["setHUDOpen(true)","setHUDOpen(false)",[0,.35,0]],
     ["scrollHeld=true","scrollHeld=false",[0,.35,.35]],
     ["calibrationLit=true","calibrationLit=false",[.45,.45,.45]],
@@ -508,4 +510,66 @@ test("Sense touch light yields to modes, warning phases, demos and teardown", ()
   assert.notDeepEqual(s.lights.at(-1),touch);
   s.api.teardown();const n=s.lights.length;s.api.touchLight(true,false);s.advance(4);
   assert.equal(s.lights.length,n);
+});
+
+test("Sense red follows actual voice recording, never an unconfirmed speech key", () => {
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  s.api.repl("setMouseFollow(true);"); s.api.touchLight(true,true);
+  const touch=s.lights.at(-1);
+  s.frames(10,4);
+  assert.deepEqual(s.lights.at(-1),touch);
+  s.api.repl("setWandRecording(true);");
+  assert.deepEqual(s.lights.at(-1),[voicePeak,0,0]);
+  s.frames(1,0);
+  s.api.repl("setHUDOpen(true);");
+  s.advance(.4);
+  assert.deepEqual(s.lights.at(-1),[0,.35,0]);
+  s.api.repl("setHUDOpen(false);");
+  assert.deepEqual(s.lights.at(-1),[voicePeak,0,0]);
+  s.frames(3,4);
+  s.api.repl("setWandRecording(false);");
+  assert.deepEqual(s.lights.at(-1),touch,"stop restores current contact even with the speech key held");
+  s.frames(2,0); s.advance(.3);
+  assert.deepEqual(s.lights.at(-1),touch);
+});
+
+test("Voice brightness scales a bounded red fade independently of motion and stops cleanly", () => {
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}'});
+  s.api.repl("setMouseFollow(true);");
+  const cycle=voicePulse.cycleMs/1000;
+  const activeTimers=()=>[...s.timers.values()].filter(timer=>timer.every===voicePulse.stepMs/1000).length;
+  const initial=activeTimers();
+  const first=s.lights.length;
+  s.api.repl("setWandRecording(true);");
+  assert(!s.api.lightDemo(true));
+  assert.equal(activeTimers(), initial+1);
+  s.frames(1,0);
+  s.api.repl("setWandRecording(true);");
+  s.advance(cycle/2);
+  const down=s.lights.slice(first);
+  assert(down.length>10 && down.every(([r,g,b],i)=>r>0 && !g && !b && (!i||r<down[i-1][0])));
+  assert(Math.abs(down.at(-1)[0]-voicePeak*voicePulse.floorRatio)<.005);
+  const low=down.at(-1);
+  s.advance(cycle/2);
+  const up=s.lights.slice(first+down.length);
+  assert(up.length>10 && up.every(([r,g,b],i)=>r>0 && !g && !b && r>(up[i-1]??low)[0]));
+  assert.equal(s.lights.at(-1)[0],voicePeak);
+  assert(s.lights.length-first<=voicePulse.cycleMs/voicePulse.stepMs+1);
+  for(const value of [0,1,65.5,101,NaN])s.api.recordingBrightness(value);
+  assert.equal(s.lights.at(-1)[0],voicePeak);
+  s.api.recordingBrightness(100);
+  assert.equal(s.lights.at(-1)[0],1);
+  s.api.recordingBrightness(voicePulse.minimumPercent);
+  s.advance(cycle/2);
+  assert(s.lights.at(-1)[0]>0 && s.lights.at(-1)[0]<voicePulse.minimumPercent/100);
+  s.api.repl("setWandRecording(false);");
+  assert.equal(activeTimers(),initial);
+  assert.deepEqual(s.lights.at(-1),[0,0,.35]);
+  const n=s.lights.length; s.advance(.3); assert.equal(s.lights.length,n);
+  s.api.repl("setWandRecording(true);global.WAND_UPDATING=true;updateLights();");
+  assert.equal(activeTimers(),initial);
+  assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);
+  s.api.repl("global.WAND_UPDATING=false;updateLights();");
+  s.api.teardown();const end=s.lights.length;s.advance(.5);
+  assert.equal(s.lights.length,end);
 });

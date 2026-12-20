@@ -25,6 +25,7 @@
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
   var TOUCH_LIGHT = {"touch": [0, 78, 180], "touchAndPress": [255, 175, 0], "press": [103, 0, 224]};
+  var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
   Object.keys(TOUCH_LIGHT).forEach(function (key) {
     TOUCH_LIGHT[key] = TOUCH_LIGHT[key].map(function (channel) { return channel / 255; });
@@ -36,7 +37,8 @@
     var previousMask = 0, mousePressAt;
     var linkUp = false, imuMode = -1, lastLight = "", lastDelivered = -Infinity;
     var batteryVolts, batteryPercent;
-    var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2", recording: "D30" };
+    var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2" };
+    var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceRed, voiceKey;
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
     var touchLightEnabled = false, padTouched = false;
@@ -101,12 +103,30 @@
       if (clickLightTimer !== undefined) host.clearTimeout(clickLightTimer);
       clickLightTimer = undefined;
     }
+    // Ethan wants voice to pulse in red without ever looking switched off.
+    // Sample a single clock on light ticks, never on the motion clock. A late
+    // tick jumps to the current phase instead of replaying old brightnesses.
+    function sampleVoice() {
+      var phase = (native.now() - voiceStarted) * 1000 / VOICE_PULSE.cycleMs;
+      var envelope = VOICE_PULSE.floorRatio + (1 - VOICE_PULSE.floorRatio) * (1 + Math.cos(2 * Math.PI * phase)) / 2;
+      voiceRed = Math.round(255 * voicePeak / 100 * envelope) / 255;
+      voiceKey = voiceRed + ",0,0";
+    }
+    function stopVoice() {
+      if (voiceTimer !== undefined) host.clearInterval(voiceTimer);
+      voiceTimer = undefined;
+    }
+    function recordingBrightness(percent) {
+      if (dead || !Number.isInteger(percent) || percent < VOICE_PULSE.minimumPercent || percent > 100) return;
+      voicePeak = percent;
+      if (voiceTimer !== undefined) { sampleVoice(); sync(); }
+    }
     // Ethan's sent-click acknowledgement: dip an already-blue mouse light,
-    // otherwise briefly show dim blue (including from recording red). Only
+    // otherwise briefly show dim blue outside voice recording. Only
     // outgoing RGB changes; the current mode is restored from live state.
     function clickLight() {
       // A sent-click dip after release would hide a finger still on the pad.
-      if (touchLightEnabled || !lightDemoAllowed() || lightDemoTimer !== undefined) return false;
+      if (G.wandRecording || touchLightEnabled || !lightDemoAllowed() || lightDemoTimer !== undefined) return false;
       stopClickLight();
       clickBlue = G.wandLastLightState === "mouse" ? 0.025 : 0.25;
       clickLightTimer = host.setTimeout(function () { clickLightTimer = undefined; sync(); }, 90);
@@ -126,19 +146,40 @@
     // RGB value changes: canonical mode state, controls and stored firmware do not.
     function lightDemo(on) {
       if (!on) { stopLightDemo("CANCELLED"); sync(); return true; }
-      if (!lightDemoAllowed() || lightDemoTimer !== undefined) return false;
+      if (G.wandRecording || !lightDemoAllowed() || lightDemoTimer !== undefined) return false;
       lightDemoStarted = native.now(); lightDemoContext = lightContext();
       lightDemoTimer = host.setInterval(sync, 50);
       native.log("LIGHT_DEMO_STARTED"); sync(); return true;
     }
     function sync() {
       if (dead) return;
+      var mode = G.wandLastLightState;
+      // The shared Puck bridge also calls an unconfirmed physical speech
+      // press "recording". Only the actual Agent Flow signal earns red here.
+      var pendingVoice = mode === "recording" && !G.wandRecording;
+      if (pendingVoice) mode = G.moveLatched ? "mouse" : "idle";
+      if (mode === "recording" && feedbackAllowed()) {
+        if (voiceTimer === undefined) {
+          stopClickLight();
+          stopLightDemo("CANCELLED");
+          voiceStarted = native.now();
+          sampleVoice();
+          voiceTimer = host.setInterval(function () { sampleVoice(); sync(); }, VOICE_PULSE.stepMs);
+        }
+        if (lastLight !== voiceKey) {
+          lastLight = voiceKey;
+          native.light(voiceRed, 0, 0);
+        }
+        return;
+      }
+      if (voiceTimer !== undefined) stopVoice();
       var levels = [G.LED1.level, G.LED2.level, G.LED3.level].map(function (v) { return Math.max(0, Math.min(1, Number(v) || 0)); });
+      if (pendingVoice && feedbackAllowed()) levels = [0, 0, mode === "mouse" ? 1 : 0];
       // Ethan: keep a dim version of the current mode, then brighten it while
       // that mode's own button is held. The canonical bridge still chooses the
       // mode and hue; this Sense output adapter only changes brightness.
       // Power warnings write the LEDs directly and must retain their full flash.
-      var owner = lightOwnerPins[G.wandLastLightState];
+      var owner = lightOwnerPins[mode];
       if (owner && linkUp && !booting && G.wandPowerWarnPhase === undefined && !G.wandPowerStandby && G.digitalRead(G[owner])) {
         levels = levels.map(function (v) { return v * 0.35; });
       }
@@ -159,7 +200,7 @@
         else levels = [0, 0, clickBlue];
       }
       if (touchLightEnabled && (padTouched || (previousMask & 1)) && lightDemoTimer === undefined &&
-          (G.wandLastLightState === "mouse" || G.wandLastLightState === "idle") && feedbackAllowed()) {
+          (mode === "mouse" || mode === "idle") && feedbackAllowed()) {
         if (previousMask & 1) levels = padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press;
         else if (padTouched) levels = TOUCH_LIGHT.touch;
       }
@@ -302,10 +343,10 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, recordingBrightness: recordingBrightness,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
-      teardown: function () { stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
+      teardown: function () { stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
       state: function () { return { awake: device.awake, rate: device.sampleRate, imu: imuMode, light: lastLight, link: linkUp, ready: G.wandMotionReady === true }; },
       device: device
     };

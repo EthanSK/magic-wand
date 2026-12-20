@@ -33,6 +33,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
         case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
         case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
+        case (.recordingBrightness,.number(let value)): settingsFacts.recordingBrightness=value
         case (.maximumPointerStepMilliseconds,.number(let value)): settingsFacts.maximumPointerStepMilliseconds=value
         case (.pointerCatchup,.flag(let value)):settingsFacts.pointerCatchup=value
         case (.touchToMove,.flag(let value)):settingsFacts.touchToMove=value
@@ -333,3 +334,17 @@ precondition(menuTitle.update(ready:true,paused:false) == nil)
 _ = menuTitle.update(ready:true,paused:false,saveFailed:true)
 precondition(menuTitle.update(ready:true,paused:true) == "Connected · Wand actions paused")
 precondition(menuTitle.update(ready:false,paused:true) == "Connecting…")
+
+// A saved light change cannot disturb the motion or session controls.
+let lightOwner=FakeOwner(current), lightControl=WandSettingsController(owner:lightOwner)
+precondition(lightControl.state.number(.recordingBrightness)==WandRecordingLight.defaultPeak)
+precondition(lightControl.state.defaults["recordingBrightness"] as? Int == WandRecordingLight.defaultPeak)
+for n in [WandRecordingLight.range.lowerBound,100,40] {
+ try lightControl.change(.recordingBrightness,.number(n))
+ precondition(lightControl.state.number(.recordingBrightness)==n)
+}
+for n in [0,101] {
+ expectError(.invalid(.recordingBrightness),{try lightControl.change(.recordingBrightness,.number(n))},"invalid brightness")
+}
+precondition(lightOwner.saved == Array(repeating:"recordingBrightness",count:3))
+precondition(lightControl.state.number(.pointerSensitivity)==state.number(.pointerSensitivity))

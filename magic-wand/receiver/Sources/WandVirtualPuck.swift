@@ -93,6 +93,11 @@ final class WandVirtualPuck {
         return api?.invokeMethod("lightDemo", withArguments: [on])?.toBool() ?? false
     }
 
+    func setRecordingBrightness(_ percent: Int) {
+        guard !dead else { return }
+        _ = api?.invokeMethod("recordingBrightness", withArguments: [percent])
+    }
+
     // Only cross into JavaScript when the contact or its setting changes.
     // nil restores the original mode lights. This cache dies with the link.
     var touchLightEnabled = false

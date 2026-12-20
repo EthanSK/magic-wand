@@ -20,6 +20,8 @@ enum WandSetting: String, CaseIterable {
     /// (device.json `sense.pointerGain`). Ethan asked for the earlier 25% boost
     /// (1.466) to be undone, so his saved 1.1725 shows as exactly 100%. — Claude Opus 5.5
     case pointerSensitivity
+    /// Peak of the red voice pulse, in percent. Other lights keep their brightness.
+    case recordingBrightness
     /// The experiment owner's `manualClick` (experiment.json): tap the mouse
     /// button to click instead of the automatic stop-to-click. — Claude Opus 5.5
     case tapToClick
@@ -114,6 +116,7 @@ struct WandSettingsFacts: Equatable {
     var touchToMove = true, nativeDragging = true, heldScrolling = true
     var pointerAcceleration = true, heldScrollSmoothing = WandSetting.heldScrollSmoothing.defaultFlag, quietMouseHold = false
     var controlFlags: [WandSetting:Bool] = [:]
+    var recordingBrightness = WandRecordingLight.defaultPeak
     var maximumPointerStepMilliseconds = 25
     var sensorRateBaseline = 104
     var canSetSensorRate = false
@@ -148,6 +151,7 @@ struct WandSettingsState: Equatable {
         case .heldScrollSmoothing: return .flag(facts.heldScrollSmoothing)
         case .quietMouseHold: return .flag(facts.quietMouseHold)
         case .controlVersion: return .number(facts.controlVersion.rawValue)
+        case .recordingBrightness: return .number(facts.recordingBrightness)
         case .pointerSensitivity: return .number(WandPointerSensitivity.percent(gain: facts.pointerGain))
         case .tapToClick: return .flag(facts.tapToClick)
         case .pointerFiltering: return .flag(facts.pointerFiltering)
@@ -197,7 +201,7 @@ struct WandSettingsState: Equatable {
             return facts.controlVersion == .sustainedV3 ? nil : "Use Control V3."
         case .quietMouseHold:
             return facts.touchOnly == true ? "Touch release owns stopping on this wand." : nil
-        case .pointerSensitivity, .pointerFiltering, .touchToAimHUD, .pointerCatchup:
+        case .recordingBrightness, .pointerSensitivity, .pointerFiltering, .touchToAimHUD, .pointerCatchup:
             return facts.isSense ? nil : "Needs a Sense wand."
         case .pointerSmoothing, .pointerOutputInterpolation, .holdingStillDetection:
             if !facts.isSense { return "Needs a Sense wand." }
@@ -239,6 +243,8 @@ struct WandSettingsState: Equatable {
             guard (1...50).contains(milliseconds) else {throw WandSettingError.invalid(setting)}
         case (.controlVersion, .number(let version)):
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
+        case (.recordingBrightness, .number(let percent)):
+            guard WandRecordingLight.range.contains(percent) else { throw WandSettingError.invalid(setting) }
         case (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
         case (.swapBottomKeys, .flag), (.verticalInversion, .flag), (.touchRecenter, .flag), (.touchLight, .flag), (.hudRightClick, .flag), (.automaticCalibration, .flag), (.singleHoldResize, .flag), (.op1Aim, .flag), (.nativeTripleClick, .flag), (.screenshotTripleClick, .flag), (.pointerPlayback, .flag), (.smoothPageScroll, .flag), (.finePageScroll, .flag), (.circleScreenshot, .flag), (.rainbowScreenshot, .flag), (.tinyShakeSmoothing, .flag), (.gyroRotation, .flag), (.steadyAim, .flag), (.screenshotCursor, .flag), (.pointerDuringHUD, .flag), (.sustainedScroll, .flag), (.fractionalPointer, .flag), (.longGapProtection, .flag), (.buttonJoltGuard, .flag),
@@ -258,7 +264,7 @@ struct WandSettingsState: Equatable {
         guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
         let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
         switch setting {
-        case .controlVersion, .pointerSensitivity, .maximumPointerStepMilliseconds, .sensorRate:
+        case .controlVersion, .pointerSensitivity, .recordingBrightness, .maximumPointerStepMilliseconds, .sensorRate:
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
@@ -292,6 +298,7 @@ struct WandSettingsState: Equatable {
             switch setting {
             case .controlVersion: value=1
             case .pointerSensitivity: value=100
+            case .recordingBrightness: value=WandRecordingLight.defaultPeak
             case .sensorRate: value=facts.sensorRateBaseline
             case .maximumPointerStepMilliseconds: value=25
             case .tapToClick: value=facts.isSense && facts.touchOnly != nil
@@ -452,6 +459,8 @@ enum WandSettingError: Error, Equatable {
             case .controlVersion: return "Use 1, 2 or 3."
             case .sensorRate: return "Choose one of the listed sensor rates."
             case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."
+            case .recordingBrightness:
+                return "Choose a brightness from \(WandRecordingLight.range.lowerBound)% to \(WandRecordingLight.range.upperBound)%."
             case .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
             case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .tinyShakeSmoothing, .gyroRotation, .steadyAim, .screenshotCursor, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard,

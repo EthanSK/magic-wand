@@ -26,6 +26,7 @@ extension WandReceiver: WandSettingsOwner {
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
+            recordingBrightness: recordingBrightness,
             maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
             sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
@@ -51,6 +52,11 @@ extension WandReceiver: WandSettingsOwner {
             refreshFeatureFlags(); log("CONTROL_VERSION", version)
         case (.maximumPointerStepMilliseconds, .number(let milliseconds)):
             try options.setValue(setting.rawValue, milliseconds);refreshFeatureFlags()
+        case (.recordingBrightness, .number(let percent)):
+            // Changing a lamp must never reset an ongoing drag or change follow.
+            try options.setValue(setting.rawValue, percent)
+            recordingBrightness = percent
+            senseVirtual?.setRecordingBrightness(percent)
         case (.pointerSensitivity, .number(let percent)):
             try applySensePointerGain(WandPointerSensitivity.gain(percent: percent))
         case (.tapToClick, .flag(let enabled)):

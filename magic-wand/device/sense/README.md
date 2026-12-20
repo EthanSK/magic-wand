@@ -12,6 +12,18 @@ The touch pad does not wake it. Use the matching firmware for the physical layou
 A board running the previous layout can interpret idle wires as held keys and
 refuse a wireless update. In that case migrate over USB.
 
+## Voice recording light
+
+When Agent Flow confirms voice recording, the Sense light pulses red.
+Set its peak under **Settings → Voice recording → Light brightness**.
+The low point stays visible. A speech button press alone cannot start
+the pulse. A menu, scroll, power warning or update keeps its usual
+priority. Ending the recording restores the current light immediately.
+
+The receiver sends changes over the existing light channel. The pulse
+uses its own clock only while visible. See `senseLightFeedback.voicePulse`
+in [wand.json](../../wand.json) for its timing and brightness limits.
+
 ## Touch and click light
 
 On a connected touch-pad Sense, the light follows the pad and the mouse

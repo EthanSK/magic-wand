@@ -77,6 +77,11 @@ lane.sync {
  lamp.touchLightEnabled=false
  lamp.showTouch(true)
  precondition(rgb.last==[0,0,0])
+ lamp.setRecordingBrightness(40)
+ lamp.send("setWandRecording(true);")
+ precondition(rgb.last==[102,0,0])
+ lamp.send("setWandRecording(false);")
+ precondition(rgb.last==[0,0,0])
  lamp.teardown()
  puck.send("setTimeout(function(){print('worker-timer');},5);")
 }

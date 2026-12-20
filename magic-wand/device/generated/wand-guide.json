@@ -177,7 +177,7 @@
     {
       "mode": "recording",
       "name": "Recording",
-      "detail": "Red while recording; briefly shows blue when a click is sent",
+      "detail": "Red during voice recording. On Sense, the light fades in and out without going dark.",
       "display": "#ff2e3a"
     },
     {

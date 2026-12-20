@@ -30,9 +30,9 @@ def direct_firmware(layout):
     return {sketch: source[:source.index(start)] + "\n".join(rows) + "\n" + source[source.index(end):]}
 
 
-def touch_light(wand):
-    # The Sense adapter is bundled directly in the receiver. Derive only its
-    # contact colours here, keeping the Puck program and its hashes unchanged.
+def sense_lights(wand):
+    # The Sense adapter is bundled directly in the receiver. Keep the Puck
+    # program and its hashes unchanged.
     host = ROOT / "device" / "sense" / "wand-sense-host.js"
     palette = wand["senseLightFeedback"]["touchLight"]
     if set(palette) != {"touch", "press", "touchAndPress"} or any(
@@ -40,10 +40,17 @@ def touch_light(wand):
         for rgb in palette.values()
     ):
         raise ValueError("Invalid Sense touch light colours")
+    pulse = wand["senseLightFeedback"]["voicePulse"]
+    if (not 1 <= pulse["minimumPercent"] <= pulse["peakPercent"] <= 100
+            or not 0 < pulse["floorRatio"] < 1
+            or not 0 < pulse["stepMs"] < pulse["cycleMs"] / 2
+            or pulse["minimumPercent"] * pulse["floorRatio"] * 255 / 100 < 1):
+        raise ValueError("Invalid Sense recording light levels or timing")
     start, end = "// BEGIN GENERATED TOUCH LIGHT", "// END GENERATED TOUCH LIGHT"
     source = host.read_text()
     return {host: (source[:source.index(start)] + start + "\n  var TOUCH_LIGHT = " +
-                 json.dumps(palette) + ";\n  " + source[source.index(end):])}
+                 json.dumps(palette) + ";\n  var VOICE_PULSE = " + json.dumps(pulse) +
+                 ";\n  " + source[source.index(end):])}
 
 
 def artifacts():
@@ -141,10 +148,14 @@ def artifacts():
     swift += ["enum WandTouchLightCopy {",
               f'    static let label = {json.dumps(copy["label"], ensure_ascii=False)}',
               f'    static let note = {json.dumps(copy["note"], ensure_ascii=False)}', "}"]
+    pulse = wand["senseLightFeedback"]["voicePulse"]
+    swift += ["enum WandRecordingLight {",
+              f'    static let defaultPeak = {pulse["peakPercent"]}',
+              f'    static let range = {pulse["minimumPercent"]}...100', "}"]
     protocol = ROOT / "receiver/Sources/WandSenseProtocol.swift"
     source = protocol.read_text()
     start, end = "// BEGIN GENERATED SENSE CONTROL ROLES", "// END GENERATED SENSE CONTROL ROLES"
     a, b = source.index(start), source.index(end) + len(end)
     source = source[:a] + start + "\n" + "\n".join(swift) + "\n" + end + source[b:]
     return {ROOT / "hardware/xiao-wand-dashboard/control-roles.mjs": js, protocol: source,
-            **direct_firmware(direct), **touch_light(wand)}
+            **direct_firmware(direct), **sense_lights(wand)}

@@ -198,6 +198,10 @@ enum WandTouchLightCopy {
     static let label = "Touch and click light"
     static let note = "Sky blue for touch, gold for a click on the pad, violet for a click without touch. Other modes keep their colours."
 }
+enum WandRecordingLight {
+    static let defaultPeak = 65
+    static let range = 10...100
+}
 // END GENERATED SENSE CONTROL ROLES
 
 /// Sense IMU axes into the Puck's body frame (x right, y toward the tip, z up),

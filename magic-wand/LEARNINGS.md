@@ -2046,6 +2046,13 @@ physical preference for the stronger speed still needs user confirmation.
 
 ## 2026-10-31 — Sense light feedback must retain mode ownership
 
+The shared bridge's recording label also covers a physical speech-key
+press, even when actions are paused. For the Sense voice pulse, require
+the confirmed recording signal too. Test the interval from key-down
+until confirmation and a stop while the key is still down. Check the
+actual light callback, since a mode log has no brightness samples.
+Keep pulse timing independent of incoming gyro reports. — 2026-12-20
+
 On a touch-pad Sense, physical contact, allowed pointer movement and a
 click sent to macOS are three different signals. Paused actions still
 receive contact. Free follow allows movement even without contact. Use

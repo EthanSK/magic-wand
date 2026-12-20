@@ -89,6 +89,22 @@ struct WandSettingsView: View {
                         toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
                     }
                 }
+                if model.state.facts.isSense {
+                    panel("Voice recording", icon: "mic") {
+                        let key = WandSetting.recordingBrightness
+                        let peak = model.state.number(key)
+                        let reason = model.state.unavailableReason(key)
+                        Stepper(value: Binding(get: { model.state.number(key) }, set: { model.set(key, .number($0)) }),
+                                in: WandRecordingLight.range, step: 5) {
+                            LabeledContent("Light brightness") { Text("\(peak)%").monospacedDigit() }
+                        }
+                        .disabled(reason != nil)
+                        .accessibilityLabel("Recording light brightness")
+                        .accessibilityValue("\(peak) percent")
+                        WandSettingDetail(text: "Sets how bright the red pulse gets while Agent Flow records your voice. The light stays on between pulses.")
+                        WandSettingNotes(reason: reason, error: model.errors[key])
+                    }
+                }
                 panel("Controls", icon: "switch.2") {
                     VStack(alignment: .leading, spacing: 6) {
                         Picker("Version", selection: model.controlVersion) {
