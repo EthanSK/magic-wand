@@ -1,5 +1,10 @@
 [
   {
+    "id": "lower-socket-tweezer-fit",
+    "status": "evidence",
+    "text": "In a hand assembly reported on 20 December 2026, the lower right black socket viewed from underneath could be fitted by holding one side in place and pressing down the other with tweezers. The exact printed revision, assembly time and repeatability across units are unverified."
+  },
+  {
     "id": "flush-key-deck",
     "status": "superseded",
     "text": "Remove the raised key platforms. Keep the four keycaps close in height to the touch surface; a tiny difference is acceptable. Preserve the actual cap, socket and contact assembly paths."
