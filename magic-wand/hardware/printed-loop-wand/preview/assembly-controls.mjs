@@ -31,7 +31,7 @@ export function installAssemblyControls({ host, playbackHost, steps, onFrame }) 
     section.append(heading, actions, seek, progress, choices, title, caption);
   }
   host.append(section);
-  let raf = 0, disposed = false, lastIndex = -1;
+  let raf = 0, disposed = false, loading = false, lastIndex = -1;
   const timeline = new AssemblyTimeline(steps);
   const frame = now => { raf = 0; if (disposed) return; timeline.tick(now); schedule(); };
   const schedule = () => { if (!disposed && timeline.playing && !raf) raf = requestAnimationFrame(frame); };
@@ -41,8 +41,12 @@ export function installAssemblyControls({ host, playbackHost, steps, onFrame }) 
     seek.value = Math.round(state.progress * 1000);
     progress.textContent = `${state.index + 1} / ${timeline.steps.length}`;
     play.textContent = state.playing ? 'Pause' : state.time === state.duration ? 'Replay' : 'Play';
-    previous.disabled = state.time === 0;
-    next.disabled = state.time === state.duration;
+    // A one-pose comparison or print helper has nothing to play. Re-enable
+    // the transport as soon as the user switches back to a moving guide.
+    const still = loading || (timeline.steps.length === 1 && state.step.samples?.length === 1);
+    play.disabled = speed.disabled = seek.disabled = still;
+    previous.disabled = still || state.time === 0;
+    next.disabled = still || state.time === state.duration;
     for (const [index, b] of [...choices.children].entries()) b.setAttribute('aria-current', index === state.index ? 'step' : 'false');
     if (lastIndex !== state.index) {
       title.textContent = state.step.title; caption.textContent = state.step.caption; lastIndex = state.index;
@@ -70,7 +74,8 @@ export function installAssemblyControls({ host, playbackHost, steps, onFrame }) 
   rebuild();
   return {
     timeline,
-    setSteps(value) { cancelAnimationFrame(raf); raf = 0; timeline.setSteps(value); rebuild(); },
+    setLoading() { loading = true; pause(); for (const b of choices.children) b.disabled = true; },
+    setSteps(value) { loading = false; cancelAnimationFrame(raf); raf = 0; timeline.setSteps(value); rebuild(); },
     play() { timeline.play(); schedule(); },
     pause,
     dispose() { pause(); disposed = true; doc.removeEventListener('visibilitychange', visibility); actions.remove(); seek.remove(); progress.remove(); section.remove(); },

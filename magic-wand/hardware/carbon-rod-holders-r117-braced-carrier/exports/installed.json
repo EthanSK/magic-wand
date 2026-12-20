@@ -1,0 +1,297 @@
+{
+  "switch": 0.0,
+  "board": 0.0,
+  "housing": 0.0,
+  "rod": 0.0,
+  "plug": 0.0,
+  "op1_tails": 0.0,
+  "op1_wire": 0.0,
+  "terminals": 0.0,
+  "sockets": 0.0,
+  "rounded_locator": 0.0,
+  "connector_locator": 0.0,
+  "op1_barrels": 0.0,
+  "rounded_locator_leaf_rest_gap_mm": 0.06016,
+  "connector_locator_leaf_rest_gap_mm": 0.06016,
+  "battery": {
+    "mirror_difference_to_branch_mm3": 2e-06,
+    "battery_min_mm": 0.5101,
+    "battery_poses": 25,
+    "contact_outside_spring_mm3": 0,
+    "eyes": [
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      },
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      }
+    ],
+    "rail_sections": 106,
+    "rail_joint_mm2": 3.0187
+  },
+  "keeper": {
+    "guide": "eec3acba071ce9576382cee10e8cdcba1cee927dc08b0e1d9d9b09d9aa20b3bb",
+    "physical_fit_verified": false,
+    "extra_volume_mm3": 250.8076,
+    "Bring the clip down over the wires": {
+      "holder": {
+        "min_mm": 0.21,
+        "intersection_mm3": 0.0
+      },
+      "board": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_usb_c": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_shield": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_antenna": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_pdm_microphone": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_reset_button": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_user_led": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_charge_led": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "top_wiring": {
+        "min_mm": 0.45348,
+        "intersection_mm3": 0.0
+      },
+      "battery_wiring": {
+        "min_mm": 3.3118,
+        "intersection_mm3": 0.0
+      },
+      "battery_branch_1": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "battery_branch_2": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      }
+    },
+    "Slide towards the USB port": {
+      "holder": {
+        "min_mm": 0.0,
+        "intersection_mm3": 0.0
+      },
+      "board": {
+        "min_mm": 0.3,
+        "intersection_mm3": 0.0
+      },
+      "board_usb_c": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_shield": {
+        "min_mm": 2.0041,
+        "intersection_mm3": 0.0
+      },
+      "board_antenna": {
+        "min_mm": 3.16682,
+        "intersection_mm3": 0.0
+      },
+      "board_pdm_microphone": {
+        "min_mm": 0.46,
+        "intersection_mm3": 0.0
+      },
+      "board_reset_button": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_user_led": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "board_charge_led": {
+        "min_mm": 5.0,
+        "intersection_mm3": 0.0
+      },
+      "top_wiring": {
+        "min_mm": 0.0,
+        "intersection_mm3": 0.0
+      },
+      "battery_wiring": {
+        "min_mm": 2.68508,
+        "intersection_mm3": 0.0
+      },
+      "battery_branch_1": {
+        "min_mm": 4.19182,
+        "intersection_mm3": 0.0
+      },
+      "battery_branch_2": {
+        "min_mm": 3.20103,
+        "intersection_mm3": 0.0
+      }
+    },
+    "board_install_overlap_mm3": {
+      "top_wiring": 0.0,
+      "battery_wiring": 0.0,
+      "battery_branch_1": 0.0,
+      "battery_branch_2": 0.0,
+      "board": 0.0,
+      "board_usb_c": 0.0,
+      "board_shield": 0.0,
+      "board_antenna": 0.0,
+      "board_pdm_microphone": 0.0,
+      "board_reset_button": 0.0,
+      "board_user_led": 0.0,
+      "board_charge_led": 0.0
+    },
+    "lock_left": {
+      "path": {
+        "holder": {
+          "min_mm": 0.00205,
+          "intersection_mm3": 0.0
+        },
+        "keeper": {
+          "min_mm": 0.14749,
+          "intersection_mm3": 0.0
+        },
+        "board": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_usb_c": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_shield": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_antenna": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_pdm_microphone": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_reset_button": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_user_led": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_charge_led": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "top_wiring": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "battery_wiring": {
+          "min_mm": 3.17791,
+          "intersection_mm3": 0.0
+        },
+        "battery_branch_1": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "battery_branch_2": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "rod": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        }
+      },
+      "travel_before_stop_mm": 0.14905
+    },
+    "lock_right": {
+      "path": {
+        "holder": {
+          "min_mm": 0.00205,
+          "intersection_mm3": 0.0
+        },
+        "keeper": {
+          "min_mm": 0.14749,
+          "intersection_mm3": 0.0
+        },
+        "board": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_usb_c": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_shield": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_antenna": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_pdm_microphone": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_reset_button": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_user_led": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "board_charge_led": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "top_wiring": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "battery_wiring": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "battery_branch_1": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "battery_branch_2": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        },
+        "rod": {
+          "min_mm": 5.0,
+          "intersection_mm3": 0.0
+        }
+      },
+      "travel_before_stop_mm": 0.14905
+    }
+  }
+}

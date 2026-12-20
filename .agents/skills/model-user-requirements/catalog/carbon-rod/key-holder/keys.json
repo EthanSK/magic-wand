@@ -118,7 +118,7 @@
   {
     "id": "touch-key-level",
     "status": "active",
-    "text": "Bring the touch electrode and flush lower pressing lip closer to the height of the four resting keycaps. Reduce the relative step by lowering the touch assembly if it clears or raising the keys as needed. Keep full independent switch travel, socket insertion and wire access. Use the actual fitted cap height where known.",
+    "text": "Bring the touch electrode closer to the height of the four resting keycaps. Reduce the relative step by lowering the touch assembly if it clears or raising the keys as needed. Keep full independent switch travel, socket insertion and wire access. Use the actual fitted cap height where known.",
     "supersedes": [
       "flush-key-deck"
     ]
@@ -137,5 +137,25 @@
     "id": "inside-bottom-socket",
     "status": "active",
     "text": "Fit the lower battery-side wired key socket from the inside, beside the rod channel. With the carrier upside down this is the lower right socket. Leave room for that approach under the curved arm and show it in the assembly sequence."
+  },
+  {
+    "id": "r114-key-scrapes-guide",
+    "status": "evidence",
+    "text": "On R114 the user reports rubbing when pressing the bottom-left key viewed from above. The screenshots show the paired sloping paddle guides on the key deck. The actual amount of deflection and contact point are unknown."
+  },
+  {
+    "id": "keys-clear-of-paddle-guides",
+    "status": "active",
+    "text": "Remove both raised paddle guides beside the lower keys. Do not put protruding stops in the key travel. Allow both keys to press and return independently, including tilted presses. Retain the free OP1 click and guide the moving part within its existing envelope."
+  },
+  {
+    "id": "r116-snap-test",
+    "status": "evidence",
+    "text": "During a deliberate bend test the lower right corner viewed from above broke between the two right keys and partway down the OP1 pin holes. The missing arm may have contributed."
+  },
+  {
+    "id": "keys-web-reinforcement",
+    "status": "active",
+    "text": "Reinforce the path through the two right key positions and the OP1 holes locally with little extra weight. Keep all apertures and moving clearances functional."
   }
 ]

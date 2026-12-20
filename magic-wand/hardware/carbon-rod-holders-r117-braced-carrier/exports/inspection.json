@@ -1,0 +1,146 @@
+{
+  "guide": "eec3acba071ce9576382cee10e8cdcba1cee927dc08b0e1d9d9b09d9aa20b3bb",
+  "physical_fit_verified": false,
+  "geometry": {
+    "mirror_difference_to_branch_mm3": 2e-06,
+    "battery_min_mm": 0.5101,
+    "battery_poses": 25,
+    "contact_outside_spring_mm3": 0,
+    "eyes": [
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      },
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      }
+    ],
+    "rail_sections": 106,
+    "rail_joint_mm2": 3.0187
+  },
+  "paths": {
+    "socket_0": {
+      "poses": 234,
+      "step_mm": 0.1,
+      "lower_carrier_gap_mm": 0.1332,
+      "electronics_gap_capped_mm": 0.8,
+      "seated_to_pack_mm": 4.2894
+    },
+    "socket_3": {
+      "poses": 155,
+      "step_mm": 0.1,
+      "lower_carrier_gap_mm": 0.1594,
+      "electronics_gap_capped_mm": 0.8,
+      "seated_to_pack_mm": 0.45
+    }
+  },
+  "slices": {
+    "primary": {
+      "archive": "1858584b8c1e47ed52c313b2efce078d0cc1966387f514ad5b3a82033f2e276c",
+      "checks": {
+        "socket_0": {
+          "layers": 36,
+          "solid_hits": 0,
+          "support_hits": 0
+        },
+        "socket_3": {
+          "layers": 49,
+          "solid_hits": 0,
+          "support_hits": 7379
+        },
+        "pouch_layers": 42,
+        "pouch_gap_mm": 0.5171,
+        "joint_layers": 48,
+        "minimum_overlap_mm2": 2.64,
+        "backing_mm": [
+          [
+            154,
+            0.5
+          ],
+          [
+            152,
+            0.361
+          ],
+          [
+            147,
+            0.3
+          ],
+          [
+            149,
+            0.224
+          ],
+          [
+            150,
+            0.224
+          ]
+        ],
+        "outside_support_layers": 124,
+        "straight_lift_screened": [
+          149
+        ],
+        "clear_outward_shifts_mm": [
+          0.2,
+          0.3,
+          0.4
+        ]
+      }
+    },
+    "reopened": {
+      "archive": "6a4da840237f4aad1f03a6f0abeb53edcb48cd476ae168d53aee6e067d06b62e",
+      "checks": {
+        "socket_0": {
+          "layers": 36,
+          "solid_hits": 0,
+          "support_hits": 0
+        },
+        "socket_3": {
+          "layers": 49,
+          "solid_hits": 0,
+          "support_hits": 7379
+        },
+        "pouch_layers": 42,
+        "pouch_gap_mm": 0.5171,
+        "joint_layers": 48,
+        "minimum_overlap_mm2": 2.64,
+        "backing_mm": [
+          [
+            154,
+            0.5
+          ],
+          [
+            152,
+            0.361
+          ],
+          [
+            147,
+            0.3
+          ],
+          [
+            149,
+            0.224
+          ],
+          [
+            150,
+            0.224
+          ]
+        ],
+        "outside_support_layers": 124,
+        "straight_lift_screened": [
+          149
+        ],
+        "clear_outward_shifts_mm": [
+          0.2,
+          0.3,
+          0.4
+        ]
+      }
+    }
+  }
+}

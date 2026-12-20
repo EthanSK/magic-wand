@@ -67,7 +67,7 @@
   {
     "id": "r84-ground-bundle-tight",
     "status": "evidence",
-    "text": "After reconnecting the wired XIAO Sense, the user reported that the right-hand pass-through only accepted the wires when squeezed, especially at the bulky shared ground splice. The bottom-right D8 lead was found disconnected after seating. D7 was also flagged, without a separately confirmed disconnect. R84 holder with R83 keeper is the latest verified printed pair. Its 10 \u00d7 3 mm example runs to the CAD rear-left. CAD shows a narrower right exit when viewed from above with USB away. The actual splice and fitted clearance were not measured."
+    "text": "After reconnecting the wired XIAO Sense, the user reported that the right-hand pass-through only accepted the wires when squeezed, especially at the bulky shared ground splice. The bottom-right D8 lead was found disconnected after seating. D7 was also flagged, without a separately confirmed disconnect. R84 holder with R83 keeper is the latest verified printed pair. Its 10 × 3 mm example runs to the CAD rear-left. CAD shows a narrower right exit when viewed from above with USB away. The actual splice and fitted clearance were not measured."
   },
   {
     "id": "r42-wired-keeper-fit",
@@ -144,5 +144,30 @@
     "id": "r114-sense-peg-fit",
     "status": "evidence",
     "text": "The user reported a good initial fit with the printed R114 XIAO lock. The two pegs sit in the holder and block the sliding clip’s exit path without requiring matching holes in the clip. Retention over repeated USB insertions remains unverified."
+  },
+  {
+    "id": "r116-sense-ear-break",
+    "status": "evidence",
+    "text": "The projecting XIAO lock hole features were reported thin and broken during handling. The exact fracture and build quality are unverified. Initial peg fit was previously positive."
+  },
+  {
+    "id": "sense-compact-lock",
+    "status": "active",
+    "text": "Replace the fragile projecting lock ears with a compact, light, well-supported lock. Keep a positive stop, simple engagement, serviceable release and all established clearances."
+  },
+  {
+    "id": "sense-through-keeper",
+    "status": "candidate",
+    "text": "Consider seating the removable transverse pins through the slider itself within the old footprint, thickening it locally if needed. Check actual hole margins and retention before adopting this path."
+  },
+  {
+    "id": "r116-sense-crush",
+    "status": "evidence",
+    "text": "The user crushed the printed holder with fingers. Exact initiation site and applied force are unknown."
+  },
+  {
+    "id": "sense-side-strength",
+    "status": "active",
+    "text": "Thicken the weak side walls and lock supports locally, keeping the holder light and removable with the original wire and rod clearances."
   }
 ]

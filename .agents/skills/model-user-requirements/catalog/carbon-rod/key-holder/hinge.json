@@ -163,7 +163,7 @@
   {
     "id": "touch-cradle-opening-strength",
     "status": "active",
-    "text": "Reinforce both slide-through windows on the underside of the moving DFRobot cradle, including their lower edges and the joins to the paddle. Check the forked lead-in, printed load paths, removal access and full movement. Allow deliberate release and a free click high on the face, at the centre and on the lower lip."
+    "text": "Reinforce both slide-through windows on the underside of the moving DFRobot cradle, including their lower edges and the joins to the paddle. Check the forked lead-in, printed load paths, removal access and full movement. Allow deliberate release and a free click high on the face, at the centre and at both lower corners."
   },
   {
     "id": "touch-shorter-switch-reach",
@@ -241,5 +241,15 @@
     "id": "loop-open-bottom",
     "status": "active",
     "text": "Open both recesses under the moving lift-stop loops through the key-holder deck so the lower edges cannot hit a pocket floor. Preserve the bar, battery retention and hinge support."
+  },
+  {
+    "id": "r114-touch-downforce",
+    "status": "evidence",
+    "text": "The user reports too much downward force on the click switch with the R114 DFRobot hold-down fitted. The amount of preload and cause have not been measured."
+  },
+  {
+    "id": "touch-taller-bar-windows",
+    "status": "active",
+    "text": "Give both slide-through openings on the moving DFRobot cradle appreciably more vertical room so the bar can fit without bending the paddle down onto the switch. Preserve the lower wall thickness, free click, lift capture and bar removal. Check both ends of bar float and the actual printed openings."
   }
 ]

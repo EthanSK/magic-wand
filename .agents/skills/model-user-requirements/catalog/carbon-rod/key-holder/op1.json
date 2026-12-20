@@ -166,7 +166,10 @@
   {
     "id": "op1-tall-clear-locators",
     "status": "superseded",
-    "supersedes": ["op1-shallow-round-locator", "op1-two-matching-locators"],
+    "supersedes": [
+      "op1-shallow-round-locator",
+      "op1-two-matching-locators"
+    ],
     "text": "Use the 4.70 mm diameter of the largest peg in the original R88 test at both OP1 mounting holes. Make the round locators as tall as practical with clearance to the DFRobot cradle through its full click and open travel. Check that a protruding line cannot block the board from seating, preserve the opening paddle, and verify board removal, free click and white lead entry. The second hole and centre spacing remain unmeasured. Do not reprint the earlier comparison gauge for this trial."
   },
   {
@@ -177,7 +180,9 @@
   {
     "id": "op1-match-short-locating-posts",
     "status": "superseded",
-    "supersedes": ["op1-tall-clear-locators"],
+    "supersedes": [
+      "op1-tall-clear-locators"
+    ],
     "text": "Match both OP1 locating knobs to the smaller R92 knob. Keep the 4.70 mm nominal diameter, 3.00 mm exposed height, the working slot-through retention and compatible receiver geometry. Preserve the board insertion and removal route, white plug access and unobstructed click and hood travel. Print the replacement knobs by themselves if they fit the existing carrier."
   },
   {
@@ -193,7 +198,9 @@
   {
     "id": "op1-visible-upper-rim",
     "status": "active",
-    "supersedes": ["op1-shift-mounting-group-down"],
+    "supersedes": [
+      "op1-shift-mounting-group-down"
+    ],
     "text": "The thin edge in question is the visible connector-side rim of the upper circular opening. A cosmetic opening is acceptable when required for the white plug. Undo movement that worsens fit without materially improving that edge. Keep the holes registered with the board and the plug insertion route open."
   },
   {
@@ -228,5 +235,30 @@
     "id": "op1-positive-head",
     "status": "active",
     "text": "Use a low head wider than the actual through opening so the post has a positive stop even under firm insertion. Retain the located board on its seat, preserve removal, keep the connector accessible and leave clearance for a full click and opening. Check both holes and distinguish the board from the carrier bore."
+  },
+  {
+    "id": "switch-surround-depth",
+    "status": "candidate",
+    "text": "Prefer the local rectangular mouse-switch surround to exposed side guides. Consider extending it down by about one or two millimetres only where the OP1 post heads, connector and case stay clear throughout the stroke and service motion."
+  },
+  {
+    "id": "r116-lower-seat-break",
+    "status": "evidence",
+    "text": "The small projection by the lower OP1 plug snapped under hand pressure during insertion on the R116 print. The fracture plane and initial print quality are unknown."
+  },
+  {
+    "id": "op1-lower-seat-brace",
+    "status": "active",
+    "text": "Strengthen the projecting support by the lower plug with minimal extra mass. Keep insertion, positive head seating and removal clear."
+  },
+  {
+    "id": "r116-keyed-plug-loose",
+    "status": "evidence",
+    "text": "The user reports weak hold at the top OP1 plug, especially with the flat correctly aligned. A change in nominal friction or dimensions has not been established. The user felt better grip with the round side bearing on the mouse-switch board. This comparison does not establish the bore, hole diameter or latch condition."
+  },
+  {
+    "id": "op1-keyed-grip",
+    "status": "active",
+    "text": "Improve retention with the flat correctly aligned. Preserve easy insertion, support at the lower opening, removal, board clearance and click movement."
   }
 ]

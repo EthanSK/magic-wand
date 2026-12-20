@@ -22,8 +22,14 @@ def root_joints(text, offset, origin, connected):
     previous = connected
     straight_to_bed = connected.copy()
     joints = []
-    for index in range(2, 16):
-        top = index / 5
+    # The same fifteen tower layers can include a shorter layer followed
+    # by a taller one. Compare every declared Z against actual extrusions
+    # so a missing layer cannot pass as a change in layer height.
+    heights = [float(z) for z in re.findall(r'^; Z_HEIGHT: ([0-9.]+)', bottom, re.MULTILINE)]
+    assert len(heights) == 15 and np.all(np.diff(heights) > 0)
+    assert abs(heights[-1] - 3.) < .001 and len(np.unique(beads[:, 7])) == len(heights)
+    assert np.allclose(heights, np.unique(beads[:, 7]), atol=.0001)
+    for top in heights[1:]:
         current = footprint(beads[np.isclose(beads[:, 7], top)], origin, connected.shape)
         contact = current & previous
         straight_to_bed &= current

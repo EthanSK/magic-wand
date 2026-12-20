@@ -1,0 +1,28 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "f7d6d4f5991a1c8ac90d4a05af9a074d4de887972158bb209978ca52ea8559ae",
+  "file": "R116-Flat-Finger-Rest-A1-mini-PETG-print-only.3mf",
+  "sha256": "5b91974c6409ff8535df19c97a3efd3146cf8956b651d1c326b8b35a0f5ccb75",
+  "gcode_sha256": "d855831de2ee285da86c9c061506696477138e607af0d4a830277f736d92b9ba",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "06301f9fc94b1cc13170502c8bba33e96ca2ba463eddee01d95e92c3a11b2a67",
+    "fixture.json": "0774713ae3ce9566f22b2860e96b27acc2511044ff20607d936923a4cf4abf4f"
+  }
+}

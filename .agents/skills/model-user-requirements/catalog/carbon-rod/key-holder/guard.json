@@ -74,10 +74,59 @@
   },
   {
     "id": "guard-full-size-battery-arc",
-    "status": "active",
+    "status": "superseded",
     "text": "Match the overall width, length and thickness of the complete opposite finger rest on the battery side. Keep both smooth lobes, one continuous curve per branch. Extend the curved arm all the way up to just under the battery rail guard. Check the landing against the actual rail from underneath, not just the front edge of the battery. Preserve the inside socket path and the full battery slide without touching the pouch.",
     "supersedes": [
       "guard-clean-return"
+    ]
+  },
+  {
+    "id": "guard-base-above-three-holes",
+    "status": "superseded",
+    "text": "Viewed from below with the hinge up, curve the battery-side arm up first and then left. Join the actual key holder base just above the three small diamond holes, clear of the rails. Open up access to the bottom-right key and its wired socket. Keep the smooth full-size twin finger rest, both lobes, the battery slide and the rod passage.",
+    "supersedes": [
+      "guard-full-size-battery-arc"
+    ]
+  },
+  {
+    "id": "r114-lower-socket-access",
+    "status": "evidence",
+    "text": "On the printed R114, the user found it too hard to insert the bottom-right key as viewed from underneath. The screenshots identify the return on the battery side. The specific interfering surface and fitted wire bends were not measured."
+  },
+  {
+    "id": "guard-flat-below-pack",
+    "status": "superseded",
+    "text": "Bring the battery-side return straight out of the finger rest at the same level as the opposite side. No outward bump where the finger bears. Turn smoothly into the carrier base just above the middle of the three small holes, below the seated pack, clear of both rails. Preserve lower socket access, all three finger branches and protective coverage. The pack only has to slide back out through the entry. Verify its actual envelope and avoid pushing the return out around an assumed full pass-through.",
+    "supersedes": [
+      "guard-base-above-three-holes"
+    ]
+  },
+  {
+    "id": "r115-finger-bend",
+    "status": "evidence",
+    "text": "In the R115 assembly view the user identified an uncomfortable projection where the finger rests and questioned the displayed battery length and insertion depth. The screenshots show the model. No fitted R115 test or new battery dimensions were supplied."
+  },
+  {
+    "id": "r116-guard-crumble",
+    "status": "evidence",
+    "text": "On the R116 five-part retry, the left finger arm as seen from underneath crumbled. The right arm printed well. Late camera frames show loose strands on the underside. The exact failure sequence is unknown."
+  },
+  {
+    "id": "guard-print-backing",
+    "status": "active",
+    "text": "Check the backing and layer joins of both finger arms, especially the underside left. Improve how the arms print without losing hand comfort or socket access."
+  },
+  {
+    "id": "r116-rail-return-request",
+    "status": "evidence",
+    "text": "The user pointed to the return below the battery in the underside view. Assembly was awkward either way."
+  },
+  {
+    "id": "guard-inner-rail-return",
+    "status": "active",
+    "text": "Join the arm to the top of the inner battery guard again. Keep the finger contact smooth, preserve the battery route and demonstrate the socket assembly order.",
+    "supersedes": [
+      "guard-flat-below-pack"
     ]
   }
 ]

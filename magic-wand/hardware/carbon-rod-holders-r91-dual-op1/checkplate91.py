@@ -344,7 +344,8 @@ def inspect(
     comparator = audit_comparator(archive, poses[GAUGE])
     matches = check_deposition(folder)
     print(
-        "Two OP1 bosses, three comparator stations and seven donor parts verified", flush=True
+        f"Two OP1 bosses, three comparator stations and {len(matches)} part comparisons verified",
+        flush=True,
     )
     write(
         folder / "plate-audit.json",

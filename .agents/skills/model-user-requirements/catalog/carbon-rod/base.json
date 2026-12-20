@@ -109,5 +109,15 @@
     "id": "r114-inner-rail-cleanup",
     "status": "evidence",
     "text": "On R114 the user reported that a piece snapped off inside the battery rail. It is unclear whether the piece was disposable support or part of the permanent guide. Both slices show a straight pull can catch the support under the curved finger rest. The long inner guide, its retaining lip and the joint to the rest should remain intact. The condition of the printed rail is unconfirmed."
+  },
+  {
+    "id": "r116-touch-cradle-release",
+    "status": "evidence",
+    "text": "On the R116 complete plate a loose first-layer loop appeared on the outer brim of the DFRobot cradle. Camera checks showed the cradle in position at layer 15 and displaced by layer 20, with no intact base visible at its original position. Extrusion continued into the empty area until cancellation at layer 24. The cause of release is unresolved. The nine fittings whose programmed layers ended by layer 13 still need physical inspection."
+  },
+  {
+    "id": "r116-slower-cradle-trial",
+    "status": "candidate",
+    "text": "For this R116 retry, try a slower first layer and gentler touch-cradle moves with the wider removable brim. Verify the actual speeds at corners and check adhesion and release in the print before adopting this as a default."
   }
 ]

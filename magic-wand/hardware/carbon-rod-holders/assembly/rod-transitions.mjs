@@ -8,7 +8,9 @@ const same = (a, b) => a === b || (a && b && a.length === b.length && a.every((x
 const rotationIndices = [0, 1, 2, 4, 5, 6, 8, 9, 10];
 const scalarWeights = weight => Array.isArray(weight) ? weight : [weight ?? 0];
 
-function posesDiffer(a, b) {
+export { same as sameTransform };
+
+export function posesDiffer(a, b) {
   for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (id !== 'morphs' && !same(a[id], b[id])) return true;
   }

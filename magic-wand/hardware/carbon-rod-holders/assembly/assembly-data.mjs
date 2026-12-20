@@ -4,7 +4,7 @@
 import { potentialKeyViews } from './keycap-concepts.mjs?v=cirque-cap-view';
 
 import { withStockRods } from './stock-rod.mjs';
-import { interpolatedPose } from './rod-transitions.mjs';
+import { interpolatedPose, posesDiffer, sameTransform as same } from './rod-transitions.mjs';
 import { completeKeys, completeRod } from './rod-build.mjs';
 
 export const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
@@ -42,6 +42,41 @@ function chocCapGeometry(base = CHOC_STEM_TOP, top = CHOC_STEM_TOP + CHOC_CAP_RI
     faces.push([i + 8, j + 8, 12]);
   }
   return { vertices, faces };
+}
+
+// “Finger rest underside” is a fitted inspection pose in older guides. Keep the
+// underside camera and animate the parts that actually pass the fingers, using
+// this revision's own path. Never replace a guide with motion of its own.
+function movingUnderside(detail, battery, key, sockets) {
+  const [step] = detail.steps;
+  const [rest] = step.samples;
+  if (detail.steps.length !== 1 || step.samples.some(sample => posesDiffer(rest, sample))) return detail;
+
+  if (detail.actors.battery) {
+    const [insert, remove] = battery?.steps ?? [];
+    if (battery?.steps.length !== 2 || !detail.actors.battery.file ||
+        battery.actors.battery?.file !== detail.actors.battery.file ||
+        !same(rest.battery, remove.samples[0].battery) ||
+        !same(remove.samples.at(-1).battery, insert.samples[0].battery) ||
+        !same(insert.samples.at(-1).battery, rest.battery)) return detail;
+    return { ...detail, frameTravel: ['battery'], steps: [remove, insert].map(action => ({
+      ...action, samples: action.samples.map(sample => ({ ...rest, battery: sample.battery })),
+    })) };
+  }
+
+  // The earliest underside views contain only the bare carrier. Show the
+  // socket approach under its arms, omitting unrelated switch and rod steps.
+  if (!detail.actors.carrier?.file || detail.actors.carrier.file !== key.actors.carrier?.file) return detail;
+  const ids = Object.keys(sockets);
+  const steps = key.steps.filter(action => action.samples.some(sample =>
+    ids.some(id => !same(sample[id], action.samples[0][id]))));
+  if (!steps.length || steps.some(action => action.samples.some(sample =>
+    !same(sample.carrier, rest.carrier) || ids.some(id => !sample[id])))) return detail;
+  return { ...detail, frameTravel: ids, actors: { ...detail.actors, ...sockets }, steps: steps.map(action => ({
+    ...action, samples: action.samples.map(sample => ({
+      ...rest, ...Object.fromEntries(ids.map(id => [id, sample[id]])),
+    })),
+  })) };
 }
 
 export function groupKeys(modules) {
@@ -113,6 +148,9 @@ export function groupKeys(modules) {
       view.helperActions = [otherKeycaps];
       view.compareCapHeights = id !== 'key';
     }
+  }
+  if (others.finger_rest) {
+    others.finger_rest = movingUnderside(others.finger_rest, others.battery, key, sockets);
   }
   // A guide may name the Keys entry so a detail module listed after it reads as a pair.
   // Compose the whole-rod view with the same bought cap reference as Keys.

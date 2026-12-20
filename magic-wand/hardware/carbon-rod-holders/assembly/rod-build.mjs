@@ -76,7 +76,11 @@ export function completeRod(whole, components) {
       : [[-30, y-48, -12], [30, y+50, 45]];
     const end = component.steps.findIndex(step => step.title === lastStep);
     if (end < 0) throw new Error('Missing assembly step for ' + id + ': ' + lastStep);
-    const afterSlide = mount.afterSlide;
+    // R69 retired the separate rod grip but its archived whole-rod guide
+    // still lists the R68 installation steps. R70 fixed the export. Keep
+    // validating missing steps for any grip that's actually in the model.
+    const afterSlide = mount.afterSlide?.actor === 'rod_collet' && !ids.includes('rod_collet')
+      ? undefined : mount.afterSlide;
     const build = component.steps.slice(0, end + 1).filter(step => !afterSlide?.steps.includes(step.title));
 
     function frame(local, position, include = ids) {

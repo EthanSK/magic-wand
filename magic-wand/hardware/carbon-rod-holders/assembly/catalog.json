@@ -1,81 +1,99 @@
 {
-  "current": "r114",
+  "current": "r117",
   "versions": [
     {
+      "id": "r117",
+      "label": "R117 \u00b7 Reinforced catches and oval press pad",
+      "guide": "../../carbon-rod-holders-r117-braced-carrier/exports/assembly-guide.json",
+      "groupKeys": true
+    },
+    {
+      "id": "r116",
+      "label": "R116 \u00b7 Flat finger rest below the battery",
+      "guide": "../../carbon-rod-holders-r116-flat-rest/exports/assembly-guide.json",
+      "groupKeys": true
+    },
+    {
+      "id": "r115",
+      "label": "R115 \u00b7 Open key access and clear key travel",
+      "guide": "../../carbon-rod-holders-r115-deck-return/exports/assembly-guide.json",
+      "groupKeys": true
+    },
+    {
       "id": "r114",
-      "label": "R114 · Finger rest up to the battery rail",
+      "label": "R114 \u00b7 Finger rest up to the battery rail",
       "guide": "../../carbon-rod-holders-r114-rail-rest/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r113",
-      "label": "R113 · Matching finger rests",
+      "label": "R113 \u00b7 Matching finger rests",
       "guide": "../../carbon-rod-holders-r113-matched-guard/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r112",
-      "label": "R112 · Curved key holder and guided touchpad",
+      "label": "R112 \u00b7 Curved key holder and guided touchpad",
       "guide": "../../carbon-rod-holders-r112-smooth-click/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r111",
-      "label": "R111 · Compact key holder and touchpad",
+      "label": "R111 \u00b7 Compact key holder and touchpad",
       "guide": "../../carbon-rod-holders-r111-compact-click/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r110",
-      "label": "R110 · Touchpad, finger rests and hinge",
+      "label": "R110 \u00b7 Touchpad, finger rests and hinge",
       "guide": "../../carbon-rod-holders-r110-level-keys/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r109",
-      "label": "R109 · Hinge clip and paddle travel",
+      "label": "R109 \u00b7 Hinge clip and paddle travel",
       "guide": "../../carbon-rod-holders-r109-paddle-lift/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r108",
-      "label": "R108 · Hinge pin clip",
+      "label": "R108 \u00b7 Hinge pin clip",
       "guide": "../../carbon-rod-holders-r108-hinge-clip/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r107",
-      "label": "R107 · XIAO wire clip",
+      "label": "R107 \u00b7 XIAO wire clip",
       "guide": "../../carbon-rod-holders-r107-wire-keeper/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r106",
-      "label": "R106 · Push-fit key sockets",
+      "label": "R106 \u00b7 Push-fit key sockets",
       "guide": "../../carbon-rod-holders-r106-socket-fit/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r105",
-      "label": "R105 · OP1 guide and touchpad clearance",
+      "label": "R105 \u00b7 OP1 guide and touchpad clearance",
       "guide": "../../carbon-rod-holders-r105-touch-clearance/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r104",
-      "label": "R104 · More room to click",
+      "label": "R104 \u00b7 More room to click",
       "guide": "../../carbon-rod-holders-r104-clean-carrier/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r103",
-      "label": "R103 · Flush touch paddle",
+      "label": "R103 \u00b7 Flush touch paddle",
       "guide": "../../carbon-rod-holders-r103-flush-paddle/exports/assembly-guide.json",
       "groupKeys": true
     },
     {
       "id": "r102",
-      "label": "R102 · Snugger rod grips",
+      "label": "R102 \u00b7 Snugger rod grips",
       "guide": "../../carbon-rod-holders-r102-rod-grip/exports/assembly-guide.json",
       "groupKeys": true
     },

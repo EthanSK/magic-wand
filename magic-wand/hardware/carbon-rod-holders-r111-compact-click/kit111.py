@@ -21,7 +21,7 @@ LABEL='R111-Compact-Keys-Touch-and-XIAO-Lock-A1-mini-PETG-print-only.3mf'
 SLICE=next(H.glob('*-r45-*/slice45.py'))
 
 
-def assemble(folder, *, carrier=None, paddle=None, title='R111 compact keys, touchpad and XIAO lock'):
+def assemble(folder, *, carrier=None, paddle=None, holder=None, title='R111 compact keys, touchpad and XIAO lock'):
     from kit105 import SHIFTS
     from audit108 import checks
     # Regenerate the qualified subassemblies. Preserve the painted supports
@@ -30,7 +30,11 @@ def assemble(folder, *, carrier=None, paddle=None, title='R111 compact keys, tou
     key(src/'key',carrier)
     loose(src/'moving',paddle)
     for kind in ('holder','peg'):
-        xiao(src/kind)
+        if kind=='holder' and holder is not None:
+            from plate111 import xiao_part
+            xiao_part(src/kind,HOLDER,holder)
+        else:
+            xiao(src/kind)
     path=src/'key/layout.3mf'
     data,m,o,r=unpack(path)
     folder.mkdir(exist_ok=True,parents=True)

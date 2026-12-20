@@ -1,0 +1,142 @@
+{
+  "primary": {
+    "archive": "1858584b8c1e47ed52c313b2efce078d0cc1966387f514ad5b3a82033f2e276c",
+    "sections": {
+      "backing_0": {
+        "layers": 19,
+        "start_mm": 47.4,
+        "end_mm": 51.0
+      },
+      "leaf_0": {
+        "layers": 38,
+        "start_mm": 48.2,
+        "end_mm": 55.6
+      },
+      "backing_1": {
+        "layers": 19,
+        "start_mm": 30.4,
+        "end_mm": 34.0
+      },
+      "leaf_1": {
+        "layers": 38,
+        "start_mm": 31.2,
+        "end_mm": 38.6
+      },
+      "along_pin_holes": {
+        "layers": 87,
+        "start_mm": 37.4,
+        "end_mm": 54.6
+      },
+      "between_keys": {
+        "layers": 6,
+        "start_mm": 31.6,
+        "end_mm": 32.6
+      },
+      "beside_keys": {
+        "layers": 100,
+        "start_mm": 28.2,
+        "end_mm": 48.0
+      },
+      "ramp_-1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      },
+      "ramp_1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      },
+      "lock_-1": {
+        "layers": 28,
+        "start_mm": 28.8,
+        "end_mm": 34.2
+      },
+      "side_-1": {
+        "layers": 85,
+        "start_mm": 2.6,
+        "end_mm": 19.4
+      },
+      "lock_1": {
+        "layers": 28,
+        "start_mm": 28.8,
+        "end_mm": 34.2
+      },
+      "side_1": {
+        "layers": 85,
+        "start_mm": 2.6,
+        "end_mm": 19.4
+      }
+    }
+  },
+  "reopened": {
+    "archive": "6a4da840237f4aad1f03a6f0abeb53edcb48cd476ae168d53aee6e067d06b62e",
+    "sections": {
+      "backing_0": {
+        "layers": 19,
+        "start_mm": 47.4,
+        "end_mm": 51.0
+      },
+      "leaf_0": {
+        "layers": 38,
+        "start_mm": 48.2,
+        "end_mm": 55.6
+      },
+      "backing_1": {
+        "layers": 19,
+        "start_mm": 30.4,
+        "end_mm": 34.0
+      },
+      "leaf_1": {
+        "layers": 38,
+        "start_mm": 31.2,
+        "end_mm": 38.6
+      },
+      "along_pin_holes": {
+        "layers": 87,
+        "start_mm": 37.4,
+        "end_mm": 54.6
+      },
+      "between_keys": {
+        "layers": 6,
+        "start_mm": 31.6,
+        "end_mm": 32.6
+      },
+      "beside_keys": {
+        "layers": 100,
+        "start_mm": 28.2,
+        "end_mm": 48.0
+      },
+      "ramp_-1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      },
+      "ramp_1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      },
+      "lock_-1": {
+        "layers": 28,
+        "start_mm": 28.8,
+        "end_mm": 34.2
+      },
+      "side_-1": {
+        "layers": 85,
+        "start_mm": 2.6,
+        "end_mm": 19.4
+      },
+      "lock_1": {
+        "layers": 28,
+        "start_mm": 28.8,
+        "end_mm": 34.2
+      },
+      "side_1": {
+        "layers": 85,
+        "start_mm": 2.6,
+        "end_mm": 19.4
+      }
+    }
+  }
+}

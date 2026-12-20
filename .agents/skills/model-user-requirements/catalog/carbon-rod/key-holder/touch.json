@@ -79,7 +79,7 @@
   },
   {
     "id": "touch-lip-root",
-    "status": "active",
+    "status": "superseded",
     "text": "Thicken the root of the small angled thumb lip a little so it survives cleanup. Keep the pad within reach at the lower edge and distinguish the permanent lip from removable support."
   },
   {
@@ -94,10 +94,39 @@
   },
   {
     "id": "touch-edge-full-width",
-    "status": "active",
+    "status": "superseded",
     "text": "Make the lower press lip about twice the R111 thickness, rounded and continuous out to both board corners. Keep the edge near flush, the low thumb position and the board, plug and clip clearances.",
     "supersedes": [
       "touch-thumb-edge"
     ]
+  },
+  {
+    "id": "touch-corner-no-lip",
+    "status": "active",
+    "text": "Remove the separate lower thumb lip altogether. End the DFRobot cradle at the board with the lower corners accessible for resting the thumb directly on the touch area. Keep the seat, smooth edges, full click and free return.",
+    "supersedes": [
+      "touch-lip-root",
+      "touch-edge-full-width"
+    ]
+  },
+  {
+    "id": "r116-touch-huano-report",
+    "status": "evidence",
+    "text": "Click unreliable with the new OP1 switches. The user could not see the expected contact on the paddle underside. A missing printed feature, switch height or cause was not measured."
+  },
+  {
+    "id": "touch-huano-contact",
+    "status": "active",
+    "text": "Centre a well-supported oval contact over the Huano 100m OP1 actuator. Check reach, return, printed layers and surrounding clearance. Other switch types are secondary."
+  },
+  {
+    "id": "r116-flexing-end",
+    "status": "evidence",
+    "text": "The filled lower rectangle of the touch cradle bends easily by hand."
+  },
+  {
+    "id": "touch-end-support",
+    "status": "active",
+    "text": "Brace the filled lower end underneath with light triangular transitions or equivalent. Keep the lip off and preserve free click travel."
   }
 ]

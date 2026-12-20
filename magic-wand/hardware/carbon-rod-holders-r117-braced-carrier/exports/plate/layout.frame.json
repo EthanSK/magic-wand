@@ -1,0 +1,100 @@
+{
+  "names": [
+    "Key_Carrier",
+    "Touch_Paddle",
+    "XIAO_Rod_Holder"
+  ],
+  "parts": {
+    "Key_Carrier": {
+      "source": "../key-carrier.stl",
+      "source_sha256": "0fa287c3f5dd39f3bae0f53c81202a7fc321c9003cd238a9ca5c89505b7886fa",
+      "assembly_to_machine": [
+        [
+          1.0,
+          -0.0,
+          -0.0,
+          94.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          105.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          42.05017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Touch_Paddle": {
+      "source": "../Touch_Paddle-assembly.stl",
+      "source_sha256": "0a619ab851e090eac15fddf4a48c29f587ba111e0591ee288cab5296c69eb429",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          96.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          37.65
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.300172805786133
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "XIAO_Rod_Holder": {
+      "source": "../XIAO_Rod_Holder-assembly.stl",
+      "source_sha256": "7c627cdf10efb1c2fe57618eec7b520f9abf08378c50614fca801c8b9437b6b7",
+      "assembly_to_machine": [
+        [
+          0.0,
+          -6.123233995736766e-17,
+          -1.0,
+          169.17037105560303
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          47.84000038146972
+        ],
+        [
+          0.0,
+          -1.0,
+          6.123233995736766e-17,
+          23.399999618530273
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "layout_sha256": "03e6830036a692702b3e9db1d939319ddd2fb32d980431d09f3763e372816fd3"
+}

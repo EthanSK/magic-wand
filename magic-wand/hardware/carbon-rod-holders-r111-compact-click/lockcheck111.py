@@ -63,21 +63,24 @@ def distances(scene,title,name,neighbours):
     return result
 
 
-def verify():
-    s=Fitted()
+def verify(guide=GUIDE, *, revision_extras=None):
+    s=Fitted(guide)
     old=Fitted(OUT.parents[1]/'carbon-rod-holders-r110-level-keys/exports/assembly-guide.json')
     holder=s.at('holder')
     previous=old.at('holder')
     # Check the only added material is behind the original clip channels.
     extra=holder-previous
-    assert abs((previous-holder).volume())<.001 and extra.bounding_box()[4]<-4.999
-    assert 90<extra.volume()<102
+    assert abs((previous-holder).volume())<.001
+    if revision_extras is None:
+        assert extra.bounding_box()[4]<-4.999 and 90<extra.volume()<102
+    else:
+        revision_extras(holder,extra)
     assert s.frames('Slide the clip back')==s.frames('Slide towards the USB port')[::-1]
     wires=['top_wiring','battery_wiring','battery_branch_1','battery_branch_2']
     board=[k for k in s.parts if k.startswith('board')]
     assert s.frames('Slide towards the USB port')==old.frames('Slide towards the USB port')
     # The insertion sequence uses the spring faces shown in the viewer.
-    result={'guide':digest(GUIDE),'physical_fit_verified':False,'extra_volume_mm3':round(float(extra.volume()),4)}
+    result={'guide':digest(guide),'physical_fit_verified':False,'extra_volume_mm3':round(float(extra.volume()),4)}
     for action in ['Bring the clip down over the wires','Slide towards the USB port']:
         tests=distances(s,action,'keeper',['holder',*board,*wires])
         print(action,tests,flush=True)

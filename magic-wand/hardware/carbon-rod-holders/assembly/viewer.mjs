@@ -162,6 +162,19 @@ function fit() {
   if (!group) return;
   const bounds = new THREE.Box3();
   for (const [id, object] of Object.entries(actors)) if (object.visible && module.actors[id].frame !== false) bounds.expandByObject(object);
+  // Fit the full underside demonstration once. Scrubbing and replay then
+  // leave the camera alone, including any manual rotation and zoom.
+  if (module.frameTravel) {
+    const transform = new THREE.Matrix4();
+    for (const id of module.frameTravel) {
+      const geometry = actors[id].geometry;
+      if (!geometry.boundingBox) geometry.computeBoundingBox();
+      for (const step of module.steps) for (const sample of step.samples) {
+        transform.set(...sample[id], 0, 0, 0, 1);
+        bounds.union(geometry.boundingBox.clone().applyMatrix4(transform));
+      }
+    }
+  }
   const frameBounds = rodBounds ?? module.steps[Number(document.body.dataset.step)]?.frameBounds ?? module.frameBounds;
   if (frameBounds) {
     bounds.min.fromArray(frameBounds[0]);
@@ -301,7 +314,7 @@ function showComponentViews(component, selectedView = component.defaultView) {
 }
 
 async function chooseModule() {
-  const request = ++loadId; tools?.assembly.pause(); document.body.dataset.ready = 'loading';
+  const request = ++loadId; tools?.assembly.setLoading(); document.body.dataset.ready = 'loading';
   const component = components[modules.value], viewId = componentView.value;
   const next = component.views[viewId];
   keyHeights.hidden = !next.compareCapHeights;
@@ -339,7 +352,9 @@ async function chooseModule() {
     installModelActions(module.helperActions);
     manualCutaway = false; effectiveCutaway = undefined;
     keyMechanism.setAttribute('aria-pressed', 'false');
-    conceptStatus.hidden = !module.status;
+    // Keep warnings over the model, but don't cover the moving battery
+    // with a second copy of the revision title already in the toolbar.
+    conceptStatus.hidden = !module.status || module.status === versions.selectedOptions[0]?.text;
     conceptStatus.textContent = module.status ?? '';
     conceptStatus.dataset.limited = String(Boolean(module.comparisonOnly));
     document.getElementById('part-note').textContent = module.note;
@@ -384,7 +399,7 @@ function showError(error) {
 }
 async function chooseVersion(preferred, preferredView) {
   const versionRequest = ++versionLoadId; ++loadId;
-  tools?.assembly.pause();
+  tools?.assembly.setLoading();
   modules.disabled = componentView.disabled = true;
   const version = catalog.versions.find(item => item.id === versions.value);
   const nextGuideUrl = version.guide ? new URL(version.guide, base) : base;
@@ -456,7 +471,7 @@ try {
   });
   versions.addEventListener('change', () => {
     const requestedVersion = versions.value;
-    chooseVersion(modules.value).catch(error => {
+    chooseVersion(modules.value, componentView.value).catch(error => {
       if (versions.value !== requestedVersion) return;
       if (components) {
         versions.value = document.body.dataset.version;

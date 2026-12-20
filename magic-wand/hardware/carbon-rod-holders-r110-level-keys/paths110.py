@@ -12,8 +12,14 @@ def clip_section(points, frame):
     beads=points[use].astype(float)
     beads[:,:2]-=[x,y]
     results=[]
-    for layer in range(1,round(T/.2)+1):
-        p=beads[abs(beads[:,7]-.2*layer)<.005]
+    # Use actual deposition heights. A synchronised variable layer can
+    # move an intermediate surface without changing the total thickness.
+    levels=np.unique(np.round(beads[(beads[:,7]>0)&(beads[:,7]<=T+.005),7],4))
+    assert len(levels)==round(T/.2) and abs(levels[-1]-T)<.005, levels
+    assert np.allclose(levels, np.arange(1,len(levels)+1)*.2, atol=.005) or (
+        len(levels)==6 and np.allclose(levels,[.2,.4,.6,.8,.94,1.2],atol=.005)), levels
+    for layer,height in enumerate(levels,1):
+        p=beads[abs(beads[:,7]-height)<.005]
         def spans(at):
             rr=(p[:,3]/2)**2-(p[:,1]-at)**2
             xx=p[rr>0,0]

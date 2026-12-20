@@ -48,5 +48,10 @@
     "id": "viewer-drawing",
     "status": "active",
     "text": "Provide a small drawing-mode button at the top left of the 3D viewer so the user can mark the displayed model and send screenshots to the agent."
+  },
+  {
+    "id": "viewer-play-from-detail",
+    "status": "active",
+    "text": "Play and dragging the timeline must show real assembly movement from the key detail view. Keep the selected revision and component. Test the transport at the ends and across view changes."
   }
 ]

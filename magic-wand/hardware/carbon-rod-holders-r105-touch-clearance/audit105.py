@@ -91,7 +91,29 @@ def inspect(path, project):
     assert all(not a['unbacked_islands'] for a in tower['root_joints'])
     v,roles,_=q.extrusion_points(program.decode(),.066)
     layer=np.rint(v[:,7]*5).astype(int)
-    assert np.max(abs(layer*.2-v[:,7]))<.001
+    # Some lip-free paddles need one pair of unequal layers at the switch
+    # tip. Read it from every project object. Rounding alone must never
+    # accept off-grid output or let two layers share a footprint index.
+    with ZipFile(project) as layout:
+        bands=ET.fromstring(layout.read(LAYERS))
+    custom={}
+    for obj in bands:
+        spans=[tuple(round(float(x),5) for x in (r.get('min_z'),r.get('max_z'),opt.text))
+               for r in obj for opt in r.findall("option[@opt_key='layer_height']")
+               if abs(float(opt.text)-.2)>.0001]
+        if spans:
+            custom[int(obj.get('id'))]=spans
+    target=layer*.2
+    if custom:
+        assert set(custom)==set(range(1,len(NAMES)+1))
+        pair=custom[1]
+        assert len(pair)==2 and all(spans==pair for spans in custom.values())
+        (start,joint,first),(join,end,second)=pair
+        assert start==.8 and end==1.2 and joint==join and .92<=joint<=1.08
+        assert abs(joint-start-first)<.0001 and abs(end-joint-second)<.0001
+        assert np.all(np.isin([4,5,6,7],layer))
+        target[layer==5]=joint
+    assert np.max(abs(target-v[:,7]))<.001
     assert (v[:,:2]-v[:,3:4]/2).min()>0 and (v[:,:2]+v[:,3:4]/2).max()<180
     prime=v[:,5]==roles.index('Prime tower')
     report=dict(tower=tower,tower_layers=len(np.unique(layer[prime])), gcode_sha256=sha256(program).hexdigest(),

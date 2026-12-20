@@ -124,7 +124,7 @@ def check(v,roles,frame,names,ids):
     return info
 
 
-def peg_passage(name,rows,roles,metadata):
+def peg_passage(name,rows,roles,metadata, *, slot_top=17.35):
     """Look through both peg passages and the actual flat-printed taper."""
     dims=json.loads((OUT/'sense111.json').read_text())
     slot=dims['holder']['slot']
@@ -153,7 +153,7 @@ def peg_passage(name,rows,roles,metadata):
         # The layers are perpendicular to the rod. Check both strips along
         # the full through slot and measure the first and last bridge edges.
         u=x*side-cx
-        lane=(abs(y-cy)<.85)&(z+r>15.55)&(z-r<17.35)&(abs(u)<2.6)
+        lane=(abs(y-cy)<.85)&(z+r>15.55)&(z-r<slot_top)&(abs(u)<2.6)
         ends=lane&(u<0)
         starts=lane&(u>0)
         left=float((u[ends]+r[ends]).max())
@@ -166,7 +166,7 @@ def peg_passage(name,rows,roles,metadata):
             below=at&(y<cy)
             above=at&(y>cy)
             taper[str(height)]=round(float((y[above]-h[above]).min()-(y[below]+h[below]).max()),4)
-        wall=(abs(u)<1.1)&(y+h<cy-.5)&(z+r>15.55)&(z-r<17.35)
+        wall=(abs(u)<1.1)&(y+h<cy-.5)&(z+r>15.55)&(z-r<slot_top)
         rear=len(np.unique(np.round(y[wall],3)))
         row=dict(clear_x_mm=round(right-left,4),both_rails_layers=layers,rear_wall_layers=rear,opening_at_z_mm=taper)
         print('Stop slot',side,row,flush=True)
@@ -175,7 +175,7 @@ def peg_passage(name,rows,roles,metadata):
     return found
 
 
-def seating(holder, peg, roles, holder_frame, peg_frame, side):
+def seating(holder, peg, roles, holder_frame, peg_frame, side, *, slot_top=None):
     """Where do the two tapers first bear, given the actual layer steps?
 
     A peg has no shoulder at the nominal contact height. A tighter slot seats it
@@ -183,6 +183,9 @@ def seating(holder, peg, roles, holder_frame, peg_frame, side):
     and keep more than half the tab engaged. Do not force it to CAD depth.
     """
     from sense111 import SLOT_X, TOP, UNDER, MIDDLE, PEG_X, TIP, STAND, TAB, LIP
+    if slot_top is not None:
+        STAND -= slot_top-TOP
+        TOP = slot_top
     def actual(rows,frame):
         skipped=[i for i,n in enumerate(roles) if n.startswith(('Support','Brim','Skirt','Prime tower','Raft'))]
         p=rows[~np.isin(rows[:,5],skipped)].astype(float)

@@ -1,0 +1,28 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "1c637d6653d82e9bb824ebc1ac206bb1504afb9b67e38ff1f779e8bf2453ef1c",
+  "file": "R115-Deck-Return-and-Free-Keys-A1-mini-PETG-print-only.3mf",
+  "sha256": "20f54be2753e60aa9d92ae649ecc63d4fe44ff1f0c4a81aef6dda2ade2114efe",
+  "gcode_sha256": "a14bd78cf6536b5a477c17eb1b88b0da40c5678f16f536b0a127664a20d57bbe",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "cf95cfe846bf29846d977a32c0cd9a77d061917c68bffe8c9bbec171de60e82b",
+    "fixture.json": "4c63aa4f8a1ec4121b1f4cb8025c4803925d9d2293872024020ff9b8579f3429"
+  }
+}

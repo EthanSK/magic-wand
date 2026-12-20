@@ -1,0 +1,318 @@
+{
+  "guide": "99c90f1ef77773ef6bbdcc99120d7152000df2a3ae8bce3e11225be128e290fe",
+  "physical_fit_verified": false,
+  "geometry": {
+    "mirror_difference_to_branch_mm3": 2e-06,
+    "battery_min_mm": 0.6261,
+    "battery_poses": 25,
+    "contact_outside_spring_mm3": 0,
+    "eyes": [
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      },
+      {
+        "width_mm": 12.3056,
+        "holes_mm2": [
+          1.745,
+          3.251
+        ]
+      }
+    ],
+    "root_sections": 173,
+    "root_mm2": 4.1578,
+    "rod_mm": 1.2214,
+    "rail_offset_y_mm": 0.68
+  },
+  "paths": {
+    "socket_0": {
+      "poses": 234,
+      "step_mm": 0.1,
+      "lower_carrier_gap_mm": 0.1332,
+      "electronics_gap_capped_mm": 0.8,
+      "seated_to_pack_mm": 4.2894
+    },
+    "socket_3": {
+      "poses": 167,
+      "step_mm": 0.1,
+      "lower_carrier_gap_mm": 0.1982,
+      "electronics_gap_capped_mm": 0.8,
+      "seated_to_pack_mm": 0.45
+    }
+  },
+  "slices": {
+    "primary": {
+      "archive": "1c637d6653d82e9bb824ebc1ac206bb1504afb9b67e38ff1f779e8bf2453ef1c",
+      "checks": {
+        "windows": [
+          {
+            "side": -1,
+            "opening_mm": 3.6,
+            "lower_wall_mm": 1.6,
+            "lower_layers": 8,
+            "under_bar_mm": 0.82,
+            "over_bar_mm": 1.78,
+            "support_points": 0
+          },
+          {
+            "side": 1,
+            "opening_mm": 3.6,
+            "lower_wall_mm": 1.6,
+            "lower_layers": 8,
+            "under_bar_mm": 0.82,
+            "over_bar_mm": 1.78,
+            "support_points": 0
+          }
+        ],
+        "front_y_mm": -7.4594,
+        "wall_layers": 12,
+        "early_z_mm": [
+          0.2,
+          0.4,
+          0.6,
+          0.8,
+          0.94,
+          1.2,
+          1.4
+        ],
+        "through_slots": [
+          {
+            "side": -1,
+            "wall_layers": [
+              32,
+              32
+            ],
+            "blocked": 0,
+            "side_gap_mm": 0.598
+          },
+          {
+            "side": 1,
+            "wall_layers": [
+              32,
+              32
+            ],
+            "blocked": 0,
+            "side_gap_mm": 0.598
+          }
+        ],
+        "seat_top_mm": 12.17,
+        "socket_0": {
+          "layers": 36,
+          "solid_hits": 0,
+          "support_hits": 0
+        },
+        "socket_3": {
+          "layers": 49,
+          "solid_hits": 0,
+          "support_hits": 201
+        },
+        "separate_support_bands": [
+          {
+            "layers": [
+              29,
+              131
+            ],
+            "min_outward_mm": 0.4
+          },
+          {
+            "layers": [
+              132,
+              152
+            ],
+            "min_outward_mm": 0.5
+          }
+        ],
+        "diagonal_release_dx_per_drop": [
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ],
+        "pouch_layers": 36,
+        "pouch_gap_mm": 0.8675,
+        "joint_layers": 38,
+        "minimum_overlap_mm2": 5.48,
+        "stem_layers": 8,
+        "minimum_stem_mm2": 7.7,
+        "backing_mm": [
+          [
+            114,
+            0.943
+          ],
+          [
+            153,
+            0.447
+          ],
+          [
+            115,
+            0.424
+          ],
+          [
+            116,
+            0.361
+          ],
+          [
+            119,
+            0.361
+          ]
+        ],
+        "outside_support_layers": 124,
+        "straight_lift_screened": [
+          115,
+          116,
+          118,
+          120,
+          122,
+          126,
+          130,
+          131,
+          132,
+          136,
+          138,
+          139,
+          140,
+          144
+        ],
+        "clear_outward_shifts_mm": []
+      }
+    },
+    "reopened": {
+      "archive": "b077a748c3ff8049c0e671bb3783f102f55487954d30dade4ca32145202f0e67",
+      "checks": {
+        "windows": [
+          {
+            "side": -1,
+            "opening_mm": 3.6,
+            "lower_wall_mm": 1.6,
+            "lower_layers": 8,
+            "under_bar_mm": 0.82,
+            "over_bar_mm": 1.78,
+            "support_points": 0
+          },
+          {
+            "side": 1,
+            "opening_mm": 3.6,
+            "lower_wall_mm": 1.6,
+            "lower_layers": 8,
+            "under_bar_mm": 0.82,
+            "over_bar_mm": 1.78,
+            "support_points": 0
+          }
+        ],
+        "front_y_mm": -7.4594,
+        "wall_layers": 12,
+        "early_z_mm": [
+          0.2,
+          0.4,
+          0.6,
+          0.8,
+          0.94,
+          1.2,
+          1.4
+        ],
+        "through_slots": [
+          {
+            "side": -1,
+            "wall_layers": [
+              32,
+              32
+            ],
+            "blocked": 0,
+            "side_gap_mm": 0.598
+          },
+          {
+            "side": 1,
+            "wall_layers": [
+              32,
+              32
+            ],
+            "blocked": 0,
+            "side_gap_mm": 0.598
+          }
+        ],
+        "seat_top_mm": 12.17,
+        "socket_0": {
+          "layers": 36,
+          "solid_hits": 0,
+          "support_hits": 0
+        },
+        "socket_3": {
+          "layers": 49,
+          "solid_hits": 0,
+          "support_hits": 201
+        },
+        "separate_support_bands": [
+          {
+            "layers": [
+              29,
+              131
+            ],
+            "min_outward_mm": 0.4
+          },
+          {
+            "layers": [
+              132,
+              152
+            ],
+            "min_outward_mm": 0.5
+          }
+        ],
+        "diagonal_release_dx_per_drop": [
+          0.5,
+          0.6,
+          0.7,
+          0.8
+        ],
+        "pouch_layers": 36,
+        "pouch_gap_mm": 0.8675,
+        "joint_layers": 38,
+        "minimum_overlap_mm2": 5.48,
+        "stem_layers": 8,
+        "minimum_stem_mm2": 7.7,
+        "backing_mm": [
+          [
+            114,
+            0.943
+          ],
+          [
+            153,
+            0.447
+          ],
+          [
+            115,
+            0.424
+          ],
+          [
+            116,
+            0.361
+          ],
+          [
+            119,
+            0.361
+          ]
+        ],
+        "outside_support_layers": 124,
+        "straight_lift_screened": [
+          115,
+          116,
+          118,
+          120,
+          122,
+          126,
+          130,
+          131,
+          132,
+          136,
+          138,
+          139,
+          140,
+          144
+        ],
+        "clear_outward_shifts_mm": []
+      }
+    }
+  }
+}
