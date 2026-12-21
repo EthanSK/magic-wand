@@ -1,0 +1,32 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "736e56d3cca225c6e66870e741e9437284a0400770914bb92a63cc1479a980e3",
+  "file": "R118-Oval-Key-Holder-and-Spares-A1-mini-PETG-print-only.3mf",
+  "sha256": "261bb7b95ce4ee367c2883c34c6ced49dc9fc30629e7058413a493c0e4f58655",
+  "gcode_sha256": "e36d143b038151883ed95fe7ffe4d40c119f327dc919bfd3834f7e96d6e32078",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Key_Carrier",
+    "Lift_Stop_Bar",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "fixture.json": "c1e71908a27216fb9333c0e112e4e91666e8e3d3734e0e132c1854c08938e169",
+    "bridges.json": "653b83ad705d166a4a28f17ef39d85cceca8db0db4a9c7b493bd445a5f2c5a3b",
+    "interfaces.json": "6ec9ad4e68c0cb25dfd64782324e59227d32cc851daecce6b5cf0fc140c42059",
+    "joints.json": "d32b798503fbdab5d7e885a0367a1280474f1791ec3f7e80ca8430b06696eaf6",
+    "checks.json": "e8be78d2fc592d7014cd33a1c0394137e3fa6d81f4a5cc856567d85c373c1d6a",
+    "installed.json": "869342417097e523a3a771dd1a3b1499ef11caed1f9ef4b07329b0a298e7e534",
+    "inspection.json": "1fb647526ae63322e6ec03a646315a72455add96e5abbed1177329cb5c55b48c",
+    "fit.json": "87d8b4ea0de257998044ae5f300bf3a27698c4844604095d972ae74fc2e3ae65",
+    "yaw.json": "915887f7c040b2d8cd2a62a5a9507892fdf20c839c37ca1f1528b39f9595a362"
+  }
+}

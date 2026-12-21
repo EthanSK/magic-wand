@@ -49,6 +49,12 @@ Compare matched slices before claiming a saving. Count both ends of a
 closed perimeter when its seam lies inside a breakaway tie. Verify their
 line-width overlap and continuity into both pads before accepting it.
 
+For a small press tip, check the filled centre and the overlap from the
+paddle floor through each deposited layer. Separate end traces can pass
+a width-only test. [R118](hardware/carbon-rod-holders-r118-oval-contact/)
+checks the centre, the switch case and the button separately. Keep the
+post bearings distinct from the clearances around the soldered pins.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

@@ -260,5 +260,15 @@
     "id": "op1-keyed-grip",
     "status": "active",
     "text": "Improve retention with the flat correctly aligned. Preserve easy insertion, support at the lower opening, removal, board clearance and click movement."
+  },
+  {
+    "id": "r117-bottom-guide",
+    "status": "evidence",
+    "text": "With the new switch board the user identified a small raised feature beside the lower post in the R117 viewer and reported the board needs room to seat lower. The actual board shape and play have not been measured."
+  },
+  {
+    "id": "op1-lower-guide-relief",
+    "status": "active",
+    "text": "Relieve the lower guide slightly. Reduce unnecessary hole play where it actually locates the board. Keep pin access, solder and contact clearance, full post insertion and click alignment."
   }
 ]

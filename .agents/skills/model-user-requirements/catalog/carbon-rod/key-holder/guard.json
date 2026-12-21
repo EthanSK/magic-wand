@@ -128,5 +128,15 @@
     "supersedes": [
       "guard-flat-below-pack"
     ]
+  },
+  {
+    "id": "r117-rest-bump",
+    "status": "evidence",
+    "text": "On R117 the user reports a bump at the transition from the index-finger rest into the battery rail arm."
+  },
+  {
+    "id": "guard-level-departure",
+    "status": "active",
+    "text": "Leave the battery-side index rest at its own level and curve gradually to the existing fixed inner rail connection. Avoid a raised step at the finger. Keep the battery, plug and wired socket routes clear."
   }
 ]

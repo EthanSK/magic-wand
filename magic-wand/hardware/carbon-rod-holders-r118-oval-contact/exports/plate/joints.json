@@ -1,0 +1,102 @@
+{
+  "primary": {
+    "archive": "736e56d3cca225c6e66870e741e9437284a0400770914bb92a63cc1479a980e3",
+    "sections": {
+      "backing_0": {
+        "layers": 19,
+        "start_mm": 47.4,
+        "end_mm": 51.0
+      },
+      "leaf_0": {
+        "layers": 38,
+        "start_mm": 48.2,
+        "end_mm": 55.6
+      },
+      "backing_1": {
+        "layers": 19,
+        "start_mm": 30.4,
+        "end_mm": 34.0
+      },
+      "leaf_1": {
+        "layers": 38,
+        "start_mm": 31.2,
+        "end_mm": 38.6
+      },
+      "along_pin_holes": {
+        "layers": 87,
+        "start_mm": 37.4,
+        "end_mm": 54.6
+      },
+      "between_keys": {
+        "layers": 6,
+        "start_mm": 31.6,
+        "end_mm": 32.6
+      },
+      "beside_keys": {
+        "layers": 100,
+        "start_mm": 28.2,
+        "end_mm": 48.0
+      },
+      "ramp_-1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      },
+      "ramp_1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      }
+    }
+  },
+  "reopened": {
+    "archive": "534187ca52bfc30bf393e0b0adb688b3da1716eaa54d9867659eae062b193bce",
+    "sections": {
+      "backing_0": {
+        "layers": 19,
+        "start_mm": 47.4,
+        "end_mm": 51.0
+      },
+      "leaf_0": {
+        "layers": 38,
+        "start_mm": 48.2,
+        "end_mm": 55.6
+      },
+      "backing_1": {
+        "layers": 19,
+        "start_mm": 30.4,
+        "end_mm": 34.0
+      },
+      "leaf_1": {
+        "layers": 38,
+        "start_mm": 31.2,
+        "end_mm": 38.6
+      },
+      "along_pin_holes": {
+        "layers": 87,
+        "start_mm": 37.4,
+        "end_mm": 54.6
+      },
+      "between_keys": {
+        "layers": 6,
+        "start_mm": 31.6,
+        "end_mm": 32.6
+      },
+      "beside_keys": {
+        "layers": 100,
+        "start_mm": 28.2,
+        "end_mm": 48.0
+      },
+      "ramp_-1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      },
+      "ramp_1": {
+        "layers": 9,
+        "start_mm": 1.4,
+        "end_mm": 3.0
+      }
+    }
+  }
+}

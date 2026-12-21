@@ -1,6 +1,12 @@
 {
-  "current": "r117",
+  "current": "r118",
   "versions": [
+    {
+      "id": "r118",
+      "label": "R118 \u00b7 Oval switch pad and level finger rest",
+      "guide": "../../carbon-rod-holders-r118-oval-contact/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r117",
       "label": "R117 \u00b7 Reinforced catches and oval press pad",

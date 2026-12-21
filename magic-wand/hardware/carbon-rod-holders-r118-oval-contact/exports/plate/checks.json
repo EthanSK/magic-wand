@@ -1,0 +1,945 @@
+{
+  "frame": {
+    "names": [
+      "Key_Carrier",
+      "Touch_Paddle",
+      "DFR_Post_Bar",
+      "OP1_Rounded_End_Post",
+      "OP1_Connector_End_Post",
+      "Lift_Stop_Bar",
+      "Hinge_Pin",
+      "Pin_Clip",
+      "Pin_Clip_Spare",
+      "DFR_Clip_Left",
+      "DFR_Clip_Right"
+    ],
+    "parts": {
+      "Key_Carrier": {
+        "source": "../key-carrier.stl",
+        "source_sha256": "9df317dadd3734e7b194a39042ad25813ae19e24ac3267cbd919649783832de5",
+        "assembly_to_machine": [
+          [
+            1.0,
+            -0.0,
+            -0.0,
+            94.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            105.0
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            42.05017852783203
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "Touch_Paddle": {
+        "source": "../Touch_Paddle-assembly.stl",
+        "source_sha256": "8294d53bb779a01f6e37ea5ec71d6dfaa5c3b7485d11fe0aa5eea00141202bc0",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            119.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            23.65
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            19.300172805786133
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "DFR_Post_Bar": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/DFR_Post_Bar-assembly.stl",
+        "source_sha256": "a7bb60309e83dada1bae92def3c113029fb810bb668de55e338936717580673a",
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            75.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            139.6111484
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            17.91050910949707
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "adhesion_panel": {
+          "size": [
+            32,
+            18
+          ],
+          "ties": [
+            [
+              0,
+              -1
+            ]
+          ],
+          "tie_width": 2.0
+        }
+      },
+      "OP1_Rounded_End_Post": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Rounded_End_Post.stl",
+        "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            16.149999901217726
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            158.25499995425352
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            12.199999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "OP1_Connector_End_Post": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Connector_End_Post.stl",
+        "source_sha256": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            42.15000006715661
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            140.1049997410563
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            11.699999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "Lift_Stop_Bar": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/models/Lift_Stop_Bar-assembly.stl",
+        "source_sha256": "820091f10bf93bbef56e4d3c413f5b9d6a83ac38f03b476cd40ca4c81c98311c",
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            101.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            52.7
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -11.119999885559082
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "6"
+      },
+      "Hinge_Pin": {
+        "source": "../../../carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+        "source_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "801",
+        "pad_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            24.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            41.70000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "Pin_Clip": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+        "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+        "assembly_to_machine": [
+          [
+            0.0,
+            1.0,
+            0.0,
+            12.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            66.49000024795532
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "803"
+      },
+      "Pin_Clip_Spare": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+        "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+        "assembly_to_machine": [
+          [
+            0.0,
+            1.0,
+            0.0,
+            32.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            66.49000024795532
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "805"
+      },
+      "DFR_Clip_Left": {
+        "source": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Left-assembly.stl",
+        "source_sha256": "5673825587a7da76de3c89abe0f0296aecd7edd5699cd576df5137b86413aee9",
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "809",
+        "pad_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            162.75
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            131.46949005126953
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "DFR_Clip_Right": {
+        "source": "../../../carbon-rod-holders-r59-flipped-guard/exports/DFR_Clip_Right-assembly.stl",
+        "source_sha256": "50dbdcc8ec0c1f1acf55225e654ff0d0ede25a448bd0b8abe786c8892cc94e5c",
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "811",
+        "pad_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            147.25
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            149.06949005126953
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      }
+    },
+    "layout_sha256": "e73fe0e2183d9d55f066af41995917d3323ab9a7188db6dfb9094927bc2d74cd"
+  },
+  "physical_fit_verified": false,
+  "primary": {
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 471.31,
+          "continuous_to_bed_mm2": 471.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 394.87,
+          "continuous_to_bed_mm2": 393.84,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 320.34,
+          "continuous_to_bed_mm2": 318.22,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.94,
+          "contact_mm2": 251.72,
+          "continuous_to_bed_mm2": 248.49,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 171.61,
+          "continuous_to_bed_mm2": 167.74,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 104.43,
+          "continuous_to_bed_mm2": 99.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 103.81,
+          "continuous_to_bed_mm2": 97.42,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 103.72,
+          "continuous_to_bed_mm2": 96.02,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 103.47,
+          "continuous_to_bed_mm2": 95.01,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 103.2,
+          "continuous_to_bed_mm2": 93.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 103.1,
+          "continuous_to_bed_mm2": 92.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 103.04,
+          "continuous_to_bed_mm2": 91.43,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 102.98,
+          "continuous_to_bed_mm2": 90.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 102.53,
+          "continuous_to_bed_mm2": 89.23,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "736e56d3cca225c6e66870e741e9437284a0400770914bb92a63cc1479a980e3",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.500910000000001
+        ],
+        [
+          66.8345,
+          66.82833000000001
+        ]
+      ],
+      "connected_bed_area_mm2": 2316.54,
+      "total_deposited_bed_area_mm2": 2316.54,
+      "second_layer_area_mm2": 472.66,
+      "second_layer_overlap_with_connected_base_mm2": 471.31,
+      "minimum_bed_edge_mm": 10.26,
+      "minimum_other_part_gap_first_two_layers_mm": 8.97
+    },
+    "tower_layers": 304,
+    "gcode_sha256": "e36d143b038151883ed95fe7ffe4d40c119f327dc919bfd3834f7e96d6e32078",
+    "materials": {
+      "id": "1",
+      "tray_info_idx": "GFG99",
+      "type": "PETG",
+      "color": "#AF7933",
+      "used_m": "8.14",
+      "used_g": "24.85",
+      "group_id": "0",
+      "nozzle_diameter": "0.40",
+      "volume_type": "Standard",
+      "used_for_object": "true",
+      "used_for_support": "true",
+      "directly_used": "true",
+      "total_load_time": "28.00",
+      "total_unload_time": "0.00"
+    },
+    "archive": "736e56d3cca225c6e66870e741e9437284a0400770914bb92a63cc1479a980e3",
+    "heights": {},
+    "rod": {
+      "Key_Carrier": {
+        "inner": 3.807764843184915,
+        "brim_layers": [
+          1
+        ],
+        "support": 6.008104963484526
+      }
+    },
+    "parts": {
+      "Key_Carrier": {
+        "layers": 304,
+        "contact_mm2": 1976.26,
+        "with_brim_mm2": 3828.89,
+        "second_layer_join_mm2": 1945.66,
+        "floating": []
+      },
+      "Touch_Paddle": {
+        "layers": 52,
+        "contact_mm2": 464.12,
+        "with_brim_mm2": 2002.28,
+        "second_layer_join_mm2": 463.17,
+        "floating": []
+      },
+      "DFR_Post_Bar": {
+        "layers": 13,
+        "contact_mm2": 416.43,
+        "with_brim_mm2": 416.43,
+        "second_layer_join_mm2": 414.45,
+        "floating": []
+      },
+      "OP1_Rounded_End_Post": {
+        "layers": 38,
+        "contact_mm2": 24.69,
+        "with_brim_mm2": 219.52,
+        "second_layer_join_mm2": 24.51,
+        "floating": []
+      },
+      "OP1_Connector_End_Post": {
+        "layers": 36,
+        "contact_mm2": 28.11,
+        "with_brim_mm2": 228.1,
+        "second_layer_join_mm2": 28.11,
+        "floating": []
+      },
+      "Lift_Stop_Bar": {
+        "layers": 12,
+        "contact_mm2": 66.58,
+        "with_brim_mm2": 66.58,
+        "second_layer_join_mm2": 66.51,
+        "floating": []
+      },
+      "Hinge_Pin": {
+        "layers": 13,
+        "contact_mm2": 310.66,
+        "with_brim_mm2": 310.66,
+        "second_layer_join_mm2": 307.02,
+        "floating": []
+      },
+      "Pin_Clip": {
+        "layers": 6,
+        "contact_mm2": 186.55,
+        "with_brim_mm2": 186.55,
+        "second_layer_join_mm2": 183.33,
+        "floating": []
+      },
+      "Pin_Clip_Spare": {
+        "layers": 6,
+        "contact_mm2": 186.5,
+        "with_brim_mm2": 186.5,
+        "second_layer_join_mm2": 183.37,
+        "floating": []
+      },
+      "DFR_Clip_Left": {
+        "layers": 7,
+        "contact_mm2": 108.91,
+        "with_brim_mm2": 108.91,
+        "second_layer_join_mm2": 105.54,
+        "floating": []
+      },
+      "DFR_Clip_Right": {
+        "layers": 7,
+        "contact_mm2": 107.98,
+        "with_brim_mm2": 107.98,
+        "second_layer_join_mm2": 104.57,
+        "floating": []
+      }
+    },
+    "full_width_gaps": {
+      "Key_Carrier / Touch_Paddle": 25.082,
+      "Key_Carrier / DFR_Post_Bar": 16.319,
+      "Key_Carrier / OP1_Rounded_End_Post": 9.352,
+      "Key_Carrier / OP1_Connector_End_Post": 4.213,
+      "Key_Carrier / Lift_Stop_Bar": 10.511,
+      "Key_Carrier / Hinge_Pin": 6.711,
+      "Key_Carrier / Pin_Clip": 3.851,
+      "Key_Carrier / Pin_Clip_Spare": 3.851,
+      "Key_Carrier / DFR_Clip_Left": 6.808,
+      "Key_Carrier / DFR_Clip_Right": 24.408,
+      "Touch_Paddle / DFR_Post_Bar": 81.506,
+      "Touch_Paddle / OP1_Rounded_End_Post": 102.047,
+      "Touch_Paddle / OP1_Connector_End_Post": 87.789,
+      "Touch_Paddle / Lift_Stop_Bar": 10.371,
+      "Touch_Paddle / Hinge_Pin": 61.396,
+      "Touch_Paddle / Pin_Clip": 40.545,
+      "Touch_Paddle / Pin_Clip_Spare": 21.006,
+      "Touch_Paddle / DFR_Clip_Left": 72.384,
+      "Touch_Paddle / DFR_Clip_Right": 89.785,
+      "DFR_Post_Bar / OP1_Rounded_End_Post": 32.242,
+      "DFR_Post_Bar / OP1_Connector_End_Post": 12.495,
+      "DFR_Post_Bar / Lift_Stop_Bar": 66.311,
+      "DFR_Post_Bar / Hinge_Pin": 65.335,
+      "DFR_Post_Bar / Pin_Clip": 59.651,
+      "DFR_Post_Bar / Pin_Clip_Spare": 59.651,
+      "DFR_Post_Bar / DFR_Clip_Left": 58.0,
+      "DFR_Post_Bar / DFR_Clip_Right": 58.0,
+      "OP1_Rounded_End_Post / OP1_Connector_End_Post": 2.639,
+      "OP1_Rounded_End_Post / Lift_Stop_Bar": 81.493,
+      "OP1_Rounded_End_Post / Hinge_Pin": 51.572,
+      "OP1_Rounded_End_Post / Pin_Clip": 52.375,
+      "OP1_Rounded_End_Post / Pin_Clip_Spare": 62.552,
+      "OP1_Rounded_End_Post / DFR_Clip_Left": 122.242,
+      "OP1_Rounded_End_Post / DFR_Clip_Right": 122.267,
+      "OP1_Connector_End_Post / Lift_Stop_Bar": 67.393,
+      "OP1_Connector_End_Post / Hinge_Pin": 50.405,
+      "OP1_Connector_End_Post / Pin_Clip": 47.545,
+      "OP1_Connector_End_Post / Pin_Clip_Spare": 51.387,
+      "OP1_Connector_End_Post / DFR_Clip_Left": 102.495,
+      "OP1_Connector_End_Post / DFR_Clip_Right": 102.544,
+      "Lift_Stop_Bar / Hinge_Pin": 46.55,
+      "Lift_Stop_Bar / Pin_Clip": 25.55,
+      "Lift_Stop_Bar / Pin_Clip_Spare": 5.55,
+      "Lift_Stop_Bar / DFR_Clip_Left": 64.518,
+      "Lift_Stop_Bar / DFR_Clip_Right": 80.447,
+      "Hinge_Pin / Pin_Clip": 6.0,
+      "Hinge_Pin / Pin_Clip_Spare": 26.0,
+      "Hinge_Pin / DFR_Clip_Left": 121.202,
+      "Hinge_Pin / DFR_Clip_Right": 129.867,
+      "Pin_Clip / Pin_Clip_Spare": 5.0,
+      "Pin_Clip / DFR_Clip_Left": 101.282,
+      "Pin_Clip / DFR_Clip_Right": 111.053,
+      "Pin_Clip_Spare / DFR_Clip_Left": 84.487,
+      "Pin_Clip_Spare / DFR_Clip_Right": 95.983,
+      "DFR_Clip_Left / DFR_Clip_Right": 5.6
+    },
+    "preview": {
+      "oval.png": "d236b4787f637cea73844a00daeff93a779ec0f1d063bb992ecc5044e272bba3",
+      "plate_1.png": "7538dc1b5228be645eec71d9e883d634dc0c1795bec9cdc35da501449054f67c",
+      "top_1.png": "2463e089d7e9a2df3bd0ceda38cbc2a7f8be87920240d9c4972b4fe78fa6e95a",
+      "contact.png": "f9459b97008726363722ff48d1d6b3c5e8ed94daecb4144eaaeb9491b746e957",
+      "left-fork.png": "2622f08820aa73789d2144ccc1d5ec31ba8efc3d4997f8693ad8eca2f03de131",
+      "return.png": "707d000251ea2f27ddf8d9a497f18ed4c2cfc3eb9b5667398b98b2decc320dfa",
+      "foot-1.png": "8b4b9478d992d67b2c65548caf22e8646257961d339681689d8cabb7298ee967",
+      "foot-76.png": "4debde4981292b5ccb8648eb1a98c272a5c51b2cacfbb598b07f0d37050e17b0"
+    }
+  },
+  "reopened": {
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 471.31,
+          "continuous_to_bed_mm2": 471.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 394.87,
+          "continuous_to_bed_mm2": 393.84,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 320.34,
+          "continuous_to_bed_mm2": 318.22,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.94,
+          "contact_mm2": 251.72,
+          "continuous_to_bed_mm2": 248.49,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 171.61,
+          "continuous_to_bed_mm2": 167.74,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 104.43,
+          "continuous_to_bed_mm2": 99.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 103.81,
+          "continuous_to_bed_mm2": 97.42,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 103.72,
+          "continuous_to_bed_mm2": 96.02,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 103.47,
+          "continuous_to_bed_mm2": 95.01,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 103.2,
+          "continuous_to_bed_mm2": 93.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 103.1,
+          "continuous_to_bed_mm2": 92.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 103.04,
+          "continuous_to_bed_mm2": 91.43,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 102.98,
+          "continuous_to_bed_mm2": 90.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 102.53,
+          "continuous_to_bed_mm2": 89.23,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "534187ca52bfc30bf393e0b0adb688b3da1716eaa54d9867659eae062b193bce",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.500910000000001
+        ],
+        [
+          66.8345,
+          66.82833000000001
+        ]
+      ],
+      "connected_bed_area_mm2": 2316.54,
+      "total_deposited_bed_area_mm2": 2316.54,
+      "second_layer_area_mm2": 472.66,
+      "second_layer_overlap_with_connected_base_mm2": 471.31,
+      "minimum_bed_edge_mm": 10.26,
+      "minimum_other_part_gap_first_two_layers_mm": 8.97
+    },
+    "tower_layers": 304,
+    "gcode_sha256": "1895fb96bb58baf97106ddf38213bdacf682049fb5aa594227e007b71afad176",
+    "materials": {
+      "id": "1",
+      "tray_info_idx": "GFG99",
+      "type": "PETG",
+      "color": "#AF7933",
+      "used_m": "8.14",
+      "used_g": "24.85",
+      "group_id": "0",
+      "nozzle_diameter": "0.40",
+      "volume_type": "Standard",
+      "used_for_object": "true",
+      "used_for_support": "true",
+      "directly_used": "true",
+      "total_load_time": "28.00",
+      "total_unload_time": "0.00"
+    },
+    "archive": "534187ca52bfc30bf393e0b0adb688b3da1716eaa54d9867659eae062b193bce",
+    "heights": {},
+    "rod": {
+      "Key_Carrier": {
+        "inner": 3.807764843184915,
+        "brim_layers": [
+          1
+        ],
+        "support": 6.008104963484526
+      }
+    },
+    "parts": {
+      "Key_Carrier": {
+        "layers": 304,
+        "contact_mm2": 1976.26,
+        "with_brim_mm2": 3828.89,
+        "second_layer_join_mm2": 1945.66,
+        "floating": []
+      },
+      "Touch_Paddle": {
+        "layers": 52,
+        "contact_mm2": 464.12,
+        "with_brim_mm2": 2002.28,
+        "second_layer_join_mm2": 463.17,
+        "floating": []
+      },
+      "DFR_Post_Bar": {
+        "layers": 13,
+        "contact_mm2": 416.43,
+        "with_brim_mm2": 416.43,
+        "second_layer_join_mm2": 414.45,
+        "floating": []
+      },
+      "OP1_Rounded_End_Post": {
+        "layers": 38,
+        "contact_mm2": 24.69,
+        "with_brim_mm2": 219.53,
+        "second_layer_join_mm2": 24.51,
+        "floating": []
+      },
+      "OP1_Connector_End_Post": {
+        "layers": 36,
+        "contact_mm2": 28.11,
+        "with_brim_mm2": 228.1,
+        "second_layer_join_mm2": 28.11,
+        "floating": []
+      },
+      "Lift_Stop_Bar": {
+        "layers": 12,
+        "contact_mm2": 66.58,
+        "with_brim_mm2": 66.58,
+        "second_layer_join_mm2": 66.51,
+        "floating": []
+      },
+      "Hinge_Pin": {
+        "layers": 13,
+        "contact_mm2": 310.66,
+        "with_brim_mm2": 310.66,
+        "second_layer_join_mm2": 307.02,
+        "floating": []
+      },
+      "Pin_Clip": {
+        "layers": 6,
+        "contact_mm2": 186.55,
+        "with_brim_mm2": 186.55,
+        "second_layer_join_mm2": 183.33,
+        "floating": []
+      },
+      "Pin_Clip_Spare": {
+        "layers": 6,
+        "contact_mm2": 186.5,
+        "with_brim_mm2": 186.5,
+        "second_layer_join_mm2": 183.37,
+        "floating": []
+      },
+      "DFR_Clip_Left": {
+        "layers": 7,
+        "contact_mm2": 108.91,
+        "with_brim_mm2": 108.91,
+        "second_layer_join_mm2": 105.54,
+        "floating": []
+      },
+      "DFR_Clip_Right": {
+        "layers": 7,
+        "contact_mm2": 107.98,
+        "with_brim_mm2": 107.98,
+        "second_layer_join_mm2": 104.57,
+        "floating": []
+      }
+    },
+    "full_width_gaps": {
+      "Key_Carrier / Touch_Paddle": 25.082,
+      "Key_Carrier / DFR_Post_Bar": 16.319,
+      "Key_Carrier / OP1_Rounded_End_Post": 9.352,
+      "Key_Carrier / OP1_Connector_End_Post": 4.213,
+      "Key_Carrier / Lift_Stop_Bar": 10.511,
+      "Key_Carrier / Hinge_Pin": 6.711,
+      "Key_Carrier / Pin_Clip": 3.851,
+      "Key_Carrier / Pin_Clip_Spare": 3.851,
+      "Key_Carrier / DFR_Clip_Left": 6.808,
+      "Key_Carrier / DFR_Clip_Right": 24.408,
+      "Touch_Paddle / DFR_Post_Bar": 81.506,
+      "Touch_Paddle / OP1_Rounded_End_Post": 102.047,
+      "Touch_Paddle / OP1_Connector_End_Post": 87.789,
+      "Touch_Paddle / Lift_Stop_Bar": 10.371,
+      "Touch_Paddle / Hinge_Pin": 61.396,
+      "Touch_Paddle / Pin_Clip": 40.545,
+      "Touch_Paddle / Pin_Clip_Spare": 21.006,
+      "Touch_Paddle / DFR_Clip_Left": 72.384,
+      "Touch_Paddle / DFR_Clip_Right": 89.785,
+      "DFR_Post_Bar / OP1_Rounded_End_Post": 32.242,
+      "DFR_Post_Bar / OP1_Connector_End_Post": 12.495,
+      "DFR_Post_Bar / Lift_Stop_Bar": 66.311,
+      "DFR_Post_Bar / Hinge_Pin": 65.335,
+      "DFR_Post_Bar / Pin_Clip": 59.651,
+      "DFR_Post_Bar / Pin_Clip_Spare": 59.651,
+      "DFR_Post_Bar / DFR_Clip_Left": 58.0,
+      "DFR_Post_Bar / DFR_Clip_Right": 58.0,
+      "OP1_Rounded_End_Post / OP1_Connector_End_Post": 2.639,
+      "OP1_Rounded_End_Post / Lift_Stop_Bar": 81.493,
+      "OP1_Rounded_End_Post / Hinge_Pin": 51.572,
+      "OP1_Rounded_End_Post / Pin_Clip": 52.375,
+      "OP1_Rounded_End_Post / Pin_Clip_Spare": 62.552,
+      "OP1_Rounded_End_Post / DFR_Clip_Left": 122.242,
+      "OP1_Rounded_End_Post / DFR_Clip_Right": 122.267,
+      "OP1_Connector_End_Post / Lift_Stop_Bar": 67.393,
+      "OP1_Connector_End_Post / Hinge_Pin": 50.405,
+      "OP1_Connector_End_Post / Pin_Clip": 47.545,
+      "OP1_Connector_End_Post / Pin_Clip_Spare": 51.387,
+      "OP1_Connector_End_Post / DFR_Clip_Left": 102.495,
+      "OP1_Connector_End_Post / DFR_Clip_Right": 102.544,
+      "Lift_Stop_Bar / Hinge_Pin": 46.55,
+      "Lift_Stop_Bar / Pin_Clip": 25.55,
+      "Lift_Stop_Bar / Pin_Clip_Spare": 5.55,
+      "Lift_Stop_Bar / DFR_Clip_Left": 64.518,
+      "Lift_Stop_Bar / DFR_Clip_Right": 80.447,
+      "Hinge_Pin / Pin_Clip": 6.0,
+      "Hinge_Pin / Pin_Clip_Spare": 26.0,
+      "Hinge_Pin / DFR_Clip_Left": 121.202,
+      "Hinge_Pin / DFR_Clip_Right": 129.867,
+      "Pin_Clip / Pin_Clip_Spare": 5.0,
+      "Pin_Clip / DFR_Clip_Left": 101.282,
+      "Pin_Clip / DFR_Clip_Right": 111.053,
+      "Pin_Clip_Spare / DFR_Clip_Left": 84.487,
+      "Pin_Clip_Spare / DFR_Clip_Right": 95.983,
+      "DFR_Clip_Left / DFR_Clip_Right": 5.6
+    },
+    "preview": {
+      "oval.png": "d236b4787f637cea73844a00daeff93a779ec0f1d063bb992ecc5044e272bba3",
+      "plate_1.png": "7538dc1b5228be645eec71d9e883d634dc0c1795bec9cdc35da501449054f67c",
+      "top_1.png": "2463e089d7e9a2df3bd0ceda38cbc2a7f8be87920240d9c4972b4fe78fa6e95a",
+      "contact.png": "f9459b97008726363722ff48d1d6b3c5e8ed94daecb4144eaaeb9491b746e957",
+      "left-fork.png": "80767378b2a01f7540311df44532123d35aa31e78bcf6901afe1cdabdfeac869",
+      "return.png": "d20b027db5618d44ccdd15ceba53c05ea4b75ea0f312364a7e7682c2d22aea6d",
+      "foot-1.png": "8b4b9478d992d67b2c65548caf22e8646257961d339681689d8cabb7298ee967",
+      "foot-76.png": "4debde4981292b5ccb8648eb1a98c272a5c51b2cacfbb598b07f0d37050e17b0"
+    }
+  },
+  "normal_motion_reference_sha256": "91c18705d86a7e943136d9751382d3f170c453e16e7fa5dfbdd596841613cf35",
+  "guide_sha256": "1cfb20e0d333b0d40dea99a0446c2bcbc4d7690a97a5947bdd75245519ebc3e8",
+  "physical_adhesion_verified": false
+}

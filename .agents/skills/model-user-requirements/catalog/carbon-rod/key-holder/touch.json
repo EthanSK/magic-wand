@@ -128,5 +128,15 @@
     "id": "touch-end-support",
     "status": "active",
     "text": "Brace the filled lower end underneath with light triangular transitions or equivalent. Keep the lip off and preserve free click travel."
+  },
+  {
+    "id": "r117-oval-stubs",
+    "status": "evidence",
+    "text": "On the completed R117 DFRobot paddle the user saw two small stubs underneath instead of the expected continuous oval. The feature was present on earlier prints. The reference revision and the point of failure are unconfirmed."
+  },
+  {
+    "id": "touch-continuous-print",
+    "status": "active",
+    "text": "Recover the continuous, printable underside contact from earlier paddles. Compare its construction and actual slice from the paddle to the tip, including what survives support removal. Preserve the centred Huano press, case clearance and return."
   }
 ]

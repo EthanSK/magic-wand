@@ -1,0 +1,18 @@
+{
+  "parts": {
+    "carrier": {
+      "before_mm3": 9773.5656,
+      "after_mm3": 9777.1494,
+      "added_mm3": 3.5838,
+      "sha256": "9df317dadd3734e7b194a39042ad25813ae19e24ac3267cbd919649783832de5"
+    },
+    "cap": {
+      "before_mm3": 1451.8769,
+      "after_mm3": 1455.2056,
+      "added_mm3": 3.3287,
+      "sha256": "8294d53bb779a01f6e37ea5ec71d6dfaa5c3b7485d11fe0aa5eea00141202bc0"
+    }
+  },
+  "guide": "1cfb20e0d333b0d40dea99a0446c2bcbc4d7690a97a5947bdd75245519ebc3e8",
+  "physical_fit_verified": false
+}
