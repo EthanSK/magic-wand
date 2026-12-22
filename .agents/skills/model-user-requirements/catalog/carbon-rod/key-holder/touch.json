@@ -138,5 +138,15 @@
     "id": "touch-continuous-print",
     "status": "active",
     "text": "Recover the continuous, printable underside contact from earlier paddles. Compare its construction and actual slice from the paddle to the tip, including what survives support removal. Preserve the centred Huano press, case clearance and return."
+  },
+  {
+    "id": "r118-touch-click-trial",
+    "status": "evidence",
+    "text": "On the R118 paddle, a hand test found the small oval visible and the click good. A suspected missed click could not be reproduced. The user subsequently found the sideways play excessive. Play was not measured."
+  },
+  {
+    "id": "touch-limit-side-play",
+    "status": "active",
+    "text": "Reduce side-to-side play at the rectangular switch surround on the DFRobot paddle. Preserve the free click and return through tilted presses, the R118 oval and compatibility with the existing carrier and fittings. Trial the paddle alone."
   }
 ]

@@ -1,0 +1,959 @@
+{
+  "layout": "541c9cc4d395255334c08d1581ae9983c117005162c935f37ed8afb7d8b43985",
+  "model": "cd12fa1a31f4ba81405309970860a8de522dbabf55e54138b90598b56ce51451",
+  "physical_fit_verified": false,
+  "primary": {
+    "archive": "eec00b33e067682a2f55d781011ac23909c3138544bece3c69a9f9d6f2744e83",
+    "gcode": "046152b596e49ba3020ec0735e664751fcff1cc713cac38031d6138293be5f6c",
+    "native": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 2518.4375,
+          "total_filament": null,
+          "triangle_count": 10436
+        }
+      ],
+      "archive_sha256": "eec00b33e067682a2f55d781011ac23909c3138544bece3c69a9f9d6f2744e83"
+    },
+    "footprint": {
+      "layers": 52,
+      "contact_mm2": 461.37,
+      "with_brim_mm2": 2001.48,
+      "second_layer_join_mm2": 460.37,
+      "floating": []
+    },
+    "contact": {
+      "all_mm2": 2001.48,
+      "backed_by_part_mm2": 2001.48,
+      "rim_connected_to_part_mm2": 1545.93,
+      "second_join_mm2": 460.37,
+      "unconnected_rim_mm2": 0.0
+    },
+    "oval": [
+      {
+        "z_mm": 0.4,
+        "area_mm2": 23.8697,
+        "bonded_mm2": null,
+        "islands": 1,
+        "centre_filled": true
+      },
+      {
+        "z_mm": 0.6,
+        "area_mm2": 13.2144,
+        "bonded_mm2": 13.2142,
+        "islands": 1,
+        "centre_filled": true
+      },
+      {
+        "z_mm": 0.8,
+        "area_mm2": 9.7323,
+        "bonded_mm2": 9.7317,
+        "islands": 1,
+        "centre_filled": true
+      },
+      {
+        "z_mm": 0.94,
+        "area_mm2": 1.4335,
+        "bonded_mm2": 1.4335,
+        "islands": 1,
+        "centre_filled": true
+      }
+    ],
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 337.26,
+          "continuous_to_bed_mm2": 337.26,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 275.69,
+          "continuous_to_bed_mm2": 273.38,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 219.63,
+          "continuous_to_bed_mm2": 215.07,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.94,
+          "contact_mm2": 168.44,
+          "continuous_to_bed_mm2": 161.68,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 108.77,
+          "continuous_to_bed_mm2": 100.77,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 61.78,
+          "continuous_to_bed_mm2": 56.76,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 60.99,
+          "continuous_to_bed_mm2": 55.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 59.92,
+          "continuous_to_bed_mm2": 54.53,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 58.94,
+          "continuous_to_bed_mm2": 53.42,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 58.34,
+          "continuous_to_bed_mm2": 52.48,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 57.36,
+          "continuous_to_bed_mm2": 51.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 56.47,
+          "continuous_to_bed_mm2": 50.5,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 55.43,
+          "continuous_to_bed_mm2": 49.39,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 54.44,
+          "continuous_to_bed_mm2": 48.4,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "eec00b33e067682a2f55d781011ac23909c3138544bece3c69a9f9d6f2744e83",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.50708
+        ],
+        [
+          56.317530000000005,
+          56.317530000000005
+        ]
+      ],
+      "connected_bed_area_mm2": 1762.89,
+      "total_deposited_bed_area_mm2": 1762.89,
+      "second_layer_area_mm2": 339.59,
+      "second_layer_overlap_with_connected_base_mm2": 337.26,
+      "minimum_bed_edge_mm": 10.27,
+      "minimum_other_part_gap_first_two_layers_mm": 23.67
+    },
+    "guide": {
+      "guide_rows": [
+        [
+          -1,
+          0.8,
+          0.54,
+          2.8703
+        ],
+        [
+          -1,
+          0.94,
+          0.5401,
+          2.8807
+        ],
+        [
+          -1,
+          1.2,
+          0.5398,
+          2.8689
+        ],
+        [
+          -1,
+          1.4,
+          0.54,
+          2.866
+        ],
+        [
+          -1,
+          1.6,
+          0.54,
+          2.9641
+        ],
+        [
+          -1,
+          1.8,
+          0.54,
+          2.8605
+        ],
+        [
+          -1,
+          2.0,
+          0.54,
+          2.8605
+        ],
+        [
+          -1,
+          2.2,
+          0.54,
+          2.8605
+        ],
+        [
+          -1,
+          2.4,
+          0.54,
+          2.8605
+        ],
+        [
+          -1,
+          2.6,
+          0.5398,
+          2.8607
+        ],
+        [
+          -1,
+          2.8,
+          0.5398,
+          2.8607
+        ],
+        [
+          -1,
+          3.0,
+          0.5397,
+          2.8764
+        ],
+        [
+          -1,
+          3.2,
+          0.54,
+          2.8538
+        ],
+        [
+          -1,
+          3.4,
+          0.54,
+          2.7923
+        ],
+        [
+          -1,
+          3.6,
+          0.6502,
+          2.6821
+        ],
+        [
+          -1,
+          3.8,
+          0.8211,
+          2.5112
+        ],
+        [
+          -1,
+          4.0,
+          0.9897,
+          2.3425
+        ],
+        [
+          1,
+          0.8,
+          0.5397,
+          2.8692
+        ],
+        [
+          1,
+          0.94,
+          0.5398,
+          2.8807
+        ],
+        [
+          1,
+          1.2,
+          0.5396,
+          2.8838
+        ],
+        [
+          1,
+          1.4,
+          0.5397,
+          2.8788
+        ],
+        [
+          1,
+          1.6,
+          0.5395,
+          2.9656
+        ],
+        [
+          1,
+          1.8,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.0,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.2,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.4,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.6,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.8,
+          0.5396,
+          2.8841
+        ],
+        [
+          1,
+          3.0,
+          0.5396,
+          2.8764
+        ],
+        [
+          1,
+          3.2,
+          0.5396,
+          2.8541
+        ],
+        [
+          1,
+          3.4,
+          0.5396,
+          2.7918
+        ],
+        [
+          1,
+          3.6,
+          0.6505,
+          2.6809
+        ],
+        [
+          1,
+          3.8,
+          0.8214,
+          2.51
+        ],
+        [
+          1,
+          4.0,
+          0.9919,
+          2.3395
+        ]
+      ],
+      "holes_mm": {
+        "axle-1": {
+          "all": 1.7048,
+          "clean": 1.7048
+        },
+        "post-1": {
+          "all": 1.3999,
+          "clean": 1.3999
+        },
+        "bar-1": {
+          "all": 0.8198,
+          "clean": 0.8198
+        },
+        "axle1": {
+          "all": 1.7048,
+          "clean": 1.7048
+        },
+        "post1": {
+          "all": 1.3999,
+          "clean": 1.3999
+        },
+        "bar1": {
+          "all": 0.8198,
+          "clean": 0.8198
+        }
+      },
+      "switch": {
+        "poses": 189,
+        "worst_case_mm": 0.1622,
+        "reach_error_mm": [
+          -0.0006,
+          0.0102
+        ]
+      }
+    },
+    "machine": {
+      "archive_sha256": "eec00b33e067682a2f55d781011ac23909c3138544bece3c69a9f9d6f2744e83",
+      "layout_sha256": "541c9cc4d395255334c08d1581ae9983c117005162c935f37ed8afb7d8b43985",
+      "parts": [
+        "Touch_Paddle"
+      ],
+      "minimum_separation_mm": null,
+      "projected_part_separation_lower_bounds_mm": {},
+      "machine": {
+        "passed": true,
+        "project_sha256": "eec00b33e067682a2f55d781011ac23909c3138544bece3c69a9f9d6f2744e83",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "views": {
+      "top_1.png": "51d562d74e767a9e3b62c270f5eef6e33e4e58c2addfb7ff55b8a3f042353b1b",
+      "plate_1.png": "2438215860009677fe19231c95fba6d7626154c3affe6ac00eab88597b7c5f33",
+      "sections.png": "2fa84c54a67d60d6aac7667688011572c46b43229e28bf0d5428b3363f3bdd54",
+      "oval.png": "50fe6ffd2dfa3405c008b109bc079ccdba893fa6862e68272624d3867194b7ce",
+      "contact.png": "8d087fb24beeb5ba02ff7b8b57ccba638107748f0f9523d386380432be3cc1f8"
+    }
+  },
+  "reopened": {
+    "archive": "dbe14285a3206a5bd5302dcd005030b81a5c9fae8b28fbceff2afd0162a80fcb",
+    "gcode": "c3758d391562f412d5c33bbd41edad83c3aed4d67b830a5d0ee536c9736f7e47",
+    "native": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 2518.544189453125,
+          "total_filament": null,
+          "triangle_count": 10436
+        }
+      ],
+      "archive_sha256": "dbe14285a3206a5bd5302dcd005030b81a5c9fae8b28fbceff2afd0162a80fcb"
+    },
+    "footprint": {
+      "layers": 52,
+      "contact_mm2": 461.37,
+      "with_brim_mm2": 2001.48,
+      "second_layer_join_mm2": 460.37,
+      "floating": []
+    },
+    "contact": {
+      "all_mm2": 2001.48,
+      "backed_by_part_mm2": 2001.48,
+      "rim_connected_to_part_mm2": 1545.93,
+      "second_join_mm2": 460.37,
+      "unconnected_rim_mm2": 0.0
+    },
+    "oval": [
+      {
+        "z_mm": 0.4,
+        "area_mm2": 23.8697,
+        "bonded_mm2": null,
+        "islands": 1,
+        "centre_filled": true
+      },
+      {
+        "z_mm": 0.6,
+        "area_mm2": 13.2143,
+        "bonded_mm2": 13.2141,
+        "islands": 1,
+        "centre_filled": true
+      },
+      {
+        "z_mm": 0.8,
+        "area_mm2": 9.7323,
+        "bonded_mm2": 9.7317,
+        "islands": 1,
+        "centre_filled": true
+      },
+      {
+        "z_mm": 0.94,
+        "area_mm2": 1.4335,
+        "bonded_mm2": 1.4335,
+        "islands": 1,
+        "centre_filled": true
+      }
+    ],
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 337.26,
+          "continuous_to_bed_mm2": 337.26,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 275.69,
+          "continuous_to_bed_mm2": 273.38,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 219.63,
+          "continuous_to_bed_mm2": 215.07,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.94,
+          "contact_mm2": 168.44,
+          "continuous_to_bed_mm2": 161.68,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 108.77,
+          "continuous_to_bed_mm2": 100.77,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 61.78,
+          "continuous_to_bed_mm2": 56.76,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 60.99,
+          "continuous_to_bed_mm2": 55.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 59.92,
+          "continuous_to_bed_mm2": 54.53,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 58.94,
+          "continuous_to_bed_mm2": 53.42,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 58.34,
+          "continuous_to_bed_mm2": 52.48,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 57.36,
+          "continuous_to_bed_mm2": 51.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 56.47,
+          "continuous_to_bed_mm2": 50.5,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 55.43,
+          "continuous_to_bed_mm2": 49.39,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 54.44,
+          "continuous_to_bed_mm2": 48.4,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "dbe14285a3206a5bd5302dcd005030b81a5c9fae8b28fbceff2afd0162a80fcb",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.50708
+        ],
+        [
+          56.317530000000005,
+          56.317530000000005
+        ]
+      ],
+      "connected_bed_area_mm2": 1762.89,
+      "total_deposited_bed_area_mm2": 1762.89,
+      "second_layer_area_mm2": 339.59,
+      "second_layer_overlap_with_connected_base_mm2": 337.26,
+      "minimum_bed_edge_mm": 10.27,
+      "minimum_other_part_gap_first_two_layers_mm": 23.67
+    },
+    "guide": {
+      "guide_rows": [
+        [
+          -1,
+          0.8,
+          0.54,
+          2.8703
+        ],
+        [
+          -1,
+          0.94,
+          0.5401,
+          2.8807
+        ],
+        [
+          -1,
+          1.2,
+          0.5398,
+          2.8689
+        ],
+        [
+          -1,
+          1.4,
+          0.54,
+          2.866
+        ],
+        [
+          -1,
+          1.6,
+          0.54,
+          2.9641
+        ],
+        [
+          -1,
+          1.8,
+          0.5401,
+          2.8604
+        ],
+        [
+          -1,
+          2.0,
+          0.5398,
+          2.8607
+        ],
+        [
+          -1,
+          2.2,
+          0.54,
+          2.8605
+        ],
+        [
+          -1,
+          2.4,
+          0.5398,
+          2.8607
+        ],
+        [
+          -1,
+          2.6,
+          0.54,
+          2.8605
+        ],
+        [
+          -1,
+          2.8,
+          0.5401,
+          2.8603
+        ],
+        [
+          -1,
+          3.0,
+          0.5397,
+          2.8764
+        ],
+        [
+          -1,
+          3.2,
+          0.5401,
+          2.8537
+        ],
+        [
+          -1,
+          3.4,
+          0.5401,
+          2.7922
+        ],
+        [
+          -1,
+          3.6,
+          0.6502,
+          2.6821
+        ],
+        [
+          -1,
+          3.8,
+          0.8211,
+          2.5112
+        ],
+        [
+          -1,
+          4.0,
+          0.9897,
+          2.3425
+        ],
+        [
+          1,
+          0.8,
+          0.5397,
+          2.8692
+        ],
+        [
+          1,
+          0.94,
+          0.5398,
+          2.8807
+        ],
+        [
+          1,
+          1.2,
+          0.5396,
+          2.8838
+        ],
+        [
+          1,
+          1.4,
+          0.5397,
+          2.8788
+        ],
+        [
+          1,
+          1.6,
+          0.5395,
+          2.9656
+        ],
+        [
+          1,
+          1.8,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.0,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.2,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.4,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.6,
+          0.5396,
+          2.8476
+        ],
+        [
+          1,
+          2.8,
+          0.5396,
+          2.8841
+        ],
+        [
+          1,
+          3.0,
+          0.5396,
+          2.8764
+        ],
+        [
+          1,
+          3.2,
+          0.5396,
+          2.8541
+        ],
+        [
+          1,
+          3.4,
+          0.5396,
+          2.7918
+        ],
+        [
+          1,
+          3.6,
+          0.6505,
+          2.6809
+        ],
+        [
+          1,
+          3.8,
+          0.8214,
+          2.51
+        ],
+        [
+          1,
+          4.0,
+          0.9919,
+          2.3395
+        ]
+      ],
+      "holes_mm": {
+        "axle-1": {
+          "all": 1.7048,
+          "clean": 1.7048
+        },
+        "post-1": {
+          "all": 1.3999,
+          "clean": 1.3999
+        },
+        "bar-1": {
+          "all": 0.8198,
+          "clean": 0.8198
+        },
+        "axle1": {
+          "all": 1.7048,
+          "clean": 1.7048
+        },
+        "post1": {
+          "all": 1.3999,
+          "clean": 1.3999
+        },
+        "bar1": {
+          "all": 0.8198,
+          "clean": 0.8198
+        }
+      },
+      "switch": {
+        "poses": 189,
+        "worst_case_mm": 0.1622,
+        "reach_error_mm": [
+          -0.0006,
+          0.0102
+        ]
+      }
+    },
+    "machine": {
+      "archive_sha256": "dbe14285a3206a5bd5302dcd005030b81a5c9fae8b28fbceff2afd0162a80fcb",
+      "layout_sha256": "541c9cc4d395255334c08d1581ae9983c117005162c935f37ed8afb7d8b43985",
+      "parts": [
+        "Touch_Paddle"
+      ],
+      "minimum_separation_mm": null,
+      "projected_part_separation_lower_bounds_mm": {},
+      "machine": {
+        "passed": true,
+        "project_sha256": "dbe14285a3206a5bd5302dcd005030b81a5c9fae8b28fbceff2afd0162a80fcb",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "views": {
+      "top_1.png": "51d562d74e767a9e3b62c270f5eef6e33e4e58c2addfb7ff55b8a3f042353b1b",
+      "plate_1.png": "2438215860009677fe19231c95fba6d7626154c3affe6ac00eab88597b7c5f33",
+      "sections.png": "ed676dc87c221515a091301747a8677b6deed565a48df1babdad85f8ee45231c",
+      "oval.png": "dbede6a0bf4fd488d8cab16befbfa54792ffd9f5f63e53a588ede210cb3c67be",
+      "contact.png": "8d087fb24beeb5ba02ff7b8b57ccba638107748f0f9523d386380432be3cc1f8"
+    }
+  }
+}

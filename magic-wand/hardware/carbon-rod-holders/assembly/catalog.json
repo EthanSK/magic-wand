@@ -1,6 +1,12 @@
 {
-  "current": "r118",
+  "current": "r119",
   "versions": [
+    {
+      "id": "r119",
+      "label": "R119 \u00b7 Guided touch paddle",
+      "guide": "../../carbon-rod-holders-r119-guided-paddle/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r118",
       "label": "R118 \u00b7 Oval switch pad and level finger rest",

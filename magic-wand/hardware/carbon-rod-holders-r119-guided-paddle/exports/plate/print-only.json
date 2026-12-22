@@ -1,0 +1,19 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "eec00b33e067682a2f55d781011ac23909c3138544bece3c69a9f9d6f2744e83",
+  "file": "R119-Guided-DFRobot-Touch-Paddle-A1-mini-PETG-print-only.3mf",
+  "sha256": "b1c046106f77b0f948fa9cf3961cc0f7001ade78e84c18e56bcfb2e16d5e2af1",
+  "gcode_sha256": "046152b596e49ba3020ec0735e664751fcff1cc713cac38031d6138293be5f6c",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "7522553c1305461078aedbd09829336e846b3fd8ba83db395bc55e26536e41dd",
+    "layout.frame.json": "f48d43e444d2c8c09a8590ac08c5955632c8044a5bc2e7781867a58c25de6d2a",
+    "fit.json": "b3f289bb4a444198efa00d4e7a8134e89a3fbc8af2a71fd5c9e4bcfc00589e23",
+    "yaw.json": "b5e02d3d7ab292e8e4c6d17af680ad3e58e669d35a96e7e2ffb2145770cacb4b",
+    "guide-check.json": "371f02d878416620bd847f93fc48f2f30cc35c77c77f276fe73bfd0dbf0cc104",
+    "design119.json": "032f6792451e3992a5b0aee855e5ce02b1ebf65f298a8def8d41d5375238b983"
+  }
+}

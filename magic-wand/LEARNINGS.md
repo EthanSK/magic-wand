@@ -55,6 +55,13 @@ a width-only test. [R118](hardware/carbon-rod-holders-r118-oval-contact/)
 checks the centre, the switch case and the button separately. Keep the
 post bearings distinct from the clearances around the soldered pins.
 
+For the [R119 paddle](hardware/carbon-rod-holders-r119-guided-paddle/)
+test rotation in both directions at rest, mid-stroke and full press.
+A guide touching the side of the switch at the limit is intentional.
+Check the location of that contact, then run the whole press just inside
+each limit. Removing the centred clearance would risk dragging on every
+press. Keep physical return tests separate from the CAD result.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)
