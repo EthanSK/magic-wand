@@ -127,7 +127,7 @@
   {
     "id": "touch-end-support",
     "status": "active",
-    "text": "Brace the filled lower end underneath with light triangular transitions or equivalent. Keep the lip off and preserve free click travel."
+    "text": "Brace the filled lower rectangle underneath with light triangular transitions or equivalent. Carry the load continuously into both side rails so removal from the plate does not tear the end off. Check the actual printed joins, free click travel and release. Keep the lip off."
   },
   {
     "id": "r117-oval-stubs",
@@ -153,5 +153,10 @@
     "id": "r119-old-op1-play",
     "status": "evidence",
     "text": "On the older OP1, the R119 paddle felt about as loose sideways as its predecessor. The paddle tilted up with a sticking thumb. The fitted switch dimensions, amount of lift and exact contributions from the hinge, board and guides are unmeasured. The click also felt harder than on an earlier paddle. The precise historic part and source of resistance are uncertain."
+  },
+  {
+    "id": "r120-touch-end-break",
+    "status": "evidence",
+    "text": "During removal from the print bed, the R120 DFRobot holder broke at the junction of the lower rectangle and the sides. In a preliminary trial the user reported the wobble was resolved. Switch actuation, fracture surface and release force were not established. The installed part felt similar in force after repeated use. Which copy was fitted and whether the feel changed with use are uncertain. Verify contact before any increase in protrusion."
   }
 ]

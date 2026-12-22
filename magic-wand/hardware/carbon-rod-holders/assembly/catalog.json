@@ -1,6 +1,12 @@
 {
-  "current": "r120",
+  "current": "r121",
   "versions": [
+    {
+      "id": "r121",
+      "label": "R121 \u00b7 Stronger touch end",
+      "guide": "../../carbon-rod-holders-r121-strong-end/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r120",
       "label": "R120 \u00b7 Long oval and close guides",

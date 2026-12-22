@@ -1,0 +1,13 @@
+{
+  "guide": "b702415291c5a1aa014e2db4d28da84801f26e4498c062bf73cfdc59c9a0c24f",
+  "paddle": "e7bfb638f12e302d79a71a8ad888204a7bb9823b0acce2b6ee9a1383475a450a",
+  "previous_paddle": "c0941d9849e1ce38eeb58f038b2979bf79a774b44eed7bbf65b78880a7c0ae9d",
+  "previous_mm3": 1612.2002724438132,
+  "volume_mm3": 1732.7527396016121,
+  "added_mm3": 120.5524671577989,
+  "removed_mm3": 5.141853647439596e-07,
+  "rail_full_depth_to_y": 4.6,
+  "rail_fades_out_at_y": -0.6,
+  "inside_corner_radius_mm": 3.2,
+  "physical_fit_verified": false
+}

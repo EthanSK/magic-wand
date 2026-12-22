@@ -1,0 +1,20 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "0a8e1b0bfe704e793e25433a742ece96c7e55c3d5ac727d114950fdfe6e2dfe7",
+  "file": "R121-Reinforced-DFRobot-Paddle-A1-mini-PETG-print-only.3mf",
+  "sha256": "a4bfcd24b5090131fb178d447a10624804c327212659615254828967ea14ce2c",
+  "gcode_sha256": "91ae89d62faf4984dfb314099c836073e313de8a431d3abd3f375d9a48d463af",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "58ef40eee1dc95f586e8936b4181029498c76e970c164f40fa563c394f08ebbd",
+    "layout.frame.json": "6f365de98c1e5dc12c38a07505d377687c49ae63f33f0f575e2cc42cc3d4ea72",
+    "fit.json": "1ff0005babe16ffd8fd44b2accb7d75cd6a3ddb99dce631df76dbb72504647e8",
+    "yaw.json": "85bf0ea9071383a5b2bd34cd42df3d3357e33ef2dcfb1ed2099a184c5b616884",
+    "guide-check.json": "813024d41b41a8a5a4c3a4fe3da5b92a842f647fa9080d8303c82a136ab3b1bf",
+    "design121.json": "68d147bf49ef56314bfac085d34f4b1969b4d9b9094071f285050234a54b53a9",
+    "author-motion.json": "f90840c423986714719ed2d9c9ae1c48a174a2e6f0ed04b387e416d76b84d8a5"
+  }
+}

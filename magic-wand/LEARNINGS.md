@@ -69,6 +69,13 @@ printed oval against the button and fixed case separately. The broad
 face becomes flat across a layer, which can reduce the remaining margin
 at full stroke. Only a fitted test can establish click force and return.
 
+On the [R121 holder](hardware/carbon-rod-holders-r121-strong-end/),
+following a rail across the entire joint in the sliced layers exposed a
+thin neck between two deep sections. Measure the narrowest section of
+each join without its disposable brim. For switch clearance, include the
+width of each deposited line and the real limits of the housing. An
+infinite plane at the case height also catches harmless overhangs.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

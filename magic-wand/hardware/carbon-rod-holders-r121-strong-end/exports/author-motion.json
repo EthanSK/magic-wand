@@ -1,0 +1,955 @@
+{
+ "paddle": "e7bfb638f12e302d79a71a8ad888204a7bb9823b0acce2b6ee9a1383475a450a",
+ "previous_paddle": "c0941d9849e1ce38eeb58f038b2979bf79a774b44eed7bbf65b78880a7c0ae9d",
+ "physical_fit_verified": false,
+ "changed": {
+  "added_mm3": 120.552,
+  "removed_mm3": 1e-06,
+  "oval_and_guides_unchanged": true
+ },
+ "sections": {
+  "left, whole side": {
+   "R120": {
+    "weakest_y": 8.2,
+    "area_mm2": 3.2,
+    "second_moment_mm4": 0.68,
+    "modulus_mm3": 0.853,
+    "at_the_old_gap": {
+     "y_7.0": [
+      19.82,
+      16.35,
+      5.7
+     ],
+     "y_7.8": [
+      15.24,
+      2.67,
+      3.04
+     ],
+     "y_8.6": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_9.2": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_10.0": [
+      8.0,
+      10.67,
+      5.33
+     ]
+    }
+   },
+   "R121": {
+    "weakest_y": 13.9,
+    "area_mm2": 8.0,
+    "second_moment_mm4": 10.67,
+    "modulus_mm3": 5.333,
+    "at_the_old_gap": {
+     "y_7.0": [
+      40.36,
+      54.3,
+      26.89
+     ],
+     "y_7.8": [
+      37.12,
+      47.88,
+      23.53
+     ],
+     "y_8.6": [
+      13.34,
+      17.79,
+      8.9
+     ],
+     "y_9.2": [
+      10.81,
+      14.42,
+      7.21
+     ],
+     "y_10.0": [
+      8.94,
+      11.92,
+      5.96
+     ]
+    }
+   }
+  },
+  "right, whole side": {
+   "R120": {
+    "weakest_y": 9.1,
+    "area_mm2": 3.2,
+    "second_moment_mm4": 0.68,
+    "modulus_mm3": 0.853,
+    "at_the_old_gap": {
+     "y_7.0": [
+      21.11,
+      23.96,
+      9.03
+     ],
+     "y_7.8": [
+      15.24,
+      2.67,
+      3.04
+     ],
+     "y_8.6": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_9.2": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_10.0": [
+      8.0,
+      10.67,
+      5.33
+     ]
+    }
+   },
+   "R121": {
+    "weakest_y": -0.5,
+    "area_mm2": 14.82,
+    "second_moment_mm4": 20.46,
+    "modulus_mm3": 4.449,
+    "at_the_old_gap": {
+     "y_7.0": [
+      34.79,
+      48.04,
+      23.08
+     ],
+     "y_7.8": [
+      29.56,
+      37.63,
+      16.73
+     ],
+     "y_8.6": [
+      13.34,
+      17.79,
+      8.9
+     ],
+     "y_9.2": [
+      10.81,
+      14.42,
+      7.21
+     ],
+     "y_10.0": [
+      8.94,
+      11.92,
+      5.96
+     ]
+    }
+   }
+  },
+  "left, edge strip from |x| 7": {
+   "R120": {
+    "weakest_y": 8.2,
+    "area_mm2": 3.2,
+    "second_moment_mm4": 0.68,
+    "modulus_mm3": 0.853,
+    "at_the_old_gap": {
+     "y_7.0": [
+      5.76,
+      1.23,
+      1.54
+     ],
+     "y_7.8": [
+      5.44,
+      1.06,
+      1.26
+     ],
+     "y_8.6": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_9.2": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_10.0": [
+      8.0,
+      10.67,
+      5.33
+     ]
+    }
+   },
+   "R121": {
+    "weakest_y": 0.5,
+    "area_mm2": 6.16,
+    "second_moment_mm4": 1.54,
+    "modulus_mm3": 1.371,
+    "at_the_old_gap": {
+     "y_7.0": [
+      14.4,
+      19.2,
+      9.6
+     ],
+     "y_7.8": [
+      14.4,
+      19.2,
+      9.6
+     ],
+     "y_8.6": [
+      13.34,
+      17.79,
+      8.9
+     ],
+     "y_9.2": [
+      10.81,
+      14.42,
+      7.21
+     ],
+     "y_10.0": [
+      8.94,
+      11.92,
+      5.96
+     ]
+    }
+   }
+  },
+  "right, edge strip from |x| 7": {
+   "R120": {
+    "weakest_y": 9.1,
+    "area_mm2": 3.2,
+    "second_moment_mm4": 0.68,
+    "modulus_mm3": 0.853,
+    "at_the_old_gap": {
+     "y_7.0": [
+      5.76,
+      1.23,
+      1.54
+     ],
+     "y_7.8": [
+      5.44,
+      1.06,
+      1.26
+     ],
+     "y_8.6": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_9.2": [
+      3.2,
+      0.68,
+      0.85
+     ],
+     "y_10.0": [
+      8.0,
+      10.67,
+      5.33
+     ]
+    }
+   },
+   "R121": {
+    "weakest_y": -0.9,
+    "area_mm2": 8.44,
+    "second_moment_mm4": 9.83,
+    "modulus_mm3": 3.838,
+    "at_the_old_gap": {
+     "y_7.0": [
+      14.4,
+      19.2,
+      9.6
+     ],
+     "y_7.8": [
+      14.4,
+      19.2,
+      9.6
+     ],
+     "y_8.6": [
+      13.34,
+      17.79,
+      8.9
+     ],
+     "y_9.2": [
+      10.81,
+      14.42,
+      7.21
+     ],
+     "y_10.0": [
+      8.94,
+      11.92,
+      5.96
+     ]
+    }
+   }
+  },
+  "left, weakest anywhere from the touch end to the hinge": {
+   "y": 17.75,
+   "area_mm2": 6.37,
+   "modulus_mm3": 3.882,
+   "r120_there_mm3": 3.882
+  },
+  "right, weakest anywhere from the touch end to the hinge": {
+   "y": 17.75,
+   "area_mm2": 6.37,
+   "modulus_mm3": 3.882,
+   "r120_there_mm3": 3.882
+  }
+ },
+ "reach": {
+  "rest_gap_mm": 0.0,
+  "rest_overlap_mm3": 0.0,
+  "button_top_mm2": 3.48,
+  "pressed_by_the_oval_after_0_04_mm_mm2": 1.029,
+  "printed_face_rest_gap_mm": 0.01,
+  "cases": [
+   {
+    "roll_deg": -0.35,
+    "hinge_shift_yz": [
+     0.0,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.019,
+    "early_click": {
+     "press_deg": 0.344,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59507
+    },
+    "typical_click": {
+     "press_deg": 0.618,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.3903
+    },
+    "late_click": {
+     "press_deg": 0.893,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18474
+    }
+   },
+   {
+    "roll_deg": -0.35,
+    "hinge_shift_yz": [
+     0.22,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.015,
+    "early_click": {
+     "press_deg": 0.342,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59642
+    },
+    "typical_click": {
+     "press_deg": 0.615,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39269
+    },
+    "late_click": {
+     "press_deg": 0.888,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18825
+    }
+   },
+   {
+    "roll_deg": -0.35,
+    "hinge_shift_yz": [
+     -0.22,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.023,
+    "early_click": {
+     "press_deg": 0.345,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59372
+    },
+    "typical_click": {
+     "press_deg": 0.621,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.38782
+    },
+    "late_click": {
+     "press_deg": 0.898,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18114
+    }
+   },
+   {
+    "roll_deg": -0.35,
+    "hinge_shift_yz": [
+     0.0,
+     0.22
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.023,
+    "early_click": {
+     "press_deg": 0.646,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.58978
+    },
+    "typical_click": {
+     "press_deg": 0.92,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.3841
+    },
+    "late_click": {
+     "press_deg": 1.189,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18051
+    }
+   },
+   {
+    "roll_deg": -0.35,
+    "hinge_shift_yz": [
+     0.0,
+     -0.22
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.015,
+    "early_click": {
+     "press_deg": 0.042,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.5977
+    },
+    "typical_click": {
+     "press_deg": 0.316,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39546
+    },
+    "late_click": {
+     "press_deg": 0.591,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.19082
+    }
+   },
+   {
+    "roll_deg": 0.0,
+    "hinge_shift_yz": [
+     0.0,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.014,
+    "early_click": {
+     "press_deg": 0.348,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59616
+    },
+    "typical_click": {
+     "press_deg": 0.616,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39292
+    },
+    "late_click": {
+     "press_deg": 0.885,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18949
+    }
+   },
+   {
+    "roll_deg": 0.0,
+    "hinge_shift_yz": [
+     0.22,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.01,
+    "early_click": {
+     "press_deg": 0.346,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59754
+    },
+    "typical_click": {
+     "press_deg": 0.613,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39535
+    },
+    "late_click": {
+     "press_deg": 0.88,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.19297
+    }
+   },
+   {
+    "roll_deg": 0.0,
+    "hinge_shift_yz": [
+     -0.22,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.018,
+    "early_click": {
+     "press_deg": 0.35,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59479
+    },
+    "typical_click": {
+     "press_deg": 0.619,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39057
+    },
+    "late_click": {
+     "press_deg": 0.889,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.186
+    }
+   },
+   {
+    "roll_deg": 0.0,
+    "hinge_shift_yz": [
+     0.0,
+     0.22
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.018,
+    "early_click": {
+     "press_deg": 0.643,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59259
+    },
+    "typical_click": {
+     "press_deg": 0.911,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.38915
+    },
+    "late_click": {
+     "press_deg": 1.18,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18551
+    }
+   },
+   {
+    "roll_deg": 0.0,
+    "hinge_shift_yz": [
+     0.0,
+     -0.22
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.01,
+    "early_click": {
+     "press_deg": 0.053,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59951
+    },
+    "typical_click": {
+     "press_deg": 0.321,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39648
+    },
+    "late_click": {
+     "press_deg": 0.589,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.19333
+    }
+   },
+   {
+    "roll_deg": 0.35,
+    "hinge_shift_yz": [
+     0.0,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.012,
+    "early_click": {
+     "press_deg": 0.339,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59663
+    },
+    "typical_click": {
+     "press_deg": 0.607,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.3946
+    },
+    "late_click": {
+     "press_deg": 0.875,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.19176
+    }
+   },
+   {
+    "roll_deg": 0.35,
+    "hinge_shift_yz": [
+     0.22,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.007,
+    "early_click": {
+     "press_deg": 0.337,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59791
+    },
+    "typical_click": {
+     "press_deg": 0.604,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39703
+    },
+    "late_click": {
+     "press_deg": 0.871,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.19516
+    }
+   },
+   {
+    "roll_deg": 0.35,
+    "hinge_shift_yz": [
+     -0.22,
+     0.0
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.016,
+    "early_click": {
+     "press_deg": 0.341,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59535
+    },
+    "typical_click": {
+     "press_deg": 0.61,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39226
+    },
+    "late_click": {
+     "press_deg": 0.88,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18837
+    }
+   },
+   {
+    "roll_deg": 0.35,
+    "hinge_shift_yz": [
+     0.0,
+     0.22
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.016,
+    "early_click": {
+     "press_deg": 0.634,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59434
+    },
+    "typical_click": {
+     "press_deg": 0.902,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39146
+    },
+    "late_click": {
+     "press_deg": 1.17,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.18814
+    }
+   },
+   {
+    "roll_deg": 0.35,
+    "hinge_shift_yz": [
+     0.0,
+     -0.22
+    ],
+    "button_out_when_the_face_meets_the_case_mm": 0.008,
+    "early_click": {
+     "press_deg": 0.042,
+     "button_out_mm": 0.6,
+     "face_to_case_mm": 0.59264
+    },
+    "typical_click": {
+     "press_deg": 0.312,
+     "button_out_mm": 0.4,
+     "face_to_case_mm": 0.39676
+    },
+    "late_click": {
+     "press_deg": 0.58,
+     "button_out_mm": 0.2,
+     "face_to_case_mm": 0.19494
+    }
+   }
+  ],
+  "worst_button_out_at_case_contact_mm": 0.023,
+  "spare_after_the_latest_drawn_click_mm": 0.177,
+  "basis": "Drawing of a comparable switch, not the fitted OP1 switch",
+  "nothing_else_stops_it": {
+   "angle_with_the_button_flush_deg": 1.153,
+   "carrier": [
+    0.17986,
+    0.17986
+   ],
+   "board": [
+    1.1529,
+    1.1529
+   ],
+   "rounded_locator": [
+    3.1383,
+    3.1383
+   ],
+   "connector_locator": [
+    2.94072,
+    2.94072
+   ],
+   "op1_wire": [
+    5.0,
+    5.0
+   ],
+   "op1_tails": [
+    2.6051,
+    2.31089
+   ],
+   "op1_barrels": [
+    2.88846,
+    2.88846
+   ],
+   "sockets": [
+    2.64549,
+    2.64549
+   ],
+   "plug": [
+    5.0,
+    5.0
+   ],
+   "housing": [
+    4.55688,
+    4.49806
+   ],
+   "terminals": [
+    3.31002,
+    3.31002
+   ],
+   "paddle_stop": [
+    0.4742,
+    0.4742
+   ],
+   "hinge_pin": [
+    0.29829,
+    0.29829
+   ],
+   "pin_clip": [
+    0.4,
+    0.4
+   ]
+  }
+ },
+ "added_clearance": [
+  {
+   "press_deg": 1.153,
+   "nearest": [
+    [
+     2.31089,
+     "op1_tails"
+    ],
+    [
+     2.48713,
+     "carrier"
+    ],
+    [
+     2.96029,
+     "connector_locator"
+    ]
+   ]
+  },
+  {
+   "press_deg": 1.111,
+   "nearest": [
+    [
+     2.32835,
+     "op1_tails"
+    ],
+    [
+     2.51119,
+     "carrier"
+    ],
+    [
+     2.98349,
+     "connector_locator"
+    ]
+   ]
+  },
+  {
+   "press_deg": 0.0,
+   "nearest": [
+    [
+     2.80926,
+     "op1_tails"
+    ],
+    [
+     3.15179,
+     "carrier"
+    ],
+    [
+     3.30601,
+     "switch"
+    ]
+   ]
+  },
+  {
+   "press_deg": -4.883,
+   "nearest": [
+    [
+     3.36752,
+     "switch"
+    ],
+    [
+     5.0,
+     "board"
+    ],
+    [
+     5.0,
+     "carrier"
+    ]
+   ]
+  },
+  {
+   "press_deg": -6.559,
+   "nearest": [
+    [
+     3.74289,
+     "switch"
+    ],
+    [
+     5.0,
+     "board"
+    ],
+    [
+     5.0,
+     "carrier"
+    ]
+   ]
+  },
+  {
+   "press_deg": -15.0,
+   "nearest": [
+    [
+     5.0,
+     "board"
+    ],
+    [
+     5.0,
+     "carrier"
+    ],
+    [
+     5.0,
+     "connector_locator"
+    ]
+   ]
+  },
+  {
+   "press_deg": -30.0,
+   "nearest": [
+    [
+     5.0,
+     "board"
+    ],
+    [
+     5.0,
+     "carrier"
+    ],
+    [
+     5.0,
+     "connector_locator"
+    ]
+   ]
+  },
+  {
+   "press_deg": -60.0,
+   "nearest": [
+    [
+     5.0,
+     "board"
+    ],
+    [
+     5.0,
+     "carrier"
+    ],
+    [
+     5.0,
+     "connector_locator"
+    ]
+   ]
+  },
+  {
+   "press_deg": -90.0,
+   "nearest": [
+    [
+     5.0,
+     "board"
+    ],
+    [
+     5.0,
+     "carrier"
+    ],
+    [
+     5.0,
+     "connector_locator"
+    ]
+   ]
+  }
+ ],
+ "added_to_the_parts_it_carries": {
+  "sensor": [
+   0.0,
+   0.000483
+  ],
+  "connector": [
+   5.0,
+   0.0
+  ],
+  "clip_left": [
+   3.30782,
+   0.0
+  ],
+  "clip_right": [
+   1.91439,
+   0.0
+  ],
+  "post_bar": [
+   1.46999,
+   0.0
+  ],
+  "gravity_plug": [
+   5.0,
+   0.0
+  ],
+  "sensor_lead": [
+   5.0,
+   0.0
+  ],
+  "electrode": [
+   1.10955,
+   0.0
+  ]
+ },
+ "keys": {
+  "R120": {
+   "0_centred": {
+    "deck_mm": 2.28,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 2.1
+   },
+   "0_inward": {
+    "deck_mm": 1.86561,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 1.35437
+   },
+   "2_centred": {
+    "deck_mm": 2.29989,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 2.09993
+   },
+   "2_inward": {
+    "deck_mm": 1.91837,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 1.3543
+   }
+  },
+  "R121": {
+   "0_centred": {
+    "deck_mm": 2.28,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 2.09997
+   },
+   "0_inward": {
+    "deck_mm": 1.86561,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 1.35433
+   },
+   "2_centred": {
+    "deck_mm": 2.29989,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 2.09993
+   },
+   "2_inward": {
+    "deck_mm": 1.91837,
+    "deck_overlap_mm3": 0.0,
+    "paddle_mm": 1.3543
+   }
+  }
+ },
+ "slide_openings_unchanged": true,
+ "print": {
+  "largest_unsupported_new_area_in_a_layer_mm2": 0.0,
+  "first_layer_mm2": [
+   467.8,
+   474.5
+  ]
+ }
+}
