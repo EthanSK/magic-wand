@@ -147,6 +147,11 @@
   {
     "id": "touch-limit-side-play",
     "status": "active",
-    "text": "Reduce side-to-side play at the rectangular switch surround on the DFRobot paddle. Preserve the free click and return through tilted presses, the R118 oval and compatibility with the existing carrier and fittings. Trial the paddle alone."
+    "text": "Aim for barely perceptible side play on the older OP1. Keep guides close and engaged a little deeper as a thumb lifts the paddle. Recover the earlier light click and oval orientation while preserving current height, shorter plug clearance, return, service opening and compatibility with the existing carrier and fittings. Trial the paddle alone."
+  },
+  {
+    "id": "r119-old-op1-play",
+    "status": "evidence",
+    "text": "On the older OP1, the R119 paddle felt about as loose sideways as its predecessor. The paddle tilted up with a sticking thumb. The fitted switch dimensions, amount of lift and exact contributions from the hinge, board and guides are unmeasured. The click also felt harder than on an earlier paddle. The precise historic part and source of resistance are uncertain."
   }
 ]

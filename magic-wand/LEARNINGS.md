@@ -62,6 +62,13 @@ Check the location of that contact, then run the whole press just inside
 each limit. Removing the centred clearance would risk dragging on every
 press. Keep physical return tests separate from the CAD result.
 
+For the [R120 holder](hardware/carbon-rod-holders-r120-close-guide/),
+compare sideways travel both seated and lifted with the slide fitted.
+A short guide can leave the switch before the stop catches. Check the
+printed oval against the button and fixed case separately. The broad
+face becomes flat across a layer, which can reduce the remaining margin
+at full stroke. Only a fitted test can establish click force and return.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

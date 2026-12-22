@@ -1,0 +1,421 @@
+{
+  "guide": "0c027ebb5c8887bc472c6c5e8e84d0957d96f64099456bf0d6858f77203bf2b1",
+  "mesh": "c0941d9849e1ce38eeb58f038b2979bf79a774b44eed7bbf65b78880a7c0ae9d",
+  "side_gap_mm": 0.16,
+  "previous_mm": 0.54,
+  "windows": [
+    {
+      "side": -1,
+      "opening_mm": 3.6,
+      "lower_wall_mm": 1.6,
+      "under_bar_mm": 0.82,
+      "over_bar_mm": 1.78
+    },
+    {
+      "side": 1,
+      "opening_mm": 3.6,
+      "lower_wall_mm": 1.6,
+      "under_bar_mm": 0.82,
+      "over_bar_mm": 1.78
+    }
+  ],
+  "keys": {
+    "0_centred": {
+      "deck_mm": 2.28,
+      "deck_overlap_mm3": 0.0,
+      "paddle_mm": 2.1
+    },
+    "0_inward": {
+      "deck_mm": 1.86561,
+      "deck_overlap_mm3": 0.0,
+      "paddle_mm": 1.35437
+    },
+    "2_centred": {
+      "deck_mm": 2.29989,
+      "deck_overlap_mm3": 0.0,
+      "paddle_mm": 2.09993
+    },
+    "2_inward": {
+      "deck_mm": 1.91837,
+      "deck_overlap_mm3": 0.0,
+      "paddle_mm": 1.3543
+    }
+  },
+  "retained_lift": [
+    {
+      "angle_deg": 0.0,
+      "side_overlap_mm": [
+        4.65,
+        4.65
+      ],
+      "switch_gap_mm": 0.16,
+      "seat_gaps_mm": [
+        3.82736,
+        3.6,
+        1.9193
+      ]
+    },
+    {
+      "angle_deg": 0.2733,
+      "side_overlap_mm": [
+        4.4763,
+        4.4625
+      ],
+      "switch_gap_mm": 0.15479,
+      "seat_gaps_mm": [
+        3.88981,
+        3.74478,
+        2.10063
+      ]
+    },
+    {
+      "angle_deg": 0.54659,
+      "side_overlap_mm": [
+        4.3025,
+        4.275
+      ],
+      "switch_gap_mm": 0.15279,
+      "seat_gaps_mm": [
+        3.95594,
+        3.88951,
+        2.2741
+      ]
+    },
+    {
+      "angle_deg": 0.81989,
+      "side_overlap_mm": [
+        4.1288,
+        4.0875
+      ],
+      "switch_gap_mm": 0.15111,
+      "seat_gaps_mm": [
+        4.03068,
+        4.03416,
+        2.44321
+      ]
+    },
+    {
+      "angle_deg": 1.09318,
+      "side_overlap_mm": [
+        3.955,
+        3.9
+      ],
+      "switch_gap_mm": 0.14976,
+      "seat_gaps_mm": [
+        4.11449,
+        4.17875,
+        2.61284
+      ]
+    },
+    {
+      "angle_deg": 1.36648,
+      "side_overlap_mm": [
+        3.7812,
+        3.7124
+      ],
+      "switch_gap_mm": 0.14874,
+      "seat_gaps_mm": [
+        4.20683,
+        4.32326,
+        2.78249
+      ]
+    },
+    {
+      "angle_deg": 1.63977,
+      "side_overlap_mm": [
+        3.6073,
+        3.5248
+      ],
+      "switch_gap_mm": 0.14804,
+      "seat_gaps_mm": [
+        4.30716,
+        4.4677,
+        2.95244
+      ]
+    },
+    {
+      "angle_deg": 1.91307,
+      "side_overlap_mm": [
+        3.4334,
+        3.3371
+      ],
+      "switch_gap_mm": 0.14766,
+      "seat_gaps_mm": [
+        4.41491,
+        4.61206,
+        3.12268
+      ]
+    },
+    {
+      "angle_deg": 2.18636,
+      "side_overlap_mm": [
+        3.2595,
+        3.1494
+      ],
+      "switch_gap_mm": 0.14761,
+      "seat_gaps_mm": [
+        4.52957,
+        4.75634,
+        3.29314
+      ]
+    },
+    {
+      "angle_deg": 2.45966,
+      "side_overlap_mm": [
+        3.0855,
+        2.9617
+      ],
+      "switch_gap_mm": 0.14788,
+      "seat_gaps_mm": [
+        4.65062,
+        4.90053,
+        3.46378
+      ]
+    },
+    {
+      "angle_deg": 2.73295,
+      "side_overlap_mm": [
+        2.9115,
+        2.7739
+      ],
+      "switch_gap_mm": 0.14848,
+      "seat_gaps_mm": [
+        4.77757,
+        5.0,
+        3.6342
+      ]
+    },
+    {
+      "angle_deg": 3.00625,
+      "side_overlap_mm": [
+        2.7374,
+        2.586
+      ],
+      "switch_gap_mm": 0.14941,
+      "seat_gaps_mm": [
+        4.90996,
+        5.0,
+        3.80464
+      ]
+    },
+    {
+      "angle_deg": 3.27954,
+      "side_overlap_mm": [
+        2.5632,
+        2.398
+      ],
+      "switch_gap_mm": 0.15066,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        3.9752
+      ]
+    },
+    {
+      "angle_deg": 3.55284,
+      "side_overlap_mm": [
+        2.3889,
+        2.2099
+      ],
+      "switch_gap_mm": 0.15223,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        4.14585
+      ]
+    },
+    {
+      "angle_deg": 3.82613,
+      "side_overlap_mm": [
+        2.2145,
+        2.0218
+      ],
+      "switch_gap_mm": 0.15414,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        4.31629
+      ]
+    },
+    {
+      "angle_deg": 4.09943,
+      "side_overlap_mm": [
+        2.0401,
+        1.8336
+      ],
+      "switch_gap_mm": 0.15637,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        4.48656
+      ]
+    },
+    {
+      "angle_deg": 4.37272,
+      "side_overlap_mm": [
+        1.8655,
+        1.6452
+      ],
+      "switch_gap_mm": 0.15893,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        4.65688
+      ]
+    },
+    {
+      "angle_deg": 4.64602,
+      "side_overlap_mm": [
+        1.6909,
+        1.4567
+      ],
+      "switch_gap_mm": 0.16181,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        4.82724
+      ]
+    },
+    {
+      "angle_deg": 4.91931,
+      "side_overlap_mm": [
+        1.5161,
+        1.2682
+      ],
+      "switch_gap_mm": 0.16502,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        4.99752
+      ]
+    },
+    {
+      "angle_deg": 5.19261,
+      "side_overlap_mm": [
+        1.3412,
+        1.0794
+      ],
+      "switch_gap_mm": 0.16856,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    },
+    {
+      "angle_deg": 5.4659,
+      "side_overlap_mm": [
+        1.1662,
+        0.8906
+      ],
+      "switch_gap_mm": 0.17244,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    },
+    {
+      "angle_deg": 5.7392,
+      "side_overlap_mm": [
+        0.9911,
+        0.7016
+      ],
+      "switch_gap_mm": 0.19726,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    },
+    {
+      "angle_deg": 6.01249,
+      "side_overlap_mm": [
+        0.8158,
+        0.5125
+      ],
+      "switch_gap_mm": 0.24773,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    },
+    {
+      "angle_deg": 6.28579,
+      "side_overlap_mm": [
+        0.6403,
+        0.3232
+      ],
+      "switch_gap_mm": 0.32573,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    },
+    {
+      "angle_deg": 6.55908,
+      "side_overlap_mm": [
+        0.4647,
+        0.1338
+      ],
+      "switch_gap_mm": 0.38706,
+      "seat_gaps_mm": [
+        5.0,
+        5.0,
+        5.0
+      ]
+    }
+  ],
+  "near_stop": {
+    "poses": 42,
+    "stations": 21,
+    "full_travel_mm": 0.809,
+    "limits": {
+      "dx_mm": [
+        0.0,
+        0.0
+      ],
+      "dy_mm": [
+        0.0,
+        0.0
+      ],
+      "roll_deg": [
+        0.0,
+        0.0
+      ],
+      "yaw_deg": [
+        -0.15978,
+        0.15978
+      ]
+    },
+    "minima": {
+      "rim": 0.02091,
+      "case": 0.02091,
+      "closed_block": 0.02091,
+      "contact": 0.38112,
+      "rounded_locator": 3.08524,
+      "connector_locator": 2.96417
+    },
+    "worst_case_pose": {
+      "rim": 0.02091,
+      "step": 20,
+      "travel": 0.809,
+      "dx": 0.0,
+      "dy": 0.0,
+      "roll": 0.0,
+      "yaw": 0.15978,
+      "case": 0.02091,
+      "closed_block": 0.02091,
+      "button": 0.0,
+      "squeeze": 3.7e-05,
+      "contact": 0.4164,
+      "rounded_locator": 3.08524,
+      "connector_locator": 2.96508
+    },
+    "max_button_gap_mm": 5e-05,
+    "max_button_overlap_mm3": 3.8e-05
+  },
+  "physical_fit_verified": false
+}

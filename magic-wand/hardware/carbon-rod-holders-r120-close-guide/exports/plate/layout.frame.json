@@ -1,0 +1,38 @@
+{
+  "names": [
+    "Touch_Paddle"
+  ],
+  "parts": {
+    "Touch_Paddle": {
+      "source": "../Touch_Paddle-assembly.stl",
+      "source_sha256": "c0941d9849e1ce38eeb58f038b2979bf79a774b44eed7bbf65b78880a7c0ae9d",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          69.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.300172805786133
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "layout_sha256": "529dd5c1b004da5cc608a3eecc439b16125ad4ce5fd01ef935de8a873f0833a5"
+}

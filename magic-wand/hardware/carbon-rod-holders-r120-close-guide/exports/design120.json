@@ -1,0 +1,27 @@
+{
+  "guide": "0c027ebb5c8887bc472c6c5e8e84d0957d96f64099456bf0d6858f77203bf2b1",
+  "paddle": "c0941d9849e1ce38eeb58f038b2979bf79a774b44eed7bbf65b78880a7c0ae9d",
+  "previous_mm3": 1526.9760603322127,
+  "volume_mm3": 1612.200272365014,
+  "added_mm3": 85.22421203280123,
+  "guides": {
+    "gap_each_side_mm": 0.16,
+    "ends_further_off_mm": 0.08,
+    "extra_low_on_the_right_mm": 0.11,
+    "lowest_z": 12.85,
+    "close_face_z": [
+      13.5,
+      17.4
+    ],
+    "r119_gap_mm": 0.54
+  },
+  "oval": {
+    "datum_z": 18.35,
+    "printed_contact_layer_mm": [
+      3.64,
+      6.35
+    ],
+    "long_axis": "along the switch, as up to R103"
+  },
+  "physical_fit_verified": false
+}

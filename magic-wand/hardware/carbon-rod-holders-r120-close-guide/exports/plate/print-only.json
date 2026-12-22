@@ -1,0 +1,18 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "2542fb3c6824e1cf596cba1c59368fe8e0d87e44597f126b544b4cce333af199",
+  "file": "R120-Close-Guide-DFRobot-Paddle-A1-mini-PETG-print-only.3mf",
+  "sha256": "ca713694fc39a2f5baad9cec239801e3313a0316b3a0c9d0ddbafe14a2d77bff",
+  "gcode_sha256": "d3458e3a18ab8f523a20a73c7d0e3cdfbb88b66396eb85ee98f5ce6f25f2c9b6",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "c0fe34ada1b120e12b38bcec9bfe71f93f8cf54e82b93aab990568ab83351b5c",
+    "layout.frame.json": "9c0375f75f4e36e4fbb1b42453a77ce3c542c96da782047221d15ba2acb1335c",
+    "fit.json": "93fbca4c34b86bbcadafabd5ae55c27c44e34b4e0c680bbd64abe685f77b1f95",
+    "yaw.json": "ef589d7483b46217323a176866a2197ce65adbba22f77d865a60e6df2dd99850",
+    "guide-check.json": "273cb5c9c45c5d7bf62d0e1bb282a52e5aa3f6f6d2d92c13e9e57708d0940bdb"
+  }
+}

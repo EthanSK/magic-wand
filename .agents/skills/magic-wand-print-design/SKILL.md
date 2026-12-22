@@ -25,7 +25,7 @@ Tell Ethan this skill is active and briefly why, using response-preferences when
 
 ## Model changes
 
-User-corrected — 2026-12-19. The current Codex model owns the work directly, including the CAD. This replaces the previous automatic author and reviewer handoffs. Preserve the user's current model choice and subscription boundary.
+User-corrected — 2026-12-22. “Use Opus from now on until I say otherwise” for Magic Wand mechanical design. Use the latest supported Opus through the installed `invoke-claude` workflow with the existing subscription for the CAD implementation. Follow the latest explicit user choice. This replaces the 19 December Codex-only author choice for this work. Keep independent verification and a single physical print owner in the printing chat. Model preference alone never starts a print or authorizes API billing.
 
 - Recover relevant prior work, requirements, intentions, design decisions and fitted results first. Reuse measured references, checker and export commands. Distinguish intended wiring and nominal dimensions from the actual connected assembly. Include wires, solder joints and the entire keeper closure path. Make missing measurements explicit.
 - Edit the owning CAD, including shape, mechanism, interfaces and ergonomics. Use targeted probes and iterate until the measured constraints are met or the remaining physical uncertainty is clear.

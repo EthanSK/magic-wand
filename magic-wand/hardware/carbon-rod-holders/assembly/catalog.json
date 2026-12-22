@@ -1,6 +1,12 @@
 {
-  "current": "r119",
+  "current": "r120",
   "versions": [
+    {
+      "id": "r120",
+      "label": "R120 \u00b7 Long oval and close guides",
+      "guide": "../../carbon-rod-holders-r120-close-guide/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r119",
       "label": "R119 \u00b7 Guided touch paddle",

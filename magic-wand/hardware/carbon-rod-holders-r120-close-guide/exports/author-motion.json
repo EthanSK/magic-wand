@@ -1,0 +1,507 @@
+{
+ "paddle": "c0941d9849e1ce38eeb58f038b2979bf79a774b44eed7bbf65b78880a7c0ae9d",
+ "physical_fit_verified": false,
+ "lift_with_the_slide_in_deg": [
+  4.882568359375,
+  6.55908203125
+ ],
+ "stations": [
+  {
+   "press_deg": 1.1111,
+   "left_right_gap_mm": [
+    0.12726,
+    0.18921
+   ],
+   "still_beside_case_mm": 5.46,
+   "guides_to_other_parts_mm": [
+    0.92308,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": 0.55,
+   "left_right_gap_mm": [
+    0.14323,
+    0.17514
+   ],
+   "still_beside_case_mm": 5.05,
+   "guides_to_other_parts_mm": [
+    1.33055,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": 0.0,
+   "left_right_gap_mm": [
+    0.16,
+    0.16
+   ],
+   "still_beside_case_mm": 4.65,
+   "guides_to_other_parts_mm": [
+    1.72995,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -1.0,
+   "left_right_gap_mm": [
+    0.16697,
+    0.15019
+   ],
+   "still_beside_case_mm": 3.98,
+   "guides_to_other_parts_mm": [
+    2.35234,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -2.0,
+   "left_right_gap_mm": [
+    0.1781,
+    0.14761
+   ],
+   "still_beside_case_mm": 3.3,
+   "guides_to_other_parts_mm": [
+    2.97445,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -3.0,
+   "left_right_gap_mm": [
+    0.19339,
+    0.14938
+   ],
+   "still_beside_case_mm": 2.63,
+   "guides_to_other_parts_mm": [
+    3.59614,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -4.0,
+   "left_right_gap_mm": [
+    0.21282,
+    0.15552
+   ],
+   "still_beside_case_mm": 1.96,
+   "guides_to_other_parts_mm": [
+    4.21721,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -4.882568359375,
+   "left_right_gap_mm": [
+    0.23342,
+    0.16457
+   ],
+   "still_beside_case_mm": 1.37,
+   "guides_to_other_parts_mm": [
+    4.76468,
+    "carrier"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -6.55908203125,
+   "left_right_gap_mm": [
+    0.38706,
+    0.42776
+   ],
+   "still_beside_case_mm": 0.25,
+   "guides_to_other_parts_mm": [
+    5.0,
+    "board"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -8.0,
+   "left_right_gap_mm": [
+    0.96555,
+    0.98925
+   ],
+   "still_beside_case_mm": -0.71,
+   "guides_to_other_parts_mm": [
+    5.0,
+    "board"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -12.0,
+   "left_right_gap_mm": [
+    3.05103,
+    3.42067
+   ],
+   "still_beside_case_mm": -3.36,
+   "guides_to_other_parts_mm": [
+    5.0,
+    "board"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -20.0,
+   "left_right_gap_mm": [
+    5.0,
+    5.0
+   ],
+   "still_beside_case_mm": -8.53,
+   "guides_to_other_parts_mm": [
+    5.0,
+    "board"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  },
+  {
+   "press_deg": -30.0,
+   "left_right_gap_mm": [
+    5.0,
+    5.0
+   ],
+   "still_beside_case_mm": -14.6,
+   "guides_to_other_parts_mm": [
+    5.0,
+    "board"
+   ],
+   "paddle_inside_switch_mm3": 0.0
+  }
+ ],
+ "side_play_at_the_button_mm": {
+  "R95": {
+   "0.0": [
+    [
+     0.349,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.35,
+     [
+      "switch"
+     ]
+    ]
+   ]
+  },
+  "R118": {
+   "1.1111": [
+    [
+     1.485,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.485,
+     [
+      "carrier"
+     ]
+    ]
+   ],
+   "0.55": [
+    [
+     1.422,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.422,
+     [
+      "carrier"
+     ]
+    ]
+   ],
+   "0.0": [
+    [
+     1.36,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.36,
+     [
+      "carrier"
+     ]
+    ]
+   ],
+   "-1.5": [
+    [
+     1.24,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.24,
+     [
+      "carrier"
+     ]
+    ]
+   ],
+   "-3.0": [
+    [
+     1.308,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.308,
+     [
+      "carrier"
+     ]
+    ]
+   ],
+   "-4.5": [
+    [
+     1.103,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.103,
+     [
+      "carrier"
+     ]
+    ]
+   ]
+  },
+  "R119": {
+   "1.1111": [
+    [
+     0.582,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.528,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "0.55": [
+    [
+     0.573,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.548,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "0.0": [
+    [
+     0.562,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.565,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "-1.5": [
+    [
+     0.525,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.605,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "-3.0": [
+    [
+     1.054,
+     [
+      "switch"
+     ]
+    ],
+    [
+     1.092,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "-4.5": [
+    [
+     1.103,
+     [
+      "carrier"
+     ]
+    ],
+    [
+     1.103,
+     [
+      "carrier"
+     ]
+    ]
+   ]
+  },
+  "R120": {
+   "1.1111": [
+    [
+     0.213,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.141,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "0.55": [
+    [
+     0.197,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.162,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "0.0": [
+    [
+     0.18,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.179,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "-1.5": [
+    [
+     0.17,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.195,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "-3.0": [
+    [
+     0.172,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.22,
+     [
+      "switch"
+     ]
+    ]
+   ],
+   "-4.5": [
+    [
+     0.185,
+     [
+      "switch"
+     ]
+    ],
+    [
+     0.256,
+     [
+      "switch"
+     ]
+    ]
+   ]
+  }
+ },
+ "button_still_out_when_the_face_meets_the_case_mm": {
+  "R95": {
+   "drawn": {
+    "-0.35": 0.01,
+    "0.0": 0.016,
+    "0.35": 0.024
+   }
+  },
+  "R103": {
+   "drawn": {
+    "-0.35": 0.026,
+    "0.0": 0.033,
+    "0.35": 0.042
+   }
+  },
+  "R118": {
+   "drawn": {
+    "-0.35": -0.149,
+    "0.0": -0.154,
+    "0.35": -0.158
+   },
+   "layered": {
+    "-0.35": -0.116,
+    "0.0": -0.118,
+    "0.35": -0.118
+   }
+  },
+  "R119": {
+   "drawn": {
+    "-0.35": -0.149,
+    "0.0": -0.154,
+    "0.35": -0.158
+   },
+   "layered": {
+    "-0.35": -0.116,
+    "0.0": -0.118,
+    "0.35": -0.118
+   }
+  },
+  "R120": {
+   "drawn": {
+    "-0.35": -0.002,
+    "0.0": -0.001,
+    "0.35": -0.0
+   },
+   "layered": {
+    "-0.35": 0.019,
+    "0.0": 0.014,
+    "0.35": 0.012
+   }
+  }
+ }
+}
