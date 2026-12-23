@@ -1,0 +1,48 @@
+{
+  "part": "a404581b7e5aeb3d91c260d0335cb4a142eea573415436ec1943f9e809ec695d",
+  "y_mm": [
+    -86.9,
+    -20.9
+  ],
+  "box_mm": [
+    -8.159,
+    -86.9,
+    -8.193,
+    8.159,
+    -20.9,
+    7.641
+  ],
+  "volume_mm3": 4204.9,
+  "solid_petg_g": 5.34,
+  "assembly_to_print": [
+    [
+      -1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      86.9
+    ]
+  ],
+  "steepest_overhang_deg": 42.55,
+  "gap_lower_bounds_mm": {
+    "carrier": 2.054,
+    "cap": 13.451,
+    "board": 6.9,
+    "switch": 11.897,
+    "plug": 28.552,
+    "op1_wire": 32.601,
+    "rounded_locator": 7.52
+  },
+  "physical_fit_verified": false
+}

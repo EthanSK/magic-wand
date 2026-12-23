@@ -103,6 +103,14 @@ crosspiece moving in its seat. Measure both after slicing. The posts lie
 on their sides so the step corners, including the first layer, govern
 the fit. A plain diameter check on the round hole misses those corners.
 
+For the [R124 lower grip](hardware/carbon-rod-holders-r124-lower-grip/),
+the open approach is from below the keys. Reuse the component's slide
+along the stock tube in the complete assembly. Bringing every part in
+from the same end would take the grip through the installed controls.
+Check the closest point along the entire slide and the final positions
+of the other parts. In the slice, check the narrow slot above the
+removable ring and both sets of contact ribs separately from the bore.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

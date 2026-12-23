@@ -13,5 +13,15 @@
     "id": "rod-split",
     "status": "active",
     "text": "Use an open ring that wraps nearly around the rod and flexes to provide friction grip on the actual rod diameter."
+  },
+  {
+    "id": "lower-rod-grip",
+    "status": "active",
+    "text": "Provide a light removable handle that slides onto the lower end of the carbon rod. Give the fingers a little more thickness and a comfortable rounded grip without interfering with the existing controls, wiring or service access."
+  },
+  {
+    "id": "lower-rod-grip-report",
+    "status": "evidence",
+    "text": "With the bare rod on the R123 generation, the fingers curl around a thin section. The exact fitted hardware mix, hand position and preferred grip size are unmeasured. Small bumps were suggested for comfort."
   }
 ]

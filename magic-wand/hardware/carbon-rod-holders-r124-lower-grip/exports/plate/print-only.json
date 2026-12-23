@@ -1,0 +1,16 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "b403d6fc1512a2aa3f18094738a6d3a00786ef4e4a4a90685bc8f35839990628",
+  "file": "R124-Lower-Grip-A1-mini-PETG-print-only.3mf",
+  "sha256": "12dc1ff1d495ebc228aa2b31d87f53d22b45654ef5b3bb1a6c221f2eae7802d7",
+  "gcode_sha256": "dd526b5061b122763cd7385e9b81e5529244292dc8490c9453a16be7ff1e01cd",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Lower_Grip"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "b78ac462c0fd016ca04217261482ade9182410f4269cb3a08ae43edb286d3481",
+    "layout.frame.json": "2e6d06615c7a68b46d461242beeab3c84d708b9c623ab12431f20d273e235008",
+    "fit.json": "ce697312787c966a0066d74642c857233848f0074f553f5446291c3f7a947662"
+  }
+}

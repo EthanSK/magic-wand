@@ -70,6 +70,25 @@ export function completeRod(whole, components) {
     const component = components[id];
     const ids = Object.keys(component.actors).filter(key => key !== 'rod');
     for (const key of ids) actors[id + '_' + key] = component.actors[key];
+    // The lower grip slides on from the opposite end. Its component guide
+    // already follows the full tube, so reuse its travel in the assembled view.
+    if (mount.onStock) {
+      for (const step of component.steps) {
+        const samples = step.samples.map(sample => {
+          if (!sample.rod?.every((v, i) => v === assembled.rod[i])) {
+            throw new Error('Rod position changed during installation of ' + id);
+          }
+          const pose = {};
+          for (const key of ids) {
+            if (sample[key]) pose[id + '_' + key] = sample[key];
+          }
+          return combine(assembled, pose);
+        });
+        steps.push({ ...step, samples });
+      }
+      assembled = steps.at(-1).samples.at(-1);
+      continue;
+    }
     const bench = shiftY(placement, 222 - placement[7]);
     const y = mountEmpty ? placement[7] : bench[7];
     const detailBounds = id === 'keys' ? [[-55, y-75, -8], [55, y+52, 60]]

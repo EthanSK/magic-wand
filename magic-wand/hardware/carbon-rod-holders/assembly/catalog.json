@@ -1,6 +1,12 @@
 {
-  "current": "r123",
+  "current": "r124",
   "versions": [
+    {
+      "id": "r124",
+      "label": "R124 \u00b7 Lower grip",
+      "guide": "../../carbon-rod-holders-r124-lower-grip/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r123",
       "label": "R123 \u00b7 Touch board fit",
