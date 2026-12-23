@@ -9,6 +9,8 @@ Announce this skill and its purpose. The [catalog](catalog/) owns the mechanical
 
 ## Before changing a model
 
+Check active **LOCKED** entries in the family lookup before changing geometry, promoting an older variant or superseding a requirement. On a conflict, explain the original reason and stop only the conflicting change until the user explicitly unlocks that particular decision. Record the unlock with its source before replacing the entry. For the two-key DFRobot run the [hinge check](../../../magic-wand/hardware/carbon-rod-holders-r129-long-hinge/hinge129.py) on the current assembly and the proposed guide. Historical variants remain available.
+
 1. Identify the model family, revision, component and intended assembly. From the repository root run the lookup for the whole family. Read active requirements, fitted evidence, candidates and replaced directions in their labelled scopes. Select the affected interfaces, including assembly routes, the plate and the viewer. Repeat when resuming with missing context.
 2. Compare the request with the last relevant user feedback, the actual revision sources and the last physically working reference. Follow the [private source map](user-preferences.md) for a disputed detail. A CAD clearance, a finished print and a successful fitted trial answer different questions.
 3. Capture new direction immediately, before editing geometry, by updating the narrowest applicable catalog file and its private source pointer. Do this even when the request arrives in a voice chat or a planning-only discussion. The model owner receives the stable ID in any already-authorized handoff. A repeated requirement reuses its existing ID. A missing measurement stays uncertain.

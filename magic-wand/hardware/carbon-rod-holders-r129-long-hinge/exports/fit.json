@@ -1,0 +1,129 @@
+{
+  "guide": "0e32fd5a8d1ed9c7f3205ee1c71de31314d674ba477560b904fa871684998a69",
+  "physical_fit_verified": false,
+  "spacing_mm": {
+    "click_end_to_button": 15.0268,
+    "button_to_top": 45.8697,
+    "button_to_axis": 41.7195,
+    "upper_edge_to_axis": 10.3495,
+    "electrode_end_to_axis": 31.6495
+  },
+  "press": {
+    "samples": 61,
+    "max_stroke_mm": 0.809,
+    "battery_clearance_mm": 15.52,
+    "probe_to_caps_lead_mm": 1.515,
+    "lever": {
+      "0": {
+        "long": {
+          "arm_mm": 37.9,
+          "relative_force": 1.101
+        },
+        "short": {
+          "arm_mm": 16.15,
+          "relative_force": 1.237
+        }
+      },
+      "6": {
+        "long": {
+          "arm_mm": 31.9,
+          "relative_force": 1.308
+        },
+        "short": {
+          "arm_mm": 10.15,
+          "relative_force": 1.967
+        }
+      },
+      "15": {
+        "long": {
+          "arm_mm": 22.9,
+          "relative_force": 1.822
+        },
+        "short": {
+          "arm_mm": 1.15,
+          "relative_force": 17.365
+        }
+      },
+      "20": {
+        "long": {
+          "arm_mm": 17.9,
+          "relative_force": 2.331
+        },
+        "short": {
+          "arm_mm": -3.85,
+          "relative_force": null
+        }
+      },
+      "24": {
+        "long": {
+          "arm_mm": 13.9,
+          "relative_force": 3.001
+        },
+        "short": {
+          "arm_mm": -7.85,
+          "relative_force": null
+        }
+      }
+    }
+  },
+  "battery": {
+    "board_edge_to_cell_mm": 1.2495,
+    "slide_gap_mm": 0.25
+  },
+  "mounting_radii_mm": {
+    "15.0": {
+      "post": 1.60262,
+      "tooth": 1.48559
+    },
+    "15.5": {
+      "post": 1.39014,
+      "tooth": 1.38545
+    }
+  },
+  "thumb_to_keys_mm": {
+    "0.0": [
+      2.95,
+      2.95
+    ],
+    "-3.82": [
+      2.95,
+      2.95
+    ]
+  },
+  "lead_gaps_mm": [
+    1.6168,
+    4.0,
+    2.6807,
+    4.0
+  ],
+  "plug_and_lead_overlap_mm3": {
+    "Thread the white plug up from below / plug": 0.0,
+    "Thread the white plug up from below / op1_lead": 0.0,
+    "Turn the plug upright above the holder / plug": 0.0,
+    "Turn the plug upright above the holder / op1_lead": 0.0,
+    "Push the board onto the plug / plug": 0.0,
+    "Push the board onto the plug / op1_lead": 0.0,
+    "Seat the OP1 board / plug": 0.0,
+    "Seat the OP1 board / op1_wire": 0.0,
+    "Route the mouse lead / plug": 0.0,
+    "Route the mouse lead / op1_wire": 0.0
+  },
+  "socket_and_switch_fit_mm3": {
+    "socket_0 / carrier": 0.04592,
+    "switch_0 / carrier": 0.93128,
+    "switch_2 / carrier": 0.93128
+  },
+  "hardware": {
+    "2 / board": 0.0,
+    "2 / housing": 0.0,
+    "3 / board": 0.0,
+    "3 / housing": 0.0,
+    "13 / cap": 0.0,
+    "13 / connector": 0.0,
+    "14 / hinge_pin": 0.0,
+    "15 / pin_clip": 0.0,
+    "16 / paddle_stop": 0.100549,
+    "19 / cap": 0.0,
+    "19 / connector": 0.0
+  }
+}

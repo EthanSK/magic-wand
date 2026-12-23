@@ -1,6 +1,12 @@
 {
-  "current": "r128",
+  "current": "r129",
   "versions": [
+    {
+      "id": "r129",
+      "label": "R129 \u00b7 Two keys and high hinge",
+      "guide": "../../carbon-rod-holders-r129-long-hinge/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r128",
       "label": "R128 \u00b7 Netted grip",

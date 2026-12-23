@@ -6,13 +6,13 @@
   },
   {
     "id": "two-key-pivot",
-    "status": "candidate",
+    "status": "superseded",
     "text": "Compare a shorter hinge with a pivot at the top of the DFRobot. Prioritise easy clicks across the touch face, including higher presses, when deciding how much of the body to shorten."
   },
   {
     "id": "two-key-battery",
-    "status": "candidate",
-    "text": "Consider holding the existing battery across the carrier or in spare space around the DFRobot. Keep it off the moving touch board and preserve the wire exits, grip, retention and removal route."
+    "status": "active",
+    "text": "Mount the existing battery horizontally above the upper edge of the DFRobot, towards the hinge. Support it on the stationary carrier. Keep the upper black area clear throughout the click. Preserve the wire exits, grip, retention and removal route."
   },
   {
     "id": "two-key-grove",
@@ -31,7 +31,7 @@
   },
   {
     "id": "two-key-board-pivot",
-    "status": "active",
+    "status": "superseded",
     "text": "Prefer the larger DFRobot on the two-key design. Try the board as the lever on two strong shouldered posts with flat caps, widening the roots where needed. Seat it over the mouse switch. Keep the horizontal battery on the stationary side. Consider combining the cap bridge with the cell holder if it remains safe and accessible."
   },
   {
@@ -43,5 +43,14 @@
     "id": "two-key-keep-strength",
     "status": "active",
     "text": "Cut away unused upper-row material while preserving the previous fit, hand clearance and strength of the remaining parts. Avoid speculative holes in the XIAO or other holders where they could make printing unreliable."
+  },
+  {
+    "id": "two-key-long-hinge",
+    "status": "active",
+    "text": "LOCKED — Keep the larger DFRobot and the R125 holder length along the rod and hinge position relative to the switch and touch board on the two-key Wand. The upper black area needs enough leverage to hold a mechanical click when scrolling without activating touch. A closer pivot loses that leverage. The lock covers the length and hinge spacing only. If a change conflicts, remind the user why and leave both unchanged unless the user explicitly unlocks this decision.",
+    "supersedes": [
+      "two-key-pivot",
+      "two-key-board-pivot"
+    ]
   }
 ]

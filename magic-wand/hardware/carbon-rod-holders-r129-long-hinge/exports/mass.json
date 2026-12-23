@@ -1,0 +1,52 @@
+{
+  "r125": {
+    "model_g": 11.38392,
+    "total_g": 19.13,
+    "features_g": {
+      "Bottom surface": 0.00202,
+      "Bridge": 0.03787,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.01667,
+      "Gap infill": 0.00091,
+      "Inner wall": 6.99383,
+      "Internal solid infill": 0.67625,
+      "Outer wall": 3.33446,
+      "Overhang wall": 0.07942,
+      "Prime tower": 6.40991,
+      "Sparse infill": 0.14003,
+      "Support": 1.17475,
+      "Support interface": 0.05521,
+      "Support transition": 0.03012,
+      "Top surface": 0.10245
+    },
+    "fitted": {
+      "Key_Carrier": "9df317dadd3734e7b194a39042ad25813ae19e24ac3267cbd919649783832de5"
+    }
+  },
+  "r129": {
+    "model_g": 11.52501,
+    "total_g": 20.07,
+    "features_g": {
+      "Bottom surface": 0.01004,
+      "Bridge": 0.04499,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.01144,
+      "Gap infill": 0.00114,
+      "Inner wall": 7.08753,
+      "Internal solid infill": 0.58766,
+      "Outer wall": 3.48164,
+      "Overhang wall": 0.06923,
+      "Prime tower": 6.40991,
+      "Sparse infill": 0.08375,
+      "Support": 2.01033,
+      "Support interface": 0.03197,
+      "Support transition": 0.01798,
+      "Top surface": 0.14759
+    },
+    "fitted": {
+      "Key_Carrier": "9032386201ab80a86b0f73e79259b525f72018d92a404646d5bb7af1ef5e9a3d",
+      "Cell_Stop": "190cf0b0f57deb326b541d1dd0290c90f5c0d7633c4efd3ae95b495836aade81"
+    }
+  },
+  "plastic_saved_g": -0.1411
+}

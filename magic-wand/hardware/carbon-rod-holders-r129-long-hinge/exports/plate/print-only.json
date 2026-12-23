@@ -1,0 +1,27 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "6df723bf0d7d0d6c26639a5a2a286632b955f6d1e4d2d86cb6bb9294bfff7fd1",
+  "file": "R129-Long-Hinge-Two-Keys-A1-mini-PETG-print-only.3mf",
+  "sha256": "1b53c9c9b942da9749aeef13492290cd3f03c5d1d47be74ec07bddae3ccb1ed4",
+  "gcode_sha256": "ece19c2e60a02aaf49a8ef8e2fa9e590e92177e5b3ec7bc53d3dd70f312bd768",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cell_Stop",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Lift_Stop_Bar",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "32b57178c2c84ed80888226db056528df6c285a44f3abcfcbd1c26395f8d0225",
+    "layout.frame.json": "eefe1b92f7cc1da9330254db86e3cae06b2394d95a368d13509a9535108a0609",
+    "fit.json": "aa5ca954d549c6a88ffb13c90a1310be8920b1dde0b24c31583202eb3f44088c"
+  }
+}
