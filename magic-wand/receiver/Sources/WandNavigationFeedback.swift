@@ -40,13 +40,15 @@ private final class WandNavigationPanel: NSPanel {
 }
 
 /// Compact, single-line cyan acknowledgement; Ethan asked for smaller text.
-/// It never activates an app or intercepts the pointer. A new gesture replaces
+/// Only the calibration notice accepts a click to dismiss. A new gesture replaces
 /// and re-pulses this one panel; there is no stale queue of acknowledgements.
 final class WandNavigationFeedback {
+    static let calibrationDuration:TimeInterval=10
+    static let calibrationTitle="Wand calibrated"
     private var panel: NSPanel?
     private var label: NSTextField?
     private var arrow: NSImageView?
-    private var timer: Timer?
+    private(set) var timer: Timer?
     private var started: TimeInterval = 0
     private(set) var direction: WandNavigationDirection?
 
@@ -74,7 +76,37 @@ final class WandNavigationFeedback {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    func dismiss() {
+    // Same compact custom HUD as Back/Forward. A separate instance keeps
+    // its ten-second lifetime independent of any navigation acknowledgement.
+    func showCalibration() {
+        guard Thread.isMainThread else {DispatchQueue.main.async {self.showCalibration()};return}
+        let cursor=NSEvent.mouseLocation
+        guard let screen=NSScreen.screens.first(where:{$0.frame.contains(cursor)}) ?? NSScreen.main else{return}
+        let panel=self.panel ?? makePanel(dismissible:true)
+        self.panel=panel
+        label?.stringValue=Self.calibrationTitle
+        arrow?.image=NSImage(systemSymbolName:"checkmark.circle.fill",accessibilityDescription:nil)
+        var frame=WandNavigationPulse.frame(in:screen.visibleFrame)
+        frame.size.width=min(268,screen.visibleFrame.width)
+        frame.origin.x=screen.visibleFrame.midX-frame.width/2
+        frame.origin.y+=frame.height+8
+        panel.setFrame(frame,display:true)
+        panel.alphaValue=1
+        panel.orderFrontRegardless()
+        scheduleDismissal()
+    }
+
+    private(set) var dismissButton:NSButton?
+    func scheduleDismissal() {
+        timer?.invalidate()
+        let timer=Timer(timeInterval:Self.calibrationDuration,repeats:false){[weak self] fired in
+            if self?.timer === fired {self?.dismiss()}
+        }
+        self.timer=timer
+        RunLoop.main.add(timer,forMode:.common)
+    }
+
+    @objc func dismiss() {
         guard Thread.isMainThread else { DispatchQueue.main.async { self.dismiss() }; return }
         timer?.invalidate(); timer = nil
         panel?.orderOut(nil)
@@ -87,14 +119,14 @@ final class WandNavigationFeedback {
         panel?.alphaValue = WandNavigationPulse.opacity(at: elapsed)
     }
 
-    private func makePanel() -> NSPanel {
+    private func makePanel(dismissible:Bool=false) -> NSPanel {
         let panel = WandNavigationPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: false)
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
         panel.hidesOnDeactivate = false
-        panel.ignoresMouseEvents = true
+        panel.ignoresMouseEvents = !dismissible
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 3)
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         panel.isReleasedWhenClosed = false
@@ -116,6 +148,17 @@ final class WandNavigationFeedback {
         arrow.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 18, weight: .semibold)
         arrow.setAccessibilityElement(false)
         let row = NSStackView(views: [arrow, label])
+        if dismissible {
+            let close=NSButton(image:NSImage(systemSymbolName:"xmark.circle.fill",accessibilityDescription:"Dismiss")!,
+                               target:self,action:#selector(dismiss))
+            close.isBordered=false
+            close.contentTintColor = .black
+            close.setAccessibilityLabel("Dismiss")
+            close.widthAnchor.constraint(equalToConstant:26).isActive=true
+            close.heightAnchor.constraint(equalToConstant:26).isActive=true
+            row.addArrangedSubview(close)
+            dismissButton=close
+        }
         row.orientation = .horizontal
         row.alignment = .centerY
         row.spacing = 8

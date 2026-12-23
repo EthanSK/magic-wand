@@ -2,6 +2,55 @@
 // existing relative gyro angles. Mouse motion never reaches that panel.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
+// Debug only. The fitted reference mesh, printed models, board, USB shell
+// and the carbon shader keep their original geometry and materials. The
+// palette separates these actors; the exporter test guards that contract.
+const gold=0xe9ab36,ink=0x17191f,red=0xf6363e,white=0xf5f4ed,green=0x19c76b;
+export function debugFinish(original){
+  switch(original){
+    case 0xe5dbc9:return ink; // Four keycaps
+    case 0x9d4139:case 0xbf6351:case 0xd78845:case 0xba75ae:case 0x6fcf7f:
+    case 0x68ac89:case 0x29a5b7:case 0xd9822b:return gold; // Printed holders and retainers
+    case 0xc0392b:return red;
+    case 0x222222:return white;
+    case 0xe0a030:return green;
+    default:return original;
+  }
+}
+
+// Continue the fitted loom through the cable clip. The three visible runs
+// illustrate the bundle, not the pinout. The original leads at each end
+// retain their own finishes; wire colours do not identify individual pads.
+export function withLoom({index,positions,colour}){
+  const strands=[];
+  for(const [lane,hex] of [[-1,red],[0,white],[1,green]]){
+    const offset=lane*1.7;
+    const route=[
+      [offset,130,18],[offset+.6,135,16.8],[6+offset,143,9],
+      [8.9+offset,151,2],[9.2+offset,155,1],[9.2+offset,181,1],
+      [9+offset,185,4],[7+offset,186,11],[3+offset*1.6,182,16],
+      [offset*2.4,180.9,18]
+    ];
+    const spine=new T.CatmullRomCurve3(route.map(p=>new T.Vector3(...p)));
+    strands.push({tube:new T.TubeGeometry(spine,48,.78,8,false),hex});
+  }
+  // Merge once during decoding so both animated views retain one draw call.
+  const length=(n,count)=>n+strands.reduce((sum,s)=>sum+count(s.tube),0);
+  const points=new Float32Array(length(positions.length,t=>t.attributes.position.array.length));
+  const colours=new Float32Array(points.length);
+  const triangles=new Uint32Array(length(index.length,t=>t.index.count));
+  points.set(positions);colours.set(colour);triangles.set(index);
+  let vertex=positions.length/3,corner=index.length;
+  for(const {tube,hex} of strands){
+    const pigment=new T.Color(hex);
+    points.set(tube.attributes.position.array,vertex*3);
+    for(let i=0;i<tube.attributes.position.count;i++)pigment.toArray(colours,3*(vertex+i));
+    for(const i of tube.index.array)triangles[corner++]=vertex+i;
+    vertex+=tube.attributes.position.count;tube.dispose();
+  }
+  return {index:triangles,positions:points,colour:colours};
+}
+
 let shared;
 async function readAssembly(){
   const response=await fetch(new URL('./assembly.bin',import.meta.url));
@@ -14,10 +63,10 @@ async function readAssembly(){
   const positions=Float32Array.from(new Int16Array(bytes,12+4*tri+4*n),v=>v*.01);
   const colour=new Float32Array(n*3),pigment=new T.Color();
   for(let i=0;i<n;i++){
-    if(!i||palette[i]!==palette[i-1])pigment.setHex(palette[i]);
+    if(!i||palette[i]!==palette[i-1])pigment.setHex(debugFinish(palette[i]));
     pigment.toArray(colour,3*i);
   }
-  return {index,positions,colour};
+  return withLoom({index,positions,colour});
 }
 
 export async function fittedWand(){

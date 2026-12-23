@@ -87,19 +87,24 @@ class BridgeTests(unittest.TestCase):
    self.assertEqual(reader(),initial)
    server.RequestHandlerClass=make_handler(Store(),assets,port)
    self.assertNotEqual(reader(),initial)
-   self.assertIn('src="backdrop.mjs"',html)
-   pending=['app.mjs','backdrop.mjs','lair.mjs'];seen=set()
+   # Debug must finish loading even if the optional WebGL scene is slow.
+   self.assertNotIn('src="backdrop.mjs"',html)
+   self.assertRegex(html,r"addEventListener\('load',\s*\(\)=>import\('\./backdrop\.mjs'\)")
+   dynamic=r'''import\(\s*['"]\./([^'"]+\.mjs)['"]\s*\)'''
+   pending=re.findall(r'''src=['"]([^'"]+\.mjs)['"]''',html)+re.findall(dynamic,html);seen=set()
    while pending:
     name=pending.pop()
     if name in seen:continue
     seen.add(name);mime,source=read(name)
     self.assertEqual(mime,'text/javascript',name)
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
+    pending.extend(re.findall(dynamic,source))
+   self.assertTrue({'app.mjs','backdrop.mjs','lair.mjs'}<=seen)
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
    for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
-   self.assertIn('id="cast"',html)
+   self.assertEqual(html.count('id="wand-debug-observatory-beam"'),1)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()
    self.assertEqual(len(set(scene)),len(scene))
    self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})

@@ -51,6 +51,24 @@ final class Receiver {
  }
 ${sense.slice(start,end)}
 }
+do {
+ let r=Receiver(),raw=SIMD3<Double>(140,38,53)
+ r.motionFilter.orientation.senseZero=raw
+ r.recalibrateDesk(at:0)
+ precondition(!r.deskCalibration.sampling,"never force while aiming")
+ r.restDetection.parked=true;r.recalibrateDesk(at:0);r.recalibrateDesk(at:0)
+ precondition(r.deskCalibration.sampling && r.senseVirtual!.holds==[true] && r.senseVirtual!.commands.isEmpty)
+ for i in 1...300 {r.read(i)}
+ precondition(!r.deskCalibration.sampling && r.senseVirtual!.commands.count==1)
+ var a=WandDeskCalibration()
+ precondition(!a.acknowledge(raw,previous:nil,saved:true),"boot restore")
+ a.expect(raw);precondition(!a.acknowledge(raw,previous:raw,saved:true) && a.result=="Calibration unchanged")
+ a.expect(raw);precondition(!a.acknowledge(raw,previous:nil,saved:false))
+ a.expect(raw);a.cancel();precondition(!a.acknowledge(raw,previous:nil,saved:true))
+ a.expect(raw);precondition(!a.acknowledge(.zero,previous:nil,saved:true))
+ a.expect(raw);precondition(a.acknowledge(raw,previous:.zero,saved:true))
+ precondition(!a.acknowledge(raw,previous:.zero,saved:true),"duplicate restore")
+}
 for pause in [true,false] {for menu in [true,false] {
  let r=Receiver(),v=r.senseVirtual!
  r.actionPause.paused=pause;r.hudSession=menu
@@ -83,6 +101,7 @@ for mode in ["pad","key","stale","recording","update","checking","review","scree
  case "noMotion": r.ready=false;precondition(r.motionNotice==nil)
  default:break
  }
+ r.recalibrateDesk(at:mode=="stale" ? 20:0)
  for i in 0...410 {r.read(i+(mode=="stale" ? 2000:0))}
  precondition(r.senseVirtual!.holds.isEmpty && r.senseVirtual!.commands.isEmpty,mode)
 }

@@ -523,9 +523,10 @@ test("Sense red follows actual voice recording, never an unconfirmed speech key"
   s.frames(1,0);
   s.api.repl("setHUDOpen(true);");
   s.advance(.4);
-  assert.deepEqual(s.lights.at(-1),[0,.35,0]);
+  const duringHUD=s.lights.at(-1);
+  assert(duringHUD[0]>0 && duringHUD[0]<voicePeak && !duringHUD[1] && !duringHUD[2]);
   s.api.repl("setHUDOpen(false);");
-  assert.deepEqual(s.lights.at(-1),[voicePeak,0,0]);
+  assert.deepEqual(s.lights.at(-1),duringHUD,"the HUD cannot interrupt or restart the recording pulse");
   s.frames(3,4);
   s.api.repl("setWandRecording(false);");
   assert.deepEqual(s.lights.at(-1),touch,"stop restores current contact even with the speech key held");
@@ -598,4 +599,27 @@ test("Calibrated corner lights persist while held and release to the current tou
   assert.deepEqual(current(),cornerLight["bottom-right"]);
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert.notDeepEqual(current(),cornerLight["bottom-right"]);
+});
+
+test("Sense acknowledges quick corner taps and returns to current state without replay",()=>{
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  const {cornerLight,touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
+  const rgb=()=>s.lights.at(-1).map(c=>Math.round(c*255));
+  s.api.touchLight(true,true);
+  s.api.cornerLight("top-left");s.api.cornerLight("");s.advance(.08);
+  assert.deepEqual(rgb(),cornerLight["top-left"]);
+  s.api.cornerLight("top-right");s.api.cornerLight("");s.advance(.08);
+  assert.deepEqual(rgb(),cornerLight["top-right"]);
+  s.advance(.06);assert.deepEqual(rgb(),touchLight.touch);
+  s.api.recordingBrightness(10);s.api.repl("setWandRecording(true)");
+  s.api.cornerLight("bottom-right");assert.deepEqual(rgb(),[26,26,26]);
+  s.advance(.13);assert(rgb()[0]>0 && rgb()[0]<=26 && !rgb()[1] && !rgb()[2]);
+  s.api.cornerLight("");s.api.cornerLight("bottom-left");
+  assert.deepEqual(rgb(),[0,24,0]);s.api.cornerLight("");
+  s.frames(1,1);assert.deepEqual(rgb(),[26,18,0]);
+  s.frames(1,0);s.advance(.15);assert(rgb()[0]>0 && !rgb()[1] && !rgb()[2]);
+  s.api.cornerLight("bottom-left");s.api.cornerLight("");
+  s.api.repl("global.WAND_UPDATING=true;updateLights();");
+  assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);
+  s.api.teardown();const n=s.lights.length;s.advance(.5);assert.equal(s.lights.length,n);
 });

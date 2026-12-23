@@ -86,7 +86,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const room=canvas.parentElement;
   let x=0,y=0,wantX=0,wantY=0,dirty=true,opening=0,offset=0;
   const active=()=>visible && !document.hidden && !quiet.matches && !failed;
-  const button=document.getElementById?.('cast');
+  const button=document.getElementById?.('wand-debug-observatory-beam');
   const beam=button&&portalCast(button,room,active,sync);
   // Ethan's circular idle button affects only this view. A deliberate
   // cast always wakes it. Hovering the moon should not change the answer.

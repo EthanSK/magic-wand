@@ -13,6 +13,8 @@ final class FakeOwner: WandSettingsOwner {
     var settingsFacts: WandSettingsFacts
     var saved: [String] = []
     var failure: Error?
+    var recalibrations=0
+    func recalibrateDesk(at now:Double){precondition(now.isFinite);recalibrations+=1}
     var resetCalled=false
     func restoreSavedSettings() throws {resetCalled=true}
     init(_ facts: WandSettingsFacts) { settingsFacts = facts }
@@ -42,7 +44,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.gyroRotation,.flag(let value)),(.steadyAim,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.gyroRotation,.flag(let value)),(.steadyAim,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -71,6 +73,13 @@ let current = WandSettingsFacts(isSense: true, controlVersion: .sustainedV3, fli
                                 connection: .ready(transport: "USB"), touchOnly: true,pointerSmoothing:true)
 let owner = FakeOwner(current)
 let settings = WandSettingsController(owner: owner)
+let checkOwner=FakeOwner(current),checkController=WandSettingsController(owner:checkOwner)
+checkOwner.settingsFacts.recalibrationUnavailable="Recording"
+checkController.recalibrate()
+precondition(checkOwner.recalibrations==0)
+checkOwner.settingsFacts.recalibrationUnavailable=nil
+checkController.recalibrate()
+precondition(checkOwner.recalibrations==1 && checkOwner.saved.isEmpty && checkController.sessionValues.isEmpty)
 var scheduled: [() -> Void] = []
 settings.schedule = { scheduled.append($0) }
 var notified = 0
@@ -291,8 +300,9 @@ print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
 for key in [WandSetting.pointerFiltering,.finePageScroll,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot,.steadyAim,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
-for key in [WandSetting.smoothPageScroll,.touchLight,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+precondition(state.defaults[WandSetting.smoothPageScroll.rawValue] as? Bool == false)
+for key in [WandSetting.nativeScrollCurve,.touchLight,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)

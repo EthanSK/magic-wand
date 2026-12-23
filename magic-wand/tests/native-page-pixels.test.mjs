@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-test('V3 smooth page scrolling matches both axes and keeps native history swipes when off',{skip:process.platform!=='darwin'},()=>{
+test('V3 smooth page scrolling preserves the native horizontal gesture in both modes',{skip:process.platform!=='darwin'},()=>{
  const root=new URL('../receiver/Sources/',import.meta.url).pathname;
  const source=readFileSync(root+'main.swift','utf8');
  function method(name){const expression=new RegExp('    (?:static )?func '+name+'\\(');const a=source.search(expression);assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
@@ -342,50 +342,85 @@ do {
  }
  expect(h.posted.isEmpty,"button knock cannot start smooth scroll")
 }
-// Turn the whole gesture 90 degrees. Compare every native event and timer,
-// including coast, a second flick, reversal, release, and the next press.
+// Added flicks earn their full speed just once. Compare the real hold
+// classifier and its output, including the baseline, delegated app swipes
+// and an explicit old Smooth trial. No simulated input leaves this harness.
+for (i,expected) in [0.0,0.34375,0.625,0.84375,1.0,1.0].enumerated() {
+ expect(abs(WandSustainedScroll.nativeRiseShare(Double(i)*0.02)-expected)<0.000001,"bounded 80 ms rise")
+}
+for sign in [-1.0,1.0] {
+ for smooth in [false,true] {
+  let baseline=Harness(),trial=Harness()
+  for owner in [baseline,trial] {
+   let c=owner.heldScroll
+   c.hasNativeScrollCurve = owner === trial
+   c.hasSmoothPageScroll=smooth
+   c.sustained.hasSmoothing=false
+   c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+   precondition(c.setTarget(scrollable:true,now:0.04,confirmedPage:true))
+   expect(c.sustained.hasNativeScrollCurve == (owner===trial && !smooth),"one curve per hold")
+  }
+  var eased=false,finished=false
+  for i in 1...180 {
+   let t=Double(i)/100
+   let input=sign*(i<35 ? 35:i<70 ? 0:i<92 ? Double(min(90,(i-69)*14)):i<120 ? 0:i<142 ? -55:0)
+   for owner in [baseline,trial] {owner.sample(x:0,y:input,now:t)}
+   if i%2 != 0 {continue}
+   let a=baseline.heldScroll,b=trial.heldScroll
+   let l=a.continuation(now:t),r=b.continuation(now:t)
+   expect(a.lastStepWasFine==b.lastStepWasFine && a.sustained.velocityY==b.sustained.velocityY,"same decisions and speed targets")
+   if i<=69 || smooth || i>125 {expect(l==r,"unchanged start, explicit override and reversal")}
+   else if abs(r.y)<abs(l.y) {eased=true}
+   else if eased && i>100 && r.y==l.y {finished=true}
+  }
+  expect(smooth || (eased && finished),"softer extra flick reaches the original target")
+  for owner in [baseline,trial] {
+   let c=owner.heldScroll
+   expect(c.end(now:1.81) && c.continuation(now:1.84)==(0,0),"release cancels")
+  }
+ }
+}
+// The receiving app owns horizontal edges. Compare actual macOS event
+// phases and movement, including a fresh stroke, reversals and release.
 for sign in [-1.0,1.0] {
  for step in [2,5,10,20] {
   for rate in [0.5,2.0,8,20,28,60,100,240] {
-   let h=Harness(),v=Harness()
-   for owner in [h,v] {
+   let on=Harness(),off=Harness()
+   for owner in [on,off] {
     let c=owner.heldScroll
-    c.hasSmoothPageScroll=true;c.sustained.hasSmoothing=false
+    c.hasSmoothPageScroll = owner === on && step>=10
+    c.hasNativeScrollCurve = owner === on && step<10
+    c.sustained.hasSmoothing=false
     c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
     precondition(c.setTarget(scrollable:true,now:0.04,confirmedPage:true,bundleIdentifier:"com.openai.codex"))
    }
-   var coast=0,back=0,first=0
    for ms in 50...2000 {
     let t=Double(ms)/1000
     if ms%step==0 {
      let speed=sign*(ms<500 ? rate:ms<800 ? 0:ms<960 ? 100:ms<1250 ? 0:ms<1500 ? -60:0)
-     for owner in [h,v] {
+     for owner in [on,off] {
       let c=owner.heldScroll
       c.confirmHeld(now:t)
-      _=c.sample(x:owner===h ? speed:0,y:owner===h ? 0:speed,dt:Double(step)/1000,now:t)
+      _=c.sample(x:speed,y:0,dt:Double(step)/1000,now:t)
       owner.finishHorizontalStrokeIfNeeded()
      }
     }
-    if ms%10 != 0 {continue}
-    let prior=v.posted.count
-    h.tick(t);v.tick(t)
-    expect(h.posted.count==v.posted.count && !h.nativeScroll.active,"same event cadence and no native swipe")
-    expect(h.heldScroll.sustained.velocityX==v.heldScroll.sustained.velocityY,"same held speed")
-    expect(h.heldScroll.earlyHorizontal==v.heldScroll.earlyVertical,"matched early intent")
-    if v.posted.count==prior {continue}
-    if first==0 {first=ms}
-    let a=NSEvent(cgEvent:h.posted.last!)!,b=NSEvent(cgEvent:v.posted.last!)!
-    expect(a.scrollingDeltaX==b.scrollingDeltaY && a.scrollingDeltaY==0 && b.scrollingDeltaX==0,"same single-axis native delta")
-    expect(a.phase.isEmpty && a.momentumPhase.isEmpty && a.hasPreciseScrollingDeltas==b.hasPreciseScrollingDeltas,"same units without Back/Forward phases")
-    if ms>550 && ms<800 {coast+=1}
-    if ms>1500 && a.scrollingDeltaX*sign<0 {back+=1}
+    if ms%10==0 {on.tick(t);off.tick(t)}
+    expect(on.posted.count==off.posted.count && on.nativeScroll.active==off.nativeScroll.active,"matched gesture cadence")
+    expect(on.heldScroll.sustained.velocityX==off.heldScroll.sustained.velocityX,"matched swipe speed")
+    expect(on.heldScroll.earlyHorizontal==off.heldScroll.earlyHorizontal,"matched early intent")
    }
-   expect(first>0 && coast>0 && back>0,"both axes continue at rest and reverse during a hold")
-   for owner in [h,v] {
+   expect(!on.posted.isEmpty && !on.nativeScroll.active,"swipe stops with hand")
+   for (a,b) in zip(on.posted,off.posted) {
+    let x=NSEvent(cgEvent:a)!,y=NSEvent(cgEvent:b)!
+    expect(x.scrollingDeltaX==y.scrollingDeltaX && x.scrollingDeltaY==0 && x.phase==y.phase,"same horizontal movement")
+    expect(!x.phase.isEmpty && x.hasPreciseScrollingDeltas && x.momentumPhase.isEmpty,"phased, never wheel or coasting")
+   }
+   for owner in [on,off] {
     let count=owner.posted.count,c=owner.heldScroll
     expect(c.end(now:2.001),"release consumes the hold")
     owner.tick(2.02)
-    expect(owner.posted.count==count,"no release tail on either axis")
+    expect(owner.posted.count==count,"no release tail")
     c.begin(now:3,sustain:true)
     expect(!c.hasEarlyScroll && !c.end(now:3.04),"next tap remains independent")
    }

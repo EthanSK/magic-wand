@@ -26,12 +26,30 @@ struct WandDeskCalibration {
     private var first=Window(),second=Window()
     private var began:Double?,lastArrival:Double?,lastReading:Double?
     private var nextAttempt = -Double.infinity
+    // Only acknowledge a fresh, accepted desk measurement. The same
+    // WAND_CALIBRATED message also arrives from boot and profile restores.
+    private var pending:Vector?
+    private(set) var result:String?
+    mutating func expect(_ raw:Vector) {
+        pending=raw
+        result=nil
+    }
+    mutating func acknowledge(_ raw:Vector,previous:Vector?,saved:Bool)->Bool {
+        guard let pending else{return false}
+        self.pending=nil
+        guard pending==raw else{return false}
+        guard saved else{result="Calibration in use · Not saved";return false}
+        let changed=previous.map{let d=raw-$0;return (d*d).max()>1e-18} ?? true
+        result=changed ? "Calibrated" : "Calibration unchanged"
+        return changed
+    }
     private var checked=false
     private var retryDelay=12.0
     private(set) var sampling=false
     private(set) var phase="waiting"
     mutating func cancel(rearm:Bool=true) {
         sampling=false;began=nil;lastReading=nil;lastArrival=nil
+        pending=nil;result=nil
         first=Window();second=Window()
         if rearm {checked=false;phase="waiting";nextAttempt = -.infinity;retryDelay=12}
     }
@@ -54,7 +72,7 @@ struct WandDeskCalibration {
         guard eligible,parked || previous==nil,now.isFinite,time.isFinite else{cancel();return nil}
         guard !checked,now>=nextAttempt else{return nil}
         if !sampling {
-            sampling=true;phase="checking";began=now
+            sampling=true;phase="checking";began=now;result=nil
             return nil
         }
         guard let began,now>=began,now-began<6 else{timeout(at:now);return nil}

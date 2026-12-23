@@ -440,17 +440,15 @@ struct WandSenseMouseButtonTimer {
 }
 
 /// Puck light levels to the Sense RGB LED. Same meanings, Sense colours:
-/// equal partial levels are the established orange (update, calibration,
+/// the bridge’s 45% neutral marker means orange (update, calibration,
 /// disconnected); all full is the all-colours sleep warning.
 enum WandSenseLight {
     static let orange: (UInt8, UInt8, UInt8) = (255, 80, 0)
     static func rgb(_ r: Double, _ g: Double, _ b: Double) -> (UInt8, UInt8, UInt8) {
         let v = [r, g, b].map { $0.isFinite ? max(0, min(1, $0)) : 0 }
-        if v[0] == v[1] && v[1] == v[2] {
-            if v[0] == 0 { return (0, 0, 0) }
-            if v[0] >= 1 { return (255, 255, 255) }
-            return orange
-        }
+        // The legacy bridge sends exactly .45 for loading. Other neutral
+        // levels, including brightness-limited white key cues, are literal RGB.
+        if v[0] == 0.45 && v[1] == 0.45 && v[2] == 0.45 {return orange}
         let c = v.map { UInt8(($0 * 255).rounded()) }
         return (c[0], c[1], c[2])
     }

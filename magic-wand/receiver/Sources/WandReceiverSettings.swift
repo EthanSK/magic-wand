@@ -30,13 +30,18 @@ extension WandReceiver: WandSettingsOwner {
             maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
             sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
-            calibrationSummary: calibrationSummary)
+            calibrationSummary: calibrationSummary,
+            recalibrationUnavailable: deskCalibration.sampling ? "Calibrating… Leave the wand on the desk." :
+                deskCheckUnavailable(at:ProcessInfo.processInfo.systemUptime))
     }
 
     private var calibrationSummary: String? {
         guard isSense,ready else {return nil}
         if let motionNotice {return motionNotice}
         if deskCalibration.sampling {return "Calibrating… Leave the wand on the desk."}
+        if let result=deskCalibration.result {return result}
+        if deskCalibration.phase=="retry" {return "Keep the wand still and try again."}
+        if deskCalibration.phase=="mismatch" {return "Reading differs too much. Try again on a stable surface."}
         if deskCalibrationSaved {return "Calibrated"}
         if motionFilter.orientation.senseZero != nil {return "Calibration in use · Not saved"}
         return "Not calibrated"
@@ -65,7 +70,7 @@ extension WandReceiver: WandSettingsOwner {
         case (.pointerFiltering, .flag(let tuned)):
             try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
-        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.touchLight, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.smoothPageScroll, .flag(let enabled)), (.finePageScroll, .flag(let enabled)), (.circleScreenshot, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)),
+        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.touchLight, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.nativeScrollCurve, .flag(let enabled)), (.smoothPageScroll, .flag(let enabled)), (.finePageScroll, .flag(let enabled)), (.circleScreenshot, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)),
              (.touchToMove, .flag(let enabled)), (.nativeDragging, .flag(let enabled)), (.heldScrolling, .flag(let enabled)),
              (.pointerAcceleration, .flag(let enabled)), (.heldScrollSmoothing, .flag(let enabled)), (.quietMouseHold, .flag(let enabled)),
              (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),

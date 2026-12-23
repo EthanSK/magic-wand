@@ -79,6 +79,10 @@ For soldering, wiring identification or XIAO replacement, use [Magic Wand Wiring
 
 Ethan calls moving a flag into the main Feature Flags section “promote” and moving it into More Feature Flags “relegate”. These are placement changes. Keep the setting and its default unless he asks to change them. Only the switch toggles a flag. List default-on flags first in each group, with old or experimental options below a labelled divider in More. User-requested — 2026-12-13.
 
+When Ethan says a feature flag is bad, put “(Bad)” at the beginning of its name in Bad under More, with his specific reason on hover. Add that reason once in the dashboard model’s `BAD_REASONS`. Keep the reason accurate if the behaviour changes. Do not infer “bad” from a flag being off or change defaults merely to label it. User-requested — 2026-12-23.
+
+For future smooth scrolling changes, keep native events and adjust the curve. A sideways swipe belongs to the app, including at an edge. Preserve the standard feel with trials off. Test slow and fast motion, extra flicks, turns, cancellation and release in both modes. User-requested — 2026-12-23.
+
 ## Additive workflow profiles
 
 Ethan: “we need different profiles for what kind of a computer user you are”; Sunny's additions must be “additive” and “slot in” without breaking existing functionality. Keep new user/workflow presets isolated to the selected profile and compose through existing controls. Preserve the coder profile, other profiles and physical mouse behaviour; verify those alongside the new profile before committing. Do not introduce a speculative profile architecture merely to satisfy this rule. User-requested — 2026-10-30.

@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.66 (277) shows live switch readings and lets you recalibrate in Settings. The new native curve eases extra flicks into speed. Smooth scrolling starts off. Both keep native sideways swipes. Hold and drag the Debug sky to cast a beam.
 - Receiver 1.3.65 (276) keeps an open Debug View up to date when key assignments or calibration change. It reopens your sections after a display update.
 - Receiver 1.3.64 (275) reads the corner key positions saved for each calibrated Sense board. Each corner has its own light. Touch and click keep their colours.
 - Receiver 1.3.63 (274) gently pulses the Sense light red while Agent Flow records your voice. You can adjust the brightness in Settings.
@@ -376,7 +377,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.65 (276) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
+Receiver 1.3.66 (277) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

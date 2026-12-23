@@ -128,6 +128,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let heldScroll=WandHeldScroll()
     var nativeScroll=WandNativeScrollGesture()
     let navigationFeedback=WandNavigationFeedback()
+    let calibrationFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
     var experimentTimer:Timer?
     var hasNativeDragging=true,hasHeldScrolling=true
@@ -445,7 +446,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let id=calibrationKey,let marker=line.range(of:"WAND_CALIBRATED "),
               let data=String(line[marker.upperBound...]).trimmingCharacters(in:.whitespacesAndNewlines).data(using:.utf8),
               let value=try? JSONDecoder().decode(WandCalibration.self,from:data),value.valid else{return}
-        if isSense {motionFilter.orientation.senseZero=SIMD3(value.x,value.y,value.z)}
+        let raw=SIMD3(value.x,value.y,value.z)
+        let previous=motionFilter.orientation.senseZero
+        if isSense {motionFilter.orientation.senseZero=raw}
         defer {if isSense {status()}}
         if isSense {deskCalibrationSaved=false;calibrationSavedAt=nil}
         do {
@@ -454,6 +457,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             log("KNOWN_CALIBRATION_SAVED")
         }
         catch {log("KNOWN_CALIBRATION_SAVE_FAILED",error.localizedDescription)}
+        if isSense,deskCalibration.acknowledge(raw,previous:previous,saved:deskCalibrationSaved) {
+            calibrationFeedback.showCalibration()
+        }
     }
     func checkPowerPolicy() {
         // Checking first matters even if the source guards its own version:
@@ -507,7 +513,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,
-            .screenshotTripleClick,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            .screenshotTripleClick,.nativeScrollCurve,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
@@ -538,6 +544,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
         debugControlFlags[.singleHoldResize]=settings.sessionFlag(.singleHoldResize,otherwise:WandSetting.singleHoldResize.defaultFlag)
+        heldScroll.hasNativeScrollCurve=senseRoleRouter.hasReplacementKeys && debugControlFlags[.nativeScrollCurve] == true
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
@@ -1862,9 +1869,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         !heldScroll.hasContextualMouseHold || debugControlFlags[.singleHoldResize] != false
     }
     func probeHoldTarget(at point:CGPoint,token:UUID) {
-        let resize=allowsSingleHoldResize
+        let resize=allowsSingleHoldResize,beam=heldScroll.hasContextualMouseHold
         holdTargetQueue.async { [weak self] in
-            let probe=Self.holdTargetProbe(at:point,resize:resize)
+            let probe=Self.holdTargetProbe(at:point,resize:resize,beam:beam)
             WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
@@ -1879,9 +1886,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             }
         }
     }
-    /// Roles and app identity only, nearest first, within the existing 60 ms budget.
+    /// Closest role first, within 60 ms. Never log page addresses or DOM identifiers.
     /// Stop at a decision or boundary, and report exactly why traversal ended.
-    static func holdTargetProbe(at point:CGPoint,resize:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe {
+    static func holdTargetProbe(at point:CGPoint,resize:Bool,beam:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe {
         var probe=WandHoldTargetProbe(singleHoldResize:resize)
         let start=ProcessInfo.processInfo.systemUptime
         func finished(_ stop:String,_ error:AXError = .success)->WandHoldTargetProbe {
@@ -1900,6 +1907,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             probe.bundleIdentifier=NSRunningApplication(processIdentifier:owner)?.bundleIdentifier ?? "unknown"
         }
         let notificationCenter=probe.bundleIdentifier=="com.apple.notificationcenterui"
+        var beamButton=false
         var current:AXUIElement?=hit
         for _ in 0..<24 {
             guard let item=current else{return finished("no-parent")}
@@ -1910,6 +1918,28 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let roleResult=AXUIElementCopyAttributeValue(item,kAXRoleAttribute as CFString,&role)
             guard roleResult == .success,let name=role as? String else{return finished("role-error",roleResult)}
             probe.roles.append(name)
+            // Ethan's beam needs the normal click-and-drag events even in Chrome.
+            // Only query the WebArea URL for this exact, directly hit control.
+            // Never infer ownership from window titles, cursor shape or coordinates.
+            if beam && probe.roles.count==1 && name=="AXButton" {
+                let left=deadline-ProcessInfo.processInfo.systemUptime
+                if left>0.001 {
+                    AXUIElementSetMessagingTimeout(item,Float(min(0.005,left)))
+                    var id:CFTypeRef?
+                    beamButton=AXUIElementCopyAttributeValue(item,kAXDOMIdentifierAttribute as CFString,&id) == .success &&
+                        id as? String == WandHoldTargetProbe.beamButtonID
+                }
+            } else if beamButton && name=="AXWebArea" {
+                let left=deadline-ProcessInfo.processInfo.systemUptime
+                if left>0.001 {
+                    AXUIElementSetMessagingTimeout(item,Float(min(0.005,left)))
+                    var url:CFTypeRef?
+                    if AXUIElementCopyAttributeValue(item,kAXURLAttribute as CFString,&url) == .success,
+                       ProcessInfo.processInfo.systemUptime<=deadline {
+                        probe.debugBeam=WandHoldTargetProbe.isDebugBeamPage(url as? URL,dashboard:WandReceiverDashboard.url)
+                    }
+                }
+            }
             // Notification banners are positively draggable, even in a scroll area.
             if notificationCenter,name=="AXGroup" {
                 let remaining=deadline-ProcessInfo.processInfo.systemUptime
@@ -2004,13 +2034,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
     }
     /// Smooth scrolling uses pixels for fine travel and wheel events for
-    /// fast movement. Turning it off restores the previous
-    /// wheel and Fine scroll steps choices, including native sideways navigation.
-    /// The smooth path sends either axis as page movement, never as history.
+    /// fast movement. Classify by the full stroke, before rounding deltas.
+    /// A single horizontal tick of a diagonal page gesture must stay page input.
     func postSustainedScroll(x:Int32,y:Int32,at point:CGPoint?) {
         guard !actionPause.paused else{finishNativeScroll(cancelled:true);return}
         guard x != 0 || y != 0 else{return}
-        if !heldScroll.sustained.hasSmoothPageScroll && heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
+        if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
         if heldScroll.lastStepWasFine {
             // Keep diagonal page movement in one precise, unphased event.

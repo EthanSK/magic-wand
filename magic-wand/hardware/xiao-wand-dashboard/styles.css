@@ -71,11 +71,11 @@ header,.toolbar,.section-head,.card-head,.flag-tools,.flag-filter { justify-cont
 /* Only the sky accepts a cast. Leave the version text, battery tooltip and
    controls in front, including when the header wraps on narrow displays. */
 header { position:relative }
-header #cast { position:absolute; inset:0 0 auto; width:100%; height:min(100%,var(--sky));
+header #wand-debug-observatory-beam { position:absolute; inset:0 0 auto; width:100%; height:min(100%,var(--sky));
   padding:0; background:transparent; border:none; cursor:grab; touch-action:none }
-header #cast:hover:enabled { background:transparent; border:none }
-header #cast:active { cursor:grabbing }
-header #cast:focus-visible { outline-offset:-4px }
+header #wand-debug-observatory-beam:hover:enabled { background:transparent; border:none }
+header #wand-debug-observatory-beam:active { cursor:grabbing }
+header #wand-debug-observatory-beam:focus-visible { outline-offset:-4px }
 /* Below the native Diagnostics switch, clear of the four brass seals. */
 header #sky-idle {
   position:absolute; top:51px; right:calc(15px + (100% - 100vw) / 2); z-index:3;
@@ -430,11 +430,11 @@ footer { text-align:center; padding:20px 0 6px }
   table { font-size:12px }
   th,td { padding-right:6px }
 }
-#older-flags {
+#older-flags,#bad-flags {
   display:flex; align-items:center; grid-column:1/-1; gap:16px;
   margin:14px 0; color:var(--gilt); font-size:16px;
 }
-#older-flags::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,#ac8357,var(--line)) }
+#older-flags::after,#bad-flags::after { content:""; height:1px; flex:1; background:linear-gradient(90deg,#ac8357,var(--line)) }
 .calibration-readout { grid-area:reading; font-size:13px; line-height:1.55; color:#c0ddee; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere }
 .calibrating .feature-description { color:var(--gilt); font-weight:600 }
 .feature-flag.calibrating { box-shadow:inset 3px 0 var(--gilt) }
@@ -556,3 +556,26 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
   #wand-keys a::before,#wand-keys a::after { content:none }
   #wand-keys .explain { left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) }
 }
+
+/* Live Inputs keeps the raw contact, electrical level and reported click
+   distinct even when physical changes arrive between screen refreshes. */
+#holder-controls .r58-row {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center}
+#holder-controls .r58-row [data-report-count] {grid-column:2/-1;text-align:start;width:auto;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#holder-controls .logical {grid-template-columns:minmax(0,1fr) auto}
+#holder-controls .missing {display:block;color:var(--sub);font-size:13px}
+#holder-controls p {margin:0 0 6px;line-height:1.45}
+
+#debug-update:not([hidden]) {
+  position:fixed; z-index:50; top:10px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; width:max-content; max-width:calc(100% - 20px);
+  border-radius:14px; padding:8px 10px 8px 18px; background:#f7deaa; color:#17142a;
+  box-shadow:0 6px 32px #04041380;
+}
+#debug-update button {background:#17142a;color:white;padding:8px 15px}
+
+#bad-flags { color:#ffa7a2 }
+.feature-status .feature-delay {
+  display:inline-block; padding:4px 8px; border-radius:6px; background:#ffb157;
+  color:#271006; font-size:13px; line-height:1.25; font-weight:800; letter-spacing:.01em;
+}
+.feature-flag[data-feature=native-curve] {grid-column:1/-1;--tone:#7de6d5;border-color:#508c87}

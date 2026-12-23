@@ -96,7 +96,18 @@ extension WandReceiver {
             guard let self, let virtual, self.senseVirtual === virtual else { return }
             self.receiveText(text, eventTimes:times)
         }
-        virtual.onLight = { [weak self] r, g, b in self?.senseLink?.send(WandSenseCommand.light(WandSenseLight.rgb(r, g, b))) }
+        // DEVICE_LIGHT is the intermediate control mode. Record the actual
+        // colour request after input priority and brightness, never every
+        // animation tick. A request is not a measurement of emitted light.
+        var pulsing=false
+        virtual.onLight = { [weak self] r,g,b in
+            guard let self,let link=self.senseLink else{return}
+            let rgb=WandSenseLight.rgb(r,g,b),command=WandSenseCommand.light(rgb)
+            link.send(command)
+            let red=rgb.0>0 && rgb.1==0 && rgb.2==0
+            if !red || !pulsing {log("SENSE_LIGHT_REQUEST",command,red ? "red":"steady")}
+            pulsing=red
+        }
         virtual.onSensor = { [weak self] mode in self?.senseLink?.send(WandSenseCommand.sensor(mode)) }
         virtual.onSleep = { [weak self] in self?.senseLink?.send(WandSenseCommand.sleep); log("SENSE_STANDBY_REQUESTED") }
         virtual.onLog = { log("SENSE_PROGRAM", $0) }
@@ -473,21 +484,44 @@ extension WandReceiver {
         status()
     }
 
+    // Rechecking the idle offset is one action, not a saved setting. Reuse
+    // the live eligibility test for Settings, the button and every sample.
+    func deskCheckUnavailable(at now:Double)->String? {
+        guard isSense,ready,!restoring,senseVirtual != nil else{return "Connect the Wand to calibrate."}
+        guard pointerInputPolicy.requiresTouch,senseRoleRouter.hasReplacementKeys else{return "This Wand needs a touchpad for desk calibration."}
+        guard usesDeskCalibration else{return "Turn on automatic calibration first."}
+        guard !recording.isRecording else{return "Wait for recording to finish."}
+        guard !senseUpdate.flow.busy,!senseUpdate.preparation.busy else{return "Wait for the firmware update to finish."}
+        guard !buttonCheck.active else{return "Finish the button check first."}
+        guard !deskSleep.deepSleeping else{return "Wake the Wand first."}
+        guard !hudButtonHeld,!scrollActive,!heldScroll.active,!pointerRouter.mouseButtonHeld,
+              !screenshot.ownsPointer,selectedReviewMode==nil,!senseRoleRouter.hasHeldControls,
+              !senseRoleRouter.circleDown else{return "Finish the current action first."}
+        guard deskInputsAtRest,pointerInputPolicy.touched==false,let stamp=pointerInputPolicy.touchedAt,
+              (0...WandPointerInputPolicy.touchLifetime).contains(now-stamp)
+        else{return "Release the buttons and leave the touchpad clear."}
+        // The first zero is required before motion can steer a menu. A recheck
+        // keeps all of the stricter parked, unpaused and idle HUD conditions.
+        if motionFilter.orientation.senseZero != nil {
+            guard !actionPause.paused else{return "Resume Wand actions first."}
+            guard !hudSession else{return "Close the Wand HUD first."}
+            guard restDetection.parked else{return "Leave the Wand still on a desk."}
+        }
+        return nil
+    }
+
+    func recalibrateDesk(at now:Double) {
+        guard !deskCalibration.sampling,deskCheckUnavailable(at:now)==nil else{return}
+        // Rearm one bounded check. Starting it holds the gyro awake. Only
+        // subsequent accepted hardware reports supply readings to the windows.
+        deskCalibration.cancel()
+        checkDeskCalibration(at:now,time:now,accel:nil,gyro:nil,samples:0,buttons:false)
+    }
+
     func checkDeskCalibration(at now:Double,time:Double,accel:[Int]?,gyro:[Int]?,samples:Int,buttons:Bool) {
         guard usesDeskCalibration, let virtual=senseVirtual else{return}
         let current=motionFilter.orientation.senseZero
-        // A new board needs a zero before it can steer the HUD. An idle
-        // menu or an output pause must not prevent getting that first zero.
-        // Rechecks still require the usual unpaused, parked wand and closed HUD.
-        guard ready,!restoring,!buttons,!buttonCheck.active,!recording.isRecording,
-              !senseUpdate.flow.busy,!senseUpdate.preparation.busy,deskInputsAtRest,
-              pointerInputPolicy.touched==false,let stamp=pointerInputPolicy.touchedAt,
-              (0...WandPointerInputPolicy.touchLifetime).contains(now-stamp),
-              !hudButtonHeld,!scrollActive,!heldScroll.active,!pointerRouter.mouseButtonHeld,
-              !screenshot.ownsPointer,selectedReviewMode==nil,!senseRoleRouter.hasHeldControls,
-              !senseRoleRouter.circleDown, !deskSleep.deepSleeping,
-              current==nil || (!actionPause.paused && !hudSession && restDetection.parked)
-        else {
+        guard !buttons,deskCheckUnavailable(at:now)==nil else {
             if deskCalibration.sampling || deskCalibration.phase != "waiting" {
                 cancelDeskCalibration(whileParked:restDetection.parked && current != nil)
             }
@@ -517,6 +551,7 @@ extension WandReceiver {
             // the pointer and reports WAND_CALIBRATED to the per-board store.
             // No synthetic movement or new transport.
             log("DESK_CALIBRATION","stable")
+            deskCalibration.expect(raw)
             virtual.send("global.restoreWandCalibration("+json+");")
         }
     }

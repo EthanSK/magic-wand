@@ -22,6 +22,19 @@ test('navigation acknowledgement follows completed sideways gestures and fades w
  try {
   writeFileSync(join(dir,'gesture.swift'),'import Cocoa\n'+source.slice(start,end));
   writeFileSync(join(dir,'main.swift'),`import Cocoa
+let notice=WandNavigationFeedback()
+precondition(WandNavigationFeedback.calibrationTitle=="Wand calibrated" && WandNavigationFeedback.calibrationDuration==10)
+notice.scheduleDismissal()
+let first=notice.timer!
+precondition(first.isValid)
+notice.scheduleDismissal()
+precondition(!first.isValid && notice.timer!.isValid)
+first.fire()
+precondition(notice.timer!.isValid)
+notice.timer!.fire()
+precondition(notice.timer==nil)
+notice.scheduleDismissal();notice.dismiss()
+precondition(notice.timer==nil)
 var gesture=WandNativeScrollGesture()
 var completed:[Int64]=[]
 let point=CGPoint(x:20,y:40)

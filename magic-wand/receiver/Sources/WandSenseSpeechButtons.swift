@@ -126,6 +126,7 @@ struct WandSenseRoleRouter {
     private(set) var layout: WandSenseKeyLayout?
     private var edges = [String:WandSenseSpeechButtons]()
     private var held = Set<String>()
+    private var lightOrder = [String]()
     var hudPin: String? {layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
     var speechPin: String? {layout?.pin(hasSwappedControls ? "hud":"speech") ?? WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
     var circleDown:Bool {
@@ -183,7 +184,12 @@ struct WandSenseRoleRouter {
             }
             eventTime=now
             let app = !appWasDown && held == ["appHUD"] && mask == 0
-            let light=held.count == 1 ? WandSenseControlRoles.rolePositions[held.first!] ?? "" : ""
+            // Show the newest corner during overlap and return to the one
+            // still held. Within one report the order is unknown, so break
+            // ties deterministically without changing any action.
+            lightOrder.removeAll{!held.contains($0)}
+            lightOrder.append(contentsOf:held.subtracting(lightOrder).sorted())
+            let light=lightOrder.last.flatMap{WandSenseControlRoles.rolePositions[$0]} ?? ""
             result.append(KeyStep(mask:mask,circle:circleDown,app:app,light:light))
         }
         return result

@@ -10,7 +10,7 @@ function fixture(t,{motion=true,context=true,load=null,control=null,idle=null}={
   const listen=(name,fn)=>{events[name]=fn};
   const media={matches:!motion,addEventListener:listen};
   const panel={offsetLeft:16};
-  const page={hidden:false,getElementById:id=>id==='cast'?control:id==='sky-idle'?idle:null,addEventListener:listen,querySelector:()=>panel};
+  const page={hidden:false,getElementById:id=>id==='wand-debug-observatory-beam'?control:id==='sky-idle'?idle:null,addEventListener:listen,querySelector:()=>panel};
   const scope={window:{addEventListener:listen,setTimeout(fn,ms){nap={fn,ms};return 1;},clearTimeout(){nap=null;},innerWidth:950,innerHeight:600,scrollY:0},document:page,matchMedia:()=>media,
     requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
     ResizeObserver:class{constructor(fn){events.resize=fn}observe(){}},
@@ -561,6 +561,12 @@ test('wrist stays fixed on screen as the keys pivot and the tip follows the hand
     assert.ok(Math.abs(grip.x-.78/1.6)<1e-6&&Math.abs(grip.y+.68)<1e-6);
     const tip=model.localToWorld(new Vector3(0,250,0));
     assert.ok(Math.abs(tip.distanceTo(point)-.08)<1e-6);
+    const idle=model.quaternion.clone(),active=new Vector3();
+    pose(view,new Vector3(x*3,1,-2.6),active,0,{x:.8,startX:.3,fade:0,age:.12});
+    assert.ok(idle.angleTo(model.quaternion)>.4);
+    assert.ok(Math.abs(model.localToWorld(new Vector3(0,250,0)).distanceTo(active)-.08)<1e-6);
+    pose(view,new Vector3(x*3,1,-2.6),active);
+    assert.ok(idle.angleTo(model.quaternion)<1e-6 && active.distanceTo(point)<1e-6);
     const screen=point.project(view);
     if(last)assert.ok(screen.x>last.x);
     last=screen;
@@ -915,4 +921,17 @@ test('the shadow view follows the local sun, skips a dark sun and restores the o
   sun.scale=0;tick();assert.equal(draws,2);
   assert.equal(shadow.draw(new BufferGeometry(),new Vector3()),false);
   shadow.dispose();
+});
+
+test('Debug assembly changes only the intended finishes and keeps a single indexed mesh',async()=>{
+ const {debugFinish,withLoom}=await import('../hardware/xiao-wand-dashboard/assembly.mjs');
+ assert.equal(debugFinish(0xe5dbc9),0x17191f);
+ for(const printed of [0x9d4139,0xd78845,0x68ac89,0x29a5b7])assert.equal(debugFinish(printed),0xe9ab36);
+ for(const finish of [0x111111,0x131313,0x999999])assert.equal(debugFinish(finish),finish);
+ const mesh=withLoom({index:new Uint32Array([0,1,2]),positions:new Float32Array(9),colour:new Float32Array(9)});
+ assert.equal(mesh.positions.length,mesh.colour.length);
+ assert.equal(mesh.positions.length,9+3*49*9*3);
+ assert.deepEqual([...mesh.index.slice(0,3)],[0,1,2]);
+ assert.ok(mesh.index.slice(3).every(i=>i>=3 && i<mesh.positions.length/3));
+ assert.ok(mesh.positions.every(Number.isFinite));
 });

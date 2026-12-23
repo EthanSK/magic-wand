@@ -72,7 +72,8 @@ export function fitGrip(scene,model){
   model.rotateY(-.65);
   wand.add(model);scene.add(wand);
   const aim=new T.Vector3();
-  return (camera,direction,point,zoom=0)=>{
+  const rest=model.quaternion.clone();
+  return (camera,direction,point,zoom=0,cast=null)=>{
     const span=9.4/camera.projectionMatrix.elements[5];
     const size=1-zoom+zoom*Math.min(1,span/3.64);
     wand.scale.setScalar(size);
@@ -80,6 +81,15 @@ export function fitGrip(scene,model){
       .applyMatrix4(camera.matrixWorld);
     aim.copy(direction).multiplyScalar(1.32).sub(pivot).normalize();
     wand.quaternion.setFromUnitVectors(axis,aim);
+    // Roll the grip into the cast and draw it back along the barrel. Keep
+    // the beam attached to the physical tip, including during release.
+    const pressure=cast ? (1-cast.fade)*(1-Math.exp(-cast.age*26)) : 0;
+    model.quaternion.copy(rest);
+    if(pressure){
+      const sweep=Math.max(-1,Math.min(1,(cast.x-cast.startX)*3));
+      model.rotateY(pressure*(.52+.48*sweep));
+      pivot.addScaledVector(aim,-.16*size*pressure);
+    }
     point.copy(pivot).addScaledVector(aim,(lever+.08)*size);
   };
 }
@@ -161,7 +171,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
       planets(time,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
     for(const layer of clouds.children)layer.material.uniforms.phase.value=time;
     const energy=absorb(time,kind,hover,cast);
-    pose(camera,direction,point,zoom);
+    pose(camera,direction,point,zoom,cast);
     nova.position.copy(point);nova.position.z+=.08;
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);

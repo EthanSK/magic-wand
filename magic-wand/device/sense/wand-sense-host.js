@@ -25,7 +25,7 @@
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
   var TOUCH_LIGHT = {"touch": [0, 78, 180], "touchAndPress": [255, 175, 0], "press": [103, 0, 224]};
-  var CORNER_LIGHT = {"top-left": [255, 0, 92], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
+  var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
   var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
   Object.keys(CORNER_LIGHT).forEach(function (key) {
@@ -46,9 +46,23 @@
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
     var touchLightEnabled = false, padTouched = false, corner = "";
+    // Ethan wants every key recognisable, even when a tap fits in one
+    // report. Give only the LED a minimum duration. No input or command waits.
+    var cue, cueTimer;
+    function clearCue() {
+      if (cueTimer !== undefined) host.clearTimeout(cueTimer);
+      cueTimer = cue = undefined;
+    }
+    function keyCue(rgb) {
+      clearCue();
+      if (!feedbackAllowed() || lightDemoTimer !== undefined) return;
+      cue = rgb;
+      cueTimer = host.setTimeout(function () { cueTimer = cue = undefined; sync(); }, 120);
+    }
     function cornerLight(position) {
       if (dead || corner === position) return;
       corner = Object.prototype.hasOwnProperty.call(CORNER_LIGHT,position) ? position : "";
+      if (corner) keyCue(CORNER_LIGHT[corner]);
       sync();
     }
 
@@ -103,7 +117,7 @@
     }
     function feedbackAllowed() {
       return !dead && !booting && linkUp && !G.WAND_UPDATING && G.wandMotionReady !== false &&
-        !G.calibrationLit && !G.wandDeskSleeping && !G.wandPowerStandby && G.wandPowerWarnPhase === undefined;
+        !G.calibrationLit && G.wandLastLightState !== "calibration" && !G.wandDeskSleeping && !G.wandPowerStandby && G.wandPowerWarnPhase === undefined;
     }
     function lightDemoAllowed() {
       return feedbackAllowed() && ["idle", "mouse", "hud", "app", "recording", "scroll"].indexOf(G.wandLastLightState) >= 0;
@@ -149,6 +163,7 @@
       touchLightEnabled = !!enabled && !!G.wandHasTouchFollow;
       padTouched = touchLightEnabled && !!touched;
       if (touchLightEnabled) stopClickLight();
+      else if (cue === TOUCH_LIGHT.touchAndPress || cue === TOUCH_LIGHT.press) clearCue();
       sync();
     }
     // An explicitly requested, bounded hardware demonstration. Only the emitted
@@ -167,13 +182,28 @@
       // press "recording". Only the actual Agent Flow signal earns red here.
       var pendingVoice = mode === "recording" && !G.wandRecording;
       if (pendingVoice) mode = G.moveLatched ? "mouse" : "idle";
-      if (mode === "recording" && feedbackAllowed()) {
+      // The original mode label may be HUD or scroll during dictation.
+      // The real voice signal owns the pulse, even through a HUD transition.
+      if (cue && !feedbackAllowed()) clearCue();
+      if (G.wandRecording && feedbackAllowed()) {
         if (voiceTimer === undefined) {
           stopClickLight();
           stopLightDemo("CANCELLED");
+          clearCue(); // Start confirmation supersedes the request.
           voiceStarted = native.now();
           sampleVoice();
           voiceTimer = host.setInterval(function () { sampleVoice(); sync(); }, VOICE_PULSE.stepMs);
+        }
+        // A new physical press can briefly acknowledge its identity, but a
+        // held key never hides recording and touch alone never interrupts it.
+        if (cue) {
+          var capped = cue.map(function (v) { return Math.round(v * voicePeak * 255 / 100) / 255; });
+          var accent = capped.join(",");
+          if (lastLight !== accent) {
+            lastLight = accent;
+            native.light(capped[0], capped[1], capped[2]);
+          }
+          return;
         }
         if (lastLight !== voiceKey) {
           lastLight = voiceKey;
@@ -181,7 +211,7 @@
         }
         return;
       }
-      if (voiceTimer !== undefined) stopVoice();
+      if (voiceTimer !== undefined) { stopVoice(); clearCue(); }
       var levels = [G.LED1.level, G.LED2.level, G.LED3.level].map(function (v) { return Math.max(0, Math.min(1, Number(v) || 0)); });
       if (pendingVoice && feedbackAllowed()) levels = [0, 0, mode === "mouse" ? 1 : 0];
       // Ethan: keep a dim version of the current mode, then brighten it while
@@ -215,8 +245,10 @@
       }
       // Show the physical key through the HUD transition. Confirmed recording,
       // power, calibration and update indications retain priority. — GPT-6.3 Astra
-      if (corner && lightDemoTimer === undefined && feedbackAllowed() && !G.wandRecording)
-        levels = CORNER_LIGHT[corner];
+      if (lightDemoTimer === undefined && feedbackAllowed() && !G.wandRecording) {
+        if (corner) levels = CORNER_LIGHT[corner];
+        else if (cue && !(previousMask & 1) && mode !== "scroll") levels = cue;
+      }
       var key = levels.join(",");
       if (key !== lastLight) { lastLight = key; native.light(levels[0], levels[1], levels[2]); }
     }
@@ -323,6 +355,8 @@
       try {
         if (mask !== previousMask) {
           mousePressAt = previousMask === 0 && mask === 1 ? time : undefined;
+          if (touchLightEnabled && G.wandRecording && !corner && (mask & 1) && !(previousMask & 1))
+            keyCue(padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press);
           previousMask = mask;
         }
         for (var i = 0; i < PINS.length; i++) device.setPin(PINS[i][0], mask & PINS[i][1] ? 0 : 1);
@@ -359,7 +393,7 @@
       shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, recordingBrightness: recordingBrightness,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
-      teardown: function () { stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
+      teardown: function () { clearCue(); stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
       state: function () { return { awake: device.awake, rate: device.sampleRate, imu: imuMode, light: lastLight, link: linkUp, ready: G.wandMotionReady === true }; },
       device: device
     };

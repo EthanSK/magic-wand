@@ -63,12 +63,13 @@ final class Harness {
  var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,downs=0,light=false
  let holdTargetQueue=DispatchQueue(label:"test.hold-target")
  static var scriptedRoles:[String]=[]
+ static var debugPage=false
  static var probeDelay=0.0
  static var probes=0
- static func holdTargetProbe(at point:CGPoint,resize:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe{
+ static func holdTargetProbe(at point:CGPoint,resize:Bool,beam:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
-  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,singleHoldResize:resize)
+  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:beam && debugPage,singleHoldResize:resize)
  }
  func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
   if to==1 && buttons==0 {downs+=1}
@@ -352,6 +353,22 @@ func touchWand(_ roles:[String],delay:Double=0)->Harness {
  h.controlVersion = .sustainedV3;Harness.scriptedRoles=roles;Harness.probeDelay=delay
  precondition(h.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
  return h
+}
+do {
+ let local=URL(string:"http://127.0.0.1:8872/")!
+ for (url,expected) in [("http://localhost:8872/index.html",true),("http://127.0.0.1:8872/",true),("http://127.0.0.1:8872/nested",false),("http://127.0.0.1:8873/",false),("https://other.example:8872/",false)] {
+  precondition(WandHoldTargetProbe.isDebugBeamPage(URL(string:url),dashboard:local)==expected)
+ }
+ for beam in [true,false] {
+  Harness.debugPage=beam
+  let h=touchWand(["AXButton","AXGroup","AXWebArea"])
+  h.receiveNativeEdge("1");wait(0.25);Harness.wheelPairs=[]
+  for _ in 0..<30 {h.handleRaw("10000,0,2680,1")}
+  wait(0.04)
+  precondition(h.heldScroll.dragging==beam && Harness.wheelPairs.isEmpty==beam)
+  h.receiveNativeEdge("0")
+  precondition(!h.heldScroll.active && h.buttons==0 && h.downs==(beam ? 1:0))
+ }
 }
 let scrollArea=["AXStaticText","AXScrollArea"],plainText=["AXStaticText","AXTextField","AXGroup","AXWindow"]
 // Touch owns centring. A native third click must not change the second

@@ -760,6 +760,9 @@ def make_handler(store,assets,port,actions=None):
     revision=dashboard_revision(assets,files)
     reader=uuid.uuid4().hex
     class Handler(BaseHTTPRequestHandler):
+        # A cancelled Chrome navigation must not keep a local socket or
+        # a handler thread indefinitely. Sensor communication is separate.
+        timeout=10
         def do_GET(self):
             if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):self.send_error(403);return
             uri=urlparse(self.path)

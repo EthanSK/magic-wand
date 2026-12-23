@@ -39,6 +39,11 @@ final class WandSettingsModel: ObservableObject {
         reload()
     }
 
+    func recalibrate() {
+        controller.recalibrate()
+        reload()
+    }
+
     func reload() {
         state = controller.state
         let saved = Double(state.number(.pointerSensitivity))
@@ -77,6 +82,16 @@ struct WandSettingsView: View {
         ScrollView {
             VStack(spacing: 16) {
                 WandSettingsConnectionRow(facts: model.state.facts)
+                if model.state.facts.isSense {
+                    HStack(spacing: 12) {
+                        let reason = model.state.facts.recalibrationUnavailable
+                        Text(reason ?? "Leave the wand on a desk and keep the touchpad clear.")
+                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Recalibrate", action: model.recalibrate).disabled(reason != nil)
+                    }
+                    .padding(.horizontal, 4)
+                }
                 panel("Pointer", icon: "cursorarrow.motionlines") {
                     sensitivity
                     toggle(.tapToClick, "Tap to click", "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")

@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['op1-aim','desk-calibration','single-resize','smooth-page','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['native-curve','op1-aim','desk-calibration','single-resize','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -517,14 +517,14 @@ test('Magic Wand Debug View keeps its name across firmware and connection change
   assert.match(html,/<html lang="en">/,'the local bridge marks this exact tag');
 });
 
-test('Smooth scrolling is a main switch. Only the old path uses Fine scroll steps',()=>{
+test('Smooth scrolling remains selectable under Bad and overrides Fine scroll steps',()=>{
  const keys=['smoothPageScroll','finePageScroll'];
  const values={smoothPageScroll:true,finePageScroll:true,heldScrolling:true,sustainedScroll:true};
  const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
  const features={device:'sense',controlVersion:3,settings};
  const row=id=>receiverFeatures({available:true,ready:true,connected:true,features}).flags.find(f=>f.id===id);
  const main=row('smooth-page');
- assert(main.large&&main.canToggle&&main.defaultValue&&main.processingPath);
+ assert(!main.large&&main.bad&&main.canToggle&&main.defaultValue&&main.processingPath);
  assert.equal(main.state,'on');
  assert.equal(row('fine-page').state,'inactive');
  assert.match(row('fine-page').reason,/Smooth scrolling/);
@@ -696,8 +696,8 @@ test('Default-on comes first within main, More and old controls, independently o
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- for(const group of [f=>f.large,f=>!f.large&&!f.older,f=>f.older]){
-  const order=flags.filter(f=>f.id!=='op1-aim'&&group(f)).map(f=>Number(f.defaultValue===true));
+ for(const group of [f=>f.large,f=>!f.large&&!f.older&&!f.bad,f=>f.older,f=>f.bad]){
+  const order=flags.filter(f=>!['op1-aim','native-curve'].includes(f.id)&&group(f)).map(f=>Number(f.defaultValue===true));
   assert.deepEqual(order,order.slice().sort((a,b)=>b-a));
  }
  for(const key of keys)settings.values[key]=!settings.values[key];
@@ -784,10 +784,10 @@ test('direct wiring routes all four keys plus the normally closed mouse and touc
  }
 });
 
-test('OP1 comparison stays first, starts off and distinguishes separate reports from one signal',()=>{
+test('OP1 comparison follows the new curve, starts off and distinguishes separate reports from one signal',()=>{
  const settings={values:{op1Aim:false},defaults:{op1Aim:false},sessionSupported:['op1Aim'],sessionSelectable:['op1Aim']};
  const actions={available:true,ready:true,connected:true,paused:false,features:{device:'sense',hasContextualMouseHold:true,settings}};
- const flag=()=>receiverFeatures(actions).flags[0];
+ const flag=()=>receiverFeatures(actions).flags[1];
  assert.equal(flag().id,'op1-aim');assert(flag().canToggle && flag().large && flag().processingPath);
  assert.equal(flag().defaultValue,false);assert.equal(flag().state,'off');
  settings.values.op1Aim=true;settings.sessionOnly=['op1Aim'];
@@ -847,4 +847,39 @@ test('pinned Debug stays live for calibration, rebaselines on restart and reload
  assert.equal(debugRefresh({...updated,attempted:'bundleB'}),'baseline');
  assert.equal(debugRefresh({...updated,previousReader:'new',attempted:'bundleB'}),'live');
  assert.equal(debugRefresh({...updated,page:'bundleB',previousReader:'new'}),'live');
+});
+
+test('Physical key map separates both switch contacts from pad and reported button',async()=>{
+ const {liveContacts,PinReports}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ assert.deepEqual(liveContacts(28,'D7'),{press:'D2',second:null,optional:false,touch:'D0'});
+ assert.deepEqual(liveContacts(26,'D7'),{press:'D0',second:'D7',optional:false,touch:'D4'});
+ assert.deepEqual(liveContacts(27),{press:'D0',second:'D7',optional:true,touch:'D4'});
+ const r=new PinReports(28),row=(n,t)=>({D0:{level:1,changes:522},D2:{level:n%2,changes:n},D9:{level:1,changes:t}});
+ r.accept(row(466,2),10);assert.deepEqual(r.changesAt,{});
+ r.accept(row(467,2),70);assert.deepEqual(r.changesAt,{D2:{now:70,count:1}});
+ r.accept(row(468,2),200);assert.equal(r.changesAt.D2.now,200);
+ r.accept(row(470,2),225);assert.deepEqual(r.changesAt.D2,{now:225,count:2});
+ r.accept(row(0,0),250);assert.deepEqual(r.changesAt,{});
+});
+test('Native curve has a single owner, old trial overrides it, bad feedback and delays are separate',()=>{
+ const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true};
+ const keys=Object.keys(values);
+ const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
+ const view=()=>receiverFeatures(actions).flags,row=id=>view().find(f=>f.id===id);
+ assert.equal(view()[0].id,'native-curve');
+ assert(view()[0].large && view()[0].defaultValue && view()[0].canToggle);
+ assert(row('desk-calibration').large);
+ assert.deepEqual(view().filter(f=>f.bad).map(f=>f.id).sort(),['catchup','hud-touch','output-interpolation','rainbow-shot','smooth-page','smoothing']);
+ for(const f of view().filter(f=>f.bad)){assert(!f.large && !f.older && f.bad.length>20);assert.match(f.label,/^\(Bad\) /)}
+ assert.match(row('smooth-page').bad,/Back and Forward/);
+ assert.equal(row('smooth-page').defaultValue,false);
+ assert.equal(row('native-curve').state,'on');
+ values.smoothPageScroll=true;
+ assert.equal(row('native-curve').state,'inactive');assert.equal(row('native-curve').selected,true);
+ assert.match(row('native-curve').reason,/Smooth scrolling/);
+ values.smoothPageScroll=false;assert.equal(row('native-curve').state,'on');
+ values.nativeScrollCurve=false;assert.equal(row('native-curve').state,'off');
+ for(const id of ['native-curve','smooth-page','scroll','tiny-shake','steady-aim','output-interpolation','smoothing','playback','jolt','stillness','scroll-smoothing','filtering','auto-click'])assert(row(id).delay,id);
+ for(const id of ['op1-aim','catchup','rainbow-shot','gyro-rotation','touch-light','single-resize','desk-calibration','fractional-steps'])assert(!row(id).delay,id);
 });

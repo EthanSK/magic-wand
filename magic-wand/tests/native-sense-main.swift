@@ -123,6 +123,7 @@ precondition(s.accept(frame(1, 0, [9, 9, 9]), arrival: 4) == [.init(mask: 0, syn
 print("PASS: startup hold masked, duplicates rejected, missed short press restored only while live")
 
 // Lights
+precondition(WandSenseLight.rgb(26.0/255,26.0/255,26.0/255) == (26,26,26))
 precondition(WandSenseLight.rgb(0.45, 0.45, 0.45) == WandSenseLight.orange)
 precondition(WandSenseLight.rgb(1, 1, 1) == (255, 255, 255) && WandSenseLight.rgb(0, 0, 0) == (0, 0, 0))
 precondition(WandSenseLight.rgb(1, 0, 0) == (255, 0, 0) && WandSenseLight.rgb(0, 0, 1) == (0, 0, 255))
