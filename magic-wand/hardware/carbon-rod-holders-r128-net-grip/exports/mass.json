@@ -1,0 +1,32 @@
+{
+  "split": {
+    "source": "a404581b7e5aeb3d91c260d0335cb4a142eea573415436ec1943f9e809ec695d",
+    "model_g": 4.98133,
+    "total_g": 12.25,
+    "features_g": {
+      "Custom": 0.07252,
+      "Gap infill": 0.00031,
+      "Inner wall": 2.25266,
+      "Outer wall": 2.72488,
+      "Prime tower": 7.19329,
+      "Top surface": 0.00348
+    }
+  },
+  "net": {
+    "source": "beba0a341baf3e4cc5ec7cfeeae11d1d864d5e82314447ca5c767cdf15fbecf3",
+    "model_g": 2.78801,
+    "total_g": 11.59,
+    "features_g": {
+      "Bridge": 0.0005,
+      "Custom": 0.07252,
+      "Gap infill": 0.00053,
+      "Inner wall": 1.16032,
+      "Internal solid infill": 0.00976,
+      "Outer wall": 1.61182,
+      "Overhang wall": 0.0,
+      "Prime tower": 8.7264,
+      "Top surface": 0.00508
+    }
+  },
+  "saved_g": 2.193
+}

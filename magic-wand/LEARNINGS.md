@@ -120,6 +120,14 @@ step in the cap channel against the printed line width. On a mixed plate,
 give the tall grip and small pieces the same layer schedule so the tower
 can follow them, then recheck the grip ribs and both post shoulders.
 
+For a [closed net grip](hardware/carbon-rod-holders-r128-net-grip/),
+leave both end rings clear of the rod. Check the individual contact
+points in the printed paths. Unwrap the bead widths around the full
+circumference and join the two edges of the map before counting windows.
+Check each strand against the previous layer. A large total overlap can
+hide one missing branch. Compare grips without their disposable bases or
+towers when estimating the weight carried in the hand.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

@@ -1,0 +1,467 @@
+{
+  "layout": "c1cb364422800f1896545b01d24de094987d465ffc4e9787e359e5f30d190966",
+  "part": "beba0a341baf3e4cc5ec7cfeeae11d1d864d5e82314447ca5c767cdf15fbecf3",
+  "physical_fit_verified": false,
+  "primary": {
+    "archive": "46eeff796cffc2fc3a2a683898c1b8b47be82449143009ada7fe48699da41a99",
+    "gcode": "9b8b8e9e5c523f2c743dbb96f46314c4531d6a8ef8fcde9f7e156d9a2eb338ce",
+    "native": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 7077.25390625,
+          "total_filament": null,
+          "triangle_count": 195692
+        }
+      ],
+      "archive_sha256": "46eeff796cffc2fc3a2a683898c1b8b47be82449143009ada7fe48699da41a99"
+    },
+    "footprint": {
+      "layers": 377,
+      "contact_mm2": 553.26,
+      "with_brim_mm2": 553.26,
+      "second_layer_join_mm2": 52.04,
+      "floating": []
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 506.09,
+          "continuous_to_bed_mm2": 506.09,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 424.87,
+          "continuous_to_bed_mm2": 423.83,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 345.64,
+          "continuous_to_bed_mm2": 343.56,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 267.19,
+          "continuous_to_bed_mm2": 264.16,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 190.59,
+          "continuous_to_bed_mm2": 186.7,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 115.08,
+          "continuous_to_bed_mm2": 110.41,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 114.58,
+          "continuous_to_bed_mm2": 108.99,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 114.54,
+          "continuous_to_bed_mm2": 107.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 114.41,
+          "continuous_to_bed_mm2": 106.67,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 114.51,
+          "continuous_to_bed_mm2": 105.71,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 113.7,
+          "continuous_to_bed_mm2": 104.04,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 113.93,
+          "continuous_to_bed_mm2": 103.22,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 113.9,
+          "continuous_to_bed_mm2": 102.19,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 113.82,
+          "continuous_to_bed_mm2": 101.32,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "46eeff796cffc2fc3a2a683898c1b8b47be82449143009ada7fe48699da41a99",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.500910000000001
+        ],
+        [
+          69.96468,
+          69.95851
+        ]
+      ],
+      "connected_bed_area_mm2": 2473.94,
+      "total_deposited_bed_area_mm2": 2473.94,
+      "second_layer_area_mm2": 507.46,
+      "second_layer_overlap_with_connected_base_mm2": 506.09,
+      "minimum_bed_edge_mm": 10.27,
+      "minimum_other_part_gap_first_two_layers_mm": 6.88
+    },
+    "machine": {
+      "archive_sha256": "46eeff796cffc2fc3a2a683898c1b8b47be82449143009ada7fe48699da41a99",
+      "layout_sha256": "c1cb364422800f1896545b01d24de094987d465ffc4e9787e359e5f30d190966",
+      "parts": [
+        "Lower_Grip"
+      ],
+      "minimum_separation_mm": null,
+      "projected_part_separation_lower_bounds_mm": {},
+      "machine": {
+        "passed": true,
+        "project_sha256": "46eeff796cffc2fc3a2a683898c1b8b47be82449143009ada7fe48699da41a99",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "sections": {
+      "layers": 377,
+      "first_body_join_mm2": 52.04,
+      "least_join_mm2": 14.97,
+      "bore_min_radius_mm": 3.8906,
+      "smallest_middle_radius_mm": 4.0708,
+      "foot_diameter_mm": 28.006,
+      "outside_diameter_mm": 16.3,
+      "open_pct": 55.46,
+      "windows": 45,
+      "longest_opening_mm": 11.8,
+      "full_rings": 21,
+      "contacts": 10,
+      "narrow_islands": 0
+    },
+    "weight": {
+      "model_g": 2.91091,
+      "total_g": 11.71,
+      "features_g": {
+        "Bottom surface": 0.09621,
+        "Bridge": 0.0005,
+        "Custom": 0.07252,
+        "Gap infill": 0.00048,
+        "Inner wall": 1.18152,
+        "Internal solid infill": 0.00976,
+        "Outer wall": 1.61736,
+        "Overhang wall": 0.0,
+        "Prime tower": 8.7264,
+        "Top surface": 0.00508
+      }
+    },
+    "views": {
+      "top_1.png": "068ac73843eee7d98b2391b03e4a86e816e16c32de9217e9e6980b82b534d278",
+      "plate_1.png": "1eb28033d7573d2cf52fc9590bcce224a5f8b6309ac2e1a950f65db2de1cea46",
+      "sections.png": "88ac58217590ad95f6ea31332df4de3e3e2e6d5df0a2689cf3f434b3e3867df9",
+      "net.png": "7f82c9109432b01ad000c2f6c93a2340e3d17a688e400ce9eb90975c78bf47e2"
+    }
+  },
+  "reopened": {
+    "archive": "f1d6e674a6fc22f5152acec1a89e084e51d6920185fc74c5214dc2181aa460dd",
+    "gcode": "f210648a30b9b3327a84646e3e48fb22bf5321fd01ba05f216cd39aad3b3795f",
+    "native": {
+      "error_string": "Success.",
+      "return_code": 0,
+      "layer_height": 0.20000000298023224,
+      "plates": [
+        {
+          "warning_message": "",
+          "total_predication": 7070.86376953125,
+          "total_filament": null,
+          "triangle_count": 195692
+        }
+      ],
+      "archive_sha256": "f1d6e674a6fc22f5152acec1a89e084e51d6920185fc74c5214dc2181aa460dd"
+    },
+    "footprint": {
+      "layers": 377,
+      "contact_mm2": 553.3,
+      "with_brim_mm2": 553.3,
+      "second_layer_join_mm2": 52.07,
+      "floating": []
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 506.09,
+          "continuous_to_bed_mm2": 506.09,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 424.87,
+          "continuous_to_bed_mm2": 423.83,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 345.64,
+          "continuous_to_bed_mm2": 343.56,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 267.19,
+          "continuous_to_bed_mm2": 264.16,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 190.59,
+          "continuous_to_bed_mm2": 186.7,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 115.08,
+          "continuous_to_bed_mm2": 110.41,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 114.58,
+          "continuous_to_bed_mm2": 108.99,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 114.54,
+          "continuous_to_bed_mm2": 107.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 114.41,
+          "continuous_to_bed_mm2": 106.67,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 114.51,
+          "continuous_to_bed_mm2": 105.71,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 113.7,
+          "continuous_to_bed_mm2": 104.04,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 113.93,
+          "continuous_to_bed_mm2": 103.22,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 113.9,
+          "continuous_to_bed_mm2": 102.19,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 113.82,
+          "continuous_to_bed_mm2": 101.32,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "f1d6e674a6fc22f5152acec1a89e084e51d6920185fc74c5214dc2181aa460dd",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.500910000000001
+        ],
+        [
+          69.96468,
+          69.95851
+        ]
+      ],
+      "connected_bed_area_mm2": 2473.94,
+      "total_deposited_bed_area_mm2": 2473.94,
+      "second_layer_area_mm2": 507.46,
+      "second_layer_overlap_with_connected_base_mm2": 506.09,
+      "minimum_bed_edge_mm": 10.27,
+      "minimum_other_part_gap_first_two_layers_mm": 6.88
+    },
+    "machine": {
+      "archive_sha256": "f1d6e674a6fc22f5152acec1a89e084e51d6920185fc74c5214dc2181aa460dd",
+      "layout_sha256": "c1cb364422800f1896545b01d24de094987d465ffc4e9787e359e5f30d190966",
+      "parts": [
+        "Lower_Grip"
+      ],
+      "minimum_separation_mm": null,
+      "projected_part_separation_lower_bounds_mm": {},
+      "machine": {
+        "passed": true,
+        "project_sha256": "f1d6e674a6fc22f5152acec1a89e084e51d6920185fc74c5214dc2181aa460dd",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "sections": {
+      "layers": 377,
+      "first_body_join_mm2": 52.07,
+      "least_join_mm2": 14.98,
+      "bore_min_radius_mm": 3.8906,
+      "smallest_middle_radius_mm": 4.0708,
+      "foot_diameter_mm": 28.01,
+      "outside_diameter_mm": 16.3,
+      "open_pct": 55.46,
+      "windows": 45,
+      "longest_opening_mm": 11.8,
+      "full_rings": 21,
+      "contacts": 10,
+      "narrow_islands": 0
+    },
+    "weight": {
+      "model_g": 2.91092,
+      "total_g": 11.71,
+      "features_g": {
+        "Bottom surface": 0.09621,
+        "Bridge": 0.0005,
+        "Custom": 0.07252,
+        "Gap infill": 0.00048,
+        "Inner wall": 1.18153,
+        "Internal solid infill": 0.00976,
+        "Outer wall": 1.61736,
+        "Overhang wall": 0.0,
+        "Prime tower": 8.7264,
+        "Top surface": 0.00508
+      }
+    },
+    "views": {
+      "top_1.png": "068ac73843eee7d98b2391b03e4a86e816e16c32de9217e9e6980b82b534d278",
+      "plate_1.png": "1eb28033d7573d2cf52fc9590bcce224a5f8b6309ac2e1a950f65db2de1cea46",
+      "sections.png": "6b2b0d9d037f514c4850bf17ca0208787fb666bf28e1cc8c9757fe32a58b9977",
+      "net.png": "72558d570f300b0e892ca2e7b84d28983a1a1dbf25b8bcb065cf3911f41862a3"
+    }
+  },
+  "reopen_max_change": {
+    "radius_mm": 0.00782,
+    "area_mm2": 0.11,
+    "fraction": 0.00139,
+    "model_mass_g": 1e-05
+  }
+}

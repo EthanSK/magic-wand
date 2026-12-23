@@ -1,0 +1,38 @@
+{
+  "names": [
+    "Lower_Grip"
+  ],
+  "parts": {
+    "Lower_Grip": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          76.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          96.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Lower_Grip-assembly.stl",
+      "source_sha256": "beba0a341baf3e4cc5ec7cfeeae11d1d864d5e82314447ca5c767cdf15fbecf3"
+    }
+  },
+  "layout_sha256": "c1cb364422800f1896545b01d24de094987d465ffc4e9787e359e5f30d190966"
+}

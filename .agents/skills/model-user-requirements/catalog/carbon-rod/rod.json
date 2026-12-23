@@ -23,5 +23,10 @@
     "id": "lower-rod-grip-report",
     "status": "evidence",
     "text": "With the bare rod on the R123 generation, the fingers curl around a thin section. The exact fitted hardware mix, hand position and preferred grip size are unmeasured. Small bumps were suggested for comfort."
+  },
+  {
+    "id": "lower-rod-net-grip",
+    "status": "active",
+    "text": "For the lower slide-on grip after R124, make the grip slightly longer with a mostly open net around the full circumference. Close the long split for this sleeve only, using local flex to grip the tube gently. Keep comfortable rounded contact in either hand, durable printable strands and easy removal. Other rod mounts retain their split."
   }
 ]

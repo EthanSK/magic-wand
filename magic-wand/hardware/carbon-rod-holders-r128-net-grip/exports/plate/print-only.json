@@ -1,0 +1,16 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "46eeff796cffc2fc3a2a683898c1b8b47be82449143009ada7fe48699da41a99",
+  "file": "R128-Net-Grip-A1-mini-PETG-print-only.3mf",
+  "sha256": "776f5c24ed4a8361d36ac94b707d028daaa1a8e77d1b7182a5122633533a2d0b",
+  "gcode_sha256": "9b8b8e9e5c523f2c743dbb96f46314c4531d6a8ef8fcde9f7e156d9a2eb338ce",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Lower_Grip"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "c7d9a8bb81a45c03f5462a319d51fb864e1ca5922acc83b5b20ccb307574145c",
+    "layout.frame.json": "3276ac981044a830d959635552807f9507c95745bf6d000d1469ba81ea2a6418",
+    "fit.json": "6aeeca4a2671c2d444ef8bc7368de7695edb683dbdb12584cbdc7a08a4ca1e4b"
+  }
+}

@@ -1,6 +1,12 @@
 {
-  "current": "r127",
+  "current": "r128",
   "versions": [
+    {
+      "id": "r128",
+      "label": "R128 \u00b7 Netted grip",
+      "guide": "../../carbon-rod-holders-r128-net-grip/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r127",
       "label": "R127 \u00b7 Two keys and DFRobot",
