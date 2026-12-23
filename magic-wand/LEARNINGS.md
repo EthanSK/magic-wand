@@ -142,6 +142,15 @@ the return to the fixed inner lip and check the sliding pack separately,
 including the surface facing the cell. Keep temporary support accessible
 from the open side. A clear model still needs a trial with the wrapped cell.
 
+On 23 December 2026, checking the [R118 carrier](hardware/carbon-rod-holders-r118-oval-contact/exports/inspection.json)
+in the [R121 assembly](hardware/carbon-rod-holders-r121-strong-end/exports/assembly-guide.json)
+showed why socket 3 is fiddly to fit. A straight push on the upper right
+socket from underneath hits the finger guard. Clear the temporary supports.
+Start 2.8 mm towards the hinge and 1 mm outboard, pass the arm, then
+line up the socket for the final press. In 155 sampled positions the
+socket with its solder allowance cleared the arm by as little as 0.12 mm.
+Check room for tweezers separately. The model excludes their jaws.
+
 For weight comparisons use identical fixture-free scratch slices and count
 only fitted plastic. Extra perimeters can take back some of the material
 removed by holes. Three deck diamonds saved an estimated 0.041 g here.
