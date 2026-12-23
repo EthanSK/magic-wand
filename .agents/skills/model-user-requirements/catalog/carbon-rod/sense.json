@@ -169,5 +169,15 @@
     "id": "sense-side-strength",
     "status": "active",
     "text": "Thicken the weak side walls and lock supports locally, keeping the holder light and removable with the original wire and rod clearances."
+  },
+  {
+    "id": "sense-keeper-edge-stop",
+    "status": "active",
+    "text": "Stop the sliding XIAO keeper against the bare lower end edge of the board with two downward arms. Keep the slide and both locking pegs compatible. Leave the solder, components and wiring clear of the stops on insertion, in use and on removal. Keep the USB path, battery wiring and existing strap clearances."
+  },
+  {
+    "id": "sense-stop-solder-report",
+    "status": "evidence",
+    "text": "The user reported that the two ends of the sliding keeper bear against solder above the board. The fitted part revisions and size and position of the solder joints are unmeasured."
   }
 ]

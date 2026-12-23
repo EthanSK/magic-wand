@@ -1,6 +1,12 @@
 {
-  "current": "r121",
+  "current": "r122",
   "versions": [
+    {
+      "id": "r122",
+      "label": "R122 \u00b7 XIAO edge stop",
+      "guide": "../../carbon-rod-holders-r122-edge-stop/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r121",
       "label": "R121 \u00b7 Stronger touch end",

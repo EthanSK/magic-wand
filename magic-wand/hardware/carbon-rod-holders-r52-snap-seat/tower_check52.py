@@ -12,7 +12,7 @@ from support51 import footprint, lost_islands, q, GRID
 
 
 def root_joints(text, offset, origin, connected):
-    """Measure all fourteen interfaces through the bottom 3 mm from the native beads."""
+    """Check every interface through 3 mm, or the entire tower on a shorter job."""
     bottom = '; CHANGE_LAYER'.join(text.split('; CHANGE_LAYER', 16)[:16])
     tower_only = re.sub(r'^; FEATURE: (?!Prime tower$).*$', '; FEATURE: Custom',
                         bottom, flags=re.MULTILINE)
@@ -26,8 +26,17 @@ def root_joints(text, offset, origin, connected):
     # by a taller one. Compare every declared Z against actual extrusions
     # so a missing layer cannot pass as a change in layer height.
     heights = [float(z) for z in re.findall(r'^; Z_HEIGHT: ([0-9.]+)', bottom, re.MULTILINE)]
-    assert len(heights) == 15 and np.all(np.diff(heights) > 0)
-    assert abs(heights[-1] - 3.) < .001 and len(np.unique(beads[:, 7])) == len(heights)
+    # A flat XIAO keeper ends at 2.6 mm. Never infer a shorter tower from
+    # missing paths. Require both header declarations and every layer.
+    if len(heights) < 15:
+        count, = re.findall(r'^; total layer number: (\d+)$', text, re.MULTILINE)
+        end, = re.findall(r'^; max_z_height: ([0-9.]+)$', text, re.MULTILINE)
+        assert 2 <= len(heights) == int(count) == text.count('; CHANGE_LAYER')
+        assert float(end) < 3. and abs(heights[-1] - float(end)) < .001
+        assert np.allclose(heights, .2 * np.arange(1, len(heights)+1), atol=.0001)
+    else:
+        assert len(heights) == 15 and abs(heights[-1] - 3.) < .001
+    assert np.all(np.diff(heights) > 0) and len(np.unique(beads[:, 7])) == len(heights)
     assert np.allclose(heights, np.unique(beads[:, 7]), atol=.0001)
     for top in heights[1:]:
         current = footprint(beads[np.isclose(beads[:, 7], top)], origin, connected.shape)

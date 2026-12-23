@@ -259,6 +259,14 @@ contact plus spring sides. There is no positive lock. Check that it still
 holds after repeated removal, without pinching insulation or pulling on
 solder joints. Example wire routes certify neither spring force nor fit.
 
+Fitted observation — 2026-12-23. The two keeper tips could bear on solder
+above the XIAO. The reinforced holder already has two removable lock pegs.
+[R122](hardware/carbon-rod-holders-r122-edge-stop/) keeps those pegs and
+moves the stop faces down to the bare PCB end. Check both ends through the
+whole slide with the actual wiring slack. The joint envelopes used in CAD
+cannot certify a hand-soldered board. For a short keeper, verify the tower
+through the declared final layer and check that no layer is missing.
+
 Wire comparison — 2026-12-18. Keep the standard stranded 30 AWG silicone
 leads for this build. Two wires of the same gauge can have different
 insulation diameters and behave differently under the strap. The proposed

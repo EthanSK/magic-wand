@@ -1,0 +1,16 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "39e4bf65e8b4987f8273d48b231434b28dcef4d2f0f103255682f415272a6557",
+  "file": "R122-XIAO-Edge-Stop-A1-mini-PETG-print-only.3mf",
+  "sha256": "cbb65334fcad4d8c17bfd18983ad8e44bd89de165cd173b8949e4e2089464b85",
+  "gcode_sha256": "d46dd69a287a21ef41c95140e4c7362c078a8724047a03ae9aabbbb7df880a97",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Near_Keeper"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "5af5e3161fb1bb6abc2713e1c38db4bbc54bff62428c4ee405972b47d91cc1c5",
+    "design122.json": "53f1015fe860d725ac642737ffe7405337c878e4f3bb98da96a2abcc33567ea0",
+    "fit.json": "242bf62c4008a5fa4c61dea128a8333bd6502b8fbc3ef0b9c43af805ca79f1c4"
+  }
+}
