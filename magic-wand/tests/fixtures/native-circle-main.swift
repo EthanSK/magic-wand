@@ -14,7 +14,10 @@ final class Fixture {
     var captured=[CGRect](),ends=0
     var circleOverlay:Fixture {self}
     var cursorChoice:Bool?
-    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool)->WandCircleTrace? {
+    var screenshotLineColor=0xffff
+    var senseVirtual:Fixture? {self}
+    func drawingLight(_ rgb:Int?){}
+    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
         cursorChoice=showsCursor
         return WandCircleTrace(origin:p,displays:displays){[unowned self] result,_ in
             self.ends+=1
@@ -33,12 +36,14 @@ for swapped in [true,false] {
     var old=WandSenseRoleRouter(firmware:16,swapped:swapped)
     precondition(old.frame(4)==4 && !old.circleDown)
 }
-for trial in ["right","left","open","line","cancel","timeout","competing","pause","disabled"] {
+for trial in ["right","left","open","line","cancel","timeout","competing","pause","disabled","parked","held"] {
     let h=Fixture()
     if trial=="open" {h.debugControlFlags[.screenshotCursor]=true}
+    h.hudSession=trial=="parked" || trial=="held"
+    h.hudButtonHeld=trial=="held"
     if trial=="disabled" {h.debugControlFlags[.circleScreenshot]=false}
     h.circleKey(wasDown:false,down:true,other:0,at:1)
-    if trial=="disabled" {precondition(!h.screenshot.ownsPointer);continue}
+    if trial=="disabled" || trial=="held" {precondition(!h.screenshot.ownsPointer);continue}
     precondition(h.cursorChoice==(trial=="open"))
     let path=h.screenshot.trace!
     var x=0,y=0
@@ -53,15 +58,23 @@ for trial in ["right","left","open","line","cancel","timeout","competing","pause
     h.circleKey(wasDown:true,down:false,other:0,at:trial=="timeout" ? 2.5:1.4)
     path.finish(capture:true)
     precondition(h.ends==1 && !h.screenshot.ownsPointer)
-    if ["right","left"].contains(trial) {
+    if trial=="parked" {precondition(h.hudSession)}
+    if ["right","left","parked"].contains(trial) {
         precondition(h.captured==[CGRect(x:-250,y:-140,width:100,height:80)])
     } else if ["open","line"].contains(trial) {
         precondition(h.captured.count==1 && h.captured.first==path.bounds)
     } else {precondition(h.captured.isEmpty)}
 }
 let long=WandCircleTrace(origin:.zero,displays:[CGRect(x:0,y:0,width:120,height:80)]){_,_ in}
+var accepted=0,frames=0,arc=0.0
+long.paint={points,start,end in
+    frames+=1
+    if frames%3==0 {return false}
+    precondition(arc==start && end>start)
+    arc=end;accepted+=points.count-1;return true
+}
 for i in 0..<50000 {long.move(x:i%2==0 ? 200:-200,y:2,now:Double(i)/416)}
-precondition(long.points.count<=1024 && long.cursor.y==79)
+precondition(accepted+long.points.count-1==50000 && long.points.count<=16 && long.cursor.y==79)
 let timing=WandInputTiming()
 for second in 1...201 {
     let t=Double(second)
@@ -137,8 +150,10 @@ for i in 20...39 {
     callbacks.removeFirst()(i != 24)
 }
 precondition(!shots.taking && receipts==(20...39).map{$0==24 ? -24:$0})
-precondition(WandStroke.pieces(long.points,limit:32).count<=32)
-precondition(WandStroke(points:long.points,start:nil).color(2)==NSColor.cyan)
+precondition(WandStroke.hue(137,720)==137)
+precondition(WandStroke.lamp(180,0)==0x00ffff)
+precondition(WandStroke.lamp(0,0) != 0xff0000)
+precondition(WandStroke(points:long.points,start:nil).color(2).greenComponent==1)
 precondition(WandStroke(points:long.points,start:8).color(2) != WandStroke(points:long.points,start:104).color(2))
 
 // Exercise the actual views off screen with synthetic pixels. No desktop read.
@@ -211,3 +226,28 @@ if #available(macOS 15.2,*) {
     precondition(pixels.colorAt(x:7,y:2)!.redComponent>0.9 && pixels.colorAt(x:7,y:16)!.greenComponent>0.9)
     precondition(WandScreenRegion.composite([],rect:box,scale:1)==nil)
 }
+// A short bend drawn near the top stays there, including across a tile seam.
+// Extending a distant part of the path must not resample the existing pixels.
+func originalInkStaysFixed(){
+    let view=WandInkView(frame:CGRect(x:0,y:0,width:512,height:384))
+    view.append(WandStroke(points:[CGPoint(x:40,y:50),CGPoint(x:260,y:50),CGPoint(x:320,y:140)],start:25))
+    func snapshot()->[UInt8]{
+        let c=CGContext(data:nil,width:512,height:384,bitsPerComponent:8,bytesPerRow:2048,
+                        space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
+        c.translateBy(x:0,y:384);c.scaleBy(x:1,y:-1)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current=NSGraphicsContext(cgContext:c,flipped:true)
+        view.draw(view.bounds)
+        // Reference marker at the expected height in the same flipped view.
+        c.setFillColor(gray:1,alpha:1);c.fill(CGRect(x:4,y:49,width:4,height:3))
+        NSGraphicsContext.restoreGraphicsState()
+        return Array(UnsafeBufferPointer(start:c.data!.assumingMemoryBound(to:UInt8.self),count:512*384*4))
+    }
+    let first=snapshot()
+    func alpha(_ x:Int,_ y:Int)->UInt8 {first[(y*512+x)*4+3]}
+    precondition(alpha(5,50)>120 && alpha(90,50)>120 && alpha(90,205)==0 && alpha(256,50)>120,"ink orientation or seam \(alpha(90,50)) \(alpha(90,205)) \(alpha(256,50)) \((0..<384).filter{alpha(90,$0)>10})")
+    let more=(0...2100).map {n in CGPoint(x:335+Double(n%120),y:220+20*sin(Double(n)/8))}
+    view.append(WandStroke(points:more,start:25,offset:340))
+    precondition(first.prefix(100*512*4).elementsEqual(snapshot().prefix(100*512*4)))
+}
+originalInkStaysFixed()

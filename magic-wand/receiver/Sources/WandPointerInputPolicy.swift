@@ -73,6 +73,11 @@ struct WandPointerInputPolicy {
         return true
     }
     // The pad light follows physical contact, even when "Touch to move" is off.
+    // A missing or stale pad report must never be taken as a deliberate lift.
+    func confirmedLift(at now: Double) -> Bool {
+        guard requiresTouch, touched == false, let touchedAt, now >= touchedAt else { return false }
+        return now - touchedAt <= Self.touchLifetime
+    }
     func isTouching(at now: Double) -> Bool {
         guard touched == true, let touchedAt, now >= touchedAt else { return false }
         return now - touchedAt <= Self.touchLifetime

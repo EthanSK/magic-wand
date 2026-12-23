@@ -77,7 +77,8 @@ export function idleFrames(canvas){
   return {save,clear};
 }
 
-// Decoration is independent of the dashboard, its polling and the IMU.
+// The dashboard leaves the Wand's latest pose on canvas.wandPose, or null.
+// Read it only when drawing. The view works the same without one.
 // Only a primary press inside the portal captures a pointer. Hover stays passive.
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -169,6 +170,8 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         dirty=false;
       }
       offset=Math.max(0,window.scrollY);
+      // Reuse the dashboard pose. Only a live cast needs full-rate drawing.
+      const turning=engine.follow?.(dt,canvas.wandPose)===true;
       if(beam){
         if(offset>=opening)beam.cancel();
         engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom);
@@ -181,7 +184,12 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       }
       if(quietSky)playing=false;
       showPower(pinned?'held':!quietSky?'active':rest<30?'quiet':'auto');
-      if(interval>=40){
+      if(turning && !cast && !moving && !door.growing && (!open || zoom===1)){
+        // At most about 30 fps for passive movement, with immediate wake
+        // for a press. Use the existing timer so hiding cancels all work.
+        frames.clear();
+        nap=window.setTimeout(()=>{nap=null;sync();},30);
+      }else if(interval>=40&&!turning){
         frames.save(opening-offset,interval);
         nap=window.setTimeout(()=>{nap=null;sync();},interval-8);
       }else{

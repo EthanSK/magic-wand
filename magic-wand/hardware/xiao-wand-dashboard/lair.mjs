@@ -73,7 +73,13 @@ export function fitGrip(scene,model){
   wand.add(model);scene.add(wand);
   const aim=new T.Vector3();
   const rest=model.quaternion.clone();
-  return (camera,direction,point,zoom=0,cast=null)=>{
+  // The real Wand's right, shaft and top in this scene. Raising its tip
+  // raises this one, and a twist turns about the barrel.
+  const right=vector(0,0,0).crossVectors(axis,up).normalize();
+  const hand=new T.Quaternion().setFromRotationMatrix(
+    new T.Matrix4().makeBasis(right,axis,vector(0,0,0).crossVectors(right,axis)));
+  const handBack=hand.clone().invert(),local=new T.Quaternion();
+  return (camera,direction,point,zoom=0,cast=null,turn=null)=>{
     const span=9.4/camera.projectionMatrix.elements[5];
     const size=1-zoom+zoom*Math.min(1,span/3.64);
     wand.scale.setScalar(size);
@@ -84,6 +90,13 @@ export function fitGrip(scene,model){
     // Roll the grip into the cast and draw it back along the barrel. Keep
     // the beam attached to the physical tip, including during release.
     const pressure=cast ? (1-cast.fade)*(1-Math.exp(-cast.age*26)) : 0;
+    if(turn){
+      // Ethan wants this wand to move with his "always". A cast borrows it
+      // to aim at the mouse, then hands it back as the beam fades.
+      local.identity().slerp(turn,1-pressure).premultiply(hand).multiply(handBack);
+      wand.quaternion.multiply(local);
+      aim.copy(axis).applyQuaternion(wand.quaternion);
+    }
     model.quaternion.copy(rest);
     if(pressure){
       const sweep=Math.max(-1,Math.min(1,(cast.x-cast.startX)*3));
@@ -91,6 +104,29 @@ export function fitGrip(scene,model){
       pivot.addScaledVector(aim,-.16*size*pressure);
     }
     point.copy(pivot).addScaledVector(aim,(lever+.08)*size);
+  };
+}
+
+// The dashboard already works out the Wand's pose about ten times a second.
+// Glide between those poses on frames we draw anyway. Without a pose, ease
+// back to the ordinary mouse aim. — Claude Opus 5.6
+export function wandMotion(){
+  const shown=new T.Quaternion(),target=new T.Quaternion();
+  let latest=null,used=false;
+  return {
+    get turn(){return used?shown:null;},
+    // True while there is still a visible turn to finish.
+    follow(dt,pose){
+      if(pose){
+        used=true;
+        if(pose!==latest)target.fromArray(pose);
+      }else if(latest)target.identity();
+      latest=pose;
+      if(!used)return false;
+      const left=shown.angleTo(target);
+      shown.slerp(target,-Math.expm1(-Math.min(dt,.05)/(pose?.08:.3)));
+      return left>.006;
+    }
   };
 }
 
@@ -118,7 +154,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
   const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass);
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
-  const pose=fitGrip(scene,model),point=new T.Vector3();
+  const pose=fitGrip(scene,model),point=new T.Vector3(),motion=wandMotion();
   const halo=new T.PlaneGeometry(1.2,1.2);
   const nova=new T.Mesh(halo,new T.ShaderMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false,
@@ -171,7 +207,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
       planets(time,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
     for(const layer of clouds.children)layer.material.uniforms.phase.value=time;
     const energy=absorb(time,kind,hover,cast);
-    pose(camera,direction,point,zoom,cast);
+    pose(camera,direction,point,zoom,cast,motion.turn);
     nova.position.copy(point);nova.position.z+=.08;
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
     nova.quaternion.copy(camera.quaternion);
@@ -198,5 +234,5 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     for(const texture of Object.values({...maps,...finishes,...discs.maps}))texture.dispose();
     renderer.dispose();
   }
-  return {resize,draw,dispose,step};
+  return {resize,draw,dispose,step,follow:motion.follow};
 }

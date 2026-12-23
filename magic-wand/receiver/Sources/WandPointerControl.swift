@@ -746,16 +746,21 @@ final class WandOrientation {
     var hasGyroRotation=false {
         didSet { if oldValue != hasGyroRotation { tracker = WandGyroRotation() } }
     }
-    var hasUpwardAim=false {
-        didSet { if oldValue != hasUpwardAim { tracker.clearUpwardAim() } }
-    }
+    var hasUpwardAim=false
+    // Ethan can compare the existing high-angle speed boost separately
+    // from the choice of up and right. The direction estimate stays live.
+    var hasElevationGain=true
+    var steadyReading:Bool? {hasGyroRotation && senseZero != nil ? tracker.steadyReading:nil}
     var senseZero:SIMD3<Double>? {
         didSet { if oldValue != senseZero { tracker = WandGyroRotation() } }
     }
+    // Reuse the actual mounted reference for the illustration, including
+    // its quiet-reading rules. Never ask the chart to calibrate a device.
+    var displayUp:SIMD3<Double>? {hasGyroRotation && senseZero != nil ? tracker.referenceUp:nil}
     private var tracker = WandGyroRotation()
-    func observeSense(micros:UInt32, acceleration:SIMD3<Double>, degreesPerSecond:SIMD3<Double>) {
+    func observeSense(micros:UInt32, firstMicros:UInt32?=nil, acceleration:SIMD3<Double>, degreesPerSecond:SIMD3<Double>) {
         guard strictGravity,hasGyroRotation,senseZero != nil else{return}
-        tracker.update(micros:micros,acceleration:acceleration,degreesPerSecond:degreesPerSecond,upwardAim:hasUpwardAim)
+        tracker.update(micros:micros,firstMicros:firstMicros,acceleration:acceleration,degreesPerSecond:degreesPerSecond)
     }
     /// Sense only: the program samples gravity from one reading every 100 ms,
     /// so one sample taken during a hand jerk or twist set a wrong roll until
@@ -787,9 +792,9 @@ final class WandOrientation {
     func project(x:Double,y:Double)->(x:Double,y:Double) {
         guard enabled else{return (x,y)}
         if strictGravity,hasGyroRotation,senseZero != nil {
-            return tracker.project(x:x,y:y)
+            return tracker.project(x:x,y:y,upwardAim:hasUpwardAim,elevationGain:hasElevationGain)
         }
-        return ((x*rollCos+y*rollSin)*yawScale,y*rollCos-x*rollSin)
+        return ((x*rollCos+y*rollSin)*(hasElevationGain ? yawScale:1),y*rollCos-x*rollSin)
     }
 }
 
@@ -798,22 +803,22 @@ final class WandOrientation {
 private struct WandGyroRotation {
     private var last:UInt32?
     private var up:SIMD3<Double>?
+    var referenceUp:SIMD3<Double>? {needsReference ? nil:up}
     private var quiet=0.0,needsReference=true
     private var rollCos=1.0,rollSin=0.0,yawScale=1.0
-    private var carriedRoll:Double?
-    private var blendError:Double?
-    private var upwardBasis:(cos:Double,sin:Double)?
-
-    mutating func clearUpwardAim() {
-        carriedRoll=nil;blendError=nil;upwardBasis=nil
-    }
-
+    // Ethan: use the last reliable direction when aiming at the ceiling.
+    // Carry screen-right in the same body frame as gravity. Switching the
+    // comparison on and off only selects the result. — GPT-6.3 Astra
+    private var right:SIMD3<Double>?
+    private var projected:(c:Double,s:Double)?
+    private var returnError:Double?
+    private(set) var steadyReading:Bool?
     private func magnitude(_ v:SIMD3<Double>)->Double {sqrt((v*v).sum())}
     private func cross(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->SIMD3<Double> {
         SIMD3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)
     }
 
-    mutating func update(micros:UInt32,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>,upwardAim:Bool) {
+    mutating func update(micros:UInt32,firstMicros:UInt32?,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>) {
         let speed=magnitude(rate),length=magnitude(a)
         guard speed.isFinite,length.isFinite else{return}
         defer { last=micros }
@@ -822,17 +827,33 @@ private struct WandGyroRotation {
         guard elapsed>0 else{return}
         // Board micros wraps. Never integrate across sleep or a missing block.
         // Track subsequent turns from the old basis until a fresh reference.
-        guard elapsed<=50_000 else{quiet=0;needsReference=true;clearUpwardAim();return}
+        // The mean of a merged report covers firstMicros...micros. Accept
+        // a continuous run, but never integrate time asleep or a reversed stamp.
+        let continuous=firstMicros.map { ($0 &- last)<=50_000 && (micros &- $0)<=elapsed } ?? false
+        guard elapsed<=50_000 || (continuous && elapsed<=250_000) else {
+            quiet=0;needsReference=true;steadyReading=nil;return
+        }
+        let previous=projected ?? (c:rollCos,s:rollSin)
+        let priorUp=up
         let dt=Double(elapsed)*1e-6
         if let v=up,speed>0 {
             // In body coordinates the world turns opposite to the sensor.
             let axis=rate/speed,angle=speed*dt*Double.pi/180
-            let tangent=cross(v,axis)
-            up=v+tangent*sin(angle)+cross(tangent,axis)*(1-cos(angle))
+            let sine=sin(angle),versine=1-cos(angle)
+            func turn(_ d:SIMD3<Double>)->SIMD3<Double>{
+                let tangent=cross(d,axis)
+                return d+tangent*sine+cross(tangent,axis)*versine
+            }
+            up=turn(v)
+            if let basis=right {right=turn(basis)}
+            else if !needsReference,let u=up,u.y>0.8660254037844386 {
+                right=turn(SIMD3(previous.c,0,-previous.s))
+            }
         }
         // A sideways shove can look almost exactly 1 g, especially when
         // reversing. Require sustained low rotation as well as plausible force.
-        quiet = speed<12 && (0.96...1.04).contains(length) ? quiet+min(dt,0.01) : 0
+        steadyReading = speed<12 && (0.96...1.04).contains(length)
+        quiet = steadyReading==true ? quiet+min(dt,0.01) : 0
         let acquiring = up == nil || needsReference
         if quiet>=0.04 {
             let measured=a/length
@@ -847,34 +868,39 @@ private struct WandGyroRotation {
         // A shaft pointing straight up has no gravity-defined roll. Keep
         // the last direction inside that cone rather than amplify noise.
         if across>=0.12 {rollCos=v.z/across;rollSin=v.x/across}
-        // Ethan points at the ceiling while leaning back. Gravity projected
-        // across the shaft shrinks and can reverse there. Carry the angle
-        // through that region using only actual twist about the shaft.
-        // Blend by elevation, never by waiting for more input. The original
-        // basis stays live for immediate comparisons. — GPT-6.3 Astra
-        guard upwardAim, v.y>0, across<0.5, !needsReference else {
-            if carriedRoll != nil { clearUpwardAim() }
-            return
+        // Re-establish gravity after sleep, but do not infer a half turn
+        // from the sign of a tiny gravity projection beyond vertical.
+        if acquiring && !needsReference {
+            if v.y>0.8660254037844386 {
+                let seed = priorUp == nil ? (c:1.0,s:0.0) : previous
+                right=SIMD3(seed.c,0,-seed.s)
+            } else {right=nil;projected=nil;returnError=nil}
         }
-        let gravityRoll=atan2(rollSin,rollCos)
-        let angle=acquiring ? gravityRoll : (carriedRoll.map { $0-rate.y*dt*Double.pi/180 } ?? gravityRoll)
-        carriedRoll=angle
-        // Fade between gravity and the carried angle from 60° to about 75°.
-        // Unwrap the angle through ±π while returning through the blend.
-        let fraction=max(0,(across-0.26)/0.24)
-        var projected=angle
-        if fraction>0 {
-            let prior=blendError ?? 0
-            let error=prior+(gravityRoll-angle-prior).remainder(dividingBy:2*Double.pi)
-            blendError=error
-            projected+=error*fraction*fraction*(3-2*fraction)
-        } else { blendError=nil }
-        upwardBasis=(cos(projected),sin(projected))
+        guard let basis=right else{return}
+        let horizontal=hypot(basis.x,basis.z)
+        guard horizontal>0.01 else{return}
+        let angle=atan2(-basis.z,basis.x)
+        // A sideways sweep can lower the tip briefly. Hold the reference
+        // through 55°, then ease back by elevation (no timer) to 40°.
+        if !needsReference && v.y<=0.6427876096865394 {
+            right=nil;projected=nil;returnError=nil;return
+        }
+        let weight=needsReference ? 0 : max(0,min(1,(0.8191520442889918-v.y)/(0.8191520442889918-0.6427876096865394)))
+        if weight>0 {
+            let prior=returnError ?? 0
+            let error=prior+(atan2(rollSin,rollCos)-angle-prior).remainder(dividingBy:2*Double.pi)
+            returnError=error
+            let target=angle+error*weight*weight*(3-2*weight)
+            projected=(cos(target),sin(target))
+        } else {
+            returnError=nil
+            projected=(basis.x/horizontal,-basis.z/horizontal)
+        }
     }
 
-    func project(x:Double,y:Double)->(x:Double,y:Double) {
-        let (c,s)=upwardBasis ?? (rollCos,rollSin)
-        return ((x*c+y*s)*yawScale,y*c-x*s)
+    func project(x:Double,y:Double,upwardAim:Bool,elevationGain:Bool)->(x:Double,y:Double) {
+        let (c,s)=(upwardAim ? projected:nil) ?? (rollCos,rollSin)
+        return ((x*c+y*s)*(elevationGain ? yawScale:1),y*c-x*s)
     }
 }
 
@@ -1460,15 +1486,18 @@ struct WandNativeClicks {
     private var travelAtPress=0.0
     private var inEdge=false,posted=false
     private var pairCount:Int64=1
+    private var liftedRun=false,liftedEdge=false,allowsThird=true
 
     mutating func cancel() {
         // A native down already delivered must still get a matching up.
-        taps.cancel();press=nil;release=nil;anchor=nil;inEdge=false;posted=false
+        taps.cancel();liftedRun=false;press=nil;release=nil;anchor=nil;inEdge=false;posted=false
     }
 
     /// A contextual tap posts both events on release. A selection drag posts
     /// down on press. Use the physical clock in either case. — GPT-6.3 Astra
-    mutating func beginEdge(down:Bool,now:Double,travel:Double) {
+    mutating func beginEdge(down:Bool,now:Double,travel:Double,padLifted:Bool=false,triple:Bool=true) {
+        liftedEdge=padLifted
+        allowsThird=triple
         if down {
             if press != nil {cancel()}
             press=now;travelAtPress=travel;posted=false
@@ -1492,12 +1521,16 @@ struct WandNativeClicks {
         if let anchor,hypot(point.x-anchor.x,point.y-anchor.y)>4 {taps.cancel()}
         if down {
             switch taps.edge(down:true,now:press) {
-            case .first: anchor=point
-            case .third: pairCount=3;anchor=nil
-            case .none: break
+            case .first: anchor=point;liftedRun=liftedEdge
+            case .third: pairCount=allowsThird ? 3 : 1;anchor=nil;liftedRun=false
+            case .none:
+                // Ethan lifts his finger to open an item. On the pad keep count
+                // one for precise selection. Never post an extra down or up.
+                if liftedRun && liftedEdge {pairCount=2}
             }
             posted=true
         } else if let release,posted {
+            liftedRun = liftedRun && liftedEdge
             _=taps.edge(down:false,now:release)
         } else {cancel()}
         return pairCount
@@ -2266,6 +2299,9 @@ final class WandHeldScroll {
     private let circle:WandCircularScroll
     private var started=0.0,confirmed=0.0,fraction=0.0,moved=false,dropClick=false,droppingClick=false
     private var earlyIntent=WandEarlyScrollIntent()
+    // A clear first stroke can beat the hold deadline. Turning this off
+    // leaves the regular classifier, velocity curve and native events alone.
+    var hasEarlyRecognition=true
     private var hasPageTarget=false
     private(set) var earlyVertical=false
     var earlyHorizontal:Bool {earlyIntent.horizontal}
@@ -2312,7 +2348,7 @@ final class WandHeldScroll {
     private(set) var resolving=false
     @discardableResult
     func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false)->Bool {
-        let confirmedResize=resizeCursor && !scrollable && hasContextualMouseHold && elapsed(now:now)<=0.06
+        let confirmedResize=resizeCursor && !scrollable && hasContextualMouseHold && (resolving || self.scrollable)
         guard active,(resizeCursor ? confirmedResize : resolving),!dragging,!moved,!qualified(now:now) else{return false}
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
@@ -2348,7 +2384,7 @@ final class WandHeldScroll {
         // window for ordinary input, uncertain targets or diagonal strokes.
         if sustaining {
             sustained.sample(x:x,y:y,dt:dt,now:now)
-            if let now, !qualified(now:now), !earlyVertical {
+            if hasEarlyRecognition,let now, !qualified(now:now), !earlyVertical {
                 earlyIntent.sample(x:x,y:y,dt:dt,canSwipe:!resolving && !dragging &&
                     sustained.horizontalStrokeActive && sustained.summary.strokes == 1)
             }
@@ -2417,6 +2453,7 @@ final class WandHeldScroll {
         // A horizontal swipe never authorizes an early page step.
         let beforeHold = !qualified(now:now)
         if beforeHold {
+            guard hasEarlyRecognition else{return (0,0)}
             let sideways=earlyIntent.horizontal && sustained.nativeSwipe
             let velocity=sustained.velocityY
             let slowStart=sustained.hasSmoothPageScroll &&
@@ -2469,7 +2506,8 @@ enum WandHoldTarget:String,Equatable {
     /// Explicitly draggable controls and notification subroles win inside a scroll area.
     static let notificationSubroles:Set<String>=["AXNotificationCenterAlert","AXNotificationCenterBanner","AXNotificationCenterAlertStack"]
     static let resizeRoles:Set<String>=["AXSplitter","AXGrowArea","AXHandle"]
-    static let draggableRoles:Set<String>=Set(["AXScrollBar","AXValueIndicator","AXSlider"]).union(notificationSubroles).union(resizeRoles)
+    static let controlRoles:Set<String>=["AXScrollBar","AXValueIndicator","AXSlider"]
+    static let draggableRoles=controlRoles.union(notificationSubroles).union(resizeRoles)
     /// Verified macOS banners use Banner/AlertStack, not only the older Alert.
     /// Scope the subrole to Notification Center: widgets and its empty scrolling
     /// background still scroll; an unrelated app cannot opt itself into dragging.
@@ -2494,12 +2532,13 @@ enum WandHoldTarget:String,Equatable {
     static func ends(at role:String)->Bool {
         draggableRoles.contains(role) || scrollRoles.contains(role) || surfaceRoles.contains(role)
     }
-    static func classify(roles:[String],singleHoldResize:Bool=true)->WandHoldTarget {
+    static func classify(roles:[String],singleHoldResize:Bool=true,controlDrag:Bool=true)->WandHoldTarget {
         var collection=false,content=false
         for role in roles {
             // A disabled resize handle must not turn into an ordinary
             // no-scroll target and thereby start the same drag anyway.
             if !singleHoldResize && resizeRoles.contains(role) {return .unknown}
+            if !controlDrag && controlRoles.contains(role) {continue}
             if draggableRoles.contains(role) {return .drag}
             if scrollRoles.contains(role) {return .scroll}
             // Reaching the window from a concrete element proves there is no
@@ -2521,6 +2560,12 @@ enum WandHoldTarget:String,Equatable {
 /// One bounded Accessibility probe, deliberately excluding titles, values and text.
 /// The role chain and owner let a failed hold be attributed without recording chats.
 struct WandHoldTargetProbe {
+    // Ethan wants the unusual one-press exceptions individually visible.
+    // Snapshot them at the press. A change can never redirect an active drag.
+    struct Options {
+        var header=true,controls=true,notifications=true,beam=true
+    }
+    var options=Options()
     var roles:[String]=[]
     var bundleIdentifier:String="unknown"
     var stop:String="unavailable"
@@ -2541,9 +2586,13 @@ struct WandHoldTargetProbe {
     /// "No scroll at all" also requires that traversal actually stopped at
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
-        if debugBeam && stop=="boundary" && roles.first=="AXButton" && roles.last=="AXWebArea" {return .noScroll}
-        if nativeTitleBar || (singleHoldResize && nativeResizeEdge) {return .drag}
-        let target=WandHoldTarget.classify(roles:roles,singleHoldResize:singleHoldResize)
+        if options.beam && debugBeam && stop=="boundary" && roles.first=="AXButton" && roles.last=="AXWebArea" {return .noScroll}
+        if (options.header && nativeTitleBar) || (singleHoldResize && nativeResizeEdge) {return .drag}
+        if let role=roles.last {
+            if !options.controls && WandHoldTarget.controlRoles.contains(role) {return .unknown}
+            if !options.notifications && WandHoldTarget.notificationSubroles.contains(role) {return .unknown}
+        }
+        let target=WandHoldTarget.classify(roles:roles,singleHoldResize:singleHoldResize,controlDrag:options.controls)
         return target == .noScroll && stop != "boundary" ? .unknown : target
     }
     var diagnostic:String {
@@ -3144,7 +3193,11 @@ final class WandCircleTrace {
     private var minimum:CGPoint,maximum:CGPoint
     private var lastPaint = -Double.infinity
     private var completion:((CGRect?,[CGPoint])->Void)?
-    var paint:(([CGPoint])->Void)?
+    // Only the unpainted tail stays on the input lane. A busy UI can
+    // skip a paint, never an earlier curve. The extrema stay independent.
+    var paint:(([CGPoint],Double,Double)->Bool)?
+    var progress:((Double,Double)->Void)?
+    private var length=0.0,painted=0.0
     init(origin:CGPoint,displays:[CGRect],finish:@escaping (CGRect?,[CGPoint])->Void) {
         self.displays=displays
         cursor=WandPointerBounds.clamp(origin,to:displays)
@@ -3156,10 +3209,15 @@ final class WandCircleTrace {
         minimum.x=min(minimum.x,cursor.x);minimum.y=min(minimum.y,cursor.y)
         maximum.x=max(maximum.x,cursor.x);maximum.y=max(maximum.y,cursor.y)
         let last=points.last!
-        guard hypot(cursor.x-last.x,cursor.y-last.y)>=1.5 else{return}
-        if points.count>=1024 {points=stride(from:0,to:points.count,by:2).map{points[$0]}}
+        let distance=hypot(cursor.x-last.x,cursor.y-last.y)
+        guard distance>=1.5 else{return}
+        length+=distance
+        progress?(length,now)
         points.append(cursor)
-        if now-lastPaint>=1.0/60 {lastPaint=now;paint?(points)}
+        if now-lastPaint>=1.0/60 {
+            lastPaint=now
+            if paint?(points,painted,length)==true {painted=length;points=[cursor]}
+        }
     }
     var bounds:CGRect? {
         let w=maximum.x-minimum.x,h=maximum.y-minimum.y
@@ -3170,7 +3228,7 @@ final class WandCircleTrace {
     }
     func finish(capture:Bool) {
         guard let complete=completion else{return}
-        completion=nil;paint=nil
+        completion=nil;paint=nil;progress=nil
         complete(capture ? bounds:nil,points.last==cursor ? points:points+[cursor])
     }
 }

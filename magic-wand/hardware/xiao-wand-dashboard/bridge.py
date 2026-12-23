@@ -23,6 +23,12 @@ def validate(p):
     result={k:p[k] for k in ('schema','sensor','seq','ms')}
     result['buttons']={k:p['buttons'][k] for k in KEYS}
     if valid_zero(p.get('gyroZero')):result['gyroZero']=p['gyroZero']
+    if integer(p.get('micros')):result['micros']=p['micros']
+    axes=p.get('poseAxes')
+    if isinstance(axes,str) and re.fullmatch(r'(?:[np][xyz]){3}',axes) and len(set(axes[1::2]))==3:
+        result['poseAxes']=axes
+        up=p.get('priorUp')
+        if valid_zero(up) and .999<math.hypot(*up)<1.001:result['priorUp']=up
     result['imu']=None if imu is None else {k:imu[k] for k in ('ax','ay','az','gx','gy','gz')}
     if 'presses' in p:
         if not isinstance(p['presses'],dict) or not all(integer(p['presses'].get(k)) for k in KEYS):raise ValueError('Invalid counters')
@@ -521,7 +527,7 @@ class ActionControl:
                 stamp=calibration.get('savedAt')
                 if calibration['saved'] and type(stamp) in (int,float) and 0<stamp<=time.time()+5:details['savedAt']=stamp
             result['deskCalibration']=details
-        for key in ('directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
+        for key in ('steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
@@ -740,8 +746,9 @@ class DashboardServer(ThreadingHTTPServer):
     # just the poster. This bounds pending accepts, not sensor samples.
     request_queue_size=64
 
-def make_handler(store,assets,port,actions=None):
+def make_handler(store,assets,port,actions=None,build=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
+    for module in ['films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'feature-visuals.mjs']:files['/'+module]=(module,'text/javascript')
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
     # The renderer, native bundle and HTTP allowlist share one manifest.
     # Only its literal basenames can be addressed via the local service.
@@ -785,7 +792,7 @@ def make_handler(store,assets,port,actions=None):
                 # Serve precisely the version announced on the readings endpoint.
                 try:data=snapshot[filename] if filename in snapshot else (assets/filename).read_bytes()
                 except OSError:self.send_error(404);return
-                if filename=='index.html':data=data.replace(b'<html lang="en">',f'<html lang="en" data-local-bridge="1" data-debug-revision="{revision}">'.encode())
+                if filename=='index.html':data=data.replace(b'<html lang="en">',f'<html lang="en" data-local-bridge="1" data-debug-revision="{revision}" data-debug-build="{build or 0}">'.encode())
             else:self.send_error(404);return
             self.send_response(200)
             if uri.path=='/api/wand':
@@ -824,12 +831,13 @@ def main():
     # The normal Mac window owns this read-only observer. A receiver crash must
     # release its socket/port too, rather than leaving a detached child behind.
     # — GPT-6.1 Sol
+    parser.add_argument('--debug-build',type=int,help=argparse.SUPPRESS)
     parser.add_argument('--parent-pid',type=int,default=None,help=argparse.SUPPRESS)
     args=parser.parse_args()
     if args.hardware and args.receiver:parser.error('choose --hardware (diagnostic sketch) or --receiver (control firmware), not both')
     recorder=RollingReadings(args.record_dir) if args.receiver and not args.no_record else None
     store=Store(recorder=recorder);halt=threading.Event()
-    server=DashboardServer(('127.0.0.1',args.port),make_handler(store,args.assets,args.port,ActionControl(args.receiver_socket.parent) if args.receiver else None))
+    server=DashboardServer(('127.0.0.1',args.port),make_handler(store,args.assets,args.port,ActionControl(args.receiver_socket.parent) if args.receiver else None,build=args.debug_build))
     if args.receiver:store.observer=ReceiverObserver(args.receiver_socket,store,halt);store.inputs_reader=ReceiverInputs(args.receiver_log,store,halt)
     threading.Thread(target=server.serve_forever,daemon=True).start();print(f'Magic Wand live dashboard: http://127.0.0.1:{args.port}/',flush=True)
     try:

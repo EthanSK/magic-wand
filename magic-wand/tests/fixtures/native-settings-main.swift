@@ -35,6 +35,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
         case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
         case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
+        case (.screenshotLineColor,.number(let value)): settingsFacts.screenshotLineColor=value
         case (.recordingBrightness,.number(let value)): settingsFacts.recordingBrightness=value
         case (.maximumPointerStepMilliseconds,.number(let value)): settingsFacts.maximumPointerStepMilliseconds=value
         case (.pointerCatchup,.flag(let value)):settingsFacts.pointerCatchup=value
@@ -44,7 +45,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.steadyAim,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.tinyShakeSmoothing,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.steadyAim,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -93,7 +94,7 @@ precondition(state.unavailableReason(.flickScroll) == "Use Control V1.", "V3 ign
 precondition(state.unavailableReason(.tapToClick) == nil && state.unavailableReason(.pointerSensitivity) == nil)
 let status = state.status
 precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
-precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["automaticCalibration", "flickScroll", "gyroRotation", "nativeTripleClick", "op1Aim", "pointerPlayback", "quietMouseHold", "rainbowScreenshot", "screenshotCursor", "sensorRate", "singleHoldResize", "steadyAim", "tinyShakeSmoothing", "upwardAim"])
+precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["automaticCalibration", "controlDrag", "debugBeamDrag", "earlyScroll", "elevationGain", "flickScroll", "gyroRotation", "headerDrag", "nativeTripleClick", "notificationDrag", "op1Aim", "padFreeDoubleClick", "pointerPlayback", "quietMouseHold", "screenshotCursor", "sensorRate", "singleHoldResize", "steadyAim", "tinyShakeSmoothing", "upwardAim"])
 print("PASS: current values and availability")
 
 // Trials have no save; an explicit saved choice wins even if the effective
@@ -299,10 +300,10 @@ precondition(mode(experimentURL) == 0o600)
 print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
-for key in [WandSetting.pointerFiltering,.finePageScroll,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot,.steadyAim,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
+for key in [WandSetting.pointerFiltering,.finePageScroll,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.holdingStillDetection,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
 precondition(state.defaults[WandSetting.smoothPageScroll.rawValue] as? Bool == false)
-for key in [WandSetting.nativeScrollCurve,.touchLight,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.upwardAim,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.upwardAim,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+for key in [WandSetting.nativeScrollCurve,.touchLight,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.tinyShakeSmoothing,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.steadyAim,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.tinyShakeSmoothing,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.steadyAim,.screenshotCursor,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)
@@ -358,3 +359,12 @@ for n in [0,101] {
 }
 precondition(lightOwner.saved == Array(repeating:"recordingBrightness",count:3))
 precondition(lightControl.state.number(.pointerSensitivity)==state.number(.pointerSensitivity))
+
+precondition(lightControl.state.number(.screenshotLineColor)==WandLineColour.cyan.rawValue)
+for colour in WandLineColour.allCases {
+ try lightControl.change(.screenshotLineColor,.number(colour.rawValue))
+ precondition(lightControl.state.number(.screenshotLineColor)==colour.rawValue)
+}
+expectError(.invalid(.screenshotLineColor),{try lightControl.change(.screenshotLineColor,.number(0xff0000))},"red belongs to voice")
+try lightControl.change(.rainbowScreenshot,.flag(true))
+precondition(lightControl.state.flag(.rainbowScreenshot))

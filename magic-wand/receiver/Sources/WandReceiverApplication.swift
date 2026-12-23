@@ -294,11 +294,55 @@ enum WandResizeCursor {
         }
         return [.resizeLeftRight,.resizeUpDown,.resizeLeft,.resizeRight,.resizeUp,.resizeDown]
     }()
+    // An app such as OBS can use the same AppKit arrow on an interior
+    // handle. The system copy may have a different backing scale, transparent
+    // padding or image metadata. Compare actual glyphs around the hot spot,
+    // never the encoded TIFF container or the role of the page behind it.
+    private struct Glyph {
+        let pixels:[UInt8]
+        let mass:Int
+        init?(_ cursor:NSCursor,scale:CGFloat){
+            let image=cursor.image,hot=cursor.hotSpot
+            guard image.size.width>0,image.size.width<=256,image.size.height>0,image.size.height<=256,
+                  let cg=image.cgImage(forProposedRect:nil,context:nil,hints:nil),
+                  let context=CGContext(data:nil,width:64,height:64,bitsPerComponent:8,bytesPerRow:256,
+                    space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue),
+                  let data=context.data else{return nil}
+            context.interpolationQuality = .high
+            context.draw(cg,in:CGRect(x:32-hot.x*scale,y:32-(image.size.height-hot.y)*scale,
+                                      width:image.size.width*scale,height:image.size.height*scale))
+            let rgb=data.assumingMemoryBound(to:UInt8.self)
+            var values=[UInt8](),area=0
+            values.reserveCapacity(8192)
+            for i in stride(from:0,to:16384,by:4){
+                let alpha=rgb[i+3]
+                area+=Int(alpha)
+                values.append(alpha);values.append(rgb[i+1])
+            }
+            guard area>255*8 else{return nil}
+            pixels=values;mass=area
+        }
+        func matches(_ candidate:Glyph)->Bool {
+            // Only allow small rasterisation differences. Size, position,
+            // opaque outline and fill must all agree with a system arrow.
+            let limit=candidate.mass/6
+            guard abs(mass-candidate.mass)<=limit else{return false}
+            var delta=0
+            for i in pixels.indices {
+                delta+=abs(Int(pixels[i])-Int(candidate.pixels[i]))
+                if delta>limit{return false}
+            }
+            return true
+        }
+    }
+    private static let references=cursors.compactMap{Glyph($0,scale:1)}
     static func matches(_ cursor: NSCursor?) -> Bool {
-        guard let cursor else { return false }
-        let candidates=cursors.filter { $0.hotSpot==cursor.hotSpot && $0.image.size==cursor.image.size }
-        guard !candidates.isEmpty, let data=cursor.image.tiffRepresentation else { return false }
-        return candidates.contains { $0.image.tiffRepresentation == data }
+        guard let cursor else{return false}
+        if cursors.contains(where:{$0 === cursor}) {return true}
+        for scale:CGFloat in [1,0.5,2] {
+            if let glyph=Glyph(cursor,scale:scale),references.contains(where:{glyph.matches($0)}) {return true}
+        }
+        return false
     }
     static func atPress(_ point: CGPoint) -> Bool {
         guard let current=CGEvent(source:nil)?.location,

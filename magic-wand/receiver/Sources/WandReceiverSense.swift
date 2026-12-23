@@ -253,6 +253,7 @@ extension WandReceiver {
             // Suggested by Gemini 4 Neon; implemented by GPT-6.1 Sol.
             senseDashboard.packet { [transport = senseTransport?.rawValue ?? "", session = senseSessionNumber,
                 zero = motionFilter.orientation.senseZero, axes = deviceSettings.senseAxes,
+                priorUp = motionFilter.orientation.displayUp,
                 pointerPosts = movementCount, travel = pointerTravel,
                 follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
                 recording = recording.isRecording, hud = hudSession,
@@ -260,7 +261,14 @@ extension WandReceiver {
                 // Bind the illustration's correction to this frame, including
                 // across reconnects. Raw diagnostic gyro readings stay raw.
                 var packet=WandSenseDashboard.packet(frame, info: info)
-                if let zero,frame.gyro != nil {packet["gyroZero"]=axes.boardZero(zero)}
+                if frame.gyro != nil {
+                    if let zero {packet["gyroZero"]=axes.boardZero(zero)}
+                    // The observer is queued BEFORE this frame advances the
+                    // tracker. Attach the reference to the start of the turn.
+                    packet["poseAxes"]=axes.signature
+                    packet["micros"]=Int(frame.micros)
+                    if let v=priorUp {packet["priorUp"]=[v.x,v.y,v.z]}
+                }
                 return ["type": "packet", "transport": transport, "session": session,
                                    "packet": packet,
                                    "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
@@ -288,7 +296,7 @@ extension WandReceiver {
             if orientation.hasGyroRotation,let zero=orientation.senseZero,let accel,let gyro {
                 let acceleration=SIMD3(Double(accel[0]),Double(accel[1]),Double(accel[2]))
                 let counts=SIMD3(Double(gyro[0]),Double(gyro[1]),Double(gyro[2]))
-                orientation.observeSense(micros:frame.micros,acceleration:acceleration/WandSenseUnits.accelCountsPerG,
+                orientation.observeSense(micros:frame.micros,firstMicros:frame.firstMicros,acceleration:acceleration/WandSenseUnits.accelCountsPerG,
                     degreesPerSecond:(counts-zero)/WandSenseUnits.gyroCountsPerDps)
             }
             // Ethan: never buffer readings and replay them to catch up. This

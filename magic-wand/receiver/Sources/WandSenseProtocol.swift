@@ -197,7 +197,7 @@ enum WandSenseControlRoles {
 }
 enum WandTouchLightCopy {
     static let label = "Touch and click light"
-    static let note = "Sky blue for touch, gold for a click on the pad, violet for a click without touch. Other modes keep their colours."
+    static let note = "Sky blue for touch, turquoise green for a click on the pad, violet for a click without touch. Other modes keep their colours."
 }
 enum WandRecordingLight {
     static let defaultPeak = 65

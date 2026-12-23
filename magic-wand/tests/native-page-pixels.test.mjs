@@ -71,9 +71,9 @@ for pair in [(0.0,8.0),(12.0,12.0)] {
 // The first wheel tick owns a clear vertical flick. The later fine
 // page steps and the existing 220 ms decision for other presses are separate.
 func firstPage(_ dx:Double,_ dy:Double,confirmed:Bool=true,context:Bool=true,answer:Bool=true,
-               release:Int=400,fine:Bool=true,changeAt:Int=1000,step:Int=5)->Int {
+               release:Int=400,fine:Bool=true,changeAt:Int=1000,step:Int=5,early:Bool=true)->Int {
  let h=Harness(),c=h.heldScroll
- c.hasFinePageScroll=fine;c.sustained.hasSmoothing=false
+ c.hasEarlyRecognition=early;c.hasFinePageScroll=fine;c.sustained.hasSmoothing=false
  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:context)
  if answer {precondition(c.setTarget(scrollable:true,now:0.04,confirmedPage:confirmed))}
  var first=0
@@ -117,6 +117,7 @@ for sign in [-1.0,1.0] {
   expect(firstPage(0,sign*60,release:180,fine:fine)==0,"moving tap which fooled the sideways rule remains a tap")
  }
  expect(firstPage(0,sign*120,release:119)==0,"release before wheel tick preserves the tap")
+ expect(firstPage(0,sign*120,early:false)==220,"turn off early stroke recognition without disabling page scroll")
  expect(firstPage(0,sign*120,confirmed:false)==220,"unknown target waits")
  expect(firstPage(0,sign*120,answer:false)==220,"pending probe waits")
  expect(firstPage(0,sign*120,context:false)==220,"other control profiles wait")

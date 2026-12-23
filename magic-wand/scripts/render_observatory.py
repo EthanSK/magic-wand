@@ -32,7 +32,7 @@ const pose=__POSE__;
 const renderer=pose ? await poseScene(canvas)
     : await observatory(canvas,canvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true}));
 if(pose){
-    renderer.draw([0,0,0],1600,1600);
+    renderer.draw([0,0,1,0],1600,1600); // Store the original mesh direction. CSS supplies the same half turn as WebGL.
 }else{
     renderer.resize(8192,1024,1);
     renderer.draw(0);

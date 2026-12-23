@@ -38,8 +38,9 @@ enum WandResizeCursor {
 final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
+ var holdOptions=WandHoldTargetProbe.Options()
  var hasNativeDragging=true,hasHeldScrolling=true,allowsSingleHoldResize=true
- var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasScreenshotTripleClick=true
+ var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasPadFreeDoubleClick=true,hasScreenshotTripleClick=true
  // This legacy-ownership fixture keeps the manual experiment off; its active
  // mode is exercised by the dedicated native mode/tap/hold fixtures.
  var hasContextualMouseHold=false
@@ -70,10 +71,10 @@ final class Harness {
  static var debugPage=false,resizeEdge=false
  static var probeDelay=0.0
  static var probes=0
- static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe{
+ static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
-  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
+  return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
  }
  func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
   if to==1 && buttons==0 {downs+=1}
@@ -133,6 +134,16 @@ precondition(WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,cl
 precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:300),window:titleWindow,closeButton:closeButton))
 precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,closeButton:CGRect(x:112,y:210,width:14,height:14)))
 precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .drag)
+let noExtras=WandHoldTargetProbe.Options(header:false,controls:false,notifications:false,beam:false)
+precondition(WandHoldTargetProbe(options:noExtras,roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .unknown)
+precondition(WandHoldTargetProbe(options:noExtras,roles:["AXButton","AXWebArea"],stop:"boundary",debugBeam:true).target == .scroll)
+for role in ["AXSlider","AXValueIndicator","AXScrollBar","AXNotificationCenterBanner"] {
+ precondition(WandHoldTargetProbe(roles:[role]).target == .drag)
+ precondition(WandHoldTargetProbe(options:noExtras,roles:[role]).target == .unknown)
+}
+precondition(WandHoldTargetProbe(options:noExtras,roles:["AXSlider","AXScrollArea"]).target == .scroll)
+precondition(WandHoldTargetProbe(options:noExtras,roles:["AXSplitter"]).target == .drag)
+precondition(WandHoldTargetProbe(options:noExtras,roles:["AXWindow"],nativeResizeEdge:true).target == .drag)
 // Touch-to-aim OFF also restores Switch App's HIGH mouse-count stream.
 for gated in [true,false] {
  let chooser=Harness();chooser.hudSession=true;chooser.hudButtonHeld=true;chooser.pointerInputPolicy.requiresTouch=true
@@ -392,6 +403,14 @@ do {
  precondition(!h.heldScroll.setTarget(scrollable:true,now:0.015,confirmedPage:true))
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.061,resizeCursor:true))
  h.heldScroll.reset()
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ precondition(h.heldScroll.setTarget(scrollable:true,now:0.005,confirmedPage:true))
+ precondition(h.heldScroll.setTarget(scrollable:false,now:0.075,resizeCursor:true))
+ precondition(!h.heldScroll.scrollable)
+ h.heldScroll.reset()
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.225,resizeCursor:true))
+ h.heldScroll.reset()
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.02,resizeCursor:true))
 }
 do {
@@ -423,6 +442,22 @@ for roles in [scrollArea,plainText] {
   precondition(h.buttons==0 && h.downs==index+1)
  }
  precondition(h.counts==[1,1,1,1,3,3,1,1])
+}
+// Ethan lifts the pad to double-click. The two physical taps still post
+// exactly four edges. Touch, a stale report and the old mode preserve selection.
+for native in [true,false] {
+ for kind in ["off","on","stale","touched","mixed","unknown"] {
+    let h=touchWand(scrollArea),t=ProcessInfo.processInfo.systemUptime
+    h.hasScreenshotTripleClick=false;h.hasNativeTripleClick=native;h.hasPadFreeDoubleClick=kind != "off"
+    if kind != "unknown" { h.pointerInputPolicy.observe(kind=="touched" ? "in D4=1:1" : "in D4=0:1",at:kind=="stale" ? t-13:t) }
+    for i in 0...2 {
+        if i==1 && kind=="mixed" {h.pointerInputPolicy.observe("in D4=1:2",at:t)}
+        h.receiveNativeEdge("1",at:t+Double(i)*0.12)
+        h.receiveNativeEdge("0",at:t+Double(i)*0.12+0.05)
+    }
+    let second:Int64=kind=="on" ? 2:1,third:Int64=native ? 3:1
+    precondition(h.counts==[1,1,second,second,third,third] && h.buttons==0)
+ }
 }
 // A deliberate first-press page flick can beat the tap deadline. Exercise
 // the real target response, wheel timer, physical up and next click together.
@@ -672,9 +707,16 @@ test('standard resize arrows admit native dragging, other cursor images do not',
 ${app.slice(start,finish)}
 _ = NSApplication.shared
 func copy(_ c:NSCursor)->NSCursor { NSCursor(image:c.image,hotSpot:c.hotSpot) }
+func padded(_ c:NSCursor)->NSCursor {
+ let size=c.image.size
+ let result=NSImage(size:NSSize(width:size.width+12,height:size.height+12),flipped:false){_ in
+   c.image.draw(at:NSPoint(x:6,y:6),from:.zero,operation:.copy,fraction:1);return true
+ }
+ return NSCursor(image:result,hotSpot:NSPoint(x:c.hotSpot.x+6,y:c.hotSpot.y+6))
+}
 precondition(!WandResizeCursor.matches(nil))
-for cursor:NSCursor in [.arrow,.iBeam,.openHand,.pointingHand,.crosshair] {
- precondition(!WandResizeCursor.matches(copy(cursor)))
+for cursor:NSCursor in [.arrow,.iBeam,.openHand,.closedHand,.pointingHand,.crosshair,.dragCopy,.operationNotAllowed] {
+ precondition(!WandResizeCursor.matches(copy(cursor)) && !WandResizeCursor.matches(padded(cursor)))
 }
 if #available(macOS 15, *) {
  for cursor:NSCursor in [.columnResize,.rowResize,.columnResize(directions:.right),.rowResize(directions:.up)] {
@@ -683,6 +725,7 @@ if #available(macOS 15, *) {
  for position:NSCursor.FrameResizePosition in [.left,.right,.top,.bottom,.topLeft,.topRight,.bottomLeft,.bottomRight] {
   for cursor:NSCursor in [.frameResize(position:position,directions:.all),.frameResize(position:position,directions:.outward),.frameResize(position:position,directions:.inward)] {
    precondition(WandResizeCursor.matches(copy(cursor)))
+   precondition(WandResizeCursor.matches(padded(cursor)))
   }
  }
 } else {

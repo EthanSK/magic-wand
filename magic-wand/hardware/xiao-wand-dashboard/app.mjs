@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {featureHint,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {posterTurn,featureHint,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -110,16 +110,18 @@ detail.addEventListener('close',()=>{
 });
 let showPose;
 const poseCanvas=$('pose-view');
-function rotateView([x,y,z]){
-  $('wand').style.transform=`rotateX(${x}deg) rotateY(${y}deg) rotateZ(${-z}deg)`;
-  showPose?.([x,y,z]);
+const skyCanvas=document.querySelector('canvas[data-lair]');
+function rotateView(pose){
+  $('wand').style.transform=posterTurn(pose);
+  showPose?.(pose);
 }
+rotateView(state.pose);
 if(poseCanvas && typeof IntersectionObserver!=='undefined' && typeof ResizeObserver!=='undefined'){
   import('./assembly.mjs').then(({mountPose})=>{
-    showPose=mountPose(poseCanvas);showPose(state.orientation);
+    showPose=mountPose(poseCanvas);showPose(state.pose);
   }).catch(()=>{}); // The fitted poster works even without WebGL.
 }
-$('zero').addEventListener('click',()=>{state.zero();rotateView(state.orientation);state.event('View zeroed · sensor calibration unchanged',performance.now());});
+$('zero').addEventListener('click',()=>{state.zero();rotateView(state.pose);state.event('View zeroed · sensor calibration unchanged',performance.now());});
 $('export').addEventListener('click',()=>{if(!state.frames.length)return;const text=state.frames.map(p=>JSON.stringify(p)).join('\n')+'\n',url=URL.createObjectURL(new Blob([text],{type:'application/x-ndjson'}));const a=document.createElement('a');a.href=url;a.download=`Magic_Wand_Sense_${state.source}_${new Date().toISOString().replace(/[:.]/g,'-')}.jsonl`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 // Skip the offscreen diagnostics canvases while the sky is visible.
 // Packet history still advances. Paint the latest window on the next tick.
@@ -479,7 +481,18 @@ const flagTip=document.createElement('aside');
 flagTip.className='feature-tooltip';flagTip.id='debug-tip';
 flagTip.setAttribute('role','tooltip');
 flagTip.hidden=true;
+const tipBody=document.createElement('div');
+tipBody.className='help-body';flagTip.append(tipBody);
 document.body.append(flagTip);
+let hideTimer;
+function keepHint(){clearTimeout(hideTimer);}
+function leaveHint(anchor){
+  keepHint();
+  // Leave enough time to cross the short gap from the control to the bubble.
+  hideTimer=setTimeout(()=>{if(activeHint===anchor&&!pinnedHint&&!flagTip.matches(':hover'))hideFeatureHint();},180);
+}
+flagTip.addEventListener('pointerenter',keepHint);
+flagTip.addEventListener('pointerleave',()=>leaveHint(activeHint));
 // Information can stay open for reading. An ordinary button always
 // performs its own action on the first click. — GPT-6.3 Astra
 let activeHint=null,pinnedHint=null,hintContent=null,described=null;
@@ -490,11 +503,15 @@ function describe(anchor){
   if(anchor)anchor.setAttribute('aria-describedby',flagTip.id);
 }
 function hideFeatureHint(){
+  keepHint();
   if(pinnedHint)pinnedHint.removeAttribute('data-pinned');
   describe(null);flagTip.hidden=true;
   activeHint=pinnedHint=hintContent=null;
   flagTip.classList.remove('pinned');
 }
+document.addEventListener('close',e=>{
+  if(activeHint&&e.target.contains(activeHint))hideFeatureHint();
+},true);
 function placeHint(){
   if(!activeHint)return;
   const b=activeHint.getBoundingClientRect();
@@ -502,16 +519,21 @@ function placeHint(){
   const top=Math.min(52,innerHeight/5);
   const above=b.top-top-8,below=innerHeight-b.bottom-18;
   const space=Math.max(above,below);
-  flagTip.style.maxHeight=Math.min(innerHeight-top-10,Math.max(82,space))+'px';
+  tipBody.style.maxHeight=Math.min(innerHeight-top-14,Math.max(82,space-6))+'px';
   const height=flagTip.offsetHeight;
   const left=b.left+(b.width-flagTip.offsetWidth)/2;
-  const y=below>=height||above<=below?b.bottom+8:b.top-height-8;
-  flagTip.style.left=Math.max(10,Math.min(left,innerWidth-flagTip.offsetWidth-10))+'px';
+  const down=below>=height||above<=below;
+  const y=down?b.bottom+10:b.top-height-10;
+  const x=Math.max(10,Math.min(left,innerWidth-flagTip.offsetWidth-10));
+  flagTip.dataset.side=down?'below':'above';
+  flagTip.style.setProperty('--arrow',Math.max(16,Math.min(flagTip.offsetWidth-16,b.left+b.width/2-x))+'px');
+  flagTip.style.left=x+'px';
   flagTip.style.top=Math.max(top,Math.min(innerHeight-height-10,y))+'px';
 }
 function showFeatureHint(anchor,lines){
   if(pinnedHint && pinnedHint!==anchor)return;
   if(!lines.length||anchor.closest('[hidden]'))return hideFeatureHint();
+  keepHint();
   const container=anchor.closest('dialog[open]')??document.body;
   if(flagTip.parentElement!==container)container.append(flagTip);
   const focused=anchor.contains(document.activeElement)?document.activeElement:anchor;
@@ -519,17 +541,17 @@ function showFeatureHint(anchor,lines){
   const key=lines.join('\n');
   if(activeHint===anchor&&key===hintContent)return;
   activeHint=anchor;hintContent=key;
-  flagTip.replaceChildren(...lines.map((text,i)=>{
+  tipBody.replaceChildren(...lines.map((text,i)=>{
     const row=document.createElement(i?'p':'strong');row.textContent=text;return row;
   }));
   flagTip.hidden=false;
-  flagTip.scrollTop=0;
+  tipBody.scrollTop=0;
   placeHint();
 }
 function bindFeatureHint(anchor,content,info=false){
   anchor.dataset.help=info?'information':'action';
   const show=()=>showFeatureHint(anchor,content());
-  const hide=()=>{if(!pinnedHint&&activeHint===anchor)hideFeatureHint();};
+  const hide=()=>{if(!pinnedHint&&activeHint===anchor)leaveHint(anchor);};
   const pin=()=>{
     if(pinnedHint===anchor)return hideFeatureHint();
     hideFeatureHint();
@@ -561,11 +583,15 @@ document.addEventListener('pointerdown',event=>{
       event.target.closest('[data-help]')!==activeHint || (!activeHint.matches('button')&&event.target.closest('button,a,input,label,summary'))))hideFeatureHint();
 },true);
 document.addEventListener('keydown',event=>{
-  if(event.key==='Escape'&&activeHint){event.preventDefault();event.stopPropagation();hideFeatureHint();return;}
+  if(event.key==='Escape'&&activeHint){
+    // A hover hint must not consume Escape meant for the open player.
+    if(pinnedHint||!activeHint.closest('dialog[open]')){event.preventDefault();event.stopPropagation()}
+    hideFeatureHint();return;
+  }
   if(event.key==='Tab'||event.key==='Enter'&&event.target.matches('button:not([data-help=information])'))hideFeatureHint();
 },true);
 window.addEventListener('resize',placeHint);
-window.addEventListener('scroll',()=>{if(pinnedHint||activeHint?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))placeHint();else hideFeatureHint();},{passive:true});
+window.addEventListener('scroll',()=>{if(pinnedHint||flagTip.matches(':hover')||activeHint?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))placeHint();else hideFeatureHint();},{passive:true});
 window.addEventListener('blur',()=>{if(!pinnedHint)hideFeatureHint();});
 document.addEventListener('input',hideFeatureHint);
 document.addEventListener('close',hideFeatureHint,true);
@@ -592,7 +618,7 @@ controlHint($('feature-reset'),()=>featureUnknown?unconfirmed:!actions?.availabl
 controlHint($('flag-filter'),'Search More by feature, timing or effect. Try “delay” or “40 ms”.');
 controlHint($('flag-descriptions').parentElement,'Show how each feature in More works without hovering.');
 controlHint(document.querySelector('.more-flags > summary'),'Compare the other session settings, including older trials.');
-controlHint(document.querySelector('.feature-processing > summary'),'See which settings can work together and which replace each other.');
+controlHint(document.querySelector('.feature-processing > summary'),'See how the delays overlap and which settings take priority.');
 controlHint(document.querySelector('#sensor-trial summary'),'See which readings count towards battery use at each rate.');
 
 controlHint($('actions'),()=>!actions?.available?'Waiting for Wand Receiver.':actions.paused?'Resume pointer movement and Wand commands.':'Pause pointer movement, clicks, scrolling, HUD, screenshots and dictation commands. Live readings and any recording continue.');
@@ -620,6 +646,45 @@ controlHint($('activity-contacts'),'Each entry records changes. A click shown in
 
 const unconfirmed='The Receiver didn’t confirm the last change. Reload to check the current settings.';
 const cardHelp=flag=>featureUnknown?[unconfirmed,...featureHint(flag)]:featureHint(flag);
+// Match AIMVS relative time. One wake-up for the next label change,
+// independent of sensor reports, with no regular poll.
+let ageTimer;
+function refreshAges(){
+  clearTimeout(ageTimer);
+  const now=Date.now();let next=Infinity;
+  for(const [id,{age}] of featureNodes){
+    const stamp=featureAge(id,now);
+    if(!stamp)continue;
+    if(age.textContent!==stamp.label){
+      age.textContent=stamp.label;
+      age.dateTime=new Date(stamp.added).toISOString();
+    }
+    next=Math.min(next,stamp.next);
+  }
+  if(Number.isFinite(next))ageTimer=setTimeout(refreshAges,Math.min(2147483647,Math.max(50,next-now)));
+}
+// The controls and reload button work even if an optional illustration fails.
+let visuals;
+const visualCards=new Map();
+function attachVisual(node,status){
+  const slot=document.createElement('div');slot.className='feature-visuals';
+  status.append(slot);visualCards.set(node.flag.id,{node,slot});
+  if(visuals)visuals.attach(slot,node);
+}
+function liveSample(now,firmware){
+  const fresh=state.fresh(now)&&actions?.available&&actions.connected&&actions.ready&&now-actionsReceived<3000;
+  if(!fresh)return {time:now};
+  const inputs=inputsForFirmware(firmware,observedRestPin);
+  const layout=positionsForFirmware(keyPositions,firmware,activePositions());
+  const active=input=>input?r58Active(input,now):null;
+  const key=name=>inputs.find(i=>i.group==='key'&&i.pin===layout?.[name]?.pin);
+  const contacts={touch:touchSignalOnly?null:inputs.find(i=>i.group==='touch'),
+    press:inputs.find(i=>i.group==='click'&&!/rest/i.test(i.name)),
+    tl:key('top-left'),tr:key('top-right'),bl:key('bottom-left'),br:key('bottom-right')};
+  return {time:now,packet:state.latestMotion,motionTime:state.motionReceived,facts:actions.features,
+    session:pins.rows,rows:pins.rows,inputs:contacts,
+    ...Object.fromEntries(Object.entries(contacts).map(([k,input])=>[k,active(input)]))};
+}
 function createFeatureCard(flag){
   const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
   card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.feature=flag.id;
@@ -637,13 +702,17 @@ function createFeatureCard(flag){
   const status=document.createElement('div');status.className='feature-status';
   if(flag.delay){
     const badge=document.createElement('span');
-    badge.className='feature-delay';badge.textContent=flag.delay.badge;
+    badge.className='feature-delay';badge.textContent=flag.delay.badge+' · '+flag.delay.combines;
     status.append(badge);
   }
   status.append(baseline,trial,reason);
   card.append(label,value,button,note,status);
-  const node={card,label,value,baseline,note,button,trial,reason,flag};
-  bindFeatureHint(card,()=>cardHelp(node.flag),true);
+  const info=document.createElement('button'),name=document.createElement('span');
+  info.type='button';info.className='flag-help';info.textContent='?';
+  info.setAttribute('aria-controls',flagTip.id);label.append(name,info);
+  const age=document.createElement('time');age.className='flag-age';status.append(age);
+  const node={card,label:name,info,age,value,baseline,note,button,trial,reason,flag};
+  bindFeatureHint(info,()=>cardHelp(node.flag),true);
   // Ethan wants only the actual switch to change the setting. Leave the
   // entire card, text and status available for ordinary selection.
   button.addEventListener('click',()=>toggleFeature(node.flag));
@@ -671,6 +740,7 @@ function createFeatureCard(flag){
     controlHint(input,'Use 1 to 50 ms. This limits how much movement a single late reading can add. It never waits for a reading.');
     input.addEventListener('change',()=>{const number=Number(input.value),parameter=node.flag.parameter;if(!Number.isInteger(number)||number<parameter.minimum||number>parameter.maximum){input.value=parameter.value;return;}toggleFeature({...node.flag,parameterSetting:parameter.setting,parameterValue:number});});
   }
+  attachVisual(node,status);
   featureNodes.set(flag.id,node);return node;
 }
 // Filter the existing controls in place. The receiver refreshes continuously
@@ -734,12 +804,13 @@ function renderFeatures(now){
   // Keep focus and text selection across telemetry updates. Reorder only
   // when compiled defaults arrive or the connected controller changes.
   const main=[],more=[],older=[],bad=[];
+  const updateAges=featureNodes.size!==view.flags.length;
   for(const flag of view.flags){
-    const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;
+    const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;visuals?.sync(node);
     const {card,label,value,baseline,note,button,trial,reason}=node;
     card.dataset.state=flag.state;
     const help=cardHelp(flag);
-    if(activeHint===card)showFeatureHint(card,help);
+    if(activeHint===node.info)showFeatureHint(node.info,help);
     const disabled=!flag.canToggle||featureBusy||featureUnknown;
     const selected=view.available?flag.selected:undefined;
     const hasSelection=typeof selected==='boolean';
@@ -759,6 +830,7 @@ function renderFeatures(now){
     value.textContent=hasSelection?(selected?'On':'Off'):flag.state[0].toUpperCase()+flag.state.slice(1);
     baseline.textContent=typeof flag.defaultValue==='boolean'?(flag.defaultValue?'Default on':'Default off'):'';
     if(note.textContent!==flag.note)note.textContent=flag.note;
+    node.info.setAttribute('aria-label','About '+label.textContent);
     button.setAttribute('aria-label',`${label.textContent} for this session`);
     if(hasSelection)button.setAttribute('aria-pressed',String(selected));
     else button.removeAttribute('aria-pressed');
@@ -767,10 +839,11 @@ function renderFeatures(now){
 
     setBlocked(button,disabled);
     trial.hidden=!view.available||!flag.sessionOnly;
-    reason.textContent=flag.state==='inactive'&&hasSelection?'Inactive':'';
+    reason.textContent=flag.state==='inactive'&&hasSelection?'Inactive'+(flag.selected&&view.live&&flag.reason?' · '+flag.reason:''):'';
     button.setAttribute('aria-description',[baseline.textContent,...help.slice(1)].filter(Boolean).join('. '));
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
+  if(updateAges)refreshAges();
   for(const [parent,ordered] of [[$('feature-flags'),main],[$('feature-flags-compact'),[...more,$('older-flags'),...older,$('bad-flags'),...bad]]]){
     ordered.forEach((item,i)=>{if(parent.children[i]!==item)parent.insertBefore(item,parent.children[i]??null);});
   }
@@ -788,6 +861,9 @@ function render(){
   $('count-note').hidden=hideLegacy||!localMode;
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
+  if(visuals&&!document.hidden)visuals.tick(()=>liveSample(now,firmware),
+    fresh&&actions?.available&&actions.connected&&actions.ready&&now-actionsReceived<3000
+      ?(state.latestMotion?pins.rows:true):false);
   const update=localMode&&firmwareUpdateView(actions,now-actionsReceived);
   renderHardware(update);
   // Pin layout inference is not a verified firmware version after a cold load.
@@ -795,7 +871,7 @@ function render(){
   const technical=technicalVersionLabels({receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
   const technicalRow=$('technical-versions');
   if(technicalRow.textContent!==technical.join(''))technicalRow.replaceChildren(...technical.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
-  setLabel('debug-version',debugVersion(pageRevision,now-lastRevisionAt<3000?serverRevision:now>4000?false:null));
+  setLabel('debug-version',debugVersion(pageRevision,now-lastRevisionAt<3000?serverRevision:now>4000?false:null,document.documentElement.dataset.debugBuild));
   const versionRow=$('versions');
   if(versionRow.textContent!==versions.join(''))versionRow.replaceChildren(...versions.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
 
@@ -817,7 +893,8 @@ function render(){
   }
   const note=state.latestGyro?.gyroZero?'This view can drift after calibration. Zero view resets the illustration only.':'This view can drift. Zero view resets the illustration only.';
   if($('orientation-note').textContent!==note)$('orientation-note').textContent=note;
-  if(fresh){const [x,y,z]=state.orientation;rotateView(state.orientation);setLabel('angles',`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`);}else{setLabel('angles','X —° · Y —° · Z —°');}
+  if(skyCanvas)skyCanvas.wandPose=localMode&&state.motionFresh(now)&&state.gyroReceived!=null&&now-state.gyroReceived<1500?state.pose:null;
+  if(fresh){const [x,y,z]=state.orientation;rotateView(state.pose);setLabel('angles',`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`);}else{setLabel('angles','X —° · Y —° · Z —°');}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
   setLabel('gyro-note',fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data');
   $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;setBlocked($('export'),!state.frames.length);
@@ -934,6 +1011,10 @@ function restoreDebug(){
 
 if(localMode)$('dashboard-mode').textContent='Wand Receiver manages the connection automatically.';
 support();render();setInterval(render,100);
+if(localMode)import('./feature-visuals.mjs').then(({instruments})=>{
+  visuals=instruments(controlHint);
+  for(const {node,slot} of visualCards.values())visuals.attach(slot,node);
+}).catch(error=>console.warn('Feature previews unavailable',error));
 
 // Local bridge mode is enabled only by the opt-in local hardware server.
 async function pollLocal(){

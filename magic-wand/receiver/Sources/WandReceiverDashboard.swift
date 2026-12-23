@@ -186,7 +186,8 @@ final class WandReceiverDashboard {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: python)
         process.arguments = ["-u", "-B", resources.appendingPathComponent("magic-wand/hardware/xiao-wand-dashboard/bridge.py").path,
-                             "--receiver", "--no-record", "--parent-pid", String(getpid())]
+                             "--receiver", "--no-record", "--parent-pid", String(getpid()),
+                             "--debug-build", Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? "0"]
         return process
     }
 }

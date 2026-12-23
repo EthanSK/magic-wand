@@ -95,15 +95,62 @@ test('the fitted Debug mesh matches all the R103 parts and the 50 cm rod',async(
   assert.match(output,/R103 69 parts/);
 });
 
-test('the 3D pose keeps the axis signs and order of the existing relative view',async()=>{
+test('the grip faces the viewer and turns compose about the Wand’s current axes',async()=>{
   const {setPose}=await import('../hardware/xiao-wand-dashboard/assembly.mjs');
-  const mesh={rotation:{set(...values){this.values=values;}}};
-  for(const [x,y,z] of [[0,0,0],[90,0,0],[0,-90,0],[0,0,180],[47,-19,128]]){
-    setPose(mesh,[x,y,z]);
-    const [a,b,c,order]=mesh.rotation.values;
-    assert.equal(order,'XYZ');
-    for(const [angle,degrees] of [[a,-x],[b,-y],[c,-z]])assert.ok(Math.abs(angle-degrees*Math.PI/180)<1e-12);
+  const {WandState,posterTurn}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+  const mesh=new Group(),s=new WandState();
+  let seq=0;
+  function move(x=0,y=0,z=0,face=1,priorUp){
+    ++seq;
+    s.accept({schema:1,sensor:'wand',seq,ms:100*seq,micros:100000*seq,poseAxes:'nypxpz',priorUp,
+      buttons:{thumb:false,index:false,middle:false},gyroZero:[.12,-.1,.03],
+      imu:{ax:0,ay:0,az:face,gx:y+.12,gy:-x-.1,gz:z+.03}},100*seq);
+    setPose(mesh,s.pose);
   }
+  function check(input,...expected){
+    const actual=new Vector3(...input).applyQuaternion(mesh.quaternion);
+    assert.ok(actual.distanceTo(new Vector3(...expected))<1e-7,actual.toArray()+' vs '+expected);
+  }
+  const tip=[0,-1,0],grip=[0,1,0],top=[0,0,1];
+  move();check(tip,0,1,0);check(grip,0,-1,0);
+  assert.equal(posterTurn(s.pose),'rotateZ(180deg)');
+  for(const sign of [1,-1]){
+    move(0,0,900*sign);check(tip,-sign,0,0);
+    assert.match(posterTurn(s.pose),/^rotate3d.*rotateZ/);
+    move(0,0,-900*sign);check(tip,0,1,0);
+    move(900*sign);check(tip,0,0,sign);
+    move(0,900);check(top,1,0,0);check(tip,0,0,sign);
+    move(0,-900);move(-900*sign);check(tip,0,1,0);
+    move(0,900*sign);check(top,sign,0,0);
+    move(900);check(tip,sign,0,0);
+    move(-900);move(0,-900*sign);check(top,0,0,1);
+  }
+  s.zero();move();move(-900,0,0,-1,[0,0,-1]);check(tip,0,0,1);
+  move(900,0,0,0,[0,1,0]);check(tip,0,1,0);
+  s.zero();move(900);check(tip,0,1,0);
+});
+
+test('a live pose turns the header about the grip without a click and yields to a cast',async()=>{
+  const {wandMotion,fitGrip}=await import('../hardware/xiao-wand-dashboard/lair.mjs');
+  const view=new PerspectiveCamera(39,1.6,.12,60),model=new Group(),frame=new Group();
+  view.position.set(0,0,8);view.lookAt(0,0,0);view.updateMatrixWorld();
+  const fit=fitGrip(frame,model),motion=wandMotion();
+  function aim(turn=null,cast=null){
+    const p=new Vector3();
+    fit(view,new Vector3(.2,1,-2.6),p,0,cast,turn);
+    return [p,model.localToWorld(new Vector3(0,84,0))];
+  }
+  assert.equal(motion.follow(.05,null),false);
+  const [start,grip]=aim();
+  const pose=[0,0,Math.SQRT1_2,Math.SQRT1_2];
+  assert(motion.follow(.05,pose));
+  for(let i=0;i<22;i++)motion.follow(.05,pose);
+  const [end,pivot]=aim(motion.turn);
+  assert(end.distanceTo(start)>1);assert(grip.distanceTo(pivot)<1e-6);
+  const cast={age:5,x:.5,startX:.5,fade:0};
+  assert(aim(null,cast)[0].distanceTo(aim(motion.turn,cast)[0])<1e-6);
+  for(let i=0;i<110;i++)motion.follow(.05,null);
+  assert(aim(motion.turn)[0].distanceTo(start)<.0001);
 });
 
 test('a hidden view or failed model load never promotes a partial frame',async t=>{

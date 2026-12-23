@@ -93,6 +93,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var nativeClicks=WandNativeClicks()
     // Ethan's Native triple-click comparison starts a fresh sequence. A press
     // already delivered still gets a matching release. — GPT-6.3 Astra
+    var hasPadFreeDoubleClick=WandSetting.padFreeDoubleClick.defaultFlag {
+        didSet {if oldValue != hasPadFreeDoubleClick {nativeClicks.cancel()}}
+    }
     var hasNativeTripleClick=WandSetting.nativeTripleClick.defaultFlag {
         didSet {if oldValue != hasNativeTripleClick {nativeClicks.cancel()}}
     }
@@ -132,6 +135,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
     var experimentTimer:Timer?
     var hasNativeDragging=true,hasHeldScrolling=true
+    var holdOptions=WandHoldTargetProbe.Options()
     var manualClickExperiment=false
     var scrollFollowBefore=false
     var heldScrollAnchor:CGPoint?
@@ -262,6 +266,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var senseRoleRouter=WandSenseRoleRouter()
     var op1Aim:WandClickAim?
     var debugControlFlags: [WandSetting:Bool] = [:]
+    var screenshotLineColor = WandLineColour.cyan.rawValue
     var recordingBrightness = WandRecordingLight.defaultPeak
     var hasTouchRecenter=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
     var hasPointerDuringHUD=true, hasSustainedScrolling=true
@@ -505,6 +510,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// do not refresh click ownership before its virtual program boots. — GPT-6.1 Sol
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
+        screenshotLineColor=WandLineColour(rawValue:saved[WandSetting.screenshotLineColor.rawValue] as? Int ?? 0)?.rawValue ?? WandLineColour.cyan.rawValue
         let peak = saved[WandSetting.recordingBrightness.rawValue] as? Int
         let brightness = peak.flatMap { WandRecordingLight.range.contains($0) ? $0 : nil } ?? WandRecordingLight.defaultPeak
         if brightness != recordingBrightness {
@@ -543,7 +549,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if !usesDeskCalibration { cancelDeskCalibration() }
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
+        hasPadFreeDoubleClick=settings.sessionFlag(.padFreeDoubleClick,otherwise:WandSetting.padFreeDoubleClick.defaultFlag)
+        debugControlFlags[.padFreeDoubleClick]=hasPadFreeDoubleClick
         debugControlFlags[.singleHoldResize]=settings.sessionFlag(.singleHoldResize,otherwise:WandSetting.singleHoldResize.defaultFlag)
+        func enabledForTouchWand(_ setting:WandSetting)->Bool {
+            let selected=settings.sessionFlag(setting,otherwise:setting.defaultFlag)
+            debugControlFlags[setting]=selected
+            return !senseRoleRouter.hasReplacementKeys || selected
+        }
+        holdOptions = .init(header:enabledForTouchWand(.headerDrag),controls:enabledForTouchWand(.controlDrag),
+                            notifications:enabledForTouchWand(.notificationDrag),beam:enabledForTouchWand(.debugBeamDrag))
+        heldScroll.hasEarlyRecognition=enabledForTouchWand(.earlyScroll)
+        motionFilter.orientation.hasElevationGain=enabledForTouchWand(.elevationGain)
         heldScroll.hasNativeScrollCurve=senseRoleRouter.hasReplacementKeys && debugControlFlags[.nativeScrollCurve] == true
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
@@ -587,7 +604,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             hasPointerPlayback=playback
         }
         debugControlFlags[.pointerPlayback]=playback
-        debugControlFlags[.rainbowScreenshot]=settings.sessionFlag(.rainbowScreenshot,otherwise:WandSetting.rainbowScreenshot.defaultFlag)
+        debugControlFlags[.rainbowScreenshot]=settings.sessionFlag(.rainbowScreenshot,otherwise:saved[WandSetting.rainbowScreenshot.rawValue] as? Bool ?? WandSetting.rainbowScreenshot.defaultFlag)
         let catchup=settings.sessionFlag(.pointerCatchup, otherwise: saved["pointerCatchup"] as? Bool ?? WandSetting.pointerCatchup.defaultFlag)
         if hasPointerCatchup != catchup {cancelPointerCatchup();hasPointerCatchup=catchup}
         let interpolation=settings.sessionFlag(.pointerOutputInterpolation, otherwise: saved["pointerOutputInterpolation"] as? Bool ?? false)
@@ -793,6 +810,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         value["buttonCheck"]=buttonCheck.status
         if let op1Aim {value["op1Aim"]=op1Aim.status}
+        if let steady=motionFilter.orientation.steadyReading {value["steadyReading"]=steady}
         // The instruction panel's actual visibility; an agent's request id once applied.
         value["guideVisible"]=guide?.visible ?? false
         value["experiment"]=experiment.status
@@ -1142,8 +1160,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     // over a scroll area, with no target probe. Reuse the physical-
                     // time tap recogniser, never its recenter action. — Claude Opus 5.5
                     if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
-                        if hasNativeTripleClick && !hasScreenshotTripleClick {
-                            nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel)
+                        if (hasNativeTripleClick || hasPadFreeDoubleClick) && !hasScreenshotTripleClick {
+                            let lifted=hasPadFreeDoubleClick && pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
+                            nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel,padLifted:lifted,triple:hasNativeTripleClick)
                         } else {nativeClicks.cancel()}
                         defer {nativeClicks.endEdge()}
                         if value=="1" {
@@ -1408,7 +1427,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         latchScreenshotIfReady()
     }
     func checkScreenshot() {
-        if screenshot.isTracing && (actionPause.paused || hudSession || scrollActive) {
+        if screenshot.isTracing && (actionPause.paused || hudButtonHeld || scrollActive) {
             endScreenshot(reason:"competing control",contextActive:false);return
         }
         guard screenshot.ownsPointer else{screenshotTimer?.invalidate();screenshotTimer=nil;return}
@@ -1654,8 +1673,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Consume untouched stream positions without replaying them on re-entry.
         // Review outside the HUD retains its independent controls. — GPT-6.1 Sol
         let touched = !hudSession || !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
-        let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched)
+        // Consume positions while drawing so the highlighted card neither
+        // moves during the stroke nor catches up to it on release.
+        let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched && !screenshot.isTracing)
         navX=point.x;navY=point.y
+        if screenshot.isTracing {return}
         if wandShortcutMode != nil {
             let now=ProcessInfo.processInfo.systemUptime
             let dx=navX-wandShortcutX,dy=navY-wandShortcutY
@@ -1881,8 +1903,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             }
         }
+        let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
         holdTargetQueue.async { [weak self] in
-            let probe=Self.holdTargetProbe(at:point,resize:resize,contextual:contextual)
+            let probe=Self.holdTargetProbe(at:point,resize:resize,contextual:contextual,options:options)
             WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
@@ -1899,8 +1922,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Closest role first, within 60 ms. Never log page addresses or DOM identifiers.
     /// Stop at a decision or boundary, and report exactly why traversal ended.
-    static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe {
-        var probe=WandHoldTargetProbe(singleHoldResize:resize)
+    static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe {
+        var probe=WandHoldTargetProbe(options:options,singleHoldResize:resize)
         let start=ProcessInfo.processInfo.systemUptime
         func finished(_ stop:String,_ error:AXError = .success)->WandHoldTargetProbe {
             probe.stop=stop;probe.error=Int(error.rawValue)
@@ -1942,7 +1965,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Ethan's beam needs the normal click-and-drag events even in Chrome.
             // Only query the WebArea URL for this exact, directly hit control.
             // Never infer ownership from window titles, cursor shape or coordinates.
-            if contextual && probe.roles.count==1 && name=="AXButton" {
+            if contextual && options.beam && probe.roles.count==1 && name=="AXButton" {
                 let left=deadline-ProcessInfo.processInfo.systemUptime
                 if left>0.001 {
                     AXUIElementSetMessagingTimeout(item,Float(min(0.005,left)))
@@ -1962,7 +1985,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             }
             // Notification banners are positively draggable, even in a scroll area.
-            if notificationCenter,name=="AXGroup" {
+            if options.notifications,notificationCenter,name=="AXGroup" {
                 let remaining=deadline-ProcessInfo.processInfo.systemUptime
                 guard remaining>0 else{return finished("budget")}
                 AXUIElementSetMessagingTimeout(item,Float(max(0.001,min(0.01,remaining))))
@@ -1973,13 +1996,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     probe.roles.append(notification);return finished("decisive-role")
                 }
             }
-            if WandHoldTarget.ends(at:name) {
+            if WandHoldTarget.ends(at:name) && (options.controls || !WandHoldTarget.controlRoles.contains(name)) {
                 // Ethan: single-hold a native window header should move it.
                 // Only generic wrappers need this positive geometry check;
                 // custom collections and actual scroll surfaces keep their policy.
                 if name=="AXWindow",probe.roles.dropLast().allSatisfy({WandHoldTarget.genericRoles.contains($0)}),
                    ProcessInfo.processInfo.systemUptime<deadline {
-                    let chrome=nativeWindowHit(at:point,window:item,deadline:deadline,resize:resize)
+                    let chrome=nativeWindowHit(at:point,window:item,deadline:deadline,resize:resize,header:options.header)
                     probe.nativeTitleBar=chrome.title
                     probe.nativeResizeEdge=chrome.resize
                 }
@@ -1997,7 +2020,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Read geometry only; let normal mouse events perform the window drag.
     /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
-    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool,
+    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool,header:Bool=true,
                                 matching candidate:CGRect?=nil)->(title:Bool,resize:Bool) {
         func attribute(_ item:AXUIElement,_ name:CFString)->CFTypeRef? {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
@@ -2024,7 +2047,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if AXUIElementIsAttributeSettable(window,kAXSizeAttribute as CFString,&writable) == .success,
                writable.boolValue,ProcessInfo.processInfo.systemUptime<deadline {return (false,true)}
         }
-        guard candidate == nil, let close=attribute(window,kAXCloseButtonAttribute as CFString),CFGetTypeID(close)==AXUIElementGetTypeID(),
+        guard header,candidate == nil, let close=attribute(window,kAXCloseButtonAttribute as CFString),CFGetTypeID(close)==AXUIElementGetTypeID(),
               let button=rect(close as! AXUIElement),
               ProcessInfo.processInfo.systemUptime<deadline else{return (false,false)}
         return (WandTitleBarHit.contains(point,window:frame,closeButton:button),false)

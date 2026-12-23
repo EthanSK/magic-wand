@@ -24,7 +24,7 @@
   var PINS = [["D1", 1], ["D2", 2], ["D30", 4]];
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
-  var TOUCH_LIGHT = {"touch": [0, 78, 180], "touchAndPress": [255, 175, 0], "press": [103, 0, 224]};
+  var TOUCH_LIGHT = {"touch": [0, 78, 180], "touchAndPress": [0, 235, 121], "press": [103, 0, 224]};
   var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
   var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
@@ -58,6 +58,13 @@
       if (!feedbackAllowed() || lightDemoTimer !== undefined) return;
       cue = rgb;
       cueTimer = host.setTimeout(function () { cueTimer = cue = undefined; sync(); }, 120);
+    }
+    var drawing;
+    function drawingLight(rgb) {
+      if (dead) return;
+      drawing = rgb < 0 ? undefined : [(rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255];
+      if (drawing) clearCue();
+      sync();
     }
     function cornerLight(position) {
       if (dead || corner === position) return;
@@ -246,7 +253,8 @@
       // Show the physical key through the HUD transition. Confirmed recording,
       // power, calibration and update indications retain priority. — GPT-6.3 Astra
       if (lightDemoTimer === undefined && feedbackAllowed() && !G.wandRecording) {
-        if (corner) levels = CORNER_LIGHT[corner];
+        if (drawing) levels = drawing;
+        else if (corner) levels = CORNER_LIGHT[corner];
         else if (cue && !(previousMask & 1) && mode !== "scroll") levels = cue;
       }
       var key = levels.join(",");
@@ -390,7 +398,7 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, recordingBrightness: recordingBrightness,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
       teardown: function () { clearCue(); stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },

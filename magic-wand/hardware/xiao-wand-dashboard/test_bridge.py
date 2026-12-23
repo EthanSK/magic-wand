@@ -8,6 +8,12 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_pose_metadata_leaves_raw_signals_alone(self):
+  raw=dict(packet(),micros=4294967295,poseAxes='nypxpz',priorUp=[0,0,-1])
+  self.assertEqual(validate(raw),raw)
+  for edits,key in [({'priorUp':[0,0,0]},'priorUp'),({'priorUp':[1,False,0]},'priorUp'),
+                    ({'poseAxes':'nxpxpz'},'poseAxes'),({'micros':-1},'micros')]:
+   self.assertNotIn(key,validate(dict(raw,**edits)))
  def test_debug_revision_tracks_display_code_and_wiring_only(self):
   from bridge import dashboard_snapshot
   def dashboard_revision(assets,files):return dashboard_snapshot(assets,files)[0]
@@ -102,6 +108,7 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
     pending.extend(re.findall(dynamic,source))
    self.assertTrue({'app.mjs','backdrop.mjs','lair.mjs'}<=seen)
+   self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','feature-visuals.mjs'} <= seen)
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
    for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
@@ -109,7 +116,7 @@ class BridgeTests(unittest.TestCase):
    self.assertEqual(html.count('id="wand-debug-observatory-beam"'),1)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()
    self.assertEqual(len(set(scene)),len(scene))
-   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
+   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
    # Browser and app loading together must not strand the page on its still.
    with ThreadPoolExecutor(max_workers=12) as pool:
     for mime,source in pool.map(read,sorted(seen)*2):

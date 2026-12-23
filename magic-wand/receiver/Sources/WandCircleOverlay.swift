@@ -6,7 +6,9 @@ extension WandReceiver {
     /// The role router owns the top-left pin. Only an actual new press may
     /// take the screenshot pointer. Reconnects and restored short taps cannot.
     func circleKey(wasDown:Bool,down:Bool,other:Int,at now:Double) {
-        let eligible=ready && !restoring && !actionPause.paused && !hudSession && !hudButtonHeld &&
+        // An open HUD can stay parked. A held HUD key still belongs to
+        // its current operation or the two-key handwriting shortcut.
+        let eligible=ready && !restoring && !actionPause.paused && !hudButtonHeld &&
             !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons==0 &&
             !screenshotActive && selectedReviewMode==nil && other==0 && debugControlFlags[.circleScreenshot]==true
         if let trace=screenshot.trace {
@@ -15,7 +17,8 @@ extension WandReceiver {
             trace.finish(capture:valid && wasDown && !down)
             endScreenshot(reason:valid ? "circle released":"circle cancelled",contextActive:false)
         } else if down && !wasDown && eligible && screenshot.phase == .idle && !pointerDisplays.isEmpty {
-            guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false,showsCursor:debugControlFlags[.screenshotCursor] == true) else{return}
+            guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false,showsCursor:debugControlFlags[.screenshotCursor] == true,
+                rgb:screenshotLineColor,light:{[weak self] in self?.senseVirtual?.drawingLight($0)}) else{return}
             screenshot.beginTrace(trace,now:now)
             takeScreenshotPointer(follow:"moveLatched")
         }
@@ -33,51 +36,90 @@ extension WandReceiver {
 struct WandStroke {
     let points:[CGPoint]
     let start:Int?
-    static let paletteSize=828
+    var rgb:Int=0x00FFFF
+    var offset:Double=0
+    let id=UUID()
     static let empty=Self(points:[],start:nil)
-    // Advance through the bright ring only as the path grows. Reuse its
-    // swatches across strokes. A still hand never starts a paint timer.
-    static let colors:[NSColor]=(0..<paletteSize).map { i in
-        NSColor(calibratedHue:CGFloat(i)/CGFloat(paletteSize),saturation:138.0/250,brightness:250.0/255,alpha:1)
+    // Distance from the start, never the final point count. Extending a
+    // doodle cannot move or recolour anything already drawn. — GPT-6.3 Astra
+    static func hue(_ start:Int,_ distance:Double)->Int {(start+Int(distance/2))%360}
+    private static let colors=(0..<360).map { NSColor(calibratedHue:CGFloat($0)/360,saturation:138.0/250,brightness:250.0/255,alpha:1) }
+    func color(_ distance:Double)->NSColor {
+        if let start {return Self.colors[Self.hue(start,distance)]}
+        return NSColor(srgbRed:CGFloat(rgb>>16)/255,green:CGFloat((rgb>>8)&255)/255,blue:CGFloat(rgb&255)/255,alpha:1)
     }
-    static func pieces(_ points:[CGPoint],limit:Int)->[(Int,Int)] {
-        guard points.count>=2 else{return []}
-        let stride=max(1,(points.count-2)/limit+1)
-        return Swift.stride(from:0,to:points.count-1,by:stride).map{($0,min($0+stride,points.count-1))}
-    }
-    func color(_ i:Int)->NSColor {
-        guard let start else{return .cyan}
-        let span=max(1,points.count-1)
-        return Self.colors[(start+min(300,span*2)+i*Self.paletteSize/span)%Self.paletteSize]
+    static func lamp(_ start:Int,_ distance:Double)->Int {
+        // Reserve the pure red pulse for recording. Use pink at the red end.
+        let ring=[0xff3988,0xff8000,0xffff00,0x80ff00,0x00ff00,0x00ff80,
+                  0x00ffff,0x0080ff,0x0000ff,0x8000ff,0xff00ff,0xff0080]
+        return ring[((hue(start,distance)+15)%360)/30]
     }
 }
 
 private final class WandInkView:NSView {
     var origin=CGPoint.zero
-    var ink=WandStroke.empty
+    private var lastID:UUID?
+    private var tip:CGPoint?
+    private var tipColor=NSColor.cyan
+    private let tileSize:CGFloat=256
+    private var tiles=[Int:(CGRect,CGContext)]()
     override var isFlipped:Bool {true}
     func local(_ p:CGPoint)->CGPoint {CGPoint(x:p.x-origin.x,y:p.y-origin.y)}
+    private func tile(_ x:Int,_ y:Int)->CGContext? {
+        let key=x+y*65536
+        if let cached=tiles[key] {return cached.1}
+        let scale=window?.backingScaleFactor ?? 1
+        let rect=CGRect(x:CGFloat(x)*tileSize,y:CGFloat(y)*tileSize,width:tileSize,height:tileSize)
+        let side=Int(ceil(tileSize*scale))
+        guard let c=CGContext(data:nil,width:side,height:side,bitsPerComponent:8,bytesPerRow:0,
+                              space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return nil}
+        c.scaleBy(x:scale,y:scale);c.translateBy(x:-rect.minX,y:-rect.minY)
+        c.setLineCap(.round);tiles[key]=(rect,c)
+        return c
+    }
+    private func segment(_ a:CGPoint,_ b:CGPoint,_ color:NSColor){
+        let box=CGRect(x:min(a.x,b.x),y:min(a.y,b.y),width:abs(a.x-b.x),height:abs(a.y-b.y)).insetBy(dx:-4,dy:-4).intersection(bounds)
+        guard !box.isEmpty else{return}
+        for x in Int(box.minX/tileSize)...Int(box.maxX/tileSize) {
+            for y in Int(box.minY/tileSize)...Int(box.maxY/tileSize) {
+                guard let c=tile(x,y) else{continue}
+                c.setBlendMode(.destinationOver);c.setStrokeColor(gray:0,alpha:0.5);c.setLineWidth(6);c.strokeLineSegments(between:[a,b])
+                c.setBlendMode(.normal);c.setStrokeColor(color.cgColor);c.setLineWidth(3);c.strokeLineSegments(between:[a,b])
+            }
+        }
+        setNeedsDisplay(box)
+    }
+    func append(_ ink:WandStroke) {
+        guard lastID != ink.id,let first=ink.points.first else{return}
+        lastID=ink.id
+        var a=local(first),distance=ink.offset
+        for point in ink.points.dropFirst() {
+            let b=local(point),dx=b.x-a.x,dy=b.y-a.y
+            let length=hypot(dx,dy)
+            let n=ink.start == nil ? 1 : max(1,Int(ceil(length/6)))
+            var previous=a
+            for i in 1...n {
+                let t=CGFloat(i)/CGFloat(n)
+                let p=CGPoint(x:a.x+dx*t,y:a.y+dy*t)
+                segment(previous,p,ink.color(distance+length*t))
+                previous=p
+            }
+            distance+=length;a=b
+        }
+        for p in [tip,a].compactMap({$0}) {setNeedsDisplay(CGRect(x:p.x-7,y:p.y-7,width:14,height:14))}
+        tip=a;tipColor=ink.color(distance)
+    }
     override func draw(_ dirtyRect:NSRect) {
         NSColor.clear.setFill();dirtyRect.fill(using:.copy)
-        let points=ink.points
-        guard let first=points.first,let last=points.last else{return}
-        let shape=NSBezierPath()
-        shape.lineJoinStyle = .round;shape.lineCapStyle = .round
-        shape.move(to:local(first))
-        for p in points.dropFirst() {shape.line(to:local(p))}
-        let tip=local(last)
-        shape.appendOval(in:CGRect(x:tip.x-4,y:tip.y-4,width:8,height:8))
-        NSColor.black.withAlphaComponent(0.7).setStroke();shape.lineWidth=4;shape.stroke()
-        shape.lineWidth=2
-        if ink.start==nil {NSColor.cyan.setStroke();shape.stroke();return}
-        for (a,b) in WandStroke.pieces(points,limit:96) {
-            shape.removeAllPoints();shape.move(to:local(points[a]))
-            for i in (a+1)...b {shape.line(to:local(points[i]))}
-            ink.color(a).setStroke();shape.stroke()
+        guard let context=NSGraphicsContext.current?.cgContext else{return}
+        for (rect,tile) in tiles.values where rect.intersects(dirtyRect) {
+            if let image=tile.makeImage() {context.draw(image,in:rect)}
         }
-        ink.color(points.count-1).setStroke()
-        let dot=NSBezierPath(ovalIn:CGRect(x:tip.x-4,y:tip.y-4,width:8,height:8))
-        dot.lineWidth=2;dot.stroke()
+        if let tip {
+            let dot=NSBezierPath(ovalIn:CGRect(x:tip.x-4,y:tip.y-4,width:8,height:8))
+            NSColor.black.withAlphaComponent(0.55).setStroke();dot.lineWidth=4;dot.stroke()
+            tipColor.setStroke();dot.lineWidth=2;dot.stroke()
+        }
     }
 }
 
@@ -101,7 +143,7 @@ private final class WandTraceView:NSView {
         if current==nil {
             view.origin=origin;view.wantsLayer=true;addSubview(view);current=view
         }
-        view.ink=ink;view.needsDisplay=true
+        view.append(ink)
     }
     /// Ethan wants the line to stay visible until the green outline shows.
     /// Freeze this stroke, freeing the next press immediately. Two identical
@@ -205,10 +247,17 @@ final class WandCircleOverlay {
         }
         return queue
     }()
-    func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool)->WandCircleTrace? {
-        let hue=rainbow ? Int.random(in:0..<WandStroke.paletteSize):nil
+    private var nextHue=Int.random(in:0..<360)
+    func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
+        let hue=rainbow ? nextHue:nil
+        if rainbow {nextHue=(nextHue+137)%360}
+        var lastLamp=hue.map{WandStroke.lamp($0,0)} ?? rgb
+        var lastChange=ProcessInfo.processInfo.systemUptime
+        light(lastLamp)
+        var acceptedLength=0.0
         let path=WandCircleTrace(origin:origin,displays:displays) { [self] bounds,points in
-            let final=WandStroke(points:points,start:hue)
+            light(nil)
+            let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength)
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
@@ -226,14 +275,24 @@ final class WandCircleOverlay {
                 }
             }
         }
-        path.paint={ [weak self] points in
-            guard let self,self.paintSlot.wait(timeout:.now()) == .success else{return}
-            DispatchQueue.main.async {
-                defer {self.paintSlot.signal()}
-                self.ink=WandStroke(points:points,start:hue);self.render()
+        if let hue {
+            path.progress={distance,now in
+                guard now-lastChange>=0.2 else{return}
+                let lamp=WandStroke.lamp(hue,distance)
+                if lamp != lastLamp {lastLamp=lamp;lastChange=now;light(lamp)}
             }
         }
-        path.paint?(path.points)
+        path.paint={ [weak self] points,offset,total in
+            guard let self,self.paintSlot.wait(timeout:.now()) == .success else{return false}
+            acceptedLength=total
+            let batch=WandStroke(points:points,start:hue,rgb:rgb,offset:offset)
+            DispatchQueue.main.async {
+                defer {self.paintSlot.signal()}
+                self.ink=batch;self.render()
+            }
+            return true
+        }
+        _=path.paint?(path.points,0,0)
         return path
     }
     private func render() {

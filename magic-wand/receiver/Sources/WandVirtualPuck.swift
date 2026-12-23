@@ -101,6 +101,10 @@ final class WandVirtualPuck {
     // Only cross into JavaScript when the contact or its setting changes.
     // nil restores the original mode lights. This cache dies with the link.
     var touchLightEnabled = false
+    func drawingLight(_ rgb:Int?) {
+        guard !dead else {return}
+        _ = api?.invokeMethod("drawingLight", withArguments:[rgb ?? -1])
+    }
     func showCorner(_ position:String) {
         guard !dead else {return}
         _ = api?.invokeMethod("cornerLight", withArguments:[position])

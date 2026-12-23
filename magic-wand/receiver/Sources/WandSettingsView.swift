@@ -105,6 +105,20 @@ struct WandSettingsView: View {
                     }
                 }
                 if model.state.facts.isSense {
+                    panel("Screenshots", icon: "pencil.tip") {
+                        let colour = WandSetting.screenshotLineColor
+                        let reason = model.state.unavailableReason(colour)
+                        Picker("Line colour", selection: Binding(get: { model.state.number(colour) },
+                                                               set: { model.set(colour, .number($0)) })) {
+                            ForEach(WandLineColour.allCases, id: \.rawValue) { choice in
+                                Text(choice.name).tag(choice.rawValue)
+                            }
+                        }
+                        .disabled(reason != nil || model.state.flag(.rainbowScreenshot))
+                        WandSettingNotes(reason: reason, error: model.errors[colour])
+                        toggle(.rainbowScreenshot, "Rainbow line",
+                               "Change colour as you draw. Turn off to use your chosen colour. The light follows the tip unless a recording or warning takes priority.")
+                    }
                     panel("Voice recording", icon: "mic") {
                         let key = WandSetting.recordingBrightness
                         let peak = model.state.number(key)

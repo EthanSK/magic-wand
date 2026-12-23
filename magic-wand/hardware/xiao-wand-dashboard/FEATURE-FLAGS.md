@@ -1,11 +1,8 @@
 # Feature flags
 
-The large cards show Automatic calibration, Single hold to resize, Smooth scrolling, Steady aim,
-Tiny shake smoothing, Pointer filtering, Long-gap protection and Button jolt
-guards. Gyro rotation, Native triple-click and Holding still detection are in
-More Feature Flags. Each group lists defaults that start on first. Older
-controls and experiments appear below a divider. Only a switch changes a
-setting. Select text or click a description without toggling the feature.
+The main cards include pointer and drag controls, the current scrolling curve
+and features that can delay movement. Use ? for an explanation or click
+a chart to see the input up close. Only a switch changes a setting.
 Open More Feature Flags to search by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app
@@ -40,7 +37,7 @@ Turn Gyro rotation off to compare the previous gravity-only calculation.
 Pointing straight up or down leaves no reliable gravity reference for roll.
 Neither setting changes pointer acceleration or how the pointer stops at screen edges.
 
-**Steady aim** is an optional session trial, off by default. It uses the direct
+**Steady aim** starts on. It uses the direct
 path with Fractional pointer movement on. It takes priority over Holding still
 detection and Tiny shake smoothing. Turning it off restores those selections.
 A tiny reversal sets a quiet range on just that axis, up to two movement
@@ -107,12 +104,11 @@ posted pointer events per second remain separate. Smoothing does not increase an
 of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional 3 ms interpolation trial is a separate OFF-default path.
 
-On the touch-pad Sense, **Smooth scrolling** starts on in the main controls.
-In V3, scroll left or right just like up or down. The same movement over a
-confirmed scroll area starts at the same speed and time on either axis. Slow page scrolling starts with small pixel steps. Fast flicks use the
-usual wheel steps. Flick again in the same direction to speed up over about
-90 ms. Holding still keeps scrolling at the new speed.
-Release stops it. Turning the switch off restores Back and Forward swipes.
+**Native scroll curve** starts on. The first flick is unchanged. Another
+flick adds speed over 80 ms. Pause your hand and move slowly in the same
+direction to slow down. The app decides whether a sideways swipe scrolls
+or navigates. The older **(Bad) Smooth scrolling** trial starts off in More.
+It used to take over sideways swipes. Try it for vertical page movement.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
 behaviour. **Fine scroll steps** starts off. **Draw to screenshot** starts on.

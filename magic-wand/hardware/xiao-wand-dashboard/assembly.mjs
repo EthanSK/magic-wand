@@ -1,5 +1,5 @@
-// Both views use one fitted assembly. Only the Orientation panel uses the
-// existing relative gyro angles. Mouse motion never reaches that panel.
+// Both views use the same fitted assembly and relative turn.
+// Ordinary mouse motion only reaches the header.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
 // Debug only. The fitted reference mesh, printed models, board, USB shell
@@ -96,10 +96,10 @@ export async function fittedWand(){
   return new T.Mesh(geometry,finish);
 }
 
-export function setPose(wand,[x,y,z]){
-  // Same axes as the CSS poster. Three.js Y points up, CSS Y points down.
-  const radians=-Math.PI/180;
-  wand.rotation.set(x*radians,y*radians,z*radians,'XYZ');
+export function setPose(wand,[x,y,z,w]){
+  // Ethan's POV. The grip in the mesh points up. Turn the mesh half
+  // a turn about Z first, then apply the actual relative 3D turn.
+  wand.quaternion.set(y,-x,w,-z);
 }
 
 export async function poseScene(canvas){
@@ -124,7 +124,7 @@ export async function poseScene(canvas){
 
 export function mountPose(canvas){
   const poster=canvas.previousElementSibling;
-  let view,visible=false,busy=false,angles=[0,0,0],failed=false;
+  let view,visible=false,busy=false,angles=[0,0,0,1],failed=false;
   function fallback(){
     failed=true;view?.dispose();view=null;
     poster.hidden=false;canvas.hidden=true;

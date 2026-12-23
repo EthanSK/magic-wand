@@ -26,7 +26,7 @@ extension WandReceiver: WandSettingsOwner {
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
-            recordingBrightness: recordingBrightness,
+            screenshotLineColor: screenshotLineColor, recordingBrightness: recordingBrightness,
             maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
             sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
@@ -57,6 +57,9 @@ extension WandReceiver: WandSettingsOwner {
             refreshFeatureFlags(); log("CONTROL_VERSION", version)
         case (.maximumPointerStepMilliseconds, .number(let milliseconds)):
             try options.setValue(setting.rawValue, milliseconds);refreshFeatureFlags()
+        case (.screenshotLineColor,.number(let rgb)):
+            try options.setValue(setting.rawValue,rgb)
+            screenshotLineColor=rgb
         case (.recordingBrightness, .number(let percent)):
             // Changing a lamp must never reset an ongoing drag or change follow.
             try options.setValue(setting.rawValue, percent)
@@ -70,7 +73,7 @@ extension WandReceiver: WandSettingsOwner {
         case (.pointerFiltering, .flag(let tuned)):
             try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
-        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.touchLight, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.nativeScrollCurve, .flag(let enabled)), (.smoothPageScroll, .flag(let enabled)), (.finePageScroll, .flag(let enabled)), (.circleScreenshot, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)),
+        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.touchLight, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.nativeScrollCurve, .flag(let enabled)), (.smoothPageScroll, .flag(let enabled)), (.finePageScroll, .flag(let enabled)), (.circleScreenshot, .flag(let enabled)), (.rainbowScreenshot, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)),
              (.touchToMove, .flag(let enabled)), (.nativeDragging, .flag(let enabled)), (.heldScrolling, .flag(let enabled)),
              (.pointerAcceleration, .flag(let enabled)), (.heldScrollSmoothing, .flag(let enabled)), (.quietMouseHold, .flag(let enabled)),
              (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),

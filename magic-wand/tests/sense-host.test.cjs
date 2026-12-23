@@ -460,6 +460,8 @@ test("Sense pad contact and the physical switch have independent, steady lights"
   for(let i=0;i<3;i++) {
     s.frames(1,1);
     assert.deepEqual(current(),palette.touchAndPress);
+    const [red,green,blue]=current();
+    assert(red===0 && green>blue && blue>green*.4,"turquoise green for a click on the pad");
     s.frames(34,1);
     assert.deepEqual(current(),palette.touchAndPress,"stays on past the board's brief wake flash");
     s.frames(1,0);
@@ -601,6 +603,20 @@ test("Calibrated corner lights persist while held and release to the current tou
   assert.notDeepEqual(current(),cornerLight["bottom-right"]);
 });
 
+test("screenshot ink follows colour and yields to a recording and update",()=>{
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  const rgb=()=>s.lights.at(-1).map(c=>Math.round(c*255));
+  s.api.touchLight(true,true);s.api.cornerLight("top-left");
+  s.api.drawingLight(0xffff);assert.deepEqual(rgb(),[0,255,255]);
+  s.api.drawingLight(0xff0080);assert.deepEqual(rgb(),[255,0,128]);
+  s.api.cornerLight("");s.api.touchLight(false,true);
+  s.api.repl("setWandRecording(true)");s.advance(.17);
+  assert(rgb()[0]>0 && !rgb()[1] && !rgb()[2]);
+  s.api.repl("global.WAND_UPDATING=true;updateLights();");
+  assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);
+  s.api.drawingLight(-1);s.api.teardown();
+});
+
 test("Sense acknowledges quick corner taps and returns to current state without replay",()=>{
   const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
   const {cornerLight,touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
@@ -616,7 +632,7 @@ test("Sense acknowledges quick corner taps and returns to current state without 
   s.advance(.13);assert(rgb()[0]>0 && rgb()[0]<=26 && !rgb()[1] && !rgb()[2]);
   s.api.cornerLight("");s.api.cornerLight("bottom-left");
   assert.deepEqual(rgb(),[0,24,0]);s.api.cornerLight("");
-  s.frames(1,1);assert.deepEqual(rgb(),[26,18,0]);
+  s.frames(1,1);assert.deepEqual(rgb(),touchLight.touchAndPress.map(channel=>Math.round(channel*.1)));
   s.frames(1,0);s.advance(.15);assert(rgb()[0]>0 && !rgb()[1] && !rgb()[2]);
   s.api.cornerLight("bottom-left");s.api.cornerLight("");
   s.api.repl("global.WAND_UPDATING=true;updateLights();");

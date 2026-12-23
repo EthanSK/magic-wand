@@ -261,13 +261,43 @@ do {
         for _ in 1...30 {both(.zero,SIMD3(0,-1/dt,0))}
         let sideways=ceiling.project(x:sqrt(0.75),y:0.5)
         precondition(abs(sideways.y)<1e-8 && abs(sideways.x-2)<1e-8)
+        ceiling.hasElevationGain=false
+        let levelSpeed=ceiling.project(x:sqrt(0.75),y:0.5)
+        precondition(abs(levelSpeed.x-1)<1e-8 && abs(levelSpeed.y)<1e-8)
+        ceiling.hasElevationGain=true
         ceiling.hasUpwardAim=false
         precondition(ceiling.project(x:1,y:0)==original.project(x:1,y:0))
         ceiling.hasUpwardAim=true
+        precondition(abs(ceiling.project(x:sqrt(0.75),y:0.5).y)<1e-8)
+        now+=2_000_000
+        let high=SIMD3<Double>(0,1,0)
+        for _ in 0...rate/10 {both(high)}
+        precondition(abs(ceiling.project(x:sqrt(0.75),y:0.5).y)<1e-8)
         now+=100000
         both(level,SIMD3(0,720,0))
         for _ in 0...rate/10 {both(level)}
         precondition(ceiling.project(x:1,y:0)==(1,0))
+    }
+    for degrees in [65.0,70,80,90,100] {
+        let o=orientation();o.hasUpwardAim=true
+        var clock:UInt32=0
+        func sample(_ g:SIMD3<Double>,_ rate:SIMD3<Double> = .zero){
+            clock+=5000;tick(o,clock,g,rate)
+        }
+        for _ in 0...14 {sample(level)}
+        for _ in 0..<Int(degrees) {sample(.zero,SIMD3(200,0,0))}
+        let a=degrees*Double.pi/180,raised=SIMD3(0,sin(a),cos(a))
+        for _ in 0..<10 {
+            for sign in [-1.0,1.0,1.0,-1.0] {
+                for _ in 0..<22 {sample(.zero,SIMD3(0,0,200*sign))}
+                precondition(abs(o.project(x:1,y:0).y)<1e-7)
+            }
+        }
+        clock+=2_000_000
+        for _ in 0...16 {sample(raised)}
+        precondition(o.project(x:0,y:1).y>0.99)
+        o.observeSense(micros:clock+100_000,firstMicros:clock+5_000,acceleration:raised,degreesPerSecond:SIMD3(0,-300,0))
+        precondition(abs(o.project(x:sqrt(0.75),y:0.5).y)<1e-7)
     }
     for acceleration in [false,true] {
         for sign in [-1.0,1.0] {
