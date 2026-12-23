@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
@@ -209,7 +209,7 @@ function configureInputs(firmware){
   const wiring=directWiring(firmware);
   const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const replacement=firmware>=15,profile=replacement?15:14;
-  const profileKey=`${!!keyPositions}:${firmware}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
+  const profileKey=JSON.stringify([positions,firmware,observedRestPin,touchSignalOnly,hasCurrentKeyMap]);
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
   const touchPin=inputsForFirmware(firmware,observedRestPin).find(i=>i.group==='touch').pin;
@@ -655,7 +655,53 @@ function render(){
       meta.append(pin,time);li.append(text,meta);list.append(li);
     }
   }
+  if(localMode&&restoring)restoreDebug();
 }
+
+// Keep the pinned Debug tab usable through a receiver replacement. Remember
+// view state only, never hardware actions or settings. A stale document can
+// attempt a given bundle just once, even if a cache returns the old page.
+const pageRevision=document.documentElement.dataset.debugRevision;
+let previousReader=null,actionsEpoch=0,restoring=localMode?history.state?.wandDebug:null;
+function refreshDebug(response){
+  const revision=response.headers.get('X-Wand-Debug'),reader=response.headers.get('X-Wand-Reader');
+  const action=debugRefresh({page:pageRevision,revision,previousReader,reader,
+    attempted:history.state?.wandDebug?.revision,busy:featureBusy||actionsBusy||!!document.querySelector('dialog[open]')});
+  previousReader=reader;
+  if(action==='reload'){
+    const wandDebug={revision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
+      open:[...document.querySelectorAll('details')].map(d=>d.open),
+      filter:$('flag-filter').value,descriptions:$('flag-descriptions').checked};
+    history.replaceState({...history.state,wandDebug},'');
+    location.reload();
+    return true;
+  }
+  if(action==='baseline'){
+    // A new reader can already have higher cursors and the same session ID.
+    // Fetch only its current baseline. Never replay pre-reconnect edges.
+    localSession=null;localCursor=inputCursor=-1;lastKnownFirmware=null;
+    state.reset('None');pins.reset();activityPins.clear();actionsEpoch++;
+    actions=null;renderedProfile=renderedFeatures=gpioKey=null;
+    loadR58Profile();
+    return true;
+  }
+  return false;
+}
+function restoreDebug(){
+  if(!restoring || !actions?.available || !localMeta || !keyPositions)return;
+  const view=restoring;restoring=null;
+  if(view.revision!==pageRevision)return;
+  const {wandDebug,...other}=history.state;
+  history.replaceState(other,'');
+  document.querySelectorAll('details').forEach((node,i)=>{if(typeof view.open[i]==='boolean')node.open=view.open[i];});
+  $('flag-filter').value=view.filter;
+  $('flag-descriptions').checked=view.descriptions;
+  $('feature-flags-compact').classList.toggle('expanded',view.descriptions);
+  filterFeatures();
+  if(view.focus)$(view.focus)?.focus({preventScroll:true});
+  window.scrollTo({left:view.x,top:view.y,behavior:'instant'});
+}
+
 if(localMode)$('dashboard-mode').textContent='Wand Receiver manages the connection automatically.';
 support();render();setInterval(render,100);
 
@@ -666,6 +712,7 @@ async function pollLocal(){
     const response=await fetch(`/api/wand?after=${localCursor}&inputs_after=${inputCursor}`,{cache:'no-store'});
     if(!response.ok)throw Error('Reader unavailable');
     const meta=await response.json();if(meta.bridge!=='wand-local-v1')throw Error('Unexpected reader');
+    if(refreshDebug(response)){setTimeout(pollLocal,150);return;}
     localMeta=meta;const now=performance.now();
     // A restarted reader can reuse a session number but resets its cursor.
     if(meta.cursor<localCursor){localSession=null;inputCursor=-1;pins.reset({keepHistory:true});}
@@ -745,8 +792,11 @@ function renderActions(){
   setLabel('pointer-path',!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?'Puck tuning':'Unknown');
 }
 async function pollActions(){
-  try{const response=await fetch('/api/actions',{cache:'no-store'});actions=response.ok?await response.json():null;actionsReceived=performance.now();}
-  catch{actions=null;}
+  const epoch=actionsEpoch;
+  try{
+    const response=await fetch('/api/actions',{cache:'no-store'}),next=response.ok?await response.json():null;
+    if(epoch===actionsEpoch){actions=next;actionsReceived=performance.now();}
+  }catch{if(epoch===actionsEpoch)actions=null;}
   renderActions();setTimeout(pollActions,1000);
 }
 $('button-check').addEventListener('click',async()=>{

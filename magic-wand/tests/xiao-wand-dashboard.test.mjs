@@ -833,3 +833,18 @@ test('Receiver calibration labels the same four contacts in activity and the raw
    }
  }
 });
+
+test('pinned Debug stays live for calibration, rebaselines on restart and reloads only changed page code',async()=>{
+ const {debugRefresh}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const live={page:'bundleA',revision:'bundleA',previousReader:'old',reader:'old'};
+ assert.equal(debugRefresh(live),'live');
+ assert.equal(debugRefresh({...live,previousReader:null}),'live');
+ assert.equal(debugRefresh({...live,reader:'new'}),'baseline');
+ assert.equal(debugRefresh({...live,revision:null}),'live');
+ const updated={...live,revision:'bundleB',reader:'new'};
+ assert.equal(debugRefresh(updated),'reload');
+ assert.equal(debugRefresh({...updated,busy:true}),'baseline');
+ assert.equal(debugRefresh({...updated,attempted:'bundleB'}),'baseline');
+ assert.equal(debugRefresh({...updated,previousReader:'new',attempted:'bundleB'}),'live');
+ assert.equal(debugRefresh({...updated,page:'bundleB',previousReader:'new'}),'live');
+});

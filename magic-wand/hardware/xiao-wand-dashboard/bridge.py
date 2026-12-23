@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Local Sense dashboard. --hardware reads the diagnostic sketch; --receiver observes Wand Receiver. Importing opens nothing."""
-import plistlib
+import hashlib, plistlib
 import argparse, asyncio, calendar, collections, ctypes, json, math, re, threading, time, os, socket, stat, uuid, queue, logging, logging.handlers
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -722,6 +722,16 @@ def key_icon(bundle):
     except (OSError,ValueError,TypeError,plistlib.InvalidFileException):pass
     return None
 
+def dashboard_revision(assets,files):
+    # The signed bundle is immutable for this observer's lifetime. Fingerprint
+    # display code and wiring once, never on the high-frequency readings path.
+    digest=hashlib.sha256()
+    for name in sorted({name for name,_ in files.values() if name.endswith(('.html','.mjs','.js','.json','.css'))}):
+        try:body=(assets/name).read_bytes()
+        except OSError:continue
+        digest.update(name.encode()+b'\0'+hashlib.sha256(body).digest())
+    return digest.hexdigest()[:24]
+
 class DashboardServer(ThreadingHTTPServer):
     # A browser and the embedded window can open together. The default
     # five pending connections dropped module imports on the Mac, leaving
@@ -747,6 +757,8 @@ def make_handler(store,assets,port,actions=None):
     for module in ('three.module.min.js','three.core.min.js'):
         name='docs/lib/three-0.185.1/'+module
         files['/'+name]=('../../../'+name,'text/javascript')
+    revision=dashboard_revision(assets,files)
+    reader=uuid.uuid4().hex
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):self.send_error(403);return
@@ -767,9 +779,13 @@ def make_handler(store,assets,port,actions=None):
                 filename,mime=files[uri.path]
                 try:data=(assets/filename).read_bytes()
                 except OSError:self.send_error(404);return
-                if filename=='index.html':data=data.replace(b'<html lang="en">',b'<html lang="en" data-local-bridge="1">')
+                if filename=='index.html':data=data.replace(b'<html lang="en">',f'<html lang="en" data-local-bridge="1" data-debug-revision="{revision}">'.encode())
             else:self.send_error(404);return
-            self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cross-Origin-Resource-Policy','same-origin');self.end_headers()
+            self.send_response(200)
+            if uri.path=='/api/wand':
+                self.send_header('X-Wand-Reader',reader)
+                self.send_header('X-Wand-Debug',revision)
+            self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Cross-Origin-Resource-Policy','same-origin');self.end_headers()
             try:self.wfile.write(data)
             except (BrokenPipeError,ConnectionResetError):pass
         def reply(self,code,value):

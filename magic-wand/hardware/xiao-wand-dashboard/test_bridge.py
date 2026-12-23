@@ -8,6 +8,22 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_debug_revision_tracks_display_code_and_wiring_only(self):
+  from bridge import dashboard_revision
+  with tempfile.TemporaryDirectory() as folder:
+   assets=Path(folder)
+   files={name:(name,'') for name in ('app.mjs','replacement-keys.json','index.html','styles.css')}
+   revisions=set()
+   for name in files:
+    (assets/name).write_text('a')
+    revisions.add(dashboard_revision(assets,files))
+   self.assertEqual(len(revisions),len(files))
+   unchanged=dashboard_revision(assets,files)
+   (assets/'status.json').write_text('new calibration')
+   self.assertEqual(unchanged,dashboard_revision(assets,dict(reversed(list(files.items())))))
+   (assets/'replacement-keys.json').write_text('b')
+   self.assertNotEqual(unchanged,dashboard_revision(assets,files))
+
  def test_library_keys_only_read_the_named_icon_and_handle_missing_or_damaged_resources(self):
   import plistlib
   from bridge import key_icon,KEY_APPS
@@ -61,6 +77,16 @@ class BridgeTests(unittest.TestCase):
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}',timeout=5) as response:
      return response.headers.get_content_type(),response.read().decode()
    mime,html=read('');self.assertIn('data-local-bridge="1"',html)
+   revision=re.search(r'data-debug-revision="([0-9a-f]{24})"',html).group(1)
+   def reader():
+    with urllib.request.urlopen(f'http://127.0.0.1:{port}/api/wand',timeout=5) as response:
+     self.assertEqual(response.headers['X-Wand-Debug'],revision)
+     return response.headers['X-Wand-Reader']
+   initial=reader()
+   self.assertTrue(initial)
+   self.assertEqual(reader(),initial)
+   server.RequestHandlerClass=make_handler(Store(),assets,port)
+   self.assertNotEqual(reader(),initial)
    self.assertIn('src="backdrop.mjs"',html)
    pending=['app.mjs','backdrop.mjs','lair.mjs'];seen=set()
    while pending:

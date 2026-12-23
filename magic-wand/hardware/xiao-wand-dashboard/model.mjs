@@ -394,6 +394,14 @@ function pinEventText(input, level, firmware=14,positions=null) {
 }
 // Firmware 14 pin reports, timed by when this page received them (the bridge's
 // age_ms), not when the input changed on the board.
+// Ethan keeps Debug pinned. Settings and calibration are live data. Only a
+// changed page bundle needs navigation; a new observer just needs a baseline.
+export function debugRefresh({page,revision,previousReader,reader,attempted,busy}){
+  if(page && revision && page!==revision && attempted!==revision && !busy)return 'reload';
+  if(previousReader && reader && previousReader!==reader)return 'baseline';
+  return 'live';
+}
+
 export class PinReports {
   constructor(firmware=14) { this.firmware=firmware;this.observedRest=null;this.keyPositions=null;this.touchSignalOnly=false;this.reset(); }
   reset({keepHistory=false}={}) { this.rows=[]; this.latest=null; this.received=null;if(!keepHistory)this.contactHistory=[]; }

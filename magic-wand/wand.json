@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.64",
-    "receiverBuild": "275",
+    "receiver": "1.3.65",
+    "receiverBuild": "276",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.65 (276) keeps an open Debug View up to date when key assignments or calibration change. It reopens your sections after a display update.",
     "Receiver 1.3.64 (275) reads the corner key positions saved for each calibrated Sense board. Each corner has its own light. Touch and click keep their colours.",
     "Receiver 1.3.63 (274) gently pulses the Sense light red while Agent Flow records your voice. You can adjust the brightness in Settings.",
     "Receiver 1.3.62 (273) shows touch and click separately on the Sense light. Rest a finger on the pad for sky blue. Press down for gold. Violet means a press without pad contact.",
