@@ -53,8 +53,9 @@ const novaShader=`
     vec2 k=abs(mat2(cos(a),sin(a),-sin(a),cos(a))*q);
     float spike=exp(-min(k.x,k.y)*314.);
     float pulse=.9+.1*sin(phase*1.4+time);
-    vec3 c=primary*exp(-d*11.)*(.42+power*.72);
-    c+=(primary*ray+secondary*spike*(.41+flare))*exp(-d*10.)*(.81+.83*power);
+    // A tight glint at rest. It only flares when the Wand is doing something.
+    vec3 c=primary*exp(-d*13.)*(.22+power*.72);
+    c+=(primary*ray+secondary*spike*(.2+flare))*exp(-d*12.)*(.5+.95*power);
     c+=vec3(1.,.94,.84)*exp(-d*57.)*(2.1+power);
     gl_FragColor=vec4(c*pulse*(1.-smoothstep(.34,.5,d)),1.);
   }`;
@@ -116,10 +117,11 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     throw new Error('Observatory shader unavailable '+gl.getShaderInfoLog(vertex)+gl.getShaderInfoLog(fragment));
   };
   const scene=new T.Scene(),skyScene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
-  const clouds=nebula();
-  sky.position.z=-14.6;skyScene.add(sky,clouds);
+  // The still picture stays up while the nebula is sculpted.
+  const clouds=await nebula(renderer,randomSequence(411));
+  sky.position.z=-14.6;skyScene.add(sky,clouds.group);
   const lighting=sunCamera(renderer,sky.material.uniforms.sky.value);
-  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass);
+  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,clouds.gas);
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
   const pose=fitGrip(scene,model),point=new T.Vector3();
@@ -166,14 +168,15 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     const bottom=height-opening+shift;
     renderer.setViewport(0,bottom,width,opening);
     renderer.setScissor(0,bottom,width,opening);
-    camera.fov=2*Math.atan(halfHeight(open,camera.aspect,hover,zoom)/8)*180/Math.PI;
+    const half=halfHeight(open,camera.aspect,hover,zoom);
+    camera.fov=2*Math.atan(half/8)*180/Math.PI;
     camera.updateProjectionMatrix();
     camera.position.set(.23*x,.14*y,8);
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
     const {target,holeCentre,holeRadius,charge,roll,kind,radius,grip}=
       planets(time,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
-    for(const layer of clouds.children)layer.material.uniforms.phase.value=time;
+    clouds.update(time,opening/(2*half),open);
     const energy=absorb(time,kind,hover,cast);
     pose(camera,cursorX,cursorY,point,zoom,cast);
     nova.position.copy(point);nova.position.z+=.08;
@@ -188,12 +191,12 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     chamber(time,x,y,open,energy.power,flash.position,opening,cast,energy.a);
     beam(cast,point,target,radius,camera,opening,energy,grip);
     renderer.render(skyScene,camera);
-    lens.draw(holeCentre,holeRadius,charge,roll,width,height,bottom,opening);
+    lens.draw(holeCentre,holeRadius,charge,roll,width,height,bottom,opening,time);
     renderer.clearDepth();
     renderer.render(scene,camera);
   }
   function dispose(){
-    lighting.dispose();lens.dispose();
+    lighting.dispose();lens.dispose();clouds.dispose();
     for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();

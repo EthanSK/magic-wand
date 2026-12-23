@@ -173,7 +173,9 @@ export function deepSky(parent,random,first){
     if(event){
       start=time;life=event.spell?3.9:5.5;
       u.kind.value=event.code;u.signum.value=event.x>0?-1:1;
-      u.power.value=event.spell?1:.74;
+      // Something faint to notice in the background, not a firework over
+      // the nebula. A deliberate cast still earns a brighter one.
+      u.power.value=event.spell?.78:.36;
       cloud.position.set(event.x,event.y,-1.59);
       cloud.scale.setScalar(event.spell?.94:.79);
     }

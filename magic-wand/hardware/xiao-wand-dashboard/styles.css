@@ -504,14 +504,13 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
   position:relative; z-index:8; display:flex; align-items:center; gap:20px; justify-content:center;
 }
 #wand-keys a {
-  --light:#88e3ff; position:relative; display:grid; place-items:center;
+  --light:#ffbc6c; position:relative; display:grid; place-items:center;
   width:var(--medal); height:var(--medal); border-radius:50%;
   color:#fff0ce; text-decoration:none;
   background:radial-gradient(circle at 47% 41%,#213953 0,#091121 59%,#37210b 60%,#fdde8f 63%,#623815 66%,#23150e 69%,#e4b561 70%);
   box-shadow:0 5px 16px 4px #000c,0 0 0 1px #261605,inset 0 1px 1px #ffd693;
   isolation:isolate;
 }
-#wand-keys a[data-place^=bottom] { --light:#ffbc6c }
 #wand-keys a::before {
   content:""; position:absolute; inset:9%; border-radius:50%;
   border:1px dashed #f9d68d9c; box-shadow:inset 0 0 9px #9ddfff55; pointer-events:none;
@@ -524,9 +523,6 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
 #wand-keys .insignia { position:absolute; inset:12%; display:grid; place-items:center; filter:drop-shadow(0 0 4px #81cfff6b) }
 .insignia img { width:100%; height:100%; object-fit:contain; grid-area:1/1 }
 .insignia span { font:600 calc(var(--medal)*.34) var(--display);grid-area:1/1 }
-#wand-keys .insignia.pair { inset:10% }
-.insignia.pair :first-child { width:72%; height:72%; justify-self:start;align-self:start }
-.insignia.pair :last-child { width:63%; height:63%; justify-self:end;align-self:end; filter:drop-shadow(-2px -1px 2px #050914) }
 #wand-keys .explain {
   visibility:hidden;opacity:0;position:absolute; width:min(248px,76vw); padding:12px 15px;
   color:#e3ecf3; border:1px solid #997243; border-radius:10px; background:#101820;
@@ -536,8 +532,7 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
 #wand-keys strong { display:block;color:#ffdc9c;font:600 17px/1.3 var(--display);margin-bottom:4px }
 #wand-keys a:is(:hover,:focus-visible) .explain { visibility:visible;opacity:1 }
 @media (min-width:1110px) and (min-height:360px) {
-  #wand-keys a { position:fixed; top:calc(28vh - var(--medal)/2);left:calc((var(--bay) - var(--medal))/2) }
-  #wand-keys [data-place^=bottom] { top:calc(72vh - var(--medal)/2) }
+  #wand-keys a { position:fixed; top:calc(72vh - var(--medal)/2);left:calc((var(--bay) - var(--medal))/2) }
   #wand-keys [data-place$=right] { left:auto;right:calc((var(--bay) - var(--medal))/2) }
   #wand-keys .explain { top:50%; transform:translateY(-50%);left:calc(100% + 12px) }
   #wand-keys [data-place$=right] .explain { right:calc(100% + 12px);left:auto }

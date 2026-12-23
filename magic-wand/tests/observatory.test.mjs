@@ -421,15 +421,15 @@ test('orbital timing matches at 30 and 120 Hz and remains finite under repeated 
   assert.equal(a.flares.length,9);assert.equal(a.bodies.length,7);
 });
 
-test('the four emblems follow the firmware roles, bottom-key swap, permission and native link list',async()=>{
+test('only the lower HUD and dictation emblems remain and follow the bottom-key swap',async()=>{
   const {readFile}=await import('node:fs/promises');
   const swift=await readFile(new URL('../receiver/Sources/WandReceiverApplication.swift',import.meta.url),'utf8');
   const keys=keyLayout({});
-  assert.deepEqual(keys.map(k=>k.icons),[['screenshot'],['codex','chrome'],['mouse'],['flow']]);
-  assert.deepEqual(keyLayout({swapBottomKeys:true}).map(k=>k.icons),[keys[0].icons,keys[1].icons,['flow'],['mouse']]);
-  assert.match(keyLayout({circleScreenshot:false})[0].description,/off.*screen recording/);
+  assert.deepEqual(keys.map(k=>k.position),['bottom-left','bottom-right']);
+  assert.deepEqual(keys.map(k=>k.icons),[['mouse'],['flow']]);
+  assert.deepEqual(keyLayout({swapBottomKeys:true}).map(k=>k.icons),[['flow'],['mouse']]);
+  assert.deepEqual(keyLayout({circleScreenshot:false}),keys);
   for(const key of keys)assert.ok(swift.includes('"'+key.href+'"'));
-  assert.equal(keys[1].href,keys[2].href);
 });
 
 import {Group,Vector3,PerspectiveCamera,BufferGeometry} from '../../docs/lib/three-0.185.1/three.module.min.js';
@@ -998,4 +998,41 @@ test('Debug assembly changes only the intended finishes and keeps a single index
  assert.deepEqual([...mesh.index.slice(0,3)],[0,1,2]);
  assert.ok(mesh.index.slice(3).every(i=>i>=3 && i<mesh.positions.length/3));
  assert.ok(mesh.positions.every(Number.isFinite));
+});
+
+import {nebula} from '../hardware/xiao-wand-dashboard/cosmos.mjs';
+
+test('the nebula bakes once in strips, scales dust with the opening and releases both textures',async()=>{
+  let target=null,released=0;
+  const layers=new Map();
+  const renderer={
+    capabilities:{maxTextureSize:384},
+    setRenderTarget(next){target=next},
+    render(){
+      assert.ok(target.scissorTest);
+      assert.ok(target.width<=this.capabilities.maxTextureSize);
+      if(!layers.has(target)){
+        target.addEventListener('dispose',()=>released++);
+        layers.set(target,0);
+      }
+      const {y,w:rows}=target.scissor;
+      assert.equal(y,layers.get(target));
+      layers.set(target,y+rows);
+    }
+  };
+  const clouds=await nebula(renderer,()=>.31);
+  assert.equal(target,null);
+  assert.equal(layers.size,2);
+  for(const [layer,height] of layers){
+    assert.equal(height,layer.height);
+    assert.equal(layer.texture.generateMipmaps,true);
+  }
+  const dust=clouds.group.children.find(child=>child.isPoints && !child.geometry.getAttribute('glare'));
+  clouds.update(1,100,0);
+  const small=dust.geometry.drawRange.count;
+  clouds.update(2,700,1);
+  assert.ok(small>0 && small<dust.geometry.drawRange.count);
+  assert.equal(dust.geometry.drawRange.count,dust.geometry.getAttribute('position').count);
+  clouds.dispose();
+  assert.equal(released,2);
 });

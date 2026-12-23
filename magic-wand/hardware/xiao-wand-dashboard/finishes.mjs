@@ -187,10 +187,12 @@ const fragmentShader=grain+/* glsl */`
       return;
     }else if(kind==8){
       c=vec3(.023,.17,.26);spec=vec3(.5,.87,1.);
-      emission=.37+.13*sin(time*1.56+71.*seed)+pulse*.51;
+      // Glass set in brass, so it mostly catches light. The steady pulsing
+      // made it look like a row of LEDs. It still answers the Wand.
+      emission=.11+.02*sin(time*.9+71.*seed)+pulse*.42;
       flame=vec3(.36,.81,1.);patinaMix=.04;
     }else if(kind==9){
-      emission=1.62+.43*pulse;c=vec3(.95,.73,.34);
+      emission=.72+.43*pulse;c=vec3(.95,.73,.34);
     }else if(kind==10){
       float d=length(unit.xz);
       float pulse=.75+.21*sin(6.*time+9.*seed)+.13*cos(time*10.+7.*seed);
@@ -214,13 +216,15 @@ const fragmentShader=grain+/* glsl */`
     vec3 torch=vec3(5.36,.21,.35);
     float flicker=.96+.027*sin(time*3.7)+.029*cos(time*5.87);
     float sky=max(0.,dot(N,normalize(vec3(-p.x,1.6-p.y,-1.5-p.z))));
-    vec3 irradiance=vec3(.34,.392,.47)+vec3(.251,.407,.628)*sky;
+    // Less even light from nowhere, more from the portal. The room gains
+    // depth and the sky stays the brightest thing in it.
+    vec3 irradiance=vec3(.245,.272,.325)+vec3(.33,.45,.62)*sky;
     vec3 light=c*irradiance;
     light+=lamp(qWorld,norm,sight,c,spec,hardness,torch,1.72*flicker);
     light+=lamp(qWorld,norm,sight,c,spec,hardness,vec3(8.71,-.73,2.42),1.32*flicker);
     light+=lamp(p,N,V,c,spec,hardness,tip,.45+1.54*pulse)*mix(vec3(.35,1.06,2.72),spell*2.8,min(pulse,1.));
     // Long reflected windows above and a grazing pool of light from the portal.
-    float lintel=exp(-sq((mirror.y-.68)*7.))*.53+exp(-sq((mirror.y-.84)*26.))*.81;
+    float lintel=exp(-sq((mirror.y-.68)*7.))*.40+exp(-sq((mirror.y-.84)*26.))*.62;
     float strip=exp(-sq((abs(mirror.x)-.74)*16.))*(.34+.38*mirror.y*mirror.y);
     float central=exp(-sq((mirror.y+.19)*3.1))*.127;
     light+=spec*(vec3(.99,.721,.41)*(lintel+strip)+vec3(.48,.72,.99)*(central+edge*(.74+pulse*.108)));
@@ -244,8 +248,10 @@ const fragmentShader=grain+/* glsl */`
     if(kind==7)darkness*=.58+.35*shaft;
     if(kind==4||kind==5||kind==14)darkness*=.89;
     light*=ao*darkness;
-    light+=vec3(.14,.059,.015)*shaft*(.51+.35*flicker);
-    light+=vec3(.042,.063,.104)*smoothstep(1.1,4.,p.y);
+    // Only a trace of haze in the air. More than this is a flat orange and
+    // blue wash that turns every black in the room to grey.
+    light+=vec3(.052,.022,.006)*shaft*(.51+.35*flicker);
+    light+=vec3(.010,.016,.027)*smoothstep(1.1,4.,p.y);
     light+=flame*(emission+wax);
     if(kind==14){
       // Each pedestal shades just the ledge it sits on. Use the desk's

@@ -111,14 +111,17 @@ const blueMarble=bodyCommon+/* glsl */`
     float glint=pow(max(dot(reflect(-light,n),v),0.),86.);
     daySide+=water*glint*vec3(.98,.86,.61);
     daySide=mix(daySide,vec3(.93,.97,1.),clamp(cloudsHere*1.21+cirrus*.13,0.,1.));
-    vec3 ground=daySide*(.21+1.1*pow(max(sun,0.),.57));
+    // Ethan: "a lot of it is a bit like fake". The planets had a bright blue
+    // outline on every side, including the side facing away from the sun.
+    // Air only glows where sunlight reaches it. Let the night go dark.
+    vec3 ground=daySide*(.09+1.27*pow(max(sun,0.),.72));
     vec3 cities=texture2D(night,uv).rgb;
     float lights=max(0.,cities.r-.072)*smoothstep(.0,.16,cities.r-cities.b+.045);
-    vec3 dark=daySide*vec3(.031,.094,.2)+vec3(.008,.018,.05)
-      +vec3(1.,.65,.25)*lights*(2.6+detail*1.3)*(1.-.65*cloudsHere);
+    vec3 dark=daySide*vec3(.022,.044,.086)+vec3(.003,.007,.017)
+      +vec3(1.,.65,.25)*lights*(1.9+detail*1.3)*(1.-.65*cloudsHere);
     vec3 c=mix(dark,ground,day);
-    c+=vec3(.13,.38,.71)*grazing*(.48+.7*day);
-    c+=vec3(.42,.84,1.)*pow(1.-mu,8.)*(.40+.47*day);
+    c+=vec3(.13,.38,.71)*grazing*(.05+.88*day);
+    c+=vec3(.42,.84,1.)*pow(1.-mu,8.)*(.03+.72*day);
     c+=vec3(.67,.26,.065)*exposure*exp(-64.*sq(sun+.036))*(.06+.42*grazing);
     gl_FragColor=vec4(torn(c),1.);
   }`;
@@ -143,8 +146,10 @@ const saturn=bodyCommon+bands+/* glsl */`
   void main(){
     vec3 n=normalize(pos),v=viewAt(n);
     float sun=dot(n,light),mu=clamp(dot(n,v),0.,1.);
-    // Differential rotation winds the small storms through the belts.
-    vec2 q=n.xz; q=turn(time*(.14+.042*sin(12.*n.y)))*q;
+    // Let the belts slide back and forth past each other as the planet turns.
+    // A constant difference in speed wound the small storms into fuzz, just
+    // as it did to the gas round the black hole.
+    vec2 q=n.xz; q=turn(time*.14+.34*sin(12.*n.y)*sin(.12*time))*q;
     vec2 a=vec2(q.x+q.y*.53,n.y);
     float storm=cloud(a*vec2(3.,9.)+.24*cloud(a*11.));
     float lat=n.y+.027*(storm-.47)+.007*cloud(a*vec2(17.,83.));
@@ -156,9 +161,12 @@ const saturn=bodyCommon+bands+/* glsl */`
     float t=-n.y/(abs(light.y)<.001?.001:light.y);
     float ringShade=step(.0,t)*rings(length(n.xz+light.xz*t),detail);
     float lit=pow(max(sun+.032,0.),.55)*incident(n);
-    c*=vec3(.045,.073,.117)+vec3(1.,.969,.90)*lit*(1.12-.84*ringShade);
-    c+=vec3(.25,.39,.6)*pow(1.-mu,3.)*(.55+lit*.32);
-    c+=vec3(.83,.54,.24)*pow(1.-mu,4.)*lit;
+    c*=vec3(.026,.038,.060)+vec3(1.,.969,.90)*lit*(1.16-.90*ringShade);
+    // A deep atmosphere gets darker towards its edge. A bright outline all
+    // the way round made this look like a sticker.
+    c*=mix(.52,1.,pow(mu,.5));
+    c+=vec3(.25,.39,.6)*pow(1.-mu,3.)*(.02+.16*lit);
+    c+=vec3(.83,.54,.24)*pow(1.-mu,4.)*lit*.24;
     gl_FragColor=vec4(torn(c),1.);
   }`;
 // Fast swings give the rings a granular outer edge. Fixed per-grain
@@ -203,10 +211,13 @@ const ice=bodyCommon+bands+/* glsl */`
     float t=max(0.,-dot(pos,light));
     float sun=incident(pos)*smoothstep(.93,1.035,length(pos+light*t));
     float d=rings(r,detail);
-    float a=atan(pos.z,pos.x)-orbit*pow(1.65/r,1.5);
+    // Turn these waves as one piece. The individual grains above still
+    // orbit at their own speeds without winding a texture ever tighter.
+    float a=atan(pos.z,pos.x)-orbit;
     d*=1.-releaseIce*(.22+.55*smoothstep(1.69,2.28,r))*(.76+.24*sin(9.*a+31.*r));
     vec3 gravel=mix(vec3(.43,.32,.255),vec3(.94,.865,.73),.16+.48*d+.28*noise2(vec2(r*28.,3.)));
-    vec3 c=gravel*(vec3(.18,.245,.39)+sun*vec3(.98,.91,.78));
+    // Match the planet's dark side, so the shadow falls across both alike.
+    vec3 c=gravel*(vec3(.070,.094,.145)+sun*vec3(1.04,.97,.84));
     c+=sun*vec3(.32,.205,.093)*pow(max(dot(viewAt(pos),-light),0.),3.);
     gl_FragColor=vec4(torn(c),clamp(d*1.36*width,0.,1.));
   }`;
@@ -218,7 +229,9 @@ const star=bodyCommon+/* glsl */`
     float turbulence=cloud(p*4.+2.1*flow-.13*time);
     float grain=noise2(p*25.+turbulence*6.+time*.17);
     float mu=max(0.,dot(n,viewAt(n)));
-    float heat=.31*mu+.59*turbulence+.46*flow+.22*(grain-.5)*detail;
+    // Hotter in the middle and orange at the edge, where we see the cooler
+    // gas higher up. The surface grain still shows through both.
+    float heat=.04+.43*mu+.49*turbulence+.37*flow+.22*(grain-.5)*detail;
     vec3 c=mix(vec3(.87,.15,.023),vec3(1.18,.81,.27),smoothstep(.31,.79,heat));
     c=mix(c,vec3(1.,1.,.9),smoothstep(.71,.96,heat));
     gl_FragColor=vec4(torn(c),1.);
@@ -242,9 +255,10 @@ const atmosphere=/* glsl */`
   uniform vec3 tint;uniform vec2 phase;uniform float sunlight;
   void main(){
     vec2 p=(v-.5)*3.;float r=length(p);
+    // A thin crescent of air on the sunlit side, fading to nothing behind.
     float angle=.53+.47*dot(phase,normalize(p+vec2(.00001)));
-    float air=exp(-abs(r-.99)*38.)*.50+exp(-abs(r-.98)*10.)*.21;
-    gl_FragColor=vec4(tint*air*(.34+.86*angle*sunlight),1.);
+    float air=exp(-abs(r-.99)*46.)*.52+exp(-abs(r-.98)*15.)*.17;
+    gl_FragColor=vec4(tint*air*(.02+1.12*angle*angle*sunlight),1.);
   }`;
 const corona=/* glsl */`
   void main(){
@@ -266,32 +280,108 @@ const corona=/* glsl */`
       float ring=length(vec2(x*1.26,d-.033))-l*(.87+.09*spicules);
       loop+=exp(-abs(ring)*98.)*(.2+.91*spicules);
     }
-    vec3 col=vec3(1.,.29,.065)*(fire*.82+veil+rays*.59+loop*.89);
-    col+=vec3(1.,.79,.35)*(.51*exp(-47.*d)+.16*exp(-2.4*d));
+    // Keep the loops faint. At full strength they were a row of cartoon rings.
+    vec3 col=vec3(1.,.34,.09)*(fire*.70+veil*.8+rays*.42+loop*.30);
+    col+=vec3(1.,.82,.48)*(.60*exp(-47.*d)+.17*exp(-2.4*d));
     gl_FragColor=vec4(col*(1.-smoothstep(3.,4.22,r)),1.);
   }`;
+
+// Ethan wants fast "lines being warped around", never lights that "look like
+// copy and paste". The disc and the lens share these. Every light has its own
+// lane, birthplace, speed, length and brightness, then dies and is replaced by
+// a different one. Widths are in screen pixels so a line is as sharp in the
+// small header as it is in the full portal.
+export const lightLines=/* glsl */`
+  // Fade detail out before it is finer than a pixel and turns to fuzz.
+  float keep(float cells){return 1.-smoothstep(.45,1.1,cells);}
+  // Noise that joins up after exactly one turn, with n cells in the circle.
+  float ringNoise(float x,float turns,float n,float seed){
+    vec2 p=vec2(x,fract(turns)*n),a=floor(p),f=p-a;
+    f=f*f*(3.-2.*f);
+    float here=min(a.y,n-1.),next=here+1.;
+    next*=step(next,n-.5);
+    vec2 s=vec2(a.x,a.x+1.)+seed*3.;
+    here+=seed*7.;next+=seed*7.;
+    return mix(mix(hash(vec2(s.x,here)),hash(vec2(s.y,here)),f.x),
+               mix(hash(vec2(s.x,next)),hash(vec2(s.y,next)),f.x),f.y);
+  }
+  // A bright head and the path it has just taken. All four are in pixels:
+  // distance from the path, distance behind the head, tail and thickness.
+  float streak(float y,float trail,float reach,float girth){
+    float glow=exp(-max(0.,trail)/reach)*smoothstep(0.,2.4,trail);
+    return glow*exp(-sq(y/(girth*(.6+.5*glow))));
+  }
+  // One light per lane, winding inwards. The lane turns as a whole, so its
+  // speed can differ from the next lane without ever shearing the line apart.
+  // u is the orbit under this pixel, fine is how much of u one pixel covers.
+  // Returns the light and a random number for its colour.
+  vec2 orbiting(float u,float angle,float wide,float speed,float fine,float girth,float clock,float seed){
+    float id=floor(u/wide),orbit=(id+.5)*wide;
+    float a=hash(vec2(id,seed)),b=hash(vec2(id+37.,seed));
+    float rate=.21+.15*a,life=clock*rate+b*9.;
+    float born=floor(life),age=life-born;
+    float c=hash(vec2(id+born*13.,seed+5.)),d=hash(vec2(id+born*29.,seed+11.));
+    float omega=speed*(.86+.28*a)/pow(orbit,1.5);
+    float behind=mod(TAU*c+omega*age/rate-angle,TAU);
+    // The tail lies further out because that is where the light came from.
+    float path=.27-.54*(age-behind*rate/omega);
+    float y=(u/wide-id-.5-path)*wide/fine;
+    float reach=min(1.45,omega*(.14+.44*d));
+    float glow=streak(y,behind*orbit/fine,reach*orbit/fine,girth);
+    glow*=smoothstep(0.,.13,age)*(1.-smoothstep(.76,1.,age));
+    // A few bright lights among many faint ones, like a real star field.
+    glow*=(.2+1.05*sq(fract(c*23.7)))*(1.-smoothstep(.2,.5,fine/wide));
+    return vec2(glow,d);
+  }
+`;
 
 // Curved image of both faces of the accretion disc. The near side crosses
 // the horizon, the far side bends above and below it. This is an optical
 // approximation for the toy, not a numerical relativity calculation.
-const photonRing=/* glsl */`
+const photonRing=lightLines+/* glsl */`
   uniform float tilt,roll,feeding;
-  vec3 plasma(float r,float angle,float side){
-    float wind=angle-time*2.6/pow(max(.64,r),1.5);
-    float grit=cloud(vec2(r*19.+.92*sin(4.*wind),sin(wind)+cos(wind*2.)));
-    float hot=exp(-abs(r-1.12)*2.4)*(.57+.77*grit);
-    float band=.48*noise2(vec2(56.*r,1.))+.31*noise2(vec2(15.*r,2.))+.21*grit;
-    float light=(.26+.88*band)*(.78+.20*side);
-    vec3 gas=mix(vec3(.8,.16,.028),vec3(1.,.60,.24),hot);
-    gas=mix(gas,vec3(1.,.954,.79),pow(min(hot,1.),3.));
-    float stream=pow(.5+.5*cos(31.*r+3.*wind+2.6*grit),6.);
-    gas=mix(gas,vec3(.69,.87,1.),.37*stream*hot);
-    return gas*light*(.31+hot+.52*stream)*(1.-smoothstep(1.41,2.91,r));
+  // Inner gas laps outer gas, so one texture wound by the clock gets tighter
+  // for ever. Within a minute its stripes were thinner than a pixel, which is
+  // where the fuzz came from. Let two sheets shear for a short while each and
+  // hand over at their faintest. Every new sheet has a new pattern.
+  float gas(float r,float angle,float fine){
+    const float cycle=2.6;
+    float speed=4.4/pow(max(.64,r),1.5),sum=0.,weight=0.;
+    for(int i=0;i<2;i++){
+      float life=time/cycle+.5*float(i),born=floor(life),age=life-born;
+      float seed=mod(born,97.)+113.*float(i);
+      float turns=(angle-speed*cycle*(age-.5))/TAU;
+      float n=.50*(ringNoise(r*8.,turns,5.,seed)-.5)*keep(8.*fine);
+      n+=.32*(ringNoise(r*21.,turns+.31,9.,seed+41.)-.5)*keep(21.*fine);
+      n+=.22*(ringNoise(r*45.,turns+.67,17.,seed+73.)-.5)*keep(45.*fine);
+      float w=1.-abs(2.*age-1.);
+      sum+=n*w;weight+=w*w;
+    }
+    // Keep the contrast steady through the handover.
+    return .5+sum/sqrt(weight);
+  }
+  // Colour, then how solid the gas is. The thin outer disc lets the bent
+  // starlight behind it show through the gaps.
+  vec4 plasma(float r,float angle,float fine,float girth,float side){
+    float g=gas(r,angle,fine),fibre=smoothstep(.24,.79,g);
+    float hot=min(1.,exp(-abs(r-1.12)*2.4)*(.57+.77*g));
+    vec3 tint=mix(vec3(.8,.16,.028),vec3(1.,.60,.24),hot);
+    tint=mix(tint,vec3(1.,.954,.79),hot*hot*hot);
+    vec3 c=tint*(.2+1.06*fibre)*(.40+hot);
+    float thread=orbiting(r,angle,.11,4.4,fine,girth,time,3.).x
+      +orbiting(r,angle,.16,4.4,fine,girth,time,41.).x;
+    c+=mix(vec3(1.,.73,.41),vec3(.79,.90,1.),.5-.5*side)*thread*(.34+.9*hot);
+    // The left side comes towards us, so it is brighter than the right.
+    c*=pow(1.+.15*side,-2.5)*(1.-smoothstep(1.41,2.91,r));
+    return vec4(c,mix(1.,.3+.7*fibre,smoothstep(1.2,2.1,r)));
   }
   void main(){
     vec2 p=turn(roll)*((v-.5)*6.65);
+    // Size of a screen pixel in horizon radii. Take it before any branch.
+    float pixel=length(vec2(dFdx(p.x),dFdy(p.x)));
+    float girth=max(1.,.009/pixel);
     float r=length(p),a=atan(p.y,p.x+.0001);
-    float shadow=smoothstep(.817,.874,r);
+    float shadow=smoothstep(.828,.866,r);
     float edge=abs(r-.852);
     float side=clamp(p.x*.94,-1.,1.);
     float opticalTilt=tilt+.086;
@@ -300,20 +390,37 @@ const photonRing=/* glsl */`
     float arc=length(vec2(p.x*.86,p.y-.053));
     float upper=1.+(arc-.913)*2.41;
     float arcMask=smoothstep(.81,1.,upper)*(1.-smoothstep(1.47,2.61,upper));
-    float bent=arcMask*smoothstep(-.18,.25,p.y);
-    float lower=exp(-abs(r-.97)*28.)*smoothstep(.0,.7,-p.y);
-    float outer=length(vec2(p.x*.88,p.y/opticalTilt));
+    float bent=arcMask*smoothstep(-.18,.25,p.y)*shadow;
+    float lower=exp(-abs(r-.97)*28.)*smoothstep(.0,.7,-p.y)*shadow;
+    // Follow the gas round the tilted disc, not round the screen. It then
+    // races across the front and slows visibly as it turns at either end.
+    vec2 plane=vec2(p.x*.88,p.y/opticalTilt);
+    float outer=length(plane),azimuth=atan(plane.y,plane.x+.0001);
+    float slant=length(vec2(plane.x*.88,plane.y/opticalTilt))/max(.01,outer);
     float stripe=1.-smoothstep(1.45,2.94,outer);
     float wings=smoothstep(.77,1.,outer)*stripe*shadow;
-    float nearR=length(vec2(p.x*.877,p.y/opticalTilt));
-    float front=smoothstep(.69,1.,nearR)*(1.-smoothstep(1.15,2.24,nearR))*(1.-smoothstep(-.18,.018,p.y));
-    vec3 warm=vec3(1.,.48,.147);
-    vec3 col=shadow*(plasma(upper,a,side)*bent+.62*plasma(1.+edge*3.,-a,side)*lower);
-    col+=plasma(outer,a,side)*wings;
-    col+=plasma(nearR,-a,side)*front*(1.-.64*shadow);
-    col+=warm*(1.+feeding)*(.87*exp(-edge*81.)+.19*exp(-edge*13.)+.115*exp(-edge*2.));
-    col+=vec3(1.,.79,.43)*exp(-abs(p.y+.12)*18.)*stripe*.21;
-    float alpha=clamp(1.-shadow+bent+lower+front+wings+exp(-edge*6.)+max(col.r,.0),0.,1.);
+    float front=smoothstep(.69,1.,outer)*(1.-smoothstep(1.15,2.24,outer))*(1.-smoothstep(-.18,.018,p.y));
+    // The far side moves left and the near side moves right. The image
+    // underneath is the far side again, so it runs left as well. Most of this
+    // square is empty, so only work out the gas where some is visible.
+    vec3 col=vec3(0.);
+    float cover=0.;
+    if(bent>.002){
+      vec4 far=plasma(upper,a,pixel*2.3,girth,side);
+      col+=far.rgb*bent;cover+=far.a*bent;
+    }
+    if(lower>.002){
+      col+=.62*plasma(1.+edge*3.,-a,pixel*3.,girth,side).rgb*lower;cover+=lower;
+    }
+    if(wings+front>.002){
+      vec4 disc=plasma(outer,azimuth,pixel*slant,girth,side);
+      col+=disc.rgb*(wings+front*(1.-.64*shadow));cover+=disc.a*(wings+front);
+    }
+    // A hard thin ring with little haze keeps the hole properly black.
+    float ring=.95*exp(-edge*min(110.,.9/pixel))+.15*exp(-edge*16.)+.045*exp(-edge*3.);
+    col+=vec3(1.,.48,.147)*(1.+feeding)*ring*(1.-.24*side);
+    col+=vec3(1.,.79,.43)*exp(-abs(p.y+.12)*24.)*stripe*.10;
+    float alpha=clamp(1.-shadow+cover+exp(-edge*8.)+max(col.r,.0),0.,1.);
     gl_FragColor=vec4(col/max(.001,alpha),alpha);
   }`;
 
@@ -330,7 +437,7 @@ export function celestial(kind,r,surface,maps){
   const uniforms={...tides.u,lag:{value:new T.Vector3()},releaseIce:{value:0},orbit:{value:0},resolution:{value:1},time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
     source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},sunlight:{value:1},
     light:{value:new T.Vector3()},eye:{value:new T.Vector3()},phase:{value:new T.Vector2()},
-    tint:{value:kind==='ocean'?new T.Vector3(.22,.69,1.):new T.Vector3(.94,.68,.43)}};
+    tint:{value:kind==='ocean'?new T.Vector3(.22,.69,1.):new T.Vector3(.34,.25,.16)}};
   for(const [key,value] of Object.entries(maps))uniforms[key]={value};
   const globe=new T.Group();
   globe.scale.setScalar(r);surface.add(globe);

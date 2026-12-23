@@ -11,7 +11,16 @@ struct WandWritingButtons {
     private(set) var draining = false
     private(set) var drawing = false
 
+    private var fromHUD = false
+
+    mutating func beginFromHUD() {
+        // The HUD has already consumed the opening press and release.
+        self = WandWritingButtons()
+        fromHUD = true
+    }
+
     mutating func cancel() {
+        fromHUD = false
         drawing = false
         draining = previous != 0
         armed = false
@@ -27,6 +36,11 @@ struct WandWritingButtons {
             return .consume
         }
         if !open && !eligible { armed = false; return .pass }
+        if fromHUD && open {
+            if bottom && previous & 2 == 0 { drawing = true; return .down }
+            if !bottom && drawing { drawing = false; return .up }
+            return .consume
+        }
         if keys == 3 && armed && previous != 3 {
             draining = true
             drawing = false
@@ -55,16 +69,21 @@ struct WandWritingPad {
     private(set) var preview = ""
     private(set) var limitReached = false
     private var count = 0
-    mutating func move(_ dx: CGFloat, _ dy: CGFloat, _ now: Double) {
+    // Only a lifted pen may leave the paper for the buttons below it.
+    // Reaching the bottom of a stroke must never submit the word.
+    var overPaper: Bool { tip.y < Self.size.height }
+    mutating func move(_ dx: CGFloat, _ dy: CGFloat, _ now: Double, extraHeight: CGFloat = 0) {
         guard dx.isFinite, dy.isFinite else { return }
+        let bottom = Self.size.height + (current.isEmpty ? extraHeight : 0)
         tip = CGPoint(x: max(5, min(Self.size.width - 5, tip.x + dx)),
-                      y: max(5, min(Self.size.height - 5, tip.y + dy)))
+                      y: max(5, min(bottom - 5, tip.y + dy)))
         if let last = current.last, last.point != tip {
             if count + current.count >= 24000 { limitReached = true; return }
             current.append(Sample(point: tip, time: now))
         }
     }
     mutating func down(_ now: Double) {
+        guard overPaper else { return }
         guard strokes.count < 128, count < 24000 else { limitReached = true; return }
         current = [Sample(point: tip, time: now)]
     }
@@ -214,7 +233,17 @@ private final class WandPaper: NSView {
         }
         pad.strokes.forEach(paint)
         paint(pad.current)
+        guard pad.overPaper else { return }
         let ring = NSBezierPath(ovalIn: NSRect(x: pad.tip.x-7, y: pad.tip.y-7, width: 14, height: 14))
+        NSColor.white.setStroke(); ring.lineWidth = 2; ring.stroke()
+    }
+}
+
+private final class WandFooterTip: NSView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func draw(_ dirtyRect: NSRect) {
+        let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 3, dy: 3))
+        NSColor.black.setStroke(); ring.lineWidth = 4; ring.stroke()
         NSColor.white.setStroke(); ring.lineWidth = 2; ring.stroke()
     }
 }
@@ -233,9 +262,15 @@ private final class WandPaper: NSView {
     var reading = false, pending = false
     var worker: Task<Void, Never>?
 
-    init?(finish: @escaping () -> Void, alive: @escaping () -> Bool) {
+    private let fromHUD: Bool
+    private let footerTip = WandFooterTip(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
+    private var footerPress = false
+    private weak var pressedButton: NSButton?
+
+    init?(fromHUD: Bool, finish: @escaping () -> Void, alive: @escaping () -> Bool) {
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return nil }
+        self.fromHUD = fromHUD
         self.finish = finish; self.alive = alive
         target = WandWritingTarget.focused()
         let area = screen.visibleFrame
@@ -282,9 +317,12 @@ private final class WandPaper: NSView {
         button(NSButton(), "Clear", NSRect(x: 122,y: 21,width: 88,height: 40), #selector(clear))
         button(NSButton(), "Cancel", NSRect(x: 220,y: 21,width: 96,height: 40), #selector(cancel))
         button(submit, "Submit", NSRect(x: 655,y: 21,width: 201,height: 87), #selector(commit))
-        let help = NSTextField(labelWithString: "Bottom left to undo   ·   Both left to submit")
+        let help = NSTextField(labelWithString: fromHUD
+            ? "Point at a button and press the HUD key."
+            : "Bottom left to undo   ·   Both left to submit")
         label(help, NSRect(x: 334,y: 29,width: 320,height: 22), .systemFont(ofSize: 15))
         help.textColor = .secondaryLabelColor
+        if fromHUD { root.addSubview(footerTip) }
         update()
         // PencilKit needs a visible client. Leave the editing app in front.
         panel.orderFrontRegardless(); panel.displayIfNeeded()
@@ -293,7 +331,10 @@ private final class WandPaper: NSView {
     func update(_ message: String? = nil) {
         let pad = paper.pad
         paper.needsDisplay = true
-        hint.stringValue = "Hold the top left button to write. Release and touch the pad to move."
+        updateTip()
+        hint.stringValue = fromHUD
+            ? "Hold the HUD button to write. Release and touch the pad to move."
+            : "Hold the top left button to write. Release and touch the pad to move."
         preview.stringValue = message ?? (pad.limitReached ? "Undo or clear to make room." :
             !pad.preview.isEmpty ? pad.preview : pad.strokes.isEmpty ? "Write a word or a short phrase" : "Reading…")
         preview.toolTip = pad.preview.isEmpty ? nil : pad.preview
@@ -302,13 +343,44 @@ private final class WandPaper: NSView {
 
     func move(_ x: CGFloat, _ y: CGFloat, _ now: Double) {
         guard !pending else { return }
-        paper.pad.move(x, y, now); paper.needsDisplay = true
+        paper.pad.move(x, y, now, extraHeight: fromHUD ? paper.frame.minY : 0)
+        paper.needsDisplay = true
+        updateTip()
+    }
+
+    private var tipPosition: CGPoint {
+        CGPoint(x: paper.frame.minX + paper.pad.tip.x, y: paper.frame.maxY - paper.pad.tip.y)
+    }
+    private var hovered: NSButton? {
+        panel.contentView?.subviews.compactMap { $0 as? NSButton }.first { $0.frame.contains(tipPosition) && $0.isEnabled }
+    }
+    private func updateTip() {
+        guard fromHUD else { return }
+        footerTip.isHidden = paper.pad.overPaper
+        footerTip.setFrameOrigin(CGPoint(x: tipPosition.x - 10, y: tipPosition.y - 10))
+        // Use the native buttons’ real frames as the only hit targets.
+        for case let button as NSButton in panel.contentView?.subviews ?? [] {
+            button.highlight(button === hovered && (!footerPress || button === pressedButton))
+        }
     }
     func act(_ action: WandWritingButtons.Action, _ now: Double) {
         guard !pending else { return }
         switch action {
-        case .down: paper.pad.down(now); update()
-        case .up: paper.pad.up(); read()
+        case .down:
+            footerPress = fromHUD && !paper.pad.overPaper
+            if footerPress { pressedButton = hovered; return }
+            paper.pad.down(now); update()
+        case .up:
+            if footerPress {
+                footerPress = false
+                let selected = pressedButton
+                pressedButton = nil
+                if let selected, selected === hovered, let action = selected.action {
+                    selected.sendAction(action, to: selected.target)
+                }
+                return
+            }
+            paper.pad.up(); read()
         case .undo: undo()
         case .submit:
             // A top-first chord can look like the start of a new dot.
@@ -381,7 +453,9 @@ final class WandWritingSession {
     var active: Bool { lock.withLock { valid } }
     @MainActor private var display: AnyObject?
     private let didEnd: (WandWritingSession) -> Void
-    init(didEnd: @escaping (WandWritingSession) -> Void) {
+    private let fromHUD: Bool
+    init(fromHUD: Bool = false, didEnd: @escaping (WandWritingSession) -> Void) {
+        self.fromHUD = fromHUD
         self.didEnd = didEnd
     }
     func end() {
@@ -396,7 +470,7 @@ final class WandWritingSession {
         DispatchQueue.main.async { [weak self] in
             guard #available(macOS 27, *), let self, self.active else { return }
             if action == .open {
-                self.display = WandWritingHUD(finish: { [weak self] in self?.end() },
+                self.display = WandWritingHUD(fromHUD: self.fromHUD, finish: { [weak self] in self?.end() },
                     alive: { [weak self] in self?.active == true })
                 if self.display == nil { self.end() }
             } else { (self.display as? WandWritingHUD)?.act(action, time) }

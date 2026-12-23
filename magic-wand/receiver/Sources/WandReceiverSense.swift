@@ -597,36 +597,53 @@ extension WandReceiver {
         return false
     }
 
+    // Ethan’s Draw to Text widget borrows just the HUD key, so it also
+    // works on the two-key grip. The chord keeps its original controls.
+    func writeFromHUD() {
+        guard writingSupported, writingAvailable, hudSession, acceptHUDContext,
+              !hudButtonHeld, handwriting == nil, !writingButtons.draining,
+              !senseRoleRouter.hasHeldControls, !screenshot.ownsPointer else { return }
+        writingButtons.beginFromHUD()
+        beginWriting(at: ProcessInfo.processInfo.systemUptime, fromHUD: true)
+    }
+
+    private var writingAvailable: Bool {
+        ready && !restoring && !actionPause.paused && !recording.isRecording &&
+            !screenshotActive && (!screenshot.ownsPointer || screenshot.isTracing) &&
+            !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons == 0 &&
+            selectedReviewMode == nil
+    }
+
+    private func beginWriting(at time: Double, fromHUD: Bool) {
+        if screenshot.isTracing { endScreenshot(reason: "writing", contextActive: false) }
+        if hudSession || hudButtonHeld { closeHUD(reason: "writing", notifyNative: !fromHUD) }
+        hudButtonLastRelease = -100
+        hudButtonTap?.invalidate(); hudButtonTap = nil; hudButtonClosedTap = false
+        let session = WandWritingSession(fromHUD: fromHUD) { [weak self] finished in
+            WandInputLane.shared.async { [weak self] in
+                if self?.handwriting === finished { self?.stopWriting() }
+            }
+        }
+        handwriting = session
+        touchRecenter.cancel()
+        takeScreenshotPointer(follow: "moveLatched")
+        dwell.follow(false); dwellTimer?.invalidate(); dwellTimer = nil
+        session.send(.open, at: time)
+        status()
+    }
+
     func writingMask(_ mapped: Int, synthetic: Bool, at time: Double, top: Bool? = nil) -> Int? {
         guard writingSupported else {
             stopWriting(); return nil
         }
         let bottom = WandSenseButtons.hudButton
-        let available = ready && !restoring && !actionPause.paused && !recording.isRecording &&
-            !screenshotActive && (!screenshot.ownsPointer || screenshot.isTracing) &&
-            !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons == 0 &&
-            selectedReviewMode == nil && (!hudSession || hudButtonHeld) && mapped & ~bottom == 0
+        let available = writingAvailable && (!hudSession || hudButtonHeld) && mapped & ~bottom == 0
         if !available && handwriting != nil { stopWriting() }
         let action = writingButtons.route(top: top ?? senseRoleRouter.circleDown, bottom: mapped & bottom != 0,
             synthetic: synthetic, eligible: available, open: handwriting != nil)
         switch action {
         case .pass: return nil
-        case .open:
-            if screenshot.isTracing { endScreenshot(reason: "writing", contextActive: false) }
-            if hudSession || hudButtonHeld { closeHUD(reason: "writing") }
-            hudButtonLastRelease = -100
-            hudButtonTap?.invalidate(); hudButtonTap = nil; hudButtonClosedTap = false
-            let session = WandWritingSession { [weak self] finished in
-                WandInputLane.shared.async { [weak self] in
-                    if self?.handwriting === finished { self?.stopWriting() }
-                }
-            }
-            handwriting = session
-            touchRecenter.cancel()
-            takeScreenshotPointer(follow: "moveLatched")
-            dwell.follow(false); dwellTimer?.invalidate(); dwellTimer = nil
-            session.send(.open, at: time)
-            status()
+        case .open: beginWriting(at: time, fromHUD: false)
         case .consume: break
         default: handwriting?.send(action, at: time)
         }

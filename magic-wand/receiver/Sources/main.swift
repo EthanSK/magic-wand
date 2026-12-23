@@ -348,6 +348,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         refreshPointerDisplays()
         displayObserver=NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main){[weak self] _ in WandInputLane.shared.async {self?.refreshPointerDisplays()}}
+        context.onBeginHandwriting = { [weak self] in self?.writeFromHUD() }
         context.onChange = {[weak self] active in
             guard let self,self.ready,!self.restoring else{return}
             // Agentic Mouse closes the HUD after a completed action. It already

@@ -274,7 +274,8 @@ function motes(scene,random,uniforms){
       void main(){
         vec2 q=gl_PointCoord-.5;
         float alpha=mix(exp(-16.*dot(q,q)),1.-smoothstep(.25,.5,length(q)),blur);
-        gl_FragColor=vec4(vec3(.972,.707,.329)*light*alpha,1.);
+        // Dust you only just notice in the lamplight, not gold glitter.
+        gl_FragColor=vec4(vec3(.93,.72,.44)*.46*light*alpha,1.);
       }`
   });
   const dust=new T.Points(geometry,material);

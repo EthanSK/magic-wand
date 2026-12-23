@@ -53,6 +53,25 @@ import PencilKit
         precondition(!pad.accept("old", for: old) && pad.strokes.isEmpty && pad.preview.isEmpty)
         pad.move(-800,1000,3)
         precondition(pad.tip.x == 5 && pad.tip.y == WandWritingPad.size.height-5)
+        var hud = WandWritingButtons()
+        hud.beginFromHUD()
+        func key(_ held: Bool, synthetic: Bool = false) -> WandWritingButtons.Action {
+            hud.route(top: false, bottom: held, synthetic: synthetic, eligible: true, open: true)
+        }
+        precondition(key(false) == .consume && key(true, synthetic: true) == .consume)
+        for _ in 0..<3 {
+            precondition(key(true) == .down && key(true) == .consume)
+            precondition(key(false) == .up && key(false) == .consume)
+        }
+        precondition(key(true) == .down)
+        hud.cancel()
+        precondition(hud.draining && key(false) == .consume && !hud.draining)
+        pad.down(4); pad.move(20, 400, 4.5, extraHeight: 128)
+        precondition(pad.overPaper)
+        pad.up(); pad.move(10, 400, 5, extraHeight: 128)
+        precondition(!pad.overPaper)
+        pad.down(5.1); pad.up()
+        precondition(pad.strokes.count == 1 && pad.current.isEmpty)
         print("handwriting passed")
     }
 }

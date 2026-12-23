@@ -5,6 +5,7 @@ import Darwin
 final class WandContextListener {
     private var fd:Int32 = -1
     private var source:DispatchSourceRead?
+    var onBeginHandwriting:(()->Void)?
     var onChange:((Bool)->Void)?
     var onModeChange:((String?)->Void)?
     var onSelectionChange:((String?)->Void)?
@@ -55,6 +56,14 @@ final class WandContextListener {
                   abs(Date().timeIntervalSince1970-time)<0.8,
                   let app=NSRunningApplication(processIdentifier:pid),
                   app.bundleURL?.standardizedFileURL.path == "/Applications/AgenticMouse.app" else {continue}
+            // A one-shot Draw to Text handoff must belong to the wheel we
+            // already know. Never accept it as a heartbeat or a new lease.
+            if v["beginHandwriting"] as? Bool == true {
+                if !a, isActive, pid == appPID, !screenshotActive, !switchAppAdjusting {
+                    onBeginHandwriting?()
+                }
+                continue
+            }
             active=a;appPID=pid;received=Date()
             let rawMode=v["appMode"] as? String ?? ""
             let mode=a && !rawMode.isEmpty && rawMode.count<=32 && rawMode.allSatisfy({$0.isLetter}) ? rawMode : nil

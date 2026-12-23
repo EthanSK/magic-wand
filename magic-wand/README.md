@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.76 (287) adds Draw to Text to the home HUD with Agentic Mouse 1.4.11 (498). Hold the HUD button to write, then point at Submit and press it again. The Debug View has a new night sky and shows the two lower keys.
 - Receiver 1.3.75 (286) points the Wand in the Debug View header at your cursor. Calibration and navigation messages have their own animations.
 - Receiver 1.3.74 (285) adds two shortcuts on a calibrated Sense. Hold the mouse button first. Press bottom left for the current app’s HUD or hold bottom right to draw a screenshot.
 - Receiver 1.3.73 (284) removes the black outline from screenshot lines and tips. Touch the pad for a yellow-green light and press for turquoise. The guide explains both ways to use the HUD.
@@ -386,7 +387,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.75 (286) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
+Receiver 1.3.76 (287) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

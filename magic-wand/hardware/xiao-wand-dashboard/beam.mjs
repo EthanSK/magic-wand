@@ -86,17 +86,19 @@ const light=/* glsl */`
       float bend=phase*.7-7.*t;
       float filament=offset-.0065*envelope*sin(bend);
       float d=abs(filament)/width;
-      c=(.41+.27*pulse)*a*exp(-d*.104);
+      // One hot thread with a few finer ones around it. Eight wide glowing
+      // strands merged into a neon tube and hid the sky behind them.
+      c=(.20+.20*pulse)*a*exp(-d*.13);
       c+=mix(a,vec3(1.),.73)*(.97+.57*pulse)*exp(-d*1.3);
-      for(int i=0;i<8;i++){
-        float j=float(i),winding=(i<5?1.:-1.);
+      for(int i=0;i<5;i++){
+        float j=float(i),winding=(i<3?1.:-1.);
         float angle=winding*(t*(6.5+.67*abs(twist)) - phase)+j*2.40+.58*sin(j*4.+t*8.-age*4.);
         float radius=(.009+.004*j+.009*pulse+.013*attack)*envelope;
         float d=abs(offset-radius*sin(angle))/width;
         vec3 hue=mix(a,b,.5+.49*cos(j*3.7+t*3.-phase*.45));
         float face=.56+.44*cos(angle);
         float strength=(.26+.65*face+.34*pulse)*(1.-.05*j);
-        c+=hue*strength*(exp(-d*1.53)+.112*exp(-d*.22));
+        c+=.74*hue*strength*(exp(-d*1.53)+.06*exp(-d*.26));
       }
       c*=smoothstep(0.,.022,belly)*mix(1.,smoothstep(.65,1.22,edge/bodyRadius),grip);
       c*=.88+.3*flare+.66*attack;
@@ -111,7 +113,7 @@ const light=/* glsl */`
         float arc=.5+.5*cos(theta);
         float orbit=arcRadius*(1.07+.19*sin(theta*2.+side*.67));
         float r=abs(edge-orbit)/width;
-        c+=grip*mix(a,b,float(i))*(.92*exp(-r*1.24)+.19*exp(-r*.135))*arc*arc;
+        c+=grip*mix(a,b,float(i))*(.78*exp(-r*1.24)+.09*exp(-r*.16))*arc*arc;
       }
       float shell=bodyRadius*(.72+2.*(1.-exp(-age*4.7)));
       c+=grip*b*attack*exp(-abs(edge-shell)/(1.5*width));

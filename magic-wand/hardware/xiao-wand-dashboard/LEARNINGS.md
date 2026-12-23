@@ -101,3 +101,13 @@ roles look like unavailable actions. Show the roles as text and reserve the
 connection buttons for standalone use. Keep the confirmed pause state visible
 beside Resume even when a command fails. Check both states at the actual
 Receiver width and with the secondary features expanded.
+
+## 2026-12-23 · Check the sky in motion and at rest
+
+A long-running disc can turn soft even when the first frame looks sharp.
+Keep turns within a bounded range when the angular velocity differs by
+radius. Sampling shifted copies of the whole sky also duplicated individual
+stars. Check a bright star beside the lens during a cast and after it slows.
+Changing the live sky alone leaves the old loading image visible on small
+screens with reduced motion. Export the matching still with
+`scripts/render_observatory.py` and check the native header too.
