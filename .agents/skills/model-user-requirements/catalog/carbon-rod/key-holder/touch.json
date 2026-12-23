@@ -178,5 +178,15 @@
     "id": "touch-play-report",
     "status": "evidence",
     "text": "After R121 the user found the sideways guidance good but observed some lift and sliding of the board on top. A thicker locating land and slightly shorter openings were suggested. Actual play, hole sizes and the exact fitted revision mix are unmeasured."
+  },
+  {
+    "id": "touch-clip-capture",
+    "status": "active",
+    "text": "Ensure both removable touch board clips seat fully under the post heads on the fitted board and stay on during normal use. Use flat tops comfortable under a thumb and take up play between each post and the rim of the board hole where printable. Use a positive catch with an easy deliberate release. Keep the posts low, preserve the R123 locating lands and avoid loading the board, hinge or click."
+  },
+  {
+    "id": "r123-touch-clip-release",
+    "status": "evidence",
+    "text": "After the R123 touch fit print, the old clips were reported to pop off and the part did not come up high enough. The board feels much more secure but still moves a little. A flat cap seated between the post and the ring of the hole was suggested after thicker clips. The fitted mix, actual exposed height, seating and direction of escape are unverified."
   }
 ]

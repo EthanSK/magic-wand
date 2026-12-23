@@ -111,6 +111,15 @@ Check the closest point along the entire slide and the final positions
 of the other parts. In the slice, check the narrow slot above the
 removable ring and both sets of contact ribs separately from the bore.
 
+For the [R125 flat touch caps](hardware/carbon-rod-holders-r125-board-clips/),
+check the post and its cap as a pair. Keeping the neck unchanged did
+not guarantee that earlier clips stayed on the fitted board. Compare
+straight withdrawal with the tilted release path and check for the seat
+tooth in the last layers of both caps. Check the width of each inward
+step in the cap channel against the printed line width. On a mixed plate,
+give the tall grip and small pieces the same layer schedule so the tower
+can follow them, then recheck the grip ribs and both post shoulders.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

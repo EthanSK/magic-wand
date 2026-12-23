@@ -1,6 +1,12 @@
 {
-  "current": "r124",
+  "current": "r125",
   "versions": [
+    {
+      "id": "r125",
+      "label": "R125 \u00b7 Flat touch caps",
+      "guide": "../../carbon-rod-holders-r125-board-clips/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r124",
       "label": "R124 \u00b7 Lower grip",

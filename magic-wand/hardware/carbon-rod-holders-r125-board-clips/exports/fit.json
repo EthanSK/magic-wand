@@ -1,0 +1,78 @@
+{
+  "guide": "b4e8a18768a2316f92c7b49ee8e3b1fa74c2ae01b37737eac7000f6b1fc49c07",
+  "prior": {
+    "board_on_posts_mm": {
+      "x": [
+        0.1291,
+        0.1291
+      ],
+      "y": [
+        0.1558,
+        0.1206
+      ]
+    },
+    "bar_in_paddle_mm": {
+      "x": [
+        0.09,
+        0.09
+      ],
+      "y": [
+        0.09,
+        0.09
+      ]
+    },
+    "post_to_board_mm": 0.10818,
+    "board_twist_deg": [
+      0.8911,
+      0.8911
+    ]
+  },
+  "now": {
+    "board_on_posts_mm": {
+      "x": [
+        0.1291,
+        0.1291
+      ],
+      "y": [
+        0.1558,
+        0.1206
+      ]
+    },
+    "bar_in_paddle_mm": {
+      "x": [
+        0.09,
+        0.09
+      ],
+      "y": [
+        0.09,
+        0.09
+      ]
+    },
+    "post_to_board_mm": 0.10818,
+    "board_twist_deg": [
+      0.8909,
+      0.8909
+    ]
+  },
+  "old_under_head_play_mm": 0.8,
+  "new_under_head_play_mm": 0.32,
+  "total_height_mm": 3.2,
+  "cap_seat_depth_mm": 0.4,
+  "release_angle_deg": 12.0,
+  "retention": {
+    "clip_left": {
+      "samples": 241,
+      "peak_overlap_mm3": 4.2631523377696754e-06,
+      "straight_lift_interference_mm3": 0.02580860191386805,
+      "straight_pull_interference_mm3": 0.1276335550593212
+    },
+    "clip_right": {
+      "samples": 241,
+      "peak_overlap_mm3": 5.8261200643260034e-06,
+      "straight_lift_interference_mm3": 0.02580860191386794,
+      "straight_pull_interference_mm3": 0.1276337249577489
+    }
+  },
+  "shank_root_and_click_unchanged": true,
+  "physical_fit_verified": false
+}

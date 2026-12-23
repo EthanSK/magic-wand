@@ -1,0 +1,170 @@
+{
+  "names": [
+    "DFR_Post_Bar",
+    "Lower_Grip",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right"
+  ],
+  "parts": {
+    "DFR_Post_Bar": {
+      "adhesion_panel": {
+        "size": [
+          32,
+          18
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 2.0
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          132.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          58.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          17.90999984741211
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../DFR_Post_Bar-assembly.stl",
+      "source_sha256": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3"
+    },
+    "Lower_Grip": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          76.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          86.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r124-lower-grip/exports/Lower_Grip-assembly.stl",
+      "source_sha256": "a404581b7e5aeb3d91c260d0335cb4a142eea573415436ec1943f9e809ec695d"
+    },
+    "DFR_Clip_Left": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          139.75
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          70.33
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          24.099999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../DFR_Clip_Left-assembly.stl",
+      "source_sha256": "9f93f59b4e011b7bef811f6b968fd44178eaec741af61e61d206169f2ddffe7b"
+    },
+    "DFR_Clip_Right": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          124.25
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          116.33
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          24.099999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../DFR_Clip_Right-assembly.stl",
+      "source_sha256": "0a16eb7d432b6660b88c68ba51da11ba1f2be73b6beaf81dff1be1e9a16bf6c8"
+    }
+  },
+  "layout_sha256": "9ea01d0ba994ef3b4edc779b7749b4c3805902fd73c11c95cd6e388e4cdc2a08"
+}

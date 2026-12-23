@@ -1,0 +1,19 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "66f5fe9294c67f253e887351cd6db96543e257809702ab0cec6ffaaeefc1e987",
+  "file": "R125-Flat-Caps-and-Grip-A1-mini-PETG-print-only.3mf",
+  "sha256": "5e5f954d696585eef40bda91691501978f97c2601afcae67ab75fb1149d03c27",
+  "gcode_sha256": "7ead1b1b2cc52048263f322881e8981225107f5d17b998af2e8ac9feb5150c11",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Lower_Grip"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "1b1a9d393f8d9273aa393fd4fd15fcc4b6b2c9b8480e23486e60fd8ce5df060e",
+    "layout.frame.json": "74b3ac0c9be5860eff7ce6d04c44dc58048ae1497028b67e8fa7098f6a9c4c07",
+    "fit.json": "8b24a6eac32596510d777f997cb74e81f50a674703ce19c37b07dfa1db68aff3"
+  }
+}
