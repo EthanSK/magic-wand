@@ -668,16 +668,21 @@ extension WandReceiver {
             stopWriting(); return nil
         }
         let bottom = WandSenseButtons.hudButton
-        let available = writingAvailable && (!hudSession || hudButtonHeld) && mapped & ~bottom == 0
+        // Ethan's mouse switch becomes the pen inside Draw to Text. Take it
+        // before the native click/scroll router, including the final release.
+        // A mouse press alone outside writing must never arm a new chord.
+        let mouse = WandSenseButtons.mouseButton
+        let owned = bottom | (handwriting != nil || writingButtons.draining ? mouse : 0)
+        let available = writingAvailable && (!hudSession || hudButtonHeld) && mapped & ~owned == 0
         if !available && handwriting != nil { stopWriting() }
         let action = writingButtons.route(top: top ?? senseRoleRouter.circleDown, bottom: mapped & bottom != 0,
-            synthetic: synthetic, eligible: available, open: handwriting != nil)
+            synthetic: synthetic, eligible: available, open: handwriting != nil, mouse: mapped & mouse != 0)
         switch action {
         case .pass: return nil
         case .open: beginWriting(at: time, fromHUD: false)
         case .consume: break
         default: handwriting?.send(action, at: time)
         }
-        return mapped & ~bottom
+        return mapped & ~owned
     }
 }

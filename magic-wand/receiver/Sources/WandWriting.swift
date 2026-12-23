@@ -26,9 +26,9 @@ struct WandWritingButtons {
         armed = false
     }
 
-    mutating func route(top: Bool, bottom: Bool, synthetic: Bool, eligible: Bool, open: Bool) -> Action {
+    mutating func route(top: Bool, bottom: Bool, synthetic: Bool, eligible: Bool, open: Bool, mouse: Bool = false) -> Action {
         if synthetic { return open || draining ? .consume : .pass }
-        let keys = (top ? 1 : 0) | (bottom ? 2 : 0)
+        let keys = (top ? 1 : 0) | (bottom ? 2 : 0) | ((open || draining) && mouse ? 4 : 0)
         defer { previous = keys }
         if keys == 0 { armed = eligible || open }
         if draining {
@@ -36,9 +36,12 @@ struct WandWritingButtons {
             return .consume
         }
         if !open && !eligible { armed = false; return .pass }
-        if fromHUD && open {
-            if bottom && previous & 2 == 0 { drawing = true; return .down }
-            if !bottom && drawing { drawing = false; return .up }
+        // Keep the old pen key. Overlapping it with the switch must still
+        // produce exactly one stroke. Neither release can click underneath.
+        if open && (fromHUD || mouse || previous & 4 != 0) {
+            let pen = mouse || (fromHUD ? bottom : top)
+            if pen && !drawing { drawing = true; return .down }
+            if !pen && drawing { drawing = false; return .up }
             return .consume
         }
         if keys == 3 && armed && previous != 3 {
@@ -63,6 +66,12 @@ struct WandWritingPad {
     static let size = CGSize(width: 832, height: 292)
     static let origin = CGPoint(x: 96, y: 148)
     var tip = origin
+    private(set) var canvas = size
+    mutating func place(in size: CGSize, at start: CGPoint) {
+        canvas = size
+        tip = start
+        move(0,0,0)
+    }
     private(set) var strokes: [Stroke] = []
     private(set) var current: Stroke = []
     private(set) var revision = 0
@@ -71,11 +80,11 @@ struct WandWritingPad {
     private var count = 0
     // Only a lifted pen may leave the paper for the buttons below it.
     // Reaching the bottom of a stroke must never submit the word.
-    var overPaper: Bool { tip.y < Self.size.height }
+    var overPaper: Bool { tip.y < canvas.height }
     mutating func move(_ dx: CGFloat, _ dy: CGFloat, _ now: Double, extraHeight: CGFloat = 0) {
         guard dx.isFinite, dy.isFinite else { return }
-        let bottom = Self.size.height + (current.isEmpty ? extraHeight : 0)
-        tip = CGPoint(x: max(5, min(Self.size.width - 5, tip.x + dx)),
+        let bottom = canvas.height + (current.isEmpty ? extraHeight : 0)
+        tip = CGPoint(x: max(5, min(canvas.width - 5, tip.x + dx)),
                       y: max(5, min(bottom - 5, tip.y + dy)))
         if let last = current.last, last.point != tip {
             if count + current.count >= 24000 { limitReached = true; return }
@@ -107,7 +116,6 @@ struct WandWritingPad {
     }
     mutating func clear() {
         strokes = []; current = []; count = 0; limitReached = false
-        tip = Self.origin
         changed()
     }
     private mutating func changed() { revision += 1; preview = "" }
@@ -117,6 +125,30 @@ struct WandWritingPad {
         preview = (text ?? "").components(separatedBy: .controlCharacters.union(.whitespacesAndNewlines))
             .filter { !$0.isEmpty }.joined(separator: " ")
         return true
+    }
+}
+
+struct WandWritingDraft {
+    private(set) var parts: [String] = []
+    private(set) var shifted = false
+    func text(_ word: String) -> String {
+        parts.joined() + styled(word)
+    }
+    private func styled(_ word: String) -> String {
+        shifted ? word.prefix(1).uppercased() + String(word.dropFirst()) : word
+    }
+    mutating func shift() { shifted.toggle() }
+    mutating func separate(_ separator: String, pad: inout WandWritingPad) {
+        guard pad.current.isEmpty, !pad.preview.isEmpty || pad.strokes.isEmpty,
+              separator == " " || separator == "\n" else { return }
+        parts.append(styled(pad.preview) + separator)
+        shifted = false
+        pad.clear()
+    }
+    mutating func undo() {
+        guard var last = parts.popLast() else { return }
+        last.removeLast()
+        if !last.isEmpty { parts.append(last) }
     }
 }
 
@@ -191,6 +223,9 @@ struct WandWritingTarget {
         guard AXUIElementCopyAttributeValue(field, kAXSelectedTextRangeAttribute as CFString, &range) == .success,
               range != nil, let down = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
               let up = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false) else { return false }
+        // New line is text only. Never turn a line break into a key press
+        // in a browser or chat that could interpret it as Send.
+        guard !text.contains("\n") else { return false }
         let units = Array(text.utf16)
         down.flags = []; up.flags = []
         down.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
@@ -205,52 +240,62 @@ struct WandWritingTarget {
 private final class WandPaper: NSView {
     var pad = WandWritingPad()
     override var isFlipped: Bool { true }
-    override func draw(_ dirtyRect: NSRect) {
-        let paper = NSBezierPath(roundedRect: bounds, xRadius: 17, yRadius: 17)
-        NSColor(calibratedRed: 0.08, green: 0.11, blue: 0.17, alpha: 1).setFill()
-        paper.fill()
-        NSColor.white.withAlphaComponent(0.12).setStroke()
-        for line in [78, 146, 214] {
-            let guide = NSBezierPath()
-            if line != 214 { guide.setLineDash([3, 5], count: 2, phase: 0) }
-            guide.move(to: CGPoint(x: 18, y: line))
-            guide.line(to: CGPoint(x: Int(bounds.width) - 18, y: line))
-            guide.stroke()
+    private var ink: [CAShapeLayer] = []
+    private let tip = CAShapeLayer()
+    // The pen tip follows each sample. Only the live stroke changes. Keep
+    // finished quadratic curves frozen and the raw points intact for PencilKit.
+    func refresh(scale: CGFloat) {
+        guard let layer else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let count = pad.strokes.count + (pad.current.isEmpty ? 0 : 1)
+        while ink.count > count { ink.removeLast().removeFromSuperlayer() }
+        if count > ink.count {
+            let mark = CAShapeLayer()
+            mark.frame = bounds
+            mark.contentsScale = scale
+            mark.strokeColor = NSColor.cyan.cgColor
+            mark.fillColor = nil
+            mark.lineWidth = 3
+            mark.lineJoin = .round
+            mark.lineCap = .round
+            layer.addSublayer(mark)
+            ink.append(mark)
         }
-        let ink = NSColor(calibratedRed: 0.48, green: 0.92, blue: 1, alpha: 1)
-        ink.setStroke(); ink.setFill()
-        func paint(_ stroke: WandWritingPad.Stroke) {
-            guard let first = stroke.first else { return }
-            if stroke.count == 1 {
-                NSBezierPath(ovalIn: CGRect(x: first.point.x-3, y: first.point.y-3, width: 6, height: 6)).fill()
-                return
-            }
-            let path = NSBezierPath()
-            path.lineWidth = 4; path.lineCapStyle = .round; path.lineJoinStyle = .round
+        if let first = pad.current.first {
+            let path = CGMutablePath()
             path.move(to: first.point)
-            for sample in stroke.dropFirst() { path.line(to: sample.point) }
-            path.stroke()
+            var last = first.point
+            for sample in pad.current.dropFirst() {
+                let p = sample.point
+                path.addQuadCurve(to: CGPoint(x: (p.x+last.x)/2, y: (p.y+last.y)/2), control: last)
+                last = p
+            }
+            path.addLine(to: CGPoint(x: last.x + (pad.current.count == 1 ? 0.01 : 0), y: last.y))
+            ink.last?.path = path
         }
-        pad.strokes.forEach(paint)
-        paint(pad.current)
-        guard pad.overPaper else { return }
-        let ring = NSBezierPath(ovalIn: NSRect(x: pad.tip.x-7, y: pad.tip.y-7, width: 14, height: 14))
-        NSColor.white.setStroke(); ring.lineWidth = 2; ring.stroke()
-    }
-}
-
-private final class WandFooterTip: NSView {
-    override func hitTest(_ point: NSPoint) -> NSView? { nil }
-    override func draw(_ dirtyRect: NSRect) {
-        let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 3, dy: 3))
-        NSColor.black.setStroke(); ring.lineWidth = 4; ring.stroke()
-        NSColor.white.setStroke(); ring.lineWidth = 2; ring.stroke()
+        if tip.superlayer == nil {
+            tip.contentsScale = scale
+            tip.strokeColor = NSColor.white.cgColor
+            tip.fillColor = NSColor.black.withAlphaComponent(0.38).cgColor
+            tip.lineWidth = 2
+            tip.zPosition = 1
+            tip.path = CGPath(ellipseIn: CGRect(x:-7,y:-7,width:14,height:14), transform:nil)
+            layer.addSublayer(tip)
+        }
+        tip.position = pad.tip
     }
 }
 
 @available(macOS 27, *)
 @MainActor private final class WandWritingHUD: NSObject {
     let panel: NSPanel
+    let canvas: NSPanel
+    var draft = WandWritingDraft()
+    let shiftButton = NSButton()
+    let spaceButton = NSButton()
+    let lineButton = NSButton()
     let paper = WandPaper()
     let preview = NSTextField(labelWithString: "")
     let hint = NSTextField(labelWithString: "")
@@ -263,7 +308,6 @@ private final class WandFooterTip: NSView {
     var worker: Task<Void, Never>?
 
     private let fromHUD: Bool
-    private let footerTip = WandFooterTip(frame: NSRect(x: 0, y: 0, width: 20, height: 20))
     private var footerPress = false
     private weak var pressedButton: NSButton?
 
@@ -274,12 +318,30 @@ private final class WandFooterTip: NSView {
         self.finish = finish; self.alive = alive
         target = WandWritingTarget.focused()
         let area = screen.visibleFrame
-        let size = NSSize(width: 880, height: 486)
+        let size = NSSize(width: 804, height: 150)
         let scale = min(1, (area.width-20)/size.width, (area.height-20)/size.height)
-        let frame = NSRect(x: area.midX-size.width*scale/2, y: area.midY-size.height*scale/2,
+        let frame = NSRect(x: area.midX-size.width*scale/2, y: area.minY+16,
                            width: size.width*scale, height: size.height*scale)
-        panel = NSPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        func floating(_ rect: CGRect) -> NSPanel {
+            NSPanel(contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        }
+        panel = floating(frame)
+        canvas = floating(screen.frame)
         super.init()
+        // Only the small toolbar receives physical mouse clicks. A full-size
+        // transparent window must never block the desktop or take focus.
+        canvas.isOpaque = false
+        canvas.backgroundColor = .clear
+        canvas.ignoresMouseEvents = true
+        canvas.hasShadow = false
+        canvas.hidesOnDeactivate = false
+        canvas.isReleasedWhenClosed = false
+        canvas.level = .floating
+        canvas.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary]
+        canvas.contentView = paper
+        paper.frame = CGRect(origin:.zero,size:screen.frame.size)
+        paper.wantsLayer = true
+        paper.pad.place(in:screen.frame.size, at:CGPoint(x:mouse.x-screen.frame.minX, y:screen.frame.maxY-mouse.y))
         panel.isOpaque = false; panel.backgroundColor = .clear; panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false; panel.hasShadow = true; panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -294,13 +356,12 @@ private final class WandFooterTip: NSView {
             field.frame = rect; field.font = font; field.lineBreakMode = .byTruncatingTail
             field.textColor = .white; root.addSubview(field)
         }
-        let heading = NSTextField(labelWithString: "Handwriting")
-        label(heading, NSRect(x: 24,y: 438,width: 190,height: 30), .systemFont(ofSize: 23, weight: .semibold))
-        label(hint, NSRect(x: 200,y: 443,width: 648,height: 20), .systemFont(ofSize: 15))
+        let heading = NSTextField(labelWithString: "Draw to Text")
+        label(heading, NSRect(x: 19,y: 108,width: 158,height: 29), .systemFont(ofSize: 21, weight: .semibold))
+        label(hint, NSRect(x: 182,y: 113,width: 602,height: 21), .systemFont(ofSize: 14))
         hint.textColor = .secondaryLabelColor; hint.alignment = .right
-        paper.frame = NSRect(origin: CGPoint(x: 24, y: 128), size: WandWritingPad.size)
-        root.addSubview(paper)
-        label(preview, NSRect(x: 24,y: 73,width: 615,height: 38), .systemFont(ofSize: 25, weight: .medium))
+        label(preview, NSRect(x: 19,y: 60,width: 767,height: 39), .systemFont(ofSize: 23, weight: .medium))
+        preview.lineBreakMode = .byTruncatingHead
         func button(_ b: NSButton, _ title: String, _ rect: NSRect, _ action: Selector) {
             b.title = title; b.frame = rect; b.bezelStyle = .regularSquare
             b.font = .systemFont(ofSize: b === submit ? 23 : 15, weight: .semibold)
@@ -313,61 +374,68 @@ private final class WandFooterTip: NSView {
             }
             root.addSubview(b)
         }
-        button(NSButton(), "Undo", NSRect(x: 24,y: 21,width: 88,height: 40), #selector(undo))
-        button(NSButton(), "Clear", NSRect(x: 122,y: 21,width: 88,height: 40), #selector(clear))
-        button(NSButton(), "Cancel", NSRect(x: 220,y: 21,width: 96,height: 40), #selector(cancel))
-        button(submit, "Submit", NSRect(x: 655,y: 21,width: 201,height: 87), #selector(commit))
-        let help = NSTextField(labelWithString: fromHUD
-            ? "Point at a button and press the HUD key."
-            : "Bottom left to undo   ·   Both left to submit")
-        label(help, NSRect(x: 334,y: 29,width: 320,height: 22), .systemFont(ofSize: 15))
-        help.textColor = .secondaryLabelColor
-        if fromHUD { root.addSubview(footerTip) }
+        button(shiftButton, "⇧ Shift", NSRect(x: 15,y: 14,width: 88,height: 38), #selector(shift))
+        button(spaceButton, "Space", NSRect(x: 110,y: 14,width: 102,height: 38), #selector(space))
+        button(lineButton, "New line", NSRect(x: 219,y: 14,width: 109,height: 38), #selector(newLine))
+        button(NSButton(), "Undo", NSRect(x: 335,y: 14,width: 84,height: 38), #selector(undo))
+        button(NSButton(), "Clear", NSRect(x: 426,y: 14,width: 86,height: 38), #selector(clear))
+        button(NSButton(), "Cancel", NSRect(x: 519,y: 14,width: 92,height: 38), #selector(cancel))
+        button(submit, "Submit", NSRect(x: 620,y: 12,width: 168,height: 42), #selector(commit))
+        shiftButton.toolTip = "Capitalise the first letter of this word."
+        lineButton.toolTip = "Add a line break to the preview. This won’t send your message."
+        spaceButton.toolTip = "Keep this word and start the next one with a clear screen."
         update()
-        // PencilKit needs a visible client. Leave the editing app in front.
-        panel.orderFrontRegardless(); panel.displayIfNeeded()
+        panel.orderFrontRegardless()
+        canvas.orderFrontRegardless()
     }
 
     func update(_ message: String? = nil) {
         let pad = paper.pad
-        paper.needsDisplay = true
-        updateTip()
-        hint.stringValue = fromHUD
-            ? "Hold the HUD button to write. Release and touch the pad to move."
-            : "Hold the top left button to write. Release and touch the pad to move."
+        let text = draft.text(pad.preview)
+        hint.stringValue = "Hold the mouse button to write. Lift to finish a stroke. Touch to aim."
+        let waiting = !pad.strokes.isEmpty && pad.preview.isEmpty
         preview.stringValue = message ?? (pad.limitReached ? "Undo or clear to make room." :
-            !pad.preview.isEmpty ? pad.preview : pad.strokes.isEmpty ? "Write a word or a short phrase" : "Reading…")
-        preview.toolTip = pad.preview.isEmpty ? nil : pad.preview
-        submit.isEnabled = !pending && !pad.strokes.isEmpty && pad.current.isEmpty && !pad.limitReached
+            text.isEmpty ? (waiting ? "Reading…" : "Write anywhere on this screen") :
+            text.replacingOccurrences(of: "\n", with: " ↵ ") + (waiting ? " …" : ""))
+        preview.toolTip = text.isEmpty ? nil : text
+        shiftButton.title = draft.shifted ? "⇧ On" : "⇧ Shift"
+        spaceButton.isEnabled = !waiting && !pending && pad.current.isEmpty
+        lineButton.isEnabled = spaceButton.isEnabled
+        submit.isEnabled = !pending && (!text.isEmpty || !pad.strokes.isEmpty) && pad.current.isEmpty && !pad.limitReached
+        updateTip()
     }
 
     func move(_ x: CGFloat, _ y: CGFloat, _ now: Double) {
-        guard !pending else { return }
-        paper.pad.move(x, y, now, extraHeight: fromHUD ? paper.frame.minY : 0)
-        paper.needsDisplay = true
+        paper.pad.move(x, y, now)
         updateTip()
     }
 
     private var tipPosition: CGPoint {
-        CGPoint(x: paper.frame.minX + paper.pad.tip.x, y: paper.frame.maxY - paper.pad.tip.y)
+        let screen = CGPoint(x:canvas.frame.minX + paper.pad.tip.x, y:canvas.frame.maxY - paper.pad.tip.y)
+        return panel.contentView!.convert(panel.convertPoint(fromScreen:screen),from:nil)
     }
     private var hovered: NSButton? {
         panel.contentView?.subviews.compactMap { $0 as? NSButton }.first { $0.frame.contains(tipPosition) && $0.isEnabled }
     }
     private func updateTip() {
-        guard fromHUD else { return }
-        footerTip.isHidden = paper.pad.overPaper
-        footerTip.setFrameOrigin(CGPoint(x: tipPosition.x - 10, y: tipPosition.y - 10))
-        // Use the native buttons’ real frames as the only hit targets.
+        paper.refresh(scale:canvas.backingScaleFactor)
+        let target = hovered
         for case let button as NSButton in panel.contentView?.subviews ?? [] {
-            button.highlight(button === hovered && (!footerPress || button === pressedButton))
+            button.highlight(button === target && (!footerPress || button === pressedButton))
         }
     }
+    @objc func shift() { draft.shift(); update() }
+    @objc func space() { draft.separate(" ",pad:&paper.pad); update() }
+    @objc func newLine() { draft.separate("\n",pad:&paper.pad); update() }
+
     func act(_ action: WandWritingButtons.Action, _ now: Double) {
-        guard !pending else { return }
+        // A delayed recognition result can still be cancelled from the Wand.
+        // Only the toolbar remains usable while a submission is waiting.
+        if pending && action != .down && !footerPress { return }
         switch action {
         case .down:
-            footerPress = fromHUD && !paper.pad.overPaper
+            footerPress = panel.contentView?.bounds.contains(tipPosition) == true
+            if pending && !footerPress { return }
             if footerPress { pressedButton = hovered; return }
             paper.pad.down(now); update()
         case .up:
@@ -378,6 +446,7 @@ private final class WandFooterTip: NSView {
                 if let selected, selected === hovered, let action = selected.action {
                     selected.sendAction(action, to: selected.target)
                 }
+                updateTip()
                 return
             }
             paper.pad.up(); read()
@@ -385,7 +454,7 @@ private final class WandFooterTip: NSView {
         case .submit:
             // A top-first chord can look like the start of a new dot.
             paper.pad.discardTip()
-            if paper.pad.strokes.isEmpty { cancel() } else { commit() }
+            if paper.pad.strokes.isEmpty && draft.parts.isEmpty { cancel() } else { commit() }
         default: break
         }
     }
@@ -417,27 +486,31 @@ private final class WandFooterTip: NSView {
         }
     }
 
-    @objc func clear() { pending = false; paper.pad.clear(); update() }
+    @objc func clear() { pending = false; draft = WandWritingDraft(); paper.pad.clear(); update() }
     @objc func undo() {
         guard paper.pad.current.isEmpty else { return }
+        if paper.pad.strokes.isEmpty { draft.undo(); update(); return }
         pending = false; paper.pad.undo(); read()
     }
     @objc func cancel() { finish() }
     func close() {
         worker?.cancel(); worker = nil; pending = false
+        canvas.orderOut(nil); canvas.close()
         panel.orderOut(nil); panel.close()
     }
     @objc func commit() {
         let pad = paper.pad
-        guard !pending, alive(), !pad.strokes.isEmpty, pad.current.isEmpty, !pad.limitReached else { update(); return }
-        if pad.preview.isEmpty { pending = true; read(); return }
+        guard !pending, alive(), pad.current.isEmpty, !pad.limitReached else { update(); return }
+        if pad.preview.isEmpty && !pad.strokes.isEmpty { pending = true; read(); return }
+        let result = draft.text(pad.preview)
+        guard !result.isEmpty else { return }
         if target == nil { target = WandWritingTarget.focused() }
         guard let target else { update("Click in a text field, then submit again."); return }
         guard let focused = WandWritingTarget.focused(), focused.pid == target.pid, CFEqual(focused.field, target.field) else {
             update("Return to the original text field in " + target.app + ".")
             return
         }
-        guard target.insert(pad.preview, alive: alive) else {
+        guard target.insert(result, alive: alive) else {
             update("Couldn’t insert the text. Check the field in " + target.app + ".")
             return
         }

@@ -143,6 +143,8 @@ const addedAt=new Map([
   [1797200009, 'single-resize'],
   [1797644022, 'op1-aim'],
   [1797724004, 'touch-light'],
+  [1798068637, 'hud-colours'],
+  [1798068010, 'parked-hud'],
   [1798063390, 'scroll-direction-lock'],
   [1797992258, 'native-curve'],
   [1798045745, 'upward-aim'],
@@ -208,7 +210,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerCatchup": "Off sends the steps separately. Neither choice fixes a slow Bluetooth connection.",
   "orientationCompensation": "Off makes movement follow the angle of the board. Gyro rotation then has no effect.",
   "touchToMove": "Off lets the pointer follow your hand without touching the pad. The black strip then can’t hold it still before and after a scroll.",
-  "touchToAimHUD": "Off lets you aim with just the HUD button held. If you release a long hold and leave the HUD open, touch the pad to move between items.",
+  "touchToAimHUD": "Off lets you aim with just the HUD button held. After release, Touch to aim after release can still require contact.",
   "nativeDragging": "Off prevents a hold from dragging. It does not change pointer speed.",
   "heldScrolling": "Off lets you drag on a scrollable page.",
   "flickScroll": "Only Control V1 uses this gesture. V2 and V3 use the mouse button.",
@@ -238,7 +240,9 @@ export const FEATURE_PROCESSING_PATHS = {
   "nativeTripleClick": "The third click tells the app it’s a triple-click. It can select a whole line or paragraph.",
   "padFreeDoubleClick": "Start with your thumb off the pad. Click twice in the same place, up to 300 ms apart. The second press counts as a double-click immediately. Touch the pad for a normal selection drag. Off keeps both presses as single clicks.",
   "screenshotTripleClick": "Off frees the third click for text selection. You can still use the HUD for screenshots.",
-  "pointerDuringHUD": "Off keeps the pointer still while you aim at a HUD item.",
+  "pointerDuringHUD": "On lets the pointer move while the HUD key is held. Once you leave the HUD open, only the selector moves.",
+  "hudColours": "Open either Wand menu to see the new colours. Switch off for the original palette. Your controls and the light on the Wand stay the same.",
+  "parkedHUDTouch": "Hold the HUD key and release without picking an item. Touch to aim and lift to change your grip. Off follows Touch to aim HUD. The pointer stays still either way.",
   "sustainedScroll": "Off scrolls only while you move the Wand.",
   "fractionalPointer": "Off drops the fraction left after each movement. Very small moves can disappear.",
   "longGapProtection": "For example, a 50 ms gap counts as 25 ms at the default limit. This never waits for data.",
@@ -274,7 +278,7 @@ export function receiverFeatures(actions,ageMs=0){
   // Ethan calls moving a flag to More "demoting". The delay remains
   // visible there. These explicit placements override general prominence.
   const demoted=new Set(movedToMore);
-  const large=new Set(['scroll-direction-lock','header-drag','control-drag','notification-drag','beam-drag','early-scroll','elevation-gain','native-curve','op1-aim','desk-calibration','gyro-rotation','upward-aim','pad-free-double','stillness','single-resize','jolt','sensor-step-limit','filtering']);
+  const large=new Set(['hud-colours','parked-hud','scroll-direction-lock','header-drag','control-drag','notification-drag','beam-drag','early-scroll','elevation-gain','native-curve','op1-aim','desk-calibration','gyro-rotation','upward-aim','pad-free-double','stillness','single-resize','jolt','sensor-step-limit','filtering']);
   const older=new Set(['fine-page','flick','quiet-hold','output-interpolation','playback','catchup','scroll-smoothing','review-axis','inversion']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
@@ -285,7 +289,7 @@ export function receiverFeatures(actions,ageMs=0){
     const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
-  const keys={'scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+  const keys={'hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
@@ -376,6 +380,8 @@ export function receiverFeatures(actions,ageMs=0){
     flag('playback','Play back late movement',sense?facts.settings?.values?.pointerPlayback:undefined,'Replays late movements in order. The pointer may keep moving after your hand stops.',!sense),
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps movement upright when you roll your wrist.'),
     flag('touch','Touch to move',touch,'Rest your thumb on the pad to move the pointer. Lift it to stop. Press the black strip above it to click without moving the pointer.'),
+    flag('hud-colours','HUD colours',facts?.settings?.values?.hudColours,'Compare the new menu colours with the original palette.'),
+    flag('parked-hud','Touch to aim after release',facts?.settings?.values?.parkedHUDTouch,'Leave the HUD open and touch the pad to move only the selector.'),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'Touch the pad to move the HUD selection.'),
     flag('drag',dragLabel,native,!live?'Allows normal dragging when connected. The live wand reports which hold gesture applies.':contextual?'Click once, then hold the second press and drag to select text. On a window title or resize edge, hold once and drag.':'Hold to drag. Release to drop.'),
     flag('scroll',scrollLabel,sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,!live?'Allows held scrolling when connected. The live wand reports which hold gesture applies.':contextual?(touch?TOUCH_LIGHT_COPY.scrollTip:'Hold and move the Wand over a scrollable page. Release to stop.'):'Click, then hold the second press and move the wand to scroll. Release stops.'),

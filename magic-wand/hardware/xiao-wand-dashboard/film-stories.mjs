@@ -190,6 +190,20 @@ export const stories = {
     ['Adjust your grip, then touch again to continue aiming.', 'touch', 'aim'],
     ['Press the black strip above the pad to click without moving.', 'click', 'click'],
   ],
+  'hud-colours': [
+    ["Hold the bottom left key to open the HUD.", "bottom-left", "hud"],
+    ["See the colours of the menu and its highlight.", "still", "hud"],
+    ["Point to an item. The highlight follows you.", "point", "hud"],
+    ["Switch off to compare the original palette.", "still", "hud"],
+    ["Only the colours change. The same gesture still picks the same action.", "slow", "hud"],
+  ],
+  'parked-hud': [
+    ["Hold the HUD key and release without selecting.", "bottom-left", "hud"],
+    ["Leave the HUD open. Touch to aim.", "touch", "contact"],
+    ["Only the selector moves, not the Mac pointer.", "point", "hud"],
+    ["Lift to reposition your hand without changing selection.", "lift", "hud"],
+    ["Touch again to make a small adjustment. Off uses your usual HUD touch setting.", "slow", "hud"],
+  ],
   'hud-touch': [
     ['Open the HUD with the HUD button.', 'bottom-left', 'hud'],
     ['Rest your finger on the touchpad to aim.', 'touch', 'contact'],

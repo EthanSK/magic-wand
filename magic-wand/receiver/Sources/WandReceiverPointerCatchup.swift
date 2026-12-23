@@ -95,7 +95,7 @@ extension WandReceiver {
         let actual=currentPointerOrigin()
         guard hasPointerPlayback,isSense,ready,!restoring,!actionPause.paused,!recordingPointerPaused,
               !scrollActive,!screenshot.ownsPointer,pointerInputPolicy.allowsPointer(at:now),
-              (pointerInputPolicy.requiresTouch && hasPointerDuringHUD) || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
+              pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD),
               pointerPlayback.lastPosted==actual,pointerPlayback.buttons==buttons else {cancelPointerPlayback();return}
         let points=pointerPlayback.take(at:now)
         postPlayback(points,from:actual)

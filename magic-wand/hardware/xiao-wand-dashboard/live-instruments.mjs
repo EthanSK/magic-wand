@@ -150,6 +150,8 @@ const recipes={
   touch:timeline(touch,travel,speed,follow,paused),
   'touch-centre':timeline(touch,button,travel),
   'touch-light':timeline(touch,button),
+  'hud-colours':timeline(hud,hudKey,appKey),
+  'parked-hud':timeline(hud,hudKey,appKey,touch,travel),
   'hud-touch':timeline(touch,hud,hudKey,appKey,speed),
   'held-hud-pointer':timeline(hud,travel,hudKey,appKey,touch,button),
   swap:timeline(bottomLeft,bottomRight,'swap'),

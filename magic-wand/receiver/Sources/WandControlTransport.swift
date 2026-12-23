@@ -106,10 +106,22 @@ final class WandControlTransport {
         flushGeneration &+= 1;flushScheduled=false
         if !outbox.isEmpty {flushOutbox()}
     }
+    // The Receiver owns Ethan’s HUD colours. Resend on entry so restarting
+    // Agentic Mouse cannot reset the choice. Cosmetic feedback never queues
+    // ahead of input or takes a sequence number from an active gesture.
+    var hudColours: Bool? {
+        didSet { if let oldValue, hudColours != oldValue { sendAppearance() } }
+    }
+    private func sendAppearance() {
+        guard let hudColours, !suspended else { return }
+        _ = send(["command":"agentic_mouse_wand_control", "version":1, "phase":"appearance",
+                  "newColors":hudColours],path:agenticPath,limit:512)
+    }
     func persistent(_ phase:String,x:Double=0,y:Double=0,mouseX:Double?=nil) {
         guard phase == "dismiss" || phase == "park" || allowed() else {return}
         // A dismiss ends the journey; no older refused selection may precede it.
         if phase == "dismiss" || phase == "appSpecific" {discardPendingPersistent()}
+        if phase == "open" || phase == "appSpecific" { sendAppearance() }
         if ["open","appSpecific","hover","navigate","press","activate","choose","dismiss","toggleReview"].contains(phase) {persistentID=UUID().uuidString;persistentSequence=0}
         persistentSequence += 1
         var packet:[String:Any] = ["command":"agentic_mouse_wand_control","version":1,"phase":phase,"id":persistentID,

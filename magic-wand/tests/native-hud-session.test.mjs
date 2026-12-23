@@ -391,14 +391,14 @@ for _ in 0..<100 {precondition(switching.postPointerMove(dx:30,dy:-15,from:ancho
 switching.handleNavigation("10000,0")
 precondition(CGEvent.posted==entryPosts+100 && switching.controls.phases.last=="motion","the hold steers the HUD and also permits touch pointing")
 switching.context.set(true);switching.hudButtonPressedAt-=0.3;switching.handleHUDButton("0")
-precondition(switching.postPointerMove(dx:-20,dy:10,from:anchor)==CGPoint(x:380,y:410),"release resumes new pointer movement without replaying the held sweep")
+precondition(switching.postPointerMove(dx:-20,dy:10,from:anchor)==anchor,"a parked HUD owns motion even in the legacy simultaneous pointer trial")
 switching.handleHUDButton("1")
 let pressPosts=CGEvent.posted
-precondition(switching.postPointerMove(dx:60,dy:40,from:anchor)==CGPoint(x:460,y:440),"a second held widgets HUD still permits pointer motion")
+precondition(switching.postPointerMove(dx:60,dy:40,from:anchor)==anchor,"pressing the parked HUD key again cannot move the system pointer")
 switching.handleNavigation("-20000,0");switching.handleNavigation("20000,0")
-precondition(switching.controls.phases.last=="motion" && CGEvent.posted==pressPosts+1,"left and right reach the armed card alongside touch pointing")
+precondition(switching.controls.phases.last=="motion" && CGEvent.posted==pressPosts,"left and right reach the armed card without moving the system pointer")
 switching.hudButtonPressedAt-=0.3;switching.handleHUDButton("0")
-precondition(switching.postPointerMove(dx:5,dy:0,from:anchor)==CGPoint(x:405,y:400),"HUD-button release restores pointing even while the HUD stays open")
+precondition(switching.postPointerMove(dx:5,dy:0,from:anchor)==anchor,"a second release stays parked until the HUD closes")
 switching.handleHUDButton("1");switching.closeHUD(reason:"context ended")
 precondition(switching.postPointerMove(dx:7,dy:0,from:anchor)==CGPoint(x:407,y:400),"a cancelled hold cannot leave the pointer frozen")
 let independentReview=Harness();independentReview.selectedReviewMode="changes";independentReview.handleHUDButton("1")
@@ -475,7 +475,14 @@ for app in [false,true] {
  precondition(parked.navX==initial,"untouched motion replayed")
  parked.handleNavigation("13000,13000")
  precondition(parked.navX>initial)
+ for active in [true,false] { for oldTrial in [true,false] {
+  precondition(!parked.pointerInputPolicy.permitsPointer(hudOpen:true,operating:active,allowHeldPointer:oldTrial))
+ }}
+ parked.pointerInputPolicy.touchAfterRelease=false
+ parked.pointerInputPolicy.resetTouch()
+ precondition(parked.pointerInputPolicy.allowsHUDMotion(held:false,requireTouch:false,at:0))
  parked.closeHUD(reason:"test")
+ precondition(parked.pointerInputPolicy.permitsPointer(hudOpen:false,operating:false,allowHeldPointer:false))
  precondition(!parked.pointerInputPolicy.parkedHUD)
 }
 let hudTrial=Harness();hudTrial.pointerInputPolicy.requiresTouch=true;hudTrial.hasTouchGatedHUDAim=false
@@ -575,6 +582,16 @@ t.persistent("toggleReview");t.persistent("toggleReview")
 let toggles=t.packets.filter{$0["phase"] as? String == "toggleReview"}
 precondition(toggles.count==2 && toggles[0]["id"] as! String != toggles[1]["id"] as! String,"every review toggle must have a fresh identity")
 precondition(toggles.allSatisfy{$0["seq"] as? Int == 1},"toggle sequences start independently")
+let ui = Transport()
+ui.hudColours = true
+ui.persistent("appSpecific")
+ui.hudColours = false
+ui.persistent("open")
+precondition(ui.packets.compactMap{$0["phase"] as? String} == ["appearance","appSpecific","appearance","appearance","open"])
+precondition(ui.packets.compactMap{$0["newColors"] as? Bool} == [true,false,false])
+precondition(ui.packets.compactMap{$0["seq"] as? Int} == [1,1])
+ui.suspended=true;ui.hudColours=true;ui.persistent("open")
+precondition(ui.packets.count==5)
 print("PASS: real receiver generates independent selection identities")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-tap-id-'));

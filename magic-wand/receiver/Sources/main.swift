@@ -270,7 +270,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var screenshotLineColor = WandLineColour.cyan.rawValue
     var recordingBrightness = WandRecordingLight.defaultPeak
     var hasTouchRecenter=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
-    var hasPointerDuringHUD=true, hasSustainedScrolling=true
+    var hasPointerDuringHUD=false, hasSustainedScrolling=true
     var buttonCheck=WandButtonCheck()
     var buttonCheckTimer:Timer?
     var senseLatestInput:(text:String,time:Double)?
@@ -520,7 +520,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
@@ -569,6 +569,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
             endScreenshot(reason:"circle disabled",contextActive:false)
         }
+        controls.hudColours = debugControlFlags[.hudColours] == true
+        pointerInputPolicy.touchAfterRelease=debugControlFlags[.parkedHUDTouch] == true
         hasPointerDuringHUD=debugControlFlags[.pointerDuringHUD] == true
         hasSustainedScrolling=debugControlFlags[.sustainedScroll] == true
         motionFilter.hasFractionalPointer=debugControlFlags[.fractionalPointer] == true
@@ -2546,9 +2548,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let dx=delta.x,dy=delta.y
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Older non-touch devices retain their existing HUD ownership.
-        guard (pointerInputPolicy.requiresTouch && hasPointerDuringHUD) || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)) else{return point}
-        // Ethan's latest rule: touch keeps ordinary mouse movement available
-        // even while the widgets HUD is open or its button is held.
+        guard pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD) else{return point}
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
         let point=delivery.point
@@ -2619,7 +2619,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard hasPointerOutputInterpolation,isSense,motionFilter.path == .direct,ready,!restoring,
               !actionPause.paused,!recordingPointerPaused,!scrollActive,!screenshot.ownsPointer,
               pointerInputPolicy.allowsPointer(at:now),
-              (pointerInputPolicy.requiresTouch && hasPointerDuringHUD) || !(hudSession && (hudButtonHeld || hudEntryPress || pointerInHUD)),
+              pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD),
               pointerInterpolation.lastPoint == actual else {cancelPointerInterpolation();return}
         guard let next=pointerInterpolation.next(at:now,buttons:buttons) else {cancelPointerInterpolation();return}
         let bounded=WandPointerBounds.clamp(next,to:pointerDisplays)

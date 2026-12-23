@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.78",
-    "receiverBuild": "289",
+    "receiver": "1.3.79",
+    "receiverBuild": "290",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -21,6 +21,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.79 (290) lets you draw anywhere on the display with the mouse button in Draw to Text. Touch to aim after release moves only the HUD selector.",
     "Receiver 1.3.78 (289) leaves Back and Forward feedback to the app. In Debug, follow links between related settings and open a feature to watch its video when installed. Explore a new sky each time you open the page.",
     "Receiver 1.3.77 (288) shows green for touch, turquoise for a press on the pad and violet for a press off it. Scroll direction lock keeps sideways wobbles out of vertical scrolls. The mouse button and a lower key can now be pressed together in either order.",
     "Receiver 1.3.76 (287) adds Draw to Text to the home HUD with Agentic Mouse 1.4.11 (498). Hold the HUD button to write, then point at Submit and press it again. The Debug View has a new night sky and shows the two lower keys.",

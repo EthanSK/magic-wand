@@ -12,8 +12,17 @@ struct WandPointerInputPolicy {
     // Releasing a long hold parks the HUD. It stays at the last card while
     // the hand repositions, even for an untethered pointer or held-aim trial.
     var parkedHUD = false
+    var touchAfterRelease = true
+    // Ethan wants one target per movement. A selector left on screen by a
+    // long hold owns the cursor until the session closes, even in the old
+    // simultaneous-pointer trial. Use this at every asynchronous output too.
+    func permitsPointer(hudOpen: Bool, operating: Bool, allowHeldPointer: Bool) -> Bool {
+        guard hudOpen else { return true }
+        if parkedHUD { return false }
+        return !operating || (requiresTouch && allowHeldPointer)
+    }
     func allowsHUDMotion(held:Bool, requireTouch:Bool, at now:Double) -> Bool {
-        if parkedHUD && !held && requiresTouch {return isTouching(at:now)}
+        if parkedHUD && touchAfterRelease && !held && requiresTouch {return isTouching(at:now)}
         return !requireTouch || allowsPointer(at:now)
     }
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.

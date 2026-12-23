@@ -72,6 +72,39 @@ import PencilKit
         precondition(!pad.overPaper)
         pad.down(5.1); pad.up()
         precondition(pad.strokes.count == 1 && pad.current.isEmpty)
+        // The same physical mouse press writes in either entry mode. A
+        // second overlapping key must neither split a stroke nor click below.
+        for fromMenu in [true,false] {
+            var pen = WandWritingButtons()
+            if fromMenu { pen.beginFromHUD() }
+            func route(_ mouse: Bool, key: Bool = false) -> WandWritingButtons.Action {
+                pen.route(top: key && !fromMenu, bottom: key && fromMenu,
+                          synthetic: false, eligible:true, open:true, mouse:mouse)
+            }
+            precondition(route(true) == .down && pen.drawing)
+            precondition(route(true,key:true) == .consume)
+            precondition(route(false,key:true) == .consume)
+            precondition(route(false) == .up && !pen.drawing)
+            precondition(route(true) == .down)
+            pen.cancel()
+            precondition(pen.draining && route(false) == .consume && !pen.draining)
+        }
+        var page = WandWritingPad(), draft = WandWritingDraft()
+        page.place(in:CGSize(width:2560,height:1440),at:CGPoint(x:1730,y:1100))
+        page.down(6);page.move(125,-220,6.1);page.up()
+        let firstWord = page.revision
+        precondition(page.tip == CGPoint(x:1855,y:880) && page.strokes[0].count==2)
+        precondition(page.accept("hello",for:page.revision))
+        draft.shift(); draft.separate(" ",pad:&page)
+        precondition(!page.accept("stale",for:firstWord) && page.strokes.isEmpty)
+        page.down(7);page.up()
+        draft.separate(" ",pad:&page)
+        precondition(page.strokes.count==1)
+        precondition(page.accept("world!",for:page.revision))
+        draft.separate("\n",pad:&page)
+        precondition(draft.text("1 + 2") == "Hello world!\n1 + 2")
+        draft.undo()
+        precondition(draft.text("") == "Hello world!")
         print("handwriting passed")
     }
 }
