@@ -94,6 +94,15 @@ midpoint instead reaches the switch guide after about a quarter degree
 in the centred model. Check seating before changing the OP1 angle.
 A photograph of the top cannot establish the hidden contact.
 
+For [R123](hardware/carbon-rod-holders-r123-touch-fit/), check three
+movements separately. A thumb lifting the paddle closes the gap below
+the slide. Raising the lower wall by one layer reduces this lift while
+leaving room above the slide for the press. Sliding of the touch board
+can come from the post corners inside the board holes and from the
+crosspiece moving in its seat. Measure both after slicing. The posts lie
+on their sides so the step corners, including the first layer, govern
+the fit. A plain diameter check on the round hole misses those corners.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

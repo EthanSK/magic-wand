@@ -1,6 +1,12 @@
 {
-  "current": "r122",
+  "current": "r123",
   "versions": [
+    {
+      "id": "r123",
+      "label": "R123 \u00b7 Touch board fit",
+      "guide": "../../carbon-rod-holders-r123-touch-fit/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r122",
       "label": "R122 \u00b7 XIAO edge stop",

@@ -251,5 +251,10 @@
     "id": "touch-taller-bar-windows",
     "status": "active",
     "text": "Give both slide-through openings on the moving DFRobot cradle appreciably more vertical room so the bar can fit without bending the paddle down onto the switch. Preserve the lower wall thickness, free click, lift capture and bar removal. Check both ends of bar float and the actual printed openings."
+  },
+  {
+    "id": "touch-reduce-free-lift",
+    "status": "active",
+    "text": "Trim the upward free play of the retained touch cradle slightly from R121. Keep the existing sideways guidance, positive free lift at rest, full light press and return, and access to remove the stop. Check both limits of bar float without loading the switch."
   }
 ]

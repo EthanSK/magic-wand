@@ -1,0 +1,82 @@
+{
+  "names": [
+    "Touch_Paddle",
+    "DFR_Post_Bar"
+  ],
+  "parts": {
+    "Touch_Paddle": {
+      "source": "../Touch_Paddle-assembly.stl",
+      "source_sha256": "d69a09d4d5663a1103c1ecd6f0c5d02fa5706ee5a169f5a254ae8b7e1f6d7d8b",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          69.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.300172805786133
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "DFR_Post_Bar": {
+      "source": "../DFR_Post_Bar-assembly.stl",
+      "source_sha256": "ac7bfdff3f31f2ccb1bd6762e575683f8547227459ac08a78091f142a719ef3f",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          138.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          72.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          17.91050910949707
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "adhesion_panel": {
+        "size": [
+          32,
+          18
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 2.0
+      }
+    }
+  },
+  "layout_sha256": "bae9d9f1c90a426d89ab30f7893bd13a3b442d1ca14389b4dd0f29b5718a6c16"
+}

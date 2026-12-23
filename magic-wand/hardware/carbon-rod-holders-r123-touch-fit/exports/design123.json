@@ -1,0 +1,20 @@
+{
+  "guide": "7cf0c2d49513afafc8440787dbba78904c3b86a8665cde03ac05a7aa3819cf4f",
+  "parts": {
+    "cap": {
+      "sha256": "d69a09d4d5663a1103c1ecd6f0c5d02fa5706ee5a169f5a254ae8b7e1f6d7d8b",
+      "prior_mm3": 1732.7527396016121,
+      "current_mm3": 1735.6613686720816,
+      "removed_mm3": 2.5055876713606716e-10,
+      "added_mm3": 2.908629070398488
+    },
+    "post_bar": {
+      "sha256": "ac7bfdff3f31f2ccb1bd6762e575683f8547227459ac08a78091f142a719ef3f",
+      "prior_mm3": 124.6315535050078,
+      "current_mm3": 127.58440130539448,
+      "removed_mm3": 1.351644630473224e-06,
+      "added_mm3": 2.952849392229909
+    }
+  },
+  "physical_fit_verified": false
+}

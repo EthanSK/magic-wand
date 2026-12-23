@@ -168,5 +168,15 @@
     "id": "r121-touch-left-lean",
     "status": "evidence",
     "text": "After R121, the user reported a good feel but a leftward lean at the lower end. Four top views show the touch board rotated relative to the key rows. The fitted revision mix, hidden switch position and source of the angle are unconfirmed."
+  },
+  {
+    "id": "touch-board-slide-fit",
+    "status": "active",
+    "text": "Reduce sliding of the touch board itself on the moving cradle. Check the fit of the two locating lands through the board separately from the passage through the paddle, the clip necks and the hinge. Preserve easy insertion, release and short post tips."
+  },
+  {
+    "id": "touch-play-report",
+    "status": "evidence",
+    "text": "After R121 the user found the sideways guidance good but observed some lift and sliding of the board on top. A thicker locating land and slightly shorter openings were suggested. Actual play, hole sizes and the exact fitted revision mix are unmeasured."
   }
 ]

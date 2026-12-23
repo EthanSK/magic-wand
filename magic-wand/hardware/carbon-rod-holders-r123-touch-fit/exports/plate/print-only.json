@@ -1,0 +1,20 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "339d16ecb54c192f14454fc7c755c6e1bcb1fabd345843cea1afa1c02067ac67",
+  "file": "R123-DFRobot-Touch-Fit-A1-mini-PETG-print-only.3mf",
+  "sha256": "d4eec0578d06b0ba0c4ad06282448a839ee913660514dda5e9e2f5c78fcad3bd",
+  "gcode_sha256": "ba6db8b6d1db479e09df3c19a218475108ab3603f816b09a85b52f21b5eb0a11",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Post_Bar",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "b20c9075332d9df50a43beda5bbc474d8cfd115cc801cac4ee4e99b227fe4280",
+    "layout.frame.json": "281ead06a6519f79cba78cb3dea5a83af2a2654d1590c0d4799e72f3ec59b82d",
+    "fit.json": "127bb5831524c2edf11b41d4219a6d758e588c56d3ec9dc49db9d7c8976bbf99",
+    "yaw.json": "34a75511f00c042dcf673fd3fe5afa076c60fe04a38f6118405d52298aaca98f",
+    "guide-check.json": "140b447574078aa6347512c9c5ee9f42ec1e7a51b0d250c803bef23bad83840a",
+    "design123.json": "6bc9c114323c6fb77dd95c0cf431a8e12e71a74522d055f9fccd2c4662627477"
+  }
+}
