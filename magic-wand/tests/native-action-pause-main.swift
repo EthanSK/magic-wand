@@ -103,3 +103,9 @@ precondition(check.tick(now:182) && check.phase=="timedOut")
 let checkRequest=Data(#"{"version":1,"checking":true,"id":"0123456789abcdef0123456789abcdef"}"#.utf8)
 precondition(WandActionPauseRequest.parse(checkRequest)?.checking==true)
 print("PASS: paused button check, startup hold masking, all-up completion and timeout")
+
+let bannerRequest=Data(#"{"version":1,"testNotification":true,"id":"0123456789abcdef0123456789abcdef"}"#.utf8)
+precondition(WandActionPauseRequest.parse(bannerRequest)?.testNotification==true)
+for input in ["1","false","true,\"paused\":false"] {
+    precondition(WandActionPauseRequest.parse(Data(String(decoding:bannerRequest,as:UTF8.self).replacingOccurrences(of:"true",with:input).utf8))==nil)
+}

@@ -44,17 +44,21 @@ struct WandActionPause {
 
 /// The dashboard's private request: a same-user file in the receiver's own
 /// support directory, written atomically by the read-only dashboard server.
-/// It carries no code; only {"version":1,"paused":bool,"id":"<32 hex>"}.
+/// One fixed action per request. The page can never supply notification text.
 struct WandActionPauseRequest: Equatable {
     static let fileName = "actions-pause.request"
     let paused: Bool
     let id: String
     var checking: Bool? = nil
+    var testNotification=false
 
     static func parse(_ data: Data) -> WandActionPauseRequest? {
         guard data.count <= 256, let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value.count == 3, let version = value["version"] as? NSNumber, !isBoolean(version), version == 1,
               let id = value["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }) else { return nil }
+        if let test=value["testNotification"] as? NSNumber,isBoolean(test),test.boolValue {
+            return .init(paused:false,id:id,testNotification:true)
+        }
         if let checking=value["checking"] as? NSNumber,isBoolean(checking),value["paused"]==nil {
             return .init(paused:true,id:id,checking:checking.boolValue)
         }

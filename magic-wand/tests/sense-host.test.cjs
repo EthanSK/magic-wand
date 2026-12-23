@@ -453,8 +453,8 @@ test("Sense pad contact and the physical switch have independent, steady lights"
   const before=s.lines.length;
   s.api.touchLight(true,true);
   assert.deepEqual(current(),palette.touch);
-  const [warm,main,cool]=current();
-  assert(warm>0 && main>warm && cool===0,"yellow-green touch differs from the green HUD light");
+  // Even a little red made the physical touch light look too yellow.
+  assert.deepEqual(current(), [0,192,0], "plain green at the original green level");
   const count = s.lights.length;
   s.frames(200,0);
   assert.equal(s.lights.length,count,"no repeated writes during a steady contact");

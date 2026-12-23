@@ -8,12 +8,12 @@
   ],
   "circleRow": [
     "Hold and draw any shape",
-    "Release to save the rectangle around the entire stroke. After key setup you can also hold the mouse button, then hold bottom right to draw. Release bottom right to capture."
+    "Release to save the rectangle around the entire stroke. After key setup you can also hold the mouse button, then hold bottom right to draw. Release bottom right to capture. If the lower key goes down first, press the mouse button within 80 ms."
   ],
   "appKey": "Top right",
   "appRow": [
     "Current app",
-    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup you can also hold the mouse button and press bottom left."
+    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup you can also hold the mouse button and press bottom left. The lower key can go down up to 80 ms first. Once the HUD stays open, touch the pad to move the selection."
   ],
   "sections": [
     {
@@ -135,6 +135,36 @@
       ]
     }
   ],
+  "touchGuide": {
+    "touch": [
+      "Touch the pad",
+      "Rest your thumb on the touch pad to move the pointer. Lift it to stop."
+    ],
+    "press": [
+      "Press and let go",
+      "Click. The pad and the black strip above it both work."
+    ],
+    "hold": [
+      "Hold over a page",
+      "Move the Wand to scroll. Over a window title or slider, the same hold drags."
+    ],
+    "strip": [
+      "Scroll without moving the pointer",
+      "Hold the black strip above the pad and move the Wand up or down. Let go to stop."
+    ],
+    "drag": [
+      "Click, then hold the second press",
+      "Keep your thumb on the pad and move to drag or select text."
+    ],
+    "centre": [
+      "Tap the pad twice",
+      "Centre the pointer. Tap lightly so it doesn’t click."
+    ],
+    "light": [
+      "Touch and click",
+      "Touch the pad for green. Press it down for turquoise. Press the black strip above it for violet. Scrolling, the HUD and recording show their own colours."
+    ]
+  },
   "power": [
     [
       "All three buttons",

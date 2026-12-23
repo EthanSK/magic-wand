@@ -57,6 +57,11 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
    movement as separate facts; do not call the Puck restarted from a sent command alone.
    User-requested recovery guidance — 2026-10-24.
 4. Do not add intentional movement latency without Ethan's fresh explicit confirmation.
+   Function over aesthetics. When modifying controls, warn the person making the change
+   about any proposed delay and get their explicit acknowledgement first. Explain how
+   long, which actions would feel slower and whether waits add up. A brief flash when
+   one action replaces another is intentional. Waiting just to hide it makes the control
+   functionally worse. They can choose that trade-off once they understand it.
    Sensor sampling, delivered update rate and end-to-end latency are different measurements.
 5. For wand CAD, mechanical previews or print projects, first read [magic-wand-print-design](../magic-wand-print-design/SKILL.md). Preserve the helix, monotonic shaft taper and both handed handles in the actual complete 3MF. For prototype changes, read [the prototype policy](../../../magic-wand/prototypes/README.md).
    Preserve the V1 baseline and feature flags. New hardware needs its own profile; do not
@@ -75,13 +80,24 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
 
 For soldering, wiring identification or XIAO replacement, use [Magic Wand Wiring and Soldering](../magic-wand-wiring/SKILL.md) before proposing connections.
 
+## Final request check
+
+Ethan: “At the end of finishing work, you explicitly do a pass to make sure everything I asked for got done.” Before finishing, reread the original requests and every interruption, including corrections, handoffs and work done with Opus or other agents. Keep one checklist. For each question, give the answer. For each action, trace it to the actual change and the result of checking it. Check what was installed, what was observed on the physical Wand and what remains unverified separately. Finish missing work before reporting, or name the exact blocker. A subagent’s completion message alone is not verification.
+
 ## Debug feature flags
+
+Ethan calls the main group “Pinned feature flags”. Keep More feature flags separate. “Always keep the ones we demote in order of like freshness” — move the most recently demoted to the front of More, keeping the others in order. Use the dashboard model’s demotion order, independent of date added. Backfill earlier moves. “All badges should show us more” — give every badge useful, instant, pinnable hover and keyboard help. In particular, explain what uses Accessibility and why, and when a delay happens, how much and whether it overlaps. Reordering a pinned card changes only its position, never the setting or its default.
+
 
 Use GPT-6.3 Astra for all wording on the Wand website and in Debug, including help, live readings and demo captions. Ethan asks, “Make it simple for me and respectful of my attention and time.” When he requests Opus, it can do design. Keep the words with Astra. User-requested — 2026-12-23.
 
-Keep every feature that can add delay in Main. Say how much, what it affects and whether it adds to, overlaps or replaces another delay. Keep the first date a feature appeared. New flags need both a real input display and a short visual example. Show the example on every Main card and on active options in More. User-requested — 2026-12-23.
+“New feature flags you add should be on by default.” Apply this to new Wand flags unless Ethan explicitly chooses another default. Keep existing defaults and session choices intact. User-requested — 2026-12-23.
+
+“When I say demote, it means move it to more feature flags.” Change placement only unless a setting change is also requested. Keep features that can add delay in Pinned unless explicitly demoted. Say how much, what it affects and whether it adds to, overlaps or replaces another delay. Keep the first date a feature appeared. New flags need both a real input display and a short visual example. Show the example on every Main card and on active options in More. User-requested — 2026-12-23.
 
 Ethan calls moving a flag into the main Feature Flags section “promote” and moving it into More Feature Flags “relegate”. These are placement changes. Keep the setting and its default unless he asks to change them. Only the switch toggles a flag. List default-on flags first in each group, with old or experimental options below a labelled divider in More. User-requested — 2026-12-13.
+
+For flags Ethan says he likes, put “(Good)” before the name. Backfill confirmed likes only. Put the specific reason in the dashboard model’s `GOOD_REASONS` for the developer note beside help. A default or an uncertain preference is not a rating. Update the one current rating if his verdict changes. User-requested — 2026-12-23.
 
 When Ethan says a feature flag is bad, put “(Bad)” at the beginning of its name in Bad under More (in Main if it adds delay), with his specific reason on hover. Add that reason once in the dashboard model’s `BAD_REASONS`. Keep the reason accurate if the behaviour changes. Do not infer “bad” from a flag being off or change defaults merely to label it. User-requested — 2026-12-23.
 

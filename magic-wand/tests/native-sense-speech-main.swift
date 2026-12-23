@@ -209,3 +209,38 @@ for swapped in [true,false] {
         }
     }
 }
+
+for swapped in [true,false] {
+    let pins=["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]
+    func fresh()->WandSenseRoleRouter {
+        var r=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:WandSenseKeyLayout(firmware:28,positions:pins)!)
+        _=r.keySteps("in D9=1:0 D7=1:0 D8=1:0 D6=1:0",at:0)
+        return r
+    }
+    for (pin,app) in [("D9",true),("D7",false)] {
+        for mouseUp in [true,false] {
+            var r=fresh()
+            let first=r.keySteps("in \(pin)=0:1",at:1,allowReverse:true)
+            let stale=r.pendingSpeech
+            precondition(first[0].mask == (app != swapped ? 2:0))
+            precondition(r.frame(1,at:1.057,allowShortcut:true)==(app ? 2:0))
+            precondition(r.mouseClaimed && r.circleDown != app && r.lastHUDWasApp==app)
+            if let stale {precondition(r.commitSpeech(stale)==nil)}
+            if mouseUp {_=r.frame(0)}
+            precondition(r.keySteps("in \(pin)=1:2",at:1.15).map(\.mask)==[0])
+            precondition(r.frame(0)==0 && !r.mouseClaimed)
+        }
+    }
+    let pin=swapped ? "D9":"D7"
+    for scenario in ["pause","tap","hold","late"] {
+        var r=fresh()
+        _=r.keySteps("in \(pin)=0:1",at:1,allowReverse:true)
+        let token=r.pendingSpeech!
+        if scenario=="pause" {r.cancelPendingShortcut();precondition(r.frame(0)==0)}
+        if scenario=="late" {precondition(r.frame(1,at:1.09,allowShortcut:true)==1 && !r.mouseClaimed);_=r.frame(0)}
+        if scenario=="hold" || scenario=="late" {precondition(r.commitSpeech(token)==4)}
+        let up=r.keySteps("in \(pin)=1:2",at:1.2)
+        precondition(up.map(\.mask)==(scenario=="tap" ? [4,0]:[0]))
+        precondition(r.commitSpeech(token)==nil)
+    }
+}

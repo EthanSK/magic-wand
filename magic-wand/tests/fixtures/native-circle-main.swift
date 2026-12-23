@@ -231,19 +231,26 @@ if #available(macOS 15.2,*) {
 func originalInkStaysFixed(start:Int?){
     let view=WandInkView(frame:CGRect(x:0,y:0,width:512,height:384))
     view.append(WandStroke(points:[CGPoint(x:40,y:50),CGPoint(x:260,y:50),CGPoint(x:320,y:140)],start:start))
-    func snapshot()->[UInt8]{
+    func snapshot(_ surface:WandInkView?=nil)->[UInt8]{
         let c=CGContext(data:nil,width:512,height:384,bitsPerComponent:8,bytesPerRow:2048,
                         space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
         c.translateBy(x:0,y:384);c.scaleBy(x:1,y:-1)
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current=NSGraphicsContext(cgContext:c,flipped:true)
-        view.draw(view.bounds)
+        (surface ?? view).draw(view.bounds)
         // Reference marker at the expected height in the same flipped view.
         c.setFillColor(gray:1,alpha:1);c.fill(CGRect(x:4,y:49,width:4,height:3))
         NSGraphicsContext.restoreGraphicsState()
         return Array(UnsafeBufferPointer(start:c.data!.assumingMemoryBound(to:UInt8.self),count:512*384*4))
     }
     let first=snapshot()
+    // A right-angle bend uses a rounded join even across separate input
+    // batches. Its former square corner must stay empty on the tiled bitmap.
+    let bend=WandInkView(frame:view.bounds)
+    bend.append(WandStroke(points:[CGPoint(x:205,y:80),CGPoint(x:256,y:80)],start:start))
+    bend.append(WandStroke(points:[CGPoint(x:256,y:80),CGPoint(x:256,y:140)],start:start,offset:51))
+    let rounded=snapshot(bend)
+    precondition(rounded[(80*512+256)*4+3]<64 && rounded[(82*512+254)*4+3]>100,"sharp or broken join")
     func alpha(_ x:Int,_ y:Int)->UInt8 {first[(y*512+x)*4+3]}
     precondition(alpha(5,50)>120 && alpha(90,50)>120 && alpha(90,205)==0 && alpha(256,50)>120,"ink orientation or seam \(alpha(90,50)) \(alpha(90,205)) \(alpha(256,50)) \((0..<384).filter{alpha(90,$0)>10})")
     // Include the tip and partially covered edges. On a transparent surface
@@ -259,3 +266,29 @@ func originalInkStaysFixed(start:Int?){
 }
 originalInkStaysFixed(start:nil)
 originalInkStaysFixed(start:25)
+
+for visible in [true,false] {
+    for success in [true,false] {
+        var hidden=0,restored=0
+        let cursor=WandInkCursor(visible:visible,hide:{hidden+=1;return success},show:{restored+=1})
+        precondition(hidden == (visible ? 0:1) && restored==0)
+        cursor.finish();cursor.finish()
+        precondition(restored == (visible || !success ? 0:1))
+    }
+}
+
+// Capture takes ownership until pixels arrive. Failure, overlapping captures
+// and later save callbacks must not release another stroke or double-show.
+do {
+ let q=WandCaptureQueue()
+ var holds=2
+ var callbacks=[(Bool)->Void]()
+ q.capture={_,done in callbacks.append(done)}
+ let a=WandInkCursor(visible:true),b=WandInkCursor(visible:true)
+ a.imageTaken={holds-=1};b.imageTaken={holds-=1}
+ q.submit(.init(rect:.zero,cursor:a));q.submit(.init(rect:.zero,cursor:b))
+ precondition(holds==2 && callbacks.count==1)
+ a.finish();precondition(holds==1)
+ callbacks[0](true);precondition(holds==1 && callbacks.count==2)
+ callbacks[1](false);precondition(holds==0)
+}

@@ -154,8 +154,8 @@ def artifacts():
     js += f"export const TOUCH_LIGHT_COPY = {json.dumps(copy, ensure_ascii=False)};\n"
     js += f"export const INPUT_LIGHTS = {json.dumps({**wand['senseLightFeedback']['touchLight'], **wand['senseLightFeedback']['cornerLight']})};\n"
     swift += ["enum WandTouchLightCopy {",
-              f'    static let label = {json.dumps(copy["label"], ensure_ascii=False)}',
-              f'    static let note = {json.dumps(copy["note"], ensure_ascii=False)}', "}"]
+              *(f'    static let {key} = {json.dumps(value, ensure_ascii=False)}'
+                for key, value in copy.items()), "}"]
     pulse = wand["senseLightFeedback"]["voicePulse"]
     swift += ["enum WandRecordingLight {",
               f'    static let defaultPeak = {pulse["peakPercent"]}',

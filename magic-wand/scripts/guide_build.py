@@ -62,6 +62,7 @@ def guide(manifest: dict) -> dict:
         "appKey": manifest["senseControlRoles"]["positions"]["appHUD"].replace("-", " ").capitalize(),
         "appRow": manifest["appHUDHint"],
         "sections": sections,
+        "touchGuide": manifest["touchGuide"],
         "power": power,
         "lights": [{"mode": mode, "name": lights[mode]["name"], "detail": lights[mode]["detail"],
                     "display": lights[mode]["display"]} for mode in LIGHTS if mode in lights],

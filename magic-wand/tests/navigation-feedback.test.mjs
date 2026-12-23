@@ -97,12 +97,22 @@ precondition(WandNavigationDirection.back.title == "Back")
 precondition(WandNavigationDirection.forward.title == "Forward")
 precondition(WandNavigationDirection.back.symbolName == "arrow.left")
 precondition(WandNavigationDirection.forward.symbolName == "arrow.right")
-precondition(WandNavigationPulse.opacity(at:0)==0)
-precondition(WandNavigationPulse.opacity(at:0.04)>0)
-precondition(WandNavigationPulse.opacity(at:0.08)==1)
-precondition(WandNavigationPulse.opacity(at:0.45)==1)
-precondition(WandNavigationPulse.opacity(at:0.65)>0 && WandNavigationPulse.opacity(at:0.65)<1)
-precondition(WandNavigationPulse.opacity(at:0.85)==0)
+let shell=CALayer(), size=CGSize(width:268,height:44)
+for duration in [WandNavigationPulse.duration,WandNavigationFeedback.calibrationDuration] {
+ WandNoticeReveal.show(on:shell,size:size,duration:duration,reduceMotion:false)
+ let mask=shell.mask!
+ let open=mask.animation(forKey:WandNoticeReveal.key) as! CAKeyframeAnimation
+ let frames=open.values as! [NSValue]
+ precondition(open.duration==duration && open.repeatCount==0)
+ precondition(frames.first!.rectValue.width<10 && frames.last!.rectValue == .zero)
+ precondition(frames[3].rectValue.size==size && frames[4].rectValue.size==size)
+ precondition(open.keyTimes!.count==frames.count && !open.isRemovedOnCompletion)
+ precondition(mask.position==CGPoint(x:size.width/2,y:size.height/2))
+ WandNoticeReveal.show(on:shell,size:size,duration:duration,reduceMotion:false)
+ precondition(shell.mask !== mask)
+ WandNoticeReveal.show(on:shell,size:size,duration:duration,reduceMotion:true)
+ precondition(shell.mask==nil)
+}
 let visible=CGRect(x:-1200,y:80,width:1100,height:800)
 precondition(visible.contains(WandNavigationPulse.frame(in:visible)))
 precondition(WandNavigationPulse.frame(in:visible).size == CGSize(width:220,height:44))

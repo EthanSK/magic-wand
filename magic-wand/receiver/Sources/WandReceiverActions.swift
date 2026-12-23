@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import UserNotifications
 
 /// Ethan's debug pause (WandActionPause), owned by this receiver: the dashboard
 /// asks through a private request file and displays status.json, never its own guess.
@@ -30,6 +31,21 @@ extension WandReceiver {
 
     func readActionRequest() {
         guard let request = WandActionPauseRequest.take(at: actionRequestPath) else { return }
+        if request.testNotification {
+            // The dedicated button is the only path that can ask for
+            // permission. Never touch the physical controls or saved pause.
+            actionPause.acknowledge(request.id)
+            testNotificationRequest=request.id;testNotificationResult="pending";status()
+            DispatchQueue.main.async {
+                WandBannerTest.shared.send { [weak self] result in
+                    WandInputLane.shared.async {
+                        guard let self,self.testNotificationRequest==request.id else{return}
+                        self.testNotificationResult=result;self.status()
+                    }
+                }
+            }
+            return
+        }
         if let checking=request.checking {
             if !checking,buttonCheck.active {buttonCheck.finish("cancelled");restoreAfterButtonCheck(request:request.id);return}
             if checking {startButtonCheck()}
@@ -138,6 +154,7 @@ extension WandReceiver {
     /// HUD and review timers. Agent Flow is not contacted, so dictation in
     /// progress continues. Sensors, lights, power and calibration keep running.
     private func pauseActions() {
+        senseRoleRouter.cancelPendingShortcut()
         stopWriting(); writingButtons.cancel()
         controls.suspended = true
         if isSense { senseVirtual?.holdSensor(true) }
@@ -185,5 +202,33 @@ extension WandReceiver {
             if let request { self.actionPause.acknowledge(request) }
             log("ACTIONS_RESUMED"); self.status()
         }
+    }
+}
+
+// A genuine macOS banner exercises both trackpad-style scrolling and
+// click-drag. A custom HUD cannot stand in for Notification Centre.
+private final class WandBannerTest: NSObject, UNUserNotificationCenterDelegate {
+    static let shared=WandBannerTest()
+    private let identifier="wand-notification-drag-test"
+    private var last = -Double.infinity
+    func send(_ report:@escaping(String)->Void) {
+        let now=ProcessInfo.processInfo.systemUptime
+        guard now-last>=2 else {report("busy");return}
+        last=now
+        let center=UNUserNotificationCenter.current()
+        if center.delegate==nil {center.delegate=self}
+        center.requestAuthorization(options:[.alert]) { [identifier] allowed, error in
+            guard error==nil && allowed else {report(error==nil ? "denied":"failed");return}
+            let content=UNMutableNotificationContent()
+            content.title="Wand drag test"
+            content.body="Hold the mouse button on this banner and move the Wand to the right."
+            center.add(UNNotificationRequest(identifier:identifier,content:content,trigger:nil)) { error in
+                report(error==nil ? "sent":"failed")
+            }
+        }
+    }
+    func userNotificationCenter(_ center:UNUserNotificationCenter,willPresent notification:UNNotification,
+                                withCompletionHandler completionHandler:@escaping(UNNotificationPresentationOptions)->Void) {
+        completionHandler(notification.request.identifier==identifier ? [.banner]:[])
     }
 }

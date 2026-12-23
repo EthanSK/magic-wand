@@ -20,18 +20,17 @@
   <symbol id="icon-scroll-smoothing" viewBox="0 0 24 24"><path d="M3 9c6-10 12 10 18 0M3 15c6-10 12 10 18 0" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-flick" viewBox="0 0 24 24"><path d="M5 21C5 10 15 10 17 4M10 5l8-2 2 8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-playback" viewBox="0 0 24 24"><path d="M4 5v14l9-7zM14 5l8 7-8 7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-scroll-direction-lock" viewBox="0 0 24 24"><path d="M7 3v18m-4-4 4 4 4-4M3 7l4-4 4 4m4 4V8a3 3 0 0 1 6 0v3" stroke-linecap="round" stroke-linejoin="round"/><rect x="13" y="11" width="10" height="9" rx="2"/></symbol>
   <symbol id="icon-native-curve" viewBox="0 0 24 24"><path d="M3 4v16h18M5 16c10 0 5-11 15-11m-4-3 4 3-3 4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-jolt" viewBox="0 0 24 24"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z M6 12h3l2-4 2 8 2-4h3"/></symbol>
   <symbol id="icon-sensor-step-limit" viewBox="0 0 24 24"><path d="M4 3v18m16-18v18M7 12h10M10 9l-3 3 3 3m4-6 3 3-3 3"/></symbol>
   <symbol id="icon-smoothing" viewBox="0 0 24 24"><path d="M2 12c3 0 3-7 6-7s4 14 8 14 3-7 6-7"/></symbol>
   <symbol id="icon-output-interpolation" viewBox="0 0 24 24"><path d="M2 18h5v-5h5V8h5V3h5M3 22l19-14" stroke-linejoin="round"/></symbol>
-  <symbol id="icon-tiny-shake" viewBox="0 0 24 24"><path d="M2 14l3-5 3 6 3-5 3 4 3-3 3 1h2M2 19h20"/></symbol>
   <symbol id="icon-smooth-page" viewBox="0 0 24 24"><path d="M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm4 4v12m-3-9 3-3 3 3m-6 6 3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-desk-calibration" viewBox="0 0 24 24"><path d="M3 20h18M5 9h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM9 9v7m6-7v7M12 3v3" stroke-linecap="round"/></symbol>
   <symbol id="icon-rotation" viewBox="0 0 24 24"><path d="M3 12h18M12 20V4m-4 4 4-4 4 4M4 16l16-8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-upward-aim" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6M3 16a12 7 0 0 0 18 0"/></symbol>
   <symbol id="icon-gyro-rotation" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 15-1l1 2m0-5v5h-5m5 5a8 8 0 0 1-15 1l-1-2m0 5v-5h5M7 12h10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-  <symbol id="icon-steady-aim" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M7 12h10m-5-5v10" stroke-linecap="round"/></symbol>
   <symbol id="icon-stillness" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
   <symbol id="icon-header-drag" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 10h18M6 7.5h1m2 0h1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-control-drag" viewBox="0 0 24 24"><path d="M3 7h6m4 0h8M3 17h11m4 0h3M9 4h4v6H9zM14 14h4v6h-4z" stroke-linecap="round" stroke-linejoin="round"/></symbol>
@@ -108,11 +107,11 @@
 
 <section id="feature-panel" class="feature-panel" aria-labelledby="feature-heading" hidden>
   <div class="section-head">
-    <h2 id="feature-heading"><svg aria-hidden="true"><use href="#sliders"/></svg>Feature flags</h2>
+    <h2 id="feature-heading"><svg aria-hidden="true"><use href="#sliders"/></svg>Pinned feature flags</h2>
     <span id="feature-freshness" class="note">Waiting for the Receiver</span>
     <button id="feature-reset" type="button" title="Clear all session overrides and return to saved settings" disabled><svg aria-hidden="true"><use href="#revert"/></svg>Reset overrides</button>
   </div>
-  <p class="feature-session-banner">Hover over a flag to see live readings. Click the chart to expand it. Changes last until the Receiver restarts.</p>
+  <p class="feature-session-banner">Hover to see live readings. Click a card to keep it live or open the graph for details. Drag the dotted handle to reorder. Switches reset when the Receiver restarts.</p>
   <div id="feature-flags" class="feature-flags"></div>
   <section id="sensor-trial" class="sensor-trial" aria-labelledby="sensor-title" hidden>
     <div class="sensor-head"><h3 id="sensor-title">Sensor rate</h3><span id="sensor-current" role="status"></span></div>

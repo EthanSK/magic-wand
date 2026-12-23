@@ -8,6 +8,20 @@ let config = [bias[0], bias[1], 86.4 * 1.1725, 1.4, 0.35, 2, 18, 1.0 / 3, 0.2, 0
 func filter(_ path: WandPointerPath) -> WandMotionFilter {
     let f = WandMotionFilter(); precondition(f.configure(config)); f.path = path; return f
 }
+// Direct sample spacing, independent of wall-clock delivery and click resets.
+do {
+    let f=filter(.direct)
+    func step(_ us:Int,_ ordinary:Bool=true) {
+        _=f.sample(rawX:500,rawY:100,microseconds:us,held:false,resetState:true,applyStillness:ordinary)
+    }
+    step(25000);step(25001);step(50000);step(50001);step(41000,false);step(3000)
+    precondition(f.gapCounts == ["total":4,"over":2,"limited":2,"lastUs":3000,"longestUs":50000,"lastOverUs":50000,"limitUs":25000])
+    f.hasLongGapProtection=false;step(40000);f.hasLongGapProtection=false
+    precondition(f.gapCounts["total"]==1 && f.gapCounts["over"]==1 && f.gapCounts["limited"]==0)
+    f.maximumPointerStep=0.040;step(40000)
+    precondition(f.gapCounts["over"]==0 && f.gapCounts["total"]==1)
+    f.path = .tuned;step(50000);precondition(f.gapCounts["total"]==0)
+}
 /// Constant rates (deg/s) on the two pointer axes for `seconds` at 104 Hz.
 func run(_ f: WandMotionFilter, x: Double = 0, y: Double = 0, seconds: Double, held: Bool = false) -> (x: Int, y: Int) {
     var total = (x: 0, y: 0)

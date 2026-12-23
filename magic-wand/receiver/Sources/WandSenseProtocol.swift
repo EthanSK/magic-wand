@@ -197,7 +197,12 @@ enum WandSenseControlRoles {
 }
 enum WandTouchLightCopy {
     static let label = "Touch and click light"
-    static let note = "Touch the pad for yellow-green. Press down for turquoise. A click without touch shows violet. Other modes can take over the light."
+    static let note = "Touch the pad for green. Press it down for turquoise. Press the black strip above it for violet. Scrolling, the HUD and recording show their own colours."
+    static let scrollTip = "Point at a page. Hold the black strip just above the DFRobot touch pad until the mouse button clicks. Keep your thumb off the pad. Move the Wand up or down to scroll. Let go to stop."
+    static let move = "Rest your thumb on the touch pad to move the pointer. Lift it to stop."
+    static let off = "Touch to move is off. The pointer follows without touch."
+    static let version = "Choose what happens when you press and hold the pad or the black strip above it."
+    static let click = "Press the pad or the black strip and let go to click. When this is off, stopping the pointer can also click."
 }
 enum WandRecordingLight {
     static let defaultPeak = 65

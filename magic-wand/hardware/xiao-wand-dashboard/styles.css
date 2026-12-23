@@ -176,10 +176,8 @@ header .versions { margin-top:5px; font-size:13px; line-height:1.4; font-weight:
 .feature-flag[data-feature=desk-calibration] { --tone:var(--gilt) }
 .feature-flag[data-feature=gyro-rotation] { --tone:#91caff }
 .feature-flag[data-feature=smooth-page] { --tone:#74e2d5 }
-.feature-flag[data-feature=steady-aim] { --tone:#d7afff }
 .feature-flag[data-feature=jolt] { --tone:var(--gilt) }
 .feature-flag[data-feature=sensor-step-limit] { --tone:#9dcaff }
-.feature-flag[data-feature=tiny-shake] { --tone:#74e5f1 }
 .feature-flag {
   --tone:var(--accent); position:relative; display:grid; min-width:0;
   background:var(--panel); grid-template-columns:minmax(0,1fr) auto auto;
@@ -650,3 +648,40 @@ dialog.instrument-stage {width:100vw;height:100dvh;max-height:none;max-width:non
 .instrument-stage dt[data-input$="x"]{color:#ef9296}
 .instrument-stage dt[data-input$="y"]:is([data-input="ay"],[data-input="gy"]){color:#9bd7b8}
 .instrument-stage dt[data-input$="z"]{color:#8bbdf1}
+
+.feature-flag.graph-selected {
+  outline:2px solid #66e1fc;
+  outline-offset:-2px;
+  box-shadow:inset 0 0 12px #16cde51c;
+}
+
+.feature-flag button.developer-note {border-radius:6px;color:#a2dfcb}
+.feature-flag button.developer-note svg {width:14px;height:14px;position:static;pointer-events:none}
+.instrument-stage .live-feedback {font-size:clamp(17px,2vw,21px);line-height:1.35;color:#a1eedc;min-height:2.7em;margin:8px 0}
+.instrument-stage .live-title {font-weight:650;color:#f2f6fb;margin-right:auto}
+.feature-flag .live-chart span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;text-align:left;line-height:17px;height:34px;overflow-wrap:anywhere}
+
+/* Pinned order and the same switch in either expanded view. */
+.feature-flag button.pin-grip {
+  cursor:grab; touch-action:none; user-select:none; vertical-align:middle;
+  border:0; background:transparent; color:#91aec4; min-width:24px; width:24px;
+  height:24px; padding:0; margin:-2px 3px 0 -5px; display:inline-grid; place-items:center;
+}
+.pin-grip::before {content:'';width:12px;height:18px;background:radial-gradient(circle,currentColor 1.45px,transparent 1.65px) 0 0/6px 6px}
+.feature-flag button.pin-grip:is(:hover,:focus-visible) {color:white;background:#28415b}
+.feature-flag.pin-moving {opacity:.63}
+.feature-flag.pin-moving button.pin-grip {cursor:grabbing}
+.feature-flag.pin-target {outline:2px solid #7ce7fb; outline-offset:-2px}
+.feature-status button:is(.feature-delay,.ax-badge,.test-banner) {
+  width:auto; min-width:0; max-width:100%; min-height:0; height:auto; padding:4px 8px;
+  font-size:12px; line-height:1.35; font-weight:600; text-align:left; white-space:normal;
+}
+.feature-status .ax-badge {border:1px solid #8462b5;border-radius:7px;color:#e3ceff;background:#302145}
+.feature-status button:is(.feature-delay,.ax-badge):hover {outline:1px solid currentColor}
+.feature-status button.test-banner {border:1px solid #4584ac;background:#153952;color:#caf0ff;border-radius:7px;padding:7px 10px}
+dialog:is(.feature-film,.instrument-stage) button.dialog-switch {
+  margin-left:auto; border-radius:20px; color:#e8f6ff; font-size:14px;
+  min-width:68px; width:auto; height:34px; padding:0 12px; background:#27374b; border:1px solid #647687;
+}
+dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=true] {color:#092326;background:#65ead4;border-color:#85f9e7}
+.dialog-switch + button {margin-left:0}

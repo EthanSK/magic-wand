@@ -953,11 +953,12 @@ struct WandPostClickStillness {
     private(set) var active=false
     private(set) var coherentMotion=false
     private(set) var coherentDirection=false
+    private(set) var continuingAim=false
     private var samples:[(x:Double,y:Double,dt:Double)]=[]
     private var duration=0.0
     private var quietFor=0.0
-    mutating func arm(){active=true;coherentMotion=false;coherentDirection=false;quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
-    mutating func reset(){active=false;coherentMotion=false;coherentDirection=false;quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
+    mutating func arm(){active=true;coherentMotion=false;coherentDirection=false;continuingAim=false;quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
+    mutating func reset(){active=false;coherentMotion=false;coherentDirection=false;continuingAim=false;quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
     mutating func permits(x:Double,y:Double,seconds:Double,fastSpeed:Double)->Bool {
         // Evidence uses the report's full elapsed time, even when pointer
         // displacement is capped separately. Counting a50ms report as25ms
@@ -965,17 +966,28 @@ struct WandPostClickStillness {
         let dt=min(0.050,max(0,seconds))
         quietFor+=dt
         samples.append((x*dt,y*dt,dt));duration+=dt
-        while samples.count>1 && (samples.count>16 || duration>0.060) {
+        // At 416 Hz the old 16 samples expired before the 40 ms test.
+        // Evict complete old reports as before so a change of direction
+        // never waits for a partial old sample to roll out of the window.
+        while samples.count>1 && (samples.count>64 || duration>0.060) {
             duration-=samples.removeFirst().dt
         }
-        let sx=samples.reduce(0){$0+$1.x},sy=samples.reduce(0){$0+$1.y}
-        let travel=samples.reduce(0){$0+hypot($1.x,$1.y)},net=hypot(sx,sy)
+        var sx=0.0,sy=0.0,travel=0.0
+        for point in samples {sx+=point.x;sy+=point.y;travel+=hypot(point.x,point.y)}
+        let net=hypot(sx,sy)
         // A tiny subpixel distance floor ignores rounding residue at the saved
         // zero. Consistent slow movement and gentle curves pass; reversals in
         // random tremor cancel. This also recognises rest before the first click.
         let coherent=net>=0.0005 && net>=travel*0.98
         coherentDirection=coherent
         coherentMotion=coherent && duration>=0.040
+        // Ethan liked the original stop. Require the same 98% straight
+        // start but allow small wiggles AFTER it, for the pointer only.
+        // The click classifier keeps its own stricter evidence. No waiting
+        // for future samples or replay of motion discarded at rest.
+        let started = coherentMotion && (!active || quietFor>=0.040)
+        continuingAim = (started || (continuingAim && net>=0.0005 && net>=travel*0.94)) &&
+            hypot(x,y)<max(0.01,fastSpeed)
         // Keep the original quiet-speed value, not a new global low-speed
         // cutoff. Coherent tiny motion passes; low-speed direction scatter
         // becomes a rest even before the first click. Only past readings are
@@ -991,105 +1003,6 @@ struct WandPostClickStillness {
     }
 }
 
-/// Ethan's “tiny shakes” comparison. Work in signed, unrounded cursor travel,
-/// not angular speed or emitted integer steps. Average only the axis that
-/// reverses within a tiny stroke. A steady axis passes through immediately.
-struct WandTinyShake {
-    private static let window=0.040
-    private struct Step {let x:Double,y:Double,seconds:Double}
-    private var history=[Step]()
-    private var withheldX=0.0,withheldY=0.0
-    // A tremor can spend longer than one averaging window going each way.
-    // Keep its classification across that half-cycle, then ease back to
-    // direct tracking. Changing the full offset in one sample causes spikes.
-    private struct Axis {
-        var sinceReversal=Double.infinity,weight=0.0
-        mutating func blend(reversal:Bool,dt:Double)->Double {
-            sinceReversal=reversal ? 0:sinceReversal+dt
-            if sinceReversal<0.100 {weight=min(1,weight+dt/window)}
-            else {weight=max(0,weight-dt/(2*window))}
-            return weight
-        }
-    }
-    private var horizontal=Axis(),vertical=Axis()
-
-    mutating func reset() {
-        guard !history.isEmpty else{return}
-        history.removeAll(keepingCapacity:true)
-        withheldX=0;withheldY=0;horizontal=Axis();vertical=Axis()
-    }
-
-    // A step near the edge of tiny shake smoothing is part direct, part
-    // averaged. Apply the share once to incoming travel, never to an entire
-    // accumulated offset. Ethan noticed the old hard cut as a jump.
-    static func share(speed: Double, quiet: Double) -> Double {
-        guard quiet>0 else{return 0}
-        let u=min(1,max(0,(speed/quiet-0.80)/0.20))
-        return 1-u*u*(3-2*u)
-    }
-    mutating func filter(x:Double,y:Double,seconds dt:Double,strength:Double=1)->(Double,Double) {
-        // At least a whole window between readings: no usable local average.
-        guard dt>0,dt<Self.window else {reset();return (x,y)}
-        if strength==0 && history.isEmpty {return (x,y)}
-        history.append(Step(x:x*strength,y:y*strength,seconds:dt))
-        var age=0.0,lagX=0.0,lagY=0.0
-        var plusX=false,minusX=false,plusY=false,minusY=false
-        // For each displacement, the fraction not yet represented by the
-        // trailing mean position drops linearly from one to zero in 40 ms.
-        // Integrate each interval exactly, even across merged reports. No
-        // assumption that a 416 Hz sensor means 416 equal Bluetooth packets.
-        var count=0
-        for step in history.reversed() {
-            let span=min(step.seconds,Self.window-age)
-            let weight=span/step.seconds*(1-(age+span/2)/Self.window)
-            lagX+=step.x*weight;lagY+=step.y*weight
-            plusX = plusX || step.x>0; minusX = minusX || step.x<0
-            plusY = plusY || step.y>0; minusY = minusY || step.y<0
-            age+=span;count+=1
-            if age>=Self.window-1e-10 || count==32 {break}
-        }
-        if history.count>count {history.removeFirst(history.count-count)}
-        if strength==0 && !plusX && !minusX && !plusY && !minusY {
-            let last=(x+withheldX,y+withheldY)
-            reset()
-            return last
-        }
-        lagX*=horizontal.blend(reversal:plusX && minusX,dt:dt)
-        lagY*=vertical.blend(reversal:plusY && minusY,dt:dt)
-        // Differencing successive mean positions conserves signed travel.
-        // Never reject a nonzero average, however small. The existing cursor
-        // remainder accumulates it until the next whole output step.
-        let result=(x+withheldX-lagX,y+withheldY-lagY)
-        withheldX=lagX;withheldY=lagY
-        return result
-    }
-}
-
-/// Ethan wants a steady centre without giving up tiny corrections between
-/// nearby buttons. Measure each axis in pointer units, before rounding. A
-/// quiet reversal reveals a possible shake on that axis alone. Inside that
-/// small excursion opposite movements cancel. Beyond it, count every unit
-/// of net travel, with no minimum speed or timed hold. — GPT-6.3 Astra
-private struct WandSteadyAxis {
-    private var run=0.0,margin=0.0,offset=0.0
-    mutating func step(_ movement:Double)->Double {
-        guard movement != 0 else{return 0}
-        if movement*run<0 {
-            // Half the last excursion is its radius. Bound the extra
-            // resistance to two pointer units even after a long stroke.
-            margin=min(2,abs(run)*0.5)
-            run=0
-        }
-        run=max(-4,min(4,run+movement))
-        let total=offset+movement
-        // A shorter return must neither lose distance nor release an old
-        // offset as a jump. Only this reading can move the pointer.
-        let bound=max(margin,abs(offset))
-        offset=min(bound,max(-bound,total))
-        return total-offset
-    }
-}
-
 final class WandMotionFilter {
     // Ethan's Switch App sensitivity means normal mouse HIGH, even while
     // The HUD button is held. Share the unrounded calculation; the mouse button alone owns LOW.
@@ -1099,7 +1012,7 @@ final class WandMotionFilter {
     /// `resting`: the direct path's continuous stillness gate held this reading
     /// (balanced wobble or the post-click hold). Click evidence only.
     struct Result {let x:Int,y:Int;let intent:Bool;let angularX:Double,angularY:Double;let highX:Double;var stopX=0,stopY=0;var highY=0.0;var quietForClick=false;var fineMoving=false;var resting=false}
-    var path:WandPointerPath = .tuned
+    var path:WandPointerPath = .tuned { didSet { if path != oldValue { resetGapCounts() } } }
     // Ethan's temporary no-smoothing comparison affects pointer output only.
     // Keep click/stillness evidence and held-scroll/HUD rates on their existing path.
     var hasButtonJoltGuard = true
@@ -1108,28 +1021,34 @@ final class WandMotionFilter {
     /// ON retains sub-unit cursor travel; OFF truncates each current step.
     /// Switching cannot release a remainder from the previous choice.
     var hasFractionalPointer = true {
-        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0;tinyShake.reset();resetSteadyAim()}}
+        didSet {if oldValue != hasFractionalPointer {directX=0;directY=0}}
     }
-    var hasLongGapProtection = true
-    var maximumPointerStep = WandMotionFilter.directMaxStep
+    var hasLongGapProtection = true { didSet { if oldValue != hasLongGapProtection { resetGapCounts() } } }
+    var maximumPointerStep = WandMotionFilter.directMaxStep { didSet { if oldValue != maximumPointerStep { resetGapCounts() } } }
+
+    // Ethan's “how often is it triggering?” Count at the actual limit, never
+    // from Bluetooth arrival spacing or the Debug refresh rate. These are
+    // input intervals, not promises that a cursor event reached the screen.
+    private var intervals=0,overLimit=0,lastOver=0,largest=0,lastInterval=0
+    func resetGapCounts() { intervals=0;overLimit=0;lastOver=0;largest=0;lastInterval=0 }
+    var gapCounts:[String:Int] {
+        ["total":intervals,"over":overLimit,"limited":hasLongGapProtection ? overLimit:0,
+         "longestUs":largest,"lastOverUs":lastOver,"lastUs":lastInterval,
+         "limitUs":Int((maximumPointerStep*1_000_000).rounded())]
+    }
     // Reversible output-only trial: keep stillness evidence for gestures/clicks.
     // Written by GPT-6.1 Sol.
     var hasDirectPointerStillnessRejection = true
-    var hasTinyShakeSmoothing=false
-    var hasSteadyAim=false
-    private var steadyX=WandSteadyAxis(),steadyY=WandSteadyAxis()
-    private func resetSteadyAim(){steadyX=WandSteadyAxis();steadyY=WandSteadyAxis()}
-    private var tinyShake=WandTinyShake()
     private var directX=0.0,directY=0.0,smoothX=0.0,smoothY=0.0
     private var postClickStillness=WandPostClickStillness()
     var restingAfterClick:Bool {postClickStillness.active}
     func holdAfterAutomaticClick(){
         guard path == .direct else{return}
-        postClickStillness.arm();tinyShake.reset();resetSteadyAim();directX=0;directY=0
+        postClickStillness.arm();directX=0;directY=0
     }
     func cancelPostClickHold(){
         guard postClickStillness.active else{return}
-        postClickStillness.reset();tinyShake.reset();resetSteadyAim();directX=0;directY=0
+        postClickStillness.reset();directX=0;directY=0
     }
     /// Seconds. Ethan approved "about 8 ms of pointer smoothing delay to reduce
     /// jagged movement" (2026-10-29, "Make it as good as possible"): a causal
@@ -1165,7 +1084,7 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;tinyShake.reset();resetSteadyAim();postClickStillness.reset()}
+    func reset(){fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
     func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,betweenClicks:Bool=false)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
@@ -1229,7 +1148,13 @@ final class WandMotionFilter {
         // Restore the original speed-based sensitivity curve, not its radial
         // slack or drift decay: fine aiming is precise, broad travel is fast.
         let response=hasPointerAcceleration ? v[4]+(1-v[4])*blend*blend*(3-2*blend):1
-        let step=(hasLongGapProtection ? min(dt,maximumPointerStep):dt)*response*clickScale
+        let used=hasLongGapProtection ? min(dt,maximumPointerStep):dt
+        if applyStillness {
+            intervals+=1;lastInterval=microseconds
+            largest=max(largest,microseconds)
+            if dt>maximumPointerStep {overLimit+=1;lastOver=microseconds}
+        }
+        let step=used*response*clickScale
         if held || !applyStillness {postClickStillness.reset()}
         let permitted=held || !applyStillness || postClickStillness.permits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5])
         let fineMoving=permitted && postClickStillness.coherentMotion && smoothSpeed<=v[5] && smoothSpeed>0.01
@@ -1245,34 +1170,13 @@ final class WandMotionFilter {
         // Outside a coherent intentional stroke, retain the old 2-to-4-unit
         // quiet knee instead of passing a one-frame noise spike at full gain.
         let knee=max(0,min(1,(smoothSpeed-v[5])/max(0.01,v[5])))
-        let noiseScale = !hasDirectPointerStillnessRejection || held || !applyStillness || postClickStillness.coherentDirection ? 1:knee*knee*(3-2*knee)
-        // Steady aim replaces the two quiet-motion trials for visible
-        // movement only. Keep the exact same click and gesture evidence.
-        if hasSteadyAim && hasFractionalPointer {
-            let dx=pointerX*step*gain*v[11],dy=pointerY*step*gain*v[3]*v[12]
-            if applyStillness && !held && !betweenClicks && speed<v[5] {
-                directX+=steadyX.step(dx);directY+=steadyY.step(dy)
-            } else {
-                // A quick sideways sweep must not throw away half a
-                // vertical wobble. Pass the current reading straight
-                // through, retaining the bounded position on each axis.
-                // Only a change of input owner discards that position.
-                if held || !applyStillness || betweenClicks {resetSteadyAim()}
-                directX+=dx;directY+=dy
-            }
-        } else if !hasDirectPointerStillnessRejection || permitted {
-            let dx=pointerX*step*gain*v[11]*noiseScale,dy=pointerY*step*gain*v[3]*v[12]*noiseScale
-            // A normal step is direct immediately. The previous tiny motion
-            // can finish its existing window without losing signed travel.
-            if hasTinyShakeSmoothing && !hasDirectPointerStillnessRejection &&
-               applyStillness && !held && !betweenClicks {
-                let strength=WandTinyShake.share(speed:speed,quiet:v[5])
-                let (tinyX,tinyY)=tinyShake.filter(x:dx,y:dy,seconds:dt,strength:strength)
-                directX+=tinyX;directY+=tinyY
-            } else {
-                tinyShake.reset()
-                directX+=dx;directY+=dy
-            }
+        let continuing = applyStillness && !held && !betweenClicks && postClickStillness.continuingAim
+        let noiseScale = !hasDirectPointerStillnessRejection || held || !applyStillness || postClickStillness.coherentDirection || continuing ? 1:knee*knee*(3-2*knee)
+        // One owner for stillness. A rejected wobble never builds up into
+        // a delayed jump. Turning this off passes the whole signed step.
+        if !hasDirectPointerStillnessRejection || permitted || continuing {
+            directX+=pointerX*step*gain*v[11]*noiseScale
+            directY+=pointerY*step*gain*v[3]*v[12]*noiseScale
         } else {
             // Discard resting motion; no catch-up when the hand starts again.
             directX=0;directY=0
@@ -1770,6 +1674,18 @@ final class WandSustainedScroll {
         /// Ethan wants even a slow start to move promptly. On a confirmed page a
         /// straight stroke on either axis can earn a pixel with less travel than a line.
         var smoothStartTravel=0.2
+        /// Ethan: "I feel like the scroll doesn't trigger slow enough speeds.
+        /// It should." With the direction lock on, a slow, very straight first
+        /// stroke up or down on a confirmed page starts after half the usual
+        /// distance. It must be faster than a resting hand's drift, and it only
+        /// counts just after the 220 ms tap decision, so it can't take the
+        /// first stroke away from a quick sideways swipe or a tap. The usual
+        /// distance still works before then, so nothing starts later.
+        var slowStartTravel=0.3,slowStartSpeed=1.0,slowStartHold=0.23
+        /// Up or down travel, or time spent scrolling up or down, that makes
+        /// the direction certain. A twitch smaller than both can still turn
+        /// into a deliberate sideways swipe.
+        var lockTravel=2.0,lockSeconds=0.5
         var minimumSeconds=0.03
         /// Net travel / path length: wobble goes back and forth.
         var straightness=0.6
@@ -1850,6 +1766,8 @@ final class WandSustainedScroll {
     /// Counts for the opt-in per-hold diagnostic line. No positions or coordinates.
     struct Summary:Equatable {
         var strokes=0,directionChanges=0,speedChanges=0,ignoredRecoils=0
+        /// Sideways movements the direction lock kept away from the page.
+        var ignoredSideways=0
         var peakRate=0.0
     }
     /// Native sideways swipes end at the measured stroke's end, while the
@@ -1891,6 +1809,24 @@ final class WandSustainedScroll {
         return Self.pagePixelsPerLine+(Self.chromiumPixelsPerLine-Self.pagePixelsPerLine)*u*u*(3-2*u)
     }
     var hasNativeScrollCurve=false
+    /// Ethan: "when I'm scrolling up and down, it sometimes does back and
+    /// forth ... Because I think I just like moved the one to the side a bit
+    /// ... it like locks onto a direction once it's like really like
+    /// recognized that you're actually scrolling in a direction."
+    ///
+    /// Once up or down is certain, this hold stays on up and down. A stroke
+    /// that moves more sideways than up or down is ignored and the page keeps
+    /// its speed, so it can never open Back or Forward. A leaning stroke counts
+    /// for its up or down part. Only a fresh hold unlocks it. A hold that
+    /// starts sideways or diagonally behaves as before, and nothing here waits:
+    /// the lock is decided from strokes that are already scrolling.
+    /// — Claude Opus 5.6
+    var hasScrollDirectionLock=false
+    private(set) var directionLocked=false
+    private var verticalTravel=0.0,verticalSeconds=0.0
+    // A stroke between 30 and 45 degrees off vertical, reduced by the lock to
+    // the same up or down speed it would have had as a diagonal.
+    private var leaning=false
     var hasSmoothPageScroll=false
     var hasConfirmedPage=false
     private(set) var sentPixels=false
@@ -1908,7 +1844,7 @@ final class WandSustainedScroll {
     private var latestInputX=0.0,latestInputY=0.0
     // Candidate movement since it last started, restarted or turned.
     private var moving=false,moveX=0.0,moveY=0.0,movePath=0.0,moveTime=0.0
-    private var movePeak=0.0,moveFloor=0.0,moveStart=0.0,moveLargestStep=0.0,moveCountedRecoil=false
+    private var movePeak=0.0,moveFloor=0.0,moveStart=0.0,moveLargestStep=0.0,moveCountedRecoil=false,moveCountedSideways=false
     // The committed stroke while the hand is still making it.
     private var stroking=false,settling=false,keepOutput=false
     private var directionX=0.0,directionY=0.0,outputX=0.0,outputY=0.0
@@ -1927,6 +1863,7 @@ final class WandSustainedScroll {
         lastPageSpeed=0;rise=nil;sentPixels=false;stillSeconds=0;quietPage=0;gentleCandidate=false;hasChromiumWheel=false
         rateX=0;rateY=0;latestInputX=0;latestInputY=0;averaging=false;clock=0;lastArrival=nil
         moving=false;stroking=false;settling=false;keepOutput=false;strokeX=0;strokeY=0;peak=0;base=0
+        directionLocked=false;verticalTravel=0;verticalSeconds=0;leaning=false
         endedAt = -Double.infinity;endedTravel=0
     }
     /// One held reading: screen-corrected angular rate in degrees per second, its
@@ -1940,6 +1877,7 @@ final class WandSustainedScroll {
         }
         latestInputX=x;latestInputY=y
         clock+=dt
+        defer {settleDirection(dt:dt)}
         if averaging && hasSmoothing {let a=1-exp(-dt/tuning.smoothing);rateX+=a*(x-rateX);rateY+=a*(y-rateY)}
         else {rateX=x;rateY=y;averaging=true}
         let speed=hypot(rateX,rateY)
@@ -1953,6 +1891,15 @@ final class WandSustainedScroll {
         if stroking {finishStroke(cancelled:true)}
         moving=false;averaging=false;stillSeconds=0;quietPage=0;gentleCandidate=false
     }
+    /// Lock after this reading's strokes have been judged. Travel recognises a
+    /// real stroke at once. Time covers a gentle one whose page is already
+    /// moving while Ethan reads. Any other direction starts the evidence again.
+    private func settleDirection(dt:Double){
+        guard hasScrollDirectionLock,!directionLocked else{return}
+        guard velocityX==0,velocityY != 0 else{verticalTravel=0;verticalSeconds=0;return}
+        verticalSeconds+=dt
+        directionLocked=verticalTravel+(stroking ? abs(strokeY):0)>=tuning.lockTravel || verticalSeconds>=tuning.lockSeconds
+    }
     private func continueStroke(x:Double,y:Double,dt:Double,speed:Double){
         strokeX+=x*dt;strokeY+=y*dt
         var along=rateX*directionX+rateY*directionY
@@ -1960,14 +1907,16 @@ final class WandSustainedScroll {
             // Still accelerating: the growing stroke refines a direction that its
             // first fraction of a degree, or slow drift, may have skewed.
             let distance=hypot(strokeX,strokeY)
-            if distance>0 {
+            // A locked stroke that bends sideways keeps its last direction. The
+            // turn test below then ends it, and the page keeps its speed.
+            if distance>0,!lockedAway(strokeX,strokeY) {
                 directionX=strokeX/distance;directionY=strokeY/distance
                 along=rateX*directionX+rateY*directionY
                 if !keepOutput {
-                    let output=snapped(directionX,directionY)
+                    let output=steered(directionX,directionY)
                     if output.x==0 {fractionX=0;initialX=0}
                     if output.y==0 {fractionY=0;initialY=0}
-                    outputX=output.x;outputY=output.y
+                    outputX=output.x;outputY=output.y;leaning=output.leaning
                 }
             }
             peak=max(peak,along);apply()
@@ -1986,6 +1935,7 @@ final class WandSustainedScroll {
     }
     private func finishStroke(cancelled:Bool=false){
         stroking=false;endedAt=clock;endedTravel=max(0,strokeX*directionX+strokeY*directionY)
+        verticalTravel+=abs(strokeY)
         if settling {settling=false;apply()}
         if nativeSwipe {
             horizontalBoundary=cancelled ? .cancelled:.ended
@@ -2029,7 +1979,8 @@ final class WandSustainedScroll {
         // Smooth scrolling changes page feel only. A sideways stroke always
         // belongs to the app, including over a scroll boundary. — GPT-6.3 Astra
         let horizontal = outputY==0 && outputX != 0
-        let rate=horizontal ? horizontalLinesPerSecond(peak:peak,slope:directionX != 0 ? abs(directionY/directionX) : .infinity) : linesPerSecond(peak:peak)
+        let rate=horizontal ? horizontalLinesPerSecond(peak:peak,slope:directionX != 0 ? abs(directionY/directionX) : .infinity) :
+            linesPerSecond(peak:peak)*(leaning ? abs(directionY):1)
         // Ethan's same-direction flick adds to the held page speed and keeps
         // that increment after its decelerating tail. `base` is captured once
         // per qualified stroke, never once per sample, so noise cannot pump it.
@@ -2081,7 +2032,7 @@ final class WandSustainedScroll {
         if !moving {
             gentleCandidate=fresh && forward
             moving=true;moveX=0;moveY=0;movePath=0;moveTime=0;movePeak=0
-            moveFloor=fromRest ? tuning.restSpeed:speed;moveStart=clock;moveLargestStep=0;moveCountedRecoil=false
+            moveFloor=fromRest ? tuning.restSpeed:speed;moveStart=clock;moveLargestStep=0;moveCountedRecoil=false;moveCountedSideways=false
         }
         let step=hypot(x,y)*dt
         moveX+=x*dt;moveY+=y*dt;movePath+=step;moveTime+=dt;moveLargestStep=max(moveLargestStep,step)
@@ -2091,7 +2042,24 @@ final class WandSustainedScroll {
         let straightness=movePeak<tuning.strokeSpeed ? tuning.slowStraightness:tuning.straightness
         guard moveTime>=tuning.minimumSeconds,distance>=straightness*movePath else{return}
         let unitX=moveX/distance,unitY=moveY/distance
-        let output=snapped(unitX,unitY)
+        if lockedAway(moveX,moveY) {
+            // Forget the sideways travel as it goes, or it would drag the next
+            // up or down flick off its line.
+            if distance>=tuning.changeTravel {
+                if !moveCountedSideways {moveCountedSideways=true;summary.ignoredSideways+=1}
+                // A brisk one is spent like any other stroke. The hand curling
+                // back at its end must not speed up or reverse the page, so it
+                // gets the same recoil and follow-through checks as before.
+                if movePeak>=tuning.strokeSpeed {
+                    endedTravel=(clock-endedAt<=tuning.recoilSeconds ? endedTravel:0)+distance;endedAt=clock
+                    gentleCandidate=false
+                    if speed<movePeak {moveFloor=speed}
+                }
+                moveX=0;moveY=0;movePath=0;moveTime=0;movePeak=0;moveLargestStep=0;moveStart=clock
+            }
+            return
+        }
+        let output=steered(unitX,unitY)
         let same=velocity>0 && (output.x*velocityX+output.y*velocityY)/velocity>=tuning.sameDirectionCosine
         // A controlled second stroke can replace a faster held rate. A
         // brisk second flick continues to add speed. Ignore a single knock.
@@ -2103,11 +2071,12 @@ final class WandSustainedScroll {
                   moveLargestStep<=WandEarlyScrollIntent.maximumStepShare*movePath else{return}
         } else if same && movePeak<tuning.riseFactor*moveFloor && !(gentleCandidate && movePeak>30) {return}
         var required=velocity>0 ? tuning.changeTravel : tuning.firstTravel
-        if hasSmoothPageScroll && hasConfirmedPage && velocity==0 && output.x==0 &&
+        if (hasSmoothPageScroll || hasScrollDirectionLock) && hasConfirmedPage && velocity==0 && output.x==0 &&
             movePeak<tuning.strokeSpeed && moveTime>=WandEarlyScrollIntent.alignedSeconds &&
             max(abs(moveX),abs(moveY))>=WandEarlyScrollIntent.axisShare*movePath &&
             moveLargestStep<=WandEarlyScrollIntent.maximumStepShare*movePath {
-            required=min(required,tuning.smoothStartTravel)
+            if hasSmoothPageScroll {required=min(required,tuning.smoothStartTravel)}
+            else if clock>=tuning.slowStartHold && movePeak>=tuning.slowStartSpeed {required=min(required,tuning.slowStartTravel)}
         }
         let change=velocity>0 && !same
         if change && moveStart-endedAt<=tuning.recoilSeconds {
@@ -2119,6 +2088,7 @@ final class WandSustainedScroll {
             return
         }
         moving=false;stroking=true;directionX=unitX;directionY=unitY;strokeX=moveX;strokeY=moveY;peak=movePeak
+        leaning=output.leaning
         summary.strokes+=1
         if slower {
             // Replace speed once. Do not pay a second first-step impulse or
@@ -2147,6 +2117,16 @@ final class WandSustainedScroll {
         if abs(x)<abs(y)*tuning.axisSnap {return (0,y<0 ? -1:1)}
         if abs(y)<abs(x)*tuning.axisSnap {return (x<0 ? -1:1,0)}
         return (x,y)
+    }
+    /// The lock's one question: did the hand move more sideways than up or
+    /// down? Always false while the lock is off or not yet certain.
+    private func lockedAway(_ x:Double,_ y:Double)->Bool {directionLocked && abs(x)>abs(y)}
+    /// The scroll direction a stroke asks for. The lock turns what would have
+    /// been a diagonal into its up or down part and changes nothing else.
+    private func steered(_ x:Double,_ y:Double)->(x:Double,y:Double,leaning:Bool){
+        let output=snapped(x,y)
+        guard directionLocked,output.x != 0,output.y != 0 else{return (output.x,output.y,false)}
+        return (0,output.y<0 ? -1:1,true)
     }
     /// The opt-in diagnostic line: counts and wheel rates only, never positions.
     func report(seconds:Double,ended:String)->String {
@@ -2275,6 +2255,9 @@ final class WandHeldScroll {
     // Capture the trial for the whole press. A switch during a gesture must
     // never reinterpret accumulated wheel lines as pixels or change its clock.
     var hasNativeScrollCurve=false
+    /// Set before each hold, like the curve. `begin` copies it into the
+    /// scroll, so turning it on or off never changes a hold in progress.
+    var hasScrollDirectionLock=false
     var hasSmoothPageScroll=false
     var timerInterval:Double {sustained.hasSmoothPageScroll ? WandSustainedScroll.smoothInterval:WandSustainedScroll.wheelInterval}
     private(set) var lastStepWasFine=false
@@ -2344,6 +2327,8 @@ final class WandHeldScroll {
         sustained.hasSmoothPageScroll=hasSmoothPageScroll && sustain && scrollable
         // An explicit trial of the old setting takes precedence for this hold.
         sustained.hasNativeScrollCurve=hasNativeScrollCurve && !hasSmoothPageScroll && sustain && scrollable
+        // Every V3 page hold can lock, with either scrolling feel.
+        sustained.hasScrollDirectionLock=hasScrollDirectionLock && sustain && scrollable
         sustained.hasConfirmedPage=hasExplicitMouseScroll
     }
     // A lease is renewed only by actual button samples, never by a timer.
@@ -2585,6 +2570,18 @@ struct WandHoldTargetProbe {
     // The Debug sky is a drag surface within an otherwise scrollable page.
     // A missing marker, unknown origin or late response keeps ordinary scrolling.
     static let beamButtonID="wand-debug-observatory-beam"
+    static func isDebugDragControl(_ id:String?) -> Bool {
+        guard let id else{return false}
+        // The page owns the matching IDs. Check the exact local origin as
+        // well. A button label, generic web role or cursor isn't enough.
+        return id == beamButtonID || id.hasPrefix("wand-debug-reorder-") && id.count>19
+    }
+    var retryDebugHit:Bool {
+        guard options.beam,!debugBeam,!nativeResizeEdge,!nativeTitleBar,
+              milliseconds<130,roles.isEmpty || roles.first=="AXButton" else{return false}
+        return ["budget","role-error","hit-error","parent-error"].contains(stop) ||
+            (stop=="boundary" && roles.last=="AXWebArea" && milliseconds>=45)
+    }
     static func isDebugBeamPage(_ url:URL?,dashboard:URL) -> Bool {
         guard let url,url.scheme==dashboard.scheme,url.port==dashboard.port,url.user==nil,url.password==nil,
               url.host==dashboard.host || url.host=="localhost" else{return false}

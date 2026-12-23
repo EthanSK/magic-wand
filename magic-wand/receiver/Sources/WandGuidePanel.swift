@@ -17,11 +17,12 @@ struct WandGuideContent: Equatable {
 
     /// `sense`: label the buttons by their position on the Sense grip
     /// (Button 1 left, 2 centre, 3 right) as well as the button names.
-    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true, circle: Bool = false, writing: Bool = false) -> WandGuideContent? {
+    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true, circle: Bool = false, writing: Bool = false, touch:Bool=false, contextual:Bool=false, centre:Bool=false, touchLight:Bool=false) -> WandGuideContent? {
         guard let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value["schemaVersion"] as? Int == 1, let title = value["title"] as? String,
               let buttons = value["sections"] as? [[String: Any]], let power = value["power"] as? [[String]],
               let lights = value["lights"] as? [[String: Any]] else { return nil }
+        let pad=value["touchGuide"] as? [String:[String]] ?? [:]
         var sections: [Section] = []
         for button in buttons {
             guard let role = button["role"] as? String, let puck = button["puckLabel"] as? String,
@@ -31,6 +32,14 @@ struct WandGuideContent: Equatable {
             // beside the Sense position. `puckLabel` is the generated file's legacy
             // field name for the button name, kept for compatibility.
             let label = !hasReplacementKeys ? button["legacySenseLabel"] as? String ?? senseLabel:swapped ? button["senseSwappedLabel"] as? String ?? senseLabel:senseLabel
+            if sense && touch && button["button"] as? String == "bottom" {
+                let ids=["touch","press"]+(contextual ? ["hold","strip","drag"]:[])+(centre ? ["centre"]:[])
+                let gestures=ids.compactMap{pad[$0]}
+                guard gestures.count==ids.count, gestures.allSatisfy({$0.count==2}) else{return nil}
+                sections.append(.init(heading:"Touch pad and mouse button",
+                    rows:gestures+rows.filter{$0.first=="Triple tap"}))
+                continue
+            }
             sections.append(.init(heading: sense ? "\(label) · \(puck) · \(role)" : "\(puck) · \(role)", rows: rows))
         }
         if sense && hasReplacementKeys && circle, let label=value["circleKey"] as? String,
@@ -49,6 +58,7 @@ struct WandGuideContent: Equatable {
         sections.append(.init(heading: "Power", rows: power))
         let lightRows = lights.compactMap { light -> [String]? in
             guard let name = light["name"] as? String, let detail = light["detail"] as? String else { return nil }
+            if sense && touchLight && light["mode"] as? String == "mouse",let row=pad["light"],row.count==2 {return row}
             return [name, detail]
         }
         guard lightRows.count == lights.count else { return nil }

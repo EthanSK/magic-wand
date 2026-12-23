@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {gyroOffsetArrow,receiverFeatures} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -16,11 +16,11 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  assert.deepEqual(view.flags.slice(0,2).map(f=>f.id),['native-curve','op1-aim']);
- for(const id of ['flick','pad-free-double','gyro-rotation','upward-aim','rotation','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
- assert(view.flags.every(f=>!f.delay||f.large));
+ for(const id of ['scroll-direction-lock','pad-free-double','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
+ assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
-  assert(f.large && !f.questioning);
+  assert(f.large===(id==='smoothing') && !f.questioning);
  }
  assert(view.flags.every(f=>!f.canToggle),'older receivers never get pretend switches');
  const trial=receiverFeatures({...actions,features:{...actions.features,touchToAimHUD:false,settings:{sessionSupported:['pointerSmoothing','pointerOutputInterpolation','touchToAimHUD','flickScroll','wandGuide','orientationCompensation','reviewAxisGestures'],values:{pointerSmoothing:true,pointerOutputInterpolation:false,touchToAimHUD:false,flickScroll:true,wandGuide:false,orientationCompensation:true,reviewAxisGestures:false},unavailable:{flickScroll:'Use Control V1.'},sessionOnly:['pointerSmoothing']}}});
@@ -117,7 +117,8 @@ test('debug pause control starts hidden and shows only the receiver-reported sta
  assert.match(html,/Readings and any current recording continue/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
- assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/actions'"],'only native session trials and the pause request can write');
+ assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/actions'","'/api/actions'"],'only session trials, a test banner, button checks and pause requests can write')
+ assert.match(app,/body:JSON\.stringify\(\{testNotification:true\}\)/);
  assert.match(app,/body:JSON\.stringify\(\{paused:actions\.paused!==true\}\)/);
  assert(!/sendBeacon|beforeunload|pagehide[^\n]*actions/.test(app),'closing a tab never resumes actions');
  assert(!/whether/i.test(html+app));
@@ -602,7 +603,7 @@ test('both late movement comparisons stay selectable in More with playback prece
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
  const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
  for(const id of ['playback','catchup']){
-   assert(flag(id).canToggle && (flag(id).large===(id==='playback')) && flag(id).processingPath);
+   assert(flag(id).canToggle && !flag(id).large && flag(id).processingPath);
    assert.equal(flag(id).defaultValue,false);assert.equal(flag(id).state,'off');
  }
  settings.values={pointerPlayback:true,pointerCatchup:true,pointerOutputInterpolation:true};
@@ -615,53 +616,26 @@ test('both late movement comparisons stay selectable in More with playback prece
 });
 
 
-test('tiny shake keeps its choice under hard stillness and tuned filtering',()=>{
- const defaults={tinyShakeSmoothing:true,holdingStillDetection:false,rainbowScreenshot:false,circleScreenshot:true};
+test('Holding still detection is the single active choice even with old settings. Screenshot cursor stays separate',()=>{
+ const defaults={steadyAim:true,tinyShakeSmoothing:true,holdingStillDetection:true,circleScreenshot:true,screenshotCursor:false};
  const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults),sessionSelectable:Object.keys(defaults)};
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
  const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
- assert.equal(flag('tiny-shake').state,'on');
- assert(flag('tiny-shake').canToggle&&flag('tiny-shake').large);
- assert.equal(flag('rainbow-shot').state,'off');
- assert.equal(flag('stillness').state,'off');
- settings.values.holdingStillDetection=true;
- assert.equal(flag('tiny-shake').state,'inactive');
- assert.match(flag('tiny-shake').reason,/Holding still/);
- assert.equal(flag('tiny-shake').selected,true);
- settings.values.holdingStillDetection=false;actions.pointerPath='tuned';
- assert.equal(flag('tiny-shake').state,'inactive');
- actions.pointerPath='direct';settings.values.tinyShakeSmoothing=false;
- assert.equal(flag('tiny-shake').state,'off');
-});
-
-test('steady aim and the Wand screenshot cursor are reversible trials with honest overrides',()=>{
- const defaults={steadyAim:false,tinyShakeSmoothing:true,holdingStillDetection:false,fractionalPointer:true,circleScreenshot:true,screenshotCursor:false};
- const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults),sessionSelectable:Object.keys(defaults)};
- const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings}};
- const flag=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
- for(const id of ['steady-aim','shot-cursor']){
-  assert.equal(flag(id).state,'off');assert.equal(flag(id).defaultValue,false);
-  assert(flag(id).canToggle && flag(id).processingPath);
- }
- assert(flag('steady-aim').large&&!flag('shot-cursor').large);
- Object.assign(settings.values,{steadyAim:true,holdingStillDetection:true,screenshotCursor:true});
- for(const id of ['tiny-shake','stillness']){
-  assert.equal(flag(id).state,'inactive');assert.equal(flag(id).selected,true);assert.match(flag(id).reason,/Steady aim/);
- }
- assert.equal(flag('steady-aim').state,'on');assert.equal(flag('shot-cursor').state,'on');
- settings.values.fractionalPointer=false;assert.equal(flag('steady-aim').state,'inactive');
+ assert(!flag('tiny-shake')&&!flag('steady-aim'));
+ assert(flag('stillness').large&&flag('stillness').canToggle&&flag('stillness').defaultValue);
  assert.equal(flag('stillness').state,'on');
- actions.pointerPath='tuned';assert.equal(flag('steady-aim').state,'inactive');
+ assert(!flag('shot-cursor').large&&flag('shot-cursor').canToggle&&!flag('shot-cursor').defaultValue);
+ settings.values.screenshotCursor=true;assert.equal(flag('shot-cursor').state,'on');
+ actions.pointerPath='tuned';assert.equal(flag('stillness').state,'inactive');
  settings.values.circleScreenshot=false;assert.equal(flag('shot-cursor').state,'inactive');
- settings.values={...defaults};actions.pointerPath='direct';assert.equal(flag('tiny-shake').state,'on');
 });
 
-test('Gyro rotation and Rotation compensation stay in the main controls even on the tuned path',()=>{
+test('Gyro rotation stays on by default with Rotation compensation in More',()=>{
  const settings={values:{gyroRotation:true,orientationCompensation:true},defaults:{gyroRotation:true},sessionSelectable:['gyroRotation'],sessionSupported:['gyroRotation']};
  const actions={available:true,ready:true,connected:true,pointerPath:'tuned',features:{device:'sense',settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='gyro-rotation');
- assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
- assert(receiverFeatures(actions).flags.find(f=>f.id==='rotation').large);
+ assert(!flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert(!receiverFeatures(actions).flags.find(f=>f.id==='rotation').large);
  assert.match(flag().note,/40 ms/);
  assert.equal(flag().state,'inactive');
  actions.features.deskCalibration={known:true};
@@ -672,13 +646,13 @@ test('Gyro rotation and Rotation compensation stay in the main controls even on 
  delete settings.values.gyroRotation;assert.equal(flag().state,'unknown');assert(!flag().canToggle);
 });
 
-test('Automatic calibration is a main session control showing confirmed desk checks only',()=>{
+test('Automatic calibration is a More session control showing confirmed desk checks only',()=>{
  const settings={values:{automaticCalibration:true},defaults:{automaticCalibration:true},
    sessionSelectable:['automaticCalibration'],sessionSupported:['automaticCalibration']};
  const state={known:false,saved:false,phase:'waiting'};
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings,deskCalibration:state}};
  const first=()=>receiverFeatures(actions).flags.find(f=>f.id==='desk-calibration');
- assert.equal(first().id,'desk-calibration');assert(first().large && first().canToggle && first().defaultValue && first().processingPath);
+ assert.equal(first().id,'desk-calibration');assert(!first().large && first().canToggle && first().defaultValue && first().processingPath);
  assert.match(first().note,/Not calibrated/);
  state.motionNotice='Leave the wand on the desk.';
  assert.equal(receiverFeatures(actions).motionNotice,state.motionNotice);
@@ -703,13 +677,13 @@ test('Default-on comes first within main, More and old controls, independently o
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
  for(const group of [f=>f.large,f=>!f.large&&!f.older&&!f.bad,f=>f.older,f=>f.bad]){
-  const order=flags.filter(f=>!['op1-aim','native-curve'].includes(f.id)&&group(f)).map(f=>Number(f.defaultValue===true));
+  const order=flags.filter(f=>![...movedToMore,'op1-aim','native-curve'].includes(f.id)&&group(f)).map(f=>Number(f.defaultValue===true));
   assert.deepEqual(order,order.slice().sort((a,b)=>b-a));
  }
  for(const key of keys)settings.values[key]=!settings.values[key];
  assert.deepEqual(flags.map(f=>f.id),rows().map(f=>f.id));
- assert(!flags.find(f=>f.id==='native-triple').large);assert(flags.find(f=>f.id==='flick').large);
- for(const key of ['jolt','sensor-step-limit','rotation','gyro-rotation','upward-aim','stillness'])assert(flags.find(f=>f.id===key).large);
+ assert(!flags.find(f=>f.id==='native-triple').large);for(const id of ['auto-click','flick','rotation','playback','output-interpolation'])assert(!flags.find(f=>f.id===id).large,id);
+ for(const key of ['jolt','sensor-step-limit','stillness'])assert(flags.find(f=>f.id===key).large);
  assert(flags.find(f=>f.id==='fine-page').older);
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert(!app.includes("card.addEventListener('click'"));
@@ -811,7 +785,9 @@ test('Touch and click light remains available during pause independently of touc
  const actions={available:true,ready:true,connected:true,paused:true,features:{device:'sense',touchFollow:{required:true},settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='touch-light');
  assert.equal(flag().state,'on');assert.equal(flag().defaultValue,true);
- assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/yellow-green.*turquoise.*violet/);
+ assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for green.*turquoise.*violet/);
+ actions.features.touchFollow.required=false;
+ assert.equal(flag().state,'on');
  settings.values.touchLight=false;settings.sessionOnly=['touchLight'];
  assert.equal(flag().state,'off');assert(flag().sessionOnly);
  actions.features.touchFollow.required=false;settings.sessionSelectable=[];
@@ -875,9 +851,9 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  const view=()=>receiverFeatures(actions).flags,row=id=>view().find(f=>f.id===id);
  assert.equal(view()[0].id,'native-curve');
  assert(view()[0].large && view()[0].defaultValue && view()[0].canToggle);
- assert(row('desk-calibration').large);
+ assert(!row('desk-calibration').large);
  assert.deepEqual(view().filter(f=>f.bad).map(f=>f.id).sort(),['catchup','hud-touch','output-interpolation','rainbow-shot','smooth-page','smoothing']);
- for(const f of view().filter(f=>f.bad)){assert(f.large===!!f.delay && !f.older && f.bad.length>20);assert.match(f.label,/^\(Bad\) /)}
+ for(const f of view().filter(f=>f.bad)){assert(f.large===(!!f.delay&&!movedToMore.includes(f.id)) && !f.older && f.bad.length>20);assert.match(f.label,/^\(Bad\) /)}
  assert.match(row('smooth-page').bad,/Back and Forward/);
  assert.equal(row('smooth-page').defaultValue,false);
  assert.equal(row('native-curve').state,'on');
@@ -886,7 +862,7 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.match(row('native-curve').reason,/Smooth scrolling/);
  values.smoothPageScroll=false;assert.equal(row('native-curve').state,'on');
  values.nativeScrollCurve=false;assert.equal(row('native-curve').state,'off');
- for(const id of ['native-curve','smooth-page','scroll','tiny-shake','steady-aim','output-interpolation','smoothing','playback','jolt','stillness','scroll-smoothing','filtering','auto-click'])assert(row(id).delay,id);
+ for(const id of ['native-curve','smooth-page','scroll','output-interpolation','smoothing','playback','jolt','stillness','scroll-smoothing','filtering','auto-click'])assert(row(id).delay,id);
  for(const id of ['op1-aim','catchup','rainbow-shot','gyro-rotation','touch-light','single-resize','desk-calibration','fractional-steps'])assert(!row(id).delay,id);
 });
 
@@ -902,17 +878,19 @@ test('every flag has hover help and only its effective interaction gets a timing
    if(f.bad)assert(featureHint(f).includes(f.bad));
    if(f.delay){
      assert.match(f.delay.badge,/ms|Variable/);
-     assert(f.large && /^(Overlaps|Replaces|Can add|Can follow)/.test(f.delay.combines),f.id);
+     assert((f.large||movedToMore.includes(f.id)) && /^(Overlaps|Replaces|Can add|Can follow)/.test(f.delay.combines),f.id);
      assert(featureHint(f).includes(f.delay.combines));
-     assert.equal(/^(If on|When active)/.test(featureHint(f)[1]),f.state!=='on');
+     const hint=featureHint(f);
+     assert.equal(hint[1],f.note);
+     const timing=hint.find(line=>line.endsWith(f.delay.badge));
+     assert(timing && hint.indexOf(f.delay.detail)<hint.indexOf(timing));
+     assert.equal(/^(If on|When active)/.test(timing),f.state!=='on');
    }
  }
  const row=id=>view().find(f=>f.id===id);
  assert.equal(row('native-curve').state,'inactive');
- assert.equal(row('tiny-shake').state,'inactive');
- values.smoothPageScroll=values.steadyAim=values.holdingStillDetection=false;
- assert.match(featureHint(row('native-curve'))[1],/^80 ms/);
- assert.match(featureHint(row('tiny-shake'))[1],/^≈20 ms/);
+ values.smoothPageScroll=values.holdingStillDetection=false;
+ assert(featureHint(row('native-curve')).some(line=>/^80 ms/.test(line)));
  assert.match(row('jolt').delay.badge,/50 .*10 .*70 ms/);
  assert.match(row('scroll').delay.detail,/Both start at the press/);
  assert(!row('gyro-rotation').delay);
@@ -934,7 +912,7 @@ test('instant help explains the winning aim control without turning off session 
  const settings={values,defaults:{...values,upwardAim:true},sessionSelectable:keys,sessionSupported:keys};
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,deskCalibration:{known:true},settings}};
  const row=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
- values.fractionalPointer=values.tinyShakeSmoothing=values.upwardAim=true;
+ values.fractionalPointer=values.upwardAim=true;
  assert(row('stillness').large);
  assert.equal(row('upward-aim').defaultValue,true);
  assert.match(row('upward-aim').reason,/Rotation compensation.*Gyro rotation/);
@@ -942,14 +920,14 @@ test('instant help explains the winning aim control without turning off session 
  assert.equal(row('upward-aim').state,'on');
  actions.features.deskCalibration.known=false;
  assert.match(row('upward-aim').reason,/Automatic calibration/);
- for(const filtering of [false,true])for(const steady of [false,true])for(const still of [false,true]){
+ for(const filtering of [false,true])for(const still of [false,true]){
    actions.pointerPath=filtering?'tuned':'direct';
-   values.steadyAim=steady;values.holdingStillDetection=still;
-   const tiny=row('tiny-shake');
-   assert.equal(tiny.selected,true);
-   assert.equal(tiny.state,filtering||steady||still?'inactive':'on');
-   if(tiny.state==='inactive')assert.match(tiny.reason,filtering?/Pointer filtering/:steady?/Steady aim/:/Holding still detection/);
-   assert(featureHint(tiny).includes(tiny.note));
+   values.holdingStillDetection=still;
+   const active=row('stillness');
+   assert.equal(active.selected,still);
+   assert.equal(active.state,filtering?'inactive':still?'on':'off');
+   if(filtering)assert.match(active.reason,/Pointer filtering/);
+   assert(featureHint(active).includes(active.note));
    assert(featureHint(row('smooth-page')).includes(row('smooth-page').note));
  }
 });
@@ -1052,9 +1030,14 @@ test('chart previews take one reading, then only the hovered card or an open liv
  assert.equal(charts.next(false),null);
  assert.deepEqual(charts.next(feed).stills,[b,a]);
  assert.equal(reading('gx',-0.001),'0.0°/s');
+ charts.select(a);charts.enter(b);assert.equal(charts.next(feed).active,a);
+ charts.visible(a,false);assert.equal(charts.next(feed).active,b);
+ charts.visible(a,true);charts.leave(b);assert.equal(charts.next(feed).active,a);
+ charts.select(b);assert.equal(charts.next(feed).active,b);
+ charts.select(b);assert.equal(charts.next(feed),null);
 });
 
-test('each drag and motion exception has a main switch with its own default and help',()=>{
+test('each drag and motion exception has a switch with its own default and help',()=>{
  const keys={headerDrag:'header-drag',controlDrag:'control-drag',notificationDrag:'notification-drag',
    debugBeamDrag:'beam-drag',earlyScroll:'early-scroll',elevationGain:'elevation-gain'};
  const defaults=Object.fromEntries(Object.keys(keys).map(k=>[k,true]));
@@ -1062,10 +1045,55 @@ test('each drag and motion exception has a main switch with its own default and 
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',hasContextualMouseHold:true,settings}};
  for(const [key,id] of Object.entries(keys)){
   const flag=()=>receiverFeatures(actions).flags.find(f=>f.id===id);
-  assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue,key);
+  assert.equal(flag().large,!['header-drag','control-drag','beam-drag'].includes(id));
+  assert(flag().canToggle && flag().processingPath && flag().defaultValue,key);
   assert.equal(flag().selected,true);
   settings.values[key]=false;
   assert.equal(flag().selected,false);
   assert(flag().defaultValue);
  }
+});
+
+test('thumb feedback separates contact, click and stale readings',async()=>{
+ const {thumbState}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ assert.equal(thumbState(false,false,true),'Off the pad');
+ assert.equal(thumbState(null,true,true),'Unknown');
+ assert.equal(thumbState(true,false,true),'Touching the pad · Green');
+ assert.equal(thumbState(true,true,true),'Pressing the pad · Turquoise');
+ assert.equal(thumbState(false,true,true),'Pressing off the pad · Violet');
+ assert.equal(thumbState(false,true,false),'Pressing off the pad');
+});
+
+test('developer notes reflect explicit feedback independently from ranking and selection',()=>{
+ const flags=receiverFeatures({available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings:{values:{holdingStillDetection:false},defaults:{holdingStillDetection:true}}}}).flags;
+ assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','debugBeamDrag','earlyScroll','elevationGain','gyroRotation','holdingStillDetection','upwardAim']);
+ for(const f of flags) {
+  assert.equal(f.label.startsWith('(Good) '),!!f.good);
+  assert.ok(!(f.bad && f.good));
+ }
+ for(const id of ['auto-click','flick','rotation','playback','output-interpolation'])assert.equal(flags.find(f=>f.id===id)?.large,false,id);
+ assert.equal(flags.find(f=>f.id==='scroll-direction-lock')?.large,true);
+ assert.ok(!flags.some(f=>['tinyShakeSmoothing','steadyAim'].includes(f.setting)));
+});
+
+test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
+ const flags=receiverFeatures(null).flags;
+ const order=['desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ assert.deepEqual(movedToMore,order);
+ for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
+ for(const bad of [false,true]){
+   const group=flags.filter(f=>!f.large&&!!f.bad===bad);
+   const ids=order.filter(id=>group.some(f=>f.id===id));
+   assert.deepEqual(group.slice(0,ids.length).map(f=>f.id),ids);
+ }
+ const pins=flags.filter(f=>f.large).map(f=>f.id);
+ const saved=movePin(pins,0,pins.length-1);
+ assert.equal(saved.at(-1),pins[0]);
+ assert.deepEqual(movePin(saved,saved.length-1,0),pins);
+ assert.deepEqual(pinnedOrder(['new',...pins],['gone',...saved,saved[1],'control-drag']),['new',...saved]);
+ for(const bad of [null,{},'bad',[],['gone']])assert.deepEqual(pinnedOrder(pins,bad),pins);
+ for(const i of [-1,NaN,1.2,pins.length])assert.deepEqual(movePin(pins,0,i),pins);
+ assert.equal(flags.find(f=>f.id==='notification-drag').large,true);
+ assert.deepEqual(flags.filter(f=>f.accessibility).map(f=>f.id).sort(),
+  ['beam-drag','control-drag','drag','early-scroll','header-drag','notification-drag','scroll','single-resize']);
 });

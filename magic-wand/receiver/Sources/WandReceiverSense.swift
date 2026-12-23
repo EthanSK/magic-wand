@@ -254,6 +254,11 @@ extension WandReceiver {
             senseDashboard.packet { [transport = senseTransport?.rawValue ?? "", session = senseSessionNumber,
                 zero = motionFilter.orientation.senseZero, axes = deviceSettings.senseAxes,
                 priorUp = motionFilter.orientation.displayUp,
+                // Only the existing observer samples these decisions. A scroll
+                // target is not proof that the foreground page actually moved.
+                drag = heldScroll.dragging, scrollX = heldScroll.sustained.velocityX,
+                scrollY = heldScroll.sustained.velocityY, locked = heldScroll.sustained.directionLocked,
+                suppressed = heldScroll.sustained.summary.ignoredSideways,
                 pointerPosts = movementCount, travel = pointerTravel,
                 follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
                 recording = recording.isRecording, hud = hudSession,
@@ -272,6 +277,8 @@ extension WandReceiver {
                 return ["type": "packet", "transport": transport, "session": session,
                                    "packet": packet,
                                    "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
+                                             "drag":drag,"scrollX":scrollX,"scrollY":scrollY,
+                                             "verticalLock":locked,"ignoredSideways":suppressed,
                                              "follow":follow,"paused":paused,
                                              "recording":recording,"hud":hud,
                                              "pointerPath":pointerPath,"lateDropped":lateDropped]]
@@ -324,7 +331,19 @@ extension WandReceiver {
             for rawStep in steps {
                 if op1Aim != nil {observeOP1(mask:rawStep.mask,synthetic:rawStep.synthetic,at:arrival)}
                 let wasDown=senseRoleRouter.circleDown
-                let mapped = senseRoleRouter.frame(rawStep.mask)
+                let claimed=senseRoleRouter.mouseClaimed
+                let allowReverse = !rawStep.synthetic && !actionPause.paused && !screenshot.ownsPointer &&
+                    handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
+                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse)
+                if !claimed && senseRoleRouter.mouseClaimed {
+                    invalidatePointerMotion()
+                    if hudButtonHeld {
+                        // Keep Home instant. If it briefly appeared, replace
+                        // that page in place without using its highlighted item.
+                        if senseRoleRouter.lastHUDWasApp {openWandHUD(now:arrival,currentApp:true)}
+                        else {closeHUD(reason:"screenshot shortcut")}
+                    }
+                }
                 let consumed = writingMask(mapped, synthetic: rawStep.synthetic, at: arrival)
                 let step=WandSenseSession.Step(mask:consumed ?? mapped,synthetic:rawStep.synthetic)
                 if consumed == nil && !rawStep.synthetic && (wasDown || senseRoleRouter.circleDown) {
@@ -350,10 +369,13 @@ extension WandReceiver {
             observeButtonCheck(text,at:arrival)
             var wasCircle=senseRoleRouter.circleDown
             let allowShortcut = !actionPause.paused && !screenshot.ownsPointer && handwriting == nil && !writingButtons.draining
-            for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut) {
+            let pending=senseRoleRouter.pendingSpeech
+            for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut,
+                    allowReverse:selectedReviewMode == nil) {
                 if key.cancelMouse {
                     // End the mouse hold before either upper-key action sees
                     // the pointer. The receiver treats this edge as a cancel.
+                    invalidatePointerMotion()
                     senseMouseButtonTimer.reset()
                     virtual.deliver(time:arrival,mask:0,accel:nil,gyro:nil)
                 }
@@ -366,6 +388,15 @@ extension WandReceiver {
                 wasCircle=key.circle
                 senseHUDButtonTimer.note(mask:mapped,at:arrival)
                 virtual.deliver(time:arrival,mask:mapped,accel:nil,gyro:nil)
+            }
+            if let token=senseRoleRouter.pendingSpeech, token != pending {
+                // Only an Agent Flow press can start an irreversible action
+                // before the second key arrives. No wait for HUD, mouse or touch.
+                _ = WandRunLoop.commonTimer(interval:WandSenseRoleRouter.shortcutOverlap,repeats:false) { [weak self] _ in
+                    guard let self, !self.actionPause.paused, let device=self.senseVirtual,
+                          let mask=self.senseRoleRouter.commitSpeech(token) else {return}
+                    device.deliver(time:ProcessInfo.processInfo.systemUptime,mask:mask,accel:nil,gyro:nil)
+                }
             }
             for mask in senseRoleRouter.observe(text,at:arrival) {
                 if handwriting != nil { stopWriting() }

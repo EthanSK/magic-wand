@@ -94,14 +94,14 @@ struct WandSettingsView: View {
                 }
                 panel("Pointer", icon: "cursorarrow.motionlines") {
                     sensitivity
-                    toggle(.tapToClick, "Tap to click", "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")
+                    toggle(.tapToClick, "Tap to click", model.state.facts.touchOnly == true ? WandTouchLightCopy.click : "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")
                     toggle(.pointerFiltering, "Pointer filtering",
                            "Smooths small movements and slows the pointer for fine adjustments. Turn off for direct gyro control.")
                     if model.state.facts.touchOnly == true {
-                        // Ethan's firmware-17 rule, not an option: report it, never offer to turn it off.
-                        Label("Moves only while your finger is on the touch pad.", systemImage: "hand.point.up.left")
+                        Label(model.state.facts.touchToMove ? WandTouchLightCopy.move : WandTouchLightCopy.off, systemImage: "hand.point.up.left")
                             .foregroundStyle(.secondary)
                         toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
+                            .help(WandTouchLightCopy.note)
                     }
                 }
                 if model.state.facts.isSense {
@@ -142,7 +142,13 @@ struct WandSettingsView: View {
                             Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
                         }
                         .pickerStyle(.radioGroup)
-                        WandSettingDetail(text: "Choose what happens when you hold the mouse button.")
+                        .help(model.state.facts.touchOnly == true ? WandTouchLightCopy.version : "Choose what happens when you hold the mouse button.")
+                        WandSettingDetail(text: model.state.facts.touchOnly == true ? WandTouchLightCopy.version : "Choose what happens when you hold the mouse button.")
+                        if model.state.facts.touchOnly == true, model.state.facts.controlVersion.usesHeldScroll,
+                           model.state.facts.touchToMove, model.state.facts.heldScrolling {
+                            Text("Scroll without moving the pointer").font(.headline)
+                            WandSettingDetail(text:WandTouchLightCopy.scrollTip)
+                        }
                         WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
                     }
                     toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")

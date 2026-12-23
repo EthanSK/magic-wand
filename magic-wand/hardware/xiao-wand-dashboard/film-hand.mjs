@@ -209,10 +209,12 @@ export function drawHand(ctx, {
   ctx.globalAlpha = opacity;
   shaft(ctx, twist);
   const contact = padFree ? 0 : Math.max(touch, press);
-  const [x, y] = controls(ctx, bank, face, key, contact, press);
+  const [padX, y] = controls(ctx, bank, face, key, contact, press);
+  const x=padX+(padFree ? 14:0);
+  if(padFree)line(ctx,x-4,y,x+4,y,'#11151d',8);
   ctx.globalAlpha = opacity * (1 - onDesk);
   fingers(ctx, bank * .5);
-  thumb(ctx, x + (padFree ? 14 : 0), y - (key ? 0 : 37 * (1 - (padFree ? press : contact))));
+  thumb(ctx, x, y - (key ? 0 : 37 * (1 - (padFree ? press : contact))));
   const strength = key ? 1 : Math.max(contact,press);
   if (strength) {
     ctx.globalAlpha *= strength;

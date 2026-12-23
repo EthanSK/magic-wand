@@ -24,7 +24,7 @@
   var PINS = [["D1", 1], ["D2", 2], ["D30", 4]];
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
-  var TOUCH_LIGHT = {"touch": [108, 192, 0], "touchAndPress": [0, 201, 244], "press": [103, 0, 224]};
+  var TOUCH_LIGHT = {"touch": [0, 192, 0], "touchAndPress": [0, 201, 244], "press": [103, 0, 224]};
   var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
   var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT

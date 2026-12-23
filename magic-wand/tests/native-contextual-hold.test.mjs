@@ -70,9 +70,10 @@ final class Harness {
  static var scriptedRoles:[String]=[]
  static var debugPage=false,resizeEdge=false
  static var probeDelay=0.0
- static var probes=0
+ static var probes=0,misses=0
  static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
+  if misses>0 {misses-=1;return WandHoldTargetProbe(options:options,bundleIdentifier:"test.custom-list",stop:"budget",milliseconds:63)}
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
   return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
  }
@@ -418,7 +419,11 @@ do {
  for (url,expected) in [("http://localhost:8872/index.html",true),("http://127.0.0.1:8872/",true),("http://127.0.0.1:8872/nested",false),("http://127.0.0.1:8873/",false),("https://other.example:8872/",false)] {
   precondition(WandHoldTargetProbe.isDebugBeamPage(URL(string:url),dashboard:local)==expected)
  }
+ precondition(WandHoldTargetProbe.isDebugDragControl("wand-debug-reorder-scroll"))
+ precondition(!WandHoldTargetProbe.isDebugDragControl("unrelated-button"))
+ precondition(!WandHoldTargetProbe(stop:"not-trusted").retryDebugHit)
  for beam in [true,false] {
+  Harness.misses=1
   Harness.debugPage=beam
   let h=touchWand(["AXButton","AXGroup","AXWebArea"])
   h.receiveNativeEdge("1");wait(0.25);Harness.wheelPairs=[]

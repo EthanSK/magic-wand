@@ -130,8 +130,15 @@ struct WandSenseRoleRouter {
     private var appDown=false
     private(set) var lastHUDWasApp=false
     private var held = Set<String>()
-    // Ethan's two-key layout: hold the actual mouse click first. Touch alone
-    // still aims. The lower key owns its borrowed role until it comes up.
+    // The two-key layout accepts either order. Touch alone still aims.
+    // Function over aesthetics: never hide a brief Home flash by holding
+    // back the HUD. Warn modders what would feel slower and require explicit
+    // acknowledgement before adding a wait. Speech is the one approved
+    // exception: Agent Flow starts on down and cannot undo that with cancel.
+    static let shortcutOverlap = 0.080
+    private var reverseStart:Double?
+    private(set) var pendingSpeech:UUID?
+    private var suppressSpeech=false
     private(set) var mouseClaimed = false
     private var shortcutKey: String?
     private var lightOrder = [String]()
@@ -161,14 +168,34 @@ struct WandSenseRoleRouter {
             return source == 0 ? reportedDown:sourceMask & source != 0
         }
         let hud=layout == nil ? down(hudPin) : held.contains(hasSwappedControls ? "speech":"hud")
-        let speech=layout == nil ? down(speechPin) : held.contains(hasSwappedControls ? "hud":"speech")
+        let speech=layout == nil ? down(speechPin) : (!suppressSpeech && pendingSpeech == nil && held.contains(hasSwappedControls ? "hud":"speech"))
         return sourceMask & WandSenseButtons.mouseButton |
             (speech ? WandSenseButtons.speechButton:0) | ((hud || appDown) ? WandSenseButtons.hudButton:0)
     }
-    mutating func frame(_ legacyMask: Int) -> Int {
+    // One token per real down. Releases, pause, session replacement and a
+    // winning shortcut make stale timer callbacks harmless.
+    mutating func commitSpeech(_ token:UUID) -> Int? {
+        guard pendingSpeech == token else {return nil}
+        pendingSpeech=nil;reverseStart=nil
+        return mask
+    }
+    mutating func cancelPendingShortcut() {
+        reverseStart=nil
+        if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
+    }
+    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         let old=mask
+        let rising = sourceMask & WandSenseButtons.mouseButton == 0 && legacyMask & WandSenseButtons.mouseButton != 0
+        if rising, let start=reverseStart {
+            reverseStart=nil
+            if let now, allowShortcut, now>=start, now-start<=Self.shortcutOverlap,
+               held.count==1, let key=held.first, !mouseClaimed {
+                mouseClaimed=true;shortcutKey=key;pendingSpeech=nil
+                appDown=key=="hud";lastHUDWasApp=appDown
+            }
+        }
         sourceMask = layout == nil ? legacyMask : (legacyMask & WandSenseButtons.mouseButton)
         if sourceMask == 0 && held.isEmpty {mouseClaimed=false}
         noteHUD(from:old)
@@ -187,7 +214,7 @@ struct WandSenseRoleRouter {
     // Use the existing debounced, counted input reports. Combine simultaneous
     // changes before testing a chord. Recover at most one complete short tap
     // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
-    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true) -> [KeyStep] {
+    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false) -> [KeyStep] {
         guard let layout,text.hasPrefix("in ") else{return []}
         var changes = [String:[Bool]]()
         for (role,position) in WandSenseControlRoles.rolePositions {
@@ -197,15 +224,27 @@ struct WandSenseRoleRouter {
         }
         var result=[KeyStep]()
         for i in 0..<(changes.values.map { $0.count }.max() ?? 0) {
+            if let token=pendingSpeech, let down=commitSpeech(token) {
+                // A quick tap acts on release, without waiting out the window.
+                result.append(KeyStep(mask:down,circle:false,app:false,light:lightOrder.last.flatMap{WandSenseControlRoles.rolePositions[$0]} ?? "",cancelMouse:false))
+            }
+            reverseStart=nil
             let old=mask,appWasDown=held.contains("appHUD"),wasEmpty=held.isEmpty
             let wasClaimed=mouseClaimed
             for (role,values) in changes where i<values.count {
                 if values[i] {held.insert(role)} else {held.remove(role)}
             }
             eventTime=now
-            // Use calibrated physical positions, independent of any swap of
-            // the two single-key actions. Never reassign a key mid-press.
+            let speechKey=hasSwappedControls ? "hud":"speech"
+            if !held.contains(speechKey) {suppressSpeech=false}
+            // A fresh isolated lower key can become a shortcut. Physical
+            // positions stay fixed if the standalone roles have been swapped.
             let mouseDown=sourceMask & WandSenseButtons.mouseButton != 0
+            if allowShortcut && allowReverse && wasEmpty && !mouseDown && !mouseClaimed &&
+                held.count==1 && (held.contains("hud") || held.contains("speech")) {
+                reverseStart=now
+                if held.contains(speechKey) {pendingSpeech=UUID()}
+            }
             if wasEmpty && mouseDown && (held.contains("hud") || held.contains("speech")) && allowShortcut {
                 mouseClaimed=true
                 shortcutKey=held.count == 1 ? held.first : nil

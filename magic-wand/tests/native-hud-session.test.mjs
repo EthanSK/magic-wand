@@ -125,6 +125,15 @@ do {
  precondition(!missing.clearMissingHUD(now:opened+0.95))
  precondition(missing.clearMissingHUD(now:opened+1.1) && !missing.hudSession)
  precondition(missing.controls.phases==["appSpecific","navigate","motion","park"],"no activation or dismiss to an absent menu")
+ let shortcut=Harness()
+ shortcut.handleHUDButton("1");shortcut.context.set(true)
+ shortcut.hudButtonPressedAt-=0.5;shortcut.handleHUDButton("0")
+ precondition(shortcut.hudSession)
+ shortcut.handleHUDButton("1",currentApp:true,appShortcut:true)
+ precondition(shortcut.hudSession && shortcut.hudButtonHeld && shortcut.controls.phases.suffix(2)==["appSpecific","navigate"])
+ precondition(!shortcut.controls.phases.contains("activate") && !shortcut.controls.phases.contains("dismiss"))
+ shortcut.handleHUDButton("0",currentApp:true,appShortcut:true)
+ shortcut.closeHUD(reason:"test")
  let app=Harness()
  app.handleHUDButton("1",currentApp:true)
  precondition(app.hudSession && app.hudButtonHeld && app.hudActive && app.commands.contains("setHUDOpen(true);"))
@@ -451,6 +460,24 @@ _=touchHUD.pointerInputPolicy.observe("in D4=0:4",at:ProcessInfo.processInfo.sys
 touchHUD.hudButtonPressedAt-=0.5;touchHUD.handleHUDButton("0")
 precondition(touchHUD.controls.phases.last=="choose" && !touchHUD.hudButtonHeld,"finger off never swallows the HUD button release")
 print("PASS: HUD ownership, touch clutch without catch-up, tap/double click and review")
+for app in [false,true] {
+ let parked=Harness();parked.pointerInputPolicy.requiresTouch=true
+ parked.hasTouchGatedHUDAim=false;parked.pointerInputPolicy.touchGateEnabled=false
+ parked.handleHUDButton("1",currentApp:app);parked.context.set(true)
+ parked.handleNavigation("1000,1000");parked.handleNavigation("2000,2000")
+ let initial=parked.navX
+ precondition(initial != 0)
+ parked.hudButtonPressedAt-=0.5;parked.handleHUDButton("0",currentApp:app)
+ parked.handleNavigation("7000,7000");parked.handleNavigation("9000,9000")
+ precondition(parked.navX==initial,"parked selector followed an untouched pad")
+ _=parked.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+ parked.handleNavigation("12000,12000")
+ precondition(parked.navX==initial,"untouched motion replayed")
+ parked.handleNavigation("13000,13000")
+ precondition(parked.navX>initial)
+ parked.closeHUD(reason:"test")
+ precondition(!parked.pointerInputPolicy.parkedHUD)
+}
 let hudTrial=Harness();hudTrial.pointerInputPolicy.requiresTouch=true;hudTrial.hasTouchGatedHUDAim=false
 hudTrial.handleHUDButton("1");hudTrial.context.set(true)
 hudTrial.handleNavigation("1000,1000");hudTrial.handleNavigation("2000,2000")
@@ -563,7 +590,7 @@ test('actual UART marker handler ignores echoed source and never hides a failed 
  const code=`import Foundation
 import AppKit
 func log(_ values:Any...) {}
-struct Filter {func reset(){}}
+struct Filter {func reset(){};func resetGapCounts(){}}
 struct Context {var isActive=false}
 final class Dwell {func follow(_ on:Bool){}}
 struct Recording {var isRecording=false}

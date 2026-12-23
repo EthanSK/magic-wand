@@ -206,6 +206,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var appliedSenseTouch:Bool?
     let touchRecenter=WandRecenterGesture()
     var inputQueueProbe:WandMainQueueProbe?,mainQueueProbe:WandMainQueueProbe?
+    var testNotificationResult:String?
+    var testNotificationRequest:String?
     var actionRequestSource:DispatchSourceFileSystemObject?
     var actionPauseGeneration=0
     let controls = WandControlTransport()
@@ -520,7 +522,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
@@ -562,6 +564,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                             notifications:enabledForTouchWand(.notificationDrag),beam:enabledForTouchWand(.debugBeamDrag))
         heldScroll.hasEarlyRecognition=enabledForTouchWand(.earlyScroll)
         motionFilter.orientation.hasElevationGain=enabledForTouchWand(.elevationGain)
+        heldScroll.hasScrollDirectionLock=senseRoleRouter.hasReplacementKeys && debugControlFlags[.scrollDirectionLock] == true
         heldScroll.hasNativeScrollCurve=senseRoleRouter.hasReplacementKeys && debugControlFlags[.nativeScrollCurve] == true
         heldScroll.hasSmoothPageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.smoothPageScroll] == true
         heldScroll.hasFinePageScroll=senseRoleRouter.hasReplacementKeys && debugControlFlags[.finePageScroll] == true
@@ -590,11 +593,6 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             refreshSenseTouchFollowing()
         }
         let stillness=settings.sessionFlag(.holdingStillDetection, otherwise: saved["holdingStillDetection"] as? Bool ?? WandSetting.holdingStillDetection.defaultFlag)
-        let tinyShake=settings.sessionFlag(.tinyShakeSmoothing,otherwise:WandSetting.tinyShakeSmoothing.defaultFlag)
-        debugControlFlags[.tinyShakeSmoothing]=tinyShake
-        // Ethan wants a reversible comparison for aiming between close targets.
-        let steady=settings.sessionFlag(.steadyAim,otherwise:WandSetting.steadyAim.defaultFlag)
-        debugControlFlags[.steadyAim]=steady
         debugControlFlags[.screenshotCursor]=settings.sessionFlag(.screenshotCursor,otherwise:WandSetting.screenshotCursor.defaultFlag)
         hasTouchGatedHUDAim=settings.sessionFlag(.touchToAimHUD, otherwise: saved["touchToAimHUD"] as? Bool ?? true)
         // Explicit session trial only. Leave the other selections intact so
@@ -612,12 +610,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hasPointerOutputInterpolation != interpolation {
             cancelPointerInterpolation();hasPointerOutputInterpolation=interpolation
         }
-        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness || motionFilter.hasTinyShakeSmoothing != tinyShake || motionFilter.hasSteadyAim != steady {
+        if motionFilter.hasDirectPointerSmoothing != smoothing || motionFilter.hasDirectPointerStillnessRejection != stillness {
             cancelPointerInterpolation()
             motionFilter.hasDirectPointerSmoothing=smoothing
             motionFilter.hasDirectPointerStillnessRejection=stillness
-            motionFilter.hasTinyShakeSmoothing=tinyShake
-            motionFilter.hasSteadyAim=steady
             motionFilter.reset()
         }
     }
@@ -808,6 +804,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
+        if let result=testNotificationResult {value["testNotification"]=result}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         value["buttonCheck"]=buttonCheck.status
         if let op1Aim {value["op1Aim"]=op1Aim.status}
@@ -823,6 +820,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Everyday settings as applied, why any are unavailable, and an agent request's result.
         value["settings"]=settingsState.status
         value["pointerConfigurationGain"]=motionFilter.configuredPointerGain
+        if isSense && ready && motionFilter.path == .direct {value["pointerIntervals"]=motionFilter.gapCounts}
         if let request=settings.lastRequest {value["settingsRequest"]=request.status}
         if isSense {
             value["senseFirmwareUpdate"]=firmwareStatus
@@ -1090,7 +1088,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if line == "WAND_PATCH_NEEDED" || line == ">WAND_PATCH_NEEDED" {loadModeBridge()}
             if line == "WAND_MODE_ROUTING_READY" || line == ">WAND_MODE_ROUTING_READY" {
                 guard !bridgeLoadFailed else {queue("global.WAND_UPDATING=true;global.wandMotionReady=false;updateLights();");log("BRIDGE_LOAD_REJECTED");continue}
-                loadingBridge=false;loadingRuntime=false;ready=true;motionFilter.reset();rawLastArrival=0;rawLastSample=0;generation+=1;log("RUNTIME_READY");syncRecordingLight();status()
+                loadingBridge=false;loadingRuntime=false;ready=true;motionFilter.resetGapCounts();motionFilter.reset();rawLastArrival=0;rawLastSample=0;generation+=1;log("RUNTIME_READY");syncRecordingLight();status()
                 restoreKnownCalibration();checkPowerPolicy();refreshManualClickExperiment()
                 requestBattery()
                 if let remembered=standbyResume {let resume=remembered;standbyResume=nil;queue("setMouseFollow("+(resume ? "true":"false")+");");dwell.follow(resume);log("DEEP_STANDBY_RESUMED",resume)}
@@ -1120,7 +1118,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if value=="0" || value=="1" {deviceFollowChanged(value=="1")}
             }
             if let marker=line.range(of:"@ZERO "),let data=String(line[marker.upperBound...]).data(using:.utf8),let config=try? JSONDecoder().decode([Double].self,from:data) {log("NATIVE_MOTION_CONFIG",motionFilter.configure(config))}
-            if let marker=line.range(of:"@RAW "), !paused, pointerEpochAtEntry==pointerMotionEpoch {handleRaw(String(line[marker.upperBound...]),sampleTime:eventTimes.isEmpty ? nil:eventTime)}
+            // A two-key shortcut owns motion until both controls lift. The HUD
+            // still receives @NAV and the screenshot pen still receives @RAW.
+            let shortcutOwnsMotion = isSense && (senseRoleRouter.mouseClaimed || circleOverlay.blocksMotion(sampledAt:eventTime))
+            if let marker=line.range(of:"@RAW "), !paused, (!shortcutOwnsMotion || screenshot.ownsPointer), pointerEpochAtEntry==pointerMotionEpoch {handleRaw(String(line[marker.upperBound...]),sampleTime:eventTimes.isEmpty ? nil:eventTime)}
             if let marker=line.range(of:"@IMU ") {handleIMU(String(line[marker.upperBound...]))}
             // Legacy held app-page packets never own a selected persistent review set.
             if let marker=line.range(of:"@REVIEW "),!paused,appMode=="vsCode",selectedReviewMode==nil {
@@ -1234,7 +1235,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker=line.range(of:"@MIDDLE "){
                 nativeClicks.cancel()
                 let value=String(line[marker.upperBound...])
-                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value,currentApp:isSense && senseRoleRouter.lastHUDWasApp)}
+                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value,currentApp:isSense && senseRoleRouter.lastHUDWasApp,appShortcut:isSense && senseRoleRouter.mouseClaimed)}
             }
             if let marker=line.range(of:"@NAV "), !paused {handleNavigation(String(line[marker.upperBound...]))}
             if let marker = line.range(of: "@SCROLL "), !paused { handleScroll(String(line[marker.upperBound...])) }
@@ -1249,7 +1250,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     for down in edges {sendSpeechButton(down:down)}
                 }
             }
-            if let marker = line.range(of: "@WAND "), !paused {
+            if let marker = line.range(of: "@WAND "), !paused, !shortcutOwnsMotion {
                 let payload=String(line[marker.upperBound...])
                 if pointerEpochAtEntry==pointerMotionEpoch {handle(payload)}
                 else if let button=payload.split(separator:",").last {handle("0,0,"+button)}
@@ -1269,7 +1270,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard f.count==3,let x=Double(f[1]),let y=Double(f[2]),x.isFinite,y.isFinite,abs(x)<=7_200_000,abs(y)<=7_200_000 else{return}
         guard hudSession else{return}
         if f[0]=="B" {moveStream.reset()}
-        let touched = !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let touched = pointerInputPolicy.allowsHUDMotion(held:hudButtonHeld,requireTouch:hasTouchGatedHUDAim,at:ProcessInfo.processInfo.systemUptime)
         let point=project ? moveStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched) : (x:x/1000,y:y/1000)
         hudButtonX=point.x;hudButtonY=point.y
         if f[0]=="U" && !touched {hudLastUpdate=Date();return}
@@ -1312,6 +1313,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Ignore stale positive heartbeats until a fresh physical HUD button press opens it.
     /// `notifyNative` is false when Agentic Mouse itself closed the HUD.
     func closeHUD(reason:String,notifyNative:Bool=true) {
+        pointerInputPolicy.parkedHUD=false
         finishWandShortcut(commit:false)
         // An explicit close is newer than a waiting review tap: it never exits later.
         if notifyNative {cancelReviewTap("HUD closed")}
@@ -1526,6 +1528,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
 
     func openWandHUD(now:Double,currentApp:Bool=false) {
+        pointerInputPolicy.parkedHUD=false
         acceptHUDContext=true;navStream.reset()
         hudSession=true;hudOpenedAt=now;navigationOpenedHUD=true;navX=0;navY=0
         controls.persistent(currentApp ? "appSpecific":"open")
@@ -1534,7 +1537,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
 
     /// The HUD button's `@MIDDLE` edges (legacy wire name). Previously handleMiddle.
-    func handleHUDButton(_ payload:String,currentApp:Bool=false){
+    func handleHUDButton(_ payload:String,currentApp:Bool=false,appShortcut:Bool=false){
         guard !restoring,!scrollActive,AXIsProcessTrusted() else{return}
         switch payload.trimmingCharacters(in:.whitespaces){
         case "1":
@@ -1559,6 +1562,19 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 hudButtonReviewExit=true;hudButtonLastRelease = -100
                 reviewExitTimer?.invalidate();reviewExitTimer=nil
                 beginReviewCommitHold(now:now)
+                return
+            }
+            // The mouse switch + bottom left explicitly changes pages even
+            // after parking Home. Never run the old highlighted card or let
+            // a pending tap dismiss the new page. The dedicated key still
+            // has the usual double-click and repeat behaviour.
+            if appShortcut && currentApp && hudSession {
+                guard ready,!actionPause.paused,!buttonCheck.active,!screenshotActive,!screenshot.ownsPointer else{return}
+                hudButtonLastRelease = -100;hudButtonClosedTap=false
+                hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
+                hudButtonHeld=true;hudButtonQualified=false;hudEntryPress=false
+                hudButtonMouseX=0;hudButtonMouseSampleAt = -100
+                openWandHUD(now:now,currentApp:true)
                 return
             }
             if now-hudButtonLastRelease<=hudDoubleClickInterval {
@@ -1630,10 +1646,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard hudButtonHeld else{return}
             let openedByThisPress=navigationOpenedHUD
             hudButtonHeld=false;hudButtonQualified=false;navigationOpenedHUD=false
-            // Firmware delays a held HUD-button down edge by 80 ms to arbitrate the scroll
-            // chord, so under 140 ms here is a physical tap under 220 ms.
+            // Puck still has its legacy 80 ms chord arbitration. Sense opens
+            // immediately and uses the full physical tap interval below.
             let now=ProcessInfo.processInfo.systemUptime
-            // The virtual program waits 80 ms before its HUD-down marker. Sense
+            // Sense
             // frame time includes that interval; late Mac delivery must not turn
             // a physical quick tap into a hold. Puck keeps its original clock.
             let tap=hudButtonPhysicalDuration().map{$0<hudHoldSeconds+0.08} ?? (now-hudButtonPressedAt<hudHoldSeconds)
@@ -1672,6 +1688,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             } else {
                 // Releasing a hold uses the outlined card at once; a card that
                 // needs more motion is armed for the next hold instead.
+                pointerInputPolicy.parkedHUD=true
                 controls.persistent("choose");log("HUD_HOLD_RELEASED")
                 clearMissingHUD(now:now)
             }
@@ -1684,7 +1701,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan: the bottom-left HUD selection follows the touch pad too.
         // Consume untouched stream positions without replaying them on re-entry.
         // Review outside the HUD retains its independent controls. — GPT-6.1 Sol
-        let touched = !hudSession || !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let touched = !hudSession || pointerInputPolicy.allowsHUDMotion(held:hudButtonHeld,requireTouch:hasTouchGatedHUDAim,at:ProcessInfo.processInfo.systemUptime)
         // Consume positions while drawing so the highlighted card neither
         // moves during the stroke nor catches up to it on release.
         let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched && !screenshot.isTracing)
@@ -1768,7 +1785,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let f=payload.split(separator:",",omittingEmptySubsequences:false)
         guard f.count==3,let rawX=Double(f[1]),let rawY=Double(f[2]),rawX.isFinite,rawY.isFinite,abs(rawX)<=7_200_000,abs(rawY)<=7_200_000 else{return}
         if f[0]=="B" {legacyHUDStream.reset()}
-        let touched = !hasTouchGatedHUDAim || pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime)
+        let touched = pointerInputPolicy.allowsHUDMotion(held:hudButtonHeld,requireTouch:hasTouchGatedHUDAim,at:ProcessInfo.processInfo.systemUptime)
         let point=legacyHUDStream.update(x:rawX,y:rawY,using:motionFilter,allowsMotion:touched)
         let x=point.x,y=point.y
         if f[0]=="U" && !touched {hudLastUpdate=Date();return}
@@ -1917,7 +1934,22 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
         holdTargetQueue.async { [weak self] in
-            let probe=Self.holdTargetProbe(at:point,resize:resize,contextual:contextual,options:options)
+            let first=Self.holdTargetProbe(at:point,resize:resize,contextual:contextual,options:options)
+            // Two Chrome hits timed out before reading any roles. A blank
+            // answer mustn't turn a beam drag into history navigation. Try
+            // once more off the input lane, at the original press, within
+            // the normal hold decision. No sleep, no later deadline, no
+            // guessing from the previous page or a remembered screen area.
+            var result=first
+            if contextual && first.retryDebugHit {
+                let retry=Self.holdTargetProbe(at:point,resize:false,contextual:true,options:options)
+                if retry.debugBeam && retry.target == .noScroll &&
+                    (first.bundleIdentifier=="unknown" || first.bundleIdentifier==retry.bundleIdentifier) {
+                    result=retry
+                    log("BOTTOM_HOLD_DEBUG_RECOVERED","id="+token.uuidString,first.stop)
+                }
+            }
+            let probe=result
             WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
@@ -1983,7 +2015,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     AXUIElementSetMessagingTimeout(item,Float(min(0.005,left)))
                     var id:CFTypeRef?
                     beamButton=AXUIElementCopyAttributeValue(item,kAXDOMIdentifierAttribute as CFString,&id) == .success &&
-                        id as? String == WandHoldTargetProbe.beamButtonID
+                        WandHoldTargetProbe.isDebugDragControl(id as? String)
                 }
             } else if beamButton && name=="AXWebArea" {
                 let left=deadline-ProcessInfo.processInfo.systemUptime

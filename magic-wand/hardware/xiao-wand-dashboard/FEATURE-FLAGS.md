@@ -21,8 +21,8 @@ before changing that ownership. Permanent changes remain agent-mediated: there i
 no global Save Defaults control or dashboard Git writer.
 
 Pointer filtering, pointer smoothing, output interpolation, catch-up and
-scroll-speed smoothing default OFF. Touch to move and Tiny shake smoothing
-default ON. Holding still detection defaults OFF.
+scroll-speed smoothing default OFF. Touch to move and Holding still detection
+default ON.
 
 In Orientation, hover over the gold Gyro offset arrow or focus it to see the
 signed rates in board axes. The arrow points along the offset subtracted from
@@ -37,26 +37,16 @@ Turn Gyro rotation off to compare the previous gravity-only calculation.
 Pointing straight up or down leaves no reliable gravity reference for roll.
 Neither setting changes pointer acceleration or how the pointer stops at screen edges.
 
-**Steady aim** starts on. It uses the direct
-path with Fractional pointer movement on. It takes priority over Holding still
-detection and Tiny shake smoothing. Turning it off restores those selections.
-A tiny reversal sets a quiet range on just that axis, up to two movement
-units either side of centre. Small corrections back across that range can
-be absorbed. A steady movement has no minimum speed. Normal movement
-bypasses the trial on its first reading. No additional timer or averaging.
+**Holding still detection** keeps the pointer in place when your hand moves
+back and forth around one spot. A clear stroke starts movement again.
+Turn it off to let small movements through. Pointer filtering uses a
+separate path.
 
 **Show cursor in Wand screenshots** is off by default. It asks macOS to
 include the real cursor inside the area drawn with the top-left button.
 The pointer starts at the first point, so the edge can crop it. The line
 and confirmation stay out of the file. Each stroke keeps the switch
 value from when it started. Other screenshot tools keep their own settings.
-
-**Tiny shake smoothing** averages up to 40 ms of small reversals separately
-on each axis. Its effect fades as speed approaches the top of the tiny movement
-range. Previously averaged movement finishes over the same window. That can add about 20 ms of delay along a shaky axis. Normal
-movement and straight fine travel go straight through. Keep Fractional pointer
-movement on to retain subpixel travel. Holding still detection takes priority
-when enabled and can stop the pointer. Pointer filtering uses a separate path.
 
 Explicit saved and session choices remain distinct from these app
 defaults. The existing private settings owners are retained; no defaults JSON

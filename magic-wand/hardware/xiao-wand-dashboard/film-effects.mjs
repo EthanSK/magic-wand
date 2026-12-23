@@ -99,7 +99,7 @@ function motion(c,effect,t,id,action){
   if(fixed||effect==='jitter'){
     cross(c,238,252,50);
     const wobble=p=>[238+28*Math.sin(33*p),252+19*Math.sin(55*p)];
-    if(action==='shake'||effect==='jitter'||id==='steady-aim')trail(c,t,wobble,gold,3,Math.max(0,t-.23));
+    if(action==='shake'||effect==='jitter')trail(c,t,wobble,gold,3,Math.max(0,t-.23));
     pointer(c,...(fixed?[238,252]:wobble(t)));
     return;
   }

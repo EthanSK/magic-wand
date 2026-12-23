@@ -343,6 +343,44 @@ do {
  }
  expect(h.posted.isEmpty,"button knock cannot start smooth scroll")
 }
+// Axis ownership must apply before the horizontal Back/Forward sender.
+for hz in [60.0,104,200,416] {
+ for sign in [-1.0,1.0] {
+  for smooth in [false,true] {
+   let c=WandSustainedScroll()
+   c.hasScrollDirectionLock=true;c.hasNativeScrollCurve = !smooth;c.hasSmoothPageScroll=smooth
+   c.hasConfirmedPage=true;c.hasSmoothing=false
+   func feed(_ x:Double,_ y:Double,_ seconds:Double,_ locked:Bool=false) {
+    for _ in 0..<Int(hz*seconds) {
+     c.sample(x:x,y:y,dt:1/hz)
+     if locked {expect(c.velocityX==0 && !c.nativeSwipe && c.directionLocked,"no other axis, including halfway through a stroke")}
+    }
+   }
+   feed(0,sign*50,0.25)
+   expect(c.directionLocked && sign*c.velocityY>0,"decisive page stroke")
+   feed(0,0,0.5,true);feed(80,0,0.2,true);feed(-100,5,0.25,true);feed(40,60,0.2,true)
+   feed(0,0,0.45,true);feed(0,-sign*70,0.25,true)
+   expect(sign*c.velocityY<0,"a real vertical reversal survives the lock")
+   c.reset()
+   feed(sign*60,0,0.2)
+   expect(c.nativeSwipe && !c.directionLocked,"the next gesture still starts sideways")
+  }
+  for enabled in [true,false] {
+   for page in [true,false] {
+    let c=WandSustainedScroll()
+    c.hasScrollDirectionLock=enabled;c.hasNativeScrollCurve=true;c.hasConfirmedPage=page;c.hasSmoothing=false
+    for _ in 0..<Int(hz*0.35){c.sample(x:0,y:sign*1.25,dt:1/hz)}
+    expect((c.velocityY != 0) == (enabled && page),"only clear slow motion on a confirmed page gets the shorter start")
+    c.reset()
+    for i in 0..<Int(hz*0.6){c.sample(x:0,y:i%2==0 ? 2:-2,dt:1/hz)}
+    expect(c.velocityY==0 && !c.directionLocked,"noise is not a direction")
+    c.reset()
+    for _ in 0..<Int(hz*0.5){c.sample(x:0,y:sign*0.8,dt:1/hz)}
+    expect(c.velocityY==0,"a very slow drift never gets the short start")
+   }
+  }
+ }
+}
 // Added flicks earn their full speed just once. Compare the real hold
 // classifier and its output, including the baseline, delegated app swipes
 // and an explicit old Smooth trial. No simulated input leaves this harness.

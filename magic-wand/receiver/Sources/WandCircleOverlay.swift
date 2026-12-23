@@ -56,6 +56,23 @@ struct WandStroke {
     }
 }
 
+// macOS counts cursor hides. Balance only this stroke's successful hide,
+// even on cancellation or disconnect. Never move the mouse to draw the line.
+final class WandInkCursor {
+    private var restore:(()->Void)?
+    var imageTaken:(()->Void)?
+    init(visible:Bool, hide:()->Bool={CGDisplayHideCursor(CGMainDisplayID()) == .success},
+         show:@escaping ()->Void={_ = CGDisplayShowCursor(CGMainDisplayID())}) {
+        if !visible && hide() {restore=show}
+    }
+    func finish(){
+        let show=restore,release=imageTaken
+        restore=nil;imageTaken=nil
+        show?();release?()
+    }
+    deinit {finish()}
+}
+
 private final class WandInkView:NSView {
     var origin=CGPoint.zero
     private var lastID:UUID?
@@ -79,13 +96,21 @@ private final class WandInkView:NSView {
         c.setLineCap(.round);c.setLineWidth(3);tiles[key]=(rect,c)
         return c
     }
-    private func segment(_ a:CGPoint,_ b:CGPoint,_ color:NSColor){
-        let box=CGRect(x:min(a.x,b.x),y:min(a.y,b.y),width:abs(a.x-b.x),height:abs(a.y-b.y)).insetBy(dx:-4,dy:-4).intersection(bounds)
+    // Keep a short tangent at the live tip. It is visible immediately, so
+    // rounding the next join never delays the pen. Every completed curve is
+    // rasterised once at backing resolution, including across tile seams.
+    // The capture rectangle still uses the original unsmoothed extrema.
+    private var tangent:CGPoint?
+    private func segment(_ a:CGPoint,_ b:CGPoint,_ color:NSColor,via control:CGPoint?=nil){
+        let path=CGMutablePath()
+        path.move(to:a)
+        if let control {path.addQuadCurve(to:b,control:control)} else {path.addLine(to:b)}
+        let box=path.boundingBox.insetBy(dx:-4,dy:-4).intersection(bounds)
         guard !box.isEmpty else{return}
         for x in Int(box.minX/tileSize)...Int(box.maxX/tileSize) {
             for y in Int(box.minY/tileSize)...Int(box.maxY/tileSize) {
                 guard let c=tile(x,y) else{continue}
-                c.setStrokeColor(color.cgColor);c.strokeLineSegments(between:[a,b])
+                c.setStrokeColor(color.cgColor);c.addPath(path);c.strokePath()
             }
         }
         setNeedsDisplay(box)
@@ -94,20 +119,33 @@ private final class WandInkView:NSView {
         guard lastID != ink.id,let first=ink.points.first else{return}
         lastID=ink.id
         var a=local(first),distance=ink.offset
+        if tip != a {
+            if let tangent,let tip {segment(tangent,tip,tipColor)}
+            tangent=nil
+        }
         for point in ink.points.dropFirst() {
             let b=local(point),dx=b.x-a.x,dy=b.y-a.y
             let length=hypot(dx,dy)
-            let n=ink.start == nil ? 1 : max(1,Int(ceil(length/6)))
-            var previous=a
-            for i in 1...n {
-                let t=CGFloat(i)/CGFloat(n)
-                let p=CGPoint(x:a.x+dx*t,y:a.y+dy*t)
-                segment(previous,p,ink.color(distance+length*t))
-                previous=p
+            guard length>0 else{continue}
+            let radius=min(7,length/2)
+            let start=tangent == nil ? 0:radius
+            let end=length-radius
+            func along(_ d:CGFloat)->CGPoint {CGPoint(x:a.x+dx*d/length,y:a.y+dy*d/length)}
+            if let tangent {segment(tangent,along(start),ink.color(distance),via:a)}
+            if end>start {
+                let n=ink.start == nil ? 1 : max(1,Int(ceil((end-start)/6)))
+                var previous=along(start)
+                for i in 1...n {
+                    let d=start+(end-start)*CGFloat(i)/CGFloat(n)
+                    let p=along(d)
+                    segment(previous,p,ink.color(distance+d))
+                    previous=p
+                }
             }
+            tangent=along(end)
             distance+=length;a=b
         }
-        for p in [tip,a].compactMap({$0}) {setNeedsDisplay(CGRect(x:p.x-7,y:p.y-7,width:14,height:14))}
+        for p in [tip,a].compactMap({$0}) {setNeedsDisplay(CGRect(x:p.x-12,y:p.y-12,width:24,height:24))}
         tip=a;tipColor=ink.color(distance)
     }
     override func draw(_ dirtyRect:NSRect) {
@@ -117,6 +155,12 @@ private final class WandInkView:NSView {
             if let image=tile.makeImage() {context.draw(image,in:rect)}
         }
         if let tip {
+            if let tangent {
+                context.saveGState()
+                context.setLineCap(.round);context.setLineWidth(3);context.setStrokeColor(tipColor.cgColor)
+                context.strokeLineSegments(between:[tangent,tip])
+                context.restoreGState()
+            }
             let dot=NSBezierPath(ovalIn:CGRect(x:tip.x-4,y:tip.y-4,width:8,height:8))
             tipColor.setStroke();dot.lineWidth=2;dot.stroke()
         }
@@ -199,7 +243,12 @@ private final class WandTraceView:NSView {
 /// Serialize files and results. Drawing never waits for the previous save.
 final class WandCaptureQueue {
     // Keep Ethan’s pointer choice with each stroke, including queued captures.
-    struct Shot {let rect:CGRect;let id=UUID();var showsCursor=false}
+    struct Shot {
+        let rect:CGRect
+        let id=UUID()
+        var showsCursor=false
+        var cursor:WandInkCursor?
+    }
     private var waiting=[Shot]()
     private(set) var taking=false
     var capture:((Shot,@escaping (Bool)->Void)->Void)?
@@ -214,6 +263,7 @@ final class WandCaptureQueue {
         taking=true
         capture(shot){[weak self] success in
             guard let self else{return}
+            shot.cursor?.finish() // Also release on refusal before capture.
             self.taking=false
             self.report(shot,success)
             self.next()
@@ -222,6 +272,11 @@ final class WandCaptureQueue {
 }
 
 final class WandCircleOverlay {
+    // Input lane only. Another stroke can start while a previous image
+    // is being captured. Each image releases only its own pointer hold.
+    private var pendingFrames=0
+    private var capturedThrough = -Double.infinity
+    func blocksMotion(sampledAt time:Double)->Bool {pendingFrames>0 || time<=capturedThrough}
     private let paintSlot=DispatchSemaphore(value:1)
     private var panels=[(NSPanel,WandTraceView)]()
     private var ink=WandStroke.empty
@@ -234,9 +289,14 @@ final class WandCircleOverlay {
             guard #available(macOS 15.2,*),let self,!self.panels.isEmpty else{complete(false);return}
             let excluded=Set(self.panels.compactMap{CGWindowID(exactly:$0.0.windowNumber)})
             guard excluded.count==self.panels.count else{complete(false);return}
+            let rect=shot.rect, showsCursor=shot.showsCursor
+            let resume=DispatchWorkItem {shot.cursor?.finish()}
             Task.detached(priority:.userInitiated) {
-                let image=try? await WandScreenRegion.image(shot.rect,excluding:excluded,showsCursor:shot.showsCursor)
-                let success=image.map{WandScreenshotFile.save($0,bounds:shot.rect)} ?? false
+                let image=try? await WandScreenRegion.image(rect,excluding:excluded,showsCursor:showsCursor)
+                // Resume as soon as the pixels exist. Saving and the
+                // confirmation animation must never add pointer delay.
+                DispatchQueue.main.async(execute:resume)
+                let success=image.map{WandScreenshotFile.save($0,bounds:rect)} ?? false
                 DispatchQueue.main.async {complete(success)}
             }
         }
@@ -255,13 +315,25 @@ final class WandCircleOverlay {
         var lastChange=ProcessInfo.processInfo.systemUptime
         light(lastLamp)
         var acceptedLength=0.0
+        let cursor=WandInkCursor(visible:showsCursor)
         let path=WandCircleTrace(origin:origin,displays:displays) { [self] bounds,points in
+            if bounds != nil {
+                pendingFrames+=1
+                cursor.imageTaken={ [weak self] in
+                    let now=ProcessInfo.processInfo.systemUptime
+                    WandInputLane.shared.async {
+                        guard let self else{return}
+                        self.pendingFrames-=1
+                        self.capturedThrough=max(self.capturedThrough,now)
+                    }
+                }
+            } else {cursor.finish()}
             light(nil)
             let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength)
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
-                let shot=bounds.map {WandCaptureQueue.Shot(rect:$0,showsCursor:showsCursor)}
+                let shot=bounds.map {WandCaptureQueue.Shot(rect:$0,showsCursor:showsCursor,cursor:cursor)}
                 for (_,view) in self.panels {view.releaseInk(for:shot)}
                 self.ink = .empty
                 if let shot {

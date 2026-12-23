@@ -19,14 +19,6 @@ enum WandNavigationDirection: Equatable {
 enum WandNavigationPulse {
     static let duration: TimeInterval = 0.85
 
-    static func opacity(at elapsed: TimeInterval) -> CGFloat {
-        guard elapsed >= 0, elapsed < duration else { return 0 }
-        if elapsed < 0.08 { return CGFloat(elapsed / 0.08) }
-        if elapsed < 0.45 { return 1 }
-        let progress = (elapsed - 0.45) / (duration - 0.45)
-        return CGFloat((1 - progress) * (1 - progress))
-    }
-
     static func frame(in visible: CGRect) -> CGRect {
         let width = min(220, max(1, visible.width - 32))
         return CGRect(x: visible.midX - width / 2, y: visible.minY + 16,
@@ -254,6 +246,35 @@ final class WandPulseBackdrop {
     }
 }
 
+// Ethan’s boot-up: uncover the whole pill through a narrow luminous line.
+// Mask the content rather than resizing a panel or stretching the lettering.
+// The two transitions fit inside the existing lifetime. No input waits on them.
+enum WandNoticeReveal {
+    static let closeTime:TimeInterval=0.14
+    static let key="wand-aperture"
+    static func show(on layer:CALayer, size:CGSize, duration:TimeInterval, reduceMotion:Bool) {
+        layer.mask=nil
+        guard !reduceMotion, size.width>0, size.height>0 else{return}
+        let aperture=CALayer()
+        aperture.backgroundColor=NSColor.black.cgColor
+        aperture.cornerRadius=size.height/2
+        aperture.frame=CGRect(origin:.zero,size:size)
+        layer.mask=aperture
+        let shapes=CAKeyframeAnimation(keyPath:"bounds")
+        let end=duration-closeTime
+        shapes.keyTimes=[0,0.045/duration,0.095/duration,0.185/duration,end/duration,(end+0.094)/duration,1].map{NSNumber(value:$0)}
+        shapes.values=[CGSize(width:6,height:3),CGSize(width:size.width*0.32,height:4),
+            CGSize(width:size.width*0.88,height:18),size,size,CGSize(width:size.width*0.32,height:4),.zero]
+            .map{NSValue(rect:CGRect(origin:.zero,size:$0))}
+        shapes.duration=duration
+        shapes.timingFunctions=Array(repeating:CAMediaTimingFunction(name:.easeInEaseOut),count:6)
+        // The run loop may be busy at expiry. Never flash the open state again.
+        shapes.fillMode = .forwards
+        shapes.isRemovedOnCompletion=false
+        aperture.add(shapes,forKey:key)
+    }
+}
+
 /// Compact, single-line cyan acknowledgement; Ethan asked for smaller text.
 /// Only the calibration notice accepts a click to dismiss. A new gesture replaces
 /// and re-pulses this one panel; there is no stale queue of acknowledgements.
@@ -266,7 +287,7 @@ final class WandNavigationFeedback {
     private var arrow: NSImageView?
     let backdrop = WandPulseBackdrop()
     private(set) var timer: Timer?
-    private var started: TimeInterval = 0
+    private var closing: Timer?
     private(set) var direction: WandNavigationDirection?
 
     func show(_ direction: WandNavigationDirection, at screenPoint: CGPoint) {
@@ -280,18 +301,7 @@ final class WandNavigationFeedback {
         label?.stringValue = direction.title
         arrow?.image = NSImage(systemSymbolName: direction.symbolName, accessibilityDescription: nil)
         panel.setFrame(WandNavigationPulse.frame(in: screen.visibleFrame), display: true)
-        timer?.invalidate()
-        started = ProcessInfo.processInfo.systemUptime
-        panel.alphaValue = 0
-        panel.orderFrontRegardless()
-        backdrop.play(direction == .back ? .back : .forward, size: panel.frame.size, scale: screen.backingScaleFactor)
-        // The fade changes presentation only. It never holds a gesture or pointer
-        // event, and common run-loop modes keep it running during menu tracking.
-        let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
-            self?.animate()
-        }
-        self.timer = timer
-        RunLoop.main.add(timer, forMode: .common)
+        present(panel, direction == .back ? .back : .forward, screen, WandNavigationPulse.duration)
     }
 
     // Same compact custom HUD as Back/Forward. A separate instance keeps
@@ -309,16 +319,30 @@ final class WandNavigationFeedback {
         frame.origin.x=screen.visibleFrame.midX-frame.width/2
         frame.origin.y+=frame.height+8
         panel.setFrame(frame,display:true)
+        present(panel,.calibration,screen,Self.calibrationDuration)
+    }
+
+    private func present(_ panel:NSPanel,_ motif:WandPulseBackdrop.Motif,_ screen:NSScreen,_ duration:TimeInterval) {
+        closing?.invalidate();closing=nil
+        let reduced=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         panel.alphaValue=1
-        backdrop.play(.calibration,size:panel.frame.size,scale:screen.backingScaleFactor)
+        panel.ignoresMouseEvents=dismissButton==nil
+        panel.contentView?.layoutSubtreeIfNeeded()
+        backdrop.play(motif,size:panel.frame.size,scale:screen.backingScaleFactor,reduceMotion:reduced)
+        if let layer=panel.contentView?.layer {
+            WandNoticeReveal.show(on:layer,size:panel.frame.size,duration:duration,reduceMotion:reduced)
+        }
         panel.orderFrontRegardless()
-        scheduleDismissal()
+        CATransaction.commit()
+        scheduleDismissal(after:duration)
     }
 
     private(set) var dismissButton:NSButton?
-    func scheduleDismissal() {
+    func scheduleDismissal(after duration:TimeInterval=calibrationDuration) {
         timer?.invalidate()
-        let timer=Timer(timeInterval:Self.calibrationDuration,repeats:false){[weak self] fired in
+        let timer=Timer(timeInterval:duration,repeats:false){[weak self] fired in
             if self?.timer === fired {self?.dismiss()}
         }
         self.timer=timer
@@ -328,15 +352,32 @@ final class WandNavigationFeedback {
     @objc func dismiss() {
         guard Thread.isMainThread else { DispatchQueue.main.async { self.dismiss() }; return }
         timer?.invalidate(); timer = nil
+        closing?.invalidate();closing=nil
         panel?.orderOut(nil)
+        panel?.contentView?.layer?.mask=nil
         backdrop.stop()
         direction = nil
     }
 
-    private func animate() {
-        let elapsed = ProcessInfo.processInfo.systemUptime - started
-        if elapsed >= WandNavigationPulse.duration { dismiss(); return }
-        panel?.alphaValue = WandNavigationPulse.opacity(at: elapsed)
+    @objc private func closeNow() {
+        guard closing==nil, let panel,let mask=panel.contentView?.layer?.mask,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {dismiss();return}
+        // Manual dismissal starts exactly where the opening animation got to.
+        panel.ignoresMouseEvents=true
+        timer?.invalidate();timer=nil
+        let shrink=CABasicAnimation(keyPath:"bounds")
+        shrink.fromValue=NSValue(rect:mask.presentation()?.bounds ?? mask.bounds)
+        shrink.toValue=NSValue(rect:.zero)
+        shrink.duration=WandNoticeReveal.closeTime
+        shrink.timingFunction=CAMediaTimingFunction(name:.easeInEaseOut)
+        shrink.fillMode = .forwards
+        shrink.isRemovedOnCompletion=false
+        mask.add(shrink,forKey:WandNoticeReveal.key)
+        let timer=Timer(timeInterval:shrink.duration,repeats:false){[weak self] fired in
+            if self?.closing === fired {self?.dismiss()}
+        }
+        closing=timer
+        RunLoop.main.add(timer,forMode:.common)
     }
 
     private func makePanel(dismissible:Bool=false) -> NSPanel {
@@ -376,7 +417,7 @@ final class WandNavigationFeedback {
         let row = NSStackView(views: [arrow, label])
         if dismissible {
             let close=NSButton(image:NSImage(systemSymbolName:"xmark.circle.fill",accessibilityDescription:"Dismiss")!,
-                               target:self,action:#selector(dismiss))
+                               target:self,action:#selector(closeNow))
             close.isBordered=false
             close.contentTintColor = .black
             close.setAccessibilityLabel("Dismiss")

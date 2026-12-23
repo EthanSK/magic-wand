@@ -9,6 +9,13 @@ struct WandPointerInputPolicy {
     }
     private var stampPrefix: String { "t" + touchPin.dropFirst() + "=" }
     var touchGateEnabled = true
+    // Releasing a long hold parks the HUD. It stays at the last card while
+    // the hand repositions, even for an untethered pointer or held-aim trial.
+    var parkedHUD = false
+    func allowsHUDMotion(held:Bool, requireTouch:Bool, at now:Double) -> Bool {
+        if parkedHUD && !held && requiresTouch {return isTouching(at:now)}
+        return !requireTouch || allowsPointer(at:now)
+    }
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.
     // Written by GPT-6.1 Sol.
     var hasNativeMouseDrag = false

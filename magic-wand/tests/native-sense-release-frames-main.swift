@@ -26,7 +26,7 @@ let revision = SHA256.hash(data: Data(bridge.utf8)).map { String(format: "%02x",
 
 // Receiver state the extracted senseLine reads. Gesture state changes only when
 // the program's output is handled on a later turn, as in the receiver.
-final class Flag { var active = false, dragging = false }
+final class Flag { var active = false, dragging = false; let sustained=WandSustainedScroll() }
 final class Router { var mouseButtonHeld = false }
 final class Shot { var ownsPointer = false }
 final class Dwell { var following = false }
@@ -69,6 +69,11 @@ final class Receiver {
     let writingButtons = PenButtons()
     func stopWriting() { handwriting=nil }
     func writingMask(_ mapped:Int,synthetic:Bool,at:Double,top:Bool?=nil)->Int? { nil }
+    let selectedReviewMode:String?=nil
+    var invalidations=0
+    func invalidatePointerMotion(){invalidations+=1}
+    func openWandHUD(now:Double,currentApp:Bool){precondition(currentApp)}
+    func closeHUD(reason:String){hudButtonHeld=false}
     var circles = [Bool]()
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double) {
         if wasDown != down {
@@ -376,5 +381,25 @@ for (pin,app) in [("D9",true),("D7",false)] {
     precondition(edges == expected, "\(edges)")
     precondition(g.r.circles == (app ? []:[true,false]) && g.r.senseRoleRouter.lastHUDWasApp == app)
     precondition(!g.r.heldScroll.active && !g.r.senseRoleRouter.mouseClaimed)
+    g.puck.teardown()
+}
+
+// Through the real virtual program, key-first shortcuts own the release and
+// never leak a primary press into the app or a recording into Agent Flow.
+for (pin,app) in [("D9",true),("D7",false)] {
+    let g=Rig(touch:true)
+    let pins=["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]
+    g.r.senseRoleRouter=WandSenseRoleRouter(firmware:28,layout:WandSenseKeyLayout(firmware:28,positions:pins)!)
+    g.r.senseLine(.event("in D9=1:0 D7=1:0 D6=1:0 D8=1:0"),clock)
+    let t=g.paced(wire:0,gz:0,seconds:0.08,from:clock)
+    g.r.senseLine(.event("in \(pin)=0:1"),clock)
+    let held=g.paced(wire:1,gz:0,seconds:0.1,from:t)
+    g.r.senseLine(.event("in \(pin)=1:2"),clock)
+    g.paced(wire:0,gz:0,seconds:0.08,from:held)
+    spin(0.03)
+    let edges=g.lines.filter{$0.hasPrefix("@BOTTOM ") || $0.hasPrefix("@MIDDLE ") || $0.hasPrefix("@STT ")}
+    precondition(edges == (app ? ["@MIDDLE 1","@MIDDLE 0"] : []),"reverse shortcut \(edges)")
+    precondition(g.r.circles == (app ? []:[true,false]) && g.r.senseRoleRouter.lastHUDWasApp == app)
+    precondition(!g.r.senseRoleRouter.mouseClaimed && g.r.invalidations==1)
     g.puck.teardown()
 }

@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {posterTurn,featureHint,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {movePin,pinnedOrder,thumbState,posterTurn,featureHint,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
@@ -203,6 +203,10 @@ function inputRow(input,withCount=false){
   const value=document.createElement('b');value.dataset.state='';value.textContent='Unknown';
   row.append(led,label,value);
   if(withCount){const count=document.createElement('small');count.dataset.reportCount='';row.append(count);}
+  if(directWiring(pins.firmware)){
+    if(input.group==='touch')controlHint(row,'Shows when the DFRobot pad feels your thumb. The black strip just above it reads Not touched even when you press it.',true);
+    if(input.group==='click')controlHint(row,'Shows when you push the touch board down. The pad and the black strip press the same mouse button.',true);
+  }
   return row;
 }
 // Move the original nodes: their IDs, event listeners and state remain intact.
@@ -259,7 +263,14 @@ function configureInputs(firmware){
   setLabel('activity-contacts',mouseContactSummary(firmware,observedRestPin));
   const centre=$('holder-controls'),layout=liveContacts(firmware,observedRestPin);
   const inputs=inputsForFirmware(firmware,observedRestPin);
+  if(activeHint&&centre.contains(activeHint))hideFeatureHint();
   centre.replaceChildren();
+  if(wiring&&!touchSignalOnly){
+    const row=document.createElement('div'),title=document.createElement('span'),value=document.createElement('b');
+    row.className='r58-row logical';title.textContent='Your thumb';value.id='thumb-state';value.textContent='Unknown';
+    row.append(title,value);centre.append(row);
+    controlHint(row,'Shows what you’re pressing and its usual Wand colour. On the hinged DFRobot, press the black strip above the pad to click without touch. Scrolling, recording or the HUD can change the light.',true);
+  }
   for(const pin of [layout.press,layout.second,layout.touch]){
     const input=inputs.find(i=>i.pin===pin);
     if(!input){
@@ -276,6 +287,7 @@ function configureInputs(firmware){
   const label=document.createElement('span');label.textContent=wiring?'Click from '+layout.press:'Reported mouse button';
   const value=document.createElement('b');value.id='live-mouse-state';
   logical.append(label,value);centre.append(logical);
+  if(wiring)controlHint(logical,'The click comes from the mouse switch. Touching the pad alone moves the pointer without clicking.',true);
   const note=document.createElement('p');note.className='note';
   note.textContent=wiring?'The switch and the reported click use the same signal. GND is the return wire.':
     layout.optional?'Only the press signal controls the click. A steady HIGH doesn’t prove a rest wire is fitted.':
@@ -395,6 +407,11 @@ function renderR58(now,firmware){
   }
   const contacts=mouse,click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now),firmware):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
   const logical=state.fresh(now)?(state.latest.buttons.thumb?'Pressed':'Released'):'Unknown';
+  const wiring=directWiring(firmware);
+  if(wiring&&document.getElementById('thumb-state')){
+    const on=pin=>fresh&&[0,1].includes(pins.level(pin,now))?pins.level(pin,now)===1:null;
+    setLabel('thumb-state',thumbState(on(wiring.touch),on(contacts.press),actions?.features?.settings?.values?.touchLight));
+  }
   setLabel('logical-mouse-state',logical);setLabel('live-mouse-state',logical);
   const signature=JSON.stringify([contacts,pins.contactHistory]);
   if(signature!==contactKey){
@@ -491,6 +508,13 @@ function leaveHint(anchor){
   hideTimer=setTimeout(()=>{if(activeHint===anchor&&!pinnedHint&&!flagTip.matches(':hover'))hideFeatureHint();},180);
 }
 flagTip.addEventListener('pointerenter',keepHint);
+// Clicking inside any help bubble pins it, even for a normal button.
+// A click on the control itself still performs its usual action.
+flagTip.addEventListener('click',()=>{
+  if(!activeHint||pinnedHint)return;
+  keepHint();pinnedHint=activeHint;activeHint.dataset.pinned='true';
+  flagTip.classList.add('pinned');
+});
 flagTip.addEventListener('pointerleave',()=>leaveHint(activeHint));
 // Information can stay open for reading. An ordinary button always
 // performs its own action on the first click. — GPT-6.3 Astra
@@ -549,7 +573,7 @@ function showFeatureHint(anchor,lines){
 }
 function bindFeatureHint(anchor,content,info=false){
   anchor.dataset.help=info?'information':'action';
-  const show=()=>showFeatureHint(anchor,content());
+  const show=()=>{if(!movingPin)showFeatureHint(anchor,content())};
   const hide=()=>{if(!pinnedHint&&activeHint===anchor)leaveHint(anchor);};
   const pin=()=>{
     if(pinnedHint===anchor)return hideFeatureHint();
@@ -626,7 +650,7 @@ controlHint(document.querySelector('#sensor-trial summary'),'See which readings 
 
 controlHint($('actions'),()=>!actions?.available?'Waiting for Wand Receiver.':actions.paused?'Resume pointer movement and Wand commands.':'Pause pointer movement, clicks, scrolling, HUD, screenshots and dictation commands. Live readings and any recording continue.');
 controlHint($('actions-notice'),'Wand actions are paused. The keys, touchpad and motion sensor still report readings.',true);
-controlHint($('button-check'),()=>!actions?.available?'Waiting for Wand Receiver.':!actions?.connected?'Wake the Wand to check its controls.':actions?.buttonCheck?.active?'End the button check and restore the previous pause setting.':'Temporarily pause actions to test the keys, mouse button and touchpad.');
+controlHint($('button-check'),()=>!actions?.available?'Waiting for Wand Receiver.':!actions?.connected?'Wake the Wand to check its controls.':actions?.buttonCheck?.active?'End the button check and restore the previous pause setting.':'Temporarily pause actions to test the keys. Touch the pad lightly, then lift. Press the pad or the black strip above it to test the mouse button.');
 controlHint($('battery'),$('battery').title,true);
 controlHint($('zero'),'Make this angle the starting point for the 3D view. Your pointer and the saved calibration stay the same.');
 controlHint($('enlarge-wand'),'Open a larger view of the Wand and its live rotation.');
@@ -645,7 +669,7 @@ controlHint($('debug-version'),'This is the version of the page you opened. Curr
 controlHint($('versions'),'Firmware runs on the Wand. Receiver runs on this Mac.',true);
 controlHint($('reload-view'),()=>changingSettings()?'Finish the current change before reloading.':'Reload this view. Session settings stay the same. Charts and unsaved readings start over.');
 controlHint($('debug-reload'),'Load the new Debug View now. Session settings stay the same.');
-controlHint($('activity-contacts'),'Each entry records changes. A click shown in two places can come from one switch. Touch is a separate signal.',true);
+controlHint($('activity-contacts'),'Each entry records changes. A click shown in two places can come from one switch. Touch is a separate signal. Pressing the black strip on the hinged DFRobot shows a click without a touch.',true);
 
 const unconfirmed='The Receiver didn’t confirm the last change. Reload to check the current settings.';
 const cardHelp=flag=>featureUnknown?[unconfirmed,...featureHint(flag)]:featureHint(flag);
@@ -667,7 +691,7 @@ function refreshAges(){
   if(Number.isFinite(next))ageTimer=setTimeout(refreshAges,Math.min(2147483647,Math.max(50,next-now)));
 }
 // The controls and reload button work even if an optional illustration fails.
-let visuals;
+let visuals,latestUsage;
 const visualCards=new Map();
 function attachVisual(node,status){
   const slot=document.createElement('div');slot.className='feature-visuals';
@@ -685,9 +709,136 @@ function liveSample(now,firmware){
     press:inputs.find(i=>i.group==='click'&&!/rest/i.test(i.name)),
     tl:key('top-left'),tr:key('top-right'),bl:key('bottom-left'),br:key('bottom-right')};
   return {time:now,packet:state.latestMotion,motionTime:state.motionReceived,facts:actions.features,
-    session:pins.rows,rows:pins.rows,inputs:contacts,
+    session:pins.rows,rows:pins.rows,inputs:contacts,usageTime:latestUsage?.time,pointerPath:actions.pointerPath,
+    usage:latestUsage?.session===localSession&&now-latestUsage.time<350?latestUsage.value:null,
     ...Object.fromEntries(Object.entries(contacts).map(([k,input])=>[k,active(input)]))};
 }
+// One setting, one receiver receipt. The preview and the live view both
+// follow the same card even if a different window changes the session.
+let dialogBinding;
+function dialogControl(node,header,close){
+  let button=header.querySelector('.dialog-switch');
+  if(!button){
+    button=document.createElement('button');button.type='button';button.className='dialog-switch';
+    header.insertBefore(button,close);
+  }
+  dialogBinding={node,button};
+  button.onclick=()=>toggleFeature(node.flag);
+  refreshDialogControl();
+}
+function refreshDialogControl(){
+  if(!dialogBinding)return;
+  const {node,button}=dialogBinding,selected=node.button.getAttribute('aria-pressed');
+  button.setAttribute('aria-label',node.button.getAttribute('aria-label'));
+  if(selected===null)button.removeAttribute('aria-pressed');
+  else button.setAttribute('aria-pressed',selected);
+  button.textContent=featureBusy?'Updating…':selected==='true'?'On':selected==='false'?'Off':'Unavailable';
+  button.setAttribute('aria-description',node.flag.reason||'Changes this Receiver session.');
+  setBlocked(button,blocked(node.button));
+}
+
+// Only an explicit press asks macOS for a banner. Never send on hover,
+// when opening a demo, on page load or in response to a status update.
+let bannerTest;
+function attachBannerTest(status){
+  const button=document.createElement('button'),result=document.createElement('span');
+  button.className='test-banner';button.type='button';button.textContent='Send test notification';
+  result.setAttribute('role','status');
+  controlHint(button,'Sends one Mac notification. Hold the mouse button on it and move right. Compare with Drag notifications on and off. macOS may ask to allow notifications.');
+  status.append(button,result);bannerTest={button,result};
+  button.onclick=async()=>{
+    if(blocked(button))return;
+    bannerTest.busy=true;refreshBannerTest();
+    try{
+      const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testNotification:true})});
+      const receipt=await response.json();
+      if(receipt.confirmed!==true)throw Error();
+      actions={...actions,testNotification:receipt.notification};
+    }catch{actions={...actions,testNotification:'failed'};}
+    finally{bannerTest.busy=false;refreshBannerTest();}
+  };
+}
+function refreshBannerTest(){
+  if(!bannerTest)return;
+  const {button,result,busy}=bannerTest,stage=busy?'pending':actions?.testNotification;
+  setBlocked(button,!actions?.available||stage==='pending'||actionsBusy);
+  result.textContent=({pending:'Waiting for macOS…',sent:'Sent. Focus can hide banners.',denied:'Allow Wand Receiver in System Settings → Notifications.',busy:'Try again in two seconds.',failed:'Couldn’t confirm delivery. Check the Receiver.'})[stage]??'';
+}
+
+// Pinned order belongs to this view. Never write a setting for a drag.
+// Move only at drop so telemetry, keyboard focus and pointer capture survive.
+const pinList=$('feature-flags'),pinKey='magic-wand.pinned-order.v1';
+let savedPins=[],movingPin=null;
+try{savedPins=JSON.parse(localStorage.getItem(pinKey))}catch{}
+function orderCards(parent,ordered){
+  ordered.forEach((card,i)=>{if(parent.children[i]!==card)parent.insertBefore(card,parent.children[i]??null)});
+}
+function applyPins(main){
+  const cards=new Map(main.map(card=>[card.dataset.feature,card]));
+  orderCards(pinList,pinnedOrder([...cards.keys()],savedPins).map(id=>cards.get(id)));
+}
+function placePin(grip,card,to){
+  const cards=[...pinList.children],from=cards.indexOf(card);
+  if(from<0||to<0||to>=cards.length||from===to)return;
+  savedPins=movePin(cards.map(item=>item.dataset.feature),from,to);
+  let message='Moved to position '+(to+1)+' of '+cards.length+'.';
+  try{localStorage.setItem(pinKey,JSON.stringify(savedPins))}catch{message+=' Order lasts until reload.'}
+  applyPins(cards);grip.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});
+  $('feature-result').textContent=message;
+}
+function trackPin(){
+  const drag=movingPin;
+  if(!drag)return;
+  const {x,y}=drag,edge=52;
+  const dy=y<edge?-1:y>innerHeight-edge?1:0;
+  if(dy)window.scrollBy({top:dy*12,behavior:'instant'});
+  const target=document.elementFromPoint(x,Math.min(innerHeight-1,Math.max(0,y)))?.closest('#feature-flags > .feature-flag');
+  if(drag.target!==target){
+    drag.target?.classList.remove('pin-target');
+    drag.target=target;target?.classList.add('pin-target');
+  }
+  if(dy)drag.frame=requestAnimationFrame(trackPin);
+}
+function finishPin(commit){
+  const drag=movingPin;
+  if(!drag)return;
+  movingPin=null;cancelAnimationFrame(drag.frame);
+  drag.target?.classList.remove('pin-target');drag.card.classList.remove('pin-moving');
+  if(drag.grip.hasPointerCapture(drag.pointer))drag.grip.releasePointerCapture(drag.pointer);
+  if(commit&&drag.target)placePin(drag.grip,drag.card,[...pinList.children].indexOf(drag.target));
+}
+window.addEventListener('blur',()=>finishPin(false));
+window.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingPin){finishPin(false);hideFeatureHint();e.preventDefault()}},true);
+function attachHandle(label,card,flag){
+  const grip=document.createElement('button');
+  grip.type='button';grip.id='wand-debug-reorder-'+flag.id;grip.className='pin-grip';
+  grip.setAttribute('aria-label','Move '+flag.label);
+  controlHint(grip,'Drag to reorder pinned flags in this view. Use the arrow keys, Home or End. Escape cancels a drag.');
+  label.append(grip);
+  grip.onkeydown=e=>{
+    if(movingPin||e.metaKey||e.altKey||e.ctrlKey)return;
+    const i=[...pinList.children].indexOf(card),count=pinList.children.length;
+    const columns=getComputedStyle(pinList).gridTemplateColumns.split(' ').length;
+    const to=({ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-columns,ArrowDown:i+columns,Home:0,End:count-1})[e.key];
+    if(to!==undefined){e.preventDefault();placePin(grip,card,to)}
+  };
+  grip.onpointerdown=e=>{
+    if(e.button!==0||!e.isPrimary||movingPin)return;
+    hideFeatureHint();grip.setPointerCapture(e.pointerId);card.classList.add('pin-moving');
+    movingPin={grip,card,pointer:e.pointerId};
+  };
+  grip.onpointermove=e=>{
+    if(movingPin?.pointer!==e.pointerId||movingPin.grip!==grip)return;
+    movingPin.x=e.clientX;movingPin.y=e.clientY;
+    cancelAnimationFrame(movingPin.frame);movingPin.frame=requestAnimationFrame(trackPin);
+  };
+  grip.onpointerup=e=>{
+    if(movingPin?.pointer!==e.pointerId)return;
+    movingPin.x=e.clientX;movingPin.y=e.clientY;cancelAnimationFrame(movingPin.frame);trackPin();finishPin(true);
+  };
+  grip.onpointercancel=grip.onlostpointercapture=e=>{if(movingPin?.pointer===e.pointerId)finishPin(false)};
+}
+
 function createFeatureCard(flag){
   const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
   card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.feature=flag.id;
@@ -703,19 +854,43 @@ function createFeatureCard(flag){
     use.setAttribute('href','#icon-'+flag.id);svg.append(use);card.append(svg);
   }
   const status=document.createElement('div');status.className='feature-status';
+  if(flag.large)attachHandle(label,card,flag);
+  if(flag.accessibility){
+    const tag=document.createElement('button');
+    tag.type='button';tag.className='ax-badge';tag.textContent='Uses Accessibility';
+    bindFeatureHint(tag,()=>['Uses Accessibility',flag.accessibility,'The check runs at the press. It does not record the text on the page.'],true);
+    status.append(tag);
+  }
   if(flag.delay){
-    const badge=document.createElement('span');
+    const badge=document.createElement('button');badge.type='button';
     badge.className='feature-delay';badge.textContent=flag.delay.badge+' · '+flag.delay.combines;
+    bindFeatureHint(badge,()=>['When this adds delay',flag.delay.detail,flag.delay.badge+' · '+flag.delay.combines],true);
     status.append(badge);
   }
+  bindFeatureHint(trial,()=>['Session change','This choice survives a page reload. Reset the session or restart the Receiver to return to the saved setting.'],true);
   status.append(baseline,trial,reason);
+  if(flag.id==='notification-drag')attachBannerTest(status);
   card.append(label,value,button,note,status);
   const info=document.createElement('button'),name=document.createElement('span');
   info.type='button';info.className='flag-help';info.textContent='?';
   info.setAttribute('aria-controls',flagTip.id);label.append(name,info);
   const age=document.createElement('time');age.className='flag-age';status.append(age);
   const node={card,label:name,info,age,value,baseline,note,button,trial,reason,flag};
+  controlHint(age,'Time since this feature was first added. Moving it between Pinned and More leaves its age unchanged.',true);
+  controlHint(reason,()=>node.flag.reason||'This choice is saved, but the current mode doesn’t use it.',true);
+  controlHint(baseline,'The normal setting when the Receiver starts. Session changes last until you reset them or restart the Receiver.',true);
   bindFeatureHint(info,()=>cardHelp(node.flag),true);
+  // Ethan’s developer notes sit next to help. The note is about the trial,
+  // separate from today's live state. Pin it with the same click or keyboard.
+  if(flag.good||flag.bad){
+    const notes=document.createElement('button');
+    notes.type='button';notes.className='flag-help developer-note';
+    notes.setAttribute('aria-label','Developer notes for '+flag.label);
+    notes.setAttribute('aria-controls',flagTip.id);
+    notes.innerHTML='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4 2h12v10l-6 6H4zM10 18v-6h6M7 6h6M7 9h4"/></svg>';
+    label.append(notes);
+    bindFeatureHint(notes,()=>['Developer notes',node.flag.good||node.flag.bad],true);
+  }
   // Ethan wants only the actual switch to change the setting. Leave the
   // entire card, text and status available for ordinary selection.
   button.addEventListener('click',()=>toggleFeature(node.flag));
@@ -725,7 +900,7 @@ function createFeatureCard(flag){
     status.append(help);
     const instructions=[
       'Does pressing the switch move your aim?',
-      'Turn this on, rest your finger on the pad and tap a small target several times. Try a lighter grip, then compare. Use single taps. Holds, drags and scrolls do not count.',
+      'Turn this on, keep your thumb on the pad and press down on a small target several times. Try a lighter grip, then compare. Use single taps. Holds, drags and scrolls do not count.',
       'Last and Average show how far the pointer moved, in screen points, between the first press report and the click. Zero can mean click protection held the pointer still.',
       'A two-wire switch has one switch contact and ground. With a three-wire switch, you’ll also see the distance from the rest contact if it changed in an earlier report.',
       'This measures movement after the report arrives. It can’t tell when your finger started moving or prove better aim. Clicks and pointer movement stay the same. Turn it off to clear the results.'
@@ -754,7 +929,7 @@ function filterFeatures(){
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
-    card.hidden=![flag.label,flag.setting,flag.note,flag.bad,flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
     if(card.hidden&&activeHint&&card.contains(activeHint))hideFeatureHint();
     if(!card.hidden){shown++;if(flag.older)older++;if(flag.bad)bad++;}
   }
@@ -795,7 +970,7 @@ function renderOffset(zero){
 }
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
-  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown]);
+  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
   setLabel('motion-notice',view.motionNotice);
   renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
   setBlocked($('feature-reset'),!view.available||featureBusy||featureUnknown);
@@ -847,9 +1022,10 @@ function renderFeatures(now){
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   if(updateAges)refreshAges();
-  for(const [parent,ordered] of [[$('feature-flags'),main],[$('feature-flags-compact'),[...more,$('older-flags'),...older,$('bad-flags'),...bad]]]){
-    ordered.forEach((item,i)=>{if(parent.children[i]!==item)parent.insertBefore(item,parent.children[i]??null);});
-  }
+  refreshDialogControl();
+  refreshBannerTest();
+  if(!movingPin)applyPins(main);
+  orderCards($('feature-flags-compact'),[...more,$('older-flags'),...older,$('bad-flags'),...bad]);
   filterFeatures();
   if(!$('feature-processing').children.length)$('feature-processing').append(...view.processing.map(text=>{const row=document.createElement('li');row.textContent=text;return row;}));
 }
@@ -1014,7 +1190,7 @@ function restoreDebug(){
 if(localMode)$('dashboard-mode').textContent='Wand Receiver manages the connection automatically.';
 support();render();setInterval(render,100);
 if(localMode)import('./feature-visuals.mjs').then(({instruments})=>{
-  visuals=instruments(controlHint);
+  visuals=instruments(controlHint,dialogControl);
   for(const {node,slot} of visualCards.values())visuals.attach(slot,node);
 }).catch(error=>console.warn('Feature previews unavailable',error));
 
@@ -1028,9 +1204,12 @@ async function pollLocal(){
     if(refreshDebug(response)){setTimeout(pollLocal,150);return;}
     localMeta=meta;const now=performance.now();
     // A restarted reader can reuse a session number but resets its cursor.
-    if(meta.cursor<localCursor){localSession=null;inputCursor=-1;pins.reset({keepHistory:true});}
+    if(meta.cursor<localCursor){latestUsage=null;localSession=null;inputCursor=-1;pins.reset({keepHistory:true});}
     if(meta.transport && (meta.session!==localSession || state.source!==meta.transport)){state.connect(meta.transport,true);localSession=meta.session;pins.reset({keepHistory:true});state.event(`${meta.transport} connection · new baseline`,now,'connection');}
     for(const row of meta.packets){if(row.session===meta.session)state.accept(row.packet,now-row.age_ms);}
+    // Keep one snapshot for the existing graph reader. No per-flag listeners.
+    const last=meta.packets.at(-1);
+    if(last?.session===meta.session&&last)latestUsage={session:last.session,time:now-last.age_ms,value:last.usage};
     localCursor=meta.cursor;
     const known=state.latest?firmwareNumber(state.latest):null;
     if(known!==null){if(known!==pins.firmware)activityPins.clear();lastKnownFirmware=known;}

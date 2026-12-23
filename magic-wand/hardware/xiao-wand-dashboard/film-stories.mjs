@@ -2,6 +2,13 @@
 // Each beat pairs a caption with a hand action and the effect to illustrate.
 // These are examples, never the live setting, measured motion or a saved result.
 export const stories = {
+  'scroll-direction-lock': [
+    ['Hold the mouse button over a page.', 'hold', 'still'],
+    ['Move up or down to start scrolling.', 'scroll', 'scroll'],
+    ['A sideways wobble keeps the page moving vertically.', 'swipe', 'scroll'],
+    ['Release to finish that scroll.', 'release', 'still'],
+    ['Start a new hold sideways to swipe.', 'swipe', 'swipe'],
+  ],
   'native-curve': [
     ['Hold the mouse button over a page you can scroll.', 'hold', 'still'],
     ['Move up or down to start scrolling.', 'scroll', 'scroll'],
@@ -39,7 +46,7 @@ export const stories = {
   ],
   'upward-aim': [
     ['Calibrate first. Turn on Rotation compensation and Gyro rotation.', 'rest', 'level'],
-    ['Start level so the Wand knows which way is up.', 'point', 'level'],
+    ['At a low angle, gravity gives the Wand a reference.', 'point', 'level'],
     ['Raise the tip. Above 60°, the Wand remembers which way was right.', 'raise', 'tilt'],
     ['Keep the tip up. Twist the handle without raising the tip.', 'twist', 'tilt'],
     ['Move sideways. The Wand keeps track of level as you twist.', 'slow', 'aim'],
@@ -95,13 +102,6 @@ export const stories = {
     ['Move the Wand to pull the window edge along.', 'drag', 'resize'],
     ['Release at the size you want.', 'release', 'resize'],
   ],
-  'tiny-shake': [
-    ['Aim slowly at a small target.', 'slow', 'aim'],
-    ['Notice the tiny changes of direction as your hand wobbles.', 'shake', 'jitter'],
-    ['The pointer follows less of that back and forth.', 'shake', 'smooth'],
-    ['A small deliberate reversal can feel a little late.', 'reverse', 'lag'],
-    ['Move faster and the movement passes straight through.', 'fast', 'pointer'],
-  ],
   jolt: [
     ['Aim at a small button and hold the Wand steady.', 'point', 'aim'],
     ['Press the mouse button. Your hand may shift slightly.', 'click', 'jitter'],
@@ -115,13 +115,6 @@ export const stories = {
     ['Max step limits the time counted for that movement.', 'slow', 'pointer'],
     ['A lower limit can lose some travel after gaps.', 'point', 'aim'],
   ],
-  'steady-aim': [
-    ['With Fractional pointer movement on, aim at a small target.', 'point', 'aim'],
-    ['Move back and forth a tiny amount.', 'shake', 'jitter'],
-    ['A tiny reversal can cancel the previous movement.', 'reverse', 'still'],
-    ['Continue in one direction and the pointer follows.', 'slow', 'pointer'],
-    ['Try correcting an overshoot. Small reversals can feel sticky.', 'reverse', 'aim'],
-  ],
   filtering: [
     ['Move slowly and aim at a small target.', 'slow', 'aim'],
     ['Pointer filtering uses the Puck controls for movement.', 'point', 'pointer'],
@@ -130,8 +123,8 @@ export const stories = {
     ['Turn this off to use the direct pointer controls again.', 'point', 'pointer'],
   ],
   'pad-free-double': [
-    ['Lift your finger off the touchpad before clicking.', 'lift', 'still'],
-    ['Click the mouse button once for a normal click.', 'click', 'click'],
+    ['Move your thumb up to the black strip above the pad.', 'lift', 'still'],
+    ['Press the strip once for a normal click.', 'click', 'click'],
     ['Click again quickly. The app gets a double-click.', 'click', 'text'],
     ['To select text, touch the pad and click once.', 'click', 'click'],
     ['Hold the second press and drag to select text.', 'drag', 'text'],
@@ -195,6 +188,7 @@ export const stories = {
     ['Move the Wand. The pointer follows your hand.', 'point', 'pointer'],
     ['Lift your finger. The pointer stays in place.', 'lift', 'still'],
     ['Adjust your grip, then touch again to continue aiming.', 'touch', 'aim'],
+    ['Press the black strip above the pad to click without moving.', 'click', 'click'],
   ],
   'hud-touch': [
     ['Open the HUD with the HUD button.', 'bottom-left', 'hud'],
@@ -212,8 +206,8 @@ export const stories = {
   ],
   scroll: [
     ['Point at a page with room to scroll.', 'point', 'aim'],
-    ['For Hold to scroll, hold the mouse button once.', 'hold', 'still'],
-    ['For the double-click option, hold the second press instead.', 'double', 'click'],
+    ['On a touch pad Wand, move your thumb up to the black strip.', 'lift', 'still'],
+    ['With Touch to move on, press and hold the strip for Hold to scroll.', 'hold', 'still'],
     ['Move up or down to scroll the page.', 'scroll', 'scroll'],
     ['Change direction while holding to go the other way.', 'reverse', 'scroll'],
     ['Release the mouse button when you reach your place.', 'release', 'still'],
@@ -256,11 +250,11 @@ export const stories = {
     ['Move sideways. Left and right stay the same.', 'swipe', 'aim'],
   ],
   'touch-light': [
-    ['With Touch to move on, touch the pad lightly.', 'touch', 'light'],
-    ['The light stays yellow-green while you touch the pad.', 'touch', 'light'],
-    ['Press down to change the light to turquoise.', 'click', 'light'],
-    ['A click without pad contact shows violet instead.', 'click', 'contact'],
-    ['Other modes can take priority over these colours.', 'release', 'light'],
+    ['Rest your thumb lightly on the pad. The light turns green.', 'touch', 'light'],
+    ['Press the pad down. The light turns turquoise.', 'click', 'light'],
+    ['Move your thumb up to the black strip.', 'lift', 'light'],
+    ['Press the strip. It clicks the same button and shows violet.', 'click', 'contact'],
+    ['Scrolling, the HUD and recording show their own colours.', 'release', 'light'],
   ],
   'touch-centre': [
     ['Start with the pointer away from the centre.', 'point', 'pointer'],

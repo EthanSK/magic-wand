@@ -1,3 +1,4 @@
+const offPad={'pad-free-double':[0,1,2],'touch-light':[2,3],scroll:[1,2,3,4,5],touch:[4]};
 // Ethan wants a small demonstration on each main flag and each active option
 // in More. One seekable player, with no timers or animation on the cards.
 import {drawHand} from './film-hand.mjs';
@@ -27,7 +28,7 @@ export function handPose(id,i,t){
     case 'click':case 'double':case 'triple':
       p.press=tap(t,{click:1,double:2,triple:3}[action]);
       if(id==='hud-right-click'){p.key=p.press?'bottom-left':undefined;p.touch=p.press=0}
-      if(id==='pad-free-double'&&i<3){p.touch=0;p.padFree=true}
+
       break;
     case 'hold':p.press=i===0?segment(t,0,.19):1;break;
     case 'drag':p.yaw=18*x;p.press=1;break;
@@ -39,6 +40,7 @@ export function handPose(id,i,t){
     case 'nod':p.pitch+=16*Math.sin(u*6.28);break;
     default:if(corners.includes(action))p.key=action;
   }
+  if(offPad[id]?.includes(i)){p.touch=0;p.padFree=true}
   if(id==='elevation-gain'&&i>0)p.pitch=i===1?10+50*u:60;
   if(id==='rotation'&&i===2)p.roll=32;
   if(id==='desk-calibration')p.onDesk=i?1:segment(t,.08,.39);
@@ -68,9 +70,9 @@ export function poster(canvas,id){
 }
 const stamp=n=>Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');
 let player;
-export function openFilm(id,name,hint){
+export function openFilm(id,name,hint,controls){
   player??=createPlayer(hint);
-  player(id,name);
+  player(id,name,controls);
 }
 function createPlayer(hint){
   const dialog=document.createElement('dialog');
@@ -121,15 +123,17 @@ function createPlayer(hint){
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
   play.onclick=toggle;
   progress.oninput=()=>{at=Number(progress.value);start=performance.now()-at*1000;paint()};
-  return (key,name)=>{
+  return (key,name,controls)=>{
     stop();id=key;duration=durations(id);at=0;
+    controls?.(find('header'),close);
     find('h2').textContent=name;progress.max=String(duration);
     const nav=find('nav');nav.replaceChildren();delete nav.dataset.scene;
     stories[id].forEach(([line],i)=>{
       const button=document.createElement('button');
       button.textContent=String(i+1);button.setAttribute('aria-label','Step '+(i+1)+'. '+line);
       button.onclick=()=>{stop();at=(i+.55)*beat;paint()};
-      hint(button,line);nav.append(button);
+      // The caption already explains the selected step. Keep the accessible name.
+      nav.append(button);
     });
     if(matchMedia('(prefers-reduced-motion: reduce)').matches)at=.55*beat;
     paint();dialog.showModal();play.focus();

@@ -1,7 +1,7 @@
 # Test the local observer and read-only state without connecting to hardware. — GPT-6.1 Sol
 import unittest,json
 from types import SimpleNamespace
-from bridge import Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,parse_feature_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
+from bridge import accepted_usage,Store,Framer,validate,matching_port,ReceiverObserver,ActionControl,parse_action_post,parse_feature_post,ACTION_REQUEST,parse_input_report,ReceiverInputs,r58_battery
 import calendar,time
 import os,tempfile,socket,threading,subprocess,sys
 from pathlib import Path
@@ -108,7 +108,7 @@ class BridgeTests(unittest.TestCase):
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
     pending.extend(re.findall(dynamic,source))
    self.assertTrue({'app.mjs','backdrop.mjs','lair.mjs'}<=seen)
-   self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','feature-visuals.mjs'} <= seen)
+   self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs'} <= seen)
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
    for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
@@ -116,7 +116,7 @@ class BridgeTests(unittest.TestCase):
    self.assertEqual(html.count('id="wand-debug-observatory-beam"'),1)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()
    self.assertEqual(len(set(scene)),len(scene))
-   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
+   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
    # Browser and app loading together must not strand the page on its still.
    with ThreadPoolExecutor(max_workers=12) as pool:
     for mime,source in pool.map(read,sorted(seen)*2):
@@ -217,6 +217,20 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(a.state()['versions'],{'receiver':'1.2.202','build':'207','controlCode':'wand-abc','controls':3,'firmware':17,'bootloader':'0.6.1','updater':1})
   _,gone=self.actions({'pid':4242,'actionsPaused':False,'versions':{'receiver':'1.2.202'}},alive=lambda pid:False)
   self.assertNotIn('versions',gone.state())
+ def test_live_explanations_only_use_received_values(self):
+  base=dict(pointerPosts=3,pointerTravel=3.5,follow=True,paused=False,recording=False,hud=False,pointerPath='direct')
+  self.assertEqual(accepted_usage(base),base)
+  fields=dict(drag=False,verticalLock=True,ignoredSideways=4,scrollX=0,scrollY=-12.5)
+  self.assertEqual(accepted_usage({**base,**fields,'position':[1,2]}),{**base,**fields})
+  self.assertEqual(accepted_usage(dict(base,verticalLock=1,drag=0,ignoredSideways=-1,scrollX=True,scrollY=float("nan"))),base)
+  status={'pid':4242,'updatedAt':'2026-12-10T20:00:00Z','device':'sense'}
+  _,a=self.actions(status);a.wall=lambda:calendar.timegm(time.strptime(status['updatedAt'],'%Y-%m-%dT%H:%M:%SZ'))
+  gaps=dict(total=500,over=2,limited=1,longestUs=49000,lastOverUs=34000,lastUs=4200,limitUs=25000)
+  for key,valid,invalid in [('pointerIntervals',gaps,[dict(gaps,total=1),dict(gaps,limited=3),dict(gaps,lastUs=True),dict(gaps,longestUs=50001)]),('pointerCatchupCombined',7,[True,-1,2**53])]:
+   self.assertNotIn(key,a.features(status))
+   self.assertEqual(a.features({**status,key:valid})[key],valid)
+   for bad in invalid:self.assertNotIn(key,a.features({**status,key:bad}))
+
  def test_feature_flags_are_current_applied_facts_without_private_values(self):
   status={'pid':4242,'actionsPaused':False,'updatedAt':'2026-12-10T20:00:00Z','device':'sense','directPointerSmoothing':True,'directPointerStillnessRejection':False,'nativeMouseDrag':True,'hasDoubleClickHoldScroll':True,'guideVisible':False,'devicePath':'private','experiment':{'sensorHz':416,'reportsPerSecond':225.5,'pointerEventsPerSecond':0,'label':'private'},'options':{'controlVersion':3,'quietMouseHold':False,'flickScroll':False,'private':'secret'},'touchFollow':{'required':True,'hasVerticalInversion':False},'settings':{'values':{'flickScroll':True}}}
   _,a=self.actions(status);a.wall=lambda:calendar.timegm(time.strptime('2026-12-10T20:00:02Z','%Y-%m-%dT%H:%M:%SZ'))
@@ -355,6 +369,9 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(gone.request(True),(503,{'available':False,'paused':None,'confirmed':False}))
  def test_action_post_is_same_origin_json_with_one_boolean(self):
   ok={'Host':'127.0.0.1:8872','Origin':'http://127.0.0.1:8872','Content-Type':'application/json','Sec-Fetch-Site':'same-origin'}
+  self.assertEqual(parse_action_post(ok,b'{"testNotification":true}',8872),(200,{'testNotification':True}))
+  for body in [b'{"testNotification":1}',b'{"testNotification":false}',b'{"testNotification":true,"paused":true}',b'{"testNotification":true,"title":"x"}']:
+   self.assertEqual(parse_action_post(ok,body,8872)[0],400)
   self.assertEqual(parse_action_post(ok,b'{"paused":true}',8872),(200,True))
   self.assertEqual(parse_action_post({**ok,'Host':'localhost:8872','Origin':'http://localhost:8872'},b'{"paused":false}',8872),(200,False))
   self.assertEqual(parse_action_post({**ok,'Origin':'http://localhost:8872'},b'{"paused":true}',8872),(403,'origin'))

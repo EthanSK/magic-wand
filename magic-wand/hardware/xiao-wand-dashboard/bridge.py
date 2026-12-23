@@ -50,6 +50,12 @@ def accepted_usage(value):
     if not all(type(value.get(k)) is bool for k in ('follow','paused','recording','hud')):return None
     if value.get('pointerPath') not in ('direct','tuned'):return None
     result={k:value[k] for k in ('pointerPosts','pointerTravel','follow','paused','recording','hud','pointerPath')}
+    # Earlier receivers omit gesture decisions. Keep a missing value unknown.
+    for key in ('drag','verticalLock'):
+        if type(value.get(key)) is bool:result[key]=value[key]
+    for key in ('scrollX','scrollY'):
+        if type(value.get(key)) in (int,float) and math.isfinite(value[key]) and abs(value[key])<=100000:result[key]=value[key]
+    if type(value.get('ignoredSideways')) is int and value['ignoredSideways']>=0:result['ignoredSideways']=value['ignoredSideways']
     # Late readings the receiver kept out of normal pointing (no catch-up replay).
     if type(value.get('lateDropped')) is int and value['lateDropped']>=0:result['lateDropped']=value['lateDropped']
     return result
@@ -470,6 +476,7 @@ class ActionControl:
         path=status.get('pointerPath')
         return {'available':True,'paused':paused,'since':since if paused and type(since) in (int,float) else None,'ready':status.get('ready') is True,
                 'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
+                **({'testNotification':status['testNotification']} if status.get('testNotification') in ('pending','sent','failed','denied','busy') else {}),
                 'versions':self.versions(status),'features':self.features(status),'buttonCheck':self.button_check(status),
                 **self.firmware_update(status)}
     @staticmethod
@@ -504,6 +511,15 @@ class ActionControl:
                 key in ('top-left','top-right','bottom-left','bottom-right') and
                 isinstance(pin,str) and re.fullmatch(r'D(?:[0-9]|10)',pin) for key,pin in positions.items()):
             result['keyPositions']=positions
+        # Aggregates only. Never treat a missing counter on older builds as zero.
+        combined=status.get('pointerCatchupCombined')
+        if type(combined) is int and 0<=combined<=2**53-1:result['pointerCatchupCombined']=combined
+        gaps=status.get('pointerIntervals')
+        fields=('total','over','limited','longestUs','lastOverUs','lastUs','limitUs')
+        if (isinstance(gaps,dict) and all(type(gaps.get(k)) is int and 0<=gaps[k]<=2**53-1 for k in fields)
+            and 0<gaps['limitUs']<=50000 and gaps['limited']<=gaps['over']<=gaps['total']
+            and max(gaps['lastOverUs'],gaps['lastUs'])<=gaps['longestUs']<=50000):
+            result['pointerIntervals']={k:gaps[k] for k in fields}
         # OP1 shares relative point distances only. No screen coordinates.
         aim=status.get('op1Aim')
         if (isinstance(aim,dict) and type(aim.get('legacy')) is bool
@@ -645,7 +661,7 @@ class ActionControl:
         with self.lock:
             if not self.state()['available']:return 503,{'available':False,'paused':None,'confirmed':False}
             request=uuid.uuid4().hex
-            choice={'checking':paused['checking']} if isinstance(paused,dict) else {'paused':paused}
+            choice=paused if paused=={'testNotification':True} else {'checking':paused['checking']} if isinstance(paused,dict) else {'paused':paused}
             data=json.dumps({'version':1,**choice,'id':request},separators=(',',':')).encode()
             target=self.support/ACTION_REQUEST;temporary=self.support/f'.{ACTION_REQUEST}.{request}'
             try:
@@ -660,7 +676,9 @@ class ActionControl:
             end=self.clock()+timeout
             while self.clock()<end:
                 status=read_receiver_status(self.support)
-                if status and status.get('actionsRequest')==request:return 200,{**self.state(status),'confirmed':True}
+                if status and status.get('actionsRequest')==request:
+                    if choice.get('testNotification'):return 200,{'confirmed':True,'notification':status.get('testNotification','pending')}
+                    return 200,{**self.state(status),'confirmed':True}
                 self.sleep(.05)
             # Never leave an unapplied request for a later receiver to act on.
             try:
@@ -681,9 +699,10 @@ def parse_local_post(headers,body,port,limit):
     return 200,value
 
 def parse_action_post(headers,body,port):
-    """Validate one same-origin pause request. Returns (status, paused or error)."""
+    """Validate one same-origin pause, button check or test banner request."""
     code,value=parse_local_post(headers,body,port,64)
     if code!=200:return code,value
+    if isinstance(value,dict) and set(value)=={'testNotification'} and value['testNotification'] is True:return 200,value
     if isinstance(value,dict) and set(value)=={'checking'} and type(value['checking']) is bool:return 200,value
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']
@@ -748,7 +767,7 @@ class DashboardServer(ThreadingHTTPServer):
 
 def make_handler(store,assets,port,actions=None,build=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
-    for module in ['films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'feature-visuals.mjs']:files['/'+module]=(module,'text/javascript')
+    for module in ['films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'pointer-instruments.mjs', 'feature-visuals.mjs']:files['/'+module]=(module,'text/javascript')
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
     # The renderer, native bundle and HTTP allowlist share one manifest.
     # Only its literal basenames can be addressed via the local service.
