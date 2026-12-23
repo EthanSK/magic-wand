@@ -183,3 +183,29 @@ do {
     precondition(fresh.keySteps("in D7=1:6",at:0.2).isEmpty && fresh.frame(2)==0)
  }
 }
+
+// The mouse must already be down. The two lower keys borrow the opposite
+// upper positions and return to normal only after the whole gesture ends.
+for swapped in [true,false] {
+    for mouseFirstUp in [true,false] {
+        for (pin,app) in [("D9",true),("D7",false)] {
+            let pins=["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]
+            var r=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:WandSenseKeyLayout(firmware:28,positions:pins)!)
+            precondition(r.keySteps("in D9=1:0 D7=1:0 D8=1:0 D6=1:0",at:0).isEmpty)
+            precondition(r.frame(1)==1)
+            let k=r.keySteps("in \(pin)=0:1",at:0.05)
+            precondition(k.count==1 && k[0].cancelMouse && k[0].app==app && k[0].circle != app)
+            precondition(k[0].mask == (app ? 2:0) && r.lastHUDWasApp==app)
+            precondition(r.frame(7)==k[0].mask && r.keySteps("in \(pin)=0:1",at:0.06).isEmpty)
+            if mouseFirstUp {precondition(r.frame(0)==k[0].mask && r.circleDown != app)}
+            let up=r.keySteps("in \(pin)=1:2",at:0.08)
+            precondition(up.count==1 && up[0].mask==0 && !up[0].circle && !up[0].cancelMouse)
+            if !mouseFirstUp {precondition(r.frame(1)==0)}
+            precondition(r.frame(0)==0 && !r.mouseClaimed && !r.hasHeldControls)
+            let ordinary=r.keySteps("in \(pin)=0:3",at:0.2)[0]
+            precondition(!ordinary.cancelMouse && !ordinary.app && !ordinary.circle)
+            precondition(ordinary.mask == ((app != swapped) ? 2:4))
+            precondition(r.frame(1)==ordinary.mask|1 && !r.mouseClaimed)
+        }
+    }
+}

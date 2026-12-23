@@ -21,6 +21,8 @@ func log(_ parts:Any...) {}
 struct Pause {var paused=false;func admit(_ button:Button,down:Bool)->Bool{!paused};enum Button{case mouseButton}}
 final class Rest {func pointerActivated(){};func pointerStopped(){}}
 final class Harness {
+ struct Shortcut {var mouseClaimed=false}
+ var isSense=false,senseRoleRouter=Shortcut(),touchRecenter=WandRecenterGesture()
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0
  var hasNativeDragging=true,hasHeldScrolling=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasPadFreeDoubleClick=true,hasScreenshotTripleClick=true
@@ -77,6 +79,15 @@ expect(!single.dwell.following && single.clicks.isEmpty && single.pendingRecente
 wait(0.2);expect(single.clicks.isEmpty,"single click waits for the double/triple window")
 wait(0.13);expect(single.clicks.isEmpty,"no deferred exit click appears after 300 ms")
 single.edge(false);wait(0.32);expect(single.clicks.isEmpty,"duplicate release cannot click again")
+let chord=make()
+chord.isSense=true
+chord.pointerInputPolicy.requiresTouch=true
+chord.pointerInputPolicy.hasNativeMouseDrag=true
+chord.hasContextualMouseHold=true
+chord.edge(true)
+chord.senseRoleRouter.mouseClaimed=true
+chord.edge(false)
+expect(!chord.heldScroll.active && chord.clicks.isEmpty && chord.buttons==0 && chord.centres==0 && chord.screenshots==0,"borrowing an upper key cancels the current hold without clicking")
 let double=make();tap(double);wait(0.08);tap(double);wait(0.33)
 expect(double.clicks.isEmpty && double.centres==1,"double click still centres without posting a click")
 let triple=make();tap(triple);wait(0.08);tap(triple);wait(0.08);triple.edge(true);triple.edge(false);wait(0.33)

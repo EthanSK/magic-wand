@@ -1148,6 +1148,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // so a consumed (scrolled) hold's endpoint click is dropped by order.
                 if value=="0" || value=="1" {
                     guard actionPause.admit(.mouseButton,down:value=="1") else {continue}
+                    if value=="0" && isSense && senseRoleRouter.mouseClaimed {
+                        // The click became Ethan's modifier. Its release must
+                        // never click, drag, recenter or count as another tap.
+                        finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,released:false)
+                        nativeClicks.cancel()
+                        recenterGesture.cancel()
+                        touchRecenter.cancel()
+                        performPointer(pointerRouter.cancelAll())
+                        dwell.reset();scheduleDwell()
+                        continue
+                    }
                     if screenshotMouseButton(down:value=="1",now:eventTime) {nativeClicks.cancel();continue}
                     // Ethan restored the earlier smart hold: a scroll area scrolls,
                     // a drag target drags, and scrolling never sends a first click.

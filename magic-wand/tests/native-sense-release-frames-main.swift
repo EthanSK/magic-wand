@@ -69,7 +69,13 @@ final class Receiver {
     let writingButtons = PenButtons()
     func stopWriting() { handwriting=nil }
     func writingMask(_ mapped:Int,synthetic:Bool,at:Double,top:Bool?=nil)->Int? { nil }
-    func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double){}
+    var circles = [Bool]()
+    func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double) {
+        if wasDown != down {
+            precondition(!heldScroll.active && other == 0)
+            circles.append(down)
+        }
+    }
     func sendSpeechButton(down: Bool) {}
     func observeButtonCheck(_ text:String,at now:Double) {}
     func senseUpdateReply(_ reply: WandSenseUpdateReply) {}
@@ -92,7 +98,7 @@ final class Rig {
     var raws: [(index: Int, counts: Int, flags: Int, rawX: Int)] = []
     private var seq: UInt32 = 0, presses: UInt32 = 0, wire = 0
     private let t0 = clock
-    init() {
+    init(touch:Bool=false) {
         guard let p = WandVirtualPuck(sources: sources) else { fatalError("JavaScriptCore") }
         puck = p
         filter.path = .direct
@@ -120,7 +126,8 @@ final class Rig {
                 }
             }
         }
-        precondition(p.boot(sources, zero: #"{"x":0,"y":0,"z":0}"#, runtime: runtime, revision: revision, pointerGain: 1.52425))
+        precondition(p.boot(sources, zero: #"{"x":0,"y":0,"z":0}"#, runtime: runtime, revision: revision, pointerGain: 1.52425,
+                            hasTouchFollow:touch, hasNativeMouseDrag:touch))
         p.send("if(global.WAND_RUNTIME_VERSION===\"" + runtime + "\"){if(!global.wandBridgeOriginalSend)global.wandBridgeOriginalSend=mouse.send;mouse.send=function(x,y,b,cb){Bluetooth.println(\"@WAND \"+x+\",\"+y+\",\"+b);if(cb)cb();};if(!connected)onConnect();print(\"WAND_BRIDGE_READY\");}else print(\"WAND_NEEDS_CONFIG\");")
         p.send("if(global.WAND_BRIDGE_REVISION==='" + revision + "'&&global.wandMotionReady!==false)print('WAND_MODE_ROUTING_READY');else print('WAND_PATCH_NEEDED');")
         spin(0.2)
@@ -347,4 +354,27 @@ do {
  precondition(g.lines.filter{$0.hasPrefix("@MIDDLE ")}==["@MIDDLE 1","@MIDDLE 0"] && g.r.senseRoleRouter.lastHUDWasApp)
  precondition(!g.lines.contains{$0.hasPrefix("@STT ")})
  g.puck.teardown()
+}
+
+// Real frame -> key report -> canonical script. Borrow the upper action
+// only after ending the OP1 hold, without passing a stray speech press.
+for (pin,app) in [("D9",true),("D7",false)] {
+    let g=Rig(touch:true)
+    let pins=["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]
+    g.r.senseRoleRouter=WandSenseRoleRouter(firmware:28,layout:WandSenseKeyLayout(firmware:28,positions:pins)!)
+    g.r.senseLine(.event("in D9=1:0 D7=1:0 D6=1:0 D8=1:0"),clock)
+    let t=g.paced(wire:0,gz:0,seconds:0.08,from:clock)
+    let down=g.paced(wire:1,gz:0,seconds:0.06,from:t)
+    precondition(g.r.heldScroll.active)
+    g.r.senseLine(.event("in \(pin)=0:1"),clock)
+    let held=g.paced(wire:1,gz:0,seconds:0.05,from:down)
+    g.r.senseLine(.event("in \(pin)=1:2"),clock)
+    g.paced(wire:0,gz:0,seconds:0.08,from:held)
+    spin(0.04)
+    let edges=g.lines.filter{$0.hasPrefix("@BOTTOM ") || $0.hasPrefix("@MIDDLE ") || $0.hasPrefix("@STT ")}
+    let expected=["@BOTTOM 1","@BOTTOM 0"] + (app ? ["@MIDDLE 1","@MIDDLE 0"] : [])
+    precondition(edges == expected, "\(edges)")
+    precondition(g.r.circles == (app ? []:[true,false]) && g.r.senseRoleRouter.lastHUDWasApp == app)
+    precondition(!g.r.heldScroll.active && !g.r.senseRoleRouter.mouseClaimed)
+    g.puck.teardown()
 }

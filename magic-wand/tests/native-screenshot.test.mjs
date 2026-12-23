@@ -60,6 +60,8 @@ final class Harness {
  func flushPointerCatchup(){}
  func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
  var hasPointerOutputInterpolation=false,isSense=false
+ struct Shortcut {var mouseClaimed=false}
+ var senseRoleRouter=Shortcut(),touchRecenter=WandRecenterGesture()
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  func invalidatePointerMotion(){}
  final class ClickLight {var count=0;func clickLight(){count+=1};func shortenDragPressGuard(at time:Double){preconditionFailure("screenshots keep their guard")}}

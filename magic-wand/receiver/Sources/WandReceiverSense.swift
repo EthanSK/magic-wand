@@ -198,7 +198,7 @@ extension WandReceiver {
     /// Startup levels, repeated heartbeats, long holds and other held controls are not taps.
     func handleSenseTouchEvent(_ text:String, at arrival:Double) {
         guard pointerInputPolicy.observe(text,at:arrival) else{return}
-        let eligible=handwriting == nil && hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
+        let eligible=handwriting == nil && !senseRoleRouter.mouseClaimed && hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
             !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
         if !eligible || pointerInputPolicy.resetTouchGesture {touchRecenter.cancel()}
         var center=false
@@ -349,7 +349,14 @@ extension WandReceiver {
             if op1Aim != nil {observeOP1(report:text,at:arrival)}
             observeButtonCheck(text,at:arrival)
             var wasCircle=senseRoleRouter.circleDown
-            for key in senseRoleRouter.keySteps(text,at:arrival) {
+            let allowShortcut = !actionPause.paused && !screenshot.ownsPointer && handwriting == nil && !writingButtons.draining
+            for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut) {
+                if key.cancelMouse {
+                    // End the mouse hold before either upper-key action sees
+                    // the pointer. The receiver treats this edge as a cancel.
+                    senseMouseButtonTimer.reset()
+                    virtual.deliver(time:arrival,mask:0,accel:nil,gyro:nil)
+                }
                 virtual.showCorner(key.light)
                 let consumed=writingMask(key.mask, synthetic:false, at:arrival, top:key.circle)
                 let mapped=consumed ?? key.mask

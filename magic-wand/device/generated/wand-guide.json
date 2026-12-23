@@ -8,12 +8,12 @@
   ],
   "circleRow": [
     "Hold and draw any shape",
-    "Release to save the rectangle around the entire stroke."
+    "Release to save the rectangle around the entire stroke. After key setup you can also hold the mouse button, then hold bottom right to draw. Release bottom right to capture."
   ],
   "appKey": "Top right",
   "appRow": [
     "Current app",
-    "Use the same two gestures here. Hold and aim for one action, or release in the centre first to keep this HUD open."
+    "Hold and aim for one action, or release in the centre first to keep this HUD open. After key setup you can also hold the mouse button and press bottom left."
   ],
   "sections": [
     {

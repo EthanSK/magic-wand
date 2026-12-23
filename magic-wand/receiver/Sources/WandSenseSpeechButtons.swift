@@ -130,16 +130,21 @@ struct WandSenseRoleRouter {
     private var appDown=false
     private(set) var lastHUDWasApp=false
     private var held = Set<String>()
+    // Ethan's two-key layout: hold the actual mouse click first. Touch alone
+    // still aims. The lower key owns its borrowed role until it comes up.
+    private(set) var mouseClaimed = false
+    private var shortcutKey: String?
     private var lightOrder = [String]()
     var hudPin: String? {layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
     var speechPin: String? {layout?.pin(hasSwappedControls ? "hud":"speech") ?? WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
     var circleDown:Bool {
+        if mouseClaimed {return shortcutKey == "speech"}
         if layout != nil {return held.contains("circleScreenshot")}
         guard hasReplacementKeys else{return false}
         let pin=WandSenseControlRoles.pin("circleScreenshot",firmware:firmware)
         return sourceMask & WandSenseButtons.sourceBit(pin:pin,firmware:firmware) != 0
     }
-    var hasHeldControls: Bool {appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
+    var hasHeldControls: Bool {mouseClaimed || appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
     init(firmware: Int = 0, swapped: Bool = false, layout:WandSenseKeyLayout? = nil) {
         self.layout=layout?.firmware == firmware ? layout:nil
         self.firmware=firmware
@@ -149,6 +154,7 @@ struct WandSenseRoleRouter {
             bottomRightPin:WandSenseSpeechButtons.bottomRightPin(firmwareNumber:firmware))
     }
     private var mask: Int {
+        if mouseClaimed {return shortcutKey == "hud" ? WandSenseButtons.hudButton : 0}
         guard hasReplacementKeys else{return sourceMask}
         func down(_ pin:String?) -> Bool {
             let source=WandSenseButtons.sourceBit(pin:pin,firmware:firmware)
@@ -164,6 +170,7 @@ struct WandSenseRoleRouter {
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         let old=mask
         sourceMask = layout == nil ? legacyMask : (legacyMask & WandSenseButtons.mouseButton)
+        if sourceMask == 0 && held.isEmpty {mouseClaimed=false}
         noteHUD(from:old)
         return mask
     }
@@ -175,11 +182,12 @@ struct WandSenseRoleRouter {
 
     struct KeyStep {
         let mask:Int, circle:Bool, app:Bool, light:String
+        let cancelMouse: Bool
     }
     // Use the existing debounced, counted input reports. Combine simultaneous
     // changes before testing a chord. Recover at most one complete short tap
     // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
-    mutating func keySteps(_ text:String,at now:Double) -> [KeyStep] {
+    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true) -> [KeyStep] {
         guard let layout,text.hasPrefix("in ") else{return []}
         var changes = [String:[Bool]]()
         for (role,position) in WandSenseControlRoles.rolePositions {
@@ -189,13 +197,29 @@ struct WandSenseRoleRouter {
         }
         var result=[KeyStep]()
         for i in 0..<(changes.values.map { $0.count }.max() ?? 0) {
-            let old=mask,appWasDown=held.contains("appHUD")
+            let old=mask,appWasDown=held.contains("appHUD"),wasEmpty=held.isEmpty
+            let wasClaimed=mouseClaimed
             for (role,values) in changes where i<values.count {
                 if values[i] {held.insert(role)} else {held.remove(role)}
             }
             eventTime=now
-            let app = !appWasDown && held == ["appHUD"] && mask == 0
-            appDown=app || (appDown && held.contains("appHUD"))
+            // Use calibrated physical positions, independent of any swap of
+            // the two single-key actions. Never reassign a key mid-press.
+            let mouseDown=sourceMask & WandSenseButtons.mouseButton != 0
+            if wasEmpty && mouseDown && (held.contains("hud") || held.contains("speech")) && allowShortcut {
+                mouseClaimed=true
+                shortcutKey=held.count == 1 ? held.first : nil
+            }
+            if let key=shortcutKey, !held.contains(key) {shortcutKey=nil}
+            if !mouseDown && held.isEmpty {mouseClaimed=false}
+            let app:Bool
+            if mouseClaimed {
+                app=shortcutKey == "hud" && !appDown
+                appDown=shortcutKey == "hud"
+            } else {
+                app = !appWasDown && held == ["appHUD"] && mask == 0
+                appDown=app || (appDown && held.contains("appHUD"))
+            }
             noteHUD(from:old)
             // Show the newest corner during overlap and return to the one
             // still held. Within one report the order is unknown, so break
@@ -203,7 +227,7 @@ struct WandSenseRoleRouter {
             lightOrder.removeAll{!held.contains($0)}
             lightOrder.append(contentsOf:held.subtracting(lightOrder).sorted())
             let light=lightOrder.last.flatMap{WandSenseControlRoles.rolePositions[$0]} ?? ""
-            result.append(KeyStep(mask:mask,circle:circleDown,app:app,light:light))
+            result.append(KeyStep(mask:mask,circle:circleDown,app:app,light:light,cancelMouse:mouseClaimed && !wasClaimed))
         }
         return result
     }
