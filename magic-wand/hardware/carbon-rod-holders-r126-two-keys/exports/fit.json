@@ -1,0 +1,82 @@
+{
+  "guide": "18af73d084ceddb81258535f35bf58c8077612a613ed7350e47d40608f2c75f6",
+  "physical_fit_verified": false,
+  "stroke_mm": 0.4,
+  "tested_mm": 0.6,
+  "op1_path_mm3": {
+    "Thread the white plug up from below / plug": 0.0,
+    "Thread the white plug up from below / op1_lead": 0.0,
+    "Turn the plug upright above the holder / plug": 0.0,
+    "Turn the plug upright above the holder / op1_lead": 0.0,
+    "Push the board onto the plug / plug": 0.0,
+    "Push the board onto the plug / op1_lead": 0.0,
+    "Seat the OP1 board / plug": 0.0,
+    "Seat the OP1 board / op1_wire": 0.0,
+    "Press the lead into its channel / plug": 0.0,
+    "Press the lead into its channel / op1_wire": 0.0
+  },
+  "seated_op1_lead_mm": [
+    0.3537,
+    1.9101,
+    2.0488,
+    4.0
+  ],
+  "nominal_min_mm": {
+    "sensor / carrier": 1.23,
+    "sensor / connector_locator": 1.23,
+    "sensor / guide_front": 0.18,
+    "sensor / guide_rear": 0.18,
+    "sensor / keycap_0": 0.7079,
+    "sensor / keycap_2": 0.7706,
+    "connector / carrier": 0.7018,
+    "connector / board": 1.1703,
+    "connector / op1_mask": 1.1561,
+    "connector / switch": 2.0821,
+    "connector / connector_locator": 1.2232,
+    "sensor_plug / carrier": 0.5,
+    "sensor_plug / board": 1.1168,
+    "sensor_plug / op1_mask": 1.1168,
+    "sensor_plug / switch": 2.1321,
+    "sensor_plug / connector_locator": 1.3815,
+    "sensor_parts / keycap_0": 1.4018,
+    "cap / carrier": 0.13,
+    "cap / switch": 0.2192,
+    "cap / connector_locator": 0.13,
+    "cap / guide_front": 0.459,
+    "cap / guide_rear": 0.459,
+    "sensor_lead / carrier": 0.5971
+  },
+  "side_error_clearance_mm": 0.1282,
+  "slide_clearance_mm": 0.25,
+  "entry_mm3": {
+    "socket_0 / carrier": 0.04592,
+    "switch_0 / carrier": 0.93128,
+    "switch_2 / carrier": 0.93128
+  },
+  "carrier": {
+    "volume_mm3": 7428.848,
+    "size_mm": [
+      67.2,
+      50.696,
+      22.901
+    ]
+  },
+  "baseline": {
+    "volume_mm3": 9777.149,
+    "size_mm": [
+      64.6,
+      60.896,
+      20.731
+    ]
+  },
+  "direct_thumb_gap_mm": {
+    "0.0": [
+      10.45,
+      8.25
+    ],
+    "-3.82": [
+      11.898,
+      9.698
+    ]
+  }
+}

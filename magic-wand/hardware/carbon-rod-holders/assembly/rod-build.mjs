@@ -37,7 +37,7 @@ export function completeKeys(hinge, outer) {
       })),
       {
         title: 'Bring the outer keys to the holder',
-        caption: 'With the hinge secured, bring the four sockets, switches and caps into position.',
+        caption: outer.attachCaption ?? 'With the hinge secured, bring the four sockets, switches and caps into position.',
         duration: 1.5, samples: sequence(t => combine(fittedHinge, outerPose(ready, -44 * (1 - t)))),
       },
       ...outer.steps.map(step => ({

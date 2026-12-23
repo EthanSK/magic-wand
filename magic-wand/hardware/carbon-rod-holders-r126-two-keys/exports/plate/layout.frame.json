@@ -1,0 +1,255 @@
+{
+  "names": [
+    "Two_Key_Holder",
+    "Grove_Shoe",
+    "Grove_Pin_A",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "Cell_Stop",
+    "Grove_Pin_B",
+    "Grove_Pin_Spare"
+  ],
+  "parts": {
+    "Two_Key_Holder": {
+      "source": "../key-carrier.stl",
+      "source_sha256": "74b6023acd15080d1ddbf455cd2b937edc3ab10c9a381042957cedf32de808cf",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          103.0
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          31.850000381469727
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Grove_Shoe": {
+      "source": "../direct-shoe.stl",
+      "source_sha256": "2028d2c71aa39cbaa7fb8ec91e594f63d06c5acec17a83c7a490c04b741ebb64",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          102.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          42.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.950000762939453
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Grove_Pin_A": {
+      "source": "../guide-pin.stl",
+      "source_sha256": "85316fdd8037c2bd92e842a6422166c3ac3d4dfc83682d029bc11b4fba32176c",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          36.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          111.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.93000030517578
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "OP1_Rounded_End_Post": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Rounded_End_Post.stl",
+      "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          45.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          149.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          12.199999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "OP1_Connector_End_Post": {
+      "source": "../rear-post.stl",
+      "source_sha256": "75c2d5e29e1d7e2582fb8e0189864c316dea30a39d552851ffc0abf7f74c02eb",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          80.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          149.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          18.1200008392334
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Cell_Stop": {
+      "source": "../cell-stop.stl",
+      "source_sha256": "06bfcf1f39557ad800d2088bb44303bd7efba33f7ba6bccee30b9dc0653523dd",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          155.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          130.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          15.75
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Grove_Pin_B": {
+      "source": "../guide-pin.stl",
+      "source_sha256": "85316fdd8037c2bd92e842a6422166c3ac3d4dfc83682d029bc11b4fba32176c",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          139.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          63.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.93000030517578
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Grove_Pin_Spare": {
+      "source": "../guide-pin.stl",
+      "source_sha256": "85316fdd8037c2bd92e842a6422166c3ac3d4dfc83682d029bc11b4fba32176c",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          152.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          97.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.93000030517578
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "layout_sha256": "6376c1070c598a616ddfc2e0d5c5bb2acc2f7b744bee01d3c4eaa783e81ff0c4"
+}

@@ -1,6 +1,18 @@
 {
-  "current": "r125",
+  "current": "r127",
   "versions": [
+    {
+      "id": "r127",
+      "label": "R127 \u00b7 Two keys and DFRobot",
+      "guide": "../../carbon-rod-holders-r127-direct-dfrobot/exports/assembly-guide.json",
+      "groupKeys": true
+    },
+    {
+      "id": "r126",
+      "label": "R126 \u00b7 Two keys and Grove touch",
+      "guide": "../../carbon-rod-holders-r126-two-keys/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r125",
       "label": "R125 \u00b7 Flat touch caps",

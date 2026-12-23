@@ -1,0 +1,30 @@
+{
+  "model_g": 9.13771,
+  "total_g": 15.6,
+  "features_g": {
+    "Bottom surface": 0.00952,
+    "Bridge": 0.05289,
+    "Custom": 0.07252,
+    "Floating vertical shell": 0.05141,
+    "Gap infill": 0.00139,
+    "Inner wall": 5.48838,
+    "Internal solid infill": 0.49595,
+    "Outer wall": 2.83516,
+    "Overhang wall": 0.03738,
+    "Prime tower": 5.00503,
+    "Sparse infill": 0.04295,
+    "Support": 1.35335,
+    "Support interface": 0.02187,
+    "Support transition": 0.01351,
+    "Top surface": 0.12268
+  },
+  "fitted": {
+    "Direct_Holder": "083d5f17e53fc07b1cc6657e03b58cc22d56d15b4a1f17d029240ffdf27ee92c",
+    "OP1_Rounded_End_Post": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+    "OP1_Connector_End_Post": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+    "DFR_Clip_Left": "9f93f59b4e011b7bef811f6b968fd44178eaec741af61e61d206169f2ddffe7b",
+    "DFR_Clip_Right": "0a16eb7d432b6660b88c68ba51da11ba1f2be73b6beaf81dff1be1e9a16bf6c8",
+    "Contact_Pad": "735585b598d4499bfed8622ba11610646fb5235919f19a26fa5ecb1db5073413",
+    "Cell_Stop": "185a70ad291cb395f4e9eb7370346be944ea730a5613e7485789e6b65c3c9ce2"
+  }
+}

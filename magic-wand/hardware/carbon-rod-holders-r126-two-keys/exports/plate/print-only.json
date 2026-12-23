@@ -1,0 +1,23 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "cc00f4cfe24e3a1eff2e1153152abcbc57bca096c2d0cd0d3444da012aa8272d",
+  "file": "R126-Two-Keys-Grove-A1-mini-PETG-print-only.3mf",
+  "sha256": "05b80e23fefcc4752eb3d9965b708863690af18c83ed348e7a457db22a1c5f1e",
+  "gcode_sha256": "ebc030b73aec5054c017587b2cd15a043d9b6982dd4345f116df513a855548e6",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cell_Stop",
+    "Grove_Pin_A",
+    "Grove_Pin_B",
+    "Grove_Pin_Spare",
+    "Grove_Shoe",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Two_Key_Holder"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "247a227b1cd0055121ccc808253f14d247d656c25590f47c3076a451f0c46716",
+    "layout.frame.json": "117702e46eefd21a4c1000aa6b91cd4d72202a67a388b6c59aceb02aad0c6118",
+    "fit.json": "1ef76e604289114cfd77a4c402deeee72f233c19a9a305064585c0637a894ab2"
+  }
+}

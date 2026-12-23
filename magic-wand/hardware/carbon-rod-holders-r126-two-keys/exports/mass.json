@@ -1,0 +1,65 @@
+{
+  "r125": {
+    "model_g": 14.17466,
+    "total_g": 21.94,
+    "features_g": {
+      "Bottom surface": 0.04447,
+      "Bridge": 0.0468,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.01667,
+      "Gap infill": 0.00278,
+      "Inner wall": 8.5742,
+      "Internal solid infill": 0.83274,
+      "Outer wall": 4.18515,
+      "Overhang wall": 0.09531,
+      "Prime tower": 6.40991,
+      "Sparse infill": 0.14003,
+      "Support": 1.19159,
+      "Support interface": 0.05647,
+      "Support transition": 0.03123,
+      "Top surface": 0.23653
+    },
+    "fitted": {
+      "Key_Carrier": "9df317dadd3734e7b194a39042ad25813ae19e24ac3267cbd919649783832de5",
+      "Touch_Paddle": "d69a09d4d5663a1103c1ecd6f0c5d02fa5706ee5a169f5a254ae8b7e1f6d7d8b",
+      "DFR_Post_Bar": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3",
+      "OP1_Rounded_End_Post": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+      "OP1_Connector_End_Post": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+      "Lift_Stop_Bar": "820091f10bf93bbef56e4d3c413f5b9d6a83ac38f03b476cd40ca4c81c98311c",
+      "Hinge_Pin": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+      "Pin_Clip": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "DFR_Clip_Left": "9f93f59b4e011b7bef811f6b968fd44178eaec741af61e61d206169f2ddffe7b",
+      "DFR_Clip_Right": "0a16eb7d432b6660b88c68ba51da11ba1f2be73b6beaf81dff1be1e9a16bf6c8"
+    }
+  },
+  "r126": {
+    "model_g": 9.56467,
+    "total_g": 16.78,
+    "features_g": {
+      "Bottom surface": 0.04138,
+      "Bridge": 0.05469,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.07389,
+      "Gap infill": 0.00259,
+      "Inner wall": 5.65883,
+      "Internal solid infill": 0.62669,
+      "Outer wall": 2.82744,
+      "Overhang wall": 0.0659,
+      "Prime tower": 5.00503,
+      "Sparse infill": 0.04976,
+      "Support": 2.01744,
+      "Support interface": 0.10021,
+      "Support transition": 0.02076,
+      "Top surface": 0.16351
+    },
+    "fitted": {
+      "Two_Key_Holder": "74b6023acd15080d1ddbf455cd2b937edc3ab10c9a381042957cedf32de808cf",
+      "Grove_Shoe": "2028d2c71aa39cbaa7fb8ec91e594f63d06c5acec17a83c7a490c04b741ebb64",
+      "Grove_Pin_A": "85316fdd8037c2bd92e842a6422166c3ac3d4dfc83682d029bc11b4fba32176c",
+      "OP1_Rounded_End_Post": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+      "OP1_Connector_End_Post": "75c2d5e29e1d7e2582fb8e0189864c316dea30a39d552851ffc0abf7f74c02eb",
+      "Cell_Stop": "06bfcf1f39557ad800d2088bb44303bd7efba33f7ba6bccee30b9dc0653523dd",
+      "Grove_Pin_B": "85316fdd8037c2bd92e842a6422166c3ac3d4dfc83682d029bc11b4fba32176c"
+    }
+  }
+}

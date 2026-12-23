@@ -1,0 +1,22 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "ee9c394b2b2d87fec4fa89e58465208d7a98dc6504fe1aa37aaabc801e3069a5",
+  "file": "R127-Two-Keys-DFRobot-A1-mini-PETG-print-only.3mf",
+  "sha256": "f9a7d774664bf84dd7363442ffbe526ebbd0f9c6d5d12cded384cd0475f6f3b6",
+  "gcode_sha256": "9693ef77ea9f53da3c7f8a4f17547ea39c31d41ae811fcf509b45d3b56b1be59",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cell_Stop",
+    "Contact_Pad",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Direct_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "c83eae3d8e786d3426b207a71618f0397a0b594b641f6fe76186138c2d693785",
+    "layout.frame.json": "395a8d04a5a9c46795b655b6dd8f7311e608ffb1242153dbca21997a7b84f2e0",
+    "fit.json": "857a924022a21717aa00ff4253a659d1fff8bbdd3be40498d550d042630676d9"
+  }
+}

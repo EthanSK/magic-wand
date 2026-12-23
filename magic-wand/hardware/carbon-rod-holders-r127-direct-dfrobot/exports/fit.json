@@ -1,0 +1,286 @@
+{
+  "guide": "1f09cadc1f940bfecaac47319c356b0b0e170853af2c551638b2a8315a3d6b5b",
+  "physical_fit_verified": false,
+  "carrier": {
+    "volume_mm3": 7516.002,
+    "size_mm": [
+      62.3,
+      50.696,
+      27.891
+    ]
+  },
+  "baseline": {
+    "volume_mm3": 9777.149,
+    "size_mm": [
+      64.6,
+      60.896,
+      20.731
+    ]
+  },
+  "adhesive_mm": 0.05,
+  "minimum_press_clearances_mm": [
+    {
+      "carrier": 0.0,
+      "switch": 0.85,
+      "battery": 2.52,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7148,
+      "component_reserve": 1.0149,
+      "stroke": 0.0
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.7994,
+      "battery": 2.5269,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7252,
+      "component_reserve": 1.0145,
+      "stroke": 0.05
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.7488,
+      "battery": 2.5339,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7357,
+      "component_reserve": 1.0141,
+      "stroke": 0.1
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.6983,
+      "battery": 2.5408,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7464,
+      "component_reserve": 1.0138,
+      "stroke": 0.15
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.6477,
+      "battery": 2.5479,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7573,
+      "component_reserve": 1.0134,
+      "stroke": 0.2
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.5972,
+      "battery": 2.5549,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7683,
+      "component_reserve": 1.013,
+      "stroke": 0.25
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.5466,
+      "battery": 2.562,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7794,
+      "component_reserve": 1.0126,
+      "stroke": 0.3
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.4961,
+      "battery": 2.5691,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.7907,
+      "component_reserve": 1.0122,
+      "stroke": 0.35
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.4456,
+      "battery": 2.5763,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.802,
+      "component_reserve": 1.0119,
+      "stroke": 0.4
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.3951,
+      "battery": 2.5835,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.8133,
+      "component_reserve": 1.0115,
+      "stroke": 0.45
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.344,
+      "battery": 2.5908,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.8246,
+      "component_reserve": 1.0111,
+      "stroke": 0.5
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.2923,
+      "battery": 2.5981,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.8359,
+      "component_reserve": 1.0107,
+      "stroke": 0.55
+    },
+    {
+      "carrier": 0.0,
+      "switch": 0.2405,
+      "battery": 2.6054,
+      "op1_tails": 4.0,
+      "keycap_0": 1.1,
+      "keycap_2": 1.1,
+      "plug_to_holder": 0.8472,
+      "component_reserve": 1.0103,
+      "stroke": 0.6
+    }
+  ],
+  "seated_op1_lead_mm": [
+    0.9087,
+    2.3601,
+    1.8691,
+    4.0
+  ],
+  "op1_path_mm3": {
+    "Thread the white plug up from below / plug": 0.0,
+    "Thread the white plug up from below / op1_lead": 0.0,
+    "Turn the plug upright above the holder / plug": 0.0,
+    "Turn the plug upright above the holder / op1_lead": 0.0,
+    "Push the board onto the plug / plug": 0.0,
+    "Push the board onto the plug / op1_lead": 0.0,
+    "Seat the OP1 board / plug": 0.0,
+    "Seat the OP1 board / op1_wire": 0.0,
+    "Route the mouse lead / plug": 0.0,
+    "Route the mouse lead / op1_wire": 0.0
+  },
+  "nominal_thumb_gap_mm": {
+    "0.0": [
+      2.95,
+      2.95
+    ],
+    "-3.82": [
+      2.95,
+      2.95
+    ]
+  },
+  "levers": {
+    "R125": {
+      "pivot_mm": 37.9,
+      "button_mm": 41.7195,
+      "thumb_mm": {
+        "-3.819": 41.7195,
+        "-0.309": 38.2095,
+        "6.0": 31.9,
+        "15.0": 22.9
+      },
+      "relative_force": {
+        "-3.819": 1.0,
+        "-0.309": 1.0919,
+        "6.0": 1.3078,
+        "15.0": 1.8218
+      }
+    },
+    "edge": {
+      "pivot_mm": 27.5505,
+      "button_mm": 31.37,
+      "thumb_mm": {
+        "-3.819": 31.37,
+        "-0.309": 27.86,
+        "6.0": 21.5505,
+        "15.0": 12.5505
+      },
+      "relative_force": {
+        "-3.819": 1.0,
+        "-0.309": 1.126,
+        "6.0": 1.4557,
+        "15.0": 2.4995
+      }
+    },
+    "posts": {
+      "pivot_mm": 16.15,
+      "button_mm": 19.9695,
+      "thumb_mm": {
+        "-3.819": 19.9695,
+        "-0.309": 16.4595,
+        "6.0": 10.15,
+        "15.0": 1.15
+      },
+      "relative_force": {
+        "-3.819": 1.0,
+        "-0.309": 1.2133,
+        "6.0": 1.9674,
+        "15.0": 17.3648
+      }
+    }
+  },
+  "required_hole_radii_mm": {
+    "15.0": {
+      "post": 1.45431,
+      "head_and_post": 1.415,
+      "clip": 1.48559
+    },
+    "15.5": {
+      "post": 1.4041,
+      "head_and_post": 1.39014,
+      "clip": 1.38545
+    }
+  },
+  "cell_slide_clearance_mm": {
+    "Fit the Choc switches": 0.25,
+    "Battery in the key holder": 0.25
+  },
+  "installation_overlap_mm3": {
+    "2 / board": 0.0,
+    "2 / housing": 0.0,
+    "2 / op1_barrels": 0.0,
+    "2 / op1_tails": 0.0,
+    "2 / sockets": 0.0,
+    "3 / board": 0.0,
+    "3 / housing": 0.0,
+    "3 / op1_barrels": 0.0,
+    "3 / op1_tails": 0.0,
+    "3 / sockets": 0.0,
+    "sensor": 0.0,
+    "electrode": 0.0,
+    "flat_electrode": 0.0,
+    "connector": 0.0,
+    "gravity_plug": 0.0,
+    "sensor_lead": 0.0,
+    "button": 0.0,
+    "clip_left": 4.6e-05,
+    "clip_right": 4.6e-05
+  },
+  "lower_key_contact_mm3": {
+    "socket_0 / carrier": 0.04592,
+    "switch_0 / carrier": 0.93128,
+    "switch_2 / carrier": 0.93128
+  }
+}

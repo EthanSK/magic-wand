@@ -1,0 +1,47 @@
+[
+  {
+    "id": "two-key-lower-row",
+    "status": "active",
+    "text": "For a separate lightweight variant, remove the two upper keys and their mounts. Keep the two lower keys and centre click. Preserve the four-key design. Compare carried weight with the matching four-key assembly."
+  },
+  {
+    "id": "two-key-pivot",
+    "status": "candidate",
+    "text": "Compare a shorter hinge with a pivot at the top of the DFRobot. Prioritise easy clicks across the touch face, including higher presses, when deciding how much of the body to shorten."
+  },
+  {
+    "id": "two-key-battery",
+    "status": "candidate",
+    "text": "Consider holding the existing battery across the carrier or in spare space around the DFRobot. Keep it off the moving touch board and preserve the wire exits, grip, retention and removal route."
+  },
+  {
+    "id": "two-key-grove",
+    "status": "candidate",
+    "text": "Trial the smaller Seeed Studio Grove Touch Sensor v1.2 on the two-key holder. Check sustained detection and release separately from the OP1 click. Preserve the DFRobot baseline for comparison."
+  },
+  {
+    "id": "two-key-direct-click",
+    "status": "candidate",
+    "text": "Try pressing the small touch board directly to click, with a short guided stroke instead of a long hinge. Leave a clear passage for the white four-pin connector, cable and solder. Support the board without loading its connector."
+  },
+  {
+    "id": "two-key-diagonal",
+    "status": "active",
+    "text": "Turn the Grove touch board 45 degrees, centring the electrode between the keys. Leave the lower blue corner accessible so the thumb can slide off the touch area and still press the mouse switch. Aim the connector behind and to the left of the angled OP1, and move the keys out only enough to clear the board. Check actual detection separately."
+  },
+  {
+    "id": "two-key-board-pivot",
+    "status": "active",
+    "text": "Prefer the larger DFRobot on the two-key design. Try the board as the lever on two strong shouldered posts with flat caps, widening the roots where needed. Seat it over the mouse switch. Keep the horizontal battery on the stationary side. Consider combining the cap bridge with the cell holder if it remains safe and accessible."
+  },
+  {
+    "id": "two-key-reach",
+    "status": "active",
+    "text": "Keep each lower key reachable by rolling a thumb while holding the centre. Check both sides for touch and for click separately, and check whether sliding down allows a click without touch."
+  },
+  {
+    "id": "two-key-keep-strength",
+    "status": "active",
+    "text": "Cut away unused upper-row material while preserving the previous fit, hand clearance and strength of the remaining parts. Avoid speculative holes in the XIAO or other holders where they could make printing unreliable."
+  }
+]
