@@ -70,7 +70,9 @@ extension WandReceiver {
         WandInputTiming.shared.reset()
         senseSessionNumber += 1
         op1Aim=nil
-        senseRoleRouter=WandSenseRoleRouter(firmware:info.update.firmwareNumber ?? 0)
+        let firmware=info.update.firmwareNumber ?? 0
+        let layout=WandSenseKeyLayout.read(in:support,board:info.id,firmware:firmware)
+        senseRoleRouter=WandSenseRoleRouter(firmware:firmware,layout:layout)
         senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
         pointerInputPolicy.touchPin = senseRoleRouter.firmware >= WandSenseControlRoles.directFirmware
             ? WandSenseControlRoles.directTouch : "D4"
@@ -327,6 +329,19 @@ extension WandReceiver {
         case .event(let text):
             if op1Aim != nil {observeOP1(report:text,at:arrival)}
             observeButtonCheck(text,at:arrival)
+            var wasCircle=senseRoleRouter.circleDown
+            for key in senseRoleRouter.keySteps(text,at:arrival) {
+                virtual.showCorner(key.light)
+                let consumed=writingMask(key.mask, synthetic:false, at:arrival, top:key.circle)
+                let mapped=consumed ?? key.mask
+                if consumed == nil && (wasCircle || key.circle) {
+                    circleKey(wasDown:wasCircle,down:key.circle,other:mapped,at:arrival)
+                }
+                wasCircle=key.circle
+                senseHUDButtonTimer.note(mask:mapped,at:arrival)
+                virtual.deliver(time:arrival,mask:mapped,accel:nil,gyro:nil)
+                if key.app && handwriting == nil {openCurrentAppHUD()}
+            }
             for mask in senseRoleRouter.observe(text,at:arrival) {
                 if handwriting != nil { stopWriting() }
                 let mask = writingButtons.draining ? mask & ~WandSenseButtons.hudButton : mask
@@ -529,7 +544,7 @@ extension WandReceiver {
         return false
     }
 
-    func writingMask(_ mapped: Int, synthetic: Bool, at time: Double) -> Int? {
+    func writingMask(_ mapped: Int, synthetic: Bool, at time: Double, top: Bool? = nil) -> Int? {
         guard writingSupported else {
             stopWriting(); return nil
         }
@@ -539,7 +554,7 @@ extension WandReceiver {
             !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons == 0 &&
             selectedReviewMode == nil && (!hudSession || hudButtonHeld) && mapped & ~bottom == 0
         if !available && handwriting != nil { stopWriting() }
-        let action = writingButtons.route(top: senseRoleRouter.circleDown, bottom: mapped & bottom != 0,
+        let action = writingButtons.route(top: top ?? senseRoleRouter.circleDown, bottom: mapped & bottom != 0,
             synthetic: synthetic, eligible: available, open: handwriting != nil)
         switch action {
         case .pass: return nil

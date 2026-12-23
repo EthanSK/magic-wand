@@ -1,6 +1,6 @@
 // Hardware-independent wire protocol and display state. No device access.
 // Read by app.mjs and the dashboard tests. — author unverified; GPT-6.1 Sol
-import {TOUCH_LIGHT_COPY,SENSE_CONTROL_ROLES,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
+import {INPUT_LIGHTS,TOUCH_LIGHT_COPY,SENSE_CONTROL_ROLES,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
 export {senseRolePin,sensePinRole};
 export const BUTTONS = [
   // Ethan: "They no longer have specific fingers, just have them like one,
@@ -25,9 +25,15 @@ export function firmwareNumber(packet) {
 // three-switch pins because pin-plan.json and firmware 13 still use them.
 const direct=SENSE_CONTROL_ROLES.directWired;
 export const directWiring=firmware=>firmware>=direct.minimumFirmware ? direct : null;
-export function positionsForFirmware(positions,firmware){
+export function inputColour(name){
+  const rgb=INPUT_LIGHTS[name];
+  return Array.isArray(rgb)?'#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join(''):null;
+}
+export function positionsForFirmware(positions,firmware,calibration=null){
   if(!positions||!directWiring(firmware))return positions;
-  return Object.fromEntries(Object.entries(direct.positions).map(([position,pin])=>
+  const keys=Object.keys(direct.positions),allowed=new Set(Object.values(direct.positions));
+  const valid=calibration && keys.every(key=>allowed.has(calibration[key])) && new Set(keys.map(key=>calibration[key])).size===keys.length;
+  return Object.fromEntries(keys.map(position=>[position,valid?calibration[position]:direct.positions[position]]).map(([position,pin])=>
     [position,{pin,fitted:true,hasCurrentAssignment:true,evidence:'user-identified',minimumFirmware:direct.minimumFirmware}]));
 }
 export const buttonPin = (button, firmware) => directWiring(firmware)
@@ -279,9 +285,9 @@ function reportedInput(pin,inputs){
   return {active:0,...(inputs.find(input=>input.pin===pin)??{pin,group:'unknown',name:'Unknown command'}),source:'report'};
 }
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
-export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null){
+export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null,calibration=null){
   const inputs=inputsForFirmware(firmware,observedRest);
-  positions=positionsForFirmware(positions,firmware);
+  positions=positionsForFirmware(positions,firmware,calibration);
   return Array.from({length:11},(_,n)=>{
     const pin=`D${n}`,value=levels?.[pin],input=value?reportedInput(pin,inputs):inputs.find(i=>i.pin===pin&&i.source==='report');
     if(!input)return {pin,level:'Not sampled',changes:'—',meaning:'Not sampled',active:null};
@@ -414,7 +420,7 @@ export class PinReports {
       const a=previous[input.pin], b=report[input.pin];
       if (input.source!=='report' || !a || !b || b.changes<a.changes) continue;
       const seen=a.level!==b.level ? 1 : 0, count=b.changes-a.changes;
-      if (seen) texts.push(input.group==='touch'&&this.touchSignalOnly?`${input.pin} ${b.level?'HIGH':'LOW'} · touch source unverified`:pinEventText(input,b.level,this.firmware,positionsForFirmware(this.keyPositions,this.firmware)));
+      if (seen) texts.push(input.group==='touch'&&this.touchSignalOnly?`${input.pin} ${b.level?'HIGH':'LOW'} · touch source unverified`:pinEventText(input,b.level,this.firmware,positionsForFirmware(this.keyPositions,this.firmware,this.calibration)));
       if (count>seen) texts.push(`${input.pin}: ${count} level changes reported by board`);
     }
     const {press,rest}=contactsForFirmware(this.firmware,this.observedRest),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];

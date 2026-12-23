@@ -68,7 +68,7 @@ final class Receiver {
     struct PenButtons { let draining = false }
     let writingButtons = PenButtons()
     func stopWriting() { handwriting=nil }
-    func writingMask(_ mapped:Int,synthetic:Bool,at:Double)->Int? { nil }
+    func writingMask(_ mapped:Int,synthetic:Bool,at:Double,top:Bool?=nil)->Int? { nil }
     var appEntries=0
     func openCurrentAppHUD(){appEntries+=1}
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double){}

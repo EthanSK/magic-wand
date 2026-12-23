@@ -77,6 +77,40 @@ struct WandSenseSpeechButtons {
     }
 }
 
+/// One private calibration per physical board and firmware. Only the corner
+/// switches are interchangeable. OP1 and touch have different electrical roles.
+/// Reject incomplete, duplicated or foreign contacts as a unit. — GPT-6.3 Astra
+struct WandSenseKeyLayout {
+    let positions: [String:String]
+    let firmware: Int
+    init?(firmware: Int, positions: [String:String]) {
+        guard firmware >= WandSenseControlRoles.directFirmware,
+              Set(positions.keys) == Set(WandSenseControlRoles.rolePositions.values),
+              Set(positions.values) == Set(WandSenseControlRoles.rolePositions.keys.compactMap {
+                  WandSenseControlRoles.pin($0,firmware:firmware)
+              }) else {return nil}
+        self.firmware=firmware
+        self.positions=positions
+    }
+    static func read(in support:URL, board:String, firmware:Int) -> Self? {
+        guard firmware >= WandSenseControlRoles.directFirmware,board.count==16,board.allSatisfy({$0.isHexDigit}) else {return nil}
+        let url=support.appendingPathComponent("key-layout-\(board)-\(firmware).json")
+        guard let data=try? Data(contentsOf:url),data.count<=1024,
+              let pins=try? JSONDecoder().decode([String:String].self,from:data) else {return nil}
+        return Self(firmware:firmware,positions:pins)
+    }
+    func pin(_ role:String) -> String? {
+        WandSenseControlRoles.rolePositions[role].flatMap {positions[$0]}
+    }
+    func checkInputs() -> [(pin:String,label:String,rest:Int)] {
+        let replacement=Dictionary(uniqueKeysWithValues:WandSenseControlRoles.rolePositions.keys.compactMap { role -> (String,String)? in
+            guard let original=WandSenseControlRoles.pin(role,firmware:firmware),let actual=pin(role) else{return nil}
+            return (original,actual)
+        })
+        return WandSenseControlRoles.checkInputs(firmware:firmware).map {(replacement[$0.pin] ?? $0.pin,$0.label,$0.rest)}
+    }
+}
+
 /// Ethan's optional full role swap (2026-12-11), OFF by default.
 /// The firmware's three historical channels remain electrical identities. Map
 /// them once, before the canonical virtual controls, so every HUD gesture and
@@ -89,15 +123,20 @@ struct WandSenseRoleRouter {
     private var reportedKey: WandSenseSpeechButtons
     private(set) var eventTime: Double?
     var hasReplacementKeys: Bool {firmware >= WandSenseControlRoles.minimumFirmware}
-    var hudPin: String? {WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
-    var speechPin: String? {WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
+    private(set) var layout: WandSenseKeyLayout?
+    private var edges = [String:WandSenseSpeechButtons]()
+    private var held = Set<String>()
+    var hudPin: String? {layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
+    var speechPin: String? {layout?.pin(hasSwappedControls ? "hud":"speech") ?? WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
     var circleDown:Bool {
+        if layout != nil {return held.contains("circleScreenshot")}
         guard hasReplacementKeys else{return false}
         let pin=WandSenseControlRoles.pin("circleScreenshot",firmware:firmware)
         return sourceMask & WandSenseButtons.sourceBit(pin:pin,firmware:firmware) != 0
     }
-    var hasHeldControls: Bool {sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
-    init(firmware: Int = 0, swapped: Bool = false) {
+    var hasHeldControls: Bool {!held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
+    init(firmware: Int = 0, swapped: Bool = false, layout:WandSenseKeyLayout? = nil) {
+        self.layout=layout?.firmware == firmware ? layout:nil
         self.firmware=firmware
         hasSwappedControls=swapped
         let pin=WandSenseControlRoles.reportedKeyPin(firmware:firmware)
@@ -110,20 +149,54 @@ struct WandSenseRoleRouter {
             let source=WandSenseButtons.sourceBit(pin:pin,firmware:firmware)
             return source == 0 ? reportedDown:sourceMask & source != 0
         }
+        let hud=layout == nil ? down(hudPin) : held.contains(hasSwappedControls ? "speech":"hud")
+        let speech=layout == nil ? down(speechPin) : held.contains(hasSwappedControls ? "hud":"speech")
         return sourceMask & WandSenseButtons.mouseButton |
-            (down(speechPin) ? WandSenseButtons.speechButton:0) |
-            (down(hudPin) ? WandSenseButtons.hudButton:0)
+            (speech ? WandSenseButtons.speechButton:0) | (hud ? WandSenseButtons.hudButton:0)
     }
-    mutating func frame(_ legacyMask: Int) -> Int {sourceMask=legacyMask;return mask}
+    mutating func frame(_ legacyMask: Int) -> Int {
+        // Calibrated corners have one edge source. Never deliver the old two
+        // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
+        sourceMask = layout == nil ? legacyMask : (legacyMask & WandSenseButtons.mouseButton)
+        return mask
+    }
+
+    struct KeyStep {
+        let mask:Int, circle:Bool, app:Bool, light:String
+    }
+    // Use the existing debounced, counted input reports. Combine simultaneous
+    // changes before testing a chord. Recover at most one complete short tap
+    // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
+    mutating func keySteps(_ text:String,at now:Double) -> [KeyStep] {
+        guard let layout,text.hasPrefix("in ") else{return []}
+        var changes = [String:[Bool]]()
+        for (role,position) in WandSenseControlRoles.rolePositions {
+            guard let pin=layout.positions[position] else {continue}
+            let values=edges[role,default:WandSenseSpeechButtons()].observePin(pin,text,at:now)
+            if !values.isEmpty {changes[role]=values}
+        }
+        var result=[KeyStep]()
+        for i in 0..<(changes.values.map { $0.count }.max() ?? 0) {
+            let appWasDown=held.contains("appHUD")
+            for (role,values) in changes where i<values.count {
+                if values[i] {held.insert(role)} else {held.remove(role)}
+            }
+            eventTime=now
+            let app = !appWasDown && held == ["appHUD"] && mask == 0
+            let light=held.count == 1 ? WandSenseControlRoles.rolePositions[held.first!] ?? "" : ""
+            result.append(KeyStep(mask:mask,circle:circleDown,app:app,light:light))
+        }
+        return result
+    }
     // Ethan's top-right shortcut opens the current app HUD on the down
     // edge. It never joins the HUD button's double-click or hold recogniser.
     mutating func appHUDPress(_ text:String, at now:Double) -> Bool {
-        guard let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return false}
+        guard layout == nil,let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return false}
         let pressed=appKey.observePin(pin,text,at:now).contains(true)
         return pressed && sourceMask==0 && !reportedDown
     }
     mutating func observe(_ text: String, at now: Double) -> [Int] {
-        guard hasReplacementKeys else{return []}
+        guard layout == nil,hasReplacementKeys else{return []}
         return reportedKey.observe(text,at:now).map {down in
             reportedDown=down;eventTime=now;return mask
         }

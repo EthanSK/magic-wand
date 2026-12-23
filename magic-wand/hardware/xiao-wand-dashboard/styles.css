@@ -280,8 +280,9 @@ summary:hover { color:var(--accent) }
 [data-position]>span { font-weight:600; font-size:14px }
 [data-position] small { grid-column:1/-1; grid-row:2; color:var(--sub); font-size:12px }
 [data-key-level] { color:#c0c8da; font:12px/1.35 var(--mono); text-align:end }
-[data-position].on { background:#173c37; border-color:#49cdaa; box-shadow:inset 0 2px 7px #051d19; transform:translateY(2px) }
-[data-position].on b,.r58-row.on b,.r58-row.on .led,.pressed .led,.pressed strong,.active td { color:var(--live) }
+[data-position].on { background:color-mix(in srgb,var(--input-colour,#49cdaa) 24%,#091120); border-color:var(--input-colour,#49cdaa); box-shadow:inset 0 2px 7px #051d19; transform:translateY(2px) }
+[data-position].on b,.r58-row.on b,.r58-row.on .led { color:color-mix(in srgb,var(--input-colour,var(--live)) 60%,white) }
+.pressed .led,.pressed strong,.active td { color:var(--live) }
 .holder-centre { grid-column:span 2; padding:4px 8px }
 .r58-row { display:flex; align-items:center; flex-wrap:wrap; gap:5px 10px; padding:8px 0; font-size:14px }
 .r58-row+.r58-row { border-top:1px solid var(--line) }

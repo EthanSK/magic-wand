@@ -12,6 +12,24 @@ The touch pad does not wake it. Use the matching firmware for the physical layou
 A board running the previous layout can interpret idle wires as held keys and
 refuse a wireless update. In that case migrate over USB.
 
+## Corner keys on a rewired board
+
+Receiver 275 can read a private corner layout for the selected board and
+firmware. It accepts a complete permutation of the four corner pins in
+the [input profile](../../hardware/xiao-wand-dashboard/replacement-keys.json).
+A different board or firmware keeps its original wiring. Touch and OP1
+retain their electrical inputs. The optional bottom-key swap still applies
+after the receiver identifies the physical keys.
+
+The receiver reads the four debounced pin reports once for a calibrated
+board and ignores the two duplicate corner channels in motion frames.
+The existing gesture handlers still own the actions. The physical map,
+activity and button check use the same positions. The connected Sense
+light and Debug use the input colours in [wand.json](../../wand.json).
+A single held corner shows its colour until release. Recording, power
+warnings, sleep, calibration and updates retain their own indicators.
+The board's brief local wake indication works without the receiver.
+
 ## Voice recording light
 
 When Agent Flow confirms voice recording, the Sense light pulses red.

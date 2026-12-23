@@ -759,6 +759,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "device": isSense ? "sense" : "puck", "transport": senseTransport?.rawValue ?? (device?.state == .connected ? "Bluetooth" : ""),
             "senseHardware": hardwareStatus,
             "touchFollow": ["required":pointerInputPolicy.requiresTouch && pointerInputPolicy.touchGateEnabled,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
+            "keyPositions":senseRoleRouter.layout?.positions ?? [:],
             "speechInputs": ["hasBottomRightD6":senseRoleRouter.speechPin == "D6","hasWireSpeech":!senseRoleRouter.hasReplacementKeys,
                 "speechPin":senseRoleRouter.speechPin ?? "legacy","hudPin":senseRoleRouter.hudPin ?? "legacy"],
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,

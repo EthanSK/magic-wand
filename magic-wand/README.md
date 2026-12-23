@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.64 (275) reads the corner key positions saved for each calibrated Sense board. Each corner has its own light. Touch and click keep their colours.
 - Receiver 1.3.63 (274) gently pulses the Sense light red while Agent Flow records your voice. You can adjust the brightness in Settings.
 - Receiver 1.3.62 (273) shows touch and click separately on the Sense light. Rest a finger on the pad for sky blue. Press down for gold. Violet means a press without pad contact.
 - Receiver 1.3.61 (272) shows when motion needs calibration. A new wand can calibrate while actions are paused or a menu is open. Leave it untouched on a desk for about 4 seconds.
@@ -374,7 +375,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.63 (274) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 20 December 2026.
+Receiver 1.3.64 (275) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

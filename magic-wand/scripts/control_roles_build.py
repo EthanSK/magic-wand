@@ -40,6 +40,12 @@ def sense_lights(wand):
         for rgb in palette.values()
     ):
         raise ValueError("Invalid Sense touch light colours")
+    corners = wand["senseLightFeedback"]["cornerLight"]
+    if (set(corners) != set(wand["senseControlRoles"]["positions"].values())
+            or any(len(rgb)!=3 or any(type(c) is not int or not 0<=c<=255 for c in rgb)
+                   or not (rgb[1] or rgb[2]) for rgb in corners.values())
+            or len({tuple(rgb) for rgb in [*corners.values(),*palette.values()]}) != len(corners)+len(palette)):
+        raise ValueError("Each Sense key needs a distinct non-red colour")
     pulse = wand["senseLightFeedback"]["voicePulse"]
     if (not 1 <= pulse["minimumPercent"] <= pulse["peakPercent"] <= 100
             or not 0 < pulse["floorRatio"] < 1
@@ -49,7 +55,7 @@ def sense_lights(wand):
     start, end = "// BEGIN GENERATED TOUCH LIGHT", "// END GENERATED TOUCH LIGHT"
     source = host.read_text()
     return {host: (source[:source.index(start)] + start + "\n  var TOUCH_LIGHT = " +
-                 json.dumps(palette) + ";\n  var VOICE_PULSE = " + json.dumps(pulse) +
+                 json.dumps(palette) + ";\n  var CORNER_LIGHT = " + json.dumps(corners) + ";\n  var VOICE_PULSE = " + json.dumps(pulse) +
                  ";\n  " + source[source.index(end):])}
 
 
@@ -98,6 +104,7 @@ def artifacts():
           "}\n")
     swift = ["// Generated from wand.json roles and replacement-keys.json electrical identities.",
              "enum WandSenseControlRoles {", f"    static let minimumFirmware = {roles['minimumFirmware']}",
+             '    static let rolePositions = [' + ', '.join(f'"{role}":"{position}"' for role,position in roles["positions"].items()) + ']',
              f'    static let previousContacts = ("{mouse["press"]}", "{mouse["rest"]}")',
              f"    static let directFirmware = {boundary}",
              f'    static let directMouse = "{direct["mouse"]}", directTouch = "{direct["touch"]}"',
@@ -145,6 +152,7 @@ def artifacts():
     # Both controls explain the same physical LED. Keep their legend together.
     copy = wand["senseLightFeedback"]["touchLightCopy"]
     js += f"export const TOUCH_LIGHT_COPY = {json.dumps(copy, ensure_ascii=False)};\n"
+    js += f"export const INPUT_LIGHTS = {json.dumps({**wand['senseLightFeedback']['touchLight'], **wand['senseLightFeedback']['cornerLight']})};\n"
     swift += ["enum WandTouchLightCopy {",
               f'    static let label = {json.dumps(copy["label"], ensure_ascii=False)}',
               f'    static let note = {json.dumps(copy["note"], ensure_ascii=False)}', "}"]

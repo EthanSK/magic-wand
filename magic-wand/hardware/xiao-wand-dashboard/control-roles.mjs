@@ -56,3 +56,4 @@ export function sensePinRole(pin, firmware, swapped=false) {
   return Object.keys(SENSE_CONTROL_ROLES.positions).find(role => senseRolePin(role, firmware, swapped) === pin) ?? null;
 }
 export const TOUCH_LIGHT_COPY = {"label": "Touch and click light", "note": "Sky blue for touch, gold for a click on the pad, violet for a click without touch. Other modes keep their colours."};
+export const INPUT_LIGHTS = {"touch": [0, 78, 180], "touchAndPress": [255, 175, 0], "press": [103, 0, 224], "top-left": [255, 0, 92], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};

@@ -133,3 +133,51 @@ precondition(pad.observe("in D0=0:0 D2=1:1 t0=52",at:0.2) && !pad.allowsPointer(
 precondition(pad.observe("in D0=1:1 D2=0:2 t0=78",at:0.3) && pad.allowsPointer(at:0.3))
 precondition(pad.touchEdgeTime == 0.026)
 precondition(pad.observe("in D0=0:2 D2=0:2 t0=118",at:0.4) && !pad.allowsPointer(at:0.4))
+
+// Ethan's six-input check. Both corner pairs were reversed on a board with
+// the same firmware. Never replay its original frame aliases. — GPT-6.3 Astra
+do {
+ let keys=["bottom-left":"D9","top-left":"D6","top-right":"D8","bottom-right":"D7"]
+ let layout=WandSenseKeyLayout(firmware:28,positions:keys)!
+ let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+ try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+ defer {try? FileManager.default.removeItem(at:root)}
+ let device="0123456789abcdef"
+ let url=root.appendingPathComponent("key-layout-\(device)-28.json")
+ try JSONEncoder().encode(keys).write(to:url)
+ precondition(WandSenseKeyLayout.read(in:root,board:device,firmware:28)?.positions==keys)
+ precondition(WandSenseKeyLayout.read(in:root,board:"fedcba9876543210",firmware:28)==nil)
+ precondition(WandSenseKeyLayout.read(in:root,board:device,firmware:29)==nil)
+ precondition(WandSenseKeyLayout(firmware:27,positions:keys)==nil)
+ for wrong in ["D9","D0","D2","D1",""] {
+    var invalid=keys;invalid["top-left"]=wrong
+    precondition(WandSenseKeyLayout(firmware:28,positions:invalid)==nil)
+ }
+ let labels=Dictionary(uniqueKeysWithValues:layout.checkInputs().map {($0.label,$0.pin)})
+ precondition(labels==["Bottom Left":"D9","Top Left":"D6","Top Right":"D8","Bottom Right":"D7","Mouse button":"D2","Touch pad":"D0"])
+ for swapped in [false,true] {
+    var router=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:layout)
+    precondition(router.hudPin==(swapped ? "D7":"D9") && router.speechPin==(swapped ? "D9":"D7"))
+    precondition(router.frame(7)==1 && router.frame(6)==0 && !router.circleDown)
+    let idle="in D0=0:0 D2=0:0 D9=1:0 D6=1:0 D8=1:0 D7=1:0"
+    precondition(router.keySteps(idle,at:1).isEmpty)
+    for (position,pin) in keys {
+        let down="in \(pin)=0:1"
+        let steps=router.keySteps(down,at:1.01)
+        precondition(steps.count==1 && steps[0].light==position)
+        precondition(steps[0].app==(position=="top-right") && steps[0].circle==(position=="top-left"))
+        let expected=pin==router.hudPin ? 2 : pin==router.speechPin ? 4:0
+        precondition(steps[0].mask==expected && router.frame(6)==expected)
+        precondition(router.keySteps(down,at:1.011).isEmpty)
+        precondition(router.observe(down,at:1.012).isEmpty && !router.appHUDPress(down,at:1.012))
+        let up=router.keySteps("in \(pin)=1:2",at:1.02)
+        precondition(up.count==1 && up[0].mask==0 && !up[0].app && !up[0].circle && up[0].light.isEmpty)
+    }
+    precondition(router.keySteps("in D7=1:4",at:1.03).map(\.mask)==[swapped ? 2:4,0])
+    precondition(router.keySteps("in D9=1:4",at:8).isEmpty)
+    precondition(router.keySteps("in D8=0:3 D9=0:5",at:8.1).first?.app==false)
+    var fresh=WandSenseRoleRouter(firmware:28,layout:layout)
+    precondition(fresh.keySteps("in D7=0:5",at:0).isEmpty)
+    precondition(fresh.keySteps("in D7=1:6",at:0.2).isEmpty && fresh.frame(2)==0)
+ }
+}

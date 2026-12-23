@@ -573,3 +573,29 @@ test("Voice brightness scales a bounded red fade independently of motion and sto
   s.api.teardown();const end=s.lights.length;s.advance(.5);
   assert.equal(s.lights.length,end);
 });
+
+test("Calibrated corner lights persist while held and release to the current touch or mode", () => {
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  const {cornerLight, touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
+  const current=()=>s.lights.at(-1).map(c=>Math.round(c*255));
+  assert.equal(new Set([...Object.values(cornerLight),...Object.values(touchLight)].map(String)).size,7);
+  s.api.touchLight(true,true);
+  for(const [position,rgb] of Object.entries(cornerLight)){
+    s.api.cornerLight(position);
+    assert.deepEqual(current(),rgb);
+    const count=s.lights.length;
+    s.frames(30,position==="bottom-left"?2:position==="bottom-right"?4:0);
+    assert.deepEqual(current(),rgb);
+    assert.equal(count,s.lights.length);
+    s.api.cornerLight("");s.frames(2,0);
+    s.api.repl("setHUDOpen(false);");
+    assert.deepEqual(current(),touchLight.touch);
+  }
+  s.api.cornerLight("bottom-right");
+  s.api.repl("setWandRecording(true);");
+  assert.deepEqual(s.lights.at(-1),[voicePeak,0,0]);
+  s.api.repl("setWandRecording(false);");
+  assert.deepEqual(current(),cornerLight["bottom-right"]);
+  s.api.repl("global.WAND_UPDATING=true;updateLights();");
+  assert.notDeepEqual(current(),cornerLight["bottom-right"]);
+});

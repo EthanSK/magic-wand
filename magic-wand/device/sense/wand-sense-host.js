@@ -25,8 +25,12 @@
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
   var TOUCH_LIGHT = {"touch": [0, 78, 180], "touchAndPress": [255, 175, 0], "press": [103, 0, 224]};
+  var CORNER_LIGHT = {"top-left": [255, 0, 92], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
   var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
+  Object.keys(CORNER_LIGHT).forEach(function (key) {
+    CORNER_LIGHT[key] = CORNER_LIGHT[key].map(function (channel) { return channel / 255; });
+  });
   Object.keys(TOUCH_LIGHT).forEach(function (key) {
     TOUCH_LIGHT[key] = TOUCH_LIGHT[key].map(function (channel) { return channel / 255; });
   });
@@ -41,7 +45,12 @@
     var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceRed, voiceKey;
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
-    var touchLightEnabled = false, padTouched = false;
+    var touchLightEnabled = false, padTouched = false, corner = "";
+    function cornerLight(position) {
+      if (dead || corner === position) return;
+      corner = Object.prototype.hasOwnProperty.call(CORNER_LIGHT,position) ? position : "";
+      sync();
+    }
 
     var host = {
       now: function () { return override !== undefined ? override : native.now(); },
@@ -204,6 +213,10 @@
         if (previousMask & 1) levels = padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press;
         else if (padTouched) levels = TOUCH_LIGHT.touch;
       }
+      // Show the physical key through the HUD transition. Confirmed recording,
+      // power, calibration and update indications retain priority. — GPT-6.3 Astra
+      if (corner && lightDemoTimer === undefined && feedbackAllowed() && !G.wandRecording)
+        levels = CORNER_LIGHT[corner];
       var key = levels.join(",");
       if (key !== lastLight) { lastLight = key; native.light(levels[0], levels[1], levels[2]); }
     }
@@ -343,7 +356,7 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, recordingBrightness: recordingBrightness,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, recordingBrightness: recordingBrightness,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
       teardown: function () { stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },

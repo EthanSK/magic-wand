@@ -811,3 +811,25 @@ test('Touch and click light remains available during pause independently of touc
  actions.features.touchFollow.required=false;settings.sessionSelectable=[];
  assert.equal(flag().state,'inactive');assert(!flag().canToggle);
 });
+
+test('Receiver calibration labels the same four contacts in activity and the raw grid',async()=>{
+ const {positionsForFirmware,inputColour}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const map={'bottom-left':'D9','top-left':'D6','top-right':'D8','bottom-right':'D7'};
+ const pins=new PinReports(28);
+ pins.keyPositions={};pins.calibration=map;
+ assert.equal(positionsForFirmware({},28)['bottom-left'].pin,'D7');
+ assert.equal(positionsForFirmware({},28,{...map,'top-left':'D9'})['bottom-left'].pin,'D7');
+ assert.equal(new Set([...Object.keys(map),'touch','press','touchAndPress'].map(inputColour)).size,7);
+ const levels=Object.fromEntries(Object.values(map).map(pin=>[pin,{level:1,changes:0}]));
+ let t=0; pins.accept(levels,t++);
+ for(const [position,pin] of Object.entries(map)){
+   const label=position.replace('-',' ');
+   for(const level of [0,1]){
+     const value={...levels,[pin]:{level,changes:level+1}};
+     const [event]=pins.accept(value,t++);
+     assert.ok(event.toLowerCase().includes(label)&&event.includes(pin));
+     assert.ok(rawGPIO(value,28,true,{},null,map).find(r=>r.pin===pin).meaning.toLowerCase().includes(label));
+     levels[pin]=value[pin];
+   }
+ }
+});

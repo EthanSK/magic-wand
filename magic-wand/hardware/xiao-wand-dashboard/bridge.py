@@ -493,6 +493,11 @@ class ActionControl:
         # Found and fixed by GPT-6.1 Sol.
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
+        positions=status.get('keyPositions')
+        if isinstance(positions,dict) and len(positions)==4 and all(
+                key in ('top-left','top-right','bottom-left','bottom-right') and
+                isinstance(pin,str) and re.fullmatch(r'D(?:[0-9]|10)',pin) for key,pin in positions.items()):
+            result['keyPositions']=positions
         # OP1 shares relative point distances only. No screen coordinates.
         aim=status.get('op1Aim')
         if (isinstance(aim,dict) and type(aim.get('legacy')) is bool

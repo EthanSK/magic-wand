@@ -42,7 +42,7 @@ extension WandReceiver {
         guard ready,isSense,!buttonCheck.active,let firmware=senseInfo?.update.firmwareNumber,
               firmware>=WandSenseControlRoles.minimumFirmware else{return}
         let now=ProcessInfo.processInfo.systemUptime
-        let inputs=WandSenseControlRoles.checkInputs(firmware:firmware).map {WandButtonCheck.Input(pin:$0.pin,label:$0.label,rest:$0.rest)}
+        let inputs=(senseRoleRouter.layout?.checkInputs() ?? WandSenseControlRoles.checkInputs(firmware:firmware)).map {WandButtonCheck.Input(pin:$0.pin,label:$0.label,rest:$0.rest)}
         buttonCheck.start(inputs:inputs,paused:actionPause.paused,now:now)
         if let previous=senseLatestInput,now-previous.time<=3 {_=buttonCheck.observe(previous.text,now:now)}
         // The test pause is deliberately not persisted: a receiver restart

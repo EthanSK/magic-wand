@@ -19,6 +19,15 @@ evidence of a third OP1 wire. In the Debug view, test both reading the
 setting and posting a change. A letters-only validator rejected the
 digit in op1Aim even though the receiver handled it correctly.
 
+A second assembly can use the same firmware and the same six pins with
+both corner pairs reversed. Compare counter increments against the labelled
+press order, keeping the touch level separate while the switch moves. Use
+the quiet interval after the last release to exclude later contacts. On
+a calibrated receiver, check that replaying a corner in both the frame
+and the pin report produces just one action. Keep the default wiring for
+other boards. A pin level can stay high during desk rest, so check the
+actual touch reading independently of motion. — 2026-12-23
+
 ## Calibration and movement in Debug
 
 The desktop pointer subtracts the saved gyro offset in mounted axes. The

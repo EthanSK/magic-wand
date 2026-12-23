@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -202,9 +202,12 @@ function placeInputPanels(firmware){
   keyRows.hidden=replacement&&hasCurrentKeyMap;
   $('unmapped-key-heading').hidden=!replacement||hasCurrentKeyMap;
 }
+function activePositions(){
+  return localMode ? actions?.features?.keyPositions : null;
+}
 function configureInputs(firmware){
   const wiring=directWiring(firmware);
-  const positions=positionsForFirmware(keyPositions,firmware);
+  const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const replacement=firmware>=15,profile=replacement?15:14;
   const profileKey=`${!!keyPositions}:${firmware}:${observedRestPin??''}:${touchSignalOnly}:${hasCurrentKeyMap}`;
   if(renderedProfile===profileKey)return;
@@ -292,14 +295,15 @@ function renderR58(now,firmware){
   }
   if(!show){$('key-fit-note').hidden=true;return;}
   configureInputs(firmware);
-  const positions=positionsForFirmware(keyPositions,firmware);
+  const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
   setLabel('r58-freshness',fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`);
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
   for(const input of inputsForFirmware(firmware,observedRestPin)){
     const on=r58Active(input,now);
     for(const row of document.querySelectorAll(`.r58-row[data-input="${input.pin}"]`)){
-    row.style.setProperty('--input-colour',input.colour);row.classList.toggle('on',on===true);row.classList.toggle('unknown',on===null);
+    const identity=input.group==='key'?Object.keys(positions??{}).find(k=>positions[k].pin===input.pin):input.group==='click'?(pins.level(directWiring(firmware)?.touch,now)===1?'touchAndPress':'press'):'touch';
+    row.style.setProperty('--input-colour',directWiring(firmware)&&inputColour(identity)||input.colour);row.classList.toggle('on',on===true);row.classList.toggle('unknown',on===null);
     const reading=pins.latest?.[input.pin];
     const count=row.querySelector('[data-report-count]');if(count)count.textContent=on===null||!reading?'No current reading':`${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`;
     row.querySelector('[data-state]').textContent=on===null?'Unknown':input.group==='touch'&&touchSignalOnly?`${on?'HIGH':'LOW'} · source unverified`:(firmware>=15&&input.group==='key'?(on?'Closed':'Open'):directWiring(firmware)&&input.group==='click'?(on?'Pressed':'Released'):R58_TEXT[input.group][on?0:1])+(firmware>=15&&input.group==='key'?` · ${reading.level?'HIGH':'LOW'} · ${reading.changes} changes`:'');
@@ -314,14 +318,17 @@ function renderR58(now,firmware){
       const tile=document.querySelector(`[data-position="${position}"]`),level=entry.pin&&fresh&&hasCurrentAssignment&&hasFirmware&&entry.connection!=='disconnected'?pins.level(entry.pin,now):null;
       // Keep the measured pin, physical position and current command together.
       // Historical wiring must never light a key as if it were verified today.
-      const role=entry.pin&&sensePinRole(entry.pin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true);
+      const standardPin=directWiring(firmware)?.positions[position]??entry.pin;
+      const role=entry.pin&&sensePinRole(standardPin,firmware,actions?.features?.settings?.values?.swapBottomKeys===true);
       const command=role==='appHUD'?'Current app HUD':role==='hud'?'HUD':role==='speech'?'Agent Flow':role==='circleScreenshot'&&actions?.features?.settings?.values?.circleScreenshot===true?'Draw to screenshot':'No app command';
       const assignment=!hasCurrentAssignment?'Last verified':!entry.fitted?'Not fitted':entry.pin?command:'Pin unverified';
       tile.querySelector('small').textContent=[entry.pin,assignment].filter(Boolean).join(' · ');
       tile.querySelector('[data-key-level]').textContent=entry.pin?(entry.connection==='disconnected'?'Detached · repair pending':hasCurrentAssignment&&!hasFirmware?`Needs firmware ${entry.minimumFirmware}`:!hasCurrentAssignment?'Unverified after rewire':level===null?'Unknown':level===0?'LOW · closed':'HIGH · open'):'';
+      if(directWiring(firmware))tile.style.setProperty('--input-colour',inputColour(position));
+      else tile.style.removeProperty('--input-colour');
       tile.classList.toggle('on',level===0);
     }
-    const readings=rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin);
+    const readings=rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin,activePositions());
     const signature=JSON.stringify(readings);
     if(signature!==gpioKey){
       gpioKey=signature;
@@ -667,6 +674,7 @@ async function pollLocal(){
     localCursor=meta.cursor;
     const known=state.latest?firmwareNumber(state.latest):null;
     if(known!==null){if(known!==pins.firmware)activityPins.clear();lastKnownFirmware=known;}
+    pins.calibration=activePositions();
     pins.setFirmware(known);
     // Firmware 14 pin reports have their own cursor. A restarted bridge starts
     // again from 0; ask for its latest report instead of waiting for new ids.
