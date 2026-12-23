@@ -29,6 +29,7 @@ final class Harness {
  var rawLastArrival=0.0,rawLastSample=0.0,hostTime=1.0
  var recorded:[WandMotionFilter.Result]=[]
  var pointerInputPolicy=WandPointerInputPolicy()
+ var nativeClicks=WandNativeClicks()
  let recenterGesture=WandRecenterGesture(),pointerRouter=WandPointerRouter()
  let motionFilter=WandMotionFilter(),heldScroll=WandHeldScroll(),screenshot=WandScreenshotGesture()
  var deliveryPoint:CGPoint?

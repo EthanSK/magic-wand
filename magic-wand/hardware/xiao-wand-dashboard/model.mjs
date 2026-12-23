@@ -320,7 +320,7 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('scroll-latch','Keep scrolling while held',Number.isInteger(facts?.controlVersion)?facts.controlVersion===3:undefined,'Keep scrolling at the same speed when you stop moving your hand. Release the button to stop.',facts?.controlVersion!==3);
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'Keep tiny movements until they add up to a full pointer step.',!direct);
   fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Limit how far the pointer can jump after a late reading.',!direct);
-  fixed('jolt','Keep clicks steady',facts?.settings?.values?.buttonJoltGuard,'Ignore small movements as you click, so a double-click lands in one spot.');
+  fixed('jolt','Keep clicks steady',facts?.settings?.values?.buttonJoltGuard,'Ignore tiny bumps during a click and between taps for up to 300 ms. Double and triple clicks stay on target. You can still drag on the second press.');
   fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Use smaller steps after the first line of a slow scroll.',!pageScrolling||smooth);
   fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key to draw. Release to save the area.',!sense);
   fixed('shot-cursor','Show cursor in Wand screenshots',facts?.settings?.values?.screenshotCursor,'Include the pointer in screenshots you draw with the Wand.',!sense||facts?.settings?.values?.circleScreenshot===false);

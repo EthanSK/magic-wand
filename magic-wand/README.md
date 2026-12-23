@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.72 (283) keeps tiny hand movements from shifting your aim between the second and third clicks.
 - Receiver 1.3.71 (282) shows your hand movements in the header and adds six controls for aiming, dragging and scrolling. Click on the pad for a turquoise green light. You can draw a screenshot while the HUD is open.
 - Receiver 1.3.70 (281) keeps feature charts still until you hover or open one. Steady aim is on by default for small movements.
 - Receiver 1.3.69 (280) adds live input charts and short demos to Debug. Lift your finger to double-click, or keep touching to select text. It also improves aiming upwards and checking resize arrows. Choose a screenshot line colour in Settings.
@@ -382,7 +383,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.71 (282) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
+Receiver 1.3.72 (283) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

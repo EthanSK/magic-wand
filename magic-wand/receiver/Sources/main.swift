@@ -2755,7 +2755,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // the legacy LOW precision multiplier belongs only to older profiles.
         let heldPrecision=pointerInputPolicy.usesHeldPointerPrecision(mouseButtonDown:v[3]&1 != 0)
         let betweenClicks=pointerInputPolicy.hasNativeMouseDrag && v[3]&1 == 0 && !heldScroll.active &&
-            !pointerRouter.mouseButtonHeld && recenterGesture.awaitingSecondPress(at:sampledAt)
+            !pointerRouter.mouseButtonHeld && (recenterGesture.awaitingSecondPress(at:sampledAt) ||
+                nativeClicks.awaitingThirdPress(at:sampledAt))
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
             resetState:v[3]&2 != 0 || sensorGap>0.25,betweenClicks:betweenClicks) else{return}
         rawLastArrival=now;rawLastSample=sampledAt

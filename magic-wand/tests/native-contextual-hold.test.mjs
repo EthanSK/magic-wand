@@ -437,9 +437,12 @@ for roles in [scrollArea,plainText] {
  h.hasScreenshotTripleClick=false
  for (index,start) in [1.0,1.12,1.24,1.36].enumerated() {
   h.receiveNativeEdge("1",at:start)
+  precondition(!h.nativeClicks.awaitingThirdPress(at:start))
   if index==1 {precondition(h.buttons==1 && h.counts.last==1)}
   h.receiveNativeEdge("0",at:start+0.05)
   precondition(h.buttons==0 && h.downs==index+1)
+  precondition(h.nativeClicks.awaitingThirdPress(at:start+0.1) == (index==1))
+  precondition(!h.nativeClicks.awaitingThirdPress(at:start+0.351))
  }
  precondition(h.counts==[1,1,1,1,3,3,1,1])
 }
@@ -518,12 +521,13 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
 // reduction during a real second press. — GPT-6.3 Astra
 do {
  let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
+ h.hasScreenshotTripleClick=false
  h.receiveNativeEdge("1",at:t);h.receiveNativeEdge("0",at:t+0.04)
  let g=h.recenterGesture, f=h.motionFilter
  f.path = .direct;f.hasDirectPointerSmoothing=false;f.hasPointerAcceleration=false
  func step(_ units:Int,_ time:Double)->Int {
   f.sample(rawX:134*units,rawY:0,microseconds:10000,held:false,resetState:true,
-           betweenClicks:g.awaitingSecondPress(at:t+time))!.x
+           betweenClicks:g.awaitingSecondPress(at:t+time) || h.nativeClicks.awaitingThirdPress(at:t+time))!.x
  }
  precondition(step(2,0.05)==0 && step(2,0.33)==0 && step(2,0.35) != 0)
  precondition(step(12,0.08)==step(12,0.4) && step(12,0.08) != 0)
@@ -531,7 +535,11 @@ do {
  f.hasButtonJoltGuard=true
  h.receiveNativeEdge("1",at:t+0.17)
  precondition(g.isSecondPress && step(2,0.18) != 0)
- h.receiveNativeEdge("0",at:t+0.21);precondition(step(2,0.22) != 0)
+ h.receiveNativeEdge("0",at:t+0.21)
+ precondition(step(2,0.22)==0 && step(2,0.50)==0 && step(2,0.52) != 0)
+ precondition(step(12,0.29)==step(12,0.55))
+ f.hasButtonJoltGuard=false;precondition(step(2,0.32) != 0)
+ f.hasButtonJoltGuard=true;h.nativeClicks.cancel();precondition(step(2,0.37) != 0)
  g.cancel();_=g.edge(down:true,now:1);_=g.edge(down:false,now:1.24)
  precondition(!g.awaitingSecondPress(at:1.25))
 }

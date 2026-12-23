@@ -1456,6 +1456,12 @@ struct WandTripleClick {
     private var clicks=0
     private var pressedAt:Double?,lastRelease:Double?
     mutating func cancel(){clicks=0;pressedAt=nil;lastRelease=nil}
+    // Ethan wants the aim to stay still between the second and third clicks.
+    // Only real short taps count. Don't extend the recenter/second-drag state.
+    func awaitingThirdPress(at now:Double)->Bool {
+        guard clicks==2, pressedAt==nil, let lastRelease else{return false}
+        return now>=lastRelease && now<=lastRelease+Self.window
+    }
     /// `.first` marks the press that starts a possible run, before any of its
     /// side effects; `.third` is the shortcut itself.
     mutating func edge(down:Bool,now:Double)->Event {
@@ -1487,6 +1493,10 @@ struct WandNativeClicks {
     private var inEdge=false,posted=false
     private var pairCount:Int64=1
     private var liftedRun=false,liftedEdge=false,allowsThird=true
+
+    func awaitingThirdPress(at now:Double)->Bool {
+        allowsThird && press == nil && taps.awaitingThirdPress(at:now)
+    }
 
     mutating func cancel() {
         // A native down already delivered must still get a matching up.
