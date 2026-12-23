@@ -42,21 +42,21 @@ The website runs the wand’s own device code in your browser, with the Mac side
 | --- | --- |
 | Quick tap from closed | Switch app once, after waiting at most 0.3 s for a second click |
 | Double click from closed | Right-click at the pointer, with mouse follow on or off |
-| Hold, turn, release | Open the HUD, point to a card and use it on release; the HUD stays open |
-| In an open HUD or submenu | Move the wand to outline a card without holding the HUD button, then click it, or hold, aim and release, to use it. Select as many times as you want |
+| Use one action | Hold the button, aim at a single action and let go. The action runs once and the HUD closes. |
+| Keep the HUD open | Hold the button and let go in the centre first. Aim and click as often as you like. Double-click to close. |
 | Adjustable card | Click it, or release on it, to select it (dots); hold the HUD button and move to adjust, release to stop and reset the wand; tap to deselect |
 | Hold the HUD button on an adjustable card | In wedge selection, hold and move the way its arrows point, like scrolling: values up or down; Spaces, scrolling, tabs and history left or right. Release to stop |
 | Release a hold on Switch App | Armed for the next hold: unheld movement can still pick other cards; hold the HUD button on Switch App, move left or right, release to switch; in an open HUD a fresh hold on Switch App chooses at once |
-| Go out twice on a card | Outer quick actions: Undo beyond Keys, Space beyond Enter, and in VS Code Review changes and Stage files beyond the app card. New Codex chat is on the main ring |
+| Go out twice on a card | Reach past Keys for Undo. In VS Code, reach past the app card for Review changes or Stage files. |
 | Go out twice on Utility | Zoom, directly beyond Utility |
 | In VS Code review | Circle clockwise for next and anticlockwise for previous; click the HUD button to exit, double-click to swap Review changes and Stage files, hold to stage the selection |
 | Double click in an open HUD | Close the entire HUD |
 
 - The installed wand uses a radial HUD with Switch App in the centre. The browser demo retains its earlier grid.
 - The browser demo shows the main HUD; native app-specific controls and desk detection need the installed integrations.
-- Ordinary actions act once and keep the HUD open on the same card, so you can select as many times as you want. Only a double click, Close or locking the Mac closes it; every open page’s centre says “Double click to close”. Exceptions: Screenshot parks the HUD for its crosshair; a quick tap from closed on Switch App and the held Switch App chooser switch and close; Review changes and Stage files hide the HUD for review. Unheld wand movement moves the outline; click the HUD button to use the outlined wedge. There is no inactivity timeout. The mouse and speech buttons remain independent.
-- Adjustable cards are held only: click or release on one to select it (dots), then hold the HUD button and move to adjust it; releasing stops so the wand can reset, and nothing listens while the HUD button is up. Each card’s arrows show its direction: values move up and down; Spaces, Horizontal Scroll, Magnet, tabs, chat and cursor history and Tracks move left and right; Mission Control and similar actions act once per quick held swipe. Tracks keeps its click. Copy/Paste has no click on the wand; Space is its own outer card beyond Enter. Switch App: a tap switches once; in an open HUD a fresh hold on it chooses apps by moving left or right, and release switches.
-- The wand home ring is grouped, clockwise from 12: the app card, Utility, Play/Pause, YouTube, Horizontal Scroll, Forward, Back, Enter, Copy/Paste, New Codex chat, Close and Keys. These positions stay the same in every app. Keys puts ← ↑ ↓ → across the top; Utility mirrors home, with Zoom beside Brightness. A second outer layer holds quick actions one reach further out on the same wedge: a thin Undo beyond Keys, Space beyond Enter, and, only while VS Code is frontmost, larger Review changes and Stage files beyond the app card. Zoom is in the second layer beyond Utility. On the wand, cell 10 reads Close and never holds Command, cell 5 reads Forward without the mice’s volume chord, and Codex Pin/Unpin has no Hold 2 cue. The physical mice are unchanged.
+- Both HUD buttons work the same way. Bottom left opens Home. Top right opens the current app’s controls. Hold, aim at a single action and release to use it once and close. To keep the HUD open, hold and release in the centre first, then aim and click as often as you like. Double-click to dismiss. A submenu stays open so you can choose an action. Close, switching apps, locking the Mac and entering review have their own exit behaviour.
+- Select an adjustable card to see dots. Hold and move in the direction of its arrows to adjust it. Release to stop and tap to deselect. For Volume and Brightness, move up or down for volume, left or right for brightness. Release before changing direction to control the other setting. Hold on Switch App and move left or right, then release to switch.
+- Home has twelve actions. Clockwise from the top they are the current app, Utility, Play/Pause, YouTube, Volume and Brightness, Select All, Space, Enter, Copy/Paste, Codex chat, Close and Keys. Look for Undo beyond Keys and Zoom beyond Utility. In Keys, choose Arrows and hold while moving in any of the four directions.
 - The mouse, HUD and speech buttons are independent. Mouse follow can keep running while review is selected.
 - In VS Code, go out past the app card and tap Review changes or Stage files to enter and hide the HUD. Move through a rough quarter-circle or diamond corner: clockwise for one next step, anticlockwise for one previous step, with no button held. A full loop gives four steps; straight up/down flicks are disabled. Tap the HUD button once to cancel and exit after at most 300 ms, double-click to switch between Review changes and Stage files, retaining the selection and including the current file without staging, or hold it for about half a second to stage the working selection and keep reviewing. Navigation stays frozen until release. The floating indicator says “Hold to stage selection” and names the mode a double-click will enter. Review changes uses Better Git eyes mode; Stage files uses its whole-file selection.
 - Review input only runs while VS Code is frontmost. The small review indicator stays above Agent Flow.
@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.73 (284) removes the black outline from screenshot lines and tips. Touch the pad for a yellow-green light and press for turquoise. The guide explains both ways to use the HUD.
 - Receiver 1.3.72 (283) keeps tiny hand movements from shifting your aim between the second and third clicks.
 - Receiver 1.3.71 (282) shows your hand movements in the header and adds six controls for aiming, dragging and scrolling. Click on the pad for a turquoise green light. You can draw a screenshot while the HUD is open.
 - Receiver 1.3.70 (281) keeps feature charts still until you hover or open one. Steady aim is on by default for small movements.
@@ -383,7 +384,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.72 (283) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
+Receiver 1.3.73 (284) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -811,7 +811,7 @@ test('Touch and click light remains available during pause independently of touc
  const actions={available:true,ready:true,connected:true,paused:true,features:{device:'sense',touchFollow:{required:true},settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='touch-light');
  assert.equal(flag().state,'on');assert.equal(flag().defaultValue,true);
- assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Sky blue.*turquoise green.*violet/);
+ assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/yellow-green.*turquoise.*violet/);
  settings.values.touchLight=false;settings.sessionOnly=['touchLight'];
  assert.equal(flag().state,'off');assert(flag().sessionOnly);
  actions.features.touchFollow.required=false;settings.sessionSelectable=[];

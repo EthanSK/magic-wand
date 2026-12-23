@@ -74,7 +74,9 @@ private final class WandInkView:NSView {
         guard let c=CGContext(data:nil,width:side,height:side,bitsPerComponent:8,bytesPerRow:0,
                               space:CGColorSpace(name:CGColorSpace.sRGB)!,bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else{return nil}
         c.scaleBy(x:scale,y:scale);c.translateBy(x:-rect.minX,y:-rect.minY)
-        c.setLineCap(.round);tiles[key]=(rect,c)
+        // The screenshot line and tip use only the selected colour. A dark
+        // backing would build up where short strokes overlap. — GPT-6.3 Astra
+        c.setLineCap(.round);c.setLineWidth(3);tiles[key]=(rect,c)
         return c
     }
     private func segment(_ a:CGPoint,_ b:CGPoint,_ color:NSColor){
@@ -83,8 +85,7 @@ private final class WandInkView:NSView {
         for x in Int(box.minX/tileSize)...Int(box.maxX/tileSize) {
             for y in Int(box.minY/tileSize)...Int(box.maxY/tileSize) {
                 guard let c=tile(x,y) else{continue}
-                c.setBlendMode(.destinationOver);c.setStrokeColor(gray:0,alpha:0.5);c.setLineWidth(6);c.strokeLineSegments(between:[a,b])
-                c.setBlendMode(.normal);c.setStrokeColor(color.cgColor);c.setLineWidth(3);c.strokeLineSegments(between:[a,b])
+                c.setStrokeColor(color.cgColor);c.strokeLineSegments(between:[a,b])
             }
         }
         setNeedsDisplay(box)
@@ -117,7 +118,6 @@ private final class WandInkView:NSView {
         }
         if let tip {
             let dot=NSBezierPath(ovalIn:CGRect(x:tip.x-4,y:tip.y-4,width:8,height:8))
-            NSColor.black.withAlphaComponent(0.55).setStroke();dot.lineWidth=4;dot.stroke()
             tipColor.setStroke();dot.lineWidth=2;dot.stroke()
         }
     }
@@ -153,7 +153,7 @@ private final class WandTraceView:NSView {
         current=nil
         guard let shot else{fade(view);return}
         // Retain only the painted region while waiting for the save. Include
-        // the tip and border, keeping drawing coordinates fixed across screens.
+        // the tip, keeping drawing coordinates fixed across screens.
         let box=shot.rect.offsetBy(dx:-origin.x,dy:-origin.y)
         let visible=bounds.intersection(box.insetBy(dx:-7,dy:-7).integral)
         guard !visible.isEmpty else{view.removeFromSuperview();return}

@@ -12,8 +12,8 @@
   ],
   "appKey": "Top right",
   "appRow": [
-    "Press once",
-    "Open the HUD for the current app."
+    "Current app",
+    "Use the same two gestures here. Hold and aim for one action, or release in the centre first to keep this HUD open."
   ],
   "sections": [
     {
@@ -33,12 +33,12 @@
           "Right-click at the pointer, with mouse follow on or off"
         ],
         [
-          "Hold, turn, release",
-          "Open the HUD, point to a card and use it on release; the HUD stays open"
+          "Use one action",
+          "Hold the button, aim at a single action and let go. The action runs once and the HUD closes."
         ],
         [
-          "In an open HUD or submenu",
-          "Move the wand to outline a card without holding the HUD button, then click it, or hold, aim and release, to use it. Select as many times as you want"
+          "Keep the HUD open",
+          "Hold the button and let go in the centre first. Aim and click as often as you like. Double-click to close."
         ],
         [
           "Adjustable card",
@@ -54,7 +54,7 @@
         ],
         [
           "Go out twice on a card",
-          "Outer quick actions: Undo beyond Keys, Space beyond Enter, and in VS Code Review changes and Stage files beyond the app card. New Codex chat is on the main ring"
+          "Reach past Keys for Undo. In VS Code, reach past the app card for Review changes or Stage files."
         ],
         [
           "Go out twice on Utility",

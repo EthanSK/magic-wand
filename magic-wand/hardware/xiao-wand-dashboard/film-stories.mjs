@@ -257,8 +257,8 @@ export const stories = {
   ],
   'touch-light': [
     ['With Touch to move on, touch the pad lightly.', 'touch', 'light'],
-    ['Look for sky blue while your finger rests there.', 'touch', 'light'],
-    ['Click while touching the pad to see turquoise green.', 'click', 'light'],
+    ['The light stays yellow-green while you touch the pad.', 'touch', 'light'],
+    ['Press down to change the light to turquoise.', 'click', 'light'],
     ['A click without pad contact shows violet instead.', 'click', 'contact'],
     ['Other modes can take priority over these colours.', 'release', 'light'],
   ],

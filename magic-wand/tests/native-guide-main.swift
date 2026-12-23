@@ -10,7 +10,7 @@ precondition(headings[0] == "Bottom left · HUD button · Agentic Mouse HUD" && 
              && headings[2] == "Bottom right · Speech button · Speech to text", "physical Sense buttons, not finger names: \(headings)")
 precondition(puck.sections[0].heading == "HUD button · Agentic Mouse HUD", "the Puck uses the same button names")
 let all = sense.sections.flatMap(\.rows).map { $0.joined(separator: " ") }.joined(separator: "\n")
-for needle in ["submenu", "select it (dots)", "hold the HUD button and move to adjust", "release to capture", "Triple tap", "screenshot", "Stage files", "dictation", "mouse follow", "flashes twice", "All three buttons", "Recording"] {
+for needle in ["aim at a single action", "let go in the centre first", "Double-click to close", "select it (dots)", "hold the HUD button and move to adjust", "release to capture", "Triple tap", "screenshot", "Stage files", "dictation", "mouse follow", "flashes twice", "All three buttons", "Recording"] {
     precondition(all.lowercased().contains(needle.lowercased()), "the guide covers \(needle)")
 }
 precondition(!all.contains("hold Middle again") && !all.contains("hold the HUD button again"), "the superseded next-hold flow is gone")

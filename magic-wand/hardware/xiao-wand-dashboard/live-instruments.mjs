@@ -633,7 +633,7 @@ function exchange(v,r,left,right){
     arrow(c,[x-side*R*.56,y+side*R*.5],Math.atan2(-side*.46,-side*.5),4.6*k,muted);
   }
 }
-// Sky blue, violet and their turquoise overlap are the documented light colours for
+// Use the shared palette for touch, click and their overlap on
 // these contacts. Other modes can own the real light, so this is not a lamp.
 function venn(v,r,touch,press){
   const {c,k}=v,{x,y,R}=circle(v,r),a=bool(v.last,touch),b=bool(v.last,press),radius=R*.62,gap=R*.36;

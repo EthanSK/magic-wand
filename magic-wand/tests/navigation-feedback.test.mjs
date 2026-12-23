@@ -23,10 +23,10 @@ test('navigation acknowledgement follows completed sideways gestures and fades w
   writeFileSync(join(dir,'gesture.swift'),'import Cocoa\n'+source.slice(start,end));
   writeFileSync(join(dir,'main.swift'),`import Cocoa
 let notice=WandNavigationFeedback()
-precondition(WandNavigationFeedback.calibrationTitle=="Wand calibrated" && WandNavigationFeedback.calibrationDuration==10)
+precondition(WandNavigationFeedback.calibrationTitle=="Wand calibrated" && WandNavigationFeedback.calibrationDuration==3)
 notice.scheduleDismissal()
 let first=notice.timer!
-precondition(first.isValid)
+precondition(first.isValid && (2.5...3.1).contains(first.fireDate.timeIntervalSinceNow))
 notice.scheduleDismissal()
 precondition(!first.isValid && notice.timer!.isValid)
 first.fire()

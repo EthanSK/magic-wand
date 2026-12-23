@@ -43,7 +43,8 @@ private final class WandNavigationPanel: NSPanel {
 /// Only the calibration notice accepts a click to dismiss. A new gesture replaces
 /// and re-pulses this one panel; there is no stale queue of acknowledgements.
 final class WandNavigationFeedback {
-    static let calibrationDuration:TimeInterval=10
+    // A brief acknowledgement is enough even if you miss it. — GPT-6.3 Astra
+    static let calibrationDuration:TimeInterval=3
     static let calibrationTitle="Wand calibrated"
     private var panel: NSPanel?
     private var label: NSTextField?
@@ -77,7 +78,7 @@ final class WandNavigationFeedback {
     }
 
     // Same compact custom HUD as Back/Forward. A separate instance keeps
-    // its ten-second lifetime independent of any navigation acknowledgement.
+    // its lifetime independent of any navigation acknowledgement.
     func showCalibration() {
         guard Thread.isMainThread else {DispatchQueue.main.async {self.showCalibration()};return}
         let cursor=NSEvent.mouseLocation

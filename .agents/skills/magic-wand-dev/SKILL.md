@@ -87,6 +87,8 @@ When Ethan says a feature flag is bad, put “(Bad)” at the beginning of its n
 
 For future smooth scrolling changes, keep native events and adjust the curve. A sideways swipe belongs to the app, including at an edge. Preserve the standard feel with trials off. Test slow and fast motion, extra flicks, turns, cancellation and release in both modes. User-requested — 2026-12-23.
 
+“Tutorial card” and “cheat sheet” mean the same printed insert shipped with the Wand. Maintain the existing card in the project’s Notion board. Use the HUD gestures in `magic-wand/wand.json` for its instructions and verify them against Agentic Mouse for both HUD buttons. User-requested — 2026-12-23.
+
 ## Additive workflow profiles
 
 Ethan: “we need different profiles for what kind of a computer user you are”; Sunny's additions must be “additive” and “slot in” without breaking existing functionality. Keep new user/workflow presets isolated to the selected profile and compose through existing controls. Preserve the coder profile, other profiles and physical mouse behaviour; verify those alongside the new profile before committing. Do not introduce a speculative profile architecture merely to satisfy this rule. User-requested — 2026-10-30.

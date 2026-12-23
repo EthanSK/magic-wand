@@ -228,9 +228,9 @@ if #available(macOS 15.2,*) {
 }
 // A short bend drawn near the top stays there, including across a tile seam.
 // Extending a distant part of the path must not resample the existing pixels.
-func originalInkStaysFixed(){
+func originalInkStaysFixed(start:Int?){
     let view=WandInkView(frame:CGRect(x:0,y:0,width:512,height:384))
-    view.append(WandStroke(points:[CGPoint(x:40,y:50),CGPoint(x:260,y:50),CGPoint(x:320,y:140)],start:25))
+    view.append(WandStroke(points:[CGPoint(x:40,y:50),CGPoint(x:260,y:50),CGPoint(x:320,y:140)],start:start))
     func snapshot()->[UInt8]{
         let c=CGContext(data:nil,width:512,height:384,bitsPerComponent:8,bytesPerRow:2048,
                         space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue)!
@@ -246,8 +246,16 @@ func originalInkStaysFixed(){
     let first=snapshot()
     func alpha(_ x:Int,_ y:Int)->UInt8 {first[(y*512+x)*4+3]}
     precondition(alpha(5,50)>120 && alpha(90,50)>120 && alpha(90,205)==0 && alpha(256,50)>120,"ink orientation or seam \(alpha(90,50)) \(alpha(90,205)) \(alpha(256,50)) \((0..<384).filter{alpha(90,$0)>10})")
+    // Include the tip and partially covered edges. On a transparent surface
+    // cyan and rainbow ink both keep a bright channel after premultiplication.
+    precondition(alpha(324,140)>120 && alpha(90,52)==0 && alpha(325,140)==0)
+    for i in stride(from:0,to:first.count,by:4) where first[i+3]>16 {
+        let peak=max(first[i],first[i+1],first[i+2])
+        precondition(Int(peak)*10>=Int(first[i+3])*9,"Dark outline on the screenshot line or tip")
+    }
     let more=(0...2100).map {n in CGPoint(x:335+Double(n%120),y:220+20*sin(Double(n)/8))}
-    view.append(WandStroke(points:more,start:25,offset:340))
+    view.append(WandStroke(points:more,start:start,offset:340))
     precondition(first.prefix(100*512*4).elementsEqual(snapshot().prefix(100*512*4)))
 }
-originalInkStaysFixed()
+originalInkStaysFixed(start:nil)
+originalInkStaysFixed(start:25)
