@@ -1,0 +1,17 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "d24d11f0d0316b3a67abf687592fdb63a84387b1227fbad7aae6a34f7c36e910",
+  "file": "R130-Finger-Grip-and-Flat-Cap-A1-mini-PETG-print-only.3mf",
+  "sha256": "0cf32e69e44fb99e72932f46e396d5c11fe0633af6cc0cd8c639a6b4c2bf9270",
+  "gcode_sha256": "73f805567fb526c2b16b1c6dd659a5251479505fd68a62f1f174202145496b59",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "Lower_Grip"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "588e1ba98e9da8ec82a935d903efba0440c62f23bb46d7173cf990782bc466a8",
+    "layout.frame.json": "95a4b8796b3d678e6b06ac8c5871e51eef64c4da997803c14b3c2ed81f646ba1",
+    "fit.json": "719e78d94322b832a7b35bf4f9461a99bb917077e8f3899165b1d2473ade4921"
+  }
+}

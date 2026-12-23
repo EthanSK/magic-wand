@@ -1,0 +1,82 @@
+{
+  "names": [
+    "Lower_Grip",
+    "DFR_Clip_Left"
+  ],
+  "parts": {
+    "Lower_Grip": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          76.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Lower_Grip-assembly.stl",
+      "source_sha256": "456adfbfe477d1a980f2904c202b4089a09ed480ffc9d862c6a36a0b73f79cd7"
+    },
+    "DFR_Clip_Left": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          139.75
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          70.33
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          24.099999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r125-board-clips/exports/DFR_Clip_Left-assembly.stl",
+      "source_sha256": "9f93f59b4e011b7bef811f6b968fd44178eaec741af61e61d206169f2ddffe7b"
+    }
+  },
+  "layout_sha256": "e453bad90b53c39337e5fc62281180043982197e18d27b8a13e3d0170fc52d4d"
+}

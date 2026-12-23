@@ -1,6 +1,12 @@
 {
-  "current": "r129",
+  "current": "r130",
   "versions": [
+    {
+      "id": "r130",
+      "label": "R130 \u00b7 Finger grip",
+      "guide": "../../carbon-rod-holders-r130-finger-grip/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r129",
       "label": "R129 \u00b7 Two keys and high hinge",

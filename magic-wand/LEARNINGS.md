@@ -128,6 +128,13 @@ Check each strand against the previous layer. A large total overlap can
 hide one missing branch. Compare grips without their disposable bases or
 towers when estimating the weight carried in the hand.
 
+With [one-sided finger rests](hardware/carbon-rod-holders-r130-finger-grip/),
+count the diamonds on the sleeve separately from the visible gaps.
+A diagonal rest can divide the view through one opening. For a finger fit
+check, keep the space behind its tip open in the side projection and
+check the route out as well as the seated position. At a rounded toe
+compare the first extrusion with the section halfway through that layer.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)
