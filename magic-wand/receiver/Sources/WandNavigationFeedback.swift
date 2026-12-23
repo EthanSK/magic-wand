@@ -1,5 +1,4 @@
-// Displays the receiver's brief Back/Forward acknowledgement, independently of
-// the destination app. It confirms a completed gesture, not that navigation loaded.
+// Native navigation belongs to the receiving app. Only calibration presents a notice.
 import AppKit
 
 enum WandNavigationDirection: Equatable {
@@ -11,9 +10,6 @@ enum WandNavigationDirection: Equatable {
         self = horizontalDelta > 0 ? .back : .forward
     }
 
-    var title: String { self == .back ? "Back" : "Forward" }
-    /// Ethan asked for the ordinary browser arrows, alongside Back / Forward.
-    var symbolName: String { self == .back ? "arrow.left" : "arrow.right" }
 }
 
 enum WandNavigationPulse {
@@ -275,9 +271,7 @@ enum WandNoticeReveal {
     }
 }
 
-/// Compact, single-line cyan acknowledgement; Ethan asked for smaller text.
-/// Only the calibration notice accepts a click to dismiss. A new gesture replaces
-/// and re-pulses this one panel; there is no stale queue of acknowledgements.
+/// One dismissible calibration notice. A fresh calibration replaces it.
 final class WandNavigationFeedback {
     // A brief acknowledgement is enough even if you miss it. — GPT-6.3 Astra
     static let calibrationDuration:TimeInterval=3
@@ -288,24 +282,7 @@ final class WandNavigationFeedback {
     let backdrop = WandPulseBackdrop()
     private(set) var timer: Timer?
     private var closing: Timer?
-    private(set) var direction: WandNavigationDirection?
 
-    func show(_ direction: WandNavigationDirection, at screenPoint: CGPoint) {
-        guard Thread.isMainThread else { DispatchQueue.main.async { self.show(direction, at: screenPoint) }; return }
-        guard let primary = NSScreen.screens.first else { return }
-        let cocoaPoint = CGPoint(x: screenPoint.x, y: primary.frame.maxY - screenPoint.y)
-        let screen = NSScreen.screens.first { $0.frame.contains(cocoaPoint) } ?? NSScreen.main ?? primary
-        let panel = self.panel ?? makePanel()
-        self.panel = panel
-        self.direction = direction
-        label?.stringValue = direction.title
-        arrow?.image = NSImage(systemSymbolName: direction.symbolName, accessibilityDescription: nil)
-        panel.setFrame(WandNavigationPulse.frame(in: screen.visibleFrame), display: true)
-        present(panel, direction == .back ? .back : .forward, screen, WandNavigationPulse.duration)
-    }
-
-    // Same compact custom HUD as Back/Forward. A separate instance keeps
-    // its lifetime independent of any navigation acknowledgement.
     func showCalibration() {
         guard Thread.isMainThread else {DispatchQueue.main.async {self.showCalibration()};return}
         let cursor=NSEvent.mouseLocation
@@ -356,7 +333,6 @@ final class WandNavigationFeedback {
         panel?.orderOut(nil)
         panel?.contentView?.layer?.mask=nil
         backdrop.stop()
-        direction = nil
     }
 
     @objc private func closeNow() {

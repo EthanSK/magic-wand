@@ -36,7 +36,7 @@ extension WandReceiver {
             // permission. Never touch the physical controls or saved pause.
             actionPause.acknowledge(request.id)
             testNotificationRequest=request.id;testNotificationResult="pending";status()
-            DispatchQueue.main.async {
+            DispatchQueue.main.async { [weak self] in
                 WandBannerTest.shared.send { [weak self] result in
                     WandInputLane.shared.async {
                         guard let self,self.testNotificationRequest==request.id else{return}

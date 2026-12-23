@@ -3,7 +3,7 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
 import {readVisitors,sunCamera} from './visitors.mjs';
-import {cosmos,nebula} from './cosmos.mjs';
+import {cosmos} from './cosmos.mjs';
 import {readFurnishings} from './furnishings.mjs';
 import {vault} from './vault.mjs';
 import {chamberMaps} from './finishes.mjs';
@@ -107,7 +107,10 @@ export function backingScale(w,h,density,viewport,buffer){
 
 // Shared still-frame renderer for the native header, no-WebGL fallback and
 // reduced motion. The interactive page advances only while actually visible.
-export async function observatory(canvas,context,{firstPass=Math.floor(Math.random()*courseCount*visiting.length)}={}){
+// The seed decides everything the generation engine makes, so each visit gets
+// its own sky. Pass one to see the same sky again.
+export async function observatory(canvas,context,{firstPass=Math.floor(Math.random()*courseCount*visiting.length),
+  seed=Math.floor(Math.random()*4294967296)}={}){
   const [sky,model,maps,finishes,library,discs,guests]=await Promise.all([
     makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps(),readVisitors()
   ]);
@@ -117,11 +120,9 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     throw new Error('Observatory shader unavailable '+gl.getShaderInfoLog(vertex)+gl.getShaderInfoLog(fragment));
   };
   const scene=new T.Scene(),skyScene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
-  // The still picture stays up while the nebula is sculpted.
-  const clouds=await nebula(renderer,randomSequence(411));
-  sky.position.z=-14.6;skyScene.add(sky,clouds.group);
+  sky.position.z=-14.6;skyScene.add(sky);
   const lighting=sunCamera(renderer,sky.material.uniforms.sky.value);
-  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,clouds.gas);
+  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,seed);
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
   const pose=fitGrip(scene,model),point=new T.Vector3();
@@ -142,6 +143,10 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
   scene.add(blue,rim,new T.HemisphereLight(0xb6d9ff,0x745137,.54));
   const beam=createBeam(scene,renderer,camera);
   let width,height,opening,scale;
+  // Prepare every shader while the still picture is up, including the ones
+  // for things that are not here yet. Otherwise the first pulsar or ringed
+  // planet to arrive would stutter in the middle of a throw.
+  renderer.compile(skyScene,camera);renderer.compile(scene,camera);
   renderer.setClearColor(0x090f16);
   renderer.autoClear=false;
   // Honour the display's backing scale all the way out to the limits of
@@ -174,10 +179,9 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     camera.position.set(.23*x,.14*y,8);
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
-    const {target,holeCentre,holeRadius,charge,roll,kind,radius,grip}=
+    const {target,holes,kind,tone,radius,grip}=
       planets(time,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
-    clouds.update(time,opening/(2*half),open);
-    const energy=absorb(time,kind,hover,cast);
+    const energy=absorb(time,kind,hover,cast,tone);
     pose(camera,cursorX,cursorY,point,zoom,cast);
     nova.position.copy(point);nova.position.z+=.08;
     flash.position.copy(nova.position);flash.position.y+=.11;flash.position.z+=.23;
@@ -191,12 +195,12 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     chamber(time,x,y,open,energy.power,flash.position,opening,cast,energy.a);
     beam(cast,point,target,radius,camera,opening,energy,grip);
     renderer.render(skyScene,camera);
-    lens.draw(holeCentre,holeRadius,charge,roll,width,height,bottom,opening,time);
+    holes.forEach((hole,i)=>lens.draw(hole,i,width,height,bottom,opening,time));
     renderer.clearDepth();
     renderer.render(scene,camera);
   }
   function dispose(){
-    lighting.dispose();lens.dispose();clouds.dispose();
+    lighting.dispose();lens.dispose();
     for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
       if(obj.isInstancedMesh)obj.dispose();

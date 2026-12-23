@@ -4,8 +4,10 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
 const count=49,mid=(count-1)/2;
-const mu=.28*2.8;
-export function intersectsTide(r,radial,speed2,radius,horizon){
+// The big hole weighs 2.8. A smaller one pulls less at the same distance.
+const pull=mass=>.28*mass;
+export function intersectsTide(r,radial,speed2,radius,horizon,mass=2.8){
+  const mu=pull(mass);
   if(r<horizon+.84*radius)return true;
   if(r>horizon+Math.min(1.28,3.06*radius)||radial>=0)return false;
   // A fly-by with sufficient angular momentum should be allowed to escape.
@@ -15,9 +17,21 @@ export function intersectsTide(r,radial,speed2,radius,horizon){
 }
 
 export function tidalStream(body,hole){
+  const mu=pull(hole.mass??2.8);
   const origin=body.p.clone().sub(hole.p),axis=origin.clone().normalize();
   if(axis.lengthSq()===0)axis.set(1,0,0);
   const velocity=body.v.clone().sub(hole.v);
+  // Ethan wants things wound into a hole that is visibly spinning. A turning
+  // hole drags the space next to it round, so take the axis from the disc
+  // that is on screen. Lean it towards us, or the turn is hidden edge-on.
+  // Something already swinging the other way keeps its own direction.
+  let whirl=null;
+  if(hole.axis){
+    const {roll,tilt,turn}=hole.axis,flat=Math.sqrt(1-tilt*tilt),way=turn<0?-1:1;
+    whirl=new T.Vector3(-Math.sin(roll)*flat,Math.cos(roll)*flat,tilt).multiplyScalar(.5);
+    whirl.z+=.87;whirl.normalize().multiplyScalar(way);
+    if(way*(origin.x*velocity.y-origin.y*velocity.x)<-.12)whirl.negate();
+  }
   // Resolve the impulse over the first few substeps. Fast impacts are
   // strongly dissipative as loose material collides with the inner disc.
   // Follow the incoming velocity through that deceleration in slow motion.
@@ -31,13 +45,13 @@ export function tidalStream(body,hole){
     // Integrate the differential pull over the final approach to disruption.
     // Inward speed is highest at the leading edge and lowest at the far one.
     const v=velocity.clone().addScaledVector(axis,differential*offset);
-    return {p,v,initial:p.length(),pressure:0,width:1,spent:false};
+    return {p,v,initial:p.length(),pressure:0,width:1,spent:false,exit:null};
   });
-  return {axis,slices,rate,speed:velocity.length(),centre:slices[mid],consumed:0,fed:false};
+  return {axis,slices,rate,mu,whirl,into:hole,speed:velocity.length(),centre:slices[mid],consumed:0,fed:false};
 }
 
 export function advanceTide(stream,dt,horizon){
-  const tick=dt*stream.rate;
+  const tick=dt*stream.rate,mu=stream.mu;
   stream.rate+=(.94-stream.rate)*(1-Math.exp(-dt*2.9));
   // Dissipate bulk energy equally so a high speed arrival cannot erase
   // the difference in velocity between leading and trailing material.
@@ -47,6 +61,9 @@ export function advanceTide(stream,dt,horizon){
     if(s.spent)continue;
     const {p,v}=s,r=p.length();
     if(r<=horizon*.87){
+      // Remember where it crossed. Drawing it at the centre instead pulled
+      // the last triangles straight across the hole.
+      s.exit=p.clone();
       s.spent=true;s.width=0;p.set(0,0,0);
       stream.consumed++;
       continue;
@@ -70,23 +87,49 @@ export function advanceTide(stream,dt,horizon){
 
 // Shared by the textured surface, ring bands, individual stars and gas.
 // Work in the local frame so the original UVs stay attached to the flow.
+//
+// Ethan saw "some polygonal weirdness" as things were sucked in. Straight
+// joins between the slices made corners. The slices also kept facing the way
+// they first fell, so a curving stream sheared flat and folded over itself.
+// Now a smooth curve runs through them, and each slice turns with that curve.
 export function tidalUniforms(){
-  const inverse=new T.Quaternion(),point=new T.Vector3();
+  const inverse=new T.Quaternion(),frame=new T.Quaternion(),hop=new T.Quaternion();
+  const knots=Array.from({length:count},()=>new T.Vector3());
+  const flow=Array.from({length:count},()=>new T.Vector3());
   const u={falling:{value:false},outward:{value:new T.Vector3()},
-    path:{value:Array.from({length:count},()=>new T.Vector4())}};
+    path:{value:Array.from({length:count},()=>new T.Vector4())},
+    bend:{value:Array.from({length:count},()=>new T.Vector4(0,0,0,1))}};
   function update(body,group,unit){
     const stream=body?.stream;
     u.falling.value=!!stream;
     if(!stream)return;
+    const outward=u.outward.value,last=count-1;
     group.getWorldQuaternion(inverse).invert();
-    u.outward.value.copy(stream.axis).applyQuaternion(inverse);
+    outward.copy(stream.axis).applyQuaternion(inverse);
     for(let i=0;i<count;i++){
-      const s=stream.slices[i];
-      point.subVectors(s.p,stream.centre.p).applyQuaternion(inverse).divideScalar(unit);
+      const s=stream.slices[i],point=knots[i].copy(s.exit||s.p);
+      // Pressure adds up how far an orbit here would have turned so far. It
+      // starts at nothing, so the wind-up begins without a jump, and the near
+      // side always leads. The distance to the hole does not change.
+      if(stream.whirl)point.applyAxisAngle(stream.whirl,Math.min(4.6,.82*s.pressure));
+      point.sub(stream.centre.p).applyQuaternion(inverse).divideScalar(unit);
+    }
+    for(let i=last;i>=0;i--){
+      const along=flow[i].subVectors(knots[Math.min(last,i+1)],knots[Math.max(0,i-1)]);
+      if(along.lengthSq()>1e-9)along.normalize();
+      else along.copy(i<last?flow[i+1]:outward);
+      // Carry one frame along from the outer end in small turns. It cannot
+      // flip over, even where the stream doubles back on itself.
+      if(i===last)frame.setFromUnitVectors(outward,along);
+      else frame.premultiply(hop.setFromUnitVectors(flow[i+1],along)).normalize();
+      u.bend.value[i].set(frame.x,frame.y,frame.z,frame.w);
+    }
+    for(let i=0;i<count;i++){
       // The galaxy halo extends beyond the disruption radius. It keeps
       // its original extent at entry and collapses with the outer gas.
-      point.addScaledVector(u.outward.value,(i/mid-1)*(1-body.radius/unit)*s.width);
-      u.path.value[i].set(point.x,point.y,point.z,s.width);
+      const {width}=stream.slices[i],p=knots[i];
+      p.addScaledVector(flow[i],(i/mid-1)*(1-body.radius/unit)*width);
+      u.path.value[i].set(p.x,p.y,p.z,width);
     }
   }
   return {u,update};
@@ -95,15 +138,26 @@ export function tidalUniforms(){
 export const tidalVertex=/* glsl */`
   uniform bool falling;
   uniform vec3 outward;
-  uniform vec4 path[${count}];
+  uniform vec4 path[${count}],bend[${count}];
+  // How the last displaced point was turned. Normals need the same turn.
+  vec4 twist=vec4(0.,0.,0.,1.);
+  vec3 swing(vec4 q,vec3 p){return p+2.*cross(q.xyz,cross(q.xyz,p)+q.w*p);}
   vec4 displace(vec3 p){
     if(!falling)return vec4(p,1.);
     float d=dot(outward,p);
-    float t=clamp(d+1.,0.,2.)*${mid}.;
-    int i=min(${count-2},int(t));
-    vec4 section=mix(path[i],path[i+1],t-float(i));
-    vec3 across=p-outward*clamp(d,-1.,1.);
-    return vec4(section.xyz+section.w*across,section.w);
+    // Rings and loose gas reach past the last slice. Ease them onto the end
+    // of the stream. A hard stop there left a flat cap.
+    float s=d/pow(1.+pow(abs(d),6.),1./6.);
+    float t=(s+1.)*${mid}.;
+    int i=int(clamp(t,0.,${count-2}.));
+    float f=t-float(i);
+    vec4 b=path[i],c=path[i+1],a=2.*b-c,e=2.*c-b;
+    if(i>0)a=path[i-1];
+    if(i<${count-2})e=path[i+2];
+    vec4 section=.5*(2.*b+f*(c-a+f*(2.*a-5.*b+4.*c-e+f*(3.*(b-c)+e-a))));
+    section.w=clamp(section.w,min(b.w,c.w),max(b.w,c.w));
+    twist=normalize(mix(bend[i],bend[i+1],f));
+    return vec4(section.xyz+section.w*swing(twist,p-outward*s),section.w);
   }`;
 
 // Render hot material stripped off the original body. A small spread in
@@ -127,10 +181,13 @@ export function tidalDust(group,u,cool){
         float angle=lane*2.4+.22*sin(5.*d+lane)+.31*(seed-.5);
         float span=sqrt(max(0.,1.-d*d));
         float radius=span*(.53+.47*fract(lane*.317)+.29*seed);
-        vec3 edge=(cos(angle)*a+sin(angle)*b)*radius;
-        vec4 q=displace(outward*d);
+        // Reach a little past the surface so the tail has gas in it as well.
+        vec4 q=displace(outward*d*1.5);
         if(q.w<=0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
-        vec3 p=q.xyz+edge*(.11+.97*q.w);
+        // The strands wrap round each other as the stream is squeezed.
+        angle+=3.4*(1.-q.w);
+        vec3 edge=swing(twist,cos(angle)*a+sin(angle)*b)*radius;
+        vec3 p=q.xyz+edge*(min(.11,2.4*q.w)+.97*q.w);
         float heat=1.-smoothstep(.043,.86,q.w);
         float gate=smoothstep(0.,.034,q.w)*smoothstep(.03,.43,1.-q.w);
         vec3 outer=cold?vec3(.22,.61,1.):vec3(1.,.59,.24);

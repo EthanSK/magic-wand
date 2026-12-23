@@ -1,9 +1,10 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
-import {jumpLight} from './arrivals.mjs';
+import {jumpLight,historic} from './arrivals.mjs';
 import {deepSky} from './phenomena.mjs';
 import {encounter} from './visitors.mjs';
 import {universe,aimPoint,halfHeight,visiting} from './orbit.mjs';
-import {celestial,grain,accretionRoll} from './worlds.mjs';
+import {tidalUniforms,tidalVertex} from './tides.mjs';
+import {celestial,wanderer,grain,solid} from './worlds.mjs';
 import {debris} from './flares.mjs';
 import {galaxy} from './galaxy.mjs';
 
@@ -16,156 +17,196 @@ function glow(size,shader,uniforms={}){
   }));
 }
 
-// Ethan asked for "beautiful colored nebula, like from actual images", then
-// for "3JS particles". The model is Webb's Cosmic Cliffs in Carina: hot young
-// stars above have blown a cavity into a wall of dust. The dust that survives
-// points back at them in spires, its lit edge glows, and the rest falls into
-// its own shadow. Nothing here is painted on. The dust has a density, and
-// the light is followed through it, so every ridge is lit for a reason.
-//
-// All of that is too slow to repeat every frame, so it is sculpted once while
-// the still picture is showing. Each frame then only reads two images and
-// moves the particles, which costs far less than the noise it replaces.
-const SPAN=9.5; // Width of the sculpted square, in units at the brass rim.
-const sculpture=grain+/* glsl */`
-  varying vec2 v;
-  uniform bool nearby;
-  // The star cluster is out of frame, above and a little to the right.
-  const vec2 cluster=vec2(1.1,8.5);
-  vec2 slope(vec2 i){float a=TAU*hash(i);return vec2(cos(a),sin(a));}
-  // Gradient noise, about -1 to 1. It has none of the square blotches that
-  // made the old gas look like marble.
-  float wave(vec2 p){
-    vec2 i=floor(p),f=p-i,u=f*f*f*(f*(f*6.-15.)+10.);
-    return 1.4*mix(
-      mix(dot(slope(i),f),dot(slope(i+vec2(1.,0.)),f-vec2(1.,0.)),u.x),
-      mix(dot(slope(i+vec2(0.,1.)),f-vec2(0.,1.)),dot(slope(i+1.),f-1.),u.x),u.y);
+// Ethan on the last sky: "I don't want like the new nebula added now, the
+// brown stuff just stuck at the bottom. Remove that." A nebula is not a
+// backdrop here. Each is a thing in the sky, in real depth and in colour. It
+// can be caught, thrown, stirred with the hand, flown through, and drawn
+// into a black hole a thread at a time. It is only particles, so there is no
+// surface to fold or go angular while that happens.
+const motes=12500,puffs=2100;
+const nebulaVertex=grain+solid+tidalVertex+/* glsl */`
+  attribute float chance;
+  uniform int form;
+  uniform float time,scale,share,vigour,seed,beams;
+  uniform vec3 inner,middle,outer,lag;
+  uniform vec4 touch,guest;
+  varying vec3 ink;
+  varying float kind;
+  vec3 swirl(vec3 p){
+    return vec3(noise3(p),noise3(p+17.3),noise3(p+41.9))*2.-1.;
   }
-  float drift(vec2 p){
-    float n=0.,s=.55;
-    for(int i=0;i<4;i++){n+=s*wave(p);p=mat2(1.6,-1.2,1.2,1.6)*p+17.3;s*=.48;}
-    return n;
+  vec3 heading(float a,float b){
+    float h=2.*b-1.;return vec3(sqrt(max(0.,1.-h*h))*vec2(cos(TAU*a),sin(TAU*a)),h);
   }
-  // How deep a point is inside one bank of dust, then its lumpiness. Work
-  // outwards from the cluster, not up the screen. The front then curves round
-  // the cavity and every spire leans towards the light that carved it.
-  vec2 bank(vec2 p,vec2 sway,float level,float id){
-    vec2 d=vec2(p.x+sway.x-cluster.x,cluster.y-p.y-sway.y);
-    float s=length(d),a=atan(d.x,d.y)*9.,k=id*13.7+2.3;
-    // Broad shoulders, then narrow spires in some places and not others.
-    float some=smoothstep(-.35,.45,wave(vec2(a*.34-k,k)));
-    float rise=.92*pow(1.-abs(wave(vec2(a*.46+k,s*.22+k))),3.);
-    rise+=some*.44*pow(1.-abs(wave(vec2(a*1.27+k*1.7,s*.31+.4))),4.);
-    rise+=some*.19*pow(1.-abs(wave(vec2(a*3.4-k,s*.55+.7))),5.);
-    float lumps=0.,w=.5;
-    vec2 r=vec2(a*1.8,s*1.15)+k;
-    for(int i=0;i<6;i++){
-      lumps+=w*abs(wave(r));r=mat2(1.6,-1.2,1.2,1.6)*r+9.1;w*=.57;
-    }
-    return vec2(s-level+rise-.5+.85*(lumps-.3),lumps);
-  }
-  // Colour is already multiplied by coverage.
-  vec4 cliff(vec2 p,float level,float id){
-    vec2 w=p*.55+id*7.3;
-    vec2 sway=.75*vec2(drift(w),drift(w+31.7));
-    sway.x+=.16*drift(p*1.9+id);
-    vec2 here=bank(p,sway,level,id);
-    float f=here.x,rough=.5+1.6*here.y;
-    // Add up the dust between this point and the cluster. Short steps come
-    // first, because they decide how crisp the lit edge looks.
-    vec2 up=normalize(cluster-p);
-    float dust=0.,t=0.,h=.014;
-    for(int i=0;i<10;i++){
-      vec2 b=bank(p+up*(t+.5*h),sway,level,id);
-      dust+=h*smoothstep(0.,.08,b.x)*(.3+1.4*b.y);
-      t+=h;h*=1.5;
-    }
-    float cover=smoothstep(-.008,.035,f);
-    // Rust, ochre and plum in broad regions, as different grains and gases.
-    vec3 tint=mix(vec3(.34,.10,.055),vec3(.66,.31,.12),clamp(.5+1.5*drift(p*.9+id*5.1+60.),0.,1.));
-    tint=mix(tint,vec3(.34,.085,.17),.75*smoothstep(.05,.42,drift(p*.5+id*3.3+90.)));
-    float sun=.45+.95*smoothstep(-.3,.35,drift(p*.6+id*2.1+120.));
-    // Red light travels furthest into dust. The skin is almost white, then
-    // gold, then rust, then near black.
-    vec3 c=tint*(.05+.92*exp(-2.3*dust))*rough;
-    c+=vec3(1.,.50,.19)*.34*exp(-11.*dust)+vec3(1.,.87,.68)*.42*exp(-46.*dust);
-    c*=sun;
-    // A little cool light from our side gives the shadows some form without
-    // lifting their blacks.
-    float beside=bank(p+vec2(-.036,.044),sway,level,id).x;
-    float face=clamp(.5-5.*(beside-f),0.,1.);
-    c+=vec3(.026,.042,.074)*face*face*rough;
-    // Gas boils off the lit edge and streams away, rose first and then teal.
-    vec2 d=vec2(p.x-cluster.x,cluster.y-p.y);
-    float off=max(0.,-f),stream=.5+.5*wave(vec2(atan(d.x,d.y)*45.,length(d)*.55)+sway*3.+id*11.);
-    vec3 mist=mix(vec3(.85,.36,.24),vec3(.13,.40,.50),smoothstep(0.,.5,off));
-    mist*=.42*stream*stream*exp(-4.*off-2.5*dust)*sun*(1.-cover);
-    return vec4((1.-exp(-1.15*c))*cover+mist,.985*cover);
-  }
-  // The hollow above. Mostly near black, so the hole and the worlds have
-  // somewhere dark to sit, opening into teal towards the cluster.
-  vec4 cavity(vec2 p){
-    vec2 w=vec2(drift(p*.42+3.1),drift(p*.42+44.7));
-    float veil=clamp(.46+1.5*drift(p*.5+w*1.7+8.),0.,1.);
-    float silk=clamp(.5+1.4*drift(p*1.9+w*3.+23.),0.,1.);
-    float body=smoothstep(.2,.95,.7*veil+.4*silk);
-    float thread=pow(1.-abs(wave(p*.9+w*2.6+70.)),9.)*veil;
-    float lit=exp(-.36*length(p-vec2(2.1,3.2)));
-    vec3 c=vec3(.035,.10,.22)*veil*veil+vec3(.10,.36,.43)*body*body*lit;
-    c+=vec3(.060,.021,.066)*(1.-veil)*silk*silk+vec3(.032,.067,.080)*thread;
-    return vec4(1.-exp(-1.4*c),.08+.5*body);
+  // Push gas out of the way of something passing through, and round it.
+  vec3 part(vec3 p,vec4 by,float grip,out float lit){
+    vec3 away=p-by.xyz;
+    lit=by.w*exp(-dot(away,away)*grip);
+    vec3 n=away/max(.05,length(away));
+    return lit*(.26*n+.34*vec3(-n.y,n.x,.2*n.z));
   }
   void main(){
-    vec2 p=(v-.5)*${SPAN.toFixed(1)};
-    if(length(p)>${(SPAN/2+.03).toFixed(2)}){gl_FragColor=vec4(0.);return;}
-    vec4 c;
-    if(nearby){
-      vec4 wall=cliff(p,9.,1.),fore=cliff(p,10.,2.);
-      fore.rgb*=.8;
-      c=fore+wall*(1.-fore.a);
+    float id=float(gl_VertexID),u=position.x,v=position.y,w=position.z,x=chance;
+    bool star=id<30.,puff=!star&&id<${puffs+30}.;
+    kind=star?2.:puff?1.:0.;
+    float a=TAU*u,h=2.*v-1.;
+    // hue: 0 inner, 1 middle, 2 outer. lum: how brightly this bit glows.
+    float hue=1.,lum=1.,spread=(w+x-1.);
+    vec3 dir=heading(u,v),p=dir;
+    if(form==0){
+      // Ring and Helix: a barrel of gas seen down its length, so the middle
+      // looks hollow. Blue inside, where the dead star's light is hardest.
+      float knot=noise3(vec3(3.*cos(a),3.*sin(a),seed));
+      float r=.60+.17*spread+.10*(knot-.5);
+      p=vec3(r*cos(a),.88*r*sin(a),.36*h*(1.-.5*spread*spread));
+      hue=2.*smoothstep(.45,.76,r);lum=.45+1.1*knot;
+      if(x<.2){r=.47*sqrt(w);p=vec3(r*cos(a),.88*r*sin(a),.3*h);hue=.1;lum=.42;}
+      else if(x>.86){
+        // Knots of gas pointing back at the star, each with a faint tail.
+        float k=floor(u*46.),b=TAU*(k+hash(vec2(k,seed)))/46.;
+        r=.74+.32*w;p=vec3(r*cos(b+.014*h),.88*r*sin(b+.014*h),.22*(hash(vec2(k,9.))-.5));
+        hue=2.;lum=.95*exp(-3.4*w)+.12;
+      }
+    }else if(form==1){
+      // Crab: a cage of bright filaments round a ball of blue light.
+      if(x<.34){
+        p=dir*.60*pow(w,.45)*vec3(1.,.74,.82);hue=0.;lum=.75;
+      }else{
+        float k=floor(u*34.);
+        vec3 from=heading(hash(vec2(k,1.+seed)),hash(vec2(k,2.+seed)));
+        vec3 to=heading(hash(vec2(k,3.+seed)),hash(vec2(k,4.+seed)));
+        p=normalize(mix(from,to,v)+.001)*(.96-.36*sin(PI*v)*hash(vec2(k,5.)));
+        p+=.13*swirl(p*3.2+k)+.018*(2.*vec3(w,x,fract(w*91.7))-1.);
+        p*=vec3(1.,.74,.82);hue=.9+1.1*hash(vec2(k,6.));lum=.35+1.6*noise3(p*7.+k);
+      }
+    }else if(form==2){
+      // Orion: a bright hollow in a cloud, opened by a handful of new stars.
+      p=dir*pow(w,.5);
+      p+=.42*swirl(p*1.7+seed)+.16*swirl(p*4.4+seed);
+      float fibre=fold(p*3.1+seed),near=length(p-vec3(-.12,.06,.1));
+      lum=2.6*sq(smoothstep(.3,.68,fibre))*(.35+1.1*exp(-2.2*near))+.05;
+      hue=clamp(1.75*near+.9*(fibre-.48),0.,2.);p*=.92;
+    }else if(form==3){
+      // Butterfly: two lobes blown out of a tight waist.
+      float s=sign(h),t=pow(abs(h),.8),grooves=noise3(vec3(5.*cos(a),5.*sin(a),1.4*t+seed));
+      float r=(.05+.62*pow(t,1.25)*(1.15-.5*t))*(.84+.2*w+.14*(grooves-.5));
+      p=vec3(r*cos(a),s*1.02*t,.8*r*sin(a));
+      p+=.05*swirl(p*5.+seed);
+      hue=2.*smoothstep(.12,.95,t+.3*(grooves-.5));lum=(.3+1.7*sq(grooves))*(1.25-.75*t);
+    }else if(form==4){
+      // Cat's Eye: shells inside shells, each thrown off at a new angle.
+      float k=floor(x*5.);
+      if(k<3.){
+        p=dir*(1.+.03*spread)*vec3(.27+.09*k,.54-.03*k,.30+.06*k);
+        p.xy=turn(.75*k+seed)*p.xy;p+=.03*swirl(p*8.+k);
+        hue=.55*k;lum=.8+.6*noise3(p*9.);
+      }else{
+        k=floor(w*5.);p=dir*(.58+.095*k+.006*spread);hue=1.35+.13*k;lum=.42-.04*k;
+      }
+    }else if(form==5){
+      // Veil: what is left of a star that blew up. Sheets seen edge-on make
+      // bright ropes, blue where it is hottest and red where it has cooled.
+      float ripple=noise3(dir*2.6+seed),rope=1.-abs(2.*noise3(dir*4.2+1.4*ripple+seed)-1.);
+      p=dir*(.90+.11*(ripple-.5)+.012*spread);
+      lum=2.2*pow(rope,5.)*smoothstep(.28,.62,noise3(dir*1.6+seed+8.))+.03;
+      hue=clamp(3.2*(ripple-.2),0.,2.);
     }else{
-      // The far ridge is seen through more gas, so it is dimmer and bluer.
-      vec4 ridge=cliff(p,8.45,0.);
-      ridge.rgb=ridge.rgb*.62+ridge.a*vec3(.016,.036,.058);
-      c=ridge+cavity(p)*(1.-ridge.a);
+      // Rosette: petals round a clearing with a young cluster in it.
+      float petal=noise3(vec3(2.3*cos(a),2.3*sin(a),seed)),r=.33+.62*sqrt(w)*(.68+.6*petal);
+      p=vec3(r*cos(a),r*sin(a),.3*h*(.4+r));p+=.12*swirl(p*3.6+seed);
+      float fibre=fold(p*4.+seed);
+      lum=2.4*sq(smoothstep(.3,.66,fibre))+.06;hue=clamp(.6+1.9*(r-.36),0.,2.);
     }
-    // Half a level of noise stops the dark gradients breaking into bands.
-    gl_FragColor=vec4(c.rgb+(hash(gl_FragCoord.xy)-.5)/255.,c.a);
+    if(star){
+      // The star that made it, then any cluster still inside.
+      bool first=id<1.,cluster=form==2||form==6;
+      p=first?vec3(0.):.34*(vec3(u,v,w)*2.-1.)*(.3+x);
+      lum=first?1.:cluster?.25+.75*x*x:0.;
+    }
+    // Slow turbulence, larger when it has just been knocked about.
+    p+=(.018+.05*vigour)*swirl(p*2.3+vec3(0.,.07*time,seed));
+    // Loose outer gas is left behind when the whole cloud is thrown.
+    p-=lag*(.05+.4*x*x)*dot(p,p);
+    float lit,pass;
+    p+=part(p,touch,7.,lit);p+=part(p,guest,9.,pass);
+    vec4 q=displace(p*(1.+.12*vigour));
+    float seen=star?1.:1.-smoothstep(share-.06,share,fract(id*.618034));
+    if(q.w<=0.||seen<=0.||lum<=.02){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+    vec3 tint=hue<1.?mix(inner,middle,hue):mix(middle,outer,hue-1.);
+    float bright=pow(fract(id*.7548777+w),6.);
+    ink=tint*lum*(puff?.082:(.17+1.5*bright)/sqrt(share));
+    if(!puff&&!star)ink=mix(ink,vec3(dot(ink,vec3(.4))),.35*bright);
+    if(star)ink=mix(inner,vec3(1.),.72)*lum*(1.+beams*.4*sin(time*8.));
+    ink*=1.+1.5*vigour+2.4*lit+1.2*pass;
+    // It heats up as it is squeezed into the stream.
+    float squeeze=1.-smoothstep(.06,.75,q.w);
+    ink=mix(ink,vec3(1.,.72,.44)*(.10+.5*bright)*(puff?.3:1.),.7*squeeze)*seen*smoothstep(0.,.05,q.w);
+    float size=puff?scale*(.10+.09*x)*(.25+.75*q.w):star?(lum>.9?17.:7.)*sqrt(scale/150.):(.95+1.5*bright)*sqrt(scale/150.);
+    gl_PointSize=clamp(size,1.,puff?72.:30.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(q.xyz,1.);
+  }`;
+const nebulaFragment=/* glsl */`
+  varying vec3 ink;varying float kind;
+  void main(){
+    vec2 p=gl_PointCoord-.5;
+    float d=dot(p,p)*4.;
+    if(d>1.)discard;
+    float soft=(1.-d)*(1.-d);
+    float light=kind<.5?soft:kind<1.5?soft*soft:exp(-34.*d)+.3*soft*exp(-min(abs(p.x),abs(p.y))*38.);
+    gl_FragColor=vec4(ink*light,1.);
   }`;
 
-// Thousands of specks take their colour and height from the gas beneath them,
-// so they thicken along the lit ridges and nearly vanish in shadow. A third
-// of them come loose and drift towards the cluster. They sit at different
-// depths, which is what makes the wall feel solid when the view moves.
-const speckCount=26000;
-const speck=/* glsl */`
-  uniform sampler2D gas;
-  uniform float phase,scale,share;
-  varying vec3 ink;
-  void main(){
-    float seed=position.z,id=float(gl_VertexID)/${speckCount}.,a=6.283185*position.y;
-    vec2 p=4.55*sqrt(position.x)*vec2(cos(a),sin(a));
-    vec4 g=textureLod(gas,p/${SPAN.toFixed(1)}+.5,1.);
-    float light=dot(g.rgb,vec3(.35,.5,.15)),young=step(.988,seed)*step(.5,g.a);
-    float seen=1.-smoothstep(share-.05,share,id);
-    // Skip unlit specks here, before the graphics chip has to blend them.
-    if(seen<=0.||max(light-.035,young)<=0.){
-      gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;
+export function nebula(r,surface,random,bodies){
+  const count=30+puffs+motes,seeds=new Float32Array(3*count),chance=new Float32Array(count);
+  for(let i=0;i<count;i++){
+    chance[i]=random();
+    for(let k=0;k<3;k++)seeds[3*i+k]=random();
+  }
+  const cloud=new T.BufferGeometry();
+  cloud.setAttribute('position',new T.BufferAttribute(seeds,3));
+  cloud.setAttribute('chance',new T.BufferAttribute(chance,1));
+  const tides=tidalUniforms(),v3=()=>({value:new T.Vector3()});
+  const u={...tides.u,form:{value:0},time:{value:0},scale:{value:1},share:{value:1},vigour:{value:0},
+    seed:{value:0},beams:{value:0},inner:v3(),middle:v3(),outer:v3(),lag:v3(),
+    touch:{value:new T.Vector4()},guest:{value:new T.Vector4()}};
+  const points=new T.Points(cloud,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+    blending:T.AdditiveBlending,vertexShader:nebulaVertex,fragmentShader:nebulaFragment}));
+  points.frustumCulled=false;points.renderOrder=1;
+  const gas=new T.Group(),size=2.25*r;gas.scale.setScalar(size);gas.add(points);surface.add(gas);
+  const turned=new T.Quaternion(),local=new T.Vector3();
+  let worn=null,last=null,warmth=0;
+  return (time,body,sun,pixels,companion,camera,aim,hover)=>{
+    const {look,stream}=body,dt=last===null?0:Math.max(0,Math.min(.6,time-last));last=time;
+    if(look!==worn){
+      worn=look;gas.rotation.set(0,0,0);
+      for(const [key,value] of Object.entries(look.paint)){
+        if(Array.isArray(value))u[key].value.fromArray(value);else u[key].value=value;
+      }
     }
-    float bright=pow(fract(id*971.3+seed),5.);
-    float loose=step(fract(seed*13.7),.34)*(1.-young);
-    float age=fract(id*617.3+phase*mix(.008,.019,fract(seed*91.3)));
-    p+=loose*age*(.5*age*normalize(vec2(1.1,8.5)-p)
-      +.035*vec2(sin(phase*.21+seed*40.),cos(phase*.17+seed*63.)));
-    float fade=mix(1.,4.*age*(1.-age),loose);
-    ink=g.rgb*(.10+1.6*bright)*fade;
-    // A few stars are still being born inside the dust, and look red.
-    ink=mix(ink,mix(vec3(1.,.38,.20),vec3(1.,.84,.66),fract(id*411.7))*(.24+.7*bright),young);
-    ink*=seen;
-    float z=-5.1+2.3*(fract(seed*37.1)-.3)+.8*light;
-    gl_PointSize=clamp((.8+.9*bright+1.1*young)*sqrt(scale/150.),1.,4.);
-    gl_Position=projectionMatrix*modelViewMatrix*vec4(p*(1.-z/8.),z,1.);
-  }`;
+    if(!stream)gas.rotation.y+=dt*look.day;
+    const unit=size*surface.parent.scale.x,wide=pixels*2.25;
+    turned.copy(surface.parent.quaternion).multiply(surface.quaternion).multiply(gas.quaternion).invert();
+    u.time.value=time;u.scale.value=wide;u.vigour.value=body.excited;
+    u.share.value=Math.min(1.06,Math.max(.4,.24+wide/330));
+    u.lag.value.copy(body.wake).applyQuaternion(turned).divideScalar(unit).clampLength(0,3.4).multiplyScalar(.45);
+    // The hand reaches the gas along the line of sight, at the gas's depth.
+    const depth=1-body.p.z/8;
+    const pointing=stream?0:hover;
+    warmth+=(pointing-warmth)*(1-Math.exp(-dt*7));
+    local.set(aim.x*depth-body.p.x,aim.y*depth-body.p.y,0).applyQuaternion(turned).divideScalar(unit);
+    u.touch.value.set(local.x,local.y,local.z,warmth);
+    // Whatever solid thing is deepest inside opens a channel.
+    let nearest=null,gap=1.5;
+    for(const other of bodies){
+      if(other===body||other.kind==='cloud'||other.phase!=='orbit'||other.scale<.5)continue;
+      const d=other.p.distanceTo(body.p)/unit;
+      if(d<gap){gap=d;nearest=other;}
+    }
+    if(nearest)local.subVectors(nearest.p,body.p).applyQuaternion(turned).divideScalar(unit);
+    u.guest.value.set(local.x,local.y,local.z,nearest?.9*(1-T.MathUtils.smoothstep(gap,.8,1.5)):0);
+    tides.update(body,gas,unit);
+  };
+}
 
 // A few bright foreground stars, placed by eye in the gaps between the
 // worlds. Six long spikes and two short ones are what Webb's mirror makes.
@@ -202,57 +243,8 @@ const beaconFragment=/* glsl */`
     gl_FragColor=vec4((ink*light+mix(ink,vec3(1.),.8)*1.3*core)*(1.-smoothstep(.7,1.,r)),1.);
   }`;
 
-export async function nebula(renderer,random){
-  const carving=new T.ShaderMaterial({uniforms:{nearby:{value:false}},fragmentShader:sculpture,
-    depthTest:false,depthWrite:false,blending:T.NoBlending,
-    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}'});
-  const sheet=new T.Mesh(new T.PlaneGeometry(2,2),carving),bench=new T.Scene(),view=new T.Camera();
-  sheet.frustumCulled=false;bench.add(sheet);
-  // Carve in strips and let go between them. One long draw could stall the
-  // page or be cut off by the graphics driver.
-  async function carve(nearby,wanted){
-    const size=Math.min(wanted,renderer.capabilities.maxTextureSize),rows=128;
-    const target=new T.WebGLRenderTarget(size,size,{depthBuffer:false,generateMipmaps:false,
-      minFilter:T.LinearMipmapLinearFilter,magFilter:T.LinearFilter});
-    target.scissorTest=true;
-    carving.uniforms.nearby.value=nearby;
-    for(let y=0;y<size;y+=rows){
-      target.scissor.set(0,y,size,Math.min(rows,size-y));
-      // Build the smaller copies for the short header once, at the end.
-      target.texture.generateMipmaps=y+rows>=size;
-      renderer.setRenderTarget(target);
-      try{renderer.render(bench,view);}finally{renderer.setRenderTarget(null);}
-      await new Promise(done=>setTimeout(done));
-    }
-    return target;
-  }
-  const far=await carve(false,1536),near=await carve(true,2560);
-  carving.dispose();sheet.geometry.dispose();
-  const group=new T.Group();
-  const u={gas:{value:near.texture},phase:{value:0},scale:{value:1},share:{value:1},sill:{value:0}};
-  for(const [target,depth,order,shade] of [[far,-9.4,-4,0],[near,-5.1,-3,.62]]){
-    const layer=new T.Mesh(new T.CircleGeometry(SPAN/2*(1-depth/8),128),new T.ShaderMaterial({
-      transparent:true,premultipliedAlpha:true,depthWrite:false,vertexShader:panel,
-      uniforms:{gas:{value:target.texture},shade:{value:shade},sill:u.sill},
-      // The thick brass rim shades the sky just inside it. Without that the
-      // view looks stuck onto the frame, not seen through it.
-      fragmentShader:`uniform sampler2D gas;uniform float shade,sill;varying vec2 v;
-        void main(){
-          vec4 c=texture2D(gas,v);
-          float k=shade*smoothstep(2.9,4.05,length((v-.5)*${SPAN.toFixed(1)}-vec2(0.,sill)));
-          gl_FragColor=vec4(c.rgb*(1.-k),mix(c.a,1.,k));
-        }`
-    }));
-    layer.position.z=depth;layer.renderOrder=order;group.add(layer);
-  }
-  const paint={uniforms:u,transparent:true,depthWrite:false,blending:T.AdditiveBlending};
-  const seeds=new Float32Array(3*speckCount);
-  for(let i=0;i<seeds.length;i++)seeds[i]=random();
-  const cloud=new T.BufferGeometry();
-  cloud.setAttribute('position',new T.BufferAttribute(seeds,3));
-  const specks=new T.Points(cloud,new T.ShaderMaterial({...paint,vertexShader:speck,
-    fragmentShader:`varying vec3 ink;
-      void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(ink*exp(-11.*dot(p,p)),1.);}`}));
+function brightStars(){
+  const u={phase:{value:0},scale:{value:1}};
   const places=new Float32Array(3*beacons.length),glare=new Float32Array(4*beacons.length);
   const cold=new T.Vector3(.60,.80,1),hot=new T.Vector3(1,.66,.38),ink=new T.Vector3();
   beacons.forEach(([x,y,size,warmth],i)=>{
@@ -263,23 +255,16 @@ export async function nebula(renderer,random){
   const points=new T.BufferGeometry();
   points.setAttribute('position',new T.BufferAttribute(places,3));
   points.setAttribute('glare',new T.BufferAttribute(glare,4));
-  const bright=new T.Points(points,new T.ShaderMaterial({...paint,
-    vertexShader:beaconVertex,fragmentShader:beaconFragment}));
-  specks.frustumCulled=bright.frustumCulled=false;
-  specks.renderOrder=-2;bright.renderOrder=-1;
-  group.add(specks,bright);
-  return {group,gas:near.texture,update(time,scale,open){
-    u.phase.value=time;u.scale.value=scale;u.sill.value=-.39*(1-open);
-    // Fewer specks in the small header, where they would crowd into noise.
-    const share=u.share.value=Math.min(1.05,Math.max(.22,(scale/420)**1.25));
-    cloud.setDrawRange(0,Math.min(speckCount,Math.ceil(share*speckCount)));
-  },dispose(){far.dispose();near.dispose();}};
+  const stars=new T.Points(points,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+    blending:T.AdditiveBlending,vertexShader:beaconVertex,fragmentShader:beaconFragment}));
+  stars.frustumCulled=false;stars.renderOrder=-1;
+  return {stars,update(time,scale){u.phase.value=time;u.scale.value=scale;}};
 }
 
 // The Roman image stays intact behind a second sky of individual stars.
 // Each has a depth, a resting position and momentum. Short exposures trace
 // their paths instead of drawing a single rotating picture. — GPT-6.3 Astra
-function starfield(space,random,gas){
+function starfield(space,random){
   const count=5200,home=new Float32Array(count*3),velocity=new Float32Array(count*2);
   const stars=new Float32Array(home.length),colours=new Float32Array(home.length);
   const tails=new Float32Array(count*6),tints=new Float32Array(count*6);
@@ -305,18 +290,13 @@ function starfield(space,random,gas){
   }
   const paint={depthWrite:false,transparent:true,vertexColors:true,blending:T.AdditiveBlending};
   const points=new T.Points(cloud(stars,colours),new T.ShaderMaterial({...paint,
-    uniforms:{size:{value:1},strength:{value:1},clock:{value:0},gas:{value:gas}},
-    vertexShader:`uniform sampler2D gas;uniform float size,strength,clock;varying vec3 ink;varying float ray;
+    uniforms:{size:{value:1},strength:{value:1},clock:{value:0}},
+    vertexShader:`uniform float size,strength,clock;varying vec3 ink;varying float ray;
       void main(){
         float id=float(gl_VertexID);
         float pulse=sin(id*67.+clock*(.75+color.g*1.4));
         ray=smoothstep(.69,.84,color.g);
         ink=color*strength*(.94+.08*pulse+.67*ray);
-        // Most of these stars are behind the dust. It dims and reddens them
-        // as they pass, so the cliffs read as solid. One in six is in front.
-        vec2 at=position.xy/(1.-position.z/8.);
-        float wall=textureLod(gas,at/${SPAN.toFixed(1)}+.5,2.).a*step(.16,fract(id*.618034));
-        ink*=mix(vec3(1.),vec3(.16,.08,.04),wall);
         gl_PointSize=clamp(size*(.85+1.75*color.g),1.,5.)*(1.+ray*3.);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 ink;varying float ray;
@@ -331,7 +311,7 @@ function starfield(space,random,gas){
   points.frustumCulled=trails.frustumCulled=false;
   space.add(points,trails);
   let pull=0;
-  return (dt,aim,hole,height,hover,cast)=>{
+  return (dt,aim,hole,height,hover,cast,second=null,quake=0)=>{
     const gain=cast?1-cast.fade:0;
     pull+=(gain-pull)*(1-Math.exp(-dt*5));
     const force=.26*hover+pull;
@@ -358,8 +338,20 @@ function starfield(space,random,gas){
       const tide=force*(16.+22.*layer)/(.177+.86*layer*layer+r2*r2);
       const sink=.89/(.13+hx*hx+hy*hy);
       const drag=.22+.98*layer;
-      const ax=tide*(-drag*dx-dy)+sink*(hy-.41*hx)+4*(home[j]-x);
-      const ay=tide*(-drag*dy+dx)+sink*(-hx-.41*hy)+4*(home[j+1]-y);
+      let ax=tide*(-drag*dx-dy)+sink*(hy-.41*hx)+4*(home[j]-x);
+      let ay=tide*(-drag*dy+dx)+sink*(-hx-.41*hy)+4*(home[j+1]-y);
+      if(second){
+        // The smaller hole turns the other way, so the stars between the
+        // two are pulled into a visible shear.
+        const sx=x-second.x,sy=y-second.y,s=.42/(.09+sx*sx+sy*sy);
+        ax-=s*(sy+.41*sx);ay+=s*(sx-.41*sy);
+      }
+      if(quake>0){
+        // The merger rings space. A front of moving stars runs outwards.
+        const far=Math.sqrt(hx*hx+hy*hy)+.001,front=(far-quake*2.1)*3.2;
+        const kick=26*Math.exp(-front*front-quake*1.1)/far;
+        ax+=kick*hx;ay+=kick*hy;
+      }
       const vx=velocity[k]=velocity[k]*falloff+ax*(1-falloff)/damping;
       const vy=velocity[k+1]=velocity[k+1]*falloff+ay*(1-falloff)/damping;
       tails[t]=stars[j]=(x+dt*vx)*depth;
@@ -402,8 +394,9 @@ function visitors(space){
   };
 }
 
-export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,gas){
-  const sim=universe(firstPass),space=new T.Group(),aim=new T.Vector3();
+export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,seed){
+  const sim=universe(firstPass,seed),space=new T.Group(),aim=new T.Vector3();
+  const lamps=brightStars();skyScene.add(lamps.stars);
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
   const distant=new T.Group();
   distant.position.copy(space.position);distant.scale.copy(space.scale);skyScene.add(distant);
@@ -412,10 +405,16 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
   const models=sim.bodies.map(body=>{
     const {kind,radius:r}=body,group=new T.Group(),surface=new T.Group();
     group.add(surface);
-    const spiral=kind==='spiral'||kind==='whorl',warm=['void','sun','whorl','rings'].includes(kind);
-    (spiral?distant:space).add(group);
-    const visitor=visiting.includes(kind);
-    const paint=visitor?encounter(surface,r,guests,lighting,sim.bodies):spiral?galaxy(kind,r,surface,discs):celestial(kind,r,surface,maps);
+    const spiral=kind==='spiral'||kind==='whorl',warm=['void','rogue','sun','whorl','rings'].includes(kind);
+    // Gas and galaxies go behind the lens, so a hole passing in front of one
+    // bends it. Planets, stars and ships stay sharp in front.
+    const deep=spiral||kind==='cloud';
+    (deep?distant:space).add(group);
+    const visitor=visiting.includes(kind)||historic.includes(kind);
+    const paint=visitor?encounter(surface,r,guests,lighting,sim.bodies):spiral?galaxy(kind,r,surface,discs)
+      :kind==='cloud'?nebula(r,surface,random,sim.bodies)
+      :kind==='world'||kind==='star'?wanderer(kind,r,surface)
+      :celestial(body.axis?'void':kind,r,surface,maps);
     const companion=sim.bodies.find(b=>b!==body&&['rings','ocean'].includes(b.kind));
     const rest=kind==='whorl'?1.08:spiral?.53:0;
     surface.rotation.x=rest;
@@ -427,11 +426,13 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
         gl_FragColor=vec4(tint*energy*exp(-d*6.)*(1.-smoothstep(.27,.5,d)),1.);
       }`,{tint:{value:warm?new T.Vector3(1,.56,.26):new T.Vector3(.19,.62,1)},energy:{value:0}});
     group.add(shine);
-    return {group,surface,paint,shine,body,rest,companion,spiral,visitor};
+    // The meshes are built once at this size. A new occupant of the slot, or
+    // a hole that has just grown, only changes the scale.
+    return {group,surface,paint,shine,body,rest,companion,spiral,visitor,base:r,worn:null};
   });
   const jump=jumpLight(space);
   const flares=sim.flares.map(()=>debris(space,random));
-  const field=starfield(distant,random,gas),visit=visitors(distant);
+  const field=starfield(distant,random),visit=visitors(distant);
   const event=deepSky(distant,random,firstPass);
   // No reticle chasing the nearest world. The light at the end of the
   // strand settles onto the one the hand actually caught.
@@ -452,9 +453,9 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
         gl_FragColor=vec4(mix(vec3(.14,.36,1.),vec3(1.,.55,.14),t)*power*t*exp(-dot(p,p)*17.),1.);}`
   }));
   wake.frustumCulled=false;space.add(wake);
-  const releaseAim=new T.Vector3(),target=new T.Vector3(),holeCentre=new T.Vector3();
-  const blackHole=sim.bodies.find(b=>b.kind==='void');
-  const disc=models.find(({body})=>body===blackHole).surface;
+  const releaseAim=new T.Vector3(),target=new T.Vector3();
+  const [blackHole,rogue]=sim.wells,visible=body=>body&&body.phase!=='waiting'&&body.scale>.01;
+  const centres=sim.wells.map(()=>new T.Vector3());
   let lastBody=null,brightness=0;
   let previousTime=null;
   return (time,x,y,cast,open,height,aspect,hover,camera,zoom=0)=>{
@@ -467,14 +468,22 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     const selected=sim.update(dt,aim,cast,open,flick?releaseAim:null,half);
     jump(sim.bodies.at(-1));
     visit(time);
-    field(dt,aim,blackHole.p,height,hover,cast);
+    const quake=blackHole.quake??9;
+    field(dt,aim,blackHole.p,height,hover,cast,visible(rogue)?rogue.p:null,quake<2.6?quake:0);
     event(time,cast,aim,selected,height,half);
     eye.subVectors(camera,space.position).divide(space.scale);
     const scale=height/(2*half);
-    for(const {group,surface,paint,shine,body,rest,companion,spiral,visitor} of models){
+    lamps.update(time,scale);
+    for(const model of models){
+      const {group,surface,paint,shine,body,rest,companion,spiral,visitor,base}=model;
       group.position.copy(body.p);
       group.visible=!!body.breakup||body.phase!=='gone'&&body.scale>.001;
       if(!group.visible)continue;
+      if(body.look&&body.look!==model.worn){
+        const {tilt,pitch,beam}=model.worn=body.look;
+        surface.rotation.set(0,0,0);group.rotation.set(pitch,0,tilt);
+        shine.material.uniforms.tint.value.set(beam.a.r,beam.a.g,beam.a.b);
+      }
       // Spin the arms around the disc normal. A flick never flips the whole galaxy.
       if(!spiral&&!visitor&&!body.breakup&&!body.stream){
         surface.rotation.x+=body.spin.x*dt;surface.rotation.y+=body.spin.y*dt;
@@ -488,13 +497,16 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
           }
         }
       }
-      group.scale.setScalar(body.breakup?1:body.scale*(1+body.hit*.065));
-      const pixels=body.radius*group.scale.x*scale/(1-body.p.z/8);
-      paint(time,body,sun,pixels,companion,eye);
-      shine.material.uniforms.energy.value=visitor?0:(body.breakup?Math.exp(-body.elapsed*9):.82*body.hit)+(body===selected?.21*sim.grip:0);
+      group.scale.setScalar(body.breakup?1:body.scale*(1+body.hit*.065)*body.radius/base);
+      const pixels=base*group.scale.x*scale/(1-body.p.z/8);
+      paint(time,body,sun,pixels,companion,eye,aim,cast?1:hover);
+      shine.material.uniforms.energy.value=visitor?0:(body.breakup?Math.exp(-body.elapsed*9):(body.axis?.25:.82)*body.hit)+(body===selected?.21*sim.grip:0);
     }
-    const roll=accretionRoll(disc.rotation);
-    sim.flares.forEach((event,i)=>flares[i](event,blackHole.p,roll,height));
+    // A jet stays with the hole that made it, along the axis it has now.
+    sim.flares.forEach((event,i)=>{
+      const well=event.source?.axis?event.source:blackHole;
+      flares[i](event,well.p,well.axis.roll,height);
+    });
     const grip=sim.grip;
     if(lastBody&&lastBody.phase!=='orbit'){lastBody=null;brightness=0;}
     if(cast&&selected&&lastBody!==selected){
@@ -514,15 +526,20 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     wake.material.uniforms.scale.value=height*.014;
     wake.material.uniforms.power.value=brightness*.13;
     space.updateMatrixWorld();
-    holeCentre.copy(blackHole.p).applyMatrix4(space.matrixWorld);
+    const {merger}=sim;
+    const holes=sim.wells.filter(visible).map((well,i)=>({
+      centre:centres[i].copy(well.p).applyMatrix4(space.matrixWorld),
+      radius:well.radius*space.scale.x*well.scale*(1+well.hit*.065),
+      charge:Math.min(1,well.hit+(sim.caught===well?.76*grip:0)),
+      roll:well.axis.roll,turn:well.axis.turn<0?-1:1,
+      quake:well===blackHole?quake:9,merger:well===blackHole?merger:null
+    }));
     // Blend the beam endpoint in world space, including on a second
     // catch. Empty sky is a perfectly valid place to cast.
     target.copy(aim);
     if(selected)target.lerp(selected.p,grip);
     target.applyMatrix4(space.matrixWorld);
-    return {target,holeCentre,grip,roll,kind:selected?.kind||'sky',
-      holeRadius:blackHole.radius*space.scale.x*(1+blackHole.hit*.065),
-      charge:Math.min(1,blackHole.hit+(sim.caught===blackHole?.76*grip:0)),
+    return {target,holes,grip,kind:selected?.kind||'sky',tone:selected?.look?.beam,
       radius:(selected?.radius||.06)*space.scale.x};
   };
 }

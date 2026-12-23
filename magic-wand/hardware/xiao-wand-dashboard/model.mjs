@@ -94,6 +94,36 @@ const DELAYS = Object.freeze({
   smoothPageScroll:['90 ms to speed up','Replaces Native scroll curve','The page is already moving. Scroll-speed smoothing can also affect it. Releasing stops it immediately.'],
   nativeScrollCurve:['80 ms to speed up','Can follow scroll smoothing','The first flick is unchanged. On another flick the page gains 34%, 63%, 84% and then all of the extra speed. Smooth scrolling takes priority.']
 });
+// Pointer filtering replaces this whole set. The inactive reason below
+// uses the same list, so the links and the explanation can't disagree.
+const directControls=['smoothing','stillness','output-interpolation','acceleration','sensor-step-limit','fractional-steps'];
+// Ethan: the part of a timing badge that names another flag is its own link.
+// Point to card IDs, never to words in the copy. "Scroll smoothing" means
+// scroll-smoothing (an average of hand speed that runs before the curve).
+// smooth-page is the older Smooth scrolling, which replaces the curve.
+// help: only the explanation mentions it. either: only one of these can run.
+// Play back's "input delay" is a late report, not a flag, so it has no badge link.
+const relate=(relation,ids,extra)=>({relation,ids,...extra});
+const DELAY_LINKS=Object.freeze({
+  pointerSmoothing:[relate('Can add to',['output-interpolation'])],
+  pointerOutputInterpolation:[relate('Can add to',['smoothing']),relate('Replaced by',['playback'],{help:true})],
+  holdingStillDetection:[relate('Can add to',['smoothing'])],
+  pointerFiltering:[relate('Replaces',directControls,{group:'direct controls'})],
+  pointerPlayback:[relate('Replaces',['catchup','output-interpolation'],{help:true})],
+  buttonJoltGuard:[relate('Overlaps',['scroll'])],
+  heldScrolling:[relate('Overlaps',['jolt'])],
+  tapToClick:[relate('Can follow',['smoothing'])],
+  heldScrollSmoothing:[relate('Can add to',['native-curve','smooth-page'],{either:true})],
+  smoothPageScroll:[relate('Replaces',['native-curve']),relate('Can follow',['scroll-smoothing'],{help:true})],
+  nativeScrollCurve:[relate('Can follow',['scroll-smoothing']),relate('Replaced by',['smooth-page'],{help:true})]
+});
+// What a linked flag is doing now. A saved choice that the current mode
+// bypasses is Inactive, never On, so nobody adds a delay that isn't running.
+export function linkedState(flag){
+  if(flag.state==='on')return 'On';
+  if(flag.state==='unknown')return 'Unknown';
+  return flag.state==='off'||flag.selected===false?'Off':'Inactive';
+}
 
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
@@ -264,7 +294,7 @@ export function receiverFeatures(actions,ageMs=0){
     const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
     const reason=!available?'Waiting for the receiver':!live?'Applies when the Wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
       !sense&&inactive?'This feature needs a Sense Wand.':
-      !direct&&['smoothing','stillness','output-interpolation','acceleration','sensor-step-limit','fractional-steps'].includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
+      !direct&&directControls.includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
       id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
       id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
       id==='auto-click'&&inactive?'Stop to click needs Control V2 or later.':
@@ -286,8 +316,8 @@ export function receiverFeatures(actions,ageMs=0){
       ['shot-cursor','rainbow-shot'].includes(id)&&control.values?.circleScreenshot===false?'Needs Draw to screenshot':
       playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
     const bad=BAD_REASONS[setting],good=GOOD_REASONS[setting],timing=DELAYS[setting];
-    const delay=timing && {badge:timing[0],combines:timing[1],detail:timing[2]};
-    return {id,label:bad?'(Bad) '+label:good?'(Good) '+label:label,bad,good,delay,accessibility:accessibility[id],state,processingPath:[FEATURE_PROCESSING_PATHS[setting],touch&&({
+    const delay=timing && {badge:timing[0],combines:timing[1],detail:timing[2],links:DELAY_LINKS[setting]??[]};
+    return {id,name:label,label:bad?'(Bad) '+label:good?'(Good) '+label:label,bad,good,delay,accessibility:accessibility[id],state,processingPath:[FEATURE_PROCESSING_PATHS[setting],touch&&({
       scroll:'The pointer stays put until you touch the pad again. If you hold the pad instead, the pointer follows as soon as you let go. Over a title bar or slider, the same hold drags.',
       drag:'Keep your thumb on the pad while you select text so the pointer can move.',
       'pad-free-double':'Try two clicks on the black strip just above the pad.',

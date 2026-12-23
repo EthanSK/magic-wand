@@ -114,3 +114,12 @@ test('tip angle is independent of wrist roll and missing axes stay unknown',()=>
   assert.equal(measurement({...fixture,motionTime:1000}).elevation,null);
   assert.equal(measurement({...fixture,packet:{...packet,priorUp:[1,0,0]}}).roll,90);
 });
+
+test('every feature mentioned in timing help can be reached at its single card',()=>{
+  const flags=receiverFeatures(null).flags;
+  for(const item of flags)for(const link of item.delay?.links??[]){
+    for(const id of link.ids)assert.equal(flags.filter(f=>f.id===id).length,1,id);
+  }
+  assert.deepEqual(flags.find(f=>f.id==='native-curve').delay.links.flatMap(link=>link.ids),
+    ['scroll-smoothing','smooth-page']);
+});

@@ -50,26 +50,36 @@ export const grain=/* glsl */`
 const bodyVertex=tidalVertex+/* glsl */`
   varying float width;
   varying vec3 pos;
-  varying vec2 st;
+  varying vec2 st,strand;
   void main(){
-    pos=position;st=uv;
+    pos=position;st=uv;strand=vec2(1.,0.);
     vec4 q=displace(position);
+    if(falling){
+      // Which side of the stream this is on, for streaks along its length.
+      vec3 ref=abs(outward.z)>.9?vec3(1.,0.,0.):vec3(0.,0.,1.);
+      vec3 a=normalize(cross(ref,outward));
+      strand=vec2(dot(position,a),dot(position,cross(outward,a)));
+    }
     width=q.w;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(q.xyz,1.);
   }`;
 const bodyCommon=grain+/* glsl */`
   varying vec3 pos;
-  varying vec2 st;
+  varying vec2 st,strand;
   uniform float time,detail;
   uniform vec3 light,eye;
   uniform float sunlight;
   varying float width;
+  // Cutting ragged gaps in the surface left hard-edged patches with nothing
+  // behind them. Keep it whole. As it is squeezed it draws out into glowing
+  // strands along the stream, and the loose gas around it softens the edge.
   vec3 torn(vec3 c){
     if(width>.999)return c;
-    float lane=noise2(vec2(atan(pos.y,pos.x+.0001)*22.,pos.z*31.));
-    if(width<.021+.21*lane*lane)discard;
-    float heat=(1.-smoothstep(.06,.69,width))*(.28+lane*.77);
-    return mix(c,vec3(1.,.65,.29),heat)+.14*heat;
+    vec2 q=normalize(strand+vec2(.0001,0.));
+    float lane=.62*noise2(q*7.+3.)+.38*noise2(q*17.+9.);
+    float heat=1.-smoothstep(.05,.82,width);
+    vec3 glow=mix(vec3(.95,.27,.06),vec3(1.,.84,.58),clamp(heat*heat*(.45+1.1*lane),0.,1.));
+    return mix(c,glow*(.38+1.05*lane),heat*.9)+glow*.12*heat;
   }
   uniform vec4 source,blocker;
   // Cast through the other planet's silhouette. Widen the penumbra in
@@ -221,10 +231,14 @@ const ice=bodyCommon+bands+/* glsl */`
     c+=sun*vec3(.32,.205,.093)*pow(max(dot(viewAt(pos),-light),0.),3.);
     gl_FragColor=vec4(torn(c),clamp(d*1.36*width,0.,1.));
   }`;
+// Every star shares one surface. A red supergiant has a few boiling patches
+// as wide as a planet's orbit. A white dwarf is smooth and very nearly white.
 const star=bodyCommon+/* glsl */`
+  uniform vec3 ember,flame,core;
+  uniform float cells;
   void main(){
     vec3 n=normalize(pos);
-    vec2 p=(n.xy+.62*n.z)*2.8;
+    vec2 p=(n.xy+.62*n.z)*2.8*cells;
     float flow=cloud(p*1.7+.21*time);
     float turbulence=cloud(p*4.+2.1*flow-.13*time);
     float grain=noise2(p*25.+turbulence*6.+time*.17);
@@ -232,8 +246,8 @@ const star=bodyCommon+/* glsl */`
     // Hotter in the middle and orange at the edge, where we see the cooler
     // gas higher up. The surface grain still shows through both.
     float heat=.04+.43*mu+.49*turbulence+.37*flow+.22*(grain-.5)*detail;
-    vec3 c=mix(vec3(.87,.15,.023),vec3(1.18,.81,.27),smoothstep(.31,.79,heat));
-    c=mix(c,vec3(1.,1.,.9),smoothstep(.71,.96,heat));
+    vec3 c=mix(ember,flame,smoothstep(.31,.79,heat));
+    c=mix(c,core,smoothstep(.71,.96,heat));
     gl_FragColor=vec4(torn(c),1.);
   }`;
 
@@ -252,15 +266,16 @@ export function billboard(size,uniforms,fragmentShader,additive=true){
   return new T.Mesh(new T.PlaneGeometry(size,size),mat);
 }
 const atmosphere=/* glsl */`
-  uniform vec3 tint;uniform vec2 phase;uniform float sunlight;
+  uniform vec3 tint;uniform vec2 phase;uniform float sunlight,air,fade;
   void main(){
     vec2 p=(v-.5)*3.;float r=length(p);
     // A thin crescent of air on the sunlit side, fading to nothing behind.
     float angle=.53+.47*dot(phase,normalize(p+vec2(.00001)));
-    float air=exp(-abs(r-.99)*46.)*.52+exp(-abs(r-.98)*15.)*.17;
-    gl_FragColor=vec4(tint*air*(.02+1.12*angle*angle*sunlight),1.);
+    float haze=exp(-abs(r-.99)*46.)*.52+exp(-abs(r-.98)*15.)*.17;
+    gl_FragColor=vec4(tint*haze*air*fade*(.02+1.12*angle*angle*sunlight),1.);
   }`;
 const corona=/* glsl */`
+  uniform vec3 aura,rim;uniform float air,fade;
   void main(){
     vec2 p=(v-.5)*8.5;
     float r=length(p),a=atan(p.y,p.x+.00001);
@@ -281,9 +296,30 @@ const corona=/* glsl */`
       loop+=exp(-abs(ring)*98.)*(.2+.91*spicules);
     }
     // Keep the loops faint. At full strength they were a row of cartoon rings.
-    vec3 col=vec3(1.,.34,.09)*(fire*.70+veil*.8+rays*.42+loop*.30);
-    col+=vec3(1.,.82,.48)*(.60*exp(-47.*d)+.17*exp(-2.4*d));
-    gl_FragColor=vec4(col*(1.-smoothstep(3.,4.22,r)),1.);
+    vec3 col=aura*(fire*.70+veil*.8+rays*.42+loop*.30);
+    col+=rim*(.60*exp(-47.*d)+.17*exp(-2.4*d));
+    gl_FragColor=vec4(col*air*fade*(1.-smoothstep(3.,4.22,r)),1.);
+  }`;
+// A pulsar is a lighthouse. Two beams sweep round with a tiny, very dense
+// star, and it flashes when one of them crosses us. They swing in depth as
+// well, so they shorten and brighten as they come towards the viewer.
+const lighthouse=/* glsl */`
+  uniform vec3 aura;uniform float beams,fade,seed;
+  void main(){
+    vec2 p=(v-.5)*26.;
+    float a=time*2.6+seed,r=length(p);
+    vec3 way=vec3(.86*cos(a),.51,.86*sin(a));
+    way.xy=turn(.7*sin(seed*2.3))*way.xy;
+    float reach=max(.12,length(way.xy));
+    vec2 along=way.xy/reach;
+    float x=dot(p,along),y=dot(p,vec2(-along.y,along.x)),d=abs(x);
+    float cone=.13+.075*d;
+    float beam=exp(-sq(y/cone))+.45*exp(-sq(y/(cone*.3)));
+    beam*=exp(-d/(5.4*reach))*smoothstep(.7,1.7,d)*(.8+.2*sin(d*3.-time*9.));
+    float flash=pow(abs(way.z)/.86,14.);
+    vec3 c=mix(aura,vec3(1.),.35)*beam*(.62+.5*flash);
+    c+=mix(aura,vec3(1.),.6)*flash*(.7*exp(-r*.85)+.5*exp(-min(abs(p.x),abs(p.y))*3.2-r*.5));
+    gl_FragColor=vec4(c*beams*fade*(1.-smoothstep(9.,13.,r)),1.);
   }`;
 
 // Ethan wants fast "lines being warped around", never lights that "look like
@@ -339,7 +375,7 @@ export const lightLines=/* glsl */`
 // the horizon, the far side bends above and below it. This is an optical
 // approximation for the toy, not a numerical relativity calculation.
 const photonRing=lightLines+/* glsl */`
-  uniform float tilt,roll,feeding;
+  uniform float tilt,roll,feeding,turnway;
   // Inner gas laps outer gas, so one texture wound by the clock gets tighter
   // for ever. Within a minute its stripes were thinner than a pixel, which is
   // where the fuzz came from. Let two sheets shear for a short while each and
@@ -379,6 +415,8 @@ const photonRing=lightLines+/* glsl */`
     vec2 p=turn(roll)*((v-.5)*6.65);
     // Size of a screen pixel in horizon radii. Take it before any branch.
     float pixel=length(vec2(dFdx(p.x),dFdy(p.x)));
+    // The second hole turns clockwise. Its bright side swaps over as well.
+    p.x*=turnway;
     float girth=max(1.,.009/pixel);
     float r=length(p),a=atan(p.y,p.x+.0001);
     float shadow=smoothstep(.828,.866,r);
@@ -390,7 +428,10 @@ const photonRing=lightLines+/* glsl */`
     float arc=length(vec2(p.x*.86,p.y-.053));
     float upper=1.+(arc-.913)*2.41;
     float arcMask=smoothstep(.81,1.,upper)*(1.-smoothstep(1.47,2.61,upper));
-    float bent=arcMask*smoothstep(-.18,.25,p.y)*shadow;
+    // From higher up we see the far side directly, so less of it is bent
+    // over the top. The disc now swings through all of these views.
+    float above=smoothstep(.22,.55,tilt);
+    float bent=arcMask*smoothstep(-.18,.25,p.y)*shadow*(1.-.72*above);
     float lower=exp(-abs(r-.97)*28.)*smoothstep(.0,.7,-p.y)*shadow;
     // Follow the gas round the tilted disc, not round the screen. It then
     // races across the front and slows visibly as it turns at either end.
@@ -419,7 +460,7 @@ const photonRing=lightLines+/* glsl */`
     // A hard thin ring with little haze keeps the hole properly black.
     float ring=.95*exp(-edge*min(110.,.9/pixel))+.15*exp(-edge*16.)+.045*exp(-edge*3.);
     col+=vec3(1.,.48,.147)*(1.+feeding)*ring*(1.-.24*side);
-    col+=vec3(1.,.79,.43)*exp(-abs(p.y+.12)*24.)*stripe*.10;
+    col+=vec3(1.,.79,.43)*exp(-abs(p.y+.12)*24.)*stripe*.10*(1.-above);
     float alpha=clamp(1.-shadow+cover+exp(-edge*8.)+max(col.r,.0),0.,1.);
     gl_FragColor=vec4(col/max(.001,alpha),alpha);
   }`;
@@ -429,12 +470,275 @@ export function accretionRoll(rotation){
   return .19+.5*Math.sin(rotation.z)+.16*Math.sin(rotation.y);
 }
 
+// Noise through the solid body, so there is no seam and no pinched pole.
+export const solid=/* glsl */`
+  float leaf(vec2 a,vec2 f){
+    return mix(mix(hash(a),hash(a+vec2(1.,0.)),f.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),f.x),f.y);
+  }
+  float noise3(vec3 p){
+    vec3 i=floor(p),f=p-i;f=f*f*(3.-2.*f);
+    vec2 a=i.xy+i.z*vec2(37.,17.);
+    return mix(leaf(a,f.xy),leaf(a+vec2(37.,17.),f.xy),f.z);
+  }
+  // Averages about .48.
+  float fold(vec3 p){
+    float n=0.,s=.5;
+    for(int i=0;i<5;i++){n+=s*noise3(p);p=p.yzx*2.03+vec3(11.3,5.7,19.1);s*=.5;}
+    return n;
+  }
+`;
+
+// Uranus has thin dark hoops with clear space between them. The others get
+// the same broad ice as Saturn. Less than zero means the thin kind.
+const hoops=/* glsl */`
+  uniform float ring;
+  float hoop(float r){
+    if(ring>=0.)return ring*rings(r,detail);
+    float w=mix(.018,.006,detail);
+    return -ring*(.8*interval(r,1.98,2.015,w)+.34*interval(r,1.85,1.865,w)
+      +.28*interval(r,1.735,1.748,w)+.24*interval(r,1.62,1.63,w));
+  }
+`;
+
+// Ethan asked for "way more planets, really cool planets" and "famous
+// planets". One shader draws six kinds of surface. The engine supplies the
+// colours and traits, so a planet nobody has seen costs no more than Mars.
+const foreign=bodyCommon+bands+solid+hoops+/* glsl */`
+  uniform int family;
+  uniform vec3 deep,mid,pale,accent,tint,quirks;
+  uniform vec4 traits;
+  uniform float seed,air;
+  // Bowls with raised rims. Below zero is the floor of one.
+  float pits(vec3 p){
+    vec3 i=floor(p-.5);
+    float h=0.;
+    for(int x=0;x<2;x++)for(int y=0;y<2;y++)for(int z=0;z<2;z++){
+      vec3 c=i+vec3(float(x),float(y),float(z));
+      vec2 k=c.xy+c.z*vec2(37.,17.);
+      float a=hash(k+.37),b=hash(k+7.91),e=hash(k+19.3);
+      float size=.13+.31*b*b;
+      float d=length(p-c-.5-.36*(2.*vec3(a,b,e)-1.))/size;
+      h+=size*step(.3,e)*(.42*exp(-sq((d-1.05)*4.5))-.95*max(0.,1.-d*d));
+    }
+    return h;
+  }
+  float terrain(vec3 n){
+    float h=.5*fold(n*2.3+seed)+.2*detail*noise3(n*17.+seed);
+    if(family==1)h+=traits.x*(.62*pits(n*2.7+seed)+.36*pits(n*6.3+seed+5.)+.2*detail*pits(n*14.+seed+9.));
+    return h;
+  }
+  float veins(vec3 p){
+    float n=0.,s=1.;
+    for(int i=0;i<3;i++){
+      n=max(n,s*pow(1.-abs(2.*noise3(p)-1.),16.));p=p.zxy*1.9+7.3;s*=.72;
+    }
+    return n;
+  }
+  void main(){
+    vec3 n=normalize(pos),v=viewAt(n),c,fire=vec3(0.);
+    float mu=clamp(dot(n,v),0.,1.),sun=dot(n,light),lat=abs(n.y);
+    float bump=1.,gloss=0.;
+    if(family==0){
+      // Belts slide past each other and back. They never wind up.
+      vec2 q=turn(.3*sin(9.*n.y+seed)*sin(.1*time+seed))*n.xz;
+      float churn=fold(vec3(q*1.7,n.y*6.)+seed);
+      float y=n.y+.09*traits.y*(churn-.48);
+      float belts=.72*noise2(vec2(y*traits.x+seed,3.))+.28*noise2(vec2(y*traits.x*3.7,seed));
+      float eddy=fold(vec3(q.x*3.4,y*21.,q.y*3.4)+2.2*churn+seed);
+      float b=belts+.42*traits.y*(eddy-.48);
+      c=mix(deep,mid,smoothstep(.2,.48,b));
+      c=mix(c,pale,smoothstep(.5,.78,b));
+      c*=.84+.34*eddy;
+      // One great storm that has been turning for centuries.
+      vec3 s=normalize(vec3(cos(seed),-.36,sin(seed)));
+      if(traits.z>0.&&dot(n,s)>0.){
+        vec2 o=vec2(dot(n,normalize(vec3(-s.z,0.,s.x)))/.27,(n.y-s.y)/.135);
+        float gyre=length(o)+.12*(eddy-.48);
+        float curl=.5+.5*sin(9.*gyre-2.*atan(o.y,o.x+.0001)+.5*time);
+        c=mix(c,pale,traits.z*.6*exp(-sq((gyre-1.13)*5.)));
+        c=mix(c,accent*(.78+.3*curl),traits.z*(1.-smoothstep(.74,1.02,gyre)));
+      }
+      c=mix(c,deep*.7+tint*.2,traits.w*smoothstep(.66,.98,lat));
+      // The hottest giants glow through the gaps in their own clouds.
+      fire=accent*quirks.z*sq(1.-smoothstep(.2,.62,b));
+    }else if(family==1){
+      float plains=fold(n*traits.y+seed*1.3),fine=fold(n*7.+seed);
+      c=mix(deep,mid,smoothstep(.36,.54,plains+.2*(fine-.48)));
+      c=mix(c,pale,.7*smoothstep(.44,.7,fine));
+      if(quirks.x>0.){
+        // Io's volcanoes, dark in the middle with a red ring of sulphur.
+        float vent=pits(n*3.1+seed);
+        c=mix(c,accent,quirks.x*.75*smoothstep(.02,.09,vent));
+        c=mix(c,deep*.3,quirks.x*smoothstep(.05,.18,-vent));
+      }
+      if(quirks.y>0.&&n.z>0.){
+        // Pluto's bright heart, a plain of frozen nitrogen.
+        vec2 h=(n.xy+vec2(-.05,.08)+.05*(fine-.48))*2.2;
+        float a=dot(h,h)-1.;
+        c=mix(c,accent,quirks.y*(1.-smoothstep(-.03,.03,a*a*a-h.x*h.x*h.y*h.y*h.y)));
+      }
+      if(traits.z>0.){
+        float edge=traits.z+.12*(fine-.48);
+        c=mix(c,vec3(.94,.96,1.),smoothstep(edge,edge+.03,lat));
+      }
+    }else if(family==2){
+      float lines=veins(n*traits.x*2.+.6*noise3(n*3.+seed)+seed);
+      c=mix(mid,pale,smoothstep(.34,.6,fold(n*3.+seed)));
+      c=mix(c,deep,.55*smoothstep(.48,.62,fold(n*1.5+seed+4.)));
+      c=mix(c,accent,traits.y*lines);gloss=.55;
+    }else if(family==3){
+      float plate=fold(n*traits.x+seed);
+      float seam=pow(clamp(1.-abs(2.*fold(n*traits.x*1.6+.5*plate+seed)-.96),0.,1.),10.);
+      c=mix(mix(deep,mid,smoothstep(.3,.6,plate)),pale,.5*smoothstep(.5,.7,fold(n*9.+seed)));
+      fire=mix(accent,vec3(1.,.93,.7),smoothstep(.55,1.,seam))*seam*traits.y*(.82+.18*sin(.6*time+20.*plate));
+    }else if(family==4){
+      vec3 q=vec3(n.x,2.3*n.y+.55*lat,n.z);
+      float w=fold(q*traits.x+1.7*fold(q*1.3+seed)+seed+vec3(0.,0.,.03*time));
+      c=mix(deep,mid,smoothstep(.3,.48,w));
+      c=mix(mid,mix(c,pale,smoothstep(.46,.66,w)),traits.y);
+    }else{
+      float land=fold(n*traits.x+.35*noise3(n*5.+seed)+seed),fine=fold(n*7.+seed);
+      float shore=smoothstep(-.008,.008,land-traits.y);
+      vec3 sea=mix(deep*2.1,deep,smoothstep(0.,.13,traits.y-land));
+      c=mix(sea,mix(accent,mid,smoothstep(.0,.13,land-traits.y+.3*(fine-.48)))*(.7+.6*fine),shore);
+      float edge=traits.z+.14*(fine-.48);
+      c=mix(c,vec3(.95,.97,1.),smoothstep(edge,edge+.03,lat));
+      vec3 q=n;q.xz=turn(.014*time)*q.xz;
+      float sky=smoothstep(.47,.64,fold(q*vec3(2.4,4.2,2.4)+.9*fold(q*3.+seed)+seed));
+      c=mix(c,vec3(.96,.98,1.),sky*traits.w);gloss=(1.-shore)*(1.-sky);
+    }
+    if(family==1||family==2){
+      // Real height, lit from the real sun, so every crater throws a shadow
+      // the right way and it swings round as the planet moves.
+      vec3 up=light-n*sun;
+      bump=clamp(1.+13.*traits.w*(terrain(n)-terrain(normalize(n+.02*up))),.12,1.9);
+    }
+    float lit=pow(max(sun+.03,0.),.72)*incident(n);
+    if(ring!=0.){
+      float t=-n.y/(abs(light.y)<.001?.001:light.y);
+      lit*=1.-.82*step(0.,t)*min(1.,hoop(length(n.xz+light.xz*t)));
+    }
+    c*=vec3(.022,.032,.055)+vec3(1.,.97,.92)*lit*bump*1.28;
+    c+=gloss*lit*pow(max(dot(reflect(-light,n),v),0.),60.)*vec3(.9,.86,.7);
+    c*=mix(1.,mix(.55,1.,sqrt(mu)),min(1.,air));
+    c+=tint*air*pow(1.-mu,3.)*(.015+.75*lit);
+    c+=fire*(1.-.55*min(1.,lit));
+    gl_FragColor=vec4(torn(c),1.);
+  }`;
+const hoopLight=bodyCommon+bands+hoops+/* glsl */`
+  uniform vec3 mid,pale;
+  void main(){
+    float r=length(pos.xz),t=max(0.,-dot(pos,light)),d=hoop(r);
+    float sun=incident(pos)*smoothstep(.93,1.035,length(pos+light*t));
+    vec3 c=mix(mid,pale,clamp(.3+.6*d,0.,1.))*(vec3(.06,.08,.12)+sun*vec3(1.02,.97,.9));
+    gl_FragColor=vec4(torn(c),clamp(d*1.3*width,0.,1.));
+  }`;
+
+// Copy one of the engine's looks onto a shader. Our own Sun has none, and
+// keeps the colours it starts with until it is swallowed or blown apart.
+function wear(u,{paint}){
+  for(const [key,value] of Object.entries(paint)){
+    if(!u[key])continue;
+    if(Array.isArray(value))u[key].value.fromArray(value);
+    else u[key].value=value;
+  }
+  if(paint.aura)u.rim.value.copy(u.aura.value).lerp(u.core.value,.65);
+}
+const v3=(x,y,z)=>({value:new T.Vector3(x,y,z)});
+const starColours=()=>({ember:v3(.87,.15,.023),flame:v3(1.18,.81,.27),core:v3(1,1,.9),
+  aura:v3(1,.34,.09),rim:v3(1,.82,.48),cells:{value:1},air:{value:1},fade:{value:1},beams:{value:0},seed:{value:0}});
+
+// A generated planet or star, with whatever goes round it. The same meshes
+// are used again for the next one, so a new arrival compiles nothing.
+let ball=null;
+export function wanderer(slot,r,surface){
+  const stellar=slot==='star',tides=tidalUniforms();
+  ball??=new T.SphereGeometry(1,128,80);
+  const dressing=drag=>({...drag,...starColours(),time:{value:0},detail:{value:1},
+    source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},sunlight:{value:1},
+    light:v3(0,0,1),eye:v3(0,0,8),phase:{value:new T.Vector2(1,0)},family:{value:1},
+    deep:v3(.28,.27,.27),mid:v3(.55,.53,.51),pale:v3(.86,.84,.8),accent:v3(1,1,1),tint:v3(0,0,0),
+    quirks:v3(0,0,0),traits:{value:new T.Vector4(1,2.2,0,1.4)},ring:{value:0}});
+  const u=dressing(tides.u),m=dressing(tidalUniforms().u);
+  const globe=new T.Group();globe.scale.setScalar(r);surface.add(globe);
+  const skin=uniforms=>new T.ShaderMaterial({uniforms,vertexShader:bodyVertex,fragmentShader:stellar?star:foreign});
+  const mesh=new T.Mesh(ball,skin(u)),moon=new T.Mesh(ball,skin(m));
+  mesh.frustumCulled=false;globe.add(mesh);surface.add(moon);
+  const halo=billboard(stellar?8.5:3,u,stellar?corona:atmosphere);globe.add(halo);
+  let hoopMesh=null,rays=null;
+  if(stellar){
+    rays=billboard(26,u,lighthouse);globe.add(rays);
+    moon.add(billboard(8.5,m,corona));
+  }else{
+    const plane=new T.RingGeometry(1.17,2.34,256,14);plane.rotateX(-Math.PI/2);
+    hoopMesh=new T.Mesh(plane,new T.ShaderMaterial({side:T.DoubleSide,uniforms:u,transparent:true,
+      depthWrite:false,vertexShader:bodyVertex,fragmentShader:hoopLight}));
+    hoopMesh.frustumCulled=false;globe.add(hoopMesh);
+  }
+  const dust=tidalDust(globe,tides.u,!stellar);
+  const outer=new T.Quaternion(),inner=new T.Quaternion(),at=new T.Vector3(),toSun=new T.Vector3(),toEye=new T.Vector3(),other=new T.Vector3();
+  let worn=null,last=null,day=0,lap=0;
+  return (time,body,sun,pixels,companion,camera)=>{
+    const {look,stream}=body;
+    if(look!==worn){
+      worn=look;wear(u,look);day=0;lap=look.lead;
+      if(stellar){
+        // Two stars that were born together, or a gold one and a blue one.
+        wear(m,look);m.cells.value*=1.5;m.beams.value=0;
+        if(look.cold){m.ember.value.set(.3,.52,1);m.flame.value.set(.72,.87,1);m.core.value.set(1,1,1);
+          m.aura.value.set(.35,.6,1);m.rim.value.set(.75,.88,1);}
+      }else m.seed.value=look.paint.seed+11;
+      if(hoopMesh)hoopMesh.visible=!!look.paint.ring;
+    }
+    const dt=last===null?0:Math.max(0,Math.min(.6,time-last));last=time;
+    // Stop turning once it is coming apart. The stream now owns the shape.
+    if(!stream){day+=dt*look.day;lap+=dt*look.pace;}
+    globe.rotation.y=day;
+    const unit=r*surface.parent.scale.x,fade=stream?Math.exp(-4.5*body.elapsed):1;
+    u.time.value=m.time.value=time;u.detail.value=detailAt(pixels);u.fade.value=m.fade.value=fade;
+    halo.visible=fade>.01&&look.paint.air>0;
+    if(rays)rays.visible=fade>.01&&look.paint.beams>0;
+    outer.copy(surface.parent.quaternion).multiply(surface.quaternion).invert();
+    inner.copy(globe.quaternion).invert();
+    toSun.subVectors(sun.p,body.p);
+    u.phase.value.set(toSun.x,toSun.y).normalize();
+    toSun.applyQuaternion(outer).divideScalar(unit);
+    toEye.subVectors(camera,body.p).applyQuaternion(outer).divideScalar(unit);
+    const glow=sun.lit??(sun.phase==='gone'?0:sun.scale),wide=sun.radius/unit;
+    u.sunlight.value=m.sunlight.value=glow;
+    // The moon and its planet can each cast a shadow on the other.
+    const size=look.moon*fade,far=stellar?1.35+look.moon:look.paint.ring?2.8:2.15;
+    moon.visible=size>.01;
+    if(moon.visible){
+      at.set(Math.cos(lap)*far,.3*Math.sin(lap)*far,Math.sin(lap)*far);
+      moon.position.copy(at).multiplyScalar(r);moon.scale.setScalar(size*r);
+      moon.updateMatrix();
+      const place=(out,p)=>out.copy(p).sub(at).divideScalar(size);
+      place(other,toSun);m.source.value.set(other.x,other.y,other.z,wide/size);
+      m.light.value.copy(other).normalize();
+      place(m.eye.value,toEye);
+      other.copy(at).multiplyScalar(-1/size);m.blocker.value.set(other.x,other.y,other.z,1/size);
+      m.detail.value=detailAt(pixels*size);
+      other.copy(at).applyQuaternion(inner);
+      u.blocker.value.set(other.x,other.y,other.z,size);
+    }else{
+      other.subVectors(companion.p,body.p).applyQuaternion(outer).applyQuaternion(inner).divideScalar(unit);
+      u.blocker.value.set(other.x,other.y,other.z,companion.phase==='gone'?0:companion.scale*companion.radius/unit);
+    }
+    toSun.applyQuaternion(inner);
+    u.source.value.set(toSun.x,toSun.y,toSun.z,wide);
+    u.light.value.copy(toSun).normalize();
+    u.eye.value.copy(toEye).applyQuaternion(inner);
+    tides.update(body,globe,unit);dust(pixels);
+  };
+}
+
 // Light and sphere coordinates must transform together while the captured
 // body tumbles. Keep the cloud layer independent of simulated spin.
 export function celestial(kind,r,surface,maps){
   const tides=tidalUniforms();
-  let stream,halo,last=0;
-  const uniforms={...tides.u,lag:{value:new T.Vector3()},releaseIce:{value:0},orbit:{value:0},resolution:{value:1},time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
+  let stream,halo,last=0,worn=null;
+  const uniforms={...tides.u,...starColours(),turnway:{value:1},lag:{value:new T.Vector3()},releaseIce:{value:0},orbit:{value:0},resolution:{value:1},time:{value:0},detail:{value:1},tilt:{value:.16},roll:{value:-.18},feeding:{value:0},
     source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},sunlight:{value:1},
     light:{value:new T.Vector3()},eye:{value:new T.Vector3()},phase:{value:new T.Vector2()},
     tint:{value:kind==='ocean'?new T.Vector3(.22,.69,1.):new T.Vector3(.34,.25,.16)}};
@@ -448,10 +752,13 @@ export function celestial(kind,r,surface,maps){
     const material=new T.ShaderMaterial({uniforms,vertexShader:bodyVertex,
       fragmentShader:kind==='rings'?saturn:kind==='sun'?star:blueMarble});
     const mesh=new T.Mesh(new T.SphereGeometry(1,128,80),material);
+    // A stream is far longer than the planet it came from.
+    mesh.frustumCulled=false;
     globe.add(mesh);
     if(kind==='rings'){
       globe.rotation.x=-.36;
-      const ring=new T.RingGeometry(1.17,2.34,384,1);
+      // Enough rows across to curve. With one, a stretched ring went angular.
+      const ring=new T.RingGeometry(1.17,2.34,384,18);
       ring.rotateX(-Math.PI/2);
       const disk=new T.Mesh(ring,new T.ShaderMaterial({side:T.DoubleSide,uniforms,transparent:true,
         depthWrite:false,vertexShader:bodyVertex,fragmentShader:ice}));
@@ -468,8 +775,10 @@ export function celestial(kind,r,surface,maps){
     uniforms.time.value=time;
     uniforms.detail.value=detailAt(pixels);
     uniforms.feeding.value=body.hit;
-    uniforms.roll.value=-accretionRoll(surface.rotation);
-    uniforms.tilt.value=.098+.137*Math.abs(Math.sin(surface.rotation.x+.38));
+    uniforms.roll.value=body.axis?-body.axis.roll:-accretionRoll(surface.rotation);
+    uniforms.turnway.value=body.axis?.turn<0?-1:1;
+    uniforms.tilt.value=body.axis?body.axis.tilt:.098+.137*Math.abs(Math.sin(surface.rotation.x+.38));
+    if(body.look&&body.look!==worn){worn=body.look;wear(uniforms,worn);}
     rot.copy(surface.parent.quaternion).multiply(surface.quaternion).multiply(globe.quaternion).invert();
     if(kind==='rings'){
       const energy=body.excited||0;
@@ -482,7 +791,9 @@ export function celestial(kind,r,surface,maps){
     const unit=r*surface.parent.scale.x;
     if(stream){
       tides.update(body,globe,unit);
-      stream(pixels);halo.visible=!body.stream;
+      // Its light dies down over a moment. Switching it off was a visible pop.
+      uniforms.fade.value=body.stream?Math.exp(-4.5*body.elapsed):1;
+      stream(pixels);halo.visible=uniforms.fade.value>.01;
     }
     // Express both occluder and source in this rotating planet's local
     // radii. A disappearing sun leaves only city lights and sky fill.
@@ -493,7 +804,7 @@ export function celestial(kind,r,surface,maps){
     }
     locate(uniforms.source.value,sun);
     locate(uniforms.blocker.value,companion);
-    uniforms.sunlight.value=sun.phase==='gone'?0:sun.scale;
+    uniforms.sunlight.value=sun.lit??(sun.phase==='gone'?0:sun.scale);
     light.subVectors(sun.p,body.p);
     uniforms.phase.value.set(light.x,light.y).normalize();
     light.normalize().applyQuaternion(rot);

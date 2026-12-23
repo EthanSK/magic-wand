@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.78 (289) leaves Back and Forward feedback to the app. In Debug, follow links between related settings and open a feature to watch its video when installed. Explore a new sky each time you open the page.
 - Receiver 1.3.77 (288) shows green for touch, turquoise for a press on the pad and violet for a press off it. Scroll direction lock keeps sideways wobbles out of vertical scrolls. The mouse button and a lower key can now be pressed together in either order.
 - Receiver 1.3.76 (287) adds Draw to Text to the home HUD with Agentic Mouse 1.4.11 (498). Hold the HUD button to write, then point at Submit and press it again. The Debug View has a new night sky and shows the two lower keys.
 - Receiver 1.3.75 (286) points the Wand in the Debug View header at your cursor. Calibration and navigation messages have their own animations.
@@ -388,7 +389,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.77 (288) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
+Receiver 1.3.78 (289) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

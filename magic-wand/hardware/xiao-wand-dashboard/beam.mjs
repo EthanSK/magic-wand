@@ -24,6 +24,21 @@ const spectra={
   yard:[0xc7d6db,0xd5ad80,-1.8,.37],
   courier:[0xa7d4ec,0xdedcba,2.65,.36],
   capsule:[0xe3dbd0,0xbda58c,1.45,.32],
+  // Real spacecraft, by their own metal, foil and glass.
+  sputnik: [0xdfe8f2,0xff6f61,2.9,.42],
+  apollo:  [0xd5dbe3,0xffbd4d,1.9,.36],
+  cassini: [0xffc04d,0xf0e6d2,-1.7,.38],
+  webb:    [0xffcb3f,0xb79bff,1.4,.52],
+  pioneer: [0xf1ead8,0xffb347,-2.2,.34],
+  horizons:[0xffb53d,0x8db4e8,2.1,.36],
+  juno:    [0x4d78ff,0xffc46b,-2.7,.40],
+  soyuz:   [0x9fc27f,0x4f86e8,1.6,.30],
+  // The generated worlds, stars and nebulae bring their own colours. These
+  // are only here in case one arrives without any.
+  world: [0x7fc4ff,0xffc58a,1.8,.32],
+  star:  [0xffb26b,0xfff0cf,3.4,.9],
+  cloud: [0xff6fb0,0x7fd2ff,2.2,.6],
+  rogue: [0x8f7bff,0xff8a3a,4.4,.92],
   ocean: [0x32e9dd,0x5987ff,1.8,.21],
   rings: [0xffbf59,0xff855f,1.2,.44],
   spiral:[0x6fbaff,0xff67b9,3.6,.55],
@@ -38,10 +53,10 @@ const palette=Object.fromEntries(Object.entries(spectra).map(([kind,[a,b,twist,f
 export function resonance(){
   let previous,phase=0,charge=0,twist=1.6,flare=0;
   const a=tint(0x5aceff),b=tint(0xffc360);
-  return (now,kind,hover,cast)=>{
+  return (now,kind,hover,cast,own=null)=>{
     const dt=previous===undefined?0:Math.max(0,Math.min(.1,now-previous));
     previous=now;
-    const goal=palette[kind],mix=1-Math.exp(-dt*(cast?5.8:3.85));
+    const goal=own||palette[kind]||palette.sky,mix=1-Math.exp(-dt*(cast?5.8:3.85));
     if(cast||hover>.01){
       a.lerp(goal.a,mix);b.lerp(goal.b,mix);
       twist+=(goal.twist-twist)*mix;

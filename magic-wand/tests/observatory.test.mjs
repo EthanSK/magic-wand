@@ -1002,37 +1002,32 @@ test('Debug assembly changes only the intended finishes and keeps a single index
 
 import {nebula} from '../hardware/xiao-wand-dashboard/cosmos.mjs';
 
-test('the nebula bakes once in strips, scales dust with the opening and releases both textures',async()=>{
-  let target=null,released=0;
-  const layers=new Map();
-  const renderer={
-    capabilities:{maxTextureSize:384},
-    setRenderTarget(next){target=next},
-    render(){
-      assert.ok(target.scissorTest);
-      assert.ok(target.width<=this.capabilities.maxTextureSize);
-      if(!layers.has(target)){
-        target.addEventListener('dispose',()=>released++);
-        layers.set(target,0);
-      }
-      const {y,w:rows}=target.scissor;
-      assert.equal(y,layers.get(target));
-      layers.set(target,y+rows);
-    }
-  };
-  const clouds=await nebula(renderer,()=>.31);
-  assert.equal(target,null);
-  assert.equal(layers.size,2);
-  for(const [layer,height] of layers){
-    assert.equal(height,layer.height);
-    assert.equal(layer.texture.generateMipmaps,true);
+test('a nebula is a moving body that reacts to the beam without rebuilding its particles',()=>{
+  const sim=universe(0,3),cloud=sim.bodies.find(b=>b.kind==='cloud');
+  const surface=new Group();new Group().add(surface);
+  const update=nebula(cloud.radius,surface,()=>.31,sim.bodies);
+  const points=surface.children[0].children[0],{geometry}=points,u=points.material.uniforms;
+  update(1,cloud,null,100,null,null,new Vector3(),0);
+  const small=u.share.value;
+  assert.equal(u.touch.value.w,0);
+  update(2,cloud,null,700,null,null,new Vector3(),1);
+  assert.ok(u.share.value>small && u.touch.value.w>0);
+  assert.equal(surface.children[0].children[0].geometry,geometry);
+});
+
+test('seeded skies vary, and both spinning holes pass through one visible collision',()=>{
+  const sim=universe(0,3),aim=new Vector3(),axis={...sim.wells[0].axis};
+  const layout=s=>s.bodies.map(b=>[b.kind,b.radius,...b.p.toArray()]);
+  assert.deepEqual(layout(sim),layout(universe(0,3)));
+  assert.notDeepEqual(layout(sim),layout(universe(0,4)));
+  assert.equal(sim.wells.length,2);
+  let spiral=false,burst=false;
+  for(let i=0;i<540;i++){
+    sim.update(.05,aim,false,1);
+    if(sim.merger)spiral=true;
+    if(sim.flares.some(f=>f.type==='merger'))burst=true;
+    assert.ok(sim.bodies.every(b=>b.p.toArray().every(Number.isFinite)));
   }
-  const dust=clouds.group.children.find(child=>child.isPoints && !child.geometry.getAttribute('glare'));
-  clouds.update(1,100,0);
-  const small=dust.geometry.drawRange.count;
-  clouds.update(2,700,1);
-  assert.ok(small>0 && small<dust.geometry.drawRange.count);
-  assert.equal(dust.geometry.drawRange.count,dust.geometry.getAttribute('position').count);
-  clouds.dispose();
-  assert.equal(released,2);
+  assert.ok(spiral && burst && !sim.merger);
+  assert.ok(Math.abs(axis.roll-sim.wells[0].axis.roll)>.001 && axis.tilt!==sim.wells[0].axis.tilt);
 });

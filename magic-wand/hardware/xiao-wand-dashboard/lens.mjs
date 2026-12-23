@@ -14,7 +14,13 @@ export function lensWindow(x,y,r,width,height){
 const bend=grain+lightLines+/* glsl */`
   uniform sampler2D field;
   uniform vec2 centre,corner,extent;
-  uniform float radius,power,spin,flow;
+  uniform float radius,power,spin,flow,turnway;
+  // The disc's own left-to-right, which turns with its axis.
+  uniform vec2 beside;
+  // Ripples in space. x is how far the ring from a merger has got, y how
+  // strong it still is. z is the angle of two circling holes, w how strongly
+  // they pull. w is below zero when they circle clockwise.
+  uniform vec4 ripple;
   const vec3 amber=vec3(1.,.52,.183),blue=vec3(.24,.65,1.);
   // A sheaf of light crosses the sky, swings round the hole and leaves. Each
   // line is an open orbit with the hole at its focus, so it turns hardest at
@@ -59,10 +65,19 @@ const bend=grain+lightLines+/* glsl */`
     float E=2.04+.30*power;
     float fall=1.-smoothstep(2.65,6.45,r);
     float radiusInSource=r-E*E/r*fall;
-    float swirl=(.48+.64*spin)*fall/(r*r);
-    vec2 ray=radiusInSource*(cos(swirl)*dir+sin(swirl)*tangent);
-    vec3 c=readSky(ray);
-    float pixel=1./radius,girth=max(1.15,radius*.011),angle=atan(p.y,p.x);
+    float swirl=(.48+.64*spin)*fall/(r*r)*turnway;
+    float pixel=1./radius,girth=max(1.15,radius*.011);
+    float angle=atan(p.y,p.x)*turnway,away=dot(dir,beside);
+    // Two circling holes wind ripples outwards like a garden sprinkler, two
+    // arms because there are two of them. The merger sends one last train
+    // of rings that dies away. They bend the real sky, so nothing is drawn.
+    float crest=0.;
+    if(ripple.w!=0.)crest+=abs(ripple.w)*sin(2.*sign(ripple.w)*(angle-ripple.z)+2.3*r)*smoothstep(1.4,2.6,r);
+    if(ripple.y>.001)crest+=ripple.y*sin(4.6*(r-ripple.x))*(1.-smoothstep(ripple.x-.3,ripple.x+.2,r));
+    crest*=fall;
+    swirl+=.16*crest;
+    vec2 ray=radiusInSource*(1.+.17*crest)*(cos(swirl)*dir+sin(swirl)*tangent);
+    vec3 c=readSky(ray)*(1.+.55*crest);
     if(r<3.7){
       // Adding shifted copies of the sky here gave every star twins. Drag
       // each real star into one short tail instead. Taking the brightest
@@ -70,7 +85,7 @@ const bend=grain+lightLines+/* glsl */`
       // is about one small star, so the tail doesn't break into dots.
       float inner=1.-smoothstep(2.9,3.7,r),hold=inner;
       float stride=max(2.,radius*.022)*pixel/max(r,abs(radiusInSource));
-      mat2 onward=turn(stride);
+      mat2 onward=turn(stride*turnway);
       vec2 q=ray;
       for(int i=0;i<6;i++){
         q=onward*q;hold*=.8;
@@ -96,12 +111,12 @@ const bend=grain+lightLines+/* glsl */`
       for(int i=0;i<5;i++){
         float f=float(i),way=2.4*f+.7;
         float u=r*(1.+(.03+.045*f)*lean*dot(dir,vec2(cos(way),sin(way))));
-        lines+=starlight(orbiting(u,angle,.17+.03*f,6.4,pixel,girth,flow,3.*f+2.),dir.x);
+        lines+=starlight(orbiting(u,angle,.17+.03*f,6.4,pixel,girth,flow,3.*f+2.),away);
       }
-      lines+=starlight(passing(p,pixel,girth,0.),dir.x)+starlight(passing(p,pixel,girth,1.),dir.x);
+      lines+=starlight(passing(p,pixel,girth,0.),away)+starlight(passing(p,pixel,girth,1.),away);
       c+=lines*(.34+.8*exp(-abs(r-E)*.95))*smoothstep(1.3,1.65,r)*fall*(1.+.55*power);
     }
-    vec3 bore=mix(blue,amber,.5+.46*dir.x);
+    vec3 bore=mix(blue,amber,.5+.46*away);
     c+=bore*(.05+.054*power)*exp(-abs(r-E)*8.)+amber*.11*exp(-abs(r-1.18)*3.4);
     // Roll off bright caustics when a captured cluster crosses the ring.
     vec3 hot=max(vec3(0.),c-.58);
@@ -110,10 +125,11 @@ const bend=grain+lightLines+/* glsl */`
   }`;
 
 export function createLens(renderer,camera){
-  const at=new T.Vector3(),origin=new T.Vector2(),size=new T.Vector2();
-  const centre=new T.Vector2(),viewport=new T.Vector4();
-  const u={field:{value:null},centre:{value:centre},corner:{value:origin},extent:{value:size},
-    radius:{value:0},power:{value:0},spin:{value:0},flow:{value:0},viewport:{value:viewport}};
+  const at=new T.Vector3(),origin=new T.Vector2();
+  const centre=new T.Vector2(),viewport=new T.Vector4(),beside=new T.Vector2(1,0),ripple=new T.Vector4();
+  const u={field:{value:null},centre:{value:centre},corner:{value:origin},extent:{value:null},
+    radius:{value:0},power:{value:0},spin:{value:0},flow:{value:0},turnway:{value:1},
+    beside:{value:beside},ripple:{value:ripple},viewport:{value:viewport}};
   const plate=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     depthTest:false,depthWrite:false,uniforms:u,fragmentShader:bend,
     vertexShader:`uniform vec2 centre;uniform float radius;uniform vec4 viewport;
@@ -125,13 +141,16 @@ export function createLens(renderer,camera){
   plate.frustumCulled=false;
   const screen=new T.Scene();
   screen.add(plate);
-  let texture,last=null;
-  function draw(hole,r,charge,roll,width,height,y,opening,time=0){
+  // Each hole keeps its own copy of the sky and its own light. The second is
+  // drawn over the first, so while they circle each one bends the other.
+  const slots=[0,17].map(flow=>({texture:null,size:new T.Vector2(),flow,last:null}));
+  function draw({centre:hole,radius:r,charge,roll,turn=1,quake=9,merger=null},index,width,height,y,opening,time=0){
+    const slot=slots[index],{size}=slot;
     // Catching or feeding the hole whips the light round faster. Add up the
     // distance travelled, because scaling the clock itself would make every
     // line jump. This is the sky's own eased clock, so it idles with it.
-    if(last!==null)u.flow.value+=Math.max(0,time-last)*(1+.85*charge);
-    last=time;
+    if(slot.last!==null)slot.flow+=Math.max(0,time-slot.last)*(1+.85*charge);
+    slot.last=time;
     at.copy(hole).applyMatrix4(camera.matrixWorldInverse);
     const px=r*camera.projectionMatrix.elements[5]*opening/(-2*at.z);
     at.applyMatrix4(camera.projectionMatrix);
@@ -139,18 +158,24 @@ export function createLens(renderer,camera){
     if(px<.5||centre.y-6.46*px>height||centre.y+6.46*px<0)return;
     const rect=lensWindow(centre.x,centre.y,px,width,height);
     // Quantise allocations, never the position, as depth changes during a throw.
-    if(!texture||size.x!==rect.w||size.y!==rect.h){
-      texture?.dispose();
+    if(!slot.texture||size.x!==rect.w||size.y!==rect.h){
+      slot.texture?.dispose();
       size.set(rect.w,rect.h);
-      texture=new T.FramebufferTexture(rect.w,rect.h);
-      texture.magFilter=texture.minFilter=T.LinearFilter;
-      u.field.value=texture;
+      slot.texture=new T.FramebufferTexture(rect.w,rect.h);
+      slot.texture.magFilter=slot.texture.minFilter=T.LinearFilter;
     }
+    u.field.value=slot.texture;u.extent.value=size;u.flow.value=slot.flow;
     origin.set(rect.x,rect.y);
     viewport.set(0,y,width,opening);
-    u.radius.value=px;u.power.value=charge;u.spin.value=roll;
-    renderer.copyFramebufferToTexture(texture,origin);
+    // The axis now goes all the way round, so it only nudges the twist.
+    u.radius.value=px;u.power.value=charge;u.spin.value=.19+.12*Math.sin(roll);u.turnway.value=turn;
+    beside.set(Math.cos(roll),Math.sin(roll)).multiplyScalar(turn);
+    ripple.set(4.4*quake,Math.exp(-1.15*quake)*(quake<5?1:0),merger?merger.angle:0,
+      merger?.75*merger.sense*merger.strength**2:0);
+    renderer.copyFramebufferToTexture(slot.texture,origin);
     renderer.render(screen,camera);
   }
-  return {draw,dispose(){plate.material.dispose();plate.geometry.dispose();texture?.dispose();}};
+  return {draw,dispose(){
+    plate.material.dispose();plate.geometry.dispose();for(const {texture} of slots)texture?.dispose();
+  }};
 }

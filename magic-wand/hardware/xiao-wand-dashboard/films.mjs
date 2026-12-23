@@ -78,13 +78,92 @@ function createPlayer(hint){
   const dialog=document.createElement('dialog');
   dialog.className='feature-film';dialog.setAttribute('aria-labelledby','demo-name');
   dialog.innerHTML=`<header><h2 id="demo-name"></h2><button aria-label="Close demo">×</button></header>
-    <div class="demo-labels"><span>Your hand</span><span>What happens</span></div>
+    <section class="illustration"><div class="demo-labels"><span>Your hand</span><span>What happens</span></div>
     <canvas width="1440" height="720" aria-hidden="true"></canvas><p></p>
-    <nav aria-label="Demo steps"></nav><footer><button>Play</button><input aria-label="Demo position" type="range" min="0" step=".01"><time></time></footer>`;
+    <nav aria-label="Demo steps"></nav><footer><button>Play</button><input aria-label="Demo position" type="range" min="0" step=".01"><time></time></footer></section>`;
   document.body.append(dialog);
   const find=s=>dialog.querySelector(s);
   const canvas=find('canvas'),close=find('header button'),play=find('footer button'),progress=find('input'),time=find('time'),caption=find('p');
-  let id,duration,at=0,request=null,start=0;
+  let id,duration,at=0,request=null,start=0,video=null,channel=null;
+  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Ethan wants the full film only after opening its preview. Keep the
+  // switch and title on the same dialog. No media element on the cards.
+  function open(idToPlay,name,controls){
+    if(!Object.hasOwn(stories,idToPlay))return;
+    release();
+    id=idToPlay;
+    controls?.(find('header'),close);
+    find('h2').textContent=name;
+    if(!dialog.open)dialog.showModal();
+    if(document.documentElement.dataset.localBridge==='1'&&location.protocol==='http:'&&
+        (location.hostname==='127.0.0.1'||location.hostname==='localhost')){
+      playVideo(name);
+    }else illustrate();
+  }
+  function playVideo(name){
+    const clip=document.createElement('video');
+    const base='/api/feature-videos/'+id;
+    video=clip;
+    clip.controls=clip.loop=clip.playsInline=true;
+    clip.disableRemotePlayback=clip.disablePictureInPicture=true;
+    clip.preload='metadata';
+    clip.setAttribute('aria-label',name);
+    // A missing film or unsupported codec uses the existing illustration.
+    // A stale error from an earlier opening must never replace a new film.
+    clip.onerror=()=>{
+      if(video!==clip||!dialog.open)return;
+      release();
+      illustrate();
+    };
+    clip.onloadedmetadata=()=>{
+      if(video!==clip||!dialog.open||clip.querySelector('track'))return;
+      const track=document.createElement('track');
+      track.kind='captions';track.label='English';track.srclang='en';
+      track.src=base+'.vtt';
+      clip.append(track);
+    };
+    // A second Debug tab on this origin should take over the soundtrack.
+    if(globalThis.BroadcastChannel){
+      channel=new BroadcastChannel('wand-feature-video');
+      channel.onmessage=()=>clip.pause();
+    }
+    clip.onplay=()=>{
+      if(video!==clip||!dialog.open||document.hidden){clip.pause();return}
+      channel?.postMessage('playing');
+    };
+    dialog.classList.add('showing-video');
+    dialog.append(clip);
+    clip.src=base+'.mp4';
+    clip.focus();
+    // Native controls stay available if the web view requires another tap.
+    if(!document.hidden&&!reduced())clip.play().catch(()=>{});
+  }
+  function release(){
+    stop();
+    if(!video)return;
+    const clip=video;
+    video=null;
+    channel?.close();channel=null;
+    clip.onerror=clip.onloadedmetadata=clip.onplay=null;
+    clip.pause();
+    clip.replaceChildren();clip.removeAttribute('src');clip.load();clip.remove();
+    dialog.classList.remove('showing-video');
+  }
+  function dismiss(){release();dialog.close()}
+  function illustrate(){
+    duration=durations(id);at=reduced() ? .55*beat : 0;
+    progress.max=String(duration);
+    const nav=find('nav');nav.replaceChildren();delete nav.dataset.scene;
+    stories[id].forEach(([line],i)=>{
+      const button=document.createElement('button');
+      button.textContent=String(i+1);button.setAttribute('aria-label','Step '+(i+1)+'. '+line);
+      button.onclick=()=>{stop();at=(i+.55)*beat;paint()};
+      nav.append(button);
+    });
+    paint();play.focus();
+    if(!reduced()&&!document.hidden)toggle();
+  }
   function paint(){
     const line=frame(canvas,id,at);
     if(caption.textContent!==line)caption.textContent=line;
@@ -99,9 +178,9 @@ function createPlayer(hint){
   }
   function stop(){cancelAnimationFrame(request);request=null;play.textContent=at>=duration?'Replay':'Play'}
   function tick(now){
-    if(!dialog.open||document.hidden){stop();return}
-    at=Math.min(duration,Math.max(0,(now-start)/1000));
-    if(at>=duration)stop();else request=requestAnimationFrame(tick);
+    if(!dialog.open||document.hidden||video){stop();return}
+    at=Math.max(0,(now-start)/1000)%duration;
+    request=requestAnimationFrame(tick);
     paint();
   }
   function toggle(){
@@ -112,31 +191,16 @@ function createPlayer(hint){
   hint(close,'Close the demo. Your settings stay the same.');
   hint(play,()=>play.textContent+' this demo.');
   hint(progress,'Drag to replay any step.');
-  close.onclick=()=>dialog.close();
-  dialog.onclose=stop;
+  close.onclick=dismiss;
+  dialog.onclose=()=>{if(!dialog.open)release()};
   dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return;
     const r=dialog.getBoundingClientRect();
-    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dismiss();
   });
-  dialog.onkeydown=e=>{if(e.code==='Space'&&!e.target.matches('button,input')){e.preventDefault();toggle()}};
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+  dialog.onkeydown=e=>{if(!video&&e.code==='Space'&&!e.target.matches('button,input')){e.preventDefault();toggle()}};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){video?.pause();stop()}});
   play.onclick=toggle;
   progress.oninput=()=>{at=Number(progress.value);start=performance.now()-at*1000;paint()};
-  return (key,name,controls)=>{
-    stop();id=key;duration=durations(id);at=0;
-    controls?.(find('header'),close);
-    find('h2').textContent=name;progress.max=String(duration);
-    const nav=find('nav');nav.replaceChildren();delete nav.dataset.scene;
-    stories[id].forEach(([line],i)=>{
-      const button=document.createElement('button');
-      button.textContent=String(i+1);button.setAttribute('aria-label','Step '+(i+1)+'. '+line);
-      button.onclick=()=>{stop();at=(i+.55)*beat;paint()};
-      // The caption already explains the selected step. Keep the accessible name.
-      nav.append(button);
-    });
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)at=.55*beat;
-    paint();dialog.showModal();play.focus();
-    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)toggle();
-  };
+  return open;
 }

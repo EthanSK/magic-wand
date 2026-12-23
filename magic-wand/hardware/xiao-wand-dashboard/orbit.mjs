@@ -2,7 +2,7 @@
 // the same aperture, in world units at the centre of the orbital plane.
 import {Vector3} from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
-import {planEntry,approach} from './arrivals.mjs';
+import {planEntry,approach,genesis} from './arrivals.mjs';
 import {flightAt,waypoint} from './flights.mjs';
 import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
 
@@ -37,27 +37,63 @@ const layout=[
   [visiting[0],.56,.35,-2.8,0,0,0,0],
 ];
 
+// The generated part of the sky. Each slot is refilled by the engine in
+// arrivals.mjs whenever its occupant is swallowed, smashed or moves on.
+const crowd=['world','world','world','world','star','cloud','cloud'];
+const calm=.33; // Resting size of the big hole.
+
 // Play-scale gravity, collisions and throws use the same fixed step even on
 // a slow display. All particles and bodies are recycled. — GPT-6.3 Astra
-export function universe(firstPass=0){
-  const bodies=layout.map(([kind,mass,radius,x,y,z,vx,vy])=>({
+//
+// Without a seed this is the original seven bodies, exactly as before. The
+// live sky passes one, which adds the generated crowd, a second black hole
+// that comes to find the first, and a new identity for each return.
+export function universe(firstPass=0,seed=null){
+  const make=([kind,mass,radius,x,y,z,vx,vy])=>({
     kind,mass,radius,p:new Vector3(x,y,z),v:new Vector3(vx,vy,.06),spin:new Vector3(),
     home:new Vector3(x,y,z),wake:new Vector3(),excited:0,hit:0,scale:1,breakup:null,phase:'orbit',elapsed:0,entry:new Vector3()
-  }));
+  });
+  const bodies=layout.map(make);
   const visitor=bodies.at(-1);
   visitor.phase='waiting';visitor.scale=0;
+  const hole=bodies.find(b=>b.kind==='void');
+  const fate=seed===null?null:genesis(seed),wells=[hole];
+  let rogue=null,merger=null,patience=0,lastHover=null,hull=null;
+  // Ethan: "the black holes should probably rotate like its axis right now.
+  // It's stuck". The old disc could only wobble after a throw and then went
+  // back. A spinning disc that is pulled on swings its axis round steadily.
+  const axis=(roll,turn)=>({roll,turn,phase:roll*3,lean:0,tilt:.26});
+  hole.axis=axis(.19,1);
+  function dress(b,look){
+    b.look=look;b.radius=look.radius;b.mass=look.mass;
+    b.stay=fate.between(34,84);
+  }
+  if(fate){
+    hull=fate.fleet(visiting);
+    for(const slot of crowd){
+      const b=make([slot,1,.2,0,0,0,fate.between(-.3,.3),fate.between(-.25,.25)]);
+      b.slot=slot;dress(b,fate.look(slot));
+      b.p.copy(fate.place(b,bodies).home);
+      bodies.splice(-1,0,b);
+    }
+    rogue=make(['rogue',1.5,.2,0,0,0,0,0]);
+    rogue.axis=axis(1.2,-1.35);rogue.phase='waiting';rogue.scale=0;rogue.stay=0;
+    bodies.splice(-1,0,rogue);wells.push(rogue);
+    patience=fate.between(8,13);
+    bodies.find(b=>b.kind==='sun').slot='sun';
+  }
+  const gas=b=>b.kind==='cloud';
   let arrival=2.7,index=firstPass,life=0,side=1,course=0,guidance=1;
   function arrive(height){
     const pass=flightAt(index,visiting.length);
     side=pass.side;course=pass.course;guidance=1;
-    visitor.kind=visiting[pass.ship];
+    visitor.kind=hull?hull():visiting[pass.ship];
     waypoint(course,0,visitor.home,side);
     visitor.approach=planEntry(index++,visitor,bodies,side,height);
     if(visitor.approach.mode==='jump')guidance=0;
     visitor.phase='arriving';visitor.elapsed=visitor.hit=visitor.excited=life=0;
     visitor.spin.set(0,0,0);visitor.wake.set(0,0,0);
   }
-  const hole=bodies.find(b=>b.kind==='void');
   const delta=new Vector3(),normal=new Vector3(),impulse=new Vector3(),target=new Vector3();
   const trailVelocity=new Vector3(),previous=new Vector3(),cross=new Vector3();
   const flares=Array.from({length:9},()=>({p:new Vector3(),v:new Vector3(),age:2,energy:0}));
@@ -69,46 +105,133 @@ export function universe(firstPass=0){
       if(body.phase!=='orbit'||body.scale<.16)continue;
       const z=1-body.p.z/8;
       const distance=Math.hypot(body.p.x/z-aim.x,body.p.y/z-aim.y);
-      const broad=body.kind==='rings'||body.kind==='whorl'||body.kind==='spiral'||body===visitor;
+      const broad=body.kind==='rings'||body.kind==='whorl'||body.kind==='spiral'||body===visitor||gas(body);
       const reach=body.radius*(broad?1.56:1.09)/z+.12;
       if(body===excluded){
         if(distance>reach+.16)excluded=null;
         continue;
       }
-      const d=distance/reach;
-      if(d<1&&d<score){best=body;score=d;}
+      // A world in front of a nebula is what the hand is pointing at.
+      const d=distance/reach,rank=gas(body)?d+.7:d;
+      if(d<1&&rank<score){best=body;score=rank;}
     }
     return best;
   }
   function burst(b,type,energy){
     const f=flares[eventIndex++%flares.length];
     f.p.copy(b.p);f.v.copy(b.v).multiplyScalar(.17).clampLength(0,1.2);
-    f.age=0;f.energy=energy;f.type=type;f.kind=b.kind;
+    f.age=0;f.energy=energy;f.type=type;f.kind=b.kind;f.source=b;f.look=b.look;
     return f;
   }
-  function remove(b,phase){
+  function remove(b,phase,well=hole){
     // An uninterrupted hold stays live after a loss. Leave the beam free
     // until the hand clears the hole or another object enters its path.
-    if(b===held){held=null;excluded=hole;}
+    if(b===held){held=null;excluded=well;}
     if(b===lit)lit=null;
     b.phase=phase;b.elapsed=0;
     if(phase==='infall'){
-      b.entry.subVectors(b.p,hole.p);
-      b.stream=tidalStream(b,hole);
+      b.entry.subVectors(b.p,well.p);
+      b.stream=tidalStream(b,well);
     }
     else b.entry.copy(b.p);
+  }
+  // How far out a body is, where 1 is the edge of the space it may use.
+  function edgeOf(b,open,height){
+    const max=3.53-b.radius;
+    const top=Math.min(max,1.8+open*1.56-b.radius*.55,Math.max(.54,height-.88*b.radius));
+    return Math.hypot(b.p.x/max,b.p.y/top,b.p.z/1.45);
+  }
+  // A new arrival crosses the brass rim at full size and at speed, instead
+  // of growing out of nothing inside the sky.
+  function enter(b,side){
+    fate.place(b,bodies);
+    b.p.set(4.5*side,b.home.y*.42,b.home.z*.6);
+    b.v.set(-side*fate.between(1.7,2.3),fate.between(-.2,.2),0);
+    b.spin.set(fate.between(-.6,.6),fate.between(-.9,.9),fate.between(-.6,.6));
+    b.wake.copy(b.v);
+    b.hit=b.excited=b.elapsed=0;b.scale=1;b.phase='arriving';
+  }
+
+  // Ethan: "There should be black holes able to collide." Once they are this
+  // close they cannot get apart. They circle each other, losing energy as
+  // ripples in space, faster and faster until they touch. The gap shrinks as
+  // the fourth root of the time left. That is the real rule, and it is why
+  // the end is so sudden. The pair moves as one body, so the hand can still
+  // drag it around while it happens.
+  const fuse=3.3;
+  function capture(){
+    const total=hole.mass+rogue.mass;
+    delta.subVectors(rogue.p,hole.p);impulse.subVectors(rogue.v,hole.v);
+    const swing=delta.x*impulse.y-delta.y*impulse.x,from=Math.max(.3,Math.hypot(delta.x,delta.y));
+    merger={age:0,from,angle:Math.atan2(delta.y,delta.x),depth:delta.z,sense:swing<0?-1:1,
+      rate:clamp(Math.abs(swing)/(from*from),.4,5),centre:new Vector3().copy(hole.p).addScaledVector(delta,rogue.mass/total)};
+    hole.v.multiplyScalar(hole.mass).addScaledVector(rogue.v,rogue.mass).multiplyScalar(1/total);
+    if(held===rogue){held=null;excluded=hole;}
+    if(lit===rogue)lit=null;
+    rogue.phase='binary';rogue.elapsed=0;
+  }
+  function inspiral(){
+    const m=merger,total=hole.mass+rogue.mass;
+    m.age+=step;m.centre.copy(hole.p);
+    const left=Math.max(0,1-m.age/fuse),gap=m.from*Math.pow(left,.25);
+    const settle=smooth(Math.min(1,m.age/.7));
+    m.rate+=(Math.min(17,3.1*Math.pow(Math.max(.2,gap),-1.5))-m.rate)*(1-Math.exp(-step*6));
+    m.angle+=m.sense*m.rate*step;
+    const c=Math.cos(m.angle),s=Math.sin(m.angle);
+    // Tip the orbit back a little, so they pass in front of one another.
+    delta.set(c*gap,s*gap*(1-.2*settle),s*gap*.5*settle+m.depth*(1-settle));
+    hole.p.copy(m.centre).addScaledVector(delta,-rogue.mass/total);
+    rogue.p.copy(m.centre).addScaledVector(delta,hole.mass/total);
+    rogue.v.copy(hole.v);
+    hole.hit=Math.max(hole.hit,.16+.5*(1-left));rogue.hit=hole.hit;
+    if(gap<.27)merge();
+  }
+  function merge(){
+    const {angle,centre}=merger;
+    // Anything still falling into the small hole now falls into both.
+    for(const b of bodies)if(b.stream?.into===rogue){
+      delta.subVectors(rogue.p,centre);
+      for(const s of b.stream.slices)(s.exit||s.p).add(delta);
+      b.stream.into=hole;
+    }
+    hole.p.copy(centre);
+    rogue.phase='waiting';rogue.scale=0;rogue.hit=0;merger=null;
+    patience=fate.between(26,44);
+    // The areas of two horizons add up, not their widths. Uneven pairs also
+    // recoil. Afterwards ours works its way back to its usual size.
+    hole.radius=Math.hypot(hole.radius,rogue.radius);
+    hole.v.x+=1.5*Math.cos(angle+1.2);hole.v.y+=1.1*Math.sin(angle+1.2);
+    hole.hit=1;hole.quake=0;hole.axis.lean+=.5;
+    burst(hole,'merger',1.35);
+    for(const b of bodies){
+      if(b===hole||b.phase!=='orbit')continue;
+      delta.subVectors(b.p,centre);
+      b.v.addScaledVector(delta,1.5/(.5+delta.lengthSq()));
+      b.hit=Math.max(b.hit,.3);
+    }
+  }
+  // The second hole. It circles for a while, long enough to catch and throw,
+  // then its path tightens round the first one.
+  function wander(){
+    if(rogue.phase==='waiting'){
+      if((patience-=step)>0)return;
+      rogue.home.set(hole.p.x>0?-2:2,fate.between(-.5,1.1),fate.between(-.5,.1));
+      rogue.p.set(Math.sign(rogue.home.x)*4.6,rogue.home.y*.5,-.2);
+      rogue.v.set(-Math.sign(rogue.home.x)*1.9,0,0);rogue.spin.set(0,0,0);
+      rogue.scale=1;rogue.phase='arriving';rogue.elapsed=rogue.hit=rogue.excited=0;patience=9;
+    }else if(rogue.phase==='orbit'&&rogue!==held)patience-=step;
   }
   function recycle(b){
     b.elapsed+=step;
     if(b.phase==='infall'){
-      const fraction=advanceTide(b.stream,step,hole.radius);
+      const well=b.stream.into,fraction=advanceTide(b.stream,step,well.radius);
       b.hit=0;b.spin.multiplyScalar(Math.exp(-step*3));
       // Loose material follows the moving well. Its outer edge may
       // extend past the limit on intact bodies during a quick throw.
-      b.p.copy(hole.p).add(b.stream.centre.p);
+      b.p.copy(well.p).add(b.stream.centre.p);
       if(!b.stream.fed&&fraction>.24){
         b.stream.fed=true;
-        burst(hole,'jet',.57);hole.hit=.57;
+        burst(well,'jet',.57);well.hit=.57;
       }
       if(fraction===1){
         b.stream=null;b.scale=0;b.phase='gone';b.elapsed=0;
@@ -118,6 +241,14 @@ export function universe(firstPass=0){
       if(b===visitor){b.phase='waiting';b.approach=null;arrival=1.35;return;}
       if(b.elapsed<(b.breakup?1.28:.68))return;
       b.breakup=null;
+      if(fate){
+        // Something else comes instead. A star that was blown apart leaves
+        // a small, fast remnant behind.
+        if(b.slot)dress(b,fate.look(b.slot,b.exploded&&b.slot==='star'?'remnant':undefined));
+        b.exploded=false;
+        enter(b,b.entry.x>0?-1:1);
+        return;
+      }
       // Come back from the opposite rim. Use a tangential component to
       // avoid shooting straight through the same collision again.
       const angle=Math.atan2(-b.entry.y,-b.entry.x)+.26;
@@ -132,14 +263,28 @@ export function universe(firstPass=0){
     delta.subVectors(b.p,a.p);
     const r=Math.max(.0001,delta.length());
     normal.copy(delta).multiplyScalar(1/r);
-    const isHole=a===hole||b===hole;
-    const gravity=(isHole?.28:.154)*step/Math.pow(r*r+.38,1.5);
+    const well=a.axis?a:b.axis?b:null;
+    const gravity=(well?.28:.154)*step/Math.pow(r*r+.38,1.5);
     a.v.addScaledVector(delta,gravity*b.mass);
     b.v.addScaledVector(delta,-gravity*a.mass);
-    if(isHole){
+    if(well){
+      const world=well===a?b:a;
+      if(world.axis){
+        if(!merger&&r<1.04)capture();
+        return;
+      }
       const radial=impulse.subVectors(b.v,a.v).dot(normal);
-      const world=a===hole?b:a;
-      if(intersectsTide(r,radial,impulse.lengthSq(),world.radius,hole.radius))remove(world,'infall');
+      if(intersectsTide(r,radial,impulse.lengthSq(),world.radius,well.radius,well.mass))remove(world,'infall',well);
+      return;
+    }
+    if(gas(a)||gas(b)){
+      // Worlds fly through a nebula. It drags on them a little and is dragged
+      // along with them, and the shader opens a channel where they went.
+      const overlap=1-r/(a.radius+b.radius);
+      if(overlap<=0)return;
+      const speed=impulse.subVectors(b.v,a.v).length(),share=1.1*step*overlap/(a.mass+b.mass);
+      a.v.addScaledVector(impulse,share*b.mass);b.v.addScaledVector(impulse,-share*a.mass);
+      for(const c of [a,b])if(gas(c))c.hit=Math.max(c.hit,Math.min(.55,.16*speed*overlap));
       return;
     }
     const depth=a.radius+b.radius-r;
@@ -162,7 +307,10 @@ export function universe(firstPass=0){
       // lighter world, preserving the one in the grip for a second strike.
       if(approaching>3.15){
         const broken=held===a?b:held===b?a:a.mass<b.mass?a:b;
-        const event=burst(broken,'shards',energy);
+        // A star does not crumble into rocks. It goes off.
+        const star=!!fate&&(broken.kind==='star'||broken.kind==='sun');
+        const event=burst(broken,star?'nova':'shards',energy);
+        broken.exploded=star;
         if(broken.kind==='spiral'||broken.kind==='whorl'){
           // Keep the impact independent of the bounded ring of flash events.
           broken.breakup={energy,axis:normal.clone().multiplyScalar(broken===a?-1:1),velocity:event.v.clone()};
@@ -176,21 +324,38 @@ export function universe(firstPass=0){
     if(visitor.approach)visitor.approach.age+=step;
     clock+=step;throwTime=Math.max(0,throwTime-step);
     for(const f of flares)f.age+=step;
+    if(rogue)wander();
     for(let i=0;i<bodies.length;i++){
       for(let j=i+1;j<bodies.length;j++)pair(bodies[i],bodies[j]);
     }
+    // While two holes circle, the big one's turn below moves the pair.
+    if(merger)hole.p.copy(merger.centre);
     for(const b of bodies){
-      if(b.phase==='gone'||b.phase==='infall'||b.phase==='waiting')continue;
+      if(b.phase==='gone'||b.phase==='infall'||b.phase==='waiting'||b.phase==='binary')continue;
       b.hit*=Math.exp(-6*step);
       b.spin.multiplyScalar(Math.exp(-1.3*step));
       if(b.phase==='arriving'){
         b.elapsed+=step;
         if(b===visitor){approach(b);continue;}
+        if(fate){
+          b.p.addScaledVector(b.v,step);
+          if(edgeOf(b,open,height)<.97||b.elapsed>3)b.phase='orbit';
+          continue;
+        }
         b.scale=Math.min(1,b.elapsed/.48);
         b.p.addScaledVector(b.v,step);
         if(b.scale===1)b.phase='orbit';
         continue;
       }
+      if(b.phase==='leaving'){
+        // Let it sail out past the brass instead of shrinking to a dot.
+        b.v.x+=Math.sign(b.p.x||1)*2.6*step;b.v.y*=Math.exp(-step);
+        b.wake.lerp(b.v,1-Math.exp(-step*3.6));
+        b.p.addScaledVector(b.v,step);
+        if(Math.abs(b.p.x)>4.7)remove(b,'gone');
+        continue;
+      }
+      if(b.slot&&b.slot!=='sun'&&b!==held&&b!==lit&&(b.stay-=step)<0){b.phase='leaving';continue;}
       if(b===visitor){
         life=b===held?0:life+step;
         if(life<=5.78)b.scale=Math.min(1,b.scale+step*2.8);
@@ -220,6 +385,13 @@ export function universe(firstPass=0){
         if(life>5.12)delta.x+=Math.sign(delta.x)*1.85*(life-5.12);
         b.v.addScaledVector(delta.sub(b.p),step*6.4*guidance*guidance);
         b.v.multiplyScalar(Math.exp(-step*(.15+3.26*guidance)));
+      }else if(b===rogue&&patience<0){
+        // Aim ahead of the big hole, so it swings in on a curve.
+        delta.subVectors(hole.p,b.p);
+        const near=1/Math.max(.5,delta.length());
+        b.v.addScaledVector(delta,step*1.25*near);
+        b.v.addScaledVector(cross.set(-delta.y,delta.x,0),step*.5*near);
+        b.v.multiplyScalar(Math.exp(-step*.35));
       }else{
         const rest=.23+.77*(1-Math.min(1,throwTime));
         const theta=clock*.23+b.home.x;
@@ -239,11 +411,48 @@ export function universe(firstPass=0){
         b.v.addScaledVector(normal,-1.73*Math.max(0,b.v.dot(normal)));
       }
     }
+    if(merger)inspiral();
+    if(hole.quake!==undefined){
+      hole.quake+=step;
+      hole.radius+=(calm-hole.radius)*(1-Math.exp(-step*.2));
+    }
+    for(const b of wells){
+      if(b.phase==='waiting')continue;
+      const a=b.axis,urge=1+4*b.hit+(merger?1.5:0);
+      a.roll+=step*(.19*a.turn*urge+.55*b.spin.z);
+      a.phase+=step*.37*urge;
+      a.lean+=step*(.6*b.spin.x-.8*a.lean);
+      // Never quite edge-on or face-on. Both hide that this is a disc.
+      a.tilt=.3+.24*Math.tanh(.8*Math.sin(a.phase)+1.5*a.lean);
+    }
+    // Daylight fades with the star that makes it, and returns with the next.
+    for(const b of bodies)if(b.slot==='sun'){
+      const light=b.phase==='gone'?0:b.stream?1-b.stream.consumed/b.stream.slices.length:b.look?.power??1;
+      b.lit=(b.lit??1)+(light-(b.lit??1))*(1-Math.exp(-step*2.6));
+    }
     // Integrate all streams in the same current frame of the moving hole,
     // independent of body order, even when the grip has just released.
     for(const b of bodies)if(b.phase==='gone'||b.phase==='infall')recycle(b);
   }
-  return {bodies,flares,nearest,
+  // Ethan likes what the mouse does here, so let it touch the sky without a
+  // press. Moving past something light carries it along slightly. It depends
+  // on how far the hand moved, so the frame rate makes no difference.
+  function brush(aim){
+    if(lastHover){
+      impulse.subVectors(aim,lastHover).clampLength(0,.5);
+      if(impulse.lengthSq()>1e-7)for(const b of bodies){
+        if(!b.slot||b.phase!=='orbit')continue;
+        const z=1-b.p.z/8,x=b.p.x/z-aim.x,y=b.p.y/z-aim.y;
+        const near=Math.exp(-(x*x+y*y)/(.06+1.6*b.radius*b.radius));
+        b.v.addScaledVector(impulse,.55*near/(.5+b.mass));
+        b.spin.x-=1.6*near*impulse.y;b.spin.y+=1.6*near*impulse.x;
+      }
+      lastHover.copy(aim);
+    }else lastHover=new Vector3().copy(aim);
+  }
+  return {bodies,flares,nearest,wells,
+    // Where two circling holes have got to, for the ripples they send out.
+    get merger(){return merger&&{angle:merger.angle,sense:merger.sense,strength:Math.min(1,merger.age/fuse)};},
     get caught(){return held;},
     get grip(){return lit?smooth(Math.min(1,gripAge/.56)):0;},
     update(dt,aim,cast,open,releaseAim=null,height=4){
@@ -275,6 +484,7 @@ export function universe(firstPass=0){
         }
       }
       lastCast=cast;
+      if(fate){if(cast)lastHover=null;else brush(aim);}
       if(!cast)lit=excluded=null;
       if(held&&!cast?.held){
         held.v.addScaledVector(trailVelocity,.24).clampLength(0,14);

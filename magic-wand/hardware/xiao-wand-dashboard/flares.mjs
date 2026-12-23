@@ -163,9 +163,12 @@ export function debris(space,random){
   space.add(ring,ejecta,dust,rock);
   return (event,hole,roll,pixels)=>{
     const jet=event.type==='jet',crash=event.type==='shards';
-    const t=event.age/(jet?1.74:crash?1.05:.47);
+    // Two holes joining fire a jet each way as the ring runs out. A star
+    // going off throws a wide, slow shell of its own colour.
+    const merger=event.type==='merger',nova=event.type==='nova';
+    const t=event.age/(jet?1.74:merger?2.1:nova?1.9:crash?1.05:.47);
     dust.visible=t<1;ring.visible=t<1&&!jet;rock.visible=t<1&&crash&&!['spiral','whorl'].includes(event.kind);
-    ejecta.visible=jet&&t<1;
+    ejecta.visible=(jet||merger)&&t<1;
     if(t>=1)return;
     ejecta.position.copy(event.p);
     uniforms.time.value=t;
@@ -174,11 +177,13 @@ export function debris(space,random){
     uniforms.roll.value=roll;
     uniforms.energy.value=event.energy;
     uniforms.shift.value.subVectors(hole,event.p);
-    if(['spiral','ocean'].includes(event.kind))uniforms.tint.value.set(.14,.67,1);
+    const own=event.look?.beam.a;
+    if(own)uniforms.tint.value.set(own.r,own.g,own.b);
+    else if(['spiral','ocean','void'].includes(event.kind))uniforms.tint.value.set(.14,.67,1);
     else uniforms.tint.value.set(1,.74,.37);
     ring.position.copy(event.p);ring.scale.setScalar(event.energy);
     dust.position.copy(event.p);
-    cloud.setDrawRange(0,jet?896:crash?470:146);
+    cloud.setDrawRange(0,jet||merger||nova?896:crash?470:146);
     if(rock.visible)fly(event,t);
   };
 }

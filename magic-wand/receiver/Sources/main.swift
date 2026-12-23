@@ -130,7 +130,6 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
     var nativeScroll=WandNativeScrollGesture()
-    let navigationFeedback=WandNavigationFeedback()
     let calibrationFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
     var experimentTimer:Timer?
@@ -335,15 +334,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         super.init()
         startPointerObservation()
         nativeScroll.onCompletedHorizontal = { [weak self] delta, point in
-            // Post the native end event first. The acknowledgement is independent
-            // of the target app, so even a lagging app cannot postpone its fade.
+            // Ethan wants the app's native swipe feedback alone. A completed
+            // horizontal gesture can also be a scroll, so keep this log-only.
             // Snapshot the foreground app at send time; it is not proof of
             // the app under the fixed anchor, or of accepted page navigation.
             let frontmost=NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "unknown"
             WandInputLane.shared.async { [weak self] in
                 guard let self,self.ready,!self.restoring,!self.actionPause.paused,
                       let direction=WandNavigationDirection(horizontalDelta:delta) else{return}
-                self.navigationFeedback.show(direction,at:point)
                 log("NAVIGATION_GESTURE",direction == .back ? "back":"forward",
                     "nativePixels",delta*10,"anchorX",point.x,"anchorY",point.y,"frontmostBundle",frontmost)
             }
@@ -915,7 +913,6 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func reset() {
         stopWriting(); writingButtons = WandWritingButtons()
         invalidatePointerMotion()
-        navigationFeedback.dismiss()
         powerPolicyReady=false;loadingPowerPolicy=false;batteryRequested=Date.distantPast
         reviewTrace.boundary("receiver reset",mode:wandShortcutMode)
         reviewExitTimer?.invalidate();reviewExitTimer=nil;reviewExitGesture.reset();hudButtonReviewExit=false
@@ -3052,7 +3049,6 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         cancelPointerInterpolation()
         experimentTimer?.invalidate();experimentTimer=nil;experiment.stop()
         stopPointerObservation()
-        navigationFeedback.dismiss()
         sendReview(review.cancel());reviewTimer?.invalidate();reviewTimer=nil
         dwell.follow(false);dwellTimer?.invalidate();dwellTimer=nil;probeTimer?.invalidate();probeTimer=nil
         pendingRecenter?.invalidate();pendingRecenter=nil;endScreenshot(reason:"receiver stopped",contextActive:false,forgetPress:true)

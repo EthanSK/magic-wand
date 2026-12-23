@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {movePin,pinnedOrder,thumbState,posterTurn,featureHint,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {movePin,pinnedOrder,thumbState,posterTurn,featureHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
@@ -553,7 +553,7 @@ function placeHint(){
   flagTip.style.left=x+'px';
   flagTip.style.top=Math.max(top,Math.min(innerHeight-height-10,y))+'px';
 }
-function showFeatureHint(anchor,lines){
+function showFeatureHint(anchor,lines,links=[]){
   if(pinnedHint && pinnedHint!==anchor)return;
   if(!lines.length||anchor.closest('[hidden]'))return hideFeatureHint();
   keepHint();
@@ -563,17 +563,21 @@ function showFeatureHint(anchor,lines){
   describe(focused);
   const key=lines.join('\n');
   if(activeHint===anchor&&key===hintContent)return;
+  // A live update can rewrite pinned help while a link inside has focus.
+  const focusedLink=tipBody.contains(document.activeElement)?document.activeElement.dataset.flag:null;
   activeHint=anchor;hintContent=key;
   tipBody.replaceChildren(...lines.map((text,i)=>{
     const row=document.createElement(i?'p':'strong');row.textContent=text;return row;
-  }));
+  }),...links.map(row=>flagRelation(row,true)));
+  flagTip.setAttribute('role',links.length?'group':'tooltip');
   flagTip.hidden=false;
+  if(focusedLink)tipBody.querySelector('[data-flag="'+focusedLink+'"]')?.focus({preventScroll:true});
   tipBody.scrollTop=0;
   placeHint();
 }
-function bindFeatureHint(anchor,content,info=false){
+function bindFeatureHint(anchor,content,info=false,links=()=>[]){
   anchor.dataset.help=info?'information':'action';
-  const show=()=>{if(!movingPin)showFeatureHint(anchor,content())};
+  const show=()=>{if(!movingPin)showFeatureHint(anchor,content(),links())};
   const hide=()=>{if(!pinnedHint&&activeHint===anchor)leaveHint(anchor);};
   const pin=()=>{
     if(pinnedHint===anchor)return hideFeatureHint();
@@ -609,7 +613,19 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&activeHint){
     // A hover hint must not consume Escape meant for the open player.
     if(pinnedHint||!activeHint.closest('dialog[open]')){event.preventDefault();event.stopPropagation()}
+    if(flagTip.contains(document.activeElement))activeHint.focus({preventScroll:true});
     hideFeatureHint();return;
+  }
+  // Help sits at the end of the page. Tab from its control into the links,
+  // then back out to the card, so the reading order stays where you were.
+  if(event.key==='Tab'&&pinnedHint){
+    const stops=[...tipBody.querySelectorAll('a')],at=stops.indexOf(document.activeElement);
+    if(at>=0||stops.length&&!event.shiftKey&&document.activeElement===pinnedHint){
+      const next=stops[at+(event.shiftKey?-1:1)];
+      if(next){event.preventDefault();next.focus();return;}
+      pinnedHint.focus({preventScroll:true});
+      if(event.shiftKey){event.preventDefault();return;}
+    }
   }
   if(event.key==='Tab'||event.key==='Enter'&&event.target.matches('button:not([data-help=information])'))hideFeatureHint();
 },true);
@@ -673,6 +689,81 @@ controlHint($('activity-contacts'),'Each entry records changes. A click shown in
 
 const unconfirmed='The Receiver didn’t confirm the last change. Reload to check the current settings.';
 const cardHelp=flag=>featureUnknown?[unconfirmed,...featureHint(flag)]:featureHint(flag);
+// The links say the same thing as the "Can add…" line, with exact names.
+const flagLinks=flag=>flag.delay?.links??[];
+const linkedHelp=flag=>flagLinks(flag).length?cardHelp(flag).filter(line=>line!==flag.delay.combines):cardHelp(flag);
+// Ethan: click the feature named in a badge to go to its card, open the group
+// it's in and blink twice. A link never changes a setting. — Claude Opus 5.6
+let revealed=null;
+function endReveal(){
+  if(!revealed)return;
+  revealed.observer.disconnect();clearTimeout(revealed.timer);
+  revealed.card.classList.remove('link-target');revealed=null;
+}
+function revealFeature(id){
+  const node=featureNodes.get(id);
+  if(!node)return;
+  const {card}=node;
+  endReveal();hideFeatureHint();
+  // Only the search box hides a card. Keep the search if it already shows this one.
+  if(card.hidden){
+    $('flag-filter').value='';filterFeatures();
+    $('feature-result').textContent='Search cleared to show '+node.flag.name+'.';
+  }
+  for(let group=card.closest('details');group;group=group.parentElement.closest('details'))group.open=true;
+  // Focus the card, not its switch, so another press can't change the setting.
+  card.tabIndex=-1;
+  card.addEventListener('blur',()=>card.removeAttribute('tabindex'),{once:true});
+  card.focus({preventScroll:true});
+  card.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  // Wait until the card is on screen, or a long scroll hides the blinks.
+  const observer=new IntersectionObserver(entries=>{
+    if(!entries.some(entry=>entry.isIntersecting)||revealed?.card!==card)return;
+    observer.disconnect();card.classList.add('link-target');
+    revealed.timer=setTimeout(endReveal,2600);
+  },{rootMargin:'-10% 0px'});
+  revealed={card,observer,timer:0};observer.observe(card);
+}
+function linkFacts(flag){
+  const status=linkedState(flag);
+  return ['Go to '+flag.name,status==='On'?'This is on now.':status==='Off'?'This is off, so it has no effect now.':
+    status==='Unknown'?'Waiting for the Receiver.':flag.reason||'This choice is saved, but it isn’t running now.'];
+}
+function flagLink(id,inHelp){
+  const link=document.createElement('a'),name=document.createElement('span'),status=document.createElement('span');
+  link.className='flag-link';link.dataset.flag=id;link.href='#feature-card-'+id;
+  name.className='flag-link-name';status.className='flag-link-state';link.append(name,' ',status);
+  link.addEventListener('click',event=>{event.preventDefault();revealFeature(id);});
+  // Help can't open over the help that contains it.
+  if(!inHelp)bindFeatureHint(link,()=>{const flag=featureNodes.get(id)?.flag;return flag?linkFacts(flag):[];});
+  syncFlagLink(link);return link;
+}
+function flagRelation(row,inHelp=false){
+  const line=document.createElement(inHelp?'p':'span');line.className='flag-relation';line.append(row.relation+' ');
+  if(row.group&&!inHelp){
+    // A set of controls has no single destination. List them, each with its own link.
+    const button=document.createElement('button');button.type='button';button.className='flag-group';
+    button.dataset.flags=row.ids.join(' ');button.dataset.group=row.group;
+    button.setAttribute('aria-controls',flagTip.id);
+    bindFeatureHint(button,()=>['Replaces '+row.group,'Only one set runs. Your choices here are saved for when you turn Pointer filtering off.'],true,()=>[row]);
+    syncFlagLink(button);line.append(button);return line;
+  }
+  row.ids.forEach((id,i)=>{if(i)line.append(row.either?' or ':' ');line.append(flagLink(id,inHelp));});
+  return line;
+}
+function syncFlagLink(link){
+  const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
+  if(link.dataset.flags){
+    const ids=link.dataset.flags.split(' '),on=ids.filter(id=>featureNodes.get(id)?.flag.state==='on').length;
+    write(link,ids.length+' '+link.dataset.group+' · '+(on?on+' on':'None on'));return;
+  }
+  const flag=featureNodes.get(link.dataset.flag)?.flag;
+  // The first render creates cards in order. A later card fills in its name below.
+  if(!flag)return;
+  const status=linkedState(flag);
+  write(link.firstElementChild,flag.name);write(link.lastElementChild,status);
+  link.dataset.state=status.toLowerCase();
+}
 // Match AIMVS relative time. One wake-up for the next label change,
 // independent of sensor reports, with no regular poll.
 let ageTimer;
@@ -862,10 +953,12 @@ function createFeatureCard(flag){
     status.append(tag);
   }
   if(flag.delay){
-    const badge=document.createElement('button');badge.type='button';
-    badge.className='feature-delay';badge.textContent=flag.delay.badge+' · '+flag.delay.combines;
-    bindFeatureHint(badge,()=>['When this adds delay',flag.delay.detail,flag.delay.badge+' · '+flag.delay.combines],true);
-    status.append(badge);
+    // The timing opens help. Each feature it names is a separate link beside it.
+    const badge=document.createElement('button'),related=flagLinks(flag).filter(row=>!row.help);badge.type='button';
+    const timing=flag.delay.badge+(related.length?'':' · '+flag.delay.combines);
+    badge.className='feature-delay';badge.textContent=timing;
+    bindFeatureHint(badge,()=>['When this adds delay',flag.delay.detail,timing],true,()=>flagLinks(flag));
+    status.append(badge,...related.map(row=>flagRelation(row)));
   }
   bindFeatureHint(trial,()=>['Session change','This choice survives a page reload. Reset the session or restart the Receiver to return to the saved setting.'],true);
   status.append(baseline,trial,reason);
@@ -874,12 +967,13 @@ function createFeatureCard(flag){
   const info=document.createElement('button'),name=document.createElement('span');
   info.type='button';info.className='flag-help';info.textContent='?';
   info.setAttribute('aria-controls',flagTip.id);label.append(name,info);
+  card.id='feature-card-'+flag.id;name.id='feature-name-'+flag.id;card.setAttribute('aria-labelledby',name.id);
   const age=document.createElement('time');age.className='flag-age';status.append(age);
   const node={card,label:name,info,age,value,baseline,note,button,trial,reason,flag};
   controlHint(age,'Time since this feature was first added. Moving it between Pinned and More leaves its age unchanged.',true);
   controlHint(reason,()=>node.flag.reason||'This choice is saved, but the current mode doesn’t use it.',true);
   controlHint(baseline,'The normal setting when the Receiver starts. Session changes last until you reset them or restart the Receiver.',true);
-  bindFeatureHint(info,()=>cardHelp(node.flag),true);
+  bindFeatureHint(info,()=>linkedHelp(node.flag),true,()=>flagLinks(node.flag));
   // Ethan’s developer notes sit next to help. The note is about the trial,
   // separate from today's live state. Pin it with the same click or keyboard.
   if(flag.good||flag.bad){
@@ -988,7 +1082,7 @@ function renderFeatures(now){
     const {card,label,value,baseline,note,button,trial,reason}=node;
     card.dataset.state=flag.state;
     const help=cardHelp(flag);
-    if(activeHint===node.info)showFeatureHint(node.info,help);
+    if(activeHint===node.info)showFeatureHint(node.info,linkedHelp(flag),flagLinks(flag));
     const disabled=!flag.canToggle||featureBusy||featureUnknown;
     const selected=view.available?flag.selected:undefined;
     const hasSelection=typeof selected==='boolean';
@@ -1022,6 +1116,9 @@ function renderFeatures(now){
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   if(updateAges)refreshAges();
+  // One flag can be named on several cards and in open help. Update them all
+  // from the same receiver state, after every card exists.
+  document.querySelectorAll('.flag-link,.flag-group').forEach(syncFlagLink);
   refreshDialogControl();
   refreshBannerTest();
   if(!movingPin)applyPins(main);

@@ -12,7 +12,8 @@ export const phenomena=['shock front','pulsar','wind nebula','comet fragments',
 const signatures={ocean:4,void:16,sun:10,rings:11,whorl:6,spiral:19,station:18,
   shuttle:12,saucer:9,telescope:13,tug:3,sail:8,lander:5,ark:7,habitat:15,
   voyager:1,explorer:2,asteroid:0,skiff:3,clipper:14,relic:17,rover:8,yard:11,
-  courier:12,capsule:0,sky:9};
+  courier:12,capsule:0,sky:9,sputnik:18,apollo:5,cassini:11,webb:13,pioneer:1,
+  horizons:8,juno:4,soyuz:12,world:4,star:10,cloud:7,rogue:15};
 
 export function skyEvents(first=0){
   let next=4.7,pass=first,last=null,triggered=false,turn=0,stroke=0;

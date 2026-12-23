@@ -6,11 +6,13 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
-test('navigation acknowledgement follows completed sideways gestures and fades without queuing input', {skip:process.platform!=='darwin'},()=>{
+test('sideways completion is log-only, leaving native app feedback alone and calibration animated', {skip:process.platform!=='darwin'},()=>{
  const root=new URL('../receiver/Sources/',import.meta.url);
  const source=readFileSync(new URL('main.swift',root),'utf8');
  const start=source.indexOf('struct WandNativeScrollGesture {'),end=source.indexOf('\nfinal class WandReceiver',start);
  const callback=source.slice(source.indexOf('nativeScroll.onCompletedHorizontal ='),source.indexOf('        refreshPointerDisplays()',source.indexOf('nativeScroll.onCompletedHorizontal =')));
+ assert.doesNotMatch(callback,/\.show|Feedback|\.present\(/);
+ assert.doesNotMatch(source,/navigationFeedback/);
  assert.match(callback,/WandInputLane\.shared\.async/,'feedback runs after the current native posting call returns');
  assert.match(callback,/"nativePixels",delta\*10,"anchorX",point\.x,"anchorY",point\.y,"frontmostBundle",frontmost/,'the acknowledgement records sent native pixels and fixed anchor without claiming app navigation');
  assert.match(callback,/let frontmost=NSWorkspace\.shared\.frontmostApplication/,'the app field describes foreground state rather than an unverified hit-test target');
@@ -93,10 +95,6 @@ precondition(completed == [7,-4])
 precondition(WandNavigationDirection(horizontalDelta:7) == .back)
 precondition(WandNavigationDirection(horizontalDelta:-4) == .forward)
 precondition(WandNavigationDirection(horizontalDelta:0) == nil)
-precondition(WandNavigationDirection.back.title == "Back")
-precondition(WandNavigationDirection.forward.title == "Forward")
-precondition(WandNavigationDirection.back.symbolName == "arrow.left")
-precondition(WandNavigationDirection.forward.symbolName == "arrow.right")
 let shell=CALayer(), size=CGSize(width:268,height:44)
 for duration in [WandNavigationPulse.duration,WandNavigationFeedback.calibrationDuration] {
  WandNoticeReveal.show(on:shell,size:size,duration:duration,reduceMotion:false)

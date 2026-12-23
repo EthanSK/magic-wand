@@ -685,3 +685,32 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch {
 }
 dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=true] {color:#092326;background:#65ead4;border-color:#85f9e7}
 .dialog-switch + button {margin-left:0}
+
+/* A feature named in a timing badge is a link to its card. The small label
+   shows what that feature is doing now. */
+.flag-relation {min-width:0;color:#c1cedb;font-size:12px;line-height:1.8;overflow-wrap:anywhere}
+.flag-link {color:#9fe4ff;font-weight:600;text-decoration:none;border-radius:4px}
+.flag-link-name {text-decoration:underline;text-underline-offset:3px}
+.flag-link:hover {color:#fff}
+.flag-link-state {display:inline-block;padding:0 7px;border-radius:9px;color:#c1cedb;background:#253543;box-shadow:inset 0 0 0 1px #435668;font-size:11px;line-height:17px}
+.flag-link[data-state=on] .flag-link-state {color:#092326;background:#65ead4;box-shadow:none}
+.feature-status button.flag-group {width:auto;min-width:0;max-width:100%;min-height:0;height:auto;padding:0 3px;border:0;border-radius:4px;background:none;color:#9fe4ff;font-size:12px;line-height:1.5;font-weight:600;text-align:left;white-space:normal;text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.feature-tooltip .flag-relation {font-size:14px;line-height:1.8}
+/* Draw inside the card. The pinned grid clips anything outside it. */
+.feature-flag.link-target {outline:3px solid #ffe08a;outline-offset:-3px;background:#2b3240}
+@media (prefers-reduced-motion:no-preference) {
+  .feature-flag.link-target {animation:link-blink .5s ease-in-out 2}
+  @keyframes link-blink { 50% { outline-color:transparent;background-color:#15222e } }
+}
+/* Keep the actual feature switch visible above the full-size film. Native
+   controls own sound, captions, seeking and full screen. */
+.feature-film.showing-video[open] {
+  display:flex; flex-direction:column; width:100vw; height:100dvh;
+  max-width:none; max-height:none; margin:0; padding:0; border:0;
+  border-radius:0; background:#030911; overflow:hidden;
+}
+.feature-film.showing-video .illustration {display:none}
+.feature-film.showing-video header {flex:none; padding:10px clamp(12px,2vw,28px); background:#102334}
+.feature-film.showing-video h2 {min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
+.feature-film.showing-video button {flex:none}
+.feature-film.showing-video video {display:block; width:100%; min-height:0; flex:1 1 0; object-fit:contain; background:#000}

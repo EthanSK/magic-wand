@@ -747,6 +747,99 @@ def key_icon(bundle):
     except (OSError,ValueError,TypeError,plistlib.InvalidFileException):pass
     return None
 
+# The signed storyboard owns the list of demonstrations, even when no local
+# films are installed. Only these exact names can point into the private folder.
+# A test checks this small parser against the actual imported story keys.
+FILM_PREFIX='/api/feature-videos/'
+FILM_TYPES={'mp4':'video/mp4','vtt':'text/vtt; charset=utf-8'}
+
+def feature_video_routes(snapshot):
+    stories=snapshot.get('film-stories.mjs',b'')
+    ids=re.findall(rb'''^  (['"]?)([a-z][a-z0-9-]{0,63})\1:\s*\[\s*$''',stories,re.M)
+    return {FILM_PREFIX+name:(name,mime)
+            for _,key in ids for ext,mime in FILM_TYPES.items()
+            for name in (key.decode('ascii')+'.'+ext,)}
+
+def same_dashboard(headers,port):
+    host=headers.get('Host')
+    if host not in (f'127.0.0.1:{port}',f'localhost:{port}'):return False
+    if any(len(headers.get_all(name,[]))>1 for name in ('Host','Origin','Referer','Sec-Fetch-Site')):return False
+    site,origin,referrer=headers.get('Sec-Fetch-Site'),headers.get('Origin'),headers.get('Referer')
+    # Native players may omit Origin on same-origin byte-range requests.
+    # Require positive evidence, and reject any conflicting browser headers.
+    expected='http://'+host
+    return (site in (None,'same-origin') and origin in (None,expected) and
+            (referrer is None or referrer.startswith(expected+'/')) and
+            any(value is not None for value in (site,origin,referrer)))
+
+def open_feature_video(support,name):
+    # Pin directories and file by descriptor. Reject links, devices and pipes
+    # even if a file changes between a request and a seek. Stream this open
+    # version to completion if a freshly rendered film replaces it on disk.
+    flags=os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW
+    root=os.open(support,flags)
+    try:directory=os.open('Feature Videos',flags,dir_fd=root)
+    finally:os.close(root)
+    try:fd=os.open(name,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK,dir_fd=directory)
+    finally:os.close(directory)
+    try:
+        info=os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink!=1 or info.st_uid!=os.getuid():raise FileNotFoundError()
+        prefix=os.pread(fd,12,0)
+        if name.endswith('.mp4'):
+            if prefix[4:8]!=b'ftyp':raise FileNotFoundError()
+        elif not re.match(rb'^(?:\xef\xbb\xbf)?WEBVTT(?:[ \r\n\t]|$)',prefix):raise FileNotFoundError()
+        return os.fdopen(fd,'rb'),info.st_size
+    except Exception:
+        os.close(fd)
+        raise
+
+def film_range(header,size):
+    # One inclusive range for the native scrubber, including suffix seeks.
+    match=re.fullmatch(r'bytes=([0-9]{0,19})-([0-9]{0,19})',header,re.I)
+    if not match:return None
+    first,last=match.groups()
+    if not first and not last:return None
+    if not first:start,end=max(0,size-int(last)),size-1
+    else:start,end=int(first),min(size-1,int(last)) if last else size-1
+    return (start,end) if start<=end else None
+
+def serve_feature_video(request,port,routes,support):
+    if not same_dashboard(request.headers,port):request.send_error(403);return
+    route=routes.get(request.path)
+    if not route or support is None:request.send_error(404);return
+    name,mime=route
+    try:source,size=open_feature_video(support,name)
+    except OSError:request.send_error(404);return
+    with source:
+        ranges=request.headers.get_all('Range',[]) if request.command=='GET' and 'If-Range' not in request.headers else []
+        span=film_range(','.join(ranges),size) if ranges else (0,size-1)
+        request.send_response(416 if span is None else 206 if ranges else 200)
+        request.send_header('Content-Type',mime)
+        request.send_header('Accept-Ranges','bytes')
+        request.send_header('Cache-Control','no-store')
+        request.send_header('Cross-Origin-Resource-Policy','same-origin')
+        request.send_header('X-Content-Type-Options','nosniff')
+        if span is None:
+            request.send_header('Content-Range',f'bytes */{size}')
+            request.send_header('Content-Length','0')
+            request.end_headers()
+            return
+        start,end=span
+        if ranges:request.send_header('Content-Range',f'bytes {start}-{end}/{size}')
+        remaining=end-start+1
+        request.send_header('Content-Length',str(remaining))
+        request.end_headers()
+        if request.command=='HEAD':return
+        try:
+            source.seek(start)
+            while remaining:
+                chunk=source.read(min(remaining,128*1024))
+                if not chunk:break
+                request.wfile.write(chunk)
+                remaining-=len(chunk)
+        except (BrokenPipeError,ConnectionResetError,TimeoutError):pass
+
 def dashboard_snapshot(assets,files):
     # The signed bundle is immutable for this observer's lifetime. Fingerprint
     # display code and wiring once, never on the high-frequency readings path.
@@ -786,12 +879,20 @@ def make_handler(store,assets,port,actions=None,build=None):
         name='docs/lib/three-0.185.1/'+module
         files['/'+name]=('../../../'+name,'text/javascript')
     revision,snapshot=dashboard_snapshot(assets,files)
+    films=feature_video_routes(snapshot)
+    support=getattr(actions,'support',None)
     reader=uuid.uuid4().hex
     class Handler(BaseHTTPRequestHandler):
         # A cancelled Chrome navigation must not keep a local socket or
         # a handler thread indefinitely. Sensor communication is separate.
         timeout=10
+        def do_HEAD(self):
+            if not self.path.startswith(FILM_PREFIX):self.send_error(405);return
+            serve_feature_video(self,port,films,support)
         def do_GET(self):
+            if self.path.startswith(FILM_PREFIX):
+                serve_feature_video(self,port,films,support)
+                return
             if self.headers.get('Host') not in (f'127.0.0.1:{port}',f'localhost:{port}'):self.send_error(403);return
             uri=urlparse(self.path)
             if uri.path in icons:
