@@ -76,6 +76,15 @@ each join without its disposable brim. For switch clearance, include the
 width of each deposited line and the real limits of the housing. An
 infinite plane at the case height also catches harmless overhangs.
 
+For a touch board that points past six o’clock, compare the board edges
+and the line through its mounting holes with **both key rows**. Check the
+board on the posts, the post bar in the cradle and the cradle on its
+hinge separately. The R121 assembly can represent a visibly skewed face
+with a straight paddle. Turning the complete paddle about the hinge
+midpoint instead reaches the switch guide after about a quarter degree
+in the centred model. Check seating before changing the OP1 angle.
+A photograph of the top cannot establish the hidden contact.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

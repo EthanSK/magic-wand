@@ -158,5 +158,15 @@
     "id": "r120-touch-end-break",
     "status": "evidence",
     "text": "During removal from the print bed, the R120 DFRobot holder broke at the junction of the lower rectangle and the sides. In a preliminary trial the user reported the wobble was resolved. Switch actuation, fracture surface and release force were not established. The installed part felt similar in force after repeated use. Which copy was fitted and whether the feel changed with use are uncertain. Verify contact before any increase in protrusion."
+  },
+  {
+    "id": "touch-face-square",
+    "status": "active",
+    "text": "Viewed from above, aim the DFRobot touch face straight down the centre line between the two key columns. Check the fitted board on its posts separately from the hinged cradle and the angled OP1 switch. Preserve the light click, free return and close lateral guidance."
+  },
+  {
+    "id": "r121-touch-left-lean",
+    "status": "evidence",
+    "text": "After R121, the user reported a good feel but a leftward lean at the lower end. Four top views show the touch board rotated relative to the key rows. The fitted revision mix, hidden switch position and source of the angle are unconfirmed."
   }
 ]
