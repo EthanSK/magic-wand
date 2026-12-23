@@ -110,7 +110,6 @@ detail.addEventListener('close',()=>{
 });
 let showPose;
 const poseCanvas=$('pose-view');
-const skyCanvas=document.querySelector('canvas[data-lair]');
 function rotateView(pose){
   $('wand').style.transform=posterTurn(pose);
   showPose?.(pose);
@@ -603,7 +602,11 @@ function controlHint(element,detail,info=false){
   if(typeof detail==='string')element.setAttribute('aria-description',detail);
   bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
 }
-controlHint($('wand-debug-observatory-beam'),'Hold the mouse button and drag to swing the beam. Release to let go.');
+const beamControl=$('wand-debug-observatory-beam');
+controlHint(beamControl,'Hold the mouse button and drag to swing the beam. Release to let go.');
+// Keep help on hover, but clear the line of sight when the sky opens.
+beamControl.addEventListener('pointerdown',hideFeatureHint);
+beamControl.addEventListener('keydown',event=>{if(event.key===' ')hideFeatureHint();});
 controlHint($('source'),'The Receiver chooses the connection. USB takes priority when a data cable is available.',true);
 controlHint($('routes'),'Shows what this Mac receives over each connection. Only one connection drives the pointer.',true);
 controlHint($('freshness'),'Time since this page last received readings. A sleeping Wand sends fewer updates.',true);
@@ -893,7 +896,6 @@ function render(){
   }
   const note=state.latestGyro?.gyroZero?'This view can drift after calibration. Zero view resets the illustration only.':'This view can drift. Zero view resets the illustration only.';
   if($('orientation-note').textContent!==note)$('orientation-note').textContent=note;
-  if(skyCanvas)skyCanvas.wandPose=localMode&&state.motionFresh(now)&&state.gyroReceived!=null&&now-state.gyroReceived<1500?state.pose:null;
   if(fresh){const [x,y,z]=state.orientation;rotateView(state.pose);setLabel('angles',`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`);}else{setLabel('angles','X —° · Y —° · Z —°');}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
   setLabel('gyro-note',fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data');

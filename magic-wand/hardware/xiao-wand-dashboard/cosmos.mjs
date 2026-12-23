@@ -256,7 +256,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
         gl_FragColor=vec4(mix(vec3(.14,.36,1.),vec3(1.,.55,.14),t)*power*t*exp(-dot(p,p)*17.),1.);}`
   }));
   wake.frustumCulled=false;space.add(wake);
-  const releaseAim=new T.Vector3(),direction=new T.Vector3(),target=new T.Vector3(),holeCentre=new T.Vector3();
+  const releaseAim=new T.Vector3(),target=new T.Vector3(),holeCentre=new T.Vector3();
   const blackHole=sim.bodies.find(b=>b.kind==='void');
   const disc=models.find(({body})=>body===blackHole).surface;
   let lastBody=null,brightness=0;
@@ -319,13 +319,12 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     wake.material.uniforms.power.value=brightness*.13;
     space.updateMatrixWorld();
     holeCentre.copy(blackHole.p).applyMatrix4(space.matrixWorld);
-    direction.copy(aim).applyMatrix4(space.matrixWorld);
     // Blend the beam endpoint in world space, including on a second
     // catch. Empty sky is a perfectly valid place to cast.
     target.copy(aim);
     if(selected)target.lerp(selected.p,grip);
     target.applyMatrix4(space.matrixWorld);
-    return {direction,target,holeCentre,grip,roll,kind:selected?.kind||'sky',
+    return {target,holeCentre,grip,roll,kind:selected?.kind||'sky',
       holeRadius:blackHole.radius*space.scale.x*(1+blackHole.hit*.065),
       charge:Math.min(1,blackHole.hit+(sim.caught===blackHole?.76*grip:0)),
       radius:(selected?.radius||.06)*space.scale.x};

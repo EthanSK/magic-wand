@@ -7,6 +7,102 @@ private final class WandExperimentPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
+/// The panel's animated background, one motif per wand state: a tap sends rings
+/// out, automatic clicks draw rings in to a target, a pending change turns a
+/// dashed dial, and a lost wand leaves broken amber rings. Ethan asked for
+/// every wand status to have its own look.
+///
+/// The housekeeping tick re-renders this panel, so `show` does nothing unless
+/// the state or size changed. The motion is Core Animation only and stops
+/// after a few beats: this panel can stay open all day. The rings sit at the
+/// right and fade toward the words. It lives in this file because the native
+/// test compiles an explicit source list. — Claude Opus 5.6
+final class WandExperimentBackdrop {
+    enum State: Equatable { case tapping, automatic, changing, offline }
+    static let beats: Float = 4
+
+    let layer = CALayer()
+    private(set) var state: State?
+    private(set) var rings: [CAShapeLayer] = []
+    private let fade = CAGradientLayer()
+    private var size = CGSize.zero, scale: CGFloat = 0
+    private var reduced = false
+
+    init() {
+        layer.masksToBounds = true
+        layer.cornerRadius = 16
+        fade.startPoint = CGPoint(x: 0, y: 0.5); fade.endPoint = CGPoint(x: 1, y: 0.5)
+        fade.colors = [0, 0.35, 1].map { NSColor.white.withAlphaComponent($0).cgColor }
+        fade.locations = [0.4, 0.72, 0.9]
+        layer.mask = fade
+    }
+
+    func show(_ next: State, size: CGSize, scale: CGFloat,
+              reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) {
+        guard next != state || size != self.size || scale != self.scale || reduceMotion != reduced else { return }
+        reduced = reduceMotion
+        state = next; self.size = size; self.scale = scale
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        layer.frame = CGRect(origin: .zero, size: size)
+        fade.frame = layer.bounds
+        rings.forEach { $0.removeFromSuperlayer() }
+        let colour = next == .offline || next == .changing ? NSColor.systemOrange : NSColor.systemCyan
+        rings = (0..<4).map { index in
+            let ring = CAShapeLayer()
+            let radius = 16 + 20 * CGFloat(index)
+            ring.path = CGPath(ellipseIn: CGRect(x: -radius, y: -radius, width: radius * 2, height: radius * 2), transform: nil)
+            ring.position = CGPoint(x: size.width - 92, y: size.height / 2)
+            ring.contentsScale = scale
+            ring.fillColor = nil
+            ring.strokeColor = colour.cgColor
+            ring.lineWidth = 3
+            ring.lineCap = .round
+            ring.opacity = 0.5 - 0.09 * Float(index)
+            // Broken rings are a lost link; the dial's notches are a change
+            // waiting for the wand. Neither depends on colour alone.
+            if next == .offline { ring.lineDashPattern = [NSNumber(value: 10 + 6 * index), 14] }
+            if next == .changing { ring.lineDashPattern = [2, 9] }
+            layer.addSublayer(ring)
+            return ring
+        }
+        if !reduceMotion { animate(next) }
+    }
+
+    func stop() {
+        rings.forEach { $0.removeAllAnimations() }
+        state = nil
+    }
+
+    private func animate(_ state: State) {
+        for (index, ring) in rings.enumerated() {
+            let rest = ring.opacity
+            switch state {
+            // Each beat starts and ends at the resting picture.
+            case .tapping: loop(ring, "transform.scale", [1, 1.3, 1], 1.8, 0.14 * Double(index))
+                loop(ring, "opacity", [rest, min(1, rest * 2), rest], 1.8, 0.14 * Double(index))
+            case .automatic: loop(ring, "transform.scale", [1, 0.8, 1], 2.4, 0.14 * Double(3 - index))
+                loop(ring, "opacity", [rest, min(1, rest * 1.8), rest], 2.4, 0.14 * Double(3 - index))
+            case .changing: loop(ring, "transform.rotation.z", [0, index % 2 == 0 ? -Float.pi * 2 : Float.pi * 2], 6, 0)
+            case .offline: loop(ring, "opacity", [rest, rest * 0.25, rest], 2.8, 0.2 * Double(index))
+            }
+        }
+    }
+
+    private func loop(_ ring: CAShapeLayer, _ key: String, _ values: [Float], _ beat: Double, _ delay: Double) {
+        let motion = CAKeyframeAnimation(keyPath: key)
+        motion.values = values
+        motion.duration = beat
+        motion.repeatCount = Self.beats
+        motion.beginTime = ring.convertTime(CACurrentMediaTime(), from: nil) + delay
+        motion.timingFunctions = values.dropFirst().map { _ in
+            CAMediaTimingFunction(name: values.count == 2 ? .linear : .easeInEaseOut)
+        }
+        ring.add(motion, forKey: key)
+    }
+}
+
 final class WandExperiment {
     let configurationURL: URL
     private var configuration: WandExperimentConfiguration?
@@ -83,6 +179,7 @@ final class WandExperiment {
     private var title: NSTextField?, sensor: NSTextField?, delivery: NSTextField?
     private var screenID: NSNumber?
     private var toggle: NSButton?
+    private let backdrop = WandExperimentBackdrop()
     var onChange: (() -> Void)?
     var manualClick: Bool { configuration?.manualClick ?? false }
     private var appliedManualClick = false, manualClickSupported = false
@@ -159,7 +256,7 @@ final class WandExperiment {
         return value
     }
 
-    func stop() { DispatchQueue.main.async { self.panel?.orderOut(nil) } }
+    func stop() { DispatchQueue.main.async { self.panel?.orderOut(nil); self.backdrop.stop() } }
 
     /// Save Tap to click. The panel checkbox, the Settings window and agent
     /// requests all use this one writer on the same canonical file. Preserve
@@ -212,6 +309,10 @@ final class WandExperiment {
         let visible = configuration?.visible == true
         let manual = configuration?.manualClick == true
         let sensorText: String, deliveryText: String
+        // The background follows the same state the words below describe.
+        let look: WandExperimentBackdrop.State = !connected ? .offline
+            : manual != appliedManualClick || (manual && !manualClickSupported) ? .changing
+            : appliedManualClick ? .tapping : .automatic
         if connected && manual && !manualClickSupported {
             sensorText = manualClickUnavailableReason
             deliveryText = "Automatic clicks on"
@@ -230,7 +331,7 @@ final class WandExperiment {
             deliveryText = "Waiting for Bluetooth or USB"
         }
         DispatchQueue.main.async {
-            guard visible else { self.panel?.orderOut(nil); return }
+            guard visible else { self.panel?.orderOut(nil); self.backdrop.stop(); return }
             let panel = self.panel ?? self.makePanel()
             self.panel = panel
             self.title?.stringValue = "Experiment · Tap to click"
@@ -239,6 +340,7 @@ final class WandExperiment {
             self.delivery?.stringValue = deliveryText
             self.place(panel)
             if !panel.isVisible { panel.orderFrontRegardless() }
+            self.backdrop.show(look, size: panel.frame.size, scale: panel.backingScaleFactor)
         }
     }
 
@@ -276,6 +378,12 @@ final class WandExperiment {
         view.layer?.cornerRadius = 16
         view.layer?.borderColor = NSColor.systemCyan.withAlphaComponent(0.6).cgColor
         view.layer?.borderWidth = 1
+        // First subview: always behind the words and the checkbox.
+        let field = NSView()
+        field.wantsLayer = true
+        field.autoresizingMask = [.width, .height]
+        field.layer?.addSublayer(backdrop.layer)
+        view.addSubview(field)
         func label(_ size: CGFloat, _ weight: NSFont.Weight, _ color: NSColor) -> NSTextField {
             let value = NSTextField(labelWithString: "")
             value.font = .monospacedDigitSystemFont(ofSize: size, weight: weight)

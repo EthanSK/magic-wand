@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.74",
-    "receiverBuild": "285",
+    "receiver": "1.3.75",
+    "receiverBuild": "286",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.75 (286) points the Wand in the Debug View header at your cursor. Calibration and navigation messages have their own animations.",
     "Receiver 1.3.74 (285) adds two shortcuts on a calibrated Sense. Hold the mouse button first. Press bottom left for the current app’s HUD or hold bottom right to draw a screenshot.",
     "Receiver 1.3.73 (284) removes the black outline from screenshot lines and tips. Touch the pad for a yellow-green light and press for turquoise. The guide explains both ways to use the HUD.",
     "Receiver 1.3.72 (283) keeps tiny hand movements from shifting your aim between the second and third clicks.",

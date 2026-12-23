@@ -130,27 +130,44 @@ test('the grip faces the viewer and turns compose about the Wand’s current axe
   s.zero();move(900);check(tip,0,1,0);
 });
 
-test('a live pose turns the header about the grip without a click and yields to a cast',async()=>{
-  const {wandMotion,fitGrip}=await import('../hardware/xiao-wand-dashboard/lair.mjs');
-  const view=new PerspectiveCamera(39,1.6,.12,60),model=new Group(),frame=new Group();
-  view.position.set(0,0,8);view.lookAt(0,0,0);view.updateMatrixWorld();
-  const fit=fitGrip(frame,model),motion=wandMotion();
-  function aim(turn=null,cast=null){
-    const p=new Vector3();
-    fit(view,new Vector3(.2,1,-2.6),p,0,cast,turn);
-    return [p,model.localToWorld(new Vector3(0,84,0))];
+test('the header follows the current cursor even between casts, independently of the sensor',async t=>{
+  const {button,send}=sky(),a=fixture(t,{control:button});
+  await a.events.visible(true);a.frame(100);
+  const aim=()=>a.draws.at(-1).slice(8);
+  a.events.pointermove({pointerType:'mouse',clientX:190,clientY:72});a.frame(108);
+  assert.deepEqual(aim(),[-.6,.4]);
+  a.canvas.wandPose=[0,0,Math.SQRT1_2,Math.SQRT1_2];
+  a.frame(116);assert.deepEqual(aim(),[-.6,.4]);
+  a.events.pointermove({pointerType:'mouse',clientX:950,clientY:240});a.frame(124);
+  assert.deepEqual(aim(),[1,-1]);
+  // Below the opening the grip still points at the cursor, without a cast.
+  a.events.pointermove({pointerType:'mouse',clientX:475,clientY:360});a.frame(132);
+  assert.deepEqual(aim(),[0,-2]);assert.equal(a.draws.at(-1)[4],null);
+  window.scrollY=60;a.events.scroll();a.frame(140);assert.deepEqual(aim(),[0,-2.5]);
+  // A captured beam uses the same position even before a hover event.
+  send('pointerdown',{clientX:255,clientY:75});a.frame(148);
+  assert.deepEqual(aim(),[-.5,0]);
+  send('pointermove',{clientX:755,clientY:75});a.frame(156);
+  assert.deepEqual(aim(),[.5,0]);
+  send('pointerup');a.frame(164);
+  assert.deepEqual(aim(),[755/950*2-1,1-135/240*2]);
+  a.events.pointermove({pointerType:'mouse',clientX:0,clientY:60});a.frame(172);
+  assert.deepEqual(aim(),[-1,0]);
+});
+
+test('the projected shaft points through the cursor at every aspect, zoom and cast pressure',()=>{
+  const point=new Vector3(),model=new Group(),fit=fitGrip(new Group(),model);
+  for(const aspect of [.7,1.6,4.2])for(const zoom of [0,.5,1])for(const [x,y] of [[-.86,.5],[.2,-.3],[.99,.85],[.8,-2]]){
+    const view=new PerspectiveCamera(25+zoom*20,aspect,.12,60);
+    view.position.set(-.18,.14,8);view.lookAt(0,0,0);view.updateMatrixWorld();
+    for(const cast of [null,{age:.14,x:.3,startX:.6,fade:0}]){
+      fit(view,x,y,point,zoom,cast);
+      const grip=model.localToWorld(new Vector3(0,84,0)).project(view);
+      const tip=model.localToWorld(new Vector3(0,250,0)).project(view);
+      assert.ok(Math.abs((tip.x-grip.x)*(y-grip.y)-(tip.y-grip.y)*(x-grip.x))<1e-7);
+      assert.ok((tip.x-grip.x)*(x-grip.x)+(tip.y-grip.y)*(y-grip.y)>0);
+    }
   }
-  assert.equal(motion.follow(.05,null),false);
-  const [start,grip]=aim();
-  const pose=[0,0,Math.SQRT1_2,Math.SQRT1_2];
-  assert(motion.follow(.05,pose));
-  for(let i=0;i<22;i++)motion.follow(.05,pose);
-  const [end,pivot]=aim(motion.turn);
-  assert(end.distanceTo(start)>1);assert(grip.distanceTo(pivot)<1e-6);
-  const cast={age:5,x:.5,startX:.5,fade:0};
-  assert(aim(null,cast)[0].distanceTo(aim(motion.turn,cast)[0])<1e-6);
-  for(let i=0;i<110;i++)motion.follow(.05,null);
-  assert(aim(motion.turn)[0].distanceTo(start)<.0001);
 });
 
 test('a hidden view or failed model load never promotes a partial frame',async t=>{
@@ -603,16 +620,16 @@ test('wrist stays fixed on screen as the keys pivot and the tip follows the hand
   for(const x of [-1,0,1]){
     view.position.set(x*.23,0,8);view.lookAt(0,0,0);view.updateMatrixWorld();
     const point=new Vector3();
-    pose(view,new Vector3(x*3,1,-2.6),point);
+    pose(view,x,.4,point);
     const grip=model.localToWorld(new Vector3(0,84,0)).project(view);
     assert.ok(Math.abs(grip.x-.78/1.6)<1e-6&&Math.abs(grip.y+.68)<1e-6);
     const tip=model.localToWorld(new Vector3(0,250,0));
     assert.ok(Math.abs(tip.distanceTo(point)-.08)<1e-6);
     const idle=model.quaternion.clone(),active=new Vector3();
-    pose(view,new Vector3(x*3,1,-2.6),active,0,{x:.8,startX:.3,fade:0,age:.12});
+    pose(view,x,.4,active,0,{x:.8,startX:.3,fade:0,age:.12});
     assert.ok(idle.angleTo(model.quaternion)>.4);
     assert.ok(Math.abs(model.localToWorld(new Vector3(0,250,0)).distanceTo(active)-.08)<1e-6);
-    pose(view,new Vector3(x*3,1,-2.6),active);
+    pose(view,x,.4,active);
     assert.ok(idle.angleTo(model.quaternion)<1e-6 && active.distanceTo(point)<1e-6);
     const screen=point.project(view);
     if(last)assert.ok(screen.x>last.x);

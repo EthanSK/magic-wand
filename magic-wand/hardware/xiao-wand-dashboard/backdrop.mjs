@@ -77,8 +77,6 @@ export function idleFrames(canvas){
   return {save,clear};
 }
 
-// The dashboard leaves the Wand's latest pose on canvas.wandPose, or null.
-// Read it only when drawing. The view works the same without one.
 // Only a primary press inside the portal captures a pointer. Hover stays passive.
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -113,7 +111,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   });
   const door=aperture(),root=document.documentElement;
   let open=0,hover=0,over=false,rest=0,playing=false;
-  let mouseY=null,nap=null,approach=0,zoom=0;
+  let cursor=null,drawnCursor=null,mouseY=null,nap=null,approach=0,zoom=0;
   function cancelNap(){
     if(nap!==null)window.clearTimeout(nap);
     nap=null;
@@ -124,7 +122,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     root?.style.setProperty('--unfold',String(value));
   }
   function stop(){
-    frames.clear();cancelNap();over=false;mouseY=null;dirty=true;
+    frames.clear();cancelNap();over=false;cursor=null;mouseY=null;dirty=true;
     beam?.cancel();
     if(button)button.hidden=true;
     if(idle)idle.hidden=true;
@@ -154,7 +152,8 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(open>.66)approach=Math.min(1,approach+dt/3.65);
     zoom=approach*approach*(3-2*approach);
     hover+=(Number(over)-hover)*(1-Math.exp(-dt*7));
-    if(cast?.held||cast?.age===0){
+    const aiming=cast?.held||cast?.age===0;
+    if(aiming){
       wantX=cast.x*2-1;wantY=cast.y*2-1;
       if(cast.age===0){x=cast.startX*2-1;y=cast.startY*2-1;}
     }else if(mouseY!==null){
@@ -170,11 +169,15 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         dirty=false;
       }
       offset=Math.max(0,window.scrollY);
-      // Reuse the dashboard pose. Only a live cast needs full-rate drawing.
-      const turning=engine.follow?.(dt,canvas.wandPose)===true;
       if(beam){
         if(offset>=opening)beam.cancel();
-        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom);
+        // The OS has already turned Wand movement into a cursor position.
+        // Keep the sky's easing for the planets only. A press can arrive
+        // before the first move, including while the scene is loading.
+        if(aiming&&cast.clientX!==undefined)cursor={x:cast.clientX,y:cast.clientY};
+        const cx=aiming?cast.x*2-1:cursor?cursor.x/window.innerWidth*2-1:x;
+        const cy=aiming?cast.y*2-1:cursor?1-(cursor.y+offset)/Math.max(1,opening)*2:y;
+        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom,cx,cy);
         if(button.hidden)button.hidden=false;
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
@@ -184,17 +187,15 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       }
       if(quietSky)playing=false;
       showPower(pinned?'held':!quietSky?'active':rest<30?'quiet':'auto');
-      if(turning && !cast && !moving && !door.growing && (!open || zoom===1)){
-        // At most about 30 fps for passive movement, with immediate wake
-        // for a press. Use the existing timer so hiding cancels all work.
-        frames.clear();
-        nap=window.setTimeout(()=>{nap=null;sync();},30);
-      }else if(interval>=40&&!turning){
-        frames.save(opening-offset,interval);
+      if(interval>=40){
+        // Never crossfade an old cursor over a new one in the idle sky.
+        if(cursor!==drawnCursor)frames.clear();
+        else frames.save(opening-offset,interval);
         nap=window.setTimeout(()=>{nap=null;sync();},interval-8);
       }else{
         frames.clear();frame=requestAnimationFrame(paint);
       }
+      drawnCursor=cursor;
     }catch{fallback();}
   }
   async function sync(){
@@ -240,7 +241,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(offset<opening || window.scrollY<opening){frames.clear();then=0;sync();}
   },{passive:true});
   function centre(){
-    beam?.cancel();mouseY=null;over=false;wantX=0;wantY=0;
+    beam?.cancel();cursor=null;mouseY=null;over=false;wantX=0;wantY=0;
     if(offset>=opening){x=y=hover=0;return;}
     sync();
   }
@@ -250,13 +251,17 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   window.addEventListener('pageshow',sync);
   window.addEventListener('pointermove',event=>{
     if(!active() || pinned || event.pointerType==='touch' || offset>=opening || idle?.contains(event.target))return;
+    cursor={x:event.clientX,y:event.clientY};
     mouseY=event.clientY;
     const dx=event.clientX-window.innerWidth*.5,dy=mouseY+window.scrollY-opening*.5;
     const rim=opening*(.78-.25*open);
     const inside=Math.hypot(dx,dy)<Math.min(rim+(window.innerWidth*.49-rim)*zoom,window.innerWidth*.49);
     if(mouseY+window.scrollY>opening&&!beam?.holding){
-      if(over){over=false;sync();}
-      mouseY=null;return;
+      // Moving over settings still points the Wand while it is visible.
+      // Do not wake the physics or expand the sky just to follow the cursor.
+      over=false;mouseY=null;
+      if(!frame)sync();
+      return;
     }
     rest=0;over=inside;
     if(beam?.holding)return;
@@ -273,7 +278,7 @@ export function portalCast(button,room,active,wake){
   const enabled=()=>!button.hidden&&active();
   const clamp=v=>Math.max(0,Math.min(1,v));
   function aim(event){
-    cast.clientY=event.clientY;
+    cast.clientX=event.clientX;cast.clientY=event.clientY;
     const bounds=room.getBoundingClientRect();
     cast.x=clamp((event.clientX-bounds.left)/Math.max(1,bounds.width));
     cast.y=1-clamp((event.clientY-bounds.top)/Math.max(1,bounds.height));

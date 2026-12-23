@@ -35,6 +35,35 @@ notice.timer!.fire()
 precondition(notice.timer==nil)
 notice.scheduleDismissal();notice.dismiss()
 precondition(notice.timer==nil)
+// Each notice's animated background: finite, shorter than its notice, clipped,
+// moving the right way, reused on a repeat, and still under Reduce Motion.
+let art=WandPulseBackdrop()
+let pill=CGSize(width:220,height:44)
+func keys()->Int {art.marks.reduce(0){$0+($1.animationKeys()?.count ?? 0)}}
+func travel(_ mark:CAShapeLayer)->CGFloat {
+ let move=mark.animation(forKey:"transform.translation.x") as! CAKeyframeAnimation
+ let values=move.values as! [CGFloat]
+ return values.last!-values.first!
+}
+let notices:[(WandPulseBackdrop.Motif,CGFloat,TimeInterval)]=[
+ (.back,-1,WandNavigationPulse.duration),(.forward,1,WandNavigationPulse.duration),
+ (.calibration,0,WandNavigationFeedback.calibrationDuration)]
+for (motif,sign,limit) in notices {
+ art.play(motif,size:pill,scale:2,reduceMotion:false)
+ precondition(art.motif==motif && !art.marks.isEmpty && keys()>0)
+ precondition(art.settlesAfter>0 && art.settlesAfter<limit)
+ precondition(art.layer.masksToBounds && art.layer.cornerRadius==22 && art.layer.frame.size==pill)
+ precondition(art.marks.allSatisfy{$0.contentsScale==2})
+ for mark in art.marks {for key in mark.animationKeys() ?? [] {precondition(mark.animation(forKey:key)!.repeatCount==0)}}
+ if sign != 0 {precondition(art.marks.allSatisfy{travel($0)*sign>0})}
+ let first=art.marks[0]
+ art.play(motif,size:pill,scale:2,reduceMotion:false)
+ precondition(art.marks[0]===first)
+ art.play(motif,size:pill,scale:2,reduceMotion:true)
+ precondition(keys()==0 && art.settlesAfter==0 && art.marks.contains{$0.opacity>0})
+ art.play(motif,size:pill,scale:2,reduceMotion:false);art.stop()
+ precondition(keys()==0 && art.motif==nil)
+}
 var gesture=WandNativeScrollGesture()
 var completed:[Int64]=[]
 let point=CGPoint(x:20,y:40)

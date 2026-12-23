@@ -66,6 +66,31 @@ stored=try JSONSerialization.jsonObject(with:Data(contentsOf:url)) as? [String:A
 precondition(stored?["manualClick"] as? Bool==false && stored?["sensorHz"] as? Int==416)
 print("PASS: actual native checkbox action persists reversible mode without window or input")
 
+// The panel's animated background: one finite motif per state, untouched by a
+// repeated housekeeping render, and still under Reduce Motion.
+let look=WandExperimentBackdrop()
+let lookSize=CGSize(width:570,height:184)
+for state in [WandExperimentBackdrop.State.tapping,.automatic,.changing,.offline] {
+ look.show(state,size:lookSize,scale:2,reduceMotion:false)
+ let rings=look.rings
+ precondition(look.state==state && look.layer.masksToBounds && !rings.isEmpty)
+ for ring in rings {
+  let keys=ring.animationKeys() ?? []
+  precondition(!keys.isEmpty && ring.contentsScale==2)
+  for key in keys {
+   let motion=ring.animation(forKey:key)!
+   precondition(motion.repeatCount==WandExperimentBackdrop.beats && motion.duration<=6)
+  }
+ }
+ look.show(state,size:lookSize,scale:2,reduceMotion:false)
+ precondition(zip(rings,look.rings).allSatisfy{$0===$1},"the same state never rebuilds or restarts")
+ // The user can switch Reduce Motion on while this panel is open.
+ look.show(state,size:lookSize,scale:2,reduceMotion:true)
+ precondition(look.rings.allSatisfy{$0.animationKeys()==nil && $0.opacity>0})
+ look.stop()
+}
+print("PASS: experiment background is finite, stable and still under Reduce Motion")
+
 // Real controller requests stay separate from firmware confirmation.
 let compareURL=folder.appendingPathComponent("compare.json")
 let sourceData=try JSONSerialization.data(withJSONObject:["version":1,"visible":false,"label":"Existing settings","manualClick":true,"sensorHz":416])
