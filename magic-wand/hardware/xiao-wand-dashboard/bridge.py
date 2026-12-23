@@ -722,15 +722,17 @@ def key_icon(bundle):
     except (OSError,ValueError,TypeError,plistlib.InvalidFileException):pass
     return None
 
-def dashboard_revision(assets,files):
+def dashboard_snapshot(assets,files):
     # The signed bundle is immutable for this observer's lifetime. Fingerprint
     # display code and wiring once, never on the high-frequency readings path.
+    snapshot={}
     digest=hashlib.sha256()
     for name in sorted({name for name,_ in files.values() if name.endswith(('.html','.mjs','.js','.json','.css'))}):
         try:body=(assets/name).read_bytes()
         except OSError:continue
+        snapshot[name]=body
         digest.update(name.encode()+b'\0'+hashlib.sha256(body).digest())
-    return digest.hexdigest()[:24]
+    return digest.hexdigest()[:24],snapshot
 
 class DashboardServer(ThreadingHTTPServer):
     # A browser and the embedded window can open together. The default
@@ -757,7 +759,7 @@ def make_handler(store,assets,port,actions=None):
     for module in ('three.module.min.js','three.core.min.js'):
         name='docs/lib/three-0.185.1/'+module
         files['/'+name]=('../../../'+name,'text/javascript')
-    revision=dashboard_revision(assets,files)
+    revision,snapshot=dashboard_snapshot(assets,files)
     reader=uuid.uuid4().hex
     class Handler(BaseHTTPRequestHandler):
         # A cancelled Chrome navigation must not keep a local socket or
@@ -780,7 +782,8 @@ def make_handler(store,assets,port,actions=None):
                 data=json.dumps(store.snapshot(after,inputs_after),allow_nan=False).encode();mime='application/json'
             elif uri.path in files:
                 filename,mime=files[uri.path]
-                try:data=(assets/filename).read_bytes()
+                # Serve precisely the version announced on the readings endpoint.
+                try:data=snapshot[filename] if filename in snapshot else (assets/filename).read_bytes()
                 except OSError:self.send_error(404);return
                 if filename=='index.html':data=data.replace(b'<html lang="en">',f'<html lang="en" data-local-bridge="1" data-debug-revision="{revision}">'.encode())
             else:self.send_error(404);return

@@ -9,7 +9,8 @@ from pathlib import Path
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
  def test_debug_revision_tracks_display_code_and_wiring_only(self):
-  from bridge import dashboard_revision
+  from bridge import dashboard_snapshot
+  def dashboard_revision(assets,files):return dashboard_snapshot(assets,files)[0]
   with tempfile.TemporaryDirectory() as folder:
    assets=Path(folder)
    files={name:(name,'') for name in ('app.mjs','replacement-keys.json','index.html','styles.css')}
@@ -18,11 +19,12 @@ class BridgeTests(unittest.TestCase):
     (assets/name).write_text('a')
     revisions.add(dashboard_revision(assets,files))
    self.assertEqual(len(revisions),len(files))
-   unchanged=dashboard_revision(assets,files)
+   unchanged,snapshot=dashboard_snapshot(assets,files)
    (assets/'status.json').write_text('new calibration')
    self.assertEqual(unchanged,dashboard_revision(assets,dict(reversed(list(files.items())))))
    (assets/'replacement-keys.json').write_text('b')
    self.assertNotEqual(unchanged,dashboard_revision(assets,files))
+   self.assertEqual(snapshot['replacement-keys.json'],b'a')
 
  def test_library_keys_only_read_the_named_icon_and_handle_missing_or_damaged_resources(self):
   import plistlib

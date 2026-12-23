@@ -59,37 +59,46 @@ const BAD_REASONS = Object.freeze({
 
 // Only a delay in the indicated interaction earns the badge. Additional
 // arithmetic or a different route alone does not imply a wait.
+// Ethan wants to see how much delay and when, even in More. A rise,
+// a smoothing time and an ignored movement are not cumulative timers. — GPT-6.3 Astra
 const DELAYS = Object.freeze({
-  tinyShakeSmoothing:'Tiny changes of direction can trail your hand by about 20 ms. Normal movement and click recognition do not wait.',
-  steadyAim:'Small reversals can take extra movement to show up. There is no fixed wait.',
-  pointerSmoothing:'The pointer follows an 8 ms average, so it can trail changes of speed.',
-  pointerOutputInterpolation:'A pointer step can finish up to 3 ms later.',
-  holdingStillDetection:'A small movement can take longer to restart the pointer after a pause.',
-  pointerFiltering:'The pointer can take longer to respond to small changes of direction.',
-  pointerPlayback:'Late movements play in order, so the newest step can wait behind earlier ones.',
-  buttonJoltGuard:'Motion is briefly ignored around clicks. The second press has a shorter guard for dragging.',
-  heldScrolling:'A hold can wait for the Wand to tell a tap, a scroll and a drag apart.',
-  tapToClick:'An automatic click waits for the pointer to settle.',
-  heldScrollSmoothing:'An average over 40 ms can delay recognition of a new scroll speed.',
-  smoothPageScroll:'A second flick takes about 90 ms to reach full speed. Releasing still stops immediately.',
-  nativeScrollCurve:'Only an added flick takes 80 ms to reach full speed. It starts accelerating on the next normal tick.'
+  tinyShakeSmoothing:['≈20 ms · tiny reversals','Only a shaky axis trails your hand. Steady movement, drags and click recognition do not wait.'],
+  steadyAim:['Variable · small reversals','A small change of direction can disappear entirely. There is no timer. This replaces Tiny shake smoothing and Holding still detection.'],
+  pointerSmoothing:['8 ms · averaging','The pointer follows a rolling average. It can trail a turn. Tiny shake smoothing can also affect that turn.'],
+  pointerOutputInterpolation:['Up to 3 ms · output','The last part of a step can arrive later, even after movement has been smoothed. Play back late movement replaces this.'],
+  holdingStillDetection:['Up to 60 ms · restart','The Wand checks for a consistent direction after a stop. A brisk movement passes immediately. This replaces Tiny shake smoothing.'],
+  pointerFiltering:['2–8 ms · variable response','Fast movement gets less smoothing. Small movements also have to overcome a movement threshold, so there is no fixed total. This replaces the direct pointer controls.'],
+  pointerPlayback:['Up to 50 ms · late steps','Only late steps can queue. The Wand plays them at double speed. This replaces Catch up late movement and Output-rate smoothing.'],
+  buttonJoltGuard:['50 / 10 / 70 ms · clicks','Motion is ignored for 50 ms after a press, 10 ms instead on the second press to drag, and 70 ms after release. The Wand discards those shakes. It never plays them back.'],
+  heldScrolling:['220 ms · hold decision','A clear scroll can start earlier. Slow movement can need more travel. The hold starts at the press, so click protection runs inside that time.'],
+  tapToClick:['200 ms · settled aim','An automatic click normally waits for a pause. A qualifying fast stop can click sooner. The pointer keeps moving normally.'],
+  heldScrollSmoothing:['40 ms · speed averaging','The Wand averages movement before deciding the scroll speed. A second flick can then ease into the new speed.'],
+  smoothPageScroll:['90 ms · extra flick','The added speed builds while the page is already moving. This replaces Native scroll curve. Release still stops scrolling immediately.'],
+  nativeScrollCurve:['80 ms · extra flick','Hold the button, scroll up or down and flick again the same way without letting go. Only the extra speed ramps up. The first flick, turns, sideways swipes and release stay the same.']
 });
 
-// Sonnet 5.5 drafted these hover explanations; code limits verified by GPT-6.1 Sol.
+export function featureHint(flag){
+  const heading=flag.state==='on'?'On':flag.state==='off'?'Off':flag.state==='inactive'?'Inactive':'Waiting for the receiver';
+  const timing=flag.delay ? (flag.state==='on'?'':flag.selected?'When active · ':'If on · ')+flag.delay.badge : '';
+  return [heading+' · '+flag.label,timing,flag.reason,flag.bad,flag.note,flag.delay?.detail,flag.processingPath].filter(Boolean);
+}
+
+// Sonnet 5.5 drafted these hover explanations; code limits verified by GPT-6.1 Sol. Timing and rotation updates by GPT-6.3 Astra.
 export const FEATURE_PROCESSING_PATHS = {
   "pointerSmoothing": "ON: longer path · smooths Sense movement with an 8 ms average. OFF uses the current rate.",
   "pointerOutputInterpolation": "ON: longer path · splits output into smaller steps over a 2 ms ramp (3 ms expiry). OFF posts immediately. The delay is intentional.",
-  "gyroRotation": "ON: tracks rotation with each motion report. OFF uses gravity alone about 10 times a second. Neither waits for the next reading.",
+  "upwardAim": "Above 60°, the Wand gradually relies more on wrist rotation. Near the ceiling it follows twist alone. Start lower, then raise the Wand. Starting straight up gives it no reliable reference. No extra wait.",
+  "gyroRotation": "ON tracks each calibrated report and corrects gently during quiet motion. OFF uses gravity alone about 10 times a second. Neither delays the pointer. Near the ceiling, Pointing upwards can keep following wrist turns.",
   "steadyAim": "ON: different path · small reversals cancel on each axis. No timer. A tiny correction back the other way can be absorbed.",
   "screenshotCursor": "Same movement path · ON asks macOS to include the real pointer in the selected area.",
-  "tinyShakeSmoothing": "ON: longer path · averages tiny reversals over 40 ms. About 20 ms of lag on the shaky axis. Steady and normal movement pass straight through.",
+  "tinyShakeSmoothing": "ON averages tiny reversals over 40 ms. OFF passes them straight through.",
   "holdingStillDetection": "ON: longer path · checks small motion against averaged evidence and short windows (up to 60 ms for small restarts). OFF passes pointer rates through. Brisk motion passes straight away.",
   "pointerFiltering": "ON: different path · uses the older Puck averaging and intent filter. OFF converts Sense movement directly. Both still compute gesture and click evidence.",
   "pointerAcceleration": "ON: longer path · applies a slow/fast gain curve. OFF uses constant gain. It does not wait.",
   "heldScrollSmoothing": "ON: longer path · averages scroll rates over 40 ms before the stroke classifier. OFF uses the current rate. V3 only.",
   "pointerPlayback": "ON: longer path · keeps accepted pointer steps in order and spaces out late bursts. Releasing touch or changing actions cancels pending movement.",
   "pointerCatchup": "ON: different path · combines overdue steps already in one delivery into one net move. OFF delivers each step. It does not clear OS or Bluetooth queues or add a timer wait.",
-  "orientationCompensation": "ON: longer path · projects the axes using the measured roll. OFF uses the fixed mounting axes. It does not wait.",
+  "orientationCompensation": "ON keeps left and right level as you roll your wrist. OFF follows the board axes, so moving sideways can also move the pointer up or down. Neither waits.",
   "touchToMove": "ON: different path · skips pointer output while untouched. OFF allows movement without pad touch.",
   "touchToAimHUD": "ON: different path · blocks HUD navigation while untouched. OFF allows it without touch. The pointer touch setting is separate.",
   "nativeDragging": "ON: different path · allows native mouse drag after target classification. OFF suppresses dragging.",
@@ -109,7 +118,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "rainbowScreenshot": "Same movement path · ON changes the drawing colours. OFF uses a single cyan line.",
   "circleScreenshot": "Same movement path · Hold the top-left key, draw any stroke and release to save its bounds.",
   "automaticCalibration": "Same movement path · ON checks all three gyro axes while the Wand rests. Off keeps the last calibration.",
-  "singleHoldResize": "ON: longer path · checks the window edge when the app gives no handle. Same pointer speed.",
+  "singleHoldResize": "ON checks the front window edge before scrolling, even over a web page. OFF leaves the second press available to drag. Same pointer speed.",
   "op1Aim": "Same movement path · ON measures ordinary taps on the Mac. It never delays or redirects the click.",
   "nativeTripleClick": "Same movement path · ON marks the third click for the app. No extra wait.",
   "screenshotTripleClick": "Same movement path · ON treats a triple mouse-button click as the native screenshot selector. OFF omits that shortcut. HUD screenshot remains.",
@@ -117,7 +126,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "sustainedScroll": "ON: different path · in V3, keeps wheel speed while still and held. OFF uses held angular-rate scrolling.",
   "fractionalPointer": "ON: longer path · carries a direct-pointer remainder under 1 movement unit per axis until whole units form. OFF drops each step's fraction. No timer or queue.",
   "longGapProtection": "ON: different path · caps each movement step at the chosen maximum (25 ms default). OFF uses the accepted input interval (1–50 ms). It does not drop old packets or wait.",
-  "buttonJoltGuard": "ON: different path · ignores raw movement for 50 ms after a press (10 ms on the second press to drag) and 70 ms after a release. OFF removes this guard. Startup calibration safety is separate.",
+  "buttonJoltGuard": "ON uses the same movement path with extra checks around each click. OFF lets the pointer follow button jolts.",
   "swapBottomKeys": "Same movement path · ON sends bottom-left to Agent Flow and bottom-right to HUD. OFF is the original: bottom-left HUD, bottom-right Agent Flow."
 };
 
@@ -146,20 +155,35 @@ export function receiverFeatures(actions,ageMs=0){
   const sense=live&&facts.device==='sense',direct=sense&&actions.pointerPath==='direct';
   // Ethan: promote to the main switches, relegate to More. Placement and
   // selection are independent. Historical controls stay searchable in More.
-  const large=new Set(['native-curve','op1-aim','desk-calibration','single-resize','tiny-shake','jolt','sensor-step-limit','steady-aim','filtering']);
+  const large=new Set(['native-curve','op1-aim','desk-calibration','rotation','gyro-rotation','upward-aim','stillness','single-resize','tiny-shake','jolt','sensor-step-limit','steady-aim','filtering']);
   const older=new Set(['fine-page','flick','quiet-hold','output-interpolation','playback','catchup','scroll-smoothing','review-axis','inversion']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const stillness=facts?.settings?.values?.holdingStillDetection??facts?.directPointerStillnessRejection;
   const fractional=facts?.settings?.values?.fractionalPointer!==false;
   const steady=direct&&fractional&&facts.settings?.values?.steadyAim===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
-  const keys={'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
+  const rotationNeeds=[];
+  if(!rotation)rotationNeeds.push('Rotation compensation');
+  if(!facts?.deskCalibration?.known&&!facts?.settings?.values?.automaticCalibration)rotationNeeds.push('Automatic calibration');
+  const rotationReason=gyro=>{
+    const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
+    return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
+  };
+  const keys={'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','steady-aim':'steadyAim','shot-cursor':'screenshotCursor','tiny-shake':'tinyShakeSmoothing',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const selected=control?.values?.[setting],baseline=control?.defaults?.[setting];
     if(typeof selected==='boolean')value=inverted?!selected:selected;
     const state=(!live&&!(available&&typeof selected==='boolean'))||typeof value!=='boolean'?'unknown':!live||inactive?'inactive':value?'on':'off';
-    const reason=!available?'Waiting for the receiver':!live?'Selected for this receiver session; applies when the wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
+    const reason=!available?'Waiting for the receiver':!live?'Applies when the Wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
+      !sense&&inactive?'This feature needs a Sense Wand.':
+      !direct&&['smoothing','stillness','output-interpolation','tiny-shake','steady-aim','acceleration','sensor-step-limit','fractional-steps'].includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
+      id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
+      id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
+      id==='auto-click'&&inactive?'Stop to click needs Control V2 or later.':
+      ['quiet-hold','touch-light'].includes(id)&&inactive?(id==='quiet-hold'?'Touch to move uses the pad to stop following.':'Turn on Touch to move to see the light on contact.'):
+      ['scroll-latch','scroll-smoothing'].includes(id)&&inactive?'This scroll control needs Control V3.':
+      ['smooth-page','native-curve','fine-page'].includes(id)&&!pageScrolling?(facts.controlVersion!==3?'Page scrolling needs Control V3.':control.values?.heldScrolling===false?'Turn on Hold to scroll first.':'Turn on Keep scrolling while held first.'):
       id==='op1-aim'&&actions?.paused?'Resume actions to measure a tap':
       id==='op1-aim'&&!contextual?'Needs Hold to scroll on a touch wand':
       id==='single-resize'&&!contextual?'Needs Hold to scroll on a touch wand':
@@ -168,12 +192,14 @@ export function receiverFeatures(actions,ageMs=0){
       id==='native-triple'&&native!==true?'Needs native mouse clicks on a touch wand':
       smooth&&id==='native-curve'?'Inactive while Smooth scrolling is on':
       id==='fine-page'&&control.values?.smoothPageScroll===true?'Inactive while Smooth scrolling is on':
-      id==='gyro-rotation'&&!rotation?'Needs Rotation compensation':
+      ['gyro-rotation','upward-aim'].includes(id)&&inactive?rotationReason(id==='upward-aim'):
+      id==='stillness'&&stillness&&!steady&&control.values?.tinyShakeSmoothing?'Holding still detection takes priority. Turn it off to use Tiny shake smoothing.':
       id==='steady-aim'&&!fractional?'Needs Fractional pointer movement':
       steady&&['stillness','tiny-shake'].includes(id)?'Inactive while Steady aim is on':
-      id==='shot-cursor'&&control.values?.circleScreenshot===false?'Needs Draw to screenshot':
-      id==='tiny-shake'&&stillness?'Inactive while Holding still detection is on':playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
-    const bad=BAD_REASONS[setting],delay=DELAYS[setting];
+      ['shot-cursor','rainbow-shot'].includes(id)&&control.values?.circleScreenshot===false?'Needs Draw to screenshot':
+      id==='tiny-shake'&&stillness?'Holding still detection takes priority. Turn it off to try Tiny shake smoothing. Your choice is kept.':playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
+    const bad=BAD_REASONS[setting],timing=DELAYS[setting];
+    const delay=timing && {badge:timing[0],detail:timing[1]};
     return {id,label:bad?'(Bad) '+label:label,bad,delay,state,processingPath:FEATURE_PROCESSING_PATHS[setting],selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:large.has(id),older:!bad&&older.has(id),setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
@@ -202,9 +228,10 @@ export function receiverFeatures(actions,ageMs=0){
     'Last '+aim.last.toFixed(1)+' pt · Average '+aim.mean.toFixed(1)+' pt · '+aim.samples+(aim.samples===1?' tap':' taps')+
       (aim.legacy?(Number.isFinite(aim.early)?' · From rest contact '+aim.early.toFixed(1)+' pt':' · No separate rest edge'): ' · One switch signal');
   const flags=[
-    flag('op1-aim','OP1 click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
+    flag('op1-aim','Mouse click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
-    flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist rotation between gravity readings to keep the pointer level during quick sideways movements.',!sense||!rotation),
+    flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist turns as you move. Uses gravity to correct the angle only after at least 40 ms of quiet readings.',!sense||!rotation||zero?.known!==true),
+    flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keep left and right steady when you point towards the ceiling. Turn off to compare the original rotation tracking.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
     flag('single-resize','Single hold to resize',facts?.settings?.values?.singleHoldResize,'Hold and drag a window edge or divider. If the handle is hidden, click once and hold the second click.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('native-curve','Native scroll curve',facts?.settings?.values?.nativeScrollCurve,'Flick again in the same direction to speed up. The extra speed builds over 80 ms instead of arriving all at once. Same first step, top speed, turns and release. Pages use wheel events. Sideways swipes let the app scroll or go Back and Forward. Smooth scrolling overrides this trial.',!pageScrolling||smooth),
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Uses smaller page steps at low speeds. Flick again to speed up. Release to stop.',!pageScrolling),
@@ -219,7 +246,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('native-triple','Native triple-click',facts?.settings?.values?.nativeTripleClick,'Click three times in the same spot. The app decides what to select. Off sends ordinary clicks.',!sense||native!==true||facts?.settings?.values?.screenshotTripleClick===true),
     flag('catchup','Catch up late movement',sense?facts.pointerCatchup:undefined,'Combines steps more than 25 ms late in the same delivery into one move. Adds no wait.',playback),
     flag('playback','Play back late movement',sense?facts.settings?.values?.pointerPlayback:undefined,'Plays late pointer steps in order at double speed. Can add up to 50 ms of waiting. Overrides catch-up and output smoothing.',!sense),
-    flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps pointer, HUD and scrolling directions upright as you roll the wand.'),
+    flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps the pointer, HUD and scrolling upright when you roll the Wand. Turn this on to use Gyro rotation.'),
     flag('touch','Touch to move',touch,'Touch the pad to move the pointer. Lift to stop. When off, the pointer follows without touch.'),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'Touch the pad to move the HUD selection. When off, you can aim without touching the pad.'),
     flag('drag',dragLabel,native,!live?'Allows normal dragging when connected. The live wand reports which hold gesture applies.':contextual?'Click, then hold the second press to drag or select, including over scroll areas. A first hold also drags a proven non-scroll target. Off: holds do not drag. Release to drop.':'Hold the mouse button to drag; release to drop. Off: holds do not drag.'),
@@ -254,6 +281,7 @@ export function receiverFeatures(actions,ageMs=0){
   // These are processing explanations, not invented on/off runtime flags.
   // Actual independently switchable features remain above. — GPT-6.1 Sol
   const processing=[
+    'Delays only apply to the movement shown. Pointer smoothing can combine with output smoothing. Click protection overlaps the hold decision. An extra flick changes speed while scrolling is already underway.',
     'Pointer smoothing averages all direct movement over 8 ms. Tiny shake smoothing works separately on small reversals, one axis at a time.',
     'Steady aim checks left and right separately from up and down. It replaces Holding still detection and Tiny shake smoothing while on.',
     'Holding still detection can stop movement entirely. It takes priority over Tiny shake smoothing. Both leave click and gesture detection separate.',
@@ -296,7 +324,7 @@ export const REPLACEMENT_INPUTS = [
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => {
   if(directWiring(firmware))return [
-    {pin:direct.mouse,group:'click',name:'OP1',trace:`OP1 ${direct.mouse}`,source:'report',active:direct.mousePressed,colour:'#78b9fa'},
+    {pin:direct.mouse,group:'click',name:'Mouse button',trace:`Click ${direct.mouse}`,source:'report',active:direct.mousePressed,colour:'#78b9fa'},
     {pin:direct.touch,group:'touch',name:'Touchpad',trace:`Touch ${direct.touch}`,source:'report',active:1,colour:'#c9a7f5'},
     ...Object.values(direct.positions).map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
   ];
@@ -329,7 +357,7 @@ export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null,c
     if(!fresh||!value)return {pin,level:'Unknown',changes:'—',meaning:input.name,active:null};
     const active=input.group==='unknown'?null:value.level===input.active;
     const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===pin)?.[0]?.replaceAll('-',' ');
-    const meaning=input.group==='unknown'?input.name:input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?(directWiring(firmware)?`OP1 ${active?'pressed':'released'}`:`${input.name} ${active?'closed':'open'}`):position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
+    const meaning=input.group==='unknown'?input.name:input.group==='touch'?(active?'Touched':'Not touched'):input.group==='click'?(directWiring(firmware)?`Mouse button ${active?'pressed':'released'}`:`${input.name} ${active?'closed':'open'}`):position?`${position[0].toUpperCase()+position.slice(1)} key ${active?'closed':'open'}`:`Key wire ${active?'closed':'open'} · position unverified`;
     return {pin,level:value.level?'HIGH (1)':'LOW (0)',changes:String(value.changes),meaning,active};
   });
 }
@@ -417,7 +445,7 @@ export function packLine(pack) {
 function pinEventText(input, level, firmware=14,positions=null) {
   if(input.group==='unknown')return `${input.pin} ${level?'HIGH':'LOW'} · Unknown command`;
   if(firmware>=15){
-    if(input.group==='click'&&directWiring(firmware))return `OP1 ${level===input.active?'pressed':'released'} · ${input.pin}`;
+    if(input.group==='click'&&directWiring(firmware))return `Mouse button ${level===input.active?'pressed':'released'} · ${input.pin}`;
     if(input.group==='click')return `${input.pin} ${input.name.toLowerCase()} ${level===input.active?'closed':'opened'}`;
     if(input.group==='touch')return `${input.pin} ${level===input.active?'touched':'not touched'}`;
     const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===input.pin)?.[0]?.replaceAll('-',' ');
@@ -655,14 +683,26 @@ export function connectionLabels(hardware,liveStatus,transport){
 }
 
 
+// The switch level and the reported click can come from the same pin.
+// Show one event per change, even when both views are visible. — GPT-6.3 Astra
+export function mouseContactSummary(firmware,observedRest){
+  const {press,second,optional,touch}=liveContacts(firmware,observedRest);
+  if(!second)return `Mouse button ${press} · No second contact sampled · Touchpad ${touch}`;
+  return `Mouse press ${press} · Rest ${second}${optional?' (optional)':''} · Touchpad ${touch}`;
+}
+export function debugVersion(page,server){
+  if(!page)return 'Debug preview';
+  const state=server===false?'Can’t check':!server?'Checking':page===server?'Current':'Update available';
+  return 'Debug '+page.slice(0,6).toUpperCase()+' · '+state;
+}
 export function activityPresentation(text){
   const pins=[...new Set(text.match(/\bD(?:10|[0-9])\b/g)??[])];
   const prefix='Same report · edge order unknown: ';
   const combined=text.startsWith(prefix);
   const clean=part=>part
     .replace(/^(Top (?:left|right)|Bottom (?:left|right)) \(D(?:10|[0-9])\)/,'$1')
-    .replace(/^D(?:10|[0-9]) press\/click contact/,'OP1 press contact')
-    .replace(/^D(?:10|[0-9]) observed rest contact/,'OP1 rest contact')
+    .replace(/^D(?:10|[0-9]) press\/click contact/,'Mouse press contact')
+    .replace(/^D(?:10|[0-9]) observed rest contact/,'Mouse rest contact')
     .replace(/^D(?:10|[0-9]) firmware rest contact/,'Firmware rest contact')
     .replace(/^D(?:10|[0-9]) (touched|not touched)$/,'Touchpad $1')
     .replace(/^D(?:10|[0-9]) (HIGH|LOW) · touch source unverified$/,'Touch signal $1 · source unverified');

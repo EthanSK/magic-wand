@@ -1,10 +1,18 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {featureHint,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
+function setBlocked(button,blocked){
+  if(button.disabled)button.disabled=false;
+  if(button.ariaDisabled!==String(blocked))button.setAttribute('aria-disabled',String(blocked));
+}
+const blocked=button=>button.disabled||button.getAttribute('aria-disabled')==='true';
+document.addEventListener('click',event=>{
+  if(event.target.closest('button[aria-disabled="true"]')){event.preventDefault();event.stopImmediatePropagation();}
+},true);
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
 const demoHeld={thumb:false,index:false,middle:false}, demoCounts={thumb:0,index:0,middle:0};
 let eventKey='',gpioKey='',contactKey='';
@@ -27,9 +35,9 @@ function setLabel(id,text){
 if(localMode){
   $('routes').hidden=false;
   $('connection-buttons').hidden=true;
-  $('usb').disabled=$('ble').disabled=true;
+  setBlocked($('usb'),true);setBlocked($('ble'),true);
   $('action-state').hidden=false;
-  $('actions-notice').title='The wand won’t move the pointer, click, scroll or send HUD, review, screenshot or dictation commands.';
+
 }
 function support() {
   if(localMode){
@@ -40,9 +48,9 @@ function support() {
   }else{
     const missing=[];if(!navigator.serial)missing.push('USB');if(!navigator.bluetooth)missing.push('Bluetooth');
     setLabel('capabilities',missing.length?`${missing.join(' and ')} browser access is unavailable here. For hardware, open this page in Chrome or Edge on this Mac. Demo works here.`:'USB and Bluetooth readers are available. Each connection starts only after you choose a device.');
-    $('usb').disabled=busy||!navigator.serial;$('ble').disabled=busy||!navigator.bluetooth;
+    setBlocked($('usb'),busy||!navigator.serial);setBlocked($('ble'),busy||!navigator.bluetooth);
   }
-  $('demo').disabled=busy;$('stop').disabled=!state.connected&&!busy;
+  setBlocked($('demo'),busy);setBlocked($('stop'),!state.connected&&!busy);
   $('pause').hidden=state.source!=='Demo'||!state.connected;
   for(const b of document.querySelectorAll('[data-hold]'))b.hidden=state.source!=='Demo'||!state.connected;
 }
@@ -83,7 +91,7 @@ for(const button of document.querySelectorAll('[data-hold]')){
   button.addEventListener('keyup',e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();hold(button.dataset.hold,false);}});
 }
 const keys=Object.fromEntries(BUTTONS.map((b,i)=>['Digit'+(i+1),b.key]));
-window.addEventListener('keydown',e=>{if(keys[e.code]&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();hold(keys[e.code],true);}});
+window.addEventListener('keydown',e=>{if(state.source==='Demo'&&state.connected&&!demoPaused&&!e.target.closest?.('input,textarea,select,[contenteditable]')&&keys[e.code]&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();hold(keys[e.code],true);}});
 window.addEventListener('keyup',e=>{if(keys[e.code])hold(keys[e.code],false);});
 window.addEventListener('blur',()=>{for(const b of BUTTONS)hold(b.key,false);});
 $('usb').addEventListener('click',()=>connect('USB'));$('ble').addEventListener('click',()=>connect('Bluetooth'));$('demo').addEventListener('click',startDemo);$('stop').addEventListener('click',stop);
@@ -220,8 +228,8 @@ function configureInputs(firmware){
   renderedProfile=profileKey;
   const touchPin=inputsForFirmware(firmware,observedRestPin).find(i=>i.group==='touch').pin;
   $('touch-heading').textContent=`Touchpad · ${touchPin}`;
-  $('common-wire').textContent=wiring?'GND · Keys LOW, OP1 HIGH':'GND · active LOW';
-  $('raw-note').textContent=(wiring?'The four keys read LOW when pressed. OP1 reads HIGH when pressed.':'LOW closes a switch contact.')+' The touchpad reads HIGH when touched. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.';
+  $('common-wire').textContent=wiring?'GND · Keys LOW, mouse button HIGH':'GND · active LOW';
+  $('raw-note').textContent=(wiring?'The four keys read LOW when pressed. The mouse button reads HIGH when pressed.':'LOW closes a switch contact.')+' The touchpad reads HIGH when touched. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.';
   $('r58').dataset.profile=String(profile);
   const overview=$('live-overview');overview.classList.toggle('replacement',replacement);
   overview.insertBefore($('r58'),overview.querySelector('.motion-head'));
@@ -246,6 +254,8 @@ function configureInputs(firmware){
     info.textContent=[entry.pin,entry.fitted?'Fitted':'Not fitted',descriptions[entry.evidence]??'Pin unverified'].filter(Boolean).join(' · ');
     row.append(name,info);$('key-evidence').append(row);
   }
+  $('activity-contacts').hidden=false;
+  setLabel('activity-contacts',mouseContactSummary(firmware,observedRestPin));
   const centre=$('holder-controls'),layout=liveContacts(firmware,observedRestPin);
   const inputs=inputsForFirmware(firmware,observedRestPin);
   centre.replaceChildren();
@@ -253,20 +263,20 @@ function configureInputs(firmware){
     const input=inputs.find(i=>i.pin===pin);
     if(!input){
       const missing=document.createElement('div');missing.className='r58-row missing';
-      missing.textContent='Second OP1 contact · Not sampled';
+      missing.textContent='Second mouse contact · Not sampled';
       centre.append(missing);continue;
     }
     const name=pin===layout.touch?'DFRobot touch':pin===layout.press?
-      (wiring?'OP1 switch':'OP1 press contact'):layout.optional?'OP1 rest · Optional':'OP1 rest contact';
+      (wiring?'Mouse button':'Mouse press contact'):layout.optional?'Mouse rest · Optional':'Mouse rest contact';
     centre.append(inputRow({...input,name},true));
   }
   const logical=document.createElement('div');
   logical.className='r58-row logical';
-  const label=document.createElement('span');label.textContent='Reported mouse button';
+  const label=document.createElement('span');label.textContent=wiring?'Click from '+layout.press:'Reported mouse button';
   const value=document.createElement('b');value.id='live-mouse-state';
   logical.append(label,value);centre.append(logical);
   const note=document.createElement('p');note.className='note';
-  note.textContent=wiring?'The switch opens on press and closes on release. GND is the return wire.':
+  note.textContent=wiring?'The switch and the reported click use the same signal. GND is the return wire.':
     layout.optional?'Only the press signal controls the click. A steady HIGH doesn’t prove a rest wire is fitted.':
     'The two switch contacts can change in the same report.';
   centre.append(note);
@@ -274,7 +284,7 @@ function configureInputs(firmware){
   $('contact-note').hidden=contacts.rest===null;
   $('contact-history').parentElement.querySelector('.note').hidden=contacts.rest===null;
   $('contact-note').textContent=firmware>=17&&observedRestPin!==null?`Observed sequence: ${observedRestPin} leaves rest, then D0 confirms press. D0 opens before ${observedRestPin} returns, or both arrive in one report.`:replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
-  $('aim-state').textContent=wiring?'OP1 opens on press. The click comparison uses this one signal.':'See OP1 click accuracy in Feature Flags to compare taps.';
+  $('aim-state').textContent=wiring?'The switch opens on press. The click comparison uses this one signal.':'See Mouse click accuracy in Feature Flags to compare taps.';
 }
 function r58Active(input,now){
   if(input.source==='wire')return state.fresh(now)?state.latest.buttons[input.key]:null;
@@ -313,7 +323,7 @@ function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
   const mouse=contactsForFirmware(firmware,observedRestPin);
-  $('wiring-note').textContent=mouse.rest===null?`OP1 ${mouse.press} / GND · Touchpad ${directWiring(firmware)?.touch??'D4'}`:firmware>=17&&observedRestPin!==null?`OP1 press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed OP1 press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: OP1 rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and OP1 common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  $('wiring-note').textContent=mouse.rest===null?`Mouse button ${mouse.press} / GND · Touchpad ${directWiring(firmware)?.touch??'D4'}`:firmware>=17&&observedRestPin!==null?`Mouse press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed Mouse press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: Mouse rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and switch common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   // Keep hardware status available even before the first firmware packet.
   $('input-details').hidden=!localMode&&!show;
   if($('input-details').dataset.profile!==String(show)){
@@ -323,7 +333,7 @@ function renderR58(now,firmware){
       child.hidden=!show;
     }
   }
-  if(!show){$('key-fit-note').hidden=true;return;}
+  if(!show){$('key-fit-note').hidden=true;$('activity-contacts').hidden=true;return;}
   configureInputs(firmware);
   const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
@@ -449,25 +459,173 @@ function renderSensorRate(view,busy){
     group.replaceChildren(...view.rows.map(({hz})=>{
       const entry=document.createElement('div'),choice=document.createElement('button'),detail=document.createElement('span');
       choice.type='button';choice.textContent=hz+' Hz';
-      choice.addEventListener('click',()=>toggleFeature({canToggle:!choice.disabled,label:hz+' Hz',parameterSetting:'sensorRate',parameterValue:hz}));
+      choice.addEventListener('click',()=>toggleFeature({canToggle:!blocked(choice),label:hz+' Hz',parameterSetting:'sensorRate',parameterValue:hz}));
+      controlHint(choice,'Try '+hz+' motion readings per second for this session. The screen refresh rate stays the same.');
       entry.append(choice,detail);return entry;
     }));
   }
   view.rows.forEach((row,i)=>{
     const [button,detail]=group.children[i].children;
-    button.setAttribute('aria-pressed',String(row.selected));button.disabled=busy||!view.editable;
+    button.setAttribute('aria-pressed',String(row.selected));setBlocked(button,busy||!view.editable);
     write(detail,row.detail);
   });
 }
 // Keep card nodes and their geometry across telemetry updates. Replacing the
 // whole list removed the browser's scroll anchor and the focused control.
 const featureNodes=new Map();
+// One help surface for all flag sizes. Native title bubbles were too
+// small in the screen share. Keep the switch and its hit area clear. — GPT-6.3 Astra
+const flagTip=document.createElement('aside');
+flagTip.className='feature-tooltip';flagTip.id='debug-tip';
+flagTip.setAttribute('role','tooltip');
+flagTip.hidden=true;
+document.body.append(flagTip);
+// Information can stay open for reading. An ordinary button always
+// performs its own action on the first click. — GPT-6.3 Astra
+let activeHint=null,pinnedHint=null,hintContent=null,described=null;
+function describe(anchor){
+  if(described===anchor)return;
+  if(described)described.removeAttribute('aria-describedby');
+  described=anchor;
+  if(anchor)anchor.setAttribute('aria-describedby',flagTip.id);
+}
+function hideFeatureHint(){
+  if(pinnedHint)pinnedHint.removeAttribute('data-pinned');
+  describe(null);flagTip.hidden=true;
+  activeHint=pinnedHint=hintContent=null;
+  flagTip.classList.remove('pinned');
+}
+function placeHint(){
+  if(!activeHint)return;
+  const b=activeHint.getBoundingClientRect();
+  if(!b.width||!b.height)return hideFeatureHint();
+  const top=Math.min(52,innerHeight/5);
+  const above=b.top-top-8,below=innerHeight-b.bottom-18;
+  const space=Math.max(above,below);
+  flagTip.style.maxHeight=Math.min(innerHeight-top-10,Math.max(82,space))+'px';
+  const height=flagTip.offsetHeight;
+  const left=b.left+(b.width-flagTip.offsetWidth)/2;
+  const y=below>=height||above<=below?b.bottom+8:b.top-height-8;
+  flagTip.style.left=Math.max(10,Math.min(left,innerWidth-flagTip.offsetWidth-10))+'px';
+  flagTip.style.top=Math.max(top,Math.min(innerHeight-height-10,y))+'px';
+}
+function showFeatureHint(anchor,lines){
+  if(pinnedHint && pinnedHint!==anchor)return;
+  if(!lines.length||anchor.closest('[hidden]'))return hideFeatureHint();
+  const container=anchor.closest('dialog[open]')??document.body;
+  if(flagTip.parentElement!==container)container.append(flagTip);
+  const focused=anchor.contains(document.activeElement)?document.activeElement:anchor;
+  describe(focused);
+  const key=lines.join('\n');
+  if(activeHint===anchor&&key===hintContent)return;
+  activeHint=anchor;hintContent=key;
+  flagTip.replaceChildren(...lines.map((text,i)=>{
+    const row=document.createElement(i?'p':'strong');row.textContent=text;return row;
+  }));
+  flagTip.hidden=false;
+  flagTip.scrollTop=0;
+  placeHint();
+}
+function bindFeatureHint(anchor,content,info=false){
+  anchor.dataset.help=info?'information':'action';
+  const show=()=>showFeatureHint(anchor,content());
+  const hide=()=>{if(!pinnedHint&&activeHint===anchor)hideFeatureHint();};
+  const pin=()=>{
+    if(pinnedHint===anchor)return hideFeatureHint();
+    hideFeatureHint();
+    pinnedHint=anchor;anchor.dataset.pinned='true';
+    flagTip.classList.add('pinned');show();
+  };
+  anchor.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')show();});
+  anchor.addEventListener('pointerleave',hide);
+  anchor.addEventListener('pointerover',event=>{
+    if(event.target.closest('[data-help]')===anchor&&activeHint!==anchor&&event.pointerType!=='touch')show();
+  });
+  anchor.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible')&&event.target.closest('[data-help]')===anchor)show();});
+  anchor.addEventListener('focusout',hide);
+  if(!info)return;
+  anchor.addEventListener('click',event=>{
+    if(event.target.closest('[data-help]')!==anchor || !window.getSelection().isCollapsed)return;
+    if(!anchor.matches('button')&&event.target.closest('button,a,input,label,summary'))return;
+    pin();
+  });
+  if(!anchor.matches('button,.feature-flag')){
+    anchor.tabIndex=0;
+    anchor.addEventListener('keydown',event=>{
+      if(event.target===anchor&&['Enter',' '].includes(event.key)){event.preventDefault();pin();}
+    });
+  }
+}
+document.addEventListener('pointerdown',event=>{
+  if(activeHint&&!flagTip.contains(event.target) && (!activeHint.contains(event.target) ||
+      event.target.closest('[data-help]')!==activeHint || (!activeHint.matches('button')&&event.target.closest('button,a,input,label,summary'))))hideFeatureHint();
+},true);
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&activeHint){event.preventDefault();event.stopPropagation();hideFeatureHint();return;}
+  if(event.key==='Tab'||event.key==='Enter'&&event.target.matches('button:not([data-help=information])'))hideFeatureHint();
+},true);
+window.addEventListener('resize',placeHint);
+window.addEventListener('scroll',()=>{if(pinnedHint||activeHint?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))placeHint();else hideFeatureHint();},{passive:true});
+window.addEventListener('blur',()=>{if(!pinnedHint)hideFeatureHint();});
+document.addEventListener('input',hideFeatureHint);
+document.addEventListener('close',hideFeatureHint,true);
+document.addEventListener('toggle',event=>{
+  if(activeHint&&event.target.contains(activeHint)&&!event.target.open)hideFeatureHint();
+},true);
+function controlHint(element,detail,info=false){
+  element.removeAttribute('title');
+  if(typeof detail==='string')element.setAttribute('aria-description',detail);
+  bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
+}
+controlHint($('wand-debug-observatory-beam'),'Hold the mouse button and drag to swing the beam. Release to let go.');
+controlHint($('source'),'The Receiver chooses the connection. USB takes priority when a data cable is available.',true);
+controlHint($('routes'),'Shows what this Mac receives over each connection. Only one connection drives the pointer.',true);
+controlHint($('freshness'),'Time since this page last received readings. A sleeping Wand sends fewer updates.',true);
+for(const [id,text] of Object.entries({
+  packets:'Reports received by this view. One Bluetooth report can contain several readings.',
+  rate:'Reports arriving each second. This can be lower than the sensor rate.',
+  rejected:'Invalid reports and repeats. Repeats do not count as new movement.',
+  'pointer-path':'Direct uses the individual pointer controls. Tuned uses Pointer filtering.',
+  'common-wire':'The common connection is the reference for the other switch contacts.'
+}))controlHint($(id).parentElement,text,true);
+controlHint($('feature-reset'),()=>featureUnknown?unconfirmed:!actions?.available?'Waiting for Wand Receiver.':'Clear all session overrides and return to saved settings.');
+controlHint($('flag-filter'),'Search More by feature, timing or effect. Try “delay” or “40 ms”.');
+controlHint($('flag-descriptions').parentElement,'Show how each feature in More works without hovering.');
+controlHint(document.querySelector('.more-flags > summary'),'Compare the other session settings, including older trials.');
+controlHint(document.querySelector('.feature-processing > summary'),'See which settings can work together and which replace each other.');
+controlHint(document.querySelector('#sensor-trial summary'),'See which readings count towards battery use at each rate.');
+
+controlHint($('actions'),()=>!actions?.available?'Waiting for Wand Receiver.':actions.paused?'Resume pointer movement and Wand commands.':'Pause pointer movement, clicks, scrolling, HUD, screenshots and dictation commands. Live readings and any recording continue.');
+controlHint($('actions-notice'),'Wand actions are paused. The keys, touchpad and motion sensor still report readings.',true);
+controlHint($('button-check'),()=>!actions?.available?'Waiting for Wand Receiver.':!actions?.connected?'Wake the Wand to check its controls.':actions?.buttonCheck?.active?'End the button check and restore the previous pause setting.':'Temporarily pause actions to test the keys, mouse button and touchpad.');
+controlHint($('battery'),$('battery').title,true);
+controlHint($('zero'),'Make this angle the starting point for the 3D view. Your pointer and the saved calibration stay the same.');
+controlHint($('enlarge-wand'),'Open a larger view of the Wand and its live rotation.');
+controlHint(document.querySelector('#wand-detail button[autofocus]'),'Return to the normal size view.');
+controlHint($('usb'),()=>navigator.serial?'Connect directly with a USB data cable.':'This browser does not support a direct USB connection.');
+controlHint($('ble'),()=>navigator.bluetooth?'Connect directly to a nearby Wand.':'This browser does not support a direct Bluetooth connection.');
+controlHint($('demo'),'See simulated readings without a Wand.');
+controlHint($('stop'),'Disconnect this page from the device or stop the demo.');
+controlHint($('pause'),()=>demoPaused?'Resume simulated movement.':'Freeze the demo without disconnecting.');
+controlHint($('export'),()=>blocked($('export'))?'Waiting for readings to export.':'Download the readings held by this page.');
+for(const button of document.querySelectorAll('.demo-key'))controlHint(button,'Hold to simulate this key. Release to let go.');
+controlHint(document.querySelector('#input-details > summary'),'Inspect raw levels, changes and recent mouse clicks.');
+controlHint(document.querySelector('#hardware-status summary'),'See recent USB and Bluetooth connection changes.');
+controlHint(document.querySelector('.technical-versions summary'),'Check the control code, protocol and other diagnostic versions.');
+controlHint($('debug-version'),'This is the version of the page you opened. Current means it matches the Debug View served by your Receiver.',true);
+controlHint($('versions'),'Firmware runs on the Wand. Receiver runs on this Mac.',true);
+controlHint($('reload-view'),()=>changingSettings()?'Finish the current change before reloading.':'Reload this view. Session settings stay the same. Charts and unsaved readings start over.');
+controlHint($('debug-reload'),'Load the new Debug View now. Session settings stay the same.');
+controlHint($('activity-contacts'),'Each entry records changes. A click shown in two places can come from one switch. Touch is a separate signal.',true);
+
+const unconfirmed='The Receiver didn’t confirm the last change. Reload to check the current settings.';
+const cardHelp=flag=>featureUnknown?[unconfirmed,...featureHint(flag)]:featureHint(flag);
 function createFeatureCard(flag){
   const card=document.createElement('article'),label=document.createElement(flag.large?'h3':'span'),value=document.createElement('strong');
   card.className=flag.large?'feature-flag':'feature-flag feature-chip';card.dataset.feature=flag.id;
   const baseline=document.createElement('p');baseline.className='feature-default';
   const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;
-  const button=document.createElement('button');button.type='button';button.className='feature-toggle';button.setAttribute('aria-describedby',note.id);
+  const button=document.createElement('button');button.type='button';button.className='feature-toggle';
   const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';
   const reason=document.createElement('span');reason.className='feature-effective';
   if(flag.large){
@@ -479,44 +637,29 @@ function createFeatureCard(flag){
   const status=document.createElement('div');status.className='feature-status';
   if(flag.delay){
     const badge=document.createElement('span');
-    badge.className='feature-delay';badge.textContent='Adds delay';
+    badge.className='feature-delay';badge.textContent=flag.delay.badge;
     status.append(badge);
   }
   status.append(baseline,trial,reason);
   card.append(label,value,button,note,status);
   const node={card,label,value,baseline,note,button,trial,reason,flag};
+  bindFeatureHint(card,()=>cardHelp(node.flag),true);
   // Ethan wants only the actual switch to change the setting. Leave the
   // entire card, text and status available for ordinary selection.
   button.addEventListener('click',()=>toggleFeature(node.flag));
   if(flag.id==='op1-aim'){
-    const help=document.createElement('button'),tip=document.createElement('aside');
+    const help=document.createElement('button');
     help.type='button';help.textContent='How to try it';help.className='aim-help';
-    tip.className='aim-tooltip';tip.id='aim-tooltip';tip.setAttribute('popover','manual');tip.setAttribute('role','tooltip');
-    help.setAttribute('aria-describedby',tip.id);
-    for(const text of [
+    status.append(help);
+    const instructions=[
       'Does pressing the switch move your aim?',
       'Turn this on, rest your finger on the pad and tap a small target several times. Try a lighter grip, then compare. Use single taps. Holds, drags and scrolls do not count.',
       'Last and Average show how far the pointer moved, in screen points, between the first press report and the click. Zero can mean click protection held the pointer still.',
-      'A two-wire OP1 has one switch contact and ground. With a three-wire switch, you’ll also see the distance from the rest contact if it changed in an earlier report.',
+      'A two-wire switch has one switch contact and ground. With a three-wire switch, you’ll also see the distance from the rest contact if it changed in an earlier report.',
       'This measures movement after the report arrives. It can’t tell when your finger started moving or prove better aim. Clicks and pointer movement stay the same. Turn it off to clear the results.'
-    ]){
-      const row=document.createElement(tip.childElementCount?'p':'h4');row.textContent=text;tip.append(row);
-    }
-    status.append(help);card.append(tip);
-    const hide=()=>{if(tip.matches(':popover-open'))tip.hidePopover();};
-    const show=()=>{
-      if(!tip.matches(':popover-open'))tip.showPopover();
-      const r=help.getBoundingClientRect(),space=innerHeight-r.bottom-20;
-      tip.style.left=Math.max(10,Math.min(r.left,innerWidth-tip.offsetWidth-12))+'px';
-      tip.style.top=Math.max(10,space>=tip.offsetHeight?r.bottom+6:r.top-tip.offsetHeight-6)+'px';
-    };
-    help.addEventListener('mouseenter',show);help.addEventListener('focus',show);
-    help.addEventListener('click',show);
-    const leave=()=>{if(!help.matches(':focus,:hover')&&!tip.matches(':hover'))hide();};
-    help.addEventListener('blur',leave);
-    for(const item of [help,tip])item.addEventListener('mouseleave',()=>setTimeout(leave,160));
-    document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});
-    window.addEventListener('resize',hide);window.addEventListener('scroll',hide);
+    ];
+    help.setAttribute('aria-description',instructions.join(' '));
+    bindFeatureHint(help,()=>instructions,true);
   }
   if(flag.id==='desk-calibration'){
     note.setAttribute('role','status');
@@ -525,6 +668,7 @@ function createFeatureCard(flag){
   }
   if(flag.parameter){
     const field=document.createElement('label'),input=document.createElement('input');field.className='feature-parameter';field.textContent=flag.parameter.label+' ';input.type='number';input.min=flag.parameter.minimum;input.max=flag.parameter.maximum;input.step='1';input.setAttribute('aria-label',flag.parameter.label);field.append(input);card.append(field);node.input=input;
+    controlHint(input,'Use 1 to 50 ms. This limits how much movement a single late reading can add. It never waits for a reading.');
     input.addEventListener('change',()=>{const number=Number(input.value),parameter=node.flag.parameter;if(!Number.isInteger(number)||number<parameter.minimum||number>parameter.maximum){input.value=parameter.value;return;}toggleFeature({...node.flag,parameterSetting:parameter.setting,parameterValue:number});});
   }
   featureNodes.set(flag.id,node);return node;
@@ -537,7 +681,8 @@ function filterFeatures(){
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
-    card.hidden=![flag.label,flag.setting,flag.note,flag.bad,flag.delay,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    card.hidden=![flag.label,flag.setting,flag.note,flag.bad,flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    if(card.hidden&&activeHint&&card.contains(activeHint))hideFeatureHint();
     if(!card.hidden){shown++;if(flag.older)older++;if(flag.bad)bad++;}
   }
   $('more-count').textContent=query?`${shown} / ${count}`:String(count);
@@ -556,7 +701,7 @@ let pinnedBias=false;
 function hideBias(){pinnedBias=false;biasTip.hidden=true;}
 biasButton.addEventListener('focus',()=>{biasTip.hidden=false;});
 biasButton.addEventListener('blur',hideBias);
-gauge.addEventListener('pointerenter',()=>{biasTip.hidden=false;});
+gauge.addEventListener('pointerenter',()=>{if(!pinnedHint)biasTip.hidden=false;});
 gauge.addEventListener('pointerleave',()=>{if(!pinnedBias&&document.activeElement!==biasButton)hideBias();});
 biasButton.addEventListener('click',()=>{pinnedBias=!pinnedBias;biasTip.hidden=!pinnedBias;});
 document.addEventListener('pointerdown',event=>{if(!gauge.contains(event.target))hideBias();});
@@ -580,7 +725,7 @@ function renderFeatures(now){
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown]);
   setLabel('motion-notice',view.motionNotice);
   renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
-  $('feature-reset').disabled=!view.available||featureBusy||featureUnknown;
+  setBlocked($('feature-reset'),!view.available||featureBusy||featureUnknown);
   $('feature-rates').hidden=false;
   if($('feature-rates').textContent!==view.rates)$('feature-rates').textContent=view.rates;
   if(key===renderedFeatures)return;
@@ -592,12 +737,9 @@ function renderFeatures(now){
   for(const flag of view.flags){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;
     const {card,label,value,baseline,note,button,trial,reason}=node;
-    card.dataset.state=flag.state;card.title=[flag.bad,flag.delay,flag.processingPath,flag.reason,flag.note].filter(Boolean).join('\n');
-    if(flag.id==='op1-aim'){
-      card.removeAttribute('title');
-      button.title=flag.processingPath;
-      node.note.title=flag.reason||flag.processingPath;
-    }
+    card.dataset.state=flag.state;
+    const help=cardHelp(flag);
+    if(activeHint===card)showFeatureHint(card,help);
     const disabled=!flag.canToggle||featureBusy||featureUnknown;
     const selected=view.available?flag.selected:undefined;
     const hasSelection=typeof selected==='boolean';
@@ -622,12 +764,11 @@ function renderFeatures(now){
     else button.removeAttribute('aria-pressed');
     // Preserve keyboard focus through a pending receipt. The shared request
     // guard also blocks duplicate changes while the receipt is pending.
-    button.disabled=!flag.canToggle||featureUnknown;
-    button.setAttribute('aria-disabled',String(disabled));
+
+    setBlocked(button,disabled);
     trial.hidden=!view.available||!flag.sessionOnly;
     reason.textContent=flag.state==='inactive'&&hasSelection?'Inactive':'';
-    reason.title=flag.reason||'';
-    button.setAttribute('aria-description',[baseline.textContent,flag.bad,flag.delay,flag.reason].filter(Boolean).join('. '));
+    button.setAttribute('aria-description',[baseline.textContent,...help.slice(1)].filter(Boolean).join('. '));
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   for(const [parent,ordered] of [[$('feature-flags'),main],[$('feature-flags-compact'),[...more,$('older-flags'),...older,$('bad-flags'),...bad]]]){
@@ -641,7 +782,7 @@ function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   renderFeatures(now);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
-  setLabel('pin-summary',firmware>=15?'XIAO nRF52840 Sense · four keys, OP1 and Touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
+  setLabel('pin-summary',firmware>=15?'XIAO nRF52840 Sense · four keys, mouse button and touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
   const hideLegacy=firmware>=15||(localMode&&firmware===null);
   document.querySelector('.buttons').hidden=hideLegacy;
   $('count-note').hidden=hideLegacy||!localMode;
@@ -654,6 +795,7 @@ function render(){
   const technical=technicalVersionLabels({receiver:actions?.available?actions.versions:null,schema:state.latest?.schema});
   const technicalRow=$('technical-versions');
   if(technicalRow.textContent!==technical.join(''))technicalRow.replaceChildren(...technical.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
+  setLabel('debug-version',debugVersion(pageRevision,now-lastRevisionAt<3000?serverRevision:now>4000?false:null));
   const versionRow=$('versions');
   if(versionRow.textContent!==versions.join(''))versionRow.replaceChildren(...versions.map(text=>{const item=document.createElement('span');item.textContent=text;return item;}));
 
@@ -678,7 +820,7 @@ function render(){
   if(fresh){const [x,y,z]=state.orientation;rotateView(state.orientation);setLabel('angles',`X ${x.toFixed(2)}° · Y ${y.toFixed(2)}° · Z ${z.toFixed(2)}°`);}else{setLabel('angles','X —° · Y —° · Z —°');}
   plot('gyro-chart',['gx','gy','gz'],now,fresh);plot('accel-chart',['ax','ay','az'],now,fresh);
   setLabel('gyro-note',fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data');
-  $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;$('export').disabled=!state.frames.length;
+  $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;setBlocked($('export'),!state.frames.length);
   const events=activityEvents(state.events,localMode&&firmware>=14?activityPins:[]);
   const key=JSON.stringify(events);
   if(key!==eventKey){
@@ -709,15 +851,16 @@ function render(){
 // view state only, never hardware actions or settings. A stale document can
 // attempt a given bundle just once, even if a cache returns the old page.
 const pageRevision=document.documentElement.dataset.debugRevision;
+let serverRevision=null,lastRevisionAt=-Infinity;
 let previousReader=null,actionsEpoch=0,restoring=localMode?history.state?.wandDebug:null;
 let pendingRevision=null,showedUpdateAt=0,lastEditAt=-Infinity,navigating=false;
 document.addEventListener('input',()=>{lastEditAt=performance.now()});
-const updateNotice=$('debug-update'),reloadButton=$('debug-reload');
+const updateNotice=$('debug-update'),reloadButton=$('debug-reload'),reloadView=$('reload-view');
 const changingSettings=()=>featureBusy||actionsBusy||!!document.querySelector('dialog[open]');
 function reloadDebug(){
-  if(navigating||!pendingRevision||changingSettings())return;
+  if(navigating||changingSettings())return;
   navigating=true;
-  const wandDebug={revision:pendingRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
+  const wandDebug={revision:pendingRevision??pageRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
     open:[...document.querySelectorAll('details')].map(d=>d.open),
     filter:$('flag-filter').value,descriptions:$('flag-descriptions').checked};
   history.replaceState({...history.state,wandDebug},'');
@@ -728,7 +871,7 @@ function reloadDebug(){
   const target=pendingRevision;
   setTimeout(()=>{
     navigating=false;
-    if(!retry && target===pendingRevision && history.state?.wandDebug?.revision===target){
+    if(target && !retry && target===pendingRevision && history.state?.wandDebug?.revision===target){
       const {wandDebug,...other}=history.state;
       history.replaceState({...other,wandRetry:target},'');
       showedUpdateAt=performance.now();
@@ -736,18 +879,29 @@ function reloadDebug(){
   },5000);
   location.reload();
 }
-reloadButton.addEventListener('click',reloadDebug);
+for(const button of [reloadButton,reloadView])button.addEventListener('click',async()=>{
+  if(localMode&&performance.now()-lastRevisionAt>=3000){
+    try {
+      const response=await fetch('/index.html',{cache:'no-store',signal:AbortSignal.timeout(2400)});
+      if(!response.ok)throw Error();
+    } catch {
+      showFeatureHint(button,['Waiting for Wand Receiver. This view will reconnect automatically.']);return;
+    }
+  }
+  reloadDebug();
+});
 function refreshDebug(response){
   const revision=response.headers.get('X-Wand-Debug'),reader=response.headers.get('X-Wand-Reader');
+  serverRevision=revision;lastRevisionAt=performance.now();
   const stale=pageRevision && revision && pageRevision!==revision;
   if(stale && revision!==pendingRevision)showedUpdateAt=performance.now();
   pendingRevision=stale?revision:null;
   updateNotice.hidden=!stale;
-  reloadButton.disabled=changingSettings();
+  setBlocked(reloadView,changingSettings());setBlocked(reloadButton,changingSettings());
   // Keep polling through a stalled navigation. A failed automatic attempt
   // leaves Reload available, without repeatedly navigating the same tab.
   const action=debugRefresh({page:pageRevision,revision,previousReader,reader,
-    attempted:history.state?.wandDebug?.revision,busy:reloadButton.disabled ||
+    attempted:history.state?.wandDebug?.revision,busy:blocked(reloadButton)||!!pinnedHint||!!pinnedBias||!window.getSelection().isCollapsed||
       performance.now()-showedUpdateAt<4000 || !!document.querySelector(':active') ||
       performance.now()-lastEditAt<4000});
   previousReader=reader;
@@ -826,11 +980,11 @@ function renderActions(){
   updateKeys(actions?.features?.settings?.values);
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;
   button.hidden=!localMode;
-  button.disabled=actionsBusy||!available;
+  setBlocked(button,actionsBusy||!available);
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
-  checkButton.disabled=actionsBusy||!available||!actions?.connected||!check;
+  setBlocked(checkButton,actionsBusy||!available||!actions?.connected||!check);
   setLabel('button-check',check?.active?'Cancel button check':'Check buttons');
-  checkButton.title=!actions?.connected?'Wake the wand to check its physical controls.':'';
+
   $('button-check-panel').hidden=!check||check.phase==='idle';
   if(check){
     const message=check.active?`${check.completed} / ${check.total} checked · Wand actions paused. Press and release each key, click the mouse button and touch the pad. Finishes when every control is released.`:check.phase==='complete'?'All controls checked. Previous pause setting restored.':check.phase==='timedOut'?'Button check timed out after 3 minutes. Previous pause setting restored.':check.phase==='pauseChanged'?'Button check ended. Your latest pause choice is active.':`Button check ${check.phase}. Previous pause setting restored.`;
@@ -843,7 +997,7 @@ function renderActions(){
   const actionLabel=paused?'Resume wand actions':'Pause wand actions';
   if(button.getAttribute('aria-label')!==actionLabel)button.setAttribute('aria-label',actionLabel);
   button.classList.toggle('primary',paused);
-  button.title=available?(paused?'Resume wand actions':'Pause without stopping readings or an existing recording'):'Wand Receiver is unavailable';
+
   if(banner.hidden===paused)banner.hidden=!paused;
   // A failed request should never hide the last confirmed pause state.
   if(actionsProblem&&Date.now()>actionsProblemUntil)actionsProblem='';

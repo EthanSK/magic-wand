@@ -220,6 +220,55 @@ do {
     func tick(_ o:WandOrientation,_ t:UInt32,_ gravity:SIMD3<Double>,_ rate:SIMD3<Double> = .zero) {
         o.observeSense(micros:t,acceleration:gravity,degreesPerSecond:rate)
     }
+    // Check lateral motion with the wrist rolled at different elevations,
+    // including the capped heading gain and the near-vertical limit. — GPT-6.3 Astra
+    for degrees in [0.0,45,60,75,82,85,90] {
+        let radians=degrees*Double.pi/180,roll=Double.pi/6,across=cos(radians)
+        let gravity=SIMD3(across*sin(roll),sin(radians),across*cos(roll))
+        let o=orientation()
+        for i in 0...12 { tick(o,UInt32(i*5000),gravity) }
+        let p=o.project(x:cos(roll),y:sin(roll))
+        if degrees<=82 {
+            precondition(abs(p.y)<1e-8 && abs(p.x-min(2,1/across))<1e-8)
+        } else {
+            precondition(abs(p.y-0.5)<1e-8 && p.x.isFinite)
+        }
+        o.enabled=false
+        let raw=o.project(x:cos(roll),y:sin(roll))
+        precondition(abs(raw.y-0.5)<1e-8 && abs(raw.x-cos(roll))<1e-8)
+    }
+    for rate in [104,208,416] {
+        let step=UInt32(1_000_000/rate),dt=Double(step)*1e-6
+        let original=orientation(),ceiling=orientation()
+        ceiling.hasUpwardAim=true
+        var now:UInt32=0
+        func both(_ acceleration:SIMD3<Double>,_ gyro:SIMD3<Double> = .zero) {
+            now+=step
+            for o in [original,ceiling] { tick(o,now,acceleration,gyro) }
+        }
+        for _ in 0...rate/10 {both(level)}
+        // Raise it from level, through the ceiling and seven degrees beyond.
+        // Old projection reverses when gravity reappears on the far side.
+        for angle in 1...100 {
+            let a=Double(angle)*Double.pi/180
+            both(SIMD3(0,sin(a),cos(a)),SIMD3(1/dt,0,0))
+            let p=ceiling.project(x:1,y:1),q=original.project(x:1,y:1)
+            if angle<=60 {precondition(p.x==q.x && p.y==q.y)}
+            precondition(abs(p.y-1)<1e-8 && p.x>0)
+        }
+        precondition(original.project(x:0,y:1).y<0)
+        for _ in 1...10 {both(.zero,SIMD3(-1/dt,0,0))}
+        for _ in 1...30 {both(.zero,SIMD3(0,-1/dt,0))}
+        let sideways=ceiling.project(x:sqrt(0.75),y:0.5)
+        precondition(abs(sideways.y)<1e-8 && abs(sideways.x-2)<1e-8)
+        ceiling.hasUpwardAim=false
+        precondition(ceiling.project(x:1,y:0)==original.project(x:1,y:0))
+        ceiling.hasUpwardAim=true
+        now+=100000
+        both(level,SIMD3(0,720,0))
+        for _ in 0...rate/10 {both(level)}
+        precondition(ceiling.project(x:1,y:0)==(1,0))
+    }
     for acceleration in [false,true] {
         for sign in [-1.0,1.0] {
             var results=[Int]()

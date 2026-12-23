@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['native-curve','op1-aim','desk-calibration','single-resize','steady-aim','tiny-shake','filtering','sensor-step-limit','jolt']);
+ assert.deepEqual(view.flags.filter(f=>f.large).map(f=>f.id),['native-curve','op1-aim','desk-calibration','gyro-rotation','upward-aim','single-resize','steady-aim','tiny-shake','stillness','filtering','rotation','sensor-step-limit','jolt']);
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
   assert(!f.large && !f.questioning);
@@ -270,7 +270,7 @@ test('R58 page text matches the reviewed wording and keeps the three-switch page
  assert.match(html,/id="touch-heading">Touchpad/);
  assert.match(app,/Touchpad · \$\{touchPin\}/);
  assert.deepEqual([14,27,28].map(f=>inputsForFirmware(f).find(i=>i.group==='touch').pin),['D4','D4','D0']);
- for(const text of ['DFRobot output, high while touched','Recent OP1 contact reports','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
+ for(const text of ['DFRobot output, high while touched','Recent mouse button reports','Last 10 seconds','Times are when the Mac received each report, not when the input changed.'])assert(html.includes(text),text);
  for(const text of ['No pin report for over 12 seconds','Waiting for firmware 14 pin reports',"click:['Closed','Open']","touch:['Touched','Not touched']","key:['Pressed','Released']"])assert(app.includes(text),text);
  assert.match(app,/const show=firmware!==null&&firmware>=14;/);
  assert.match(app,/firmware=labelFirmware\(state\.latest\?firmwareNumber\(state\.latest\):null,pins\.latest!==null,lastKnownFirmware\)/,'labels use pin reports when no packet arrived');
@@ -431,9 +431,9 @@ test('USB detection, bootloader, Bluetooth and firmware remain distinct',()=>{
 test('activity separates control names from pins without inventing coalesced ordering',()=>{
  assert.deepEqual(activityPresentation('Top right (D8) pressed'),{label:'Top right pressed',pins:['D8']});
  assert.deepEqual(activityPresentation('D4 touched'),{label:'Touchpad touched',pins:['D4']});
- assert.deepEqual(activityPresentation('D7 observed rest contact opened'),{label:'OP1 rest contact opened',pins:['D7']});
+ assert.deepEqual(activityPresentation('D7 observed rest contact opened'),{label:'Mouse rest contact opened',pins:['D7']});
  const combined=activityPresentation('Same report · edge order unknown: D0 press/click contact opened; D7 observed rest contact closed');
- assert.equal(combined.label,'Same report · edge order unknown: OP1 press contact opened; OP1 rest contact closed');
+ assert.equal(combined.label,'Same report · edge order unknown: Mouse press contact opened; Mouse rest contact closed');
  assert.deepEqual(combined.pins,['D0','D7']);
  assert.equal(activityPresentation('D9 pressed').label,'D9 pressed');
 });
@@ -488,7 +488,7 @@ test('reported pins without an app mapping still produce activity and electrical
 test('known native session choices remain editable while the wand sleeps without claiming live effects',()=>{
  const actions={available:true,ready:false,connected:false,pointerPath:'direct',features:{device:'sense',settings:{sessionSupported:['pointerSmoothing'],sessionSelectable:['pointerSmoothing'],values:{pointerSmoothing:false},defaults:{pointerSmoothing:false},unavailable:{}}}};
  const view=receiverFeatures(actions),flag=view.flags.find(f=>f.id==='smoothing');
- assert.equal(view.live,false);assert.equal(flag.state,'inactive');assert.equal(flag.selected,false);assert(flag.canToggle);assert.match(flag.reason,/when the wand connects/);
+ assert.equal(view.live,false);assert.equal(flag.state,'inactive');assert.equal(flag.selected,false);assert(flag.canToggle);assert.match(flag.reason,/when the wand connects/i);
  assert.equal(receiverFeatures(actions,3000).flags.find(f=>f.id==='smoothing').canToggle,false);
 });
 
@@ -654,11 +654,15 @@ test('steady aim and the Wand screenshot cursor are reversible trials with hones
  settings.values={...defaults};actions.pointerPath='direct';assert.equal(flag('tiny-shake').state,'on');
 });
 
-test('Gyro rotation is in More under Rotation compensation even on the tuned path',()=>{
+test('Gyro rotation and Rotation compensation stay in the main controls even on the tuned path',()=>{
  const settings={values:{gyroRotation:true,orientationCompensation:true},defaults:{gyroRotation:true},sessionSelectable:['gyroRotation'],sessionSupported:['gyroRotation']};
  const actions={available:true,ready:true,connected:true,pointerPath:'tuned',features:{device:'sense',settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='gyro-rotation');
- assert(!flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert(flag().large && flag().canToggle && flag().processingPath && flag().defaultValue);
+ assert(receiverFeatures(actions).flags.find(f=>f.id==='rotation').large);
+ assert.match(flag().note,/40 ms/);
+ assert.equal(flag().state,'inactive');
+ actions.features.deskCalibration={known:true};
  assert.equal(flag().state,'on');
  settings.values.gyroRotation=false;assert.equal(flag().state,'off');
  settings.values.orientationCompensation=false;assert.equal(flag().state,'inactive');
@@ -702,8 +706,8 @@ test('Default-on comes first within main, More and old controls, independently o
  }
  for(const key of keys)settings.values[key]=!settings.values[key];
  assert.deepEqual(flags.map(f=>f.id),rows().map(f=>f.id));
- for(const key of ['gyro-rotation','stillness','native-triple'])assert(!flags.find(f=>f.id===key).large);
- for(const key of ['jolt','sensor-step-limit'])assert(flags.find(f=>f.id===key).large);
+ assert(!flags.find(f=>f.id==='native-triple').large);
+ for(const key of ['jolt','sensor-step-limit','rotation','gyro-rotation','upward-aim','stillness'])assert(flags.find(f=>f.id===key).large);
  assert(flags.find(f=>f.id==='fine-page').older);
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert(!app.includes("card.addEventListener('click'"));
@@ -773,11 +777,11 @@ test('direct wiring routes all four keys plus the normally closed mouse and touc
   for(const [key,pin] of Object.entries({thumb:'D2',index:'D8',middle:'D7'}))
     assert.equal(buttonPin(BUTTONS.find(b=>b.key===key),version),pin);
   let now=0;
-  for(const [pin,label] of Object.entries({D8:'Top left',D6:'Top right',D7:'Bottom left',D9:'Bottom right',D2:'OP1',D0:'touch'})){
+  for(const [pin,label] of Object.entries({D8:'Top left',D6:'Top right',D7:'Bottom left',D9:'Bottom right',D2:'Mouse button',D0:'touch'})){
     for(const changes of [1,2]){
       const down=changes===1,edge=down?'pressed':'released';
       levels[pin]={level:down?1-idle[pin]:idle[pin],changes};
-      const message=pin==='D0'?(down?'D0 touched':'D0 not touched'):pin==='D2'?'OP1 '+edge+' · D2':label+' ('+pin+') '+edge;
+      const message=pin==='D0'?(down?'D0 touched':'D0 not touched'):pin==='D2'?'Mouse button '+edge+' · D2':label+' ('+pin+') '+edge;
       assert.deepEqual(pins.accept(structuredClone(levels),now+=25),[message]);
     }
   }
@@ -882,4 +886,66 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  values.nativeScrollCurve=false;assert.equal(row('native-curve').state,'off');
  for(const id of ['native-curve','smooth-page','scroll','tiny-shake','steady-aim','output-interpolation','smoothing','playback','jolt','stillness','scroll-smoothing','filtering','auto-click'])assert(row(id).delay,id);
  for(const id of ['op1-aim','catchup','rainbow-shot','gyro-rotation','touch-light','single-resize','desk-calibration','fractional-steps'])assert(!row(id).delay,id);
+});
+
+test('every flag has hover help and only its effective interaction gets a timing',async()=>{
+ const {featureHint,FEATURE_PROCESSING_PATHS}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const keys=Object.keys(FEATURE_PROCESSING_PATHS);
+ const values=Object.fromEntries(keys.map(key=>[key,true]));
+ const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,settings}};
+ const view=()=>receiverFeatures(actions).flags;
+ for(const f of view()){
+   assert(f.processingPath && featureHint(f).includes(f.processingPath),f.id);
+   if(f.bad)assert(featureHint(f).includes(f.bad));
+   if(f.delay){
+     assert.match(f.delay.badge,/ms|Variable/);
+     assert.equal(/^(If on|When active)/.test(featureHint(f)[1]),f.state!=='on');
+   }
+ }
+ const row=id=>view().find(f=>f.id===id);
+ assert.equal(row('native-curve').state,'inactive');
+ assert.equal(row('tiny-shake').state,'inactive');
+ values.smoothPageScroll=values.steadyAim=values.holdingStillDetection=false;
+ assert.match(featureHint(row('native-curve'))[1],/^80 ms/);
+ assert.match(featureHint(row('tiny-shake'))[1],/^≈20 ms/);
+ assert.match(row('jolt').delay.badge,/50 .*10 .*70 ms/);
+ assert.match(row('scroll').delay.detail,/inside/);
+ assert(!row('gyro-rotation').delay);
+ assert(featureHint(row('smooth-page')).includes(row('smooth-page').bad));
+});
+
+test('debug identifies the loaded page and does not turn one mouse contact into two',async()=>{
+ const {debugVersion,mouseContactSummary}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ assert.equal(debugVersion('abce543','abce543'),'Debug ABCE54 · Current');
+ assert.equal(debugVersion('abce543','abce544'),'Debug ABCE54 · Update available');
+ assert.match(debugVersion('abce543',false),/Can’t check/);
+ assert.match(mouseContactSummary(28,'D7'),/Mouse button D2 · No second contact sampled · Touchpad D0/);
+ assert.match(mouseContactSummary(26,'D7'),/Mouse press D0 · Rest D7 · Touchpad D4/);
+});
+
+test('instant help explains the winning aim control without turning off session choices',async()=>{
+ const {featureHint,FEATURE_PROCESSING_PATHS}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const keys=Object.keys(FEATURE_PROCESSING_PATHS),values=Object.fromEntries(keys.map(key=>[key,false]));
+ const settings={values,defaults:{...values,upwardAim:true},sessionSelectable:keys,sessionSupported:keys};
+ const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,deskCalibration:{known:true},settings}};
+ const row=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
+ values.fractionalPointer=values.tinyShakeSmoothing=values.upwardAim=true;
+ assert(row('stillness').large);
+ assert.equal(row('upward-aim').defaultValue,true);
+ assert.match(row('upward-aim').reason,/Rotation compensation.*Gyro rotation/);
+ values.orientationCompensation=values.gyroRotation=true;
+ assert.equal(row('upward-aim').state,'on');
+ actions.features.deskCalibration.known=false;
+ assert.match(row('upward-aim').reason,/Automatic calibration/);
+ for(const filtering of [false,true])for(const steady of [false,true])for(const still of [false,true]){
+   actions.pointerPath=filtering?'tuned':'direct';
+   values.steadyAim=steady;values.holdingStillDetection=still;
+   const tiny=row('tiny-shake');
+   assert.equal(tiny.selected,true);
+   assert.equal(tiny.state,filtering||steady||still?'inactive':'on');
+   if(tiny.state==='inactive')assert.match(tiny.reason,filtering?/Pointer filtering/:steady?/Steady aim/:/Holding still detection/);
+   assert(featureHint(tiny).includes(tiny.note));
+   assert(featureHint(row('smooth-page')).includes(row('smooth-page').note));
+ }
 });

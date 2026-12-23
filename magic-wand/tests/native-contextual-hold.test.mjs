@@ -31,6 +31,10 @@ enum Tap {case cghidEventTap}
 final class CGEvent {var location=CGPoint.zero;init?(source:Int?){ };func post(tap:Tap){}}
 final class Rest {var activated=false;func pointerActivated(){activated=true};func pointerStopped(){activated=false}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
+enum WandResizeCursor {
+ static var hit=false
+ static func atPress(_ point:CGPoint)->Bool {hit}
+}
 final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
@@ -63,13 +67,13 @@ final class Harness {
  var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,downs=0,light=false
  let holdTargetQueue=DispatchQueue(label:"test.hold-target")
  static var scriptedRoles:[String]=[]
- static var debugPage=false
+ static var debugPage=false,resizeEdge=false
  static var probeDelay=0.0
  static var probes=0
- static func holdTargetProbe(at point:CGPoint,resize:Bool,beam:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe{
+ static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
-  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:beam && debugPage,singleHoldResize:resize)
+  return WandHoldTargetProbe(roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
  }
  func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
   if to==1 && buttons==0 {downs+=1}
@@ -148,6 +152,15 @@ for point in [CGPoint(x:100,y:300),CGPoint(x:899,y:400),CGPoint(x:450,y:101),CGP
 for point in [CGPoint(x:104,y:302),CGPoint(x:907,y:300),CGPoint(x:100,y:800),CGPoint(x:CGFloat.nan,y:300)] {
  precondition(!WandResizeEdge.contains(point,window:titleWindow))
 }
+let front=WandResizeEdge.Window(owner:7,frame:titleWindow)
+let behind=WandResizeEdge.Window(owner:8,frame:CGRect(x:0,y:0,width:1400,height:900))
+for p in [CGPoint(x:99,y:302),CGPoint(x:898,y:600),CGPoint(x:899,y:702),CGPoint(x:450,y:100),CGPoint(x:401,y:699)] {
+ precondition(WandResizeEdge.frontEdge(p,windows:[front,behind])?.owner==7)
+ precondition(WandResizeEdge.frontEdge(p,windows:[behind,front])==nil)
+}
+precondition(WandResizeEdge.frontEdge(CGPoint(x:106,y:250),windows:[front,behind])==nil)
+precondition(WandResizeEdge.matches(titleWindow,frame:titleWindow.offsetBy(dx:0.5,dy:0)))
+precondition(!WandResizeEdge.matches(titleWindow,frame:behind.frame))
 precondition(!WandResizeEdge.contains(.zero,window:.zero))
 precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeResizeEdge:true).target == .drag)
 precondition(WandHoldTarget.classify(roles:["AXSplitGroup","AXWebArea"]) == .scroll)
@@ -353,6 +366,33 @@ func touchWand(_ roles:[String],delay:Double=0)->Harness {
  h.controlVersion = .sustainedV3;Harness.scriptedRoles=roles;Harness.probeDelay=delay
  precondition(h.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
  return h
+}
+// An actual resize hit wins over a document, even on a horizontal
+// stroke which would normally start Back/Forward. — GPT-6.3 Astra
+for role in ["AXWebArea","AXScrollArea"] {
+ for cursorOnly in [false,true] {
+ Harness.resizeEdge = !cursorOnly
+ WandResizeCursor.hit=cursorOnly
+ let h=touchWand(["AXGroup",role])
+ h.receiveNativeEdge("1");wait(0.25);Harness.wheelPairs=[]
+ for _ in 0..<32 {h.handleRaw("10000,6700,0,1")}
+ wait(0.04)
+ precondition(h.heldScroll.dragging && Harness.wheelPairs.isEmpty && h.downs==1)
+ h.receiveNativeEdge("0")
+ precondition(h.buttons==0 && !h.heldScroll.active)
+ Harness.resizeEdge=false
+ WandResizeCursor.hit=false
+ }
+}
+do {
+ let h=touchWand(["AXWebArea"])
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ precondition(h.heldScroll.setTarget(scrollable:true,now:0.005,confirmedPage:true))
+ precondition(h.heldScroll.setTarget(scrollable:false,now:0.01,resizeCursor:true))
+ precondition(!h.heldScroll.setTarget(scrollable:true,now:0.015,confirmedPage:true))
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.061,resizeCursor:true))
+ h.heldScroll.reset()
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.02,resizeCursor:true))
 }
 do {
  let local=URL(string:"http://127.0.0.1:8872/")!
@@ -620,4 +660,34 @@ print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));
  try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),wandSourcePath(new URL('../receiver/Sources/WandVirtualPuck.swift',import.meta.url)),'-Onone',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[wandSourcePath(new URL('..',import.meta.url))],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+// Match the public AppKit cursor snapshot without driving the real pointer.
+test('standard resize arrows admit native dragging, other cursor images do not',{skip:process.platform!=='darwin'},()=>{
+ const app=readFileSync(new URL('../receiver/Sources/WandReceiverApplication.swift',import.meta.url),'utf8');
+ const start=app.indexOf('enum WandResizeCursor {');
+ const finish=app.indexOf('// A plain, local WebKit client',start);
+ assert(start>=0&&finish>start);
+ const run=spawnSync('swift',['-'],{input:`import AppKit
+${app.slice(start,finish)}
+_ = NSApplication.shared
+func copy(_ c:NSCursor)->NSCursor { NSCursor(image:c.image,hotSpot:c.hotSpot) }
+precondition(!WandResizeCursor.matches(nil))
+for cursor:NSCursor in [.arrow,.iBeam,.openHand,.pointingHand,.crosshair] {
+ precondition(!WandResizeCursor.matches(copy(cursor)))
+}
+if #available(macOS 15, *) {
+ for cursor:NSCursor in [.columnResize,.rowResize,.columnResize(directions:.right),.rowResize(directions:.up)] {
+  precondition(WandResizeCursor.matches(copy(cursor)))
+ }
+ for position:NSCursor.FrameResizePosition in [.left,.right,.top,.bottom,.topLeft,.topRight,.bottomLeft,.bottomRight] {
+  for cursor:NSCursor in [.frameResize(position:position,directions:.all),.frameResize(position:position,directions:.outward),.frameResize(position:position,directions:.inward)] {
+   precondition(WandResizeCursor.matches(copy(cursor)))
+  }
+ }
+} else {
+ precondition(WandResizeCursor.matches(copy(.resizeLeftRight)))
+}
+`,encoding:'utf8',timeout:60000});
+ assert.equal(run.status,0,run.stderr);
 });

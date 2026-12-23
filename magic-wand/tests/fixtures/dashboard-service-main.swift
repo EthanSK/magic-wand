@@ -1,5 +1,23 @@
 import Foundation
 func log(_ values: Any...) {}
+// A visible, hung WebKit page can outlive its last successful load. — GPT-6.3 Astra
+var health = WandPageHealth()
+guard case .probe(let old) = health.check(visible:true) else { fatalError() }
+precondition(health.check(visible:true) == .wait)
+for _ in 0..<10 { precondition(health.check(visible:false) == .wait) }
+precondition(health.check(visible:true) == .wait)
+precondition(health.check(visible:true) == .replace)
+guard case .probe(let next) = health.check(visible:true) else { fatalError() }
+health.replied(old)
+for _ in 0..<10 { precondition(health.check(visible:true) == .wait) }
+health.replied(next)
+guard case .probe(let good) = health.check(visible:true) else { fatalError() }
+health.replied(good)
+guard case .probe = health.check(visible:true) else { fatalError() }
+precondition(health.check(visible:true) == .wait)
+precondition(health.check(visible:true) == .replace)
+health.reset()
+guard case .probe = health.check(visible:true) else { fatalError() }
 let python = CommandLine.arguments[1], script = CommandLine.arguments[2], receipt = CommandLine.arguments[5]
 let port = Int(CommandLine.arguments[3])!, otherPort = Int(CommandLine.arguments[4])!
 func process(_ port: Int, mode: String = "valid") -> Process {

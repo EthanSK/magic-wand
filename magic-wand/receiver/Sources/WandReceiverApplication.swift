@@ -40,6 +40,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     private var settingsModel: WandSettingsModel?
     private let dashboardService: WandReceiverDashboard
     private var diagnostics: WandDiagnosticsView?
+    private var pageHealth = WandPageHealth()
     private var currentPane: Pane = .diagnostics
     private weak var paneSwitcher: NSToolbarItemGroup?
     private var settingsView: NSView?
@@ -53,6 +54,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Login runs the same receiver with --background; only an ordinary app
         // open (including reopening a closed window) brings the window forward.
+        dashboardService.onHealthCheck = { [weak self] ready in self?.checkDiagnostics(ready: ready) }
         dashboardService.start()
         if !CommandLine.arguments.contains("--background") { showWindow() }
         didFinishLaunching = true
@@ -80,6 +82,38 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     @objc func showWindow() { show(pane: .diagnostics) }
     @objc func showSettingsPane() { show(pane: .settings) }
     @objc func showDiagnosticsPane() { show(pane: .diagnostics) }
+
+    // WebKit can stall in a graphics call without crashing. Recreate only
+    // this pane, as closing and reopening it would. Never touch the server,
+    // input owner, session flags or other windows. — GPT-6.3 Astra
+    private func checkDiagnostics(ready: Bool) {
+        guard let page = diagnostics, let window else { return }
+        let visible = ready && window.contentView === page && window.occlusionState.contains(.visible)
+            && !window.isMiniaturized && window.attachedSheet == nil && page.canProbe
+        switch pageHealth.check(visible: visible) {
+        case .probe(let id):
+            page.probe { [weak self, weak page] in
+                guard let self, let page, self.diagnostics === page else { return }
+                self.pageHealth.replied(id)
+            }
+        case .replace:
+            log("RECEIVER_DIAGNOSTICS_RECOVERY", "renderer-unresponsive")
+            replaceDiagnostics()
+        case .wait: break
+        }
+    }
+
+    private func replaceDiagnostics() {
+        diagnostics?.stop()
+        diagnostics = nil
+        _ = windowForPane(.diagnostics)
+    }
+
+    @objc private func reloadDiagnostics() {
+        guard let window, window.isVisible, currentPane == .diagnostics, window.attachedSheet == nil else { return }
+        pageHealth.reset()
+        replaceDiagnostics()
+    }
 
     func show(pane: Pane) {
         let window = windowForPane(pane)
@@ -133,6 +167,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         diagnostics?.stop()
         if window?.contentView === diagnostics { window?.contentView = NSView() }
         diagnostics = nil
+        pageHealth.reset()
         log("RECEIVER_WINDOW_CLOSED")
     }
 
@@ -141,6 +176,9 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     }
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(reloadDiagnostics) {
+            return currentPane == .diagnostics && window?.isVisible == true && window?.attachedSheet == nil
+        }
         if menuItem.action == #selector(showSettingsPane) || menuItem.action == #selector(showDiagnosticsPane) {
             let selected = currentPane == .settings ? #selector(showSettingsPane) : #selector(showDiagnosticsPane)
             menuItem.state = window?.isVisible == true && menuItem.action == selected ? .on : .off
@@ -226,6 +264,8 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         settingsPane.target = self; viewMenu.addItem(settingsPane)
         let diagnosticsPane = NSMenuItem(title: "Diagnostics", action: #selector(showDiagnosticsPane), keyEquivalent: "2")
         diagnosticsPane.target = self; viewMenu.addItem(diagnosticsPane)
+        let reload = NSMenuItem(title: "Reload Diagnostics", action: #selector(reloadDiagnostics), keyEquivalent: "r")
+        reload.target = self; viewMenu.addItem(reload)
         let windowItem = NSMenuItem(); menu.addItem(windowItem)
         let windowMenu = NSMenu(title: "Window"); windowItem.submenu = windowMenu
         let show = NSMenuItem(title: "Wand Receiver", action: #selector(showWindow), keyEquivalent: "0")
@@ -234,6 +274,37 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         NSApplication.shared.mainMenu = menu; NSApplication.shared.windowsMenu = windowMenu
     }
 
+}
+
+// Ethan's resize arrows can appear on an app's custom divider even when
+// Accessibility only returns a web page. Compare the system-provided image
+// and hot spot to this Mac's own cursors, never to screen pixels. No match
+// (including no system cursor) leaves the native hit test in charge. — GPT-6.3 Astra
+enum WandResizeCursor {
+    private static let cursors: [NSCursor] = {
+        if #available(macOS 15, *) {
+            let positions: [NSCursor.FrameResizePosition] = [
+                .top, .left, .bottom, .right, .topLeft, .topRight, .bottomLeft, .bottomRight
+            ]
+            return [.columnResize, .rowResize, .columnResize(directions:.left),
+                    .columnResize(directions:.right), .rowResize(directions:.up),
+                    .rowResize(directions:.down)] + positions.flatMap { position in
+                [.all,.inward,.outward].map { NSCursor.frameResize(position:position, directions:$0) }
+            }
+        }
+        return [.resizeLeftRight,.resizeUpDown,.resizeLeft,.resizeRight,.resizeUp,.resizeDown]
+    }()
+    static func matches(_ cursor: NSCursor?) -> Bool {
+        guard let cursor else { return false }
+        let candidates=cursors.filter { $0.hotSpot==cursor.hotSpot && $0.image.size==cursor.image.size }
+        guard !candidates.isEmpty, let data=cursor.image.tiffRepresentation else { return false }
+        return candidates.contains { $0.image.tiffRepresentation == data }
+    }
+    static func atPress(_ point: CGPoint) -> Bool {
+        guard let current=CGEvent(source:nil)?.location,
+              abs(current.x-point.x)<=1,abs(current.y-point.y)<=1 else {return false}
+        return matches(NSCursor.currentSystem)
+    }
 }
 
 // A plain, local WebKit client. It never opens a second device connection,
@@ -266,6 +337,14 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     }
 
     required init?(coder: NSCoder) { nil }
+
+    var canProbe: Bool { !stopped && recovery == nil && !browser.isHidden && !browser.isLoading }
+
+    func probe(_ reply: @escaping () -> Void) {
+        // A constant in an isolated world tests the renderer's event loop.
+        // No page, device or user data leaves WebKit. — GPT-6.3 Astra
+        browser.evaluateJavaScript("true", in: nil, in: .defaultClient) { _ in reply() }
+    }
 
     private func loadWhenReady() {
         service.whenReady(recheck: true) { [weak self] in

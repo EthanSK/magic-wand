@@ -3,6 +3,41 @@
 // Its lifecycle and HTTP checks never run on the pointer input lane.
 import Foundation
 
+// A working local server doesn't mean WebKit is painting. At most one
+// round trip to the visible page may be in flight. Two missed service
+// checks distinguish a stall from a single busy frame. — GPT-6.3 Astra
+struct WandPageHealth {
+    enum Action: Equatable { case probe(UUID), wait, replace }
+    private var pending: UUID?
+    private var missed = 0
+    private var recovered = false
+
+    mutating func check(visible: Bool) -> Action {
+        guard visible else { missed = 0; return .wait }
+        if pending == nil {
+            let id = UUID()
+            pending = id
+            return .probe(id)
+        }
+        guard !recovered else { return .wait }
+        missed += 1
+        guard missed >= 2 else { return .wait }
+        // Do not loop if a replacement can't reply either.
+        reset(recovered: true)
+        return .replace
+    }
+
+    mutating func replied(_ id: UUID) {
+        if pending == id { reset() }
+    }
+
+    mutating func reset(recovered: Bool = false) {
+        pending = nil
+        missed = 0
+        self.recovered = recovered
+    }
+}
+
 final class WandReceiverDashboard {
     static let url = URL(string: "http://127.0.0.1:8872/")!
     let url: URL
@@ -14,6 +49,7 @@ final class WandReceiverDashboard {
     private var checkID = UUID(), pendingOutput = Data(), readyActions: [() -> Void] = []
     private var lastProblem: String?
     private var startupDeadline: DispatchWorkItem?
+    var onHealthCheck: ((Bool) -> Void)?
 
     init(url: URL = WandReceiverDashboard.url, checkInterval: TimeInterval = 5,
          makeProcess: @escaping () throws -> Process = WandReceiverDashboard.observerProcess,
@@ -27,7 +63,11 @@ final class WandReceiverDashboard {
         required = true
         // The process exit callback handles our child immediately. This small
         // HTTP health check also covers a reused observer and a stalled server.
-        let timer = Timer(timeInterval: checkInterval, repeats: true) { [weak self] _ in self?.check() }
+        let timer = Timer(timeInterval: checkInterval, repeats: true) { [weak self] _ in
+            guard let self, self.required else { return }
+            self.onHealthCheck?(self.ready)
+            self.check()
+        }
         RunLoop.main.add(timer, forMode: .common); self.timer = timer
         check()
     }

@@ -23,6 +23,8 @@
   <symbol id="icon-tiny-shake" viewBox="0 0 24 24"><path d="M2 14l3-5 3 6 3-5 3 4 3-3 3 1h2M2 19h20"/></symbol>
   <symbol id="icon-smooth-page" viewBox="0 0 24 24"><path d="M8 2h8a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3Zm4 4v12m-3-9 3-3 3 3m-6 6 3 3 3-3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-desk-calibration" viewBox="0 0 24 24"><path d="M3 20h18M5 9h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM9 9v7m6-7v7M12 3v3" stroke-linecap="round"/></symbol>
+  <symbol id="icon-rotation" viewBox="0 0 24 24"><path d="M3 12h18M12 20V4m-4 4 4-4 4 4M4 16l16-8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-upward-aim" viewBox="0 0 24 24"><path d="M12 20V4m-6 6 6-6 6 6M3 16a12 7 0 0 0 18 0"/></symbol>
   <symbol id="icon-gyro-rotation" viewBox="0 0 24 24"><path d="M4 9a8 8 0 0 1 15-1l1 2m0-5v5h-5m5 5a8 8 0 0 1-15 1l-1-2m0 5v-5h5M7 12h10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="icon-steady-aim" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5m0 6v5h-5M8 20H3v-5M7 12h10m-5-5v10" stroke-linecap="round"/></symbol>
   <symbol id="icon-stillness" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
@@ -51,7 +53,10 @@
   </button>
   <div class="brand"><img class="mark" src="mark.png" alt="" width="78" height="78">
     <div><h1>Magic Wand Debug View</h1>
-      <div class="versions" id="versions" aria-label="Running versions"><span>Firmware unknown</span><span>Receiver unknown</span></div>
+      <div class="version-line"><div class="versions" id="versions" aria-label="Running versions"><span>Firmware unknown</span><span>Receiver unknown</span></div>
+        <span id="debug-version">Checking Debug version</span>
+        <button type="button" id="reload-view">Reload</button>
+      </div>
     </div>
   </div>
   <div class="connection">
@@ -137,7 +142,7 @@
 <article class="r58-card" data-group="key"><h3 id="key-heading">Keys</h3>
 <div id="key-layout" hidden><div class="holder-layout" aria-label="Four R95 physical key positions">
 <div data-position="top-left"><span>Top left</span><small>Fitted · pin unverified</small><b data-key-level></b></div><div data-position="top-right"><span>Top right</span><small>Fitted · pin unverified</small><b data-key-level></b></div>
-<div class="holder-centre" id="holder-controls" aria-label="Touchpad and OP1 live inputs"></div>
+<div class="holder-centre" id="holder-controls" aria-label="Touchpad and mouse button live inputs"></div>
 <div data-position="bottom-left"><span>Bottom left</span><small>Fitted · pin unverified</small><b data-key-level></b></div><div data-position="bottom-right"><span>Bottom right</span><small>Fitted · pin unverified</small><b data-key-level></b></div></div>
 <h4 id="unmapped-key-heading" hidden>Unmapped key signals</h4><div id="unmapped-key-slot"></div>
 </div>
@@ -176,7 +181,7 @@
 <div class="hardware-status"><div><span>USB device</span><strong id="hardware-usb">Unknown</strong></div><div><span>Bluetooth link</span><strong id="hardware-bluetooth">Unknown</strong></div><div><span>Firmware</span><strong id="hardware-firmware">Unknown</strong></div><div><span>Readings</span><strong id="hardware-readings">No live readings</strong></div></div>
 <details><summary>Connection history</summary><ol id="hardware-history"><li>Waiting for receiver hardware status</li></ol></details>
 <p class="note">Wand Receiver checks USB, Bluetooth and firmware separately about once a second. Detecting a board doesn’t confirm its solder joints.</p>
-</section><p id="pin-summary" class="note">XIAO nRF52840 Sense</p><p class="note" id="input-note">Firmware 14 pin reports. Times are when the Mac received each report, not when the input changed.</p><p class="note">R95 family: four keys around the centre paddle. Positions use the names from the live bench test.</p><p id="key-fit-note" class="note" hidden></p><dl id="key-evidence"></dl><div class="r58-grid"><article class="r58-card" data-group="click"><h3>Centre click</h3><strong id="click-state" class="r58-state">Unknown</strong>
+</section><p id="pin-summary" class="note">XIAO nRF52840 Sense</p><p class="note" id="input-note">Firmware 14 pin reports. Times are when the Mac received each report, not when the input changed.</p><p class="note">R95 family: four keys around the centre paddle. Positions use the names from the live bench test.</p><p id="key-fit-note" class="note" hidden></p><dl id="key-evidence"></dl><div class="r58-grid"><article class="r58-card" data-group="click"><h3>Mouse click</h3><strong id="click-state" class="r58-state">Unknown</strong>
 <div id="click-inputs"></div><p class="note">Logical mouse button: <b id="logical-mouse-state">Unknown</b></p><p class="note" id="contact-note"></p><p class="note" id="aim-state"></p></article>
 <article class="r58-card" data-group="touch"><h3 id="touch-heading">Touchpad</h3><div id="touch-inputs"></div><p class="note">DFRobot output, high while touched</p></article>
 <article id="battery-card" class="r58-card" data-group="battery" hidden><h3>Battery</h3><p id="battery-pack" class="battery-pack" hidden></p>
@@ -184,13 +189,13 @@
 <div class="r58-row"><span>Charger</span><b data-battery="charger">Unknown</b></div>
 <div class="r58-row"><span>Runtime</span><b data-battery="runtime">Not measured</b></div>
 <p class="note">Charge is estimated from voltage and reads high while charging. The estimate isn’t calibrated for this pack. Ratings come from the supplier.</p></article>
-</div><div class="contact-history"><h3>Recent OP1 contact reports</h3><ol id="contact-history"><li>Waiting for both contact readings</li></ol><p class="note">Latest 32 reports, newest first. Both contacts can open briefly. When changes arrive together, their order and timing are unknown.</p></div>
+</div><div class="contact-history"><h3>Recent mouse button reports</h3><ol id="contact-history"><li>Waiting for both contact readings</li></ol><p class="note">Latest 32 reports, newest first. Both contacts can open briefly. When changes arrive together, their order and timing are unknown.</p></div>
 <div class="card-head timeline-head"><h3>Last 10 seconds</h3></div>
 <canvas id="r58-timeline" aria-label="Step traces of the inputs over the last 10 seconds"></canvas>
 <p class="note">Raw changes count both press and release after the board’s 10 ms filter. A LOW signal alone does not prove a physical press. Reports are at least 25 ms apart; quicker changes can appear together.</p>
 </details>
 </div>
-<section class="bottom-grid"><article class="panel" id="activity-panel"><div id="button-activity-feed"><div class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></div><ol id="events"><li>No button changes received.</li></ol></div></article><article class="panel"><h2>Data check</h2><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></article></section>
+<section class="bottom-grid"><article class="panel" id="activity-panel"><div id="button-activity-feed"><div class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></div><p class="note" id="activity-contacts" hidden></p><ol id="events"><li>No button changes received.</li></ol></div></article><article class="panel"><h2>Data check</h2><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></article></section>
 <details class="technical-versions panel"><summary>Technical details</summary><div id="technical-versions" class="versions"></div></details>
 <footer><span id="dashboard-mode">Demo readings are simulated. Connecting to a device only reads data.</span></footer>
 </main>

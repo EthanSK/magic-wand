@@ -746,13 +746,16 @@ final class WandOrientation {
     var hasGyroRotation=false {
         didSet { if oldValue != hasGyroRotation { tracker = WandGyroRotation() } }
     }
+    var hasUpwardAim=false {
+        didSet { if oldValue != hasUpwardAim { tracker.clearUpwardAim() } }
+    }
     var senseZero:SIMD3<Double>? {
         didSet { if oldValue != senseZero { tracker = WandGyroRotation() } }
     }
     private var tracker = WandGyroRotation()
     func observeSense(micros:UInt32, acceleration:SIMD3<Double>, degreesPerSecond:SIMD3<Double>) {
         guard strictGravity,hasGyroRotation,senseZero != nil else{return}
-        tracker.update(micros:micros,acceleration:acceleration,degreesPerSecond:degreesPerSecond)
+        tracker.update(micros:micros,acceleration:acceleration,degreesPerSecond:degreesPerSecond,upwardAim:hasUpwardAim)
     }
     /// Sense only: the program samples gravity from one reading every 100 ms,
     /// so one sample taken during a hand jerk or twist set a wrong roll until
@@ -797,13 +800,20 @@ private struct WandGyroRotation {
     private var up:SIMD3<Double>?
     private var quiet=0.0,needsReference=true
     private var rollCos=1.0,rollSin=0.0,yawScale=1.0
+    private var carriedRoll:Double?
+    private var blendError:Double?
+    private var upwardBasis:(cos:Double,sin:Double)?
+
+    mutating func clearUpwardAim() {
+        carriedRoll=nil;blendError=nil;upwardBasis=nil
+    }
 
     private func magnitude(_ v:SIMD3<Double>)->Double {sqrt((v*v).sum())}
     private func cross(_ a:SIMD3<Double>,_ b:SIMD3<Double>)->SIMD3<Double> {
         SIMD3(a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x)
     }
 
-    mutating func update(micros:UInt32,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>) {
+    mutating func update(micros:UInt32,acceleration a:SIMD3<Double>,degreesPerSecond rate:SIMD3<Double>,upwardAim:Bool) {
         let speed=magnitude(rate),length=magnitude(a)
         guard speed.isFinite,length.isFinite else{return}
         defer { last=micros }
@@ -812,7 +822,7 @@ private struct WandGyroRotation {
         guard elapsed>0 else{return}
         // Board micros wraps. Never integrate across sleep or a missing block.
         // Track subsequent turns from the old basis until a fresh reference.
-        guard elapsed<=50_000 else{quiet=0;needsReference=true;return}
+        guard elapsed<=50_000 else{quiet=0;needsReference=true;clearUpwardAim();return}
         let dt=Double(elapsed)*1e-6
         if let v=up,speed>0 {
             // In body coordinates the world turns opposite to the sensor.
@@ -823,6 +833,7 @@ private struct WandGyroRotation {
         // A sideways shove can look almost exactly 1 g, especially when
         // reversing. Require sustained low rotation as well as plausible force.
         quiet = speed<12 && (0.96...1.04).contains(length) ? quiet+min(dt,0.01) : 0
+        let acquiring = up == nil || needsReference
         if quiet>=0.04 {
             let measured=a/length
             if let v=up,!needsReference {
@@ -835,12 +846,35 @@ private struct WandGyroRotation {
         yawScale=1/max(0.5,across)
         // A shaft pointing straight up has no gravity-defined roll. Keep
         // the last direction inside that cone rather than amplify noise.
-        guard across>=0.12 else{return}
-        rollCos=v.z/across;rollSin=v.x/across
+        if across>=0.12 {rollCos=v.z/across;rollSin=v.x/across}
+        // Ethan points at the ceiling while leaning back. Gravity projected
+        // across the shaft shrinks and can reverse there. Carry the angle
+        // through that region using only actual twist about the shaft.
+        // Blend by elevation, never by waiting for more input. The original
+        // basis stays live for immediate comparisons. — GPT-6.3 Astra
+        guard upwardAim, v.y>0, across<0.5, !needsReference else {
+            if carriedRoll != nil { clearUpwardAim() }
+            return
+        }
+        let gravityRoll=atan2(rollSin,rollCos)
+        let angle=acquiring ? gravityRoll : (carriedRoll.map { $0-rate.y*dt*Double.pi/180 } ?? gravityRoll)
+        carriedRoll=angle
+        // Fade between gravity and the carried angle from 60° to about 75°.
+        // Unwrap the angle through ±π while returning through the blend.
+        let fraction=max(0,(across-0.26)/0.24)
+        var projected=angle
+        if fraction>0 {
+            let prior=blendError ?? 0
+            let error=prior+(gravityRoll-angle-prior).remainder(dividingBy:2*Double.pi)
+            blendError=error
+            projected+=error*fraction*fraction*(3-2*fraction)
+        } else { blendError=nil }
+        upwardBasis=(cos(projected),sin(projected))
     }
 
     func project(x:Double,y:Double)->(x:Double,y:Double) {
-        ((x*rollCos+y*rollSin)*yawScale,y*rollCos-x*rollSin)
+        let (c,s)=upwardBasis ?? (rollCos,rollSin)
+        return ((x*c+y*s)*yawScale,y*c-x*s)
     }
 }
 
@@ -2254,8 +2288,9 @@ final class WandHeldScroll {
     /// answer never flips a hold that is already acting.
     private(set) var resolving=false
     @discardableResult
-    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil)->Bool {
-        guard active,resolving,!dragging,!moved,!qualified(now:now) else{return false}
+    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false)->Bool {
+        let confirmedResize=resizeCursor && !scrollable && hasContextualMouseHold && elapsed(now:now)<=0.06
+        guard active,(resizeCursor ? confirmedResize : resolving),!dragging,!moved,!qualified(now:now) else{return false}
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
         sustained.hasConfirmedPage=hasPageTarget
@@ -2498,6 +2533,27 @@ struct WandHoldTargetProbe {
 /// boundary, a settable size and a very narrow frame hit. Never infer a
 /// divider from an arbitrary thin AXGroup in a page.
 enum WandResizeEdge {
+    struct Window {
+        let owner: Int32
+        let frame: CGRect
+    }
+
+    // A page behind an outside edge can win the Accessibility hit test.
+    // Stop at the first covering window, even if it isn't resizable. Never
+    // look through it for a more convenient edge. — GPT-6.3 Astra
+    static func frontEdge<S: Sequence>(_ point: CGPoint, windows: S) -> Window? where S.Element == Window {
+        for window in windows {
+            if contains(point, window: window.frame) { return window }
+            if window.frame.contains(point) { return nil }
+        }
+        return nil
+    }
+
+    static func matches(_ candidate: CGRect, frame: CGRect) -> Bool {
+        abs(candidate.minX-frame.minX) <= 1 && abs(candidate.maxX-frame.maxX) <= 1 &&
+        abs(candidate.minY-frame.minY) <= 1 && abs(candidate.maxY-frame.maxY) <= 1
+    }
+
     static func contains(_ point:CGPoint,window:CGRect)->Bool {
         guard [window.origin.x,window.origin.y,window.width,window.height,point.x,point.y].allSatisfy(\.isFinite),
               window.width>6,window.height>6 else{return false}

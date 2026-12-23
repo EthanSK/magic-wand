@@ -645,6 +645,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let gyroRotation=settings.sessionFlag(.gyroRotation,otherwise:WandSetting.gyroRotation.defaultFlag)
         debugControlFlags[.gyroRotation]=gyroRotation
         motionFilter.orientation.hasGyroRotation=isSense && gyroRotation
+        let upwardAim=settings.sessionFlag(.upwardAim,otherwise:WandSetting.upwardAim.defaultFlag)
+        debugControlFlags[.upwardAim]=upwardAim
+        motionFilter.orientation.hasUpwardAim=isSense && upwardAim
         motionFilter.orientation.strictGravity=isSense
         if motionFilter.orientationCompensation != enabled {
             motionFilter.orientationCompensation=enabled;motionFilter.reset()
@@ -1869,9 +1872,22 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         !heldScroll.hasContextualMouseHold || debugControlFlags[.singleHoldResize] != false
     }
     func probeHoldTarget(at point:CGPoint,token:UUID) {
-        let resize=allowsSingleHoldResize,beam=heldScroll.hasContextualMouseHold
+        let resize=allowsSingleHoldResize,contextual=heldScroll.hasContextualMouseHold
+        // AppKit runs in parallel with the normal target probe. Only a
+        // known resize cursor at the original press can overrule it, before
+        // motion has been committed to scrolling or dragging. — GPT-6.3 Astra
+        if contextual && resize && hasNativeDragging {
+            DispatchQueue.main.async { [weak self] in
+                guard WandResizeCursor.atPress(point) else {return}
+                WandInputLane.shared.async { [weak self] in
+                    guard let self, self.heldTargetToken==token,
+                          self.heldScroll.setTarget(scrollable:false,now:ProcessInfo.processInfo.systemUptime,resizeCursor:true) else{return}
+                    log("BOTTOM_HOLD_RESIZE_CURSOR","id="+token.uuidString)
+                }
+            }
+        }
         holdTargetQueue.async { [weak self] in
-            let probe=Self.holdTargetProbe(at:point,resize:resize,beam:beam)
+            let probe=Self.holdTargetProbe(at:point,resize:resize,contextual:contextual)
             WandInputLane.shared.async {
                 guard let self else{return}
                 let current=self.heldTargetToken==token && self.heldScroll.active
@@ -1881,14 +1897,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
                 // One result per request, even when released or too late. No chat content.
-                let disposition = applied ? "applied" : current ? "late (scroll)" : "discarded"
+                let disposition = applied ? "applied" : current ? (self.heldScroll.scrollable ? "late (scroll)" : "late (drag)") : "discarded"
                 log("BOTTOM_HOLD_TARGET",probe.target.rawValue,"id="+token.uuidString,disposition,probe.diagnostic)
             }
         }
     }
     /// Closest role first, within 60 ms. Never log page addresses or DOM identifiers.
     /// Stop at a decision or boundary, and report exactly why traversal ended.
-    static func holdTargetProbe(at point:CGPoint,resize:Bool,beam:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe {
+    static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,budget:TimeInterval=0.06)->WandHoldTargetProbe {
         var probe=WandHoldTargetProbe(singleHoldResize:resize)
         let start=ProcessInfo.processInfo.systemUptime
         func finished(_ stop:String,_ error:AXError = .success)->WandHoldTargetProbe {
@@ -1898,7 +1914,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         guard AXIsProcessTrusted() else{return finished("not-trusted")}
         let deadline=start+budget,system=AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system,Float(max(0.001,min(0.02,budget))))
+        // The touch Wand should resize even when the first role would be
+        // AXWebArea or an overlapping page. Resolve the frame at press time,
+        // within this same probe, before allowing sideways navigation. — GPT-6.3 Astra
+        if contextual && resize, let owner = frontResizeOwner(at: point, deadline: deadline) {
+            probe.bundleIdentifier = NSRunningApplication(processIdentifier: owner)?.bundleIdentifier ?? "unknown"
+            probe.nativeResizeEdge = true
+            return finished("front-resize")
+        }
+        let hitBudget = deadline - ProcessInfo.processInfo.systemUptime
+        guard hitBudget > 0 else { return finished("budget") }
+        AXUIElementSetMessagingTimeout(system,Float(max(0.001,min(0.02,hitBudget))))
         var hit:AXUIElement?
         let hitResult=AXUIElementCopyElementAtPosition(system,Float(point.x),Float(point.y),&hit)
         guard hitResult == .success,let hit else{return finished("hit-error",hitResult)}
@@ -1921,7 +1947,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Ethan's beam needs the normal click-and-drag events even in Chrome.
             // Only query the WebArea URL for this exact, directly hit control.
             // Never infer ownership from window titles, cursor shape or coordinates.
-            if beam && probe.roles.count==1 && name=="AXButton" {
+            if contextual && probe.roles.count==1 && name=="AXButton" {
                 let left=deadline-ProcessInfo.processInfo.systemUptime
                 if left>0.001 {
                     AXUIElementSetMessagingTimeout(item,Float(min(0.005,left)))
@@ -1976,7 +2002,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Read geometry only; let normal mouse events perform the window drag.
     /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
-    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool)->(title:Bool,resize:Bool) {
+    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool,
+                                matching candidate:CGRect?=nil)->(title:Bool,resize:Bool) {
         func attribute(_ item:AXUIElement,_ name:CFString)->CFTypeRef? {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
             guard remaining>0 else{return nil}
@@ -1992,6 +2019,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             return CGRect(origin:origin,size:size)
         }
         guard let frame=rect(window) else{return (false,false)}
+        if let candidate, !WandResizeEdge.matches(candidate,frame:frame) { return (false,false) }
         if resize,WandResizeEdge.contains(point,window:frame),
            (attribute(window,"AXFullScreen" as CFString) as? Bool)==false {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
@@ -2001,10 +2029,41 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if AXUIElementIsAttributeSettable(window,kAXSizeAttribute as CFString,&writable) == .success,
                writable.boolValue,ProcessInfo.processInfo.systemUptime<deadline {return (false,true)}
         }
-        guard let close=attribute(window,kAXCloseButtonAttribute as CFString),CFGetTypeID(close)==AXUIElementGetTypeID(),
+        guard candidate == nil, let close=attribute(window,kAXCloseButtonAttribute as CFString),CFGetTypeID(close)==AXUIElementGetTypeID(),
               let button=rect(close as! AXUIElement),
               ProcessInfo.processInfo.systemUptime<deadline else{return (false,false)}
         return (WandTitleBarHit.contains(point,window:frame,closeButton:button),false)
+    }
+
+    static func frontResizeOwner(at point: CGPoint, deadline: Double) -> pid_t? {
+        guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                                   kCGNullWindowID) as? [[String: Any]] else { return nil }
+        let windows = rows.lazy.compactMap { row -> WandResizeEdge.Window? in
+            guard let level = row[kCGWindowLayer as String] as? Int, level >= 0,
+                  (row[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let pid = row[kCGWindowOwnerPID as String] as? pid_t,
+                  let bounds = row[kCGWindowBounds as String] as? [String: Any],
+                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
+            return .init(owner: pid, frame: frame)
+        }
+        guard let candidate = WandResizeEdge.frontEdge(point, windows: windows),
+              candidate.owner > 0 else { return nil }
+        let remaining = deadline - ProcessInfo.processInfo.systemUptime
+        guard remaining > 0.001 else { return nil }
+        let app = AXUIElementCreateApplication(candidate.owner)
+        // The first window lookup can take more than 10 ms. Use the time
+        // left in the existing background probe only for a frame hit.
+        // Pointer output and hold recognition never wait for it. — GPT-6.3 Astra
+        AXUIElementSetMessagingTimeout(app, Float(remaining))
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(app, kAXWindowsAttribute as CFString, &value) == .success,
+              let candidates = value as? [AXUIElement] else { return nil }
+        for window in candidates {
+            guard ProcessInfo.processInfo.systemUptime < deadline else { break }
+            if nativeWindowHit(at: point, window: window, deadline: deadline, resize: true,
+                               matching: candidate.frame).resize { return candidate.owner }
+        }
+        return nil
     }
     // Ordinary mice deliver one wheel axis at a time. Mixed-axis line events
     // can be reduced to the dominant direction by native scrolling views.
