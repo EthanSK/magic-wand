@@ -114,35 +114,36 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  init(){${callback}
 ${modeCallback}
 ${selectionCallback}}
- ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','clearMissingHUD','openCurrentAppHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
+ ${['setScreenshotActive','setWandShortcut','switchWandShortcut','finishWandShortcut','exitSelectedReview','commitSelectedReview','beginReviewCommitHold','commitReviewHold','scheduleReviewTapTimeout','expireReviewTap','cancelReviewTap','requestReviewToggle','closeHUD','enterPointerMode','clearMissingHUD','openWandHUD','handleHUDButton','hudDoubleRightClick','handleMove','handleNavigation','resumeHUDNavigation','handleHUD','startHUDWatchdog','stopHUDWatchdog','postPointerMove','emitPointerMovement','mouseMovementEvent','recordingChanged','manualPointerDuringRecording'].map(method).join('\n')}
 }
 func settle(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
 do {
  let missing=Harness()
- missing.openCurrentAppHUD()
+ missing.handleHUDButton("1",currentApp:true)
+ missing.handleHUDButton("0",currentApp:true)
  let opened=missing.hudOpenedAt
  precondition(!missing.clearMissingHUD(now:opened+0.95))
  precondition(missing.clearMissingHUD(now:opened+1.1) && !missing.hudSession)
- precondition(missing.controls.phases==["appSpecific"],"no activation or dismiss to an absent menu")
+ precondition(missing.controls.phases==["appSpecific","navigate","motion","park"],"no activation or dismiss to an absent menu")
  let app=Harness()
- app.openCurrentAppHUD()
- precondition(app.hudSession && !app.hudButtonHeld && !app.hudActive && app.commands.contains("setHUDOpen(true);"))
- precondition(app.controls.phases==["appSpecific"] && app.transitions.isEmpty)
+ app.handleHUDButton("1",currentApp:true)
+ precondition(app.hudSession && app.hudButtonHeld && app.hudActive && app.commands.contains("setHUDOpen(true);"))
+ precondition(app.controls.phases==["appSpecific","navigate"] && app.transitions.isEmpty)
  app.context.set(true)
- precondition(!app.clearMissingHUD(now:app.hudOpenedAt+5))
- app.handleHUDButton("1")
- app.context.isActive=false
- precondition(!app.clearMissingHUD(now:app.hudOpenedAt+6) && app.hudButtonHeld)
- app.context.isActive=true
- precondition(app.controls.phases==["appSpecific","navigate"])
- app.openCurrentAppHUD()
- precondition(app.controls.phases.count==2)
- app.closeHUD(reason:"test")
+ app.handleHUDButton("0",currentApp:true)
+ precondition(app.hudSession && app.hudButtonTap==nil)
+ app.handleHUDButton("1",currentApp:true)
+ app.handleHUDButton("0",currentApp:true)
+ precondition(!app.hudSession && app.controls.phases.last=="dismiss" && app.transitions.isEmpty)
+ let held=Harness();held.physicalHUDDuration=0.4
+ held.handleHUDButton("1",currentApp:true)
+ held.context.set(true);held.handleHUDButton("0",currentApp:true)
+ precondition(held.controls.phases.last=="choose")
  let blocked=Harness()
- blocked.buttonCheck.active=true;blocked.openCurrentAppHUD()
- blocked.buttonCheck.active=false;blocked.buttons=1;blocked.openCurrentAppHUD()
- blocked.buttons=0;blocked.screenshotActive=true;blocked.openCurrentAppHUD()
- blocked.screenshotActive=false;blocked.actionPause.pause();blocked.openCurrentAppHUD()
+ blocked.buttonCheck.active=true;blocked.handleHUDButton("1",currentApp:true)
+ blocked.buttonCheck.active=false;blocked.buttons=1;blocked.handleHUDButton("1",currentApp:true)
+ blocked.buttons=0;blocked.screenshotActive=true;blocked.handleHUDButton("1",currentApp:true)
+ blocked.screenshotActive=false;blocked.actionPause.pause();blocked.handleHUDButton("1",currentApp:true)
  precondition(blocked.controls.phases.isEmpty && !blocked.hudSession)
 }
 // Ethan's hold-to-show HUD. Holding the HUD button shows and steers it; releasing

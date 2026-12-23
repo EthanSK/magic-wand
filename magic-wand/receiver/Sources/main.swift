@@ -1203,7 +1203,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker=line.range(of:"@MIDDLE "){
                 nativeClicks.cancel()
                 let value=String(line[marker.upperBound...])
-                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value)}
+                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value,currentApp:isSense && senseRoleRouter.lastHUDWasApp)}
             }
             if let marker=line.range(of:"@NAV "), !paused {handleNavigation(String(line[marker.upperBound...]))}
             if let marker = line.range(of: "@SCROLL "), !paused { handleScroll(String(line[marker.upperBound...])) }
@@ -1485,20 +1485,6 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         } // The mouse button changes pointing only; it never closes the HUD or review owned by the HUD button.
         log("POINTER_MODE_ENTERED")
     }
-    /// The top-right shortcut goes straight to Agentic Mouse's existing
-    /// Current app page. Opening it sends no click, press or card selection.
-    func openCurrentAppHUD() {
-        guard ready,!restoring,!actionPause.paused,!buttonCheck.active,AXIsProcessTrusted(),
-              !hudButtonHeld,!hudButtonOperating,!hudActive,!pointerInHUD,
-              selectedReviewMode==nil,!screenshotActive,!screenshot.ownsPointer,
-              !pointerRouter.mouseButtonHeld,buttons==0,!scrollActive,!heldScroll.active else{return}
-        hudButtonTap?.invalidate();hudButtonTap=nil;hudButtonHold?.invalidate();hudButtonHold=nil
-        hudButtonLastRelease = -100;hudButtonClosedTap=false;hudButtonDoubleConsumed=false
-        cancelCircleScroll()
-        openWandHUD(now:ProcessInfo.processInfo.systemUptime,currentApp:true)
-        log("CURRENT_APP_HUD_REQUESTED")
-    }
-
     // Keep the existing one-second allowance for Agentic Mouse to show its
     // menu. Never dismiss a visible menu or interrupt a held selection.
     @discardableResult
@@ -1510,17 +1496,23 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
 
     func openWandHUD(now:Double,currentApp:Bool=false) {
         acceptHUDContext=true;navStream.reset()
-        hudSession=true;hudOpenedAt=now;navigationOpenedHUD = !currentApp;navX=0;navY=0
+        hudSession=true;hudOpenedAt=now;navigationOpenedHUD=true;navX=0;navY=0
         controls.persistent(currentApp ? "appSpecific":"open")
-        if !currentApp {resumeHUDNavigation()}
+        resumeHUDNavigation()
         queue("setHUDOpen(true);")
     }
 
     /// The HUD button's `@MIDDLE` edges (legacy wire name). Previously handleMiddle.
-    func handleHUDButton(_ payload:String){
+    func handleHUDButton(_ payload:String,currentApp:Bool=false){
         guard !restoring,!scrollActive,AXIsProcessTrusted() else{return}
         switch payload.trimmingCharacters(in:.whitespaces){
         case "1":
+            if currentApp && !hudSession {
+                guard ready,!actionPause.paused,!buttonCheck.active,!hudButtonOperating,!hudActive,!pointerInHUD,
+                      selectedReviewMode==nil,!screenshotActive,!screenshot.ownsPointer,
+                      !pointerRouter.mouseButtonHeld,buttons==0,!heldScroll.active else{return}
+                cancelCircleScroll()
+            }
             let now=ProcessInfo.processInfo.systemUptime;hudButtonPressedAt=now
             // A new press proves any earlier release happened, even if its
             // edge never arrived (2026-10-29: a double click's lost release
@@ -1563,7 +1555,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             hudButtonMouseX=0;hudButtonMouseSampleAt = -100
             if !hudSession {
                 // Holding the HUD button shows the HUD and steers it from Switch App.
-                openWandHUD(now:now)
+                openWandHUD(now:now,currentApp:currentApp)
                 return
             }
             // The HUD stayed open for more: steer its page, or adjust the card
@@ -1620,6 +1612,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 controls.persistent("park")
             }
             hudActive=false;stopHUDWatchdog()
+            // Top right opens Current app. A quick first tap leaves its cards
+            // available. The shared second press above dismisses either page.
+            if tap && openedByThisPress && currentApp {return}
             if tap && openedByThisPress {
                 // Ethan: "when I just quickly tap the HUD button, it should just
                 // instantly switch app". Then (2026-10-30): "the HUD button, if I

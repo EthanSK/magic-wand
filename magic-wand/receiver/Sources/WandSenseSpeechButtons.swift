@@ -125,6 +125,10 @@ struct WandSenseRoleRouter {
     var hasReplacementKeys: Bool {firmware >= WandSenseControlRoles.minimumFirmware}
     private(set) var layout: WandSenseKeyLayout?
     private var edges = [String:WandSenseSpeechButtons]()
+    // Both HUD keys use one logical press. Remember the opening page through
+    // release, since a quick tap can deliver both @MIDDLE edges together.
+    private var appDown=false
+    private(set) var lastHUDWasApp=false
     private var held = Set<String>()
     private var lightOrder = [String]()
     var hudPin: String? {layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
@@ -135,7 +139,7 @@ struct WandSenseRoleRouter {
         let pin=WandSenseControlRoles.pin("circleScreenshot",firmware:firmware)
         return sourceMask & WandSenseButtons.sourceBit(pin:pin,firmware:firmware) != 0
     }
-    var hasHeldControls: Bool {!held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
+    var hasHeldControls: Bool {appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
     init(firmware: Int = 0, swapped: Bool = false, layout:WandSenseKeyLayout? = nil) {
         self.layout=layout?.firmware == firmware ? layout:nil
         self.firmware=firmware
@@ -153,13 +157,20 @@ struct WandSenseRoleRouter {
         let hud=layout == nil ? down(hudPin) : held.contains(hasSwappedControls ? "speech":"hud")
         let speech=layout == nil ? down(speechPin) : held.contains(hasSwappedControls ? "hud":"speech")
         return sourceMask & WandSenseButtons.mouseButton |
-            (speech ? WandSenseButtons.speechButton:0) | (hud ? WandSenseButtons.hudButton:0)
+            (speech ? WandSenseButtons.speechButton:0) | ((hud || appDown) ? WandSenseButtons.hudButton:0)
     }
     mutating func frame(_ legacyMask: Int) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
+        let old=mask
         sourceMask = layout == nil ? legacyMask : (legacyMask & WandSenseButtons.mouseButton)
+        noteHUD(from:old)
         return mask
+    }
+    private mutating func noteHUD(from old:Int){
+        if old & WandSenseButtons.hudButton == 0 && mask & WandSenseButtons.hudButton != 0 {
+            lastHUDWasApp=appDown
+        }
     }
 
     struct KeyStep {
@@ -178,12 +189,14 @@ struct WandSenseRoleRouter {
         }
         var result=[KeyStep]()
         for i in 0..<(changes.values.map { $0.count }.max() ?? 0) {
-            let appWasDown=held.contains("appHUD")
+            let old=mask,appWasDown=held.contains("appHUD")
             for (role,values) in changes where i<values.count {
                 if values[i] {held.insert(role)} else {held.remove(role)}
             }
             eventTime=now
             let app = !appWasDown && held == ["appHUD"] && mask == 0
+            appDown=app || (appDown && held.contains("appHUD"))
+            noteHUD(from:old)
             // Show the newest corner during overlap and return to the one
             // still held. Within one report the order is unknown, so break
             // ties deterministically without changing any action.
@@ -194,17 +207,22 @@ struct WandSenseRoleRouter {
         }
         return result
     }
-    // Ethan's top-right shortcut opens the current app HUD on the down
-    // edge. It never joins the HUD button's double-click or hold recogniser.
-    mutating func appHUDPress(_ text:String, at now:Double) -> Bool {
-        guard layout == nil,let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return false}
-        let pressed=appKey.observePin(pin,text,at:now).contains(true)
-        return pressed && sourceMask==0 && !reportedDown
+    mutating func appHUDSteps(_ text:String, at now:Double) -> [Int] {
+        guard layout == nil,let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return []}
+        let changes=appKey.observePin(pin,text,at:now)
+        var steps=[Int]()
+        for down in changes {
+            let old=mask
+            appDown=down && sourceMask==0 && !reportedDown
+            noteHUD(from:old)
+            if old != mask {eventTime=now;steps.append(mask)}
+        }
+        return steps
     }
     mutating func observe(_ text: String, at now: Double) -> [Int] {
         guard layout == nil,hasReplacementKeys else{return []}
         return reportedKey.observe(text,at:now).map {down in
-            reportedDown=down;eventTime=now;return mask
+            let old=mask;reportedDown=down;eventTime=now;noteHUD(from:old);return mask
         }
     }
 }

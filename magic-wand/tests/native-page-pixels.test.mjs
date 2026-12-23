@@ -380,6 +380,32 @@ for sign in [-1.0,1.0] {
   }
  }
 }
+// Slow down a held page without reversing or mistaking a flick tail for a new stroke.
+for sign in [-1.0,1.0] {
+ for hz in [100.0,208,416] {
+  for native in [true,false] {
+   let page=WandSustainedScroll()
+   page.hasSmoothing=false;page.hasNativeScrollCurve=native
+   func feed(_ speed:Double,_ seconds:Double) {
+    for _ in 0..<Int(hz*seconds) {page.sample(x:0,y:speed*sign,dt:1/hz)}
+   }
+   feed(85,0.15)
+   let original=page.velocityY
+   feed(18,0.18);feed(0,0.45)
+   expect(original*sign>0 && page.velocityY==original,"tail and rest preserve speed")
+   feed(8,0.04);feed(0,0.1)
+   expect(page.velocityY==original,"a small bump must not slow the page")
+   feed(12,0.3)
+   expect(native ? abs(page.velocityY-sign*page.linesPerSecond(peak:12))<1e-7 : page.velocityY==original,"gentle repeat sets a slower rate only on native trial")
+   if native {
+    feed(0,0.1);feed(90,0.15)
+    expect(abs(page.velocityY)>abs(original),"brisk repeat accelerates again")
+    feed(0,0.4);feed(-55,0.2)
+    expect(page.velocityY*sign<0,"real reversal still reverses")
+   }
+  }
+ }
+}
 // The receiving app owns horizontal edges. Compare actual macOS event
 // phases and movement, including a fresh stroke, reversals and release.
 for sign in [-1.0,1.0] {

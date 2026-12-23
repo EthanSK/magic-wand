@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.67",
-    "receiverBuild": "278",
+    "receiver": "1.3.68",
+    "receiverBuild": "279",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -21,6 +21,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.68 (279) opens Current app with the top-right key. Hold to aim, release to choose or double-click to close. While scrolling, move slowly in the same direction after a pause to slow the page.",
     "Receiver 1.3.67 (278) checks for resize arrows before scrolling and keeps track of wrist turns when pointing upwards. Diagnostics shows the Debug version, adds Reload and explains inactive controls on hover.",
     "Receiver 1.3.66 (277) shows live switch readings and lets you recalibrate in Settings. The new native curve eases extra flicks into speed. Smooth scrolling starts off. Both keep native sideways swipes. Hold and drag the Debug sky to cast a beam.",
     "Receiver 1.3.65 (276) keeps an open Debug View up to date when key assignments or calibration change. It reopens your sections after a display update.",

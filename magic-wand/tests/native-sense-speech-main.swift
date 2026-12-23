@@ -88,22 +88,22 @@ print("PASS: canonical role swap, legacy D5 electrical identity, D9 exclusion an
 // The current app shortcut has its own counter, including in a swapped layout.
 for swapped in [false,true] {
  var r=WandSenseRoleRouter(firmware:27,swapped:swapped)
- precondition(!r.appHUDPress("in D8=0:1",at:0))
- precondition(!r.appHUDPress("in D8=1:2",at:0.01))
- precondition(r.appHUDPress("in D8=0:3",at:0.02))
- precondition(!r.appHUDPress("in D8=0:3",at:0.03))
- precondition(!r.appHUDPress("in D8=1:4",at:0.04))
- precondition(r.appHUDPress("in D8=1:6",at:0.05))
- precondition(!r.appHUDPress("in D8=1:8",at:8))
- precondition(!r.appHUDPress("in D8=0:9 D8=0:9",at:8.01))
+ precondition(r.appHUDSteps("in D8=0:1",at:0).isEmpty)
+ precondition(r.appHUDSteps("in D8=1:2",at:0.01).isEmpty)
+ precondition(r.appHUDSteps("in D8=0:3",at:0.02)==[2])
+ precondition(r.appHUDSteps("in D8=0:3",at:0.03).isEmpty)
+ precondition(r.appHUDSteps("in D8=1:4",at:0.04)==[0])
+ precondition(r.appHUDSteps("in D8=1:6",at:0.05)==[2,0])
+ precondition(r.appHUDSteps("in D8=1:8",at:8).isEmpty)
+ precondition(r.appHUDSteps("in D8=0:9 D8=0:9",at:8.01).isEmpty)
  _=r.frame(WandSenseButtons.mouseButton)
- precondition(!r.appHUDPress("in D8=0:9",at:8.02))
+ precondition(r.appHUDSteps("in D8=0:9",at:8.02).isEmpty)
  _=r.frame(0)
- precondition(!r.appHUDPress("in D8=1:10",at:8.03))
+ precondition(r.appHUDSteps("in D8=1:10",at:8.03).isEmpty)
 }
 var originalLayout=WandSenseRoleRouter(firmware:14)
-precondition(!originalLayout.appHUDPress("in D8=1:0",at:0))
-precondition(!originalLayout.appHUDPress("in D8=0:1",at:0.01))
+precondition(originalLayout.appHUDSteps("in D8=1:0",at:0).isEmpty)
+precondition(originalLayout.appHUDSteps("in D8=0:1",at:0.01).isEmpty)
 
 // The new loom moves all six signals. Verify both bottom-key assignments
 // without dispatching a recording or invoking a real screenshot.
@@ -116,10 +116,11 @@ for number in [28,100] {
     precondition(r.frame(2)==(swapped ? 4:2) && !r.circleDown)
     precondition(r.frame(0)==0)
     let idle="in D2=0:0 D0=0:0 D8=1:0 D6=1:0 D7=1:0 D9=1:0 t0=0"
-    precondition(r.observe(idle,at:0).isEmpty && !r.appHUDPress(idle,at:0))
+    precondition(r.observe(idle,at:0).isEmpty && r.appHUDSteps(idle,at:0).isEmpty)
     let app=idle.replacingOccurrences(of:"D6=1:0",with:"D6=0:1")
-    precondition(r.observe(app,at:0.1).isEmpty && r.appHUDPress(app,at:0.1))
-    precondition(!r.appHUDPress(app,at:0.11))
+    precondition(r.observe(app,at:0.1).isEmpty && r.appHUDSteps(app,at:0.1)==[2])
+    precondition(r.appHUDSteps(app,at:0.11).isEmpty && r.frame(0)==2 && r.lastHUDWasApp)
+    precondition(r.appHUDSteps("in D6=1:2",at:0.12)==[0])
     precondition(r.observe("in D9=0:1",at:0.2)==[swapped ? 2:4])
     precondition(r.observe("in D9=1:2",at:0.3)==[0])
  }
@@ -166,10 +167,11 @@ do {
         let steps=router.keySteps(down,at:1.01)
         precondition(steps.count==1 && steps[0].light==position)
         precondition(steps[0].app==(position=="top-right") && steps[0].circle==(position=="top-left"))
-        let expected=pin==router.hudPin ? 2 : pin==router.speechPin ? 4:0
+        let expected=pin==router.hudPin || position=="top-right" ? 2 : pin==router.speechPin ? 4:0
+        if expected==2 {precondition(router.lastHUDWasApp==(position=="top-right"))}
         precondition(steps[0].mask==expected && router.frame(6)==expected)
         precondition(router.keySteps(down,at:1.011).isEmpty)
-        precondition(router.observe(down,at:1.012).isEmpty && !router.appHUDPress(down,at:1.012))
+        precondition(router.observe(down,at:1.012).isEmpty && router.appHUDSteps(down,at:1.012).isEmpty)
         let up=router.keySteps("in \(pin)=1:2",at:1.02)
         precondition(up.count==1 && up[0].mask==0 && !up[0].app && !up[0].circle && up[0].light.isEmpty)
     }

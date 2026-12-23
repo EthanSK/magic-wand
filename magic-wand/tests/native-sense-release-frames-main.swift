@@ -69,8 +69,6 @@ final class Receiver {
     let writingButtons = PenButtons()
     func stopWriting() { handwriting=nil }
     func writingMask(_ mapped:Int,synthetic:Bool,at:Double,top:Bool?=nil)->Int? { nil }
-    var appEntries=0
-    func openCurrentAppHUD(){appEntries+=1}
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double){}
     func sendSpeechButton(down: Bool) {}
     func observeButtonCheck(_ text:String,at now:Double) {}
@@ -345,5 +343,8 @@ do {
  for (i,edge) in ["1:0","0:1","0:1","1:2"].enumerated() {
     g.r.senseLine(.event("in D0=1:0 D6=1:0 D8="+edge+" D9=1:0 D2=1:0"),clock+Double(i)*0.01)
  }
- precondition(g.r.appEntries==1 && !g.lines.contains{$0.hasPrefix("@STT ") || $0.hasPrefix("@MIDDLE ")})
+ spin(0.04)
+ precondition(g.lines.filter{$0.hasPrefix("@MIDDLE ")}==["@MIDDLE 1","@MIDDLE 0"] && g.r.senseRoleRouter.lastHUDWasApp)
+ precondition(!g.lines.contains{$0.hasPrefix("@STT ")})
+ g.puck.teardown()
 }

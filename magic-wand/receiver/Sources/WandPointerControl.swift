@@ -1825,7 +1825,8 @@ final class WandSustainedScroll {
     // Ease each extra flick into its new speed across several wheel ticks.
     // Starting, changing direction and releasing never wait for this.
     static let extraFlickSeconds=0.090
-    // Ethan's native scroll curve only softens an added page flick. Keep
+    // Ethan's native scroll curve softens extra page flicks and lets a
+    // fresh gentle stroke slow the page without reversing direction. Keep
     // the first stroke, vertical wheel, diagonal vector, swipe phases and
     // cancellation unchanged. No delayed input or timer. — GPT-6.3 Astra
     static let nativeRiseSeconds=0.080
@@ -1852,7 +1853,8 @@ final class WandSustainedScroll {
     private(set) var sentPixels=false
     private var lastPageSpeed=0.0
     private var rise:(from:Double,elapsed:Double)?
-    private var stillSeconds=0.0
+    private var stillSeconds=0.0,quietPage=0.0
+    private var gentleCandidate=false
     private var fractionX=0.0,fractionY=0.0,lastTick=0.0
     // The initial credit is one output unit: a pixel for page output, one line
     // for the existing default/horizontal path. It must not become a page jump.
@@ -1879,7 +1881,7 @@ final class WandSustainedScroll {
     var horizontalStrokeActive:Bool {stroking && nativeSwipe}
     func reset(now:Double=0){
         velocityX=0;velocityY=0;summary=Summary();fractionX=0;fractionY=0;initialX=0;initialY=0;lastTick=now;horizontalBoundary=nil
-        lastPageSpeed=0;rise=nil;sentPixels=false;stillSeconds=0;hasChromiumWheel=false
+        lastPageSpeed=0;rise=nil;sentPixels=false;stillSeconds=0;quietPage=0;gentleCandidate=false;hasChromiumWheel=false
         rateX=0;rateY=0;latestInputX=0;latestInputY=0;averaging=false;clock=0;lastArrival=nil
         moving=false;stroking=false;settling=false;keepOutput=false;strokeX=0;strokeY=0;peak=0;base=0
         endedAt = -Double.infinity;endedTravel=0
@@ -1906,7 +1908,7 @@ final class WandSustainedScroll {
     }
     private func interrupt(){
         if stroking {finishStroke(cancelled:true)}
-        moving=false;averaging=false;stillSeconds=0
+        moving=false;averaging=false;stillSeconds=0;quietPage=0;gentleCandidate=false
     }
     private func continueStroke(x:Double,y:Double,dt:Double,speed:Double){
         strokeX+=x*dt;strokeY+=y*dt
@@ -2009,6 +2011,14 @@ final class WandSustainedScroll {
         // first report. Dropping every zero made that peak its own starting
         // speed, so it could never clear the rise test. Keep the ordinary
         // travel, straightness and knock checks for the new flick.
+        // A slowing flick is still the same flick. Arm only after a break
+        // in motion, then use the existing travel and straightness checks.
+        // The page keeps moving at its held speed while the hand is still.
+        let page=hasNativeScrollCurve && !hasSmoothPageScroll && velocityX==0 && velocityY != 0
+        let raw=hypot(x,y)
+        let fresh=page && quietPage>=tuning.minimumSeconds && raw>=1
+        quietPage=page && raw<1 ? min(1,quietPage+dt):0
+        if fresh {moving=false}
         if hasSmoothPageScroll && velocityY != 0 && speed==0 {stillSeconds+=dt}
         guard speed>0 else{return}
         let velocity=hypot(velocityX,velocityY)
@@ -2026,6 +2036,7 @@ final class WandSustainedScroll {
             if turned || (speed<moveFloor && forward && movePeak>=tuning.strokeSpeed) {moving=false}
         }
         if !moving {
+            gentleCandidate=fresh && forward
             moving=true;moveX=0;moveY=0;movePath=0;moveTime=0;movePeak=0
             moveFloor=fromRest ? tuning.restSpeed:speed;moveStart=clock;moveLargestStep=0;moveCountedRecoil=false
         }
@@ -2039,7 +2050,15 @@ final class WandSustainedScroll {
         let unitX=moveX/distance,unitY=moveY/distance
         let output=snapped(unitX,unitY)
         let same=velocity>0 && (output.x*velocityX+output.y*velocityY)/velocity>=tuning.sameDirectionCosine
-        if same && movePeak<tuning.riseFactor*moveFloor {return}
+        // A controlled second stroke can replace a faster held rate. A
+        // brisk second flick continues to add speed. Ignore a single knock.
+        let slower=gentleCandidate && page && same && output.x==0 && movePeak<=30 &&
+            linesPerSecond(peak:movePeak)<velocity*0.85
+        if slower {
+            guard moveTime>=WandEarlyScrollIntent.alignedSeconds,
+                  abs(moveY)>=WandEarlyScrollIntent.axisShare*movePath,
+                  moveLargestStep<=WandEarlyScrollIntent.maximumStepShare*movePath else{return}
+        } else if same && movePeak<tuning.riseFactor*moveFloor && !(gentleCandidate && movePeak>30) {return}
         var required=velocity>0 ? tuning.changeTravel : tuning.firstTravel
         if hasSmoothPageScroll && hasConfirmedPage && velocity==0 && output.x==0 &&
             movePeak<tuning.strokeSpeed && moveTime>=WandEarlyScrollIntent.alignedSeconds &&
@@ -2058,7 +2077,11 @@ final class WandSustainedScroll {
         }
         moving=false;stroking=true;directionX=unitX;directionY=unitY;strokeX=moveX;strokeY=moveY;peak=movePeak
         summary.strokes+=1
-        if same {
+        if slower {
+            // Replace speed once. Do not pay a second first-step impulse or
+            // reset fractional travel. There is no queued motion to replay.
+            base=0;settling=false;keepOutput=true;rise=nil;summary.speedChanges+=1
+        } else if same {
             // Same direction: snapshot speed once; page flicks add to it without a dip.
             outputX=velocityX/velocity;outputY=velocityY/velocity;base=velocity;settling=true;keepOutput=true
             // Ethan wants an extra flick to accelerate quickly into one held

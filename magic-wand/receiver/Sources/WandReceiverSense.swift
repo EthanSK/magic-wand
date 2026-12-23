@@ -351,7 +351,6 @@ extension WandReceiver {
                 wasCircle=key.circle
                 senseHUDButtonTimer.note(mask:mapped,at:arrival)
                 virtual.deliver(time:arrival,mask:mapped,accel:nil,gyro:nil)
-                if key.app && handwriting == nil {openCurrentAppHUD()}
             }
             for mask in senseRoleRouter.observe(text,at:arrival) {
                 if handwriting != nil { stopWriting() }
@@ -360,7 +359,11 @@ extension WandReceiver {
                 senseHUDButtonTimer.note(mask:mask,at:arrival)
                 virtual.deliver(time:arrival,mask:mask,accel:nil,gyro:nil)
             }
-            if senseRoleRouter.appHUDPress(text,at:arrival), handwriting == nil {openCurrentAppHUD()}
+            for step in senseRoleRouter.appHUDSteps(text,at:arrival) {
+                let mapped=(handwriting != nil || writingButtons.draining) ? step & ~WandSenseButtons.hudButton : step
+                senseHUDButtonTimer.note(mask:mapped,at:arrival)
+                virtual.deliver(time:arrival,mask:mapped,accel:nil,gyro:nil)
+            }
             handleSenseTouchEvent(text,at:arrival)
             experiment.reply(text)
             log("SENSE_EVENT", text)
