@@ -1087,6 +1087,12 @@ function createFeatureCard(flag){
   }
   const status=document.createElement('div');status.className='feature-status';
   if(flag.large)attachHandle(label,card,flag);
+  if(flag.diagnostic){
+    const tag=document.createElement('button');
+    tag.type='button';tag.className='debug-badge';tag.textContent='Debug';
+    bindFeatureHint(tag,()=>['Debug',node.flag.diagnostic],true);
+    status.append(tag);
+  }
   if(flag.experiment){
     const tag=document.createElement('button');
     tag.type='button';tag.className='trial-badge';tag.textContent='Experimental';
@@ -1207,7 +1213,7 @@ function filterFeatures(){
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
-    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,flag.experiment&&'Experimental',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,flag.experiment&&'Experimental',flag.diagnostic&&'Debug',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
     if(card.hidden&&activeHint&&card.contains(activeHint))hideFeatureHint();
     if(!card.hidden){shown++;if(flag.older)older++;if(flag.bad)bad++;}
   }

@@ -123,11 +123,10 @@ struct WandScreenJolts {
     var enabled=false {didSet { if oldValue != enabled {reset()} }}
     private var start: Double?
     private var pressing=false
-    private var distance=0.0
     private var firstMove: Double?
     private(set) var ignored=0
     var armed:Bool { start != nil }
-    mutating func reset() { start=nil;firstMove=nil;distance=0 }
+    mutating func reset() { start=nil;firstMove=nil }
     mutating func edge(pressing:Bool,at now:Double) {
         reset()
         guard enabled,now.isFinite else{return}
@@ -135,23 +134,20 @@ struct WandScreenJolts {
     }
     mutating func allows(x:Int,y:Int,at now:Double)->Bool {
         guard let start else{return true}
-        // Small screen-vertical kicks only. A clear stroke, a reversal or
-        // sideways motion immediately ends this guard, even inside its window.
+        // A reversal or sideways stroke ends this check immediately. The
+        // edge window is just where a kick may begin, never a timed freeze.
         guard now>=start,now-start < (pressing ? 0.035:0.120) else {reset();return true}
         if x==0 && y==0 {return true}
         let vertical=Double(y)*(pressing ? 1 : -1)
-        // A release kick can lean left or right. Give a straight-up kick
-        // the full eight points and taper to zero at 45° (cosine of twice
-        // the angle). At 30° only four points qualify. This changes how
-        // much we reject, never the direction or speed of accepted steps.
-        // Keep the shorter downward tap check unchanged. — GPT-6.3 Astra
+        // A hard tap can jump farther than eight points in one report.
+        // Ethan wants even that flick rejected. Taper the existing 16 ms
+        // burst by angle instead of letting a large distance bypass it.
+        // Straight up gets all 16 ms, 30 degrees gets 8, 45 gets none.
         let side=abs(Double(x))
         guard vertical > side*(pressing ? 1.5 : 1) else {reset();return true}
-        let length=hypot(side,vertical)
-        let share=pressing ? 1 : (vertical*vertical-side*side)/(length*length)
-        distance+=length/share
+        let share=pressing ? 1 : (vertical*vertical-side*side)/(vertical*vertical+side*side)
         if firstMove==nil {firstMove=now}
-        guard distance<=8,now-(firstMove ?? now)<0.016 else {reset();return true}
+        guard now-(firstMove ?? now)<0.016*share else {reset();return true}
         ignored &+= 1
         return false
     }

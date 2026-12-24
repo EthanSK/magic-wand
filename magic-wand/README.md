@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.85 (296) lets you ease back to slow a page, even after a pause. Flick back to reverse. Mouse click accuracy is now in More with a Debug badge.
 - Receiver 1.3.84 (295) lets you move the pointer after letting go of the HUD key. Copy and Paste stays selected until you choose to leave it. Both alternatives are in Debug.
 - Receiver 1.3.83 (294) keeps the pointer still between taps. Hold the next press and move steadily to drag. Compare scrolling options on their usual feature cards.
 - Receiver 1.3.82 (293) adds a pinned switch in Debug for the Stay-open HUD. Touch and mouse clicks start off. Use the HUD key to select or close.
@@ -395,7 +396,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.84 (295) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.85 (296) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

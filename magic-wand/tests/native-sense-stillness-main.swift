@@ -227,6 +227,18 @@ for hz in [104.0,167,208,416] {
      }
     }
    }
+   // Both quick follow-up presses may already be classified as drags.
+   // Test a straight kick longer than the old escape threshold, including
+   // one after several quiet readings. The third press starts afresh.
+   let rapid=pair()[0]
+   for press in [1.0,1.19] {
+    for i in 0..<Int(0.16/dt) {
+     let t=Double(i)*dt
+     let kick=feed(rapid,t>=0.02 && t<0.105 ? 100:0,angle,click:press)
+     precondition(kick.x==0 && kick.y==0,"rapid press leaked a flick")
+    }
+   }
+   precondition(feed(rapid,100,angle,click:nil).x != 0 || feed(rapid,100,angle,click:nil).y != 0)
    let f=pair()
    var held=(x:0,y:0),free=(x:0,y:0),releasedAt:Double?
    for i in 0..<Int(0.22/dt) {

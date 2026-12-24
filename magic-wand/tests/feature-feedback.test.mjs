@@ -84,7 +84,7 @@ test('button timings use the real contact edge, keep a lower bound for an unknow
   assert.match(show('early-scroll',[row]).caption,/Held ≥1.4 s/);
   assert.doesNotMatch(show('early-scroll',[row]).message,/First target/);
   assert.match(show('native-curve',[row]).message,/Vertical target 12.0 lines\/s.*Held ≥1.4 s/);
-  for(const [brakeReady,braking,expected] of [[true,false,/Ready/],[true,true,/Braking/],[false,false,/Slow or paused/],[undefined,false,/No brake reading/]]){
+  for(const [brakeReady,braking,expected] of [[true,false,/Ready/],[true,true,/Braking/],[false,false,/Start a vertical page scroll/],[undefined,false,/No brake reading/]]){
     const sample=measurement({...fixture,usage:{...usage,brakeReady,braking}});
     assert.match(show('scroll-brake',[sample]).message,expected);
   }

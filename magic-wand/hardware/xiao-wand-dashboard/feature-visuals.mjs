@@ -284,7 +284,7 @@ function observe(id,rows,r){
     case 'quiet-hold':return [button+' · '+following,pointer];
     case 'scroll-brake':{
       const cue=r.braking?'Braking':r.brakeReady?'Ready · ease back gently':r.brakeReady==null?'No brake reading':
-        !r.scrollY?'Flick up or down to start':'Slow or paused · flick again to arm';
+        !r.scrollY?'Flick up or down to start':'Start a vertical page scroll';
       return [cue,button+' · '+target+' · '+hand];
     }
     case 'direct-scroll':return [target,button+' · '+hand+' · Compare the vertical request with your hand speed.'];

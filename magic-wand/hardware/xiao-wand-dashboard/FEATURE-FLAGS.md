@@ -102,9 +102,15 @@ direction to slow down. The app decides whether a sideways swipe scrolls
 or navigates. The older **(Bad) Smooth scrolling** trial starts off in More.
 It used to take over sideways swipes. Try it for vertical page movement.
 
+**Mouse click accuracy** is off in More. The **Debug** badge means the
+switch measures something without changing how the Wand responds. Turn
+it on to see how far the pointer moved during each click. **Experimental**
+marks a trial and can appear alongside Debug.
+
 **Ease back to slow down** works separately. Flick down and keep holding.
-Ease back up gently as you finish the flick. The page keeps moving down at
-a lower speed. Flick up firmly, or stop and start a new stroke, to reverse.
+Ease back up a little, right away or after a pause. The page keeps going
+down. Move farther back to keep slowing down. Hold still to keep that speed.
+Only a firm flick up reverses this scroll. Let go to start a new one.
 Direct scrolling follows your hand instead and bypasses both speed controls.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**

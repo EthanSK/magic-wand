@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.deepEqual(view.flags.slice(0,2).map(f=>f.id),['native-curve','op1-aim']);
+ assert.equal(view.flags[0].id,'native-curve');
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -764,11 +764,13 @@ test('direct wiring routes all four keys plus the normally closed mouse and touc
  }
 });
 
-test('OP1 comparison follows the new curve, starts off and distinguishes separate reports from one signal',()=>{
+test('Mouse click accuracy is an optional diagnostic in More, starts off and distinguishes separate reports from one signal',()=>{
  const settings={values:{op1Aim:false},defaults:{op1Aim:false},sessionSupported:['op1Aim'],sessionSelectable:['op1Aim']};
  const actions={available:true,ready:true,connected:true,paused:false,features:{device:'sense',hasContextualMouseHold:true,settings}};
- const flag=()=>receiverFeatures(actions).flags[1];
- assert.equal(flag().id,'op1-aim');assert(flag().canToggle && flag().large && flag().processingPath);
+ const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='op1-aim');
+ assert.deepEqual(receiverFeatures(actions).flags.filter(f=>f.diagnostic).map(f=>f.id),['op1-aim']);
+ assert(flag().canToggle && !flag().large && flag().processingPath);
+ assert.match(flag().diagnostic,/won’t steady your aim/);assert(flag().experiment);
  assert.equal(flag().defaultValue,false);assert.equal(flag().state,'off');
  settings.values.op1Aim=true;settings.sessionOnly=['op1Aim'];
  assert.equal(flag().state,'on');assert(flag().sessionOnly);assert.match(flag().note,/Ready.*Click once/);
@@ -1135,7 +1137,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){

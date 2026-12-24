@@ -12,7 +12,7 @@ export const stories = {
   'scroll-brake': [
     ['Hold over a page.', 'hold', 'still'],
     ['Flick down to scroll quickly.', 'flick', 'flick'],
-    ['Ease back up without stopping to slow the page.', 'scroll', 'scroll'],
+    ['Ease back up to slow the page, even after a pause.', 'scroll', 'scroll'],
     ['Hold still to keep the lower speed.', 'hold', 'scroll'],
     ['Flick up firmly to reverse.', 'reverse', 'scroll'],
     ['Release to stop.', 'release', 'still'],
@@ -95,7 +95,7 @@ export const stories = {
   'notification-drag': [
     ["Aim at a notification banner.", "point", "banner"],
     ["Press and hold on the banner.", "hold", "banner"],
-    ["Move the Wand to the right to slide the banner away.", "drag", "banner"],
+    ["Move the Wand sideways to slide the banner.", "drag", "banner"],
     ["Release. Your Mac decides whether it stays.", "release", "banner"],
   ],
   'beam-drag': [
@@ -216,7 +216,7 @@ export const stories = {
     ["Hold the bottom left key to open the HUD.", "bottom-left", "hud"],
     ["See the colours of the menu and its highlight.", "still", "hud"],
     ["Point to an item. The highlight follows you.", "point", "hud"],
-    ["Switch off to compare the original palette.", "still", "hud"],
+    ["Turn this on to try different colours.", "still", "hud"],
     ["Only the colours change. The same gesture still picks the same action.", "slow", "hud"],
   ],
   'resume-hud': [

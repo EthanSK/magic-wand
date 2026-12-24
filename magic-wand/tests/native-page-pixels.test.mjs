@@ -543,8 +543,8 @@ for sign in [-1.0,1.0] {
   }
  }
 }
-// Identical movements with the switch off/on. A return is part of the
-// flick, never a new burst after a pause, in either screen direction.
+// Ethan could pause naturally, try to slow down, and get a reversal.
+// Keep the original direction through quiet turns and fresh gentle returns.
 for hz in [100.0, 167, 208, 416] {
  for sign in [-1.0,1.0] {
   for smoothed in [true,false] {
@@ -576,7 +576,7 @@ for hz in [100.0, 167, 208, 416] {
      feed(0,0.25)
      expect(page.velocityY*sign==c,"hold slower speed")
      feed(-15,0.38)
-     expect(page.velocityY*sign<0,"fresh slow reversal after pause")
+     expect(page.velocityY*sign>0 && page.velocityY*sign<=c,"pause retains the brake")
      page.reset(now:time);feed(95,0.22);feed(-16,0.31);feed(-100,0.06)
      expect(page.velocityY*sign<0,"braking grows into a reversal")
      page.reset(now:time);feed(95,0.22);feed(-100,0.12)
@@ -584,12 +584,12 @@ for hz in [100.0, 167, 208, 416] {
      page.reset(now:time);feed(95,0.22);feed(-12,0.1)
      expect(page.velocityY*sign==a,"ignore short recoil")
      page.reset(now:time);feed(10,0.32);feed(-12,0.38)
-     expect(page.velocityY*sign<0,"slow pages still reverse")
+     expect(page.velocityY*sign>0 && page.velocityY*sign<page.linesPerSecond(peak:10),"even a slower page brakes")
      page.reset(now:time);feed(95,0.22);feed(0,0.1);feed(-10,0.45)
-     expect(page.velocityY*sign<0,"stop then reverse")
+     expect(page.velocityY*sign>0 && page.velocityY*sign<a,"after rest an opposite stroke still brakes")
     } else {expect(c<0,"off keeps the original reversal")}
     // A moderate page can already feel fast. A softer return slows it,
-    // an equally deliberate counterstroke still changes direction.
+    // repeated short returns work before and after a pause.
     page.reset(now:time);feed(17.2,0.22)
     let moderate=sign*page.velocityY
     expect(moderate>25 && moderate<28 && page.canBrake==enabled,"moderate target")
@@ -598,24 +598,42 @@ for hz in [100.0, 167, 208, 416] {
      expect(page.isBraking && sign*page.velocityY>0 && sign*page.velocityY<moderate,"moderate brake")
      let held=sign*page.velocityY
      delivered=0;feed(0,0.5)
-     expect(!page.canBrake && sign*page.velocityY==held && delivered>0 && delivered<moderate*0.5,"the released hand keeps the lower rate")
+     expect(page.canBrake && !page.isBraking && sign*page.velocityY==held && delivered>0 && delivered<moderate*0.5,"the released hand keeps the lower rate")
      page.reset(now:time);feed(17.2,0.22);feed(-18,0.35)
-     expect(page.velocityY*sign<0,"ordinary opposite stroke still reverses")
+     expect(page.velocityY*sign>0 && page.velocityY*sign<moderate,"a comparable steady stroke is not a flick")
+     page.reset(now:time);feed(17.2,0.22);feed(0,1.0);feed(-6,0.18,check:true)
+     let small=sign*page.velocityY
+     expect(small>0 && small<moderate*0.82,"one degree should take off noticeable speed")
+     feed(0,0.24); feed(-6,0.2,check:true)
+     expect(sign*page.velocityY>0 && sign*page.velocityY<small*0.8,"each return keeps slowing down")
+     feed(-120,1/hz,check:true);feed(-8,0.12,check:true)
+     expect(sign*page.velocityY>0,"a spike on a long return is not a flick")
+     feed(-95,0.12)
+     expect(sign*page.velocityY<0,"a flick after light braking still turns immediately")
+     page.reset(now:time);feed(-8,0.25)
+     expect(sign*page.velocityY<0,"new hold can start either way")
+     page.reset(now:time);feed(95,0.22);feed(0,0.4);feed(-32,0.8,check:true)
+     expect(sign*page.velocityY>0 && sign*page.velocityY<moderate,"travel alone can never force a reversal")
     }
-    for hesitation in [0.0,0.02,0.04,0.06] {
+    page.reset(now:time);feed(95,0.22)
+    let beforeRepeat=sign*page.velocityY
+    for _ in 0..<20 {feed(1.4,0.01);feed(-1.4,0.01)}
+    feed(9,0.25)
+    if easedBoost {expect(sign*page.velocityY>0 && sign*page.velocityY<beforeRepeat*0.5,"a gentle repeat after a wobbly pause slows the page")}
+    for hesitation in [0.0,0.02,0.04,0.06,0.15,0.6] {
      page.reset(now:time);feed(95,0.22)
      let fast=sign*page.velocityY
      feed(0,hesitation);feed(-15,0.16,check:true)
      let eased=sign*page.velocityY
      if enabled {
-      expect(eased>0 && eased<fast,"a 2.4 degree return must slow down at "+String(hz)+" Hz, pause "+String(hesitation)+", smoothing "+String(smoothed))
+      expect(eased>0 && eased<fast*0.75,"a 2.4 degree return must slow down at "+String(hz)+" Hz, pause "+String(hesitation)+", smoothing "+String(smoothed))
       delivered=0;feed(-15,0.39,check:true)
       expect(delivered>0 && delivered<fast*0.37,"fewer actual wheel steps while braking, still going forward")
       expect(sign*page.velocityY>0 && sign*page.velocityY<eased,"a natural turnaround must not reverse the page")
       feed(-95,0.13)
       expect(sign*page.velocityY<0,"a deliberate flick can still reverse a gentle return")
      } else {
-      expect(eased==fast,"off preserves recoil protection")
+      if hesitation<0.4 {expect(eased==fast,"off preserves recoil protection")}
       feed(-15,0.39)
       expect(sign*page.velocityY<0,"off preserves reversal")
      }
