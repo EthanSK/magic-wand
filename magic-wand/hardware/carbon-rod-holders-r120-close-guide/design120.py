@@ -63,11 +63,11 @@ OVAL = ((0., .50, -.12, .30), (.0125, 1.25, -.59, 2.70), (.025, 1.55, -.86, 3.90
 FOOT = (18.96, 2.50, -2.20, 6.15)
 
 
-def lands(switch):
+def lands(switch, *, gap=GAP):
     """The two guides.  Hug the long sides of the mouse switch, almost
     touching, and still be there when a sticky thumb lifts the paddle."""
     basis, centre, half = axes(switch)
-    near, far = half + GAP, half + design115.BAY + .47      # far lies inside the hood's outer wall
+    near, far = half + gap, half + design115.BAY + .47      # far lies inside the hood's outer wall
     pin = lambda x, y, z: M.cylinder(.04, PIN, PIN, 32).translate((x, y, z))
 
     def guide(arc):
@@ -105,11 +105,11 @@ def oval():
     return post.b.to_world(M.hull_points(cloud))
 
 
-def paddle(source, switch):
+def paddle(source, switch, *, gap=GAP):
     # Start from the paddle as it was before R119's guides, take the crosswise
     # nose off back to the flat roof, then add the oval and the new guides.
     nose = box((-2.90, -6.30, 17.90), (3.70, -1.30, ROOF))
-    return solid(source - nose + oval() + lands(switch))
+    return solid(source - nose + oval() + lands(switch,gap=gap))
 
 
 def build():

@@ -147,7 +147,7 @@
   {
     "id": "touch-limit-side-play",
     "status": "active",
-    "text": "Aim for barely perceptible side play on the older OP1. Keep guides close and engaged a little deeper as a thumb lifts the paddle. Recover the earlier light click and oval orientation while preserving current height, shorter plug clearance, return, service opening and compatibility with the existing carrier and fittings. Trial the paddle alone."
+    "text": "Keep the snug, low-wobble guidance around the OP1, with the slightest extra room on each side to ease rubbing. Preserve the deep engagement, light click, long oval, current height, shorter plug clearance, return, service opening and compatibility with the fitted hardware."
   },
   {
     "id": "r119-old-op1-play",
@@ -182,11 +182,21 @@
   {
     "id": "touch-clip-capture",
     "status": "active",
-    "text": "Ensure both removable touch board clips seat fully under the post heads on the fitted board and stay on during normal use. Use flat tops comfortable under a thumb and take up play between each post and the rim of the board hole where printable. Use a positive catch with an easy deliberate release. Keep the posts low, preserve the R123 locating lands and avoid loading the board, hinge or click."
+    "text": "Use a pair of the earlier open slide-on clips with a slightly larger outline, fitted to the current DFRobot studs. Keep both clips flat under a thumb, fully seated beneath the heads, secure in use and easy to release deliberately. Preserve the locating lands and easy post entry without loading the board, hinge or click."
   },
   {
     "id": "r123-touch-clip-release",
     "status": "evidence",
     "text": "After the R123 touch fit print, the old clips were reported to pop off and the part did not come up high enough. The board feels much more secure but still moves a little. A flat cap seated between the post and the ring of the hole was suggested after thicker clips. The fitted mix, actual exposed height, seating and direction of escape are unverified."
+  },
+  {
+    "id": "r125-cap-fit-report",
+    "status": "evidence",
+    "text": "The new touch board cap was reported not to work. Return to the earlier clip style, sized for the newer stud. The exact fitted mix, direction of failure and printed dimensions remain unknown. Do not assume the older loose fit or the newer tooth is reliable."
+  },
+  {
+    "id": "snug-switch-fit-report",
+    "status": "evidence",
+    "text": "The close guides felt snug and reduced DFRobot movement. The click felt slightly harder. The fitted revision, force change and cause of friction were not measured."
   }
 ]

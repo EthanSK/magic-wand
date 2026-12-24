@@ -74,8 +74,10 @@ def check_pads(v, roles, idx, frame):
     return result
 
 
-def verify(work):
-    frame = read(LAYOUT.with_suffix('.frame.json'))
+def verify(work, *, plate=PLATE, kit=KIT, inspect_clip=audit129.cap_inspection,
+           assembly=None, stud_check=None):
+    layout = plate/'layout.3mf'
+    frame = read(layout.with_suffix('.frame.json'))
     names = keys.NAMES + audit131.NAMES
     assert frame['names'] == names and len(names) == 18
     reference, guides = {}, {}
@@ -92,15 +94,20 @@ def verify(work):
             assert settings['profile'] == reference['profile']
         reference.update(settings)
     verify118.NAMES = names
-    assert verify118.motion_settings(LAYOUT) == reference
+    assert verify118.motion_settings(layout) == reference
     stages = [work/phase/'Complete.gcode.3mf' for phase in ('primary','reopened')]
     for file in stages:
         assert verify118.motion_settings(file,reference['profile']) == reference
     cache = work/'combined-evidence.json'
     if not cache.is_file():
-        save(cache,check(PLATE,names,*stages,fixtures=FIXTURES))
+        save(cache,check(plate,names,*stages,fixtures=FIXTURES))
     report = read(cache)
-    assert report['frame'] == frame and frame['layout_sha256'] == sha(LAYOUT)
+    assert report['frame'] == frame and frame['layout_sha256'] == sha(layout)
+    if assembly:
+        actual = read(assembly)
+        assert read(assembly.parent/'fit.json')['guide'] == sha(assembly)
+        assert sorted(sum(actual['print_components'].values(), [])) == sorted(names)
+        guides[assembly.parent.parent.name] = sha(assembly)
     report['guides'] = guides
     parts = frame['parts']
     specs = read(grips.PLATE.parent/'fit.json')['grips']
@@ -127,7 +134,9 @@ def verify(work):
             obj, = [o for o in cfg.findall('object') if o.find("metadata[@key='name']").get('value') == CARRIER]
             assert float(obj.find("metadata[@key='brim_width']").get('value')) == BRIM_MM
         audit129.work = folder
-        record['holder'] = audit129.sections(v,roles,ids,parts)
+        record['holder'] = audit129.sections(v,roles,ids,parts,inspect_clip=inspect_clip)
+        if stud_check:
+            record['holder']['studs'] = stud_check(v,roles,ids,parts)
         print(folder.name, 'key kit checked',flush=True)
         record['grips'] = {}
         for name,g in audit131.TRIALS.items():
@@ -143,10 +152,10 @@ def verify(work):
         delta = np.max(np.abs(a-b),axis=0)
         assert np.all(delta <= [0,.02,.02,.2,.2,.003]), (name,delta)
         report.setdefault('reopened_difference',{})[name] = delta.round(4).tolist()
-    save(PLATE/'checks.json', report)
-    files = [PLATE/'checks.json', LAYOUT.with_suffix('.frame.json')]
-    out = checks.package(stages[0],PLATE/KIT,set(names),files)
-    receipt = read(PLATE/'print-only.json')
+    save(plate/'checks.json', report)
+    files = [plate/'checks.json', layout.with_suffix('.frame.json')]
+    out = checks.package(stages[0],plate/kit,set(names),files)
+    receipt = read(plate/'print-only.json')
     assert receipt['sha256']==sha(out)
     assert receipt['reviewed_reports_sha256']=={f.name:sha(f) for f in files}
     with ZipFile(out) as z:

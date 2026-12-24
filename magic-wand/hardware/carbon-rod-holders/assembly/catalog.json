@@ -1,6 +1,12 @@
 {
-  "current": "r131",
+  "current": "r132",
   "versions": [
+    {
+      "id": "r132",
+      "label": "R132 \u00b7 Two keys and open clips",
+      "guide": "../../carbon-rod-holders-r132-open-clips/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r131",
       "label": "R131 \u00b7 Grip trials",

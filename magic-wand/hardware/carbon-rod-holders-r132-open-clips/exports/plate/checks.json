@@ -1,0 +1,5299 @@
+{
+  "frame": {
+    "names": [
+      "Long_Hinge_Holder",
+      "Touch_Paddle",
+      "DFR_Post_Bar",
+      "OP1_Rounded_End_Post",
+      "OP1_Connector_End_Post",
+      "Lift_Stop_Bar",
+      "Hinge_Pin",
+      "Pin_Clip",
+      "Pin_Clip_Spare",
+      "DFR_Clip_Left",
+      "DFR_Clip_Right",
+      "Cell_Stop",
+      "Grip_short",
+      "Grip_shelf",
+      "Grip_thick",
+      "Grip_split",
+      "Grip_comb",
+      "Grip_grooves"
+    ],
+    "parts": {
+      "Long_Hinge_Holder": {
+        "source": "../../../carbon-rod-holders-r129-long-hinge/exports/key-carrier.stl",
+        "source_sha256": "9032386201ab80a86b0f73e79259b525f72018d92a404646d5bb7af1ef5e9a3d",
+        "assembly_to_machine": [
+          [
+            0.0,
+            0.0,
+            -1.0,
+            106.0
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            40.3
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            42.05017852783203
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "Touch_Paddle": {
+        "source": "../Touch_Paddle-assembly.stl",
+        "source_sha256": "06aea4ed223916882d712d60f32a9295e54098b7aa750e163a09339dac962430",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            160.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            23.65
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            19.300172805786133
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "DFR_Post_Bar": {
+        "adhesion_panel": {
+          "size": [
+            32,
+            18
+          ],
+          "ties": [
+            [
+              0,
+              -1
+            ]
+          ],
+          "tie_width": 2.0
+        },
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            156.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            102.61000000000001
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            17.90999984741211
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r125-board-clips/exports/DFR_Post_Bar-assembly.stl",
+        "source_sha256": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3"
+      },
+      "OP1_Rounded_End_Post": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Rounded_End_Post.stl",
+        "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            162.1499999012177
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            91.25499995425352
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            12.199999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "OP1_Connector_End_Post": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Connector_End_Post.stl",
+        "source_sha256": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            168.1500000671566
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            94.1049997410563
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            11.699999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "Lift_Stop_Bar": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/models/Lift_Stop_Bar-assembly.stl",
+        "source_sha256": "820091f10bf93bbef56e4d3c413f5b9d6a83ac38f03b476cd40ca4c81c98311c",
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            35.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            47.95
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -11.119999885559082
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "6"
+      },
+      "Hinge_Pin": {
+        "source": "../../../carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+        "source_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "801",
+        "pad_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            156.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            100.70000076293945
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ]
+      },
+      "Pin_Clip": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+        "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+        "assembly_to_machine": [
+          [
+            0.0,
+            1.0,
+            0.0,
+            74.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            144.49000024795532
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "803"
+      },
+      "Pin_Clip_Spare": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+        "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+        "assembly_to_machine": [
+          [
+            0.0,
+            1.0,
+            0.0,
+            93.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            144.49000024795532
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+        "donor_object_id": "805"
+      },
+      "DFR_Clip_Left": {
+        "adhesion_panel": {
+          "size": [
+            13.0,
+            13.0
+          ],
+          "ties": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tie_width": 1.4,
+          "clip_mouth": [
+            0,
+            -1
+          ]
+        },
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            159.75
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            176.32999999999998
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            22.299999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../DFR_Clip_Left-assembly.stl",
+        "source_sha256": "71ea8663cdee4b834ec716f6df54015ac2400a6606f3c7bcceaf036e18c98a87"
+      },
+      "DFR_Clip_Right": {
+        "adhesion_panel": {
+          "size": [
+            13.0,
+            13.0
+          ],
+          "ties": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tie_width": 1.4,
+          "clip_mouth": [
+            0,
+            -1
+          ]
+        },
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            161.25
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            176.32999999999998
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            22.299999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../DFR_Clip_Right-assembly.stl",
+        "source_sha256": "9b4ff6e75047d0cf5395a34e9276402a4f52860d0c7aedb5e092815c35b380db"
+      },
+      "Cell_Stop": {
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            128.5
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            38.6
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            13.350000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r129-long-hinge/exports/cell-stop.stl",
+        "source_sha256": "190cf0b0f57deb326b541d1dd0290c90f5c0d7633c4efd3ae95b495836aade81"
+      },
+      "Grip_short": {
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            20.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            96.5
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            71.1
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_short/Lower_Grip-assembly.stl",
+        "source_sha256": "996a4123188e3423d0792eb0517241b2a69581e40588fc20ce560d2ebde8d9ea"
+      },
+      "Grip_shelf": {
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            69.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            96.5
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            92.30000000000001
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_shelf/Lower_Grip-assembly.stl",
+        "source_sha256": "8b72df590cb976fb8944e0ea5fab82d39c996297ab04371d3326201558a239ac"
+      },
+      "Grip_thick": {
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            120.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            96.5
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            92.30000000000001
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_thick/Lower_Grip-assembly.stl",
+        "source_sha256": "3dfd4c2d11cca955322f7d1c019f0f96c09dac7362d28b495ff41a61d1e48f4b"
+      },
+      "Grip_split": {
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            23.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            145.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            97.9
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_split/Lower_Grip-assembly.stl",
+        "source_sha256": "5558f3e59b97997a8c865d6c5f8e52e6821b2b9ff59faaa78cd66a5959e34b8a"
+      },
+      "Grip_comb": {
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            72.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            145.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            105.9
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_comb/Lower_Grip-assembly.stl",
+        "source_sha256": "b7dc6fa189fe0fef436ff1d29a3f81f608b4696cf92022c7b0641714af803e18"
+      },
+      "Grip_grooves": {
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            119.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            134.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            100.9
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_grooves/Lower_Grip-assembly.stl",
+        "source_sha256": "f2bca72b384e24d392ef253206d8799a08d361fad8d5b8b2531f0876437189b7"
+      }
+    },
+    "layouts": {
+      "carbon-rod-holders-r129-long-hinge": "2bd5ce523ffa30a137a7e8ef38dd9fcc72efff610ec16675fe2f0b6e80704a54",
+      "carbon-rod-holders-r131-grip-trials": "c9be27cf4eb6dc304d92137cd0914f52446ac791c23805e2ff1fbe62e529c488"
+    },
+    "layout_sha256": "21af966b0e65b13146626b2d1e84907c9aec779074a22116948ae7e30bbeacc3",
+    "parent_layout_sha256": "ad2f63f2c0895a1f054bc7ed7a001fe682e43a18d81a3657884a65fb28fb5a86"
+  },
+  "physical_fit_verified": false,
+  "primary": {
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 531.92,
+          "continuous_to_bed_mm2": 531.92,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 447.04,
+          "continuous_to_bed_mm2": 446.06,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 363.36,
+          "continuous_to_bed_mm2": 361.32,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.94,
+          "contact_mm2": 286.88,
+          "continuous_to_bed_mm2": 283.9,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 198.78,
+          "continuous_to_bed_mm2": 195.24,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 122.92,
+          "continuous_to_bed_mm2": 118.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 122.13,
+          "continuous_to_bed_mm2": 116.75,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 121.88,
+          "continuous_to_bed_mm2": 115.41,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 122.02,
+          "continuous_to_bed_mm2": 114.27,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 121.84,
+          "continuous_to_bed_mm2": 113.17,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 121.65,
+          "continuous_to_bed_mm2": 112.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 121.64,
+          "continuous_to_bed_mm2": 111.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 121.35,
+          "continuous_to_bed_mm2": 110.21,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 121.45,
+          "continuous_to_bed_mm2": 109.21,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "0892722c745a6a89c82bfc2c84c453c9453ea2d9545d8654f8d03b5987939594",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.500910000000001
+        ],
+        [
+          72.02105,
+          72.01488
+        ]
+      ],
+      "connected_bed_area_mm2": 2580.56,
+      "total_deposited_bed_area_mm2": 2580.56,
+      "second_layer_area_mm2": 533.0,
+      "second_layer_overlap_with_connected_base_mm2": 531.92,
+      "minimum_bed_edge_mm": 10.26,
+      "minimum_other_part_gap_first_two_layers_mm": 3.19
+    },
+    "tower_layers": 425,
+    "gcode_sha256": "5931e55495eca37b66f2bab35480958005f4b13e55a58a014eab5f9f1c6cbb2a",
+    "materials": {
+      "id": "1",
+      "tray_info_idx": "GFG99",
+      "type": "PETG",
+      "color": "#AF7933",
+      "used_m": "18.95",
+      "used_g": "57.89",
+      "group_id": "0",
+      "nozzle_diameter": "0.40",
+      "volume_type": "Standard",
+      "used_for_object": "true",
+      "used_for_support": "true",
+      "directly_used": "true",
+      "total_load_time": "28.00",
+      "total_unload_time": "0.00"
+    },
+    "archive": "0892722c745a6a89c82bfc2c84c453c9453ea2d9545d8654f8d03b5987939594",
+    "heights": {},
+    "rod": {},
+    "parts": {
+      "Long_Hinge_Holder": {
+        "layers": 304,
+        "contact_mm2": 2036.32,
+        "with_brim_mm2": 2774.92,
+        "second_layer_join_mm2": 2026.88,
+        "floating": []
+      },
+      "Touch_Paddle": {
+        "layers": 52,
+        "contact_mm2": 474.08,
+        "with_brim_mm2": 1449.23,
+        "second_layer_join_mm2": 472.71,
+        "floating": []
+      },
+      "DFR_Post_Bar": {
+        "layers": 12,
+        "contact_mm2": 428.23,
+        "with_brim_mm2": 428.23,
+        "second_layer_join_mm2": 426.05,
+        "floating": []
+      },
+      "OP1_Rounded_End_Post": {
+        "layers": 38,
+        "contact_mm2": 24.7,
+        "with_brim_mm2": 219.52,
+        "second_layer_join_mm2": 24.52,
+        "floating": []
+      },
+      "OP1_Connector_End_Post": {
+        "layers": 36,
+        "contact_mm2": 28.11,
+        "with_brim_mm2": 228.11,
+        "second_layer_join_mm2": 28.11,
+        "floating": []
+      },
+      "Lift_Stop_Bar": {
+        "layers": 12,
+        "contact_mm2": 66.16,
+        "with_brim_mm2": 66.16,
+        "second_layer_join_mm2": 66.08,
+        "floating": []
+      },
+      "Hinge_Pin": {
+        "layers": 13,
+        "contact_mm2": 310.66,
+        "with_brim_mm2": 310.66,
+        "second_layer_join_mm2": 307.02,
+        "floating": []
+      },
+      "Pin_Clip": {
+        "layers": 6,
+        "contact_mm2": 186.5,
+        "with_brim_mm2": 186.5,
+        "second_layer_join_mm2": 183.37,
+        "floating": []
+      },
+      "Pin_Clip_Spare": {
+        "layers": 6,
+        "contact_mm2": 186.5,
+        "with_brim_mm2": 186.5,
+        "second_layer_join_mm2": 183.37,
+        "floating": []
+      },
+      "DFR_Clip_Left": {
+        "layers": 7,
+        "contact_mm2": 122.58,
+        "with_brim_mm2": 122.58,
+        "second_layer_join_mm2": 120.8,
+        "floating": []
+      },
+      "DFR_Clip_Right": {
+        "layers": 7,
+        "contact_mm2": 122.58,
+        "with_brim_mm2": 122.58,
+        "second_layer_join_mm2": 120.8,
+        "floating": []
+      },
+      "Cell_Stop": {
+        "layers": 40,
+        "contact_mm2": 9.81,
+        "with_brim_mm2": 92.94,
+        "second_layer_join_mm2": 9.81,
+        "floating": []
+      },
+      "Grip_short": {
+        "layers": 251,
+        "contact_mm2": 676.79,
+        "with_brim_mm2": 676.79,
+        "second_layer_join_mm2": 253.15,
+        "floating": []
+      },
+      "Grip_shelf": {
+        "layers": 357,
+        "contact_mm2": 740.93,
+        "with_brim_mm2": 740.93,
+        "second_layer_join_mm2": 346.81,
+        "floating": []
+      },
+      "Grip_thick": {
+        "layers": 357,
+        "contact_mm2": 685.37,
+        "with_brim_mm2": 685.37,
+        "second_layer_join_mm2": 344.78,
+        "floating": []
+      },
+      "Grip_split": {
+        "layers": 385,
+        "contact_mm2": 1273.17,
+        "with_brim_mm2": 1273.17,
+        "second_layer_join_mm2": 733.32,
+        "floating": []
+      },
+      "Grip_comb": {
+        "layers": 425,
+        "contact_mm2": 1273.18,
+        "with_brim_mm2": 1273.18,
+        "second_layer_join_mm2": 733.77,
+        "floating": []
+      },
+      "Grip_grooves": {
+        "layers": 400,
+        "contact_mm2": 558.31,
+        "with_brim_mm2": 558.31,
+        "second_layer_join_mm2": 112.5,
+        "floating": []
+      }
+    },
+    "full_width_gaps": {
+      "Long_Hinge_Holder / Touch_Paddle": 9.558,
+      "Long_Hinge_Holder / DFR_Post_Bar": 39.368,
+      "Long_Hinge_Holder / OP1_Rounded_End_Post": 20.603,
+      "Long_Hinge_Holder / OP1_Connector_End_Post": 27.187,
+      "Long_Hinge_Holder / Lift_Stop_Bar": 23.775,
+      "Long_Hinge_Holder / Hinge_Pin": 61.035,
+      "Long_Hinge_Holder / Pin_Clip": 79.697,
+      "Long_Hinge_Holder / Pin_Clip_Spare": 79.697,
+      "Long_Hinge_Holder / DFR_Clip_Left": 81.925,
+      "Long_Hinge_Holder / DFR_Clip_Right": 85.727,
+      "Long_Hinge_Holder / Cell_Stop": 3.036,
+      "Long_Hinge_Holder / Grip_short": 27.464,
+      "Long_Hinge_Holder / Grip_shelf": 8.358,
+      "Long_Hinge_Holder / Grip_thick": 8.36,
+      "Long_Hinge_Holder / Grip_split": 53.291,
+      "Long_Hinge_Holder / Grip_comb": 45.859,
+      "Long_Hinge_Holder / Grip_grooves": 45.853,
+      "Touch_Paddle / DFR_Post_Bar": 46.344,
+      "Touch_Paddle / OP1_Rounded_End_Post": 5.686,
+      "Touch_Paddle / OP1_Connector_End_Post": 25.519,
+      "Touch_Paddle / Lift_Stop_Bar": 92.786,
+      "Touch_Paddle / Hinge_Pin": 68.114,
+      "Touch_Paddle / Pin_Clip": 89.654,
+      "Touch_Paddle / Pin_Clip_Spare": 87.006,
+      "Touch_Paddle / DFR_Clip_Left": 88.546,
+      "Touch_Paddle / DFR_Clip_Right": 88.546,
+      "Touch_Paddle / Cell_Stop": 2.3,
+      "Touch_Paddle / Grip_short": 96.097,
+      "Touch_Paddle / Grip_shelf": 46.517,
+      "Touch_Paddle / Grip_thick": 15.624,
+      "Touch_Paddle / Grip_split": 109.546,
+      "Touch_Paddle / Grip_comb": 69.492,
+      "Touch_Paddle / Grip_grooves": 54.014,
+      "DFR_Post_Bar / OP1_Rounded_End_Post": 24.108,
+      "DFR_Post_Bar / OP1_Connector_End_Post": 3.801,
+      "DFR_Post_Bar / Lift_Stop_Bar": 93.887,
+      "DFR_Post_Bar / Hinge_Pin": 3.77,
+      "DFR_Post_Bar / Pin_Clip": 28.293,
+      "DFR_Post_Bar / Pin_Clip_Spare": 22.617,
+      "DFR_Post_Bar / DFR_Clip_Left": 24.202,
+      "DFR_Post_Bar / DFR_Clip_Right": 24.202,
+      "DFR_Post_Bar / Cell_Stop": 33.216,
+      "DFR_Post_Bar / Grip_short": 90.052,
+      "DFR_Post_Bar / Grip_shelf": 39.103,
+      "DFR_Post_Bar / Grip_thick": 2.726,
+      "DFR_Post_Bar / Grip_split": 90.995,
+      "DFR_Post_Bar / Grip_comb": 39.992,
+      "DFR_Post_Bar / Grip_grooves": 4.995,
+      "OP1_Rounded_End_Post / OP1_Connector_End_Post": 3.283,
+      "OP1_Rounded_End_Post / Lift_Stop_Bar": 103.453,
+      "OP1_Rounded_End_Post / Hinge_Pin": 45.878,
+      "OP1_Rounded_End_Post / Pin_Clip": 72.585,
+      "OP1_Rounded_End_Post / Pin_Clip_Spare": 66.191,
+      "OP1_Rounded_End_Post / DFR_Clip_Left": 66.31,
+      "OP1_Rounded_End_Post / DFR_Clip_Right": 66.31,
+      "OP1_Rounded_End_Post / Cell_Stop": 6.739,
+      "OP1_Rounded_End_Post / Grip_short": 105.864,
+      "OP1_Rounded_End_Post / Grip_shelf": 54.861,
+      "OP1_Rounded_End_Post / Grip_thick": 3.856,
+      "OP1_Rounded_End_Post / Grip_split": 111.223,
+      "OP1_Rounded_End_Post / Grip_comb": 63.818,
+      "OP1_Rounded_End_Post / Grip_grooves": 37.259,
+      "OP1_Connector_End_Post / Lift_Stop_Bar": 103.809,
+      "OP1_Connector_End_Post / Hinge_Pin": 25.571,
+      "OP1_Connector_End_Post / Pin_Clip": 54.977,
+      "OP1_Connector_End_Post / Pin_Clip_Spare": 46.394,
+      "OP1_Connector_End_Post / DFR_Clip_Left": 46.003,
+      "OP1_Connector_End_Post / DFR_Clip_Right": 46.003,
+      "OP1_Connector_End_Post / Cell_Stop": 13.893,
+      "OP1_Connector_End_Post / Grip_short": 105.408,
+      "OP1_Connector_End_Post / Grip_shelf": 54.405,
+      "OP1_Connector_End_Post / Grip_thick": 3.4,
+      "OP1_Connector_End_Post / Grip_split": 106.917,
+      "OP1_Connector_End_Post / Grip_comb": 56.391,
+      "OP1_Connector_End_Post / Grip_grooves": 22.97,
+      "Lift_Stop_Bar / Hinge_Pin": 103.728,
+      "Lift_Stop_Bar / Pin_Clip": 92.878,
+      "Lift_Stop_Bar / Pin_Clip_Spare": 105.357,
+      "Lift_Stop_Bar / DFR_Clip_Left": 120.166,
+      "Lift_Stop_Bar / DFR_Clip_Right": 133.768,
+      "Lift_Stop_Bar / Cell_Stop": 85.886,
+      "Lift_Stop_Bar / Grip_short": 3.059,
+      "Lift_Stop_Bar / Grip_shelf": 4.019,
+      "Lift_Stop_Bar / Grip_thick": 53.691,
+      "Lift_Stop_Bar / Grip_split": 40.559,
+      "Lift_Stop_Bar / Grip_comb": 40.642,
+      "Lift_Stop_Bar / Grip_grooves": 66.422,
+      "Hinge_Pin / Pin_Clip": 18.327,
+      "Hinge_Pin / Pin_Clip_Spare": 6.847,
+      "Hinge_Pin / DFR_Clip_Left": 8.432,
+      "Hinge_Pin / DFR_Clip_Right": 8.432,
+      "Hinge_Pin / Cell_Stop": 54.986,
+      "Hinge_Pin / Grip_short": 93.286,
+      "Hinge_Pin / Grip_shelf": 46.064,
+      "Hinge_Pin / Grip_thick": 24.496,
+      "Hinge_Pin / Grip_split": 90.995,
+      "Hinge_Pin / Grip_comb": 39.992,
+      "Hinge_Pin / Grip_grooves": 4.995,
+      "Pin_Clip / Pin_Clip_Spare": 4.0,
+      "Pin_Clip / DFR_Clip_Left": 22.494,
+      "Pin_Clip / DFR_Clip_Right": 39.494,
+      "Pin_Clip / Cell_Stop": 75.398,
+      "Pin_Clip / Grip_short": 72.416,
+      "Pin_Clip / Grip_shelf": 43.91,
+      "Pin_Clip / Grip_thick": 43.343,
+      "Pin_Clip / Grip_split": 58.995,
+      "Pin_Clip / Grip_comb": 7.992,
+      "Pin_Clip / Grip_grooves": 5.85,
+      "Pin_Clip_Spare / DFR_Clip_Left": 3.494,
+      "Pin_Clip_Spare / DFR_Clip_Right": 20.494,
+      "Pin_Clip_Spare / Cell_Stop": 73.833,
+      "Pin_Clip_Spare / Grip_short": 88.372,
+      "Pin_Clip_Spare / Grip_shelf": 50.551,
+      "Pin_Clip_Spare / Grip_thick": 43.343,
+      "Pin_Clip_Spare / Grip_split": 77.995,
+      "Pin_Clip_Spare / Grip_comb": 26.992,
+      "Pin_Clip_Spare / Grip_grooves": 5.85,
+      "DFR_Clip_Left / DFR_Clip_Right": 3.994,
+      "DFR_Clip_Left / Cell_Stop": 75.418,
+      "DFR_Clip_Left / Grip_short": 105.546,
+      "DFR_Clip_Left / Grip_shelf": 63.24,
+      "DFR_Clip_Left / Grip_thick": 44.928,
+      "DFR_Clip_Left / Grip_split": 96.489,
+      "DFR_Clip_Left / Grip_comb": 45.486,
+      "DFR_Clip_Left / Grip_grooves": 12.857,
+      "DFR_Clip_Right / Cell_Stop": 76.596,
+      "DFR_Clip_Right / Grip_short": 121.145,
+      "DFR_Clip_Right / Grip_shelf": 76.167,
+      "DFR_Clip_Right / Grip_thick": 46.138,
+      "DFR_Clip_Right / Grip_split": 113.489,
+      "DFR_Clip_Right / Grip_comb": 62.486,
+      "DFR_Clip_Right / Grip_grooves": 28.477,
+      "Cell_Stop / Grip_short": 88.332,
+      "Cell_Stop / Grip_shelf": 37.377,
+      "Cell_Stop / Grip_thick": 2.496,
+      "Cell_Stop / Grip_split": 97.83,
+      "Cell_Stop / Grip_comb": 55.361,
+      "Cell_Stop / Grip_grooves": 40.123,
+      "Grip_short / Grip_shelf": 5.018,
+      "Grip_short / Grip_thick": 56.014,
+      "Grip_short / Grip_split": 9.509,
+      "Grip_short / Grip_comb": 10.747,
+      "Grip_short / Grip_grooves": 55.831,
+      "Grip_shelf / Grip_thick": 5.011,
+      "Grip_shelf / Grip_split": 11.245,
+      "Grip_shelf / Grip_comb": 9.51,
+      "Grip_shelf / Grip_grooves": 10.316,
+      "Grip_thick / Grip_split": 57.785,
+      "Grip_thick / Grip_comb": 11.238,
+      "Grip_thick / Grip_grooves": 9.499,
+      "Grip_split / Grip_comb": 5.992,
+      "Grip_split / Grip_grooves": 56.001,
+      "Grip_comb / Grip_grooves": 4.998
+    },
+    "machine": {
+      "archive_sha256": "0892722c745a6a89c82bfc2c84c453c9453ea2d9545d8654f8d03b5987939594",
+      "layout_sha256": "21af966b0e65b13146626b2d1e84907c9aec779074a22116948ae7e30bbeacc3",
+      "parts": [
+        "Long_Hinge_Holder",
+        "Touch_Paddle",
+        "DFR_Post_Bar",
+        "OP1_Rounded_End_Post",
+        "OP1_Connector_End_Post",
+        "Lift_Stop_Bar",
+        "Hinge_Pin",
+        "Pin_Clip",
+        "Pin_Clip_Spare",
+        "DFR_Clip_Left",
+        "DFR_Clip_Right",
+        "Cell_Stop",
+        "Grip_short",
+        "Grip_shelf",
+        "Grip_thick",
+        "Grip_split",
+        "Grip_comb",
+        "Grip_grooves"
+      ],
+      "minimum_separation_mm": 2.526,
+      "projected_part_separation_lower_bounds_mm": {
+        "Long_Hinge_Holder / Touch_Paddle": 15.8,
+        "Long_Hinge_Holder / DFR_Post_Bar": 40.926,
+        "Long_Hinge_Holder / OP1_Rounded_End_Post": 28.02,
+        "Long_Hinge_Holder / OP1_Connector_End_Post": 36.958,
+        "Long_Hinge_Holder / Lift_Stop_Bar": 25.517,
+        "Long_Hinge_Holder / Hinge_Pin": 62.521,
+        "Long_Hinge_Holder / Pin_Clip": 81.039,
+        "Long_Hinge_Holder / Pin_Clip_Spare": 81.039,
+        "Long_Hinge_Holder / DFR_Clip_Left": 83.476,
+        "Long_Hinge_Holder / DFR_Clip_Right": 87.531,
+        "Long_Hinge_Holder / Cell_Stop": 8.122,
+        "Long_Hinge_Holder / Grip_short": 29.455,
+        "Long_Hinge_Holder / Grip_shelf": 9.701,
+        "Long_Hinge_Holder / Grip_thick": 9.703,
+        "Long_Hinge_Holder / Grip_split": 55.292,
+        "Long_Hinge_Holder / Grip_comb": 47.202,
+        "Long_Hinge_Holder / Grip_grooves": 47.195,
+        "Touch_Paddle / DFR_Post_Bar": 48.183,
+        "Touch_Paddle / OP1_Rounded_End_Post": 12.829,
+        "Touch_Paddle / OP1_Connector_End_Post": 32.775,
+        "Touch_Paddle / Lift_Stop_Bar": 97.336,
+        "Touch_Paddle / Hinge_Pin": 69.953,
+        "Touch_Paddle / Pin_Clip": 92.584,
+        "Touch_Paddle / Pin_Clip_Spare": 89.091,
+        "Touch_Paddle / DFR_Clip_Left": 90.385,
+        "Touch_Paddle / DFR_Clip_Right": 90.385,
+        "Touch_Paddle / Cell_Stop": 8.354,
+        "Touch_Paddle / Grip_short": 100.736,
+        "Touch_Paddle / Grip_shelf": 51.272,
+        "Touch_Paddle / Grip_thick": 17.463,
+        "Touch_Paddle / Grip_split": 114.28,
+        "Touch_Paddle / Grip_comb": 73.761,
+        "Touch_Paddle / Grip_grooves": 56.76,
+        "DFR_Post_Bar / OP1_Rounded_End_Post": 29.206,
+        "DFR_Post_Bar / OP1_Connector_End_Post": 9.02,
+        "DFR_Post_Bar / Lift_Stop_Bar": 93.629,
+        "DFR_Post_Bar / Hinge_Pin": 3.57,
+        "DFR_Post_Bar / Pin_Clip": 28.013,
+        "DFR_Post_Bar / Pin_Clip_Spare": 22.417,
+        "DFR_Post_Bar / DFR_Clip_Left": 24.002,
+        "DFR_Post_Bar / DFR_Clip_Right": 24.002,
+        "DFR_Post_Bar / Cell_Stop": 36.452,
+        "DFR_Post_Bar / Grip_short": 89.847,
+        "DFR_Post_Bar / Grip_shelf": 38.89,
+        "DFR_Post_Bar / Grip_thick": 2.526,
+        "DFR_Post_Bar / Grip_split": 90.795,
+        "DFR_Post_Bar / Grip_comb": 39.792,
+        "DFR_Post_Bar / Grip_grooves": 4.795,
+        "OP1_Rounded_End_Post / OP1_Connector_End_Post": 13.798,
+        "OP1_Rounded_End_Post / Lift_Stop_Bar": 108.558,
+        "OP1_Rounded_End_Post / Hinge_Pin": 50.976,
+        "OP1_Rounded_End_Post / Pin_Clip": 79.473,
+        "OP1_Rounded_End_Post / Pin_Clip_Spare": 72.351,
+        "OP1_Rounded_End_Post / DFR_Clip_Left": 71.451,
+        "OP1_Rounded_End_Post / DFR_Clip_Right": 71.408,
+        "OP1_Rounded_End_Post / Cell_Stop": 15.319,
+        "OP1_Rounded_End_Post / Grip_short": 110.969,
+        "OP1_Rounded_End_Post / Grip_shelf": 59.966,
+        "OP1_Rounded_End_Post / Grip_thick": 8.961,
+        "OP1_Rounded_End_Post / Grip_split": 117.594,
+        "OP1_Rounded_End_Post / Grip_comb": 70.781,
+        "OP1_Rounded_End_Post / Grip_grooves": 44.363,
+        "OP1_Connector_End_Post / Lift_Stop_Bar": 109.721,
+        "OP1_Connector_End_Post / Hinge_Pin": 30.79,
+        "OP1_Connector_End_Post / Pin_Clip": 62.274,
+        "OP1_Connector_End_Post / Pin_Clip_Spare": 53.009,
+        "OP1_Connector_End_Post / DFR_Clip_Left": 51.266,
+        "OP1_Connector_End_Post / DFR_Clip_Right": 51.222,
+        "OP1_Connector_End_Post / Cell_Stop": 25.801,
+        "OP1_Connector_End_Post / Grip_short": 110.617,
+        "OP1_Connector_End_Post / Grip_shelf": 59.614,
+        "OP1_Connector_End_Post / Grip_thick": 8.609,
+        "OP1_Connector_End_Post / Grip_split": 112.714,
+        "OP1_Connector_End_Post / Grip_comb": 62.624,
+        "OP1_Connector_End_Post / Grip_grooves": 30.08,
+        "Lift_Stop_Bar / Hinge_Pin": 103.452,
+        "Lift_Stop_Bar / Pin_Clip": 92.598,
+        "Lift_Stop_Bar / Pin_Clip_Spare": 105.074,
+        "Lift_Stop_Bar / DFR_Clip_Left": 119.884,
+        "Lift_Stop_Bar / DFR_Clip_Right": 133.49,
+        "Lift_Stop_Bar / Cell_Stop": 89.122,
+        "Lift_Stop_Bar / Grip_short": 2.859,
+        "Lift_Stop_Bar / Grip_shelf": 3.737,
+        "Lift_Stop_Bar / Grip_thick": 53.48,
+        "Lift_Stop_Bar / Grip_split": 40.36,
+        "Lift_Stop_Bar / Grip_comb": 40.431,
+        "Lift_Stop_Bar / Grip_grooves": 66.142,
+        "Hinge_Pin / Pin_Clip": 18.067,
+        "Hinge_Pin / Pin_Clip_Spare": 6.647,
+        "Hinge_Pin / DFR_Clip_Left": 8.232,
+        "Hinge_Pin / DFR_Clip_Right": 8.232,
+        "Hinge_Pin / Cell_Stop": 58.222,
+        "Hinge_Pin / Grip_short": 93.04,
+        "Hinge_Pin / Grip_shelf": 45.788,
+        "Hinge_Pin / Grip_thick": 24.296,
+        "Hinge_Pin / Grip_split": 90.795,
+        "Hinge_Pin / Grip_comb": 39.792,
+        "Hinge_Pin / Grip_grooves": 4.795,
+        "Pin_Clip / Pin_Clip_Spare": 3.8,
+        "Pin_Clip / DFR_Clip_Left": 22.294,
+        "Pin_Clip / DFR_Clip_Right": 39.294,
+        "Pin_Clip / Cell_Stop": 79.263,
+        "Pin_Clip / Grip_short": 72.137,
+        "Pin_Clip / Grip_shelf": 43.681,
+        "Pin_Clip / Grip_thick": 43.143,
+        "Pin_Clip / Grip_split": 58.795,
+        "Pin_Clip / Grip_comb": 7.792,
+        "Pin_Clip / Grip_grooves": 5.65,
+        "Pin_Clip_Spare / DFR_Clip_Left": 3.294,
+        "Pin_Clip_Spare / DFR_Clip_Right": 20.294,
+        "Pin_Clip_Spare / Cell_Stop": 77.069,
+        "Pin_Clip_Spare / Grip_short": 88.099,
+        "Pin_Clip_Spare / Grip_shelf": 50.276,
+        "Pin_Clip_Spare / Grip_thick": 43.143,
+        "Pin_Clip_Spare / Grip_split": 77.795,
+        "Pin_Clip_Spare / Grip_comb": 26.792,
+        "Pin_Clip_Spare / Grip_grooves": 5.65,
+        "DFR_Clip_Left / DFR_Clip_Right": 3.794,
+        "DFR_Clip_Left / Cell_Stop": 78.654,
+        "DFR_Clip_Left / Grip_short": 105.28,
+        "DFR_Clip_Left / Grip_shelf": 62.958,
+        "DFR_Clip_Left / Grip_thick": 44.729,
+        "DFR_Clip_Left / Grip_split": 96.289,
+        "DFR_Clip_Left / Grip_comb": 45.286,
+        "DFR_Clip_Left / Grip_grooves": 12.578,
+        "DFR_Clip_Right / Cell_Stop": 80.39,
+        "DFR_Clip_Right / Grip_short": 120.886,
+        "DFR_Clip_Right / Grip_shelf": 75.887,
+        "DFR_Clip_Right / Grip_thick": 45.899,
+        "DFR_Clip_Right / Grip_split": 113.289,
+        "DFR_Clip_Right / Grip_comb": 62.286,
+        "DFR_Clip_Right / Grip_grooves": 28.232,
+        "Cell_Stop / Grip_short": 91.712,
+        "Cell_Stop / Grip_shelf": 40.933,
+        "Cell_Stop / Grip_thick": 5.732,
+        "Cell_Stop / Grip_split": 102.119,
+        "Cell_Stop / Grip_comb": 59.937,
+        "Cell_Stop / Grip_grooves": 43.713,
+        "Grip_short / Grip_shelf": 4.818,
+        "Grip_short / Grip_thick": 55.814,
+        "Grip_short / Grip_split": 9.309,
+        "Grip_short / Grip_comb": 10.477,
+        "Grip_short / Grip_grooves": 55.601,
+        "Grip_shelf / Grip_thick": 4.811,
+        "Grip_shelf / Grip_split": 10.97,
+        "Grip_shelf / Grip_comb": 9.31,
+        "Grip_shelf / Grip_grooves": 10.055,
+        "Grip_thick / Grip_split": 57.556,
+        "Grip_thick / Grip_comb": 10.963,
+        "Grip_thick / Grip_grooves": 9.299,
+        "Grip_split / Grip_comb": 5.792,
+        "Grip_split / Grip_grooves": 55.801,
+        "Grip_comb / Grip_grooves": 4.798
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "0892722c745a6a89c82bfc2c84c453c9453ea2d9545d8654f8d03b5987939594",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "carrier_foot": {
+      "largest_connected_mm2": 2604.99,
+      "islands": 1,
+      "x_span_mm": 59.0,
+      "y_span_mm": 67.6,
+      "holder_with_pads_mm2": 2036.59
+    },
+    "carrier_pads": {
+      "1": {
+        "tie_widths_mm": [
+          2.8,
+          2.8,
+          2.8,
+          2.8,
+          2.5,
+          2.5
+        ],
+        "solid_islands": 1
+      },
+      "2": {
+        "tie_widths_mm": [
+          2.6,
+          2.7,
+          2.5,
+          2.8,
+          2.0,
+          2.4
+        ],
+        "solid_islands": 1
+      },
+      "support_span_layer_163_mm": [
+        13.5,
+        13.3
+      ],
+      "support_span_layer_164_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "holder": {
+      "DFR_Clip_Left": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.94,
+            1.1729,
+            1.7311,
+            0.9689,
+            1.2045
+          ],
+          [
+            1.2,
+            1.1696,
+            1.7317,
+            0.9692,
+            1.2228
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3539,
+          4.5946,
+          4.5946,
+          4.5946,
+          4.5303,
+          4.5951,
+          4.5426
+        ]
+      },
+      "DFR_Clip_Right": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.94,
+            1.1729,
+            1.7311,
+            0.9689,
+            1.2045
+          ],
+          [
+            1.2,
+            1.1696,
+            1.7317,
+            0.9692,
+            1.2228
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3539,
+          4.5946,
+          4.5946,
+          4.5946,
+          4.5303,
+          4.5951,
+          4.5426
+        ]
+      },
+      "Pin_Clip": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.9249999999999998,
+          "min_leg": 0.878,
+          "slot": 0.665,
+          "middle": 0.604,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.565,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.864,
+          "slot": 0.6679999999999999,
+          "middle": 0.603,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "Pin_Clip_Spare": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.9249999999999998,
+          "min_leg": 0.878,
+          "slot": 0.665,
+          "middle": 0.604,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.565,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.864,
+          "slot": 0.6679999999999999,
+          "middle": 0.603,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "posts": {
+        "OP1_Rounded_End_Post": {
+          "bore_mm": 3.498,
+          "max_post_mm": 3.3193,
+          "diameter_difference_mm": 0.1787
+        },
+        "OP1_Connector_End_Post": {
+          "bore_mm": 3.498,
+          "max_post_mm": 3.3185,
+          "diameter_difference_mm": 0.1795
+        }
+      },
+      "part": {
+        "rod_radius": 3.8062,
+        "socket_0_collar_0_radial_gap": 0.0606,
+        "socket_0_collar_1_radial_gap": 0.0727,
+        "socket_2_collar_0_radial_gap": 0.0606,
+        "socket_2_collar_1_radial_gap": 0.0727,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 1.881,
+        "slide_core": 0,
+        "stop_radius": 0.8443,
+        "-1_web_mm": 2.5,
+        "1_web_mm": 2.5
+      },
+      "brim": {
+        "rod_radius": 13.529,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 4.6222,
+        "slide_core": 0,
+        "stop_radius": 5.7002
+      },
+      "support": {
+        "rod_radius": 6.8406,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 10.5514,
+        "slide_core": 0,
+        "stop_radius": 99.0
+      },
+      "stop_radius_mm": 0.9166,
+      "-1_land": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "-1_relief": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "1_land": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "1_relief": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "paddle": {
+        "rails": {
+          "-1": {
+            "min_section_mm2": 9.805,
+            "station_mm": 9.6,
+            "through_layers": 20,
+            "layer_backing": [
+              0.9927,
+              1.0,
+              0.9914,
+              0.9983,
+              0.9897,
+              0.9959,
+              0.9953,
+              0.9979,
+              0.9997,
+              0.9976,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.9998,
+              0.9986
+            ]
+          },
+          "1": {
+            "min_section_mm2": 9.802,
+            "station_mm": 9.6,
+            "through_layers": 20,
+            "layer_backing": [
+              0.9898,
+              0.9994,
+              0.9936,
+              0.9866,
+              0.9917,
+              0.9947,
+              0.9989,
+              0.9977,
+              0.9983,
+              0.9996,
+              0.9987,
+              0.9996,
+              0.9987,
+              0.9997,
+              0.9996,
+              0.9995,
+              0.9981,
+              0.9997,
+              0.9995
+            ]
+          }
+        },
+        "foot": {
+          "all_mm2": 1449.63,
+          "backed_by_part_mm2": 1449.63,
+          "rim_connected_to_part_mm2": 987.54,
+          "second_join_mm2": 472.75,
+          "unconnected_rim_mm2": 0.0
+        },
+        "posts": {
+          "-1": {
+            "diameter_mm": 2.8999,
+            "passage_gaps_mm": [
+              0.11,
+              0.11,
+              0.11,
+              0.11,
+              0.11,
+              0.11,
+              0.11
+            ],
+            "neck_mm": [
+              1.578,
+              1.8
+            ],
+            "layers": 12,
+            "seat_clearance_mm": [
+              0.0898,
+              0.0898,
+              0.0896
+            ]
+          },
+          "1": {
+            "diameter_mm": 2.8999,
+            "passage_gaps_mm": [
+              0.094,
+              0.094,
+              0.094,
+              0.094,
+              0.094,
+              0.094,
+              0.094
+            ],
+            "neck_mm": [
+              1.578,
+              1.8
+            ],
+            "layers": 12,
+            "seat_clearance_mm": [
+              0.0898,
+              0.0898,
+              0.09
+            ]
+          }
+        },
+        "engagement": {
+          "stations": 42,
+          "rest_gap_mm": 0.0102,
+          "lowest_face_above_switch_base_mm": 6.5375,
+          "margin_past_6_70_and_6_60_mm": [
+            0.1625,
+            0.0625
+          ],
+          "tip_plane_clearance_mm": 0.0179,
+          "available_press_mm": 0.8125,
+          "return_gap_mm": 0.0102,
+          "physical_switch_point_measured": false
+        },
+        "oval": [
+          {
+            "z_mm": 0.4,
+            "area_mm2": 48.141,
+            "centre_filled": true,
+            "bond_ratio": 1.0,
+            "width_mm": 5.39,
+            "length_mm": 8.99,
+            "other_area_mm2": 0.0
+          },
+          {
+            "z_mm": 0.6,
+            "area_mm2": 35.086,
+            "centre_filled": true,
+            "bond_ratio": 0.99999,
+            "width_mm": 4.71,
+            "length_mm": 8.04,
+            "other_area_mm2": 0.0
+          },
+          {
+            "z_mm": 0.8,
+            "area_mm2": 30.282,
+            "centre_filled": true,
+            "bond_ratio": 0.99989,
+            "width_mm": 4.35,
+            "length_mm": 7.65,
+            "other_area_mm2": 0.0
+          },
+          {
+            "z_mm": 0.94,
+            "area_mm2": 23.975,
+            "centre_filled": true,
+            "bond_ratio": 0.99595,
+            "width_mm": 3.85,
+            "length_mm": 6.81,
+            "other_area_mm2": 0.0
+          }
+        ],
+        "guide": {
+          "guide_rows": [
+            [
+              -1,
+              0.94,
+              0.2005,
+              3.218
+            ],
+            [
+              -1,
+              1.2,
+              0.2005,
+              3.2245
+            ],
+            [
+              -1,
+              1.4,
+              0.2005,
+              3.2223
+            ],
+            [
+              -1,
+              1.6,
+              0.2005,
+              3.2831
+            ],
+            [
+              -1,
+              1.8,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.0,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.2,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.4,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.6,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.8,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              3.0,
+              0.2005,
+              3.2156
+            ],
+            [
+              -1,
+              3.2,
+              0.2005,
+              3.185
+            ],
+            [
+              -1,
+              3.4,
+              0.2005,
+              3.131
+            ],
+            [
+              -1,
+              3.6,
+              0.2005,
+              3.131
+            ],
+            [
+              -1,
+              3.8,
+              0.2005,
+              3.1318
+            ],
+            [
+              -1,
+              4.0,
+              0.2005,
+              3.1318
+            ],
+            [
+              -1,
+              4.2,
+              0.2005,
+              2.476
+            ],
+            [
+              -1,
+              4.4,
+              0.2005,
+              2.3892
+            ],
+            [
+              -1,
+              4.6,
+              0.2005,
+              2.3081
+            ],
+            [
+              -1,
+              4.8,
+              0.2005,
+              2.2166
+            ],
+            [
+              -1,
+              5.0,
+              0.2005,
+              2.1299
+            ],
+            [
+              -1,
+              5.2,
+              0.2005,
+              2.0435
+            ],
+            [
+              -1,
+              5.4,
+              0.1996,
+              1.958
+            ],
+            [
+              -1,
+              5.6,
+              0.1996,
+              1.8716
+            ],
+            [
+              -1,
+              5.8,
+              0.1996,
+              1.7921
+            ],
+            [
+              -1,
+              6.0,
+              0.285,
+              1.6183
+            ],
+            [
+              -1,
+              6.2,
+              0.4537,
+              1.3573
+            ],
+            [
+              -1,
+              6.4,
+              0.6228,
+              1.1168
+            ],
+            [
+              1,
+              0.94,
+              0.2,
+              3.2243
+            ],
+            [
+              1,
+              1.2,
+              0.2,
+              3.2383
+            ],
+            [
+              1,
+              1.4,
+              0.2,
+              3.2322
+            ],
+            [
+              1,
+              1.6,
+              0.2,
+              3.2846
+            ],
+            [
+              1,
+              1.8,
+              0.2,
+              3.1993
+            ],
+            [
+              1,
+              2.0,
+              0.2,
+              3.1993
+            ],
+            [
+              1,
+              2.2,
+              0.2063,
+              3.1931
+            ],
+            [
+              1,
+              2.4,
+              0.2116,
+              3.1877
+            ],
+            [
+              1,
+              2.6,
+              0.217,
+              3.1824
+            ],
+            [
+              1,
+              2.8,
+              0.2224,
+              3.1918
+            ],
+            [
+              1,
+              3.0,
+              0.2287,
+              3.1872
+            ],
+            [
+              1,
+              3.2,
+              0.2341,
+              3.1371
+            ],
+            [
+              1,
+              3.4,
+              0.2395,
+              3.0919
+            ],
+            [
+              1,
+              3.6,
+              0.2458,
+              3.0856
+            ],
+            [
+              1,
+              3.8,
+              0.2512,
+              3.0802
+            ],
+            [
+              1,
+              4.0,
+              0.2566,
+              3.0748
+            ],
+            [
+              1,
+              4.2,
+              0.2616,
+              2.4154
+            ],
+            [
+              1,
+              4.4,
+              0.268,
+              2.3224
+            ],
+            [
+              1,
+              4.6,
+              0.2733,
+              2.2307
+            ],
+            [
+              1,
+              4.8,
+              0.2787,
+              2.1386
+            ],
+            [
+              1,
+              5.0,
+              0.285,
+              2.0458
+            ],
+            [
+              1,
+              5.2,
+              0.2904,
+              1.9541
+            ],
+            [
+              1,
+              5.4,
+              0.2958,
+              1.8619
+            ],
+            [
+              1,
+              5.6,
+              0.3012,
+              1.7774
+            ],
+            [
+              1,
+              5.8,
+              0.3075,
+              1.6861
+            ],
+            [
+              1,
+              6.0,
+              0.3781,
+              1.5201
+            ],
+            [
+              1,
+              6.2,
+              0.5126,
+              1.2993
+            ],
+            [
+              1,
+              6.4,
+              0.649,
+              1.0903
+            ]
+          ],
+          "holes_mm": {
+            "axle-1": {
+              "all": 1.7048,
+              "clean": 1.7048
+            },
+            "post-1": {
+              "all": 1.4001,
+              "clean": 1.4001
+            },
+            "bar-1": {
+              "all": 0.6198,
+              "clean": 0.6198
+            },
+            "axle1": {
+              "all": 1.7048,
+              "clean": 1.7048
+            },
+            "post1": {
+              "all": 1.4001,
+              "clean": 1.4001
+            },
+            "bar1": {
+              "all": 0.6198,
+              "clean": 0.6198
+            }
+          },
+          "switch": {
+            "lift_and_press_deg_gap_depth_mm": [
+              [
+                -5.356,
+                [
+                  [
+                    0.2787,
+                    1.2359
+                  ],
+                  [
+                    0.2102,
+                    0.9675
+                  ]
+                ]
+              ],
+              [
+                -5.1539,
+                [
+                  [
+                    0.2736,
+                    1.3671
+                  ],
+                  [
+                    0.205,
+                    1.1042
+                  ]
+                ]
+              ],
+              [
+                -4.9518,
+                [
+                  [
+                    0.2686,
+                    1.4935
+                  ],
+                  [
+                    0.1995,
+                    1.2409
+                  ]
+                ]
+              ],
+              [
+                -4.7497,
+                [
+                  [
+                    0.2638,
+                    1.62
+                  ],
+                  [
+                    0.1944,
+                    1.3776
+                  ]
+                ]
+              ],
+              [
+                -4.5476,
+                [
+                  [
+                    0.2591,
+                    1.7465
+                  ],
+                  [
+                    0.2005,
+                    1.5186
+                  ]
+                ]
+              ],
+              [
+                -4.3455,
+                [
+                  [
+                    0.2547,
+                    1.873
+                  ],
+                  [
+                    0.1957,
+                    1.6552
+                  ]
+                ]
+              ],
+              [
+                -4.1434,
+                [
+                  [
+                    0.2504,
+                    2.0033
+                  ],
+                  [
+                    0.1903,
+                    1.7919
+                  ]
+                ]
+              ],
+              [
+                -3.9413,
+                [
+                  [
+                    0.2462,
+                    2.1297
+                  ],
+                  [
+                    0.1955,
+                    1.9286
+                  ]
+                ]
+              ],
+              [
+                -3.7392,
+                [
+                  [
+                    0.2423,
+                    2.2562
+                  ],
+                  [
+                    0.1923,
+                    2.0653
+                  ]
+                ]
+              ],
+              [
+                -3.5371,
+                [
+                  [
+                    0.2385,
+                    2.3826
+                  ],
+                  [
+                    0.1886,
+                    2.2021
+                  ]
+                ]
+              ],
+              [
+                -3.335,
+                [
+                  [
+                    0.2349,
+                    2.5091
+                  ],
+                  [
+                    0.1842,
+                    2.342
+                  ]
+                ]
+              ],
+              [
+                -3.1329,
+                [
+                  [
+                    0.2314,
+                    2.6357
+                  ],
+                  [
+                    0.1903,
+                    2.4787
+                  ]
+                ]
+              ],
+              [
+                -2.9308,
+                [
+                  [
+                    0.2281,
+                    2.7622
+                  ],
+                  [
+                    0.1876,
+                    2.6153
+                  ]
+                ]
+              ],
+              [
+                -2.7288,
+                [
+                  [
+                    0.225,
+                    2.8913
+                  ],
+                  [
+                    0.1848,
+                    2.7521
+                  ]
+                ]
+              ],
+              [
+                -2.5267,
+                [
+                  [
+                    0.2221,
+                    3.0177
+                  ],
+                  [
+                    0.1879,
+                    2.8888
+                  ]
+                ]
+              ],
+              [
+                -2.3246,
+                [
+                  [
+                    0.2193,
+                    3.1442
+                  ],
+                  [
+                    0.1885,
+                    3.0256
+                  ]
+                ]
+              ],
+              [
+                -2.1225,
+                [
+                  [
+                    0.2167,
+                    3.2707
+                  ],
+                  [
+                    0.1855,
+                    3.1623
+                  ]
+                ]
+              ],
+              [
+                -1.9204,
+                [
+                  [
+                    0.2143,
+                    3.3972
+                  ],
+                  [
+                    0.1838,
+                    3.2991
+                  ]
+                ]
+              ],
+              [
+                -1.7183,
+                [
+                  [
+                    0.212,
+                    3.5237
+                  ],
+                  [
+                    0.1898,
+                    3.4376
+                  ]
+                ]
+              ],
+              [
+                -1.5162,
+                [
+                  [
+                    0.2099,
+                    3.6502
+                  ],
+                  [
+                    0.1885,
+                    3.5742
+                  ]
+                ]
+              ],
+              [
+                -1.3141,
+                [
+                  [
+                    0.208,
+                    3.7767
+                  ],
+                  [
+                    0.1865,
+                    3.7109
+                  ]
+                ]
+              ],
+              [
+                -1.112,
+                [
+                  [
+                    0.2062,
+                    3.9033
+                  ],
+                  [
+                    0.1858,
+                    3.8476
+                  ]
+                ]
+              ],
+              [
+                -0.9099,
+                [
+                  [
+                    0.2046,
+                    4.0299
+                  ],
+                  [
+                    0.1919,
+                    3.9843
+                  ]
+                ]
+              ],
+              [
+                -0.7078,
+                [
+                  [
+                    0.2032,
+                    4.1564
+                  ],
+                  [
+                    0.1915,
+                    4.121
+                  ]
+                ]
+              ],
+              [
+                -0.5057,
+                [
+                  [
+                    0.202,
+                    4.283
+                  ],
+                  [
+                    0.1915,
+                    4.2577
+                  ]
+                ]
+              ],
+              [
+                -0.3036,
+                [
+                  [
+                    0.2009,
+                    4.4096
+                  ],
+                  [
+                    0.1975,
+                    4.3944
+                  ]
+                ]
+              ],
+              [
+                -0.1016,
+                [
+                  [
+                    0.2,
+                    4.5362
+                  ],
+                  [
+                    0.197,
+                    4.5311
+                  ]
+                ]
+              ],
+              [
+                0.1005,
+                [
+                  [
+                    0.1974,
+                    4.6718
+                  ],
+                  [
+                    0.2026,
+                    4.6769
+                  ]
+                ]
+              ],
+              [
+                0.3026,
+                [
+                  [
+                    0.1911,
+                    4.8166
+                  ],
+                  [
+                    0.2079,
+                    4.8317
+                  ]
+                ]
+              ],
+              [
+                0.5047,
+                [
+                  [
+                    0.185,
+                    4.9613
+                  ],
+                  [
+                    0.213,
+                    4.9866
+                  ]
+                ]
+              ],
+              [
+                0.7068,
+                [
+                  [
+                    0.1782,
+                    5.106
+                  ],
+                  [
+                    0.2179,
+                    5.1415
+                  ]
+                ]
+              ],
+              [
+                0.9089,
+                [
+                  [
+                    0.1708,
+                    5.2508
+                  ],
+                  [
+                    0.2226,
+                    5.2963
+                  ]
+                ]
+              ],
+              [
+                1.111,
+                [
+                  [
+                    0.1646,
+                    5.3955
+                  ],
+                  [
+                    0.2271,
+                    5.4512
+                  ]
+                ]
+              ]
+            ],
+            "poses": 189,
+            "worst_case_mm": 0.018,
+            "reach_error_mm": [
+              -0.0125,
+              0.0102
+            ]
+          }
+        }
+      },
+      "studs": {
+        "-1": {
+          "neck_widths_mm": [
+            1.5778,
+            1.5778,
+            1.5776,
+            1.5789,
+            1.5784
+          ],
+          "head_height_mm": 1.7201
+        },
+        "1": {
+          "neck_widths_mm": [
+            1.5778,
+            1.5778,
+            1.5776,
+            1.5789,
+            1.5784
+          ],
+          "head_height_mm": 1.7201
+        }
+      }
+    },
+    "grips": {
+      "Grip_short": {
+        "layers": 251,
+        "first_body_join_mm2": 253.24,
+        "least_join_mm2": 16.07,
+        "bore_min_radius_mm": 3.8918,
+        "smallest_middle_radius_mm": 4.074,
+        "first_layer_reach_mm": 28.857,
+        "maximum_radius_mm": 29.989,
+        "open_pct": 48.3,
+        "visible_regions": 35,
+        "windows": 35,
+        "longest_opening_mm": 9.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.00909,
+            "ring": 1.00909,
+            "middle": 1.10807
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "Grip_shelf": {
+        "layers": 357,
+        "first_body_join_mm2": 347.06,
+        "least_join_mm2": 15.39,
+        "bore_min_radius_mm": 3.8939,
+        "smallest_middle_radius_mm": 4.0658,
+        "first_layer_reach_mm": 30.871,
+        "maximum_radius_mm": 31.992,
+        "open_pct": 52.79,
+        "visible_regions": 45,
+        "windows": 45,
+        "longest_opening_mm": 11.0,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.00909,
+            "ring": 1.04206,
+            "middle": 1.09991
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "Grip_thick": {
+        "layers": 357,
+        "first_body_join_mm2": 344.88,
+        "least_join_mm2": 19.38,
+        "bore_min_radius_mm": 3.8884,
+        "smallest_middle_radius_mm": 4.0753,
+        "first_layer_reach_mm": 30.863,
+        "maximum_radius_mm": 31.997,
+        "open_pct": 55.34,
+        "visible_regions": 45,
+        "windows": 45,
+        "longest_opening_mm": 11.4,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.00909,
+            "ring": 1.05024,
+            "middle": 1.15406
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "Grip_split": {
+        "layers": 385,
+        "first_body_join_mm2": 733.79,
+        "least_join_mm2": 15.03,
+        "bore_min_radius_mm": 3.8928,
+        "smallest_middle_radius_mm": 4.0669,
+        "first_layer_reach_mm": 24.994,
+        "maximum_radius_mm": 26.005,
+        "open_pct": 52.83,
+        "visible_regions": 44,
+        "windows": 44,
+        "longest_opening_mm": 12.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5283,
+            1.3656
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 385,
+          "first_body_join_mm2": 52.34,
+          "least_join_mm2": 15.03,
+          "bore_min_radius_mm": 3.8928,
+          "smallest_middle_radius_mm": 4.0669,
+          "first_layer_reach_mm": 6.8,
+          "maximum_radius_mm": 26.005,
+          "open_pct": 52.83,
+          "visible_regions": 44,
+          "windows": 44,
+          "longest_opening_mm": 12.2,
+          "full_rings": 21,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": []
+        },
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.18322,
+            "ring": 0.991,
+            "middle": 0.99628
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": false
+        }
+      },
+      "Grip_comb": {
+        "layers": 425,
+        "first_body_join_mm2": 734.09,
+        "least_join_mm2": 16.59,
+        "bore_min_radius_mm": 3.8924,
+        "smallest_middle_radius_mm": 4.0673,
+        "first_layer_reach_mm": 24.994,
+        "maximum_radius_mm": 28.008,
+        "open_pct": 50.65,
+        "visible_regions": 43,
+        "windows": 43,
+        "longest_opening_mm": 12.8,
+        "full_rings": 22,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [
+          {
+            "layer": 183,
+            "area_mm2": 0.18,
+            "machine_xy_bounds": [
+              97.2,
+              144.8,
+              97.7,
+              145.2
+            ],
+            "backed_fraction": 1.0,
+            "enclosed": false,
+            "capped": true,
+            "near_backing": true,
+            "strong_base": true
+          }
+        ],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5278,
+            1.3663
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 425,
+          "first_body_join_mm2": 52.62,
+          "least_join_mm2": 16.59,
+          "bore_min_radius_mm": 3.8924,
+          "smallest_middle_radius_mm": 4.0673,
+          "first_layer_reach_mm": 6.8,
+          "maximum_radius_mm": 28.008,
+          "open_pct": 50.65,
+          "visible_regions": 43,
+          "windows": 43,
+          "longest_opening_mm": 12.8,
+          "full_rings": 22,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": [
+            {
+              "layer": 183,
+              "area_mm2": 0.18,
+              "machine_xy_bounds": [
+                97.2,
+                144.8,
+                97.7,
+                145.2
+              ],
+              "backed_fraction": 1.0,
+              "enclosed": false,
+              "capped": true,
+              "near_backing": true,
+              "strong_base": true
+            }
+          ]
+        },
+        "gauges": {
+          "ratios_16x22": {
+            "little": 0.99205,
+            "ring": 0.99841,
+            "middle": 1.01818
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": false
+        }
+      },
+      "Grip_grooves": {
+        "layers": 400,
+        "first_body_join_mm2": 112.75,
+        "least_join_mm2": 15.86,
+        "bore_min_radius_mm": 3.8864,
+        "smallest_middle_radius_mm": 4.0722,
+        "first_layer_reach_mm": 15.225,
+        "maximum_radius_mm": 16.006,
+        "open_pct": 50.96,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 10.0,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [
+          {
+            "layer": 303,
+            "area_mm2": 1.17,
+            "machine_xy_bounds": [
+              131.0,
+              133.4,
+              132.0,
+              134.6
+            ],
+            "backed_fraction": 0.5641,
+            "enclosed": true,
+            "capped": true,
+            "near_backing": true,
+            "strong_base": true
+          }
+        ],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.04521,
+            "ring": 1.01603,
+            "middle": 1.01108
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      }
+    },
+    "views": {
+      "DFR_Clip_Left.png": "7df03b8860ce6ad7dc17a3942f5e69ad1e56ee41fd8bda9f09a4f10e3f3ceee1",
+      "DFR_Clip_Right.png": "7df03b8860ce6ad7dc17a3942f5e69ad1e56ee41fd8bda9f09a4f10e3f3ceee1",
+      "Grip_comb/gauges.png": "eff09fdbb9f73ba973069c13b274c4a492f77e45553238d13ca34ed1be0ce92a",
+      "Grip_comb/net.png": "c11524ac973636d1a3ef929555e355d7c5057842b759bfbbfac49758d4742c67",
+      "Grip_comb/peel/net.png": "c11524ac973636d1a3ef929555e355d7c5057842b759bfbbfac49758d4742c67",
+      "Grip_comb/peel/sections.png": "e7a368989372d2590b08377a4abb12fa1f5e397318303cea7b7b2551808f856f",
+      "Grip_comb/peel/side.png": "c6fc907b4a39a617ac2edab54c4eefe4777f3a56385747a97844352748bface6",
+      "Grip_comb/sections.png": "018ceedbc3c5aa6ef3fe01e861c8d89da77e615049b56900279292750a1f3853",
+      "Grip_comb/side.png": "03e80b977c554b46daf6ed44b7e5dd45c0486c8f783b5353db97a9d1c8a8c6ae",
+      "Grip_grooves/gauges.png": "2d6971eb63244ca0dc1ee908a1d98b3a68737c4c388e114bde6f6a4120e5574b",
+      "Grip_grooves/net.png": "18849d05ba79df16b312301e1c82cf27887c76e43301cfa58d6cfe4a21412127",
+      "Grip_grooves/sections.png": "4b4b71028a4a3418e6c07bcf07b63a7e238a17b2cf8a05ba22d443a0d29c977b",
+      "Grip_grooves/side.png": "ad1c733cddf4262cd394a572fe3950b77d8fb094dfe44726ccc0436c0f10c2f2",
+      "Grip_shelf/gauges.png": "9828975789ffb006ff7969765bff46f7bae92bf0c065372914f2cce537518b53",
+      "Grip_shelf/net.png": "b3869198100a0c5f8e72adbc4411e46e37ab0059cfb7356c361d86ced99364ab",
+      "Grip_shelf/sections.png": "a386bdca36dec607eae035d7d782458d74f85ff07098e28c5c6dff60d94dc0b1",
+      "Grip_shelf/side.png": "9c36a858934e8d62a4b6a1add1fae1cd00db6447ec490bf410d6252770ee4a1d",
+      "Grip_short/gauges.png": "9241a2a7f0e750a052d05c8633daf292df2e92700aafe82d5136e5a6cba9ac9c",
+      "Grip_short/net.png": "87a9e82c2c7c0a481ffcb7b6f70439a3659d590b31606b306af67edd3f89c5f9",
+      "Grip_short/sections.png": "db5ff40cf7400540089094871b2191a073957512b44cd58709014baf5c8e9d45",
+      "Grip_short/side.png": "88b53191e1fbbc02d3b15bc111b286520bff1aca82f7b3258f94d42e7fd74ec8",
+      "Grip_split/gauges.png": "5bc36d9cdfeb9395e65e3de82dab38fd19930fa346c355e84c5ef4a261cb14f0",
+      "Grip_split/net.png": "a537480c0fbb342355ccd4b5de368bbc6fb52067bcceaac6f90221a9e52b4e48",
+      "Grip_split/peel/net.png": "a537480c0fbb342355ccd4b5de368bbc6fb52067bcceaac6f90221a9e52b4e48",
+      "Grip_split/peel/sections.png": "9f1936732357e791ac6cfdcd893f089c956bc30950d3c937197396c85c00c52e",
+      "Grip_split/peel/side.png": "26ef5fee8603f50d1841f87ec49dddfc889ee128435e725a587f602754b5f791",
+      "Grip_split/sections.png": "6b8f135df4069182f15758f7e467dc81ed21ec5407cda8d1fbc02473cc3fd3ac",
+      "Grip_split/side.png": "aa3a84d921a5d8e9bc805ca86dc59645d6273187dc334e74a3f6711c4481f1c5",
+      "Grip_thick/gauges.png": "4c02513db572e42199b25ee6ee821183cacd565e2dc0b56b7f2a929511e066cd",
+      "Grip_thick/net.png": "b636a48e89fe458d218389d3bcd36a3ec8534ef74300b7f99ff0687c8bb7d049",
+      "Grip_thick/sections.png": "1c3ef60f3584e65a6f49eb44e7a15af4bebbbc39675f1244f06ae3ba21100de3",
+      "Grip_thick/side.png": "28eb21be397302c03f883d7794a510e53164586e2cc2ea0f4e90c88ac573e308",
+      "contact.png": "ddad727ddd0bcc70eabc04d2fdd9d6ec8f267fbc9289eece10cd2dfadc87f677",
+      "oval.png": "2a348e2cbb3242da178055e8f6cceb32acafecc288fa546d6232322c3f5c3392",
+      "plate_1.png": "d94783c390cf5225e254572efa448ce221a3a3008bc4ce25e8dcf4f27dd297ac",
+      "rail-sections.png": "8ed156d76e525f7edba06507aa2c97676aa43c736672b4543aacd24ada9703b6",
+      "sections.png": "6d7d163a45acfd06fdd60cff2531e65dac92d42bd93b2f4a25ff930838238e37",
+      "top_1.png": "4faab239322fc43fc392ffd42007ff88fb449228498aa70bce95f0ad3774eb2e"
+    }
+  },
+  "reopened": {
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 531.92,
+          "continuous_to_bed_mm2": 531.92,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 447.04,
+          "continuous_to_bed_mm2": 446.06,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 363.36,
+          "continuous_to_bed_mm2": 361.32,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.94,
+          "contact_mm2": 286.88,
+          "continuous_to_bed_mm2": 283.9,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 198.78,
+          "continuous_to_bed_mm2": 195.24,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 122.92,
+          "continuous_to_bed_mm2": 118.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 122.13,
+          "continuous_to_bed_mm2": 116.75,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.8,
+          "contact_mm2": 121.88,
+          "continuous_to_bed_mm2": 115.41,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 122.02,
+          "continuous_to_bed_mm2": 114.27,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 121.84,
+          "continuous_to_bed_mm2": 113.17,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 121.65,
+          "continuous_to_bed_mm2": 112.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 121.64,
+          "continuous_to_bed_mm2": 111.31,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 121.35,
+          "continuous_to_bed_mm2": 110.21,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 121.45,
+          "continuous_to_bed_mm2": 109.21,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "bd983bf4ed1e3b20852c4fddc294c17231015e7680e622a9231ac9501652a2f3",
+      "width_setting_mm": 12.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          10.50708,
+          10.500910000000001
+        ],
+        [
+          72.02105,
+          72.01488
+        ]
+      ],
+      "connected_bed_area_mm2": 2580.56,
+      "total_deposited_bed_area_mm2": 2580.56,
+      "second_layer_area_mm2": 533.0,
+      "second_layer_overlap_with_connected_base_mm2": 531.92,
+      "minimum_bed_edge_mm": 10.26,
+      "minimum_other_part_gap_first_two_layers_mm": 3.19
+    },
+    "tower_layers": 425,
+    "gcode_sha256": "fbe21a1c538390156a9720b34050da5e3808cdbcd1d74e7742993e4cf8e6172e",
+    "materials": {
+      "id": "1",
+      "tray_info_idx": "GFG99",
+      "type": "PETG",
+      "color": "#AF7933",
+      "used_m": "18.95",
+      "used_g": "57.89",
+      "group_id": "0",
+      "nozzle_diameter": "0.40",
+      "volume_type": "Standard",
+      "used_for_object": "true",
+      "used_for_support": "true",
+      "directly_used": "true",
+      "total_load_time": "28.00",
+      "total_unload_time": "0.00"
+    },
+    "archive": "bd983bf4ed1e3b20852c4fddc294c17231015e7680e622a9231ac9501652a2f3",
+    "heights": {},
+    "rod": {},
+    "parts": {
+      "Long_Hinge_Holder": {
+        "layers": 304,
+        "contact_mm2": 2036.32,
+        "with_brim_mm2": 2774.92,
+        "second_layer_join_mm2": 2026.92,
+        "floating": []
+      },
+      "Touch_Paddle": {
+        "layers": 52,
+        "contact_mm2": 474.08,
+        "with_brim_mm2": 1449.23,
+        "second_layer_join_mm2": 472.7,
+        "floating": []
+      },
+      "DFR_Post_Bar": {
+        "layers": 12,
+        "contact_mm2": 428.24,
+        "with_brim_mm2": 428.24,
+        "second_layer_join_mm2": 426.05,
+        "floating": []
+      },
+      "OP1_Rounded_End_Post": {
+        "layers": 38,
+        "contact_mm2": 24.7,
+        "with_brim_mm2": 219.53,
+        "second_layer_join_mm2": 24.52,
+        "floating": []
+      },
+      "OP1_Connector_End_Post": {
+        "layers": 36,
+        "contact_mm2": 28.11,
+        "with_brim_mm2": 228.11,
+        "second_layer_join_mm2": 28.11,
+        "floating": []
+      },
+      "Lift_Stop_Bar": {
+        "layers": 12,
+        "contact_mm2": 66.16,
+        "with_brim_mm2": 66.16,
+        "second_layer_join_mm2": 66.08,
+        "floating": []
+      },
+      "Hinge_Pin": {
+        "layers": 13,
+        "contact_mm2": 310.66,
+        "with_brim_mm2": 310.66,
+        "second_layer_join_mm2": 307.02,
+        "floating": []
+      },
+      "Pin_Clip": {
+        "layers": 6,
+        "contact_mm2": 186.5,
+        "with_brim_mm2": 186.5,
+        "second_layer_join_mm2": 183.37,
+        "floating": []
+      },
+      "Pin_Clip_Spare": {
+        "layers": 6,
+        "contact_mm2": 186.5,
+        "with_brim_mm2": 186.5,
+        "second_layer_join_mm2": 183.37,
+        "floating": []
+      },
+      "DFR_Clip_Left": {
+        "layers": 7,
+        "contact_mm2": 122.58,
+        "with_brim_mm2": 122.58,
+        "second_layer_join_mm2": 120.8,
+        "floating": []
+      },
+      "DFR_Clip_Right": {
+        "layers": 7,
+        "contact_mm2": 122.58,
+        "with_brim_mm2": 122.58,
+        "second_layer_join_mm2": 120.8,
+        "floating": []
+      },
+      "Cell_Stop": {
+        "layers": 40,
+        "contact_mm2": 9.81,
+        "with_brim_mm2": 92.96,
+        "second_layer_join_mm2": 9.81,
+        "floating": []
+      },
+      "Grip_short": {
+        "layers": 251,
+        "contact_mm2": 676.79,
+        "with_brim_mm2": 676.79,
+        "second_layer_join_mm2": 253.15,
+        "floating": []
+      },
+      "Grip_shelf": {
+        "layers": 357,
+        "contact_mm2": 740.93,
+        "with_brim_mm2": 740.93,
+        "second_layer_join_mm2": 346.81,
+        "floating": []
+      },
+      "Grip_thick": {
+        "layers": 357,
+        "contact_mm2": 685.37,
+        "with_brim_mm2": 685.37,
+        "second_layer_join_mm2": 344.78,
+        "floating": []
+      },
+      "Grip_split": {
+        "layers": 385,
+        "contact_mm2": 1273.17,
+        "with_brim_mm2": 1273.17,
+        "second_layer_join_mm2": 733.32,
+        "floating": []
+      },
+      "Grip_comb": {
+        "layers": 425,
+        "contact_mm2": 1273.18,
+        "with_brim_mm2": 1273.18,
+        "second_layer_join_mm2": 733.77,
+        "floating": []
+      },
+      "Grip_grooves": {
+        "layers": 400,
+        "contact_mm2": 558.31,
+        "with_brim_mm2": 558.31,
+        "second_layer_join_mm2": 112.5,
+        "floating": []
+      }
+    },
+    "full_width_gaps": {
+      "Long_Hinge_Holder / Touch_Paddle": 9.558,
+      "Long_Hinge_Holder / DFR_Post_Bar": 39.368,
+      "Long_Hinge_Holder / OP1_Rounded_End_Post": 20.603,
+      "Long_Hinge_Holder / OP1_Connector_End_Post": 27.187,
+      "Long_Hinge_Holder / Lift_Stop_Bar": 23.775,
+      "Long_Hinge_Holder / Hinge_Pin": 61.035,
+      "Long_Hinge_Holder / Pin_Clip": 79.697,
+      "Long_Hinge_Holder / Pin_Clip_Spare": 79.697,
+      "Long_Hinge_Holder / DFR_Clip_Left": 81.925,
+      "Long_Hinge_Holder / DFR_Clip_Right": 85.727,
+      "Long_Hinge_Holder / Cell_Stop": 3.036,
+      "Long_Hinge_Holder / Grip_short": 27.464,
+      "Long_Hinge_Holder / Grip_shelf": 8.358,
+      "Long_Hinge_Holder / Grip_thick": 8.36,
+      "Long_Hinge_Holder / Grip_split": 53.291,
+      "Long_Hinge_Holder / Grip_comb": 45.859,
+      "Long_Hinge_Holder / Grip_grooves": 45.853,
+      "Touch_Paddle / DFR_Post_Bar": 46.344,
+      "Touch_Paddle / OP1_Rounded_End_Post": 5.686,
+      "Touch_Paddle / OP1_Connector_End_Post": 25.519,
+      "Touch_Paddle / Lift_Stop_Bar": 92.786,
+      "Touch_Paddle / Hinge_Pin": 68.114,
+      "Touch_Paddle / Pin_Clip": 89.654,
+      "Touch_Paddle / Pin_Clip_Spare": 87.006,
+      "Touch_Paddle / DFR_Clip_Left": 88.546,
+      "Touch_Paddle / DFR_Clip_Right": 88.546,
+      "Touch_Paddle / Cell_Stop": 2.3,
+      "Touch_Paddle / Grip_short": 96.097,
+      "Touch_Paddle / Grip_shelf": 46.517,
+      "Touch_Paddle / Grip_thick": 15.624,
+      "Touch_Paddle / Grip_split": 109.546,
+      "Touch_Paddle / Grip_comb": 69.492,
+      "Touch_Paddle / Grip_grooves": 54.014,
+      "DFR_Post_Bar / OP1_Rounded_End_Post": 24.108,
+      "DFR_Post_Bar / OP1_Connector_End_Post": 3.801,
+      "DFR_Post_Bar / Lift_Stop_Bar": 93.887,
+      "DFR_Post_Bar / Hinge_Pin": 3.77,
+      "DFR_Post_Bar / Pin_Clip": 28.293,
+      "DFR_Post_Bar / Pin_Clip_Spare": 22.617,
+      "DFR_Post_Bar / DFR_Clip_Left": 24.202,
+      "DFR_Post_Bar / DFR_Clip_Right": 24.202,
+      "DFR_Post_Bar / Cell_Stop": 33.216,
+      "DFR_Post_Bar / Grip_short": 90.052,
+      "DFR_Post_Bar / Grip_shelf": 39.103,
+      "DFR_Post_Bar / Grip_thick": 2.726,
+      "DFR_Post_Bar / Grip_split": 90.995,
+      "DFR_Post_Bar / Grip_comb": 39.992,
+      "DFR_Post_Bar / Grip_grooves": 4.995,
+      "OP1_Rounded_End_Post / OP1_Connector_End_Post": 3.283,
+      "OP1_Rounded_End_Post / Lift_Stop_Bar": 103.453,
+      "OP1_Rounded_End_Post / Hinge_Pin": 45.878,
+      "OP1_Rounded_End_Post / Pin_Clip": 72.585,
+      "OP1_Rounded_End_Post / Pin_Clip_Spare": 66.191,
+      "OP1_Rounded_End_Post / DFR_Clip_Left": 66.31,
+      "OP1_Rounded_End_Post / DFR_Clip_Right": 66.31,
+      "OP1_Rounded_End_Post / Cell_Stop": 6.739,
+      "OP1_Rounded_End_Post / Grip_short": 105.864,
+      "OP1_Rounded_End_Post / Grip_shelf": 54.861,
+      "OP1_Rounded_End_Post / Grip_thick": 3.856,
+      "OP1_Rounded_End_Post / Grip_split": 111.223,
+      "OP1_Rounded_End_Post / Grip_comb": 63.818,
+      "OP1_Rounded_End_Post / Grip_grooves": 37.259,
+      "OP1_Connector_End_Post / Lift_Stop_Bar": 103.809,
+      "OP1_Connector_End_Post / Hinge_Pin": 25.571,
+      "OP1_Connector_End_Post / Pin_Clip": 54.977,
+      "OP1_Connector_End_Post / Pin_Clip_Spare": 46.394,
+      "OP1_Connector_End_Post / DFR_Clip_Left": 46.003,
+      "OP1_Connector_End_Post / DFR_Clip_Right": 46.003,
+      "OP1_Connector_End_Post / Cell_Stop": 13.893,
+      "OP1_Connector_End_Post / Grip_short": 105.408,
+      "OP1_Connector_End_Post / Grip_shelf": 54.405,
+      "OP1_Connector_End_Post / Grip_thick": 3.4,
+      "OP1_Connector_End_Post / Grip_split": 106.917,
+      "OP1_Connector_End_Post / Grip_comb": 56.391,
+      "OP1_Connector_End_Post / Grip_grooves": 22.97,
+      "Lift_Stop_Bar / Hinge_Pin": 103.728,
+      "Lift_Stop_Bar / Pin_Clip": 92.878,
+      "Lift_Stop_Bar / Pin_Clip_Spare": 105.357,
+      "Lift_Stop_Bar / DFR_Clip_Left": 120.166,
+      "Lift_Stop_Bar / DFR_Clip_Right": 133.768,
+      "Lift_Stop_Bar / Cell_Stop": 85.886,
+      "Lift_Stop_Bar / Grip_short": 3.059,
+      "Lift_Stop_Bar / Grip_shelf": 4.019,
+      "Lift_Stop_Bar / Grip_thick": 53.691,
+      "Lift_Stop_Bar / Grip_split": 40.559,
+      "Lift_Stop_Bar / Grip_comb": 40.642,
+      "Lift_Stop_Bar / Grip_grooves": 66.422,
+      "Hinge_Pin / Pin_Clip": 18.327,
+      "Hinge_Pin / Pin_Clip_Spare": 6.847,
+      "Hinge_Pin / DFR_Clip_Left": 8.432,
+      "Hinge_Pin / DFR_Clip_Right": 8.432,
+      "Hinge_Pin / Cell_Stop": 54.986,
+      "Hinge_Pin / Grip_short": 93.286,
+      "Hinge_Pin / Grip_shelf": 46.064,
+      "Hinge_Pin / Grip_thick": 24.496,
+      "Hinge_Pin / Grip_split": 90.995,
+      "Hinge_Pin / Grip_comb": 39.992,
+      "Hinge_Pin / Grip_grooves": 4.995,
+      "Pin_Clip / Pin_Clip_Spare": 4.0,
+      "Pin_Clip / DFR_Clip_Left": 22.494,
+      "Pin_Clip / DFR_Clip_Right": 39.494,
+      "Pin_Clip / Cell_Stop": 75.398,
+      "Pin_Clip / Grip_short": 72.416,
+      "Pin_Clip / Grip_shelf": 43.91,
+      "Pin_Clip / Grip_thick": 43.343,
+      "Pin_Clip / Grip_split": 58.995,
+      "Pin_Clip / Grip_comb": 7.992,
+      "Pin_Clip / Grip_grooves": 5.85,
+      "Pin_Clip_Spare / DFR_Clip_Left": 3.494,
+      "Pin_Clip_Spare / DFR_Clip_Right": 20.494,
+      "Pin_Clip_Spare / Cell_Stop": 73.833,
+      "Pin_Clip_Spare / Grip_short": 88.372,
+      "Pin_Clip_Spare / Grip_shelf": 50.551,
+      "Pin_Clip_Spare / Grip_thick": 43.343,
+      "Pin_Clip_Spare / Grip_split": 77.995,
+      "Pin_Clip_Spare / Grip_comb": 26.992,
+      "Pin_Clip_Spare / Grip_grooves": 5.85,
+      "DFR_Clip_Left / DFR_Clip_Right": 3.994,
+      "DFR_Clip_Left / Cell_Stop": 75.418,
+      "DFR_Clip_Left / Grip_short": 105.546,
+      "DFR_Clip_Left / Grip_shelf": 63.24,
+      "DFR_Clip_Left / Grip_thick": 44.928,
+      "DFR_Clip_Left / Grip_split": 96.489,
+      "DFR_Clip_Left / Grip_comb": 45.486,
+      "DFR_Clip_Left / Grip_grooves": 12.857,
+      "DFR_Clip_Right / Cell_Stop": 76.596,
+      "DFR_Clip_Right / Grip_short": 121.145,
+      "DFR_Clip_Right / Grip_shelf": 76.167,
+      "DFR_Clip_Right / Grip_thick": 46.138,
+      "DFR_Clip_Right / Grip_split": 113.489,
+      "DFR_Clip_Right / Grip_comb": 62.486,
+      "DFR_Clip_Right / Grip_grooves": 28.477,
+      "Cell_Stop / Grip_short": 88.332,
+      "Cell_Stop / Grip_shelf": 37.377,
+      "Cell_Stop / Grip_thick": 2.496,
+      "Cell_Stop / Grip_split": 97.83,
+      "Cell_Stop / Grip_comb": 55.361,
+      "Cell_Stop / Grip_grooves": 40.123,
+      "Grip_short / Grip_shelf": 5.018,
+      "Grip_short / Grip_thick": 56.014,
+      "Grip_short / Grip_split": 9.509,
+      "Grip_short / Grip_comb": 10.747,
+      "Grip_short / Grip_grooves": 55.831,
+      "Grip_shelf / Grip_thick": 5.011,
+      "Grip_shelf / Grip_split": 11.245,
+      "Grip_shelf / Grip_comb": 9.51,
+      "Grip_shelf / Grip_grooves": 10.316,
+      "Grip_thick / Grip_split": 57.785,
+      "Grip_thick / Grip_comb": 11.238,
+      "Grip_thick / Grip_grooves": 9.499,
+      "Grip_split / Grip_comb": 5.992,
+      "Grip_split / Grip_grooves": 56.001,
+      "Grip_comb / Grip_grooves": 4.998
+    },
+    "machine": {
+      "archive_sha256": "bd983bf4ed1e3b20852c4fddc294c17231015e7680e622a9231ac9501652a2f3",
+      "layout_sha256": "21af966b0e65b13146626b2d1e84907c9aec779074a22116948ae7e30bbeacc3",
+      "parts": [
+        "Long_Hinge_Holder",
+        "Touch_Paddle",
+        "DFR_Post_Bar",
+        "OP1_Rounded_End_Post",
+        "OP1_Connector_End_Post",
+        "Lift_Stop_Bar",
+        "Hinge_Pin",
+        "Pin_Clip",
+        "Pin_Clip_Spare",
+        "DFR_Clip_Left",
+        "DFR_Clip_Right",
+        "Cell_Stop",
+        "Grip_short",
+        "Grip_shelf",
+        "Grip_thick",
+        "Grip_split",
+        "Grip_comb",
+        "Grip_grooves"
+      ],
+      "minimum_separation_mm": 2.526,
+      "projected_part_separation_lower_bounds_mm": {
+        "Long_Hinge_Holder / Touch_Paddle": 15.8,
+        "Long_Hinge_Holder / DFR_Post_Bar": 40.926,
+        "Long_Hinge_Holder / OP1_Rounded_End_Post": 28.02,
+        "Long_Hinge_Holder / OP1_Connector_End_Post": 36.958,
+        "Long_Hinge_Holder / Lift_Stop_Bar": 25.517,
+        "Long_Hinge_Holder / Hinge_Pin": 62.521,
+        "Long_Hinge_Holder / Pin_Clip": 81.039,
+        "Long_Hinge_Holder / Pin_Clip_Spare": 81.039,
+        "Long_Hinge_Holder / DFR_Clip_Left": 83.476,
+        "Long_Hinge_Holder / DFR_Clip_Right": 87.531,
+        "Long_Hinge_Holder / Cell_Stop": 8.122,
+        "Long_Hinge_Holder / Grip_short": 29.455,
+        "Long_Hinge_Holder / Grip_shelf": 9.701,
+        "Long_Hinge_Holder / Grip_thick": 9.703,
+        "Long_Hinge_Holder / Grip_split": 55.292,
+        "Long_Hinge_Holder / Grip_comb": 47.202,
+        "Long_Hinge_Holder / Grip_grooves": 47.195,
+        "Touch_Paddle / DFR_Post_Bar": 48.183,
+        "Touch_Paddle / OP1_Rounded_End_Post": 12.829,
+        "Touch_Paddle / OP1_Connector_End_Post": 32.775,
+        "Touch_Paddle / Lift_Stop_Bar": 97.336,
+        "Touch_Paddle / Hinge_Pin": 69.953,
+        "Touch_Paddle / Pin_Clip": 92.584,
+        "Touch_Paddle / Pin_Clip_Spare": 89.091,
+        "Touch_Paddle / DFR_Clip_Left": 90.385,
+        "Touch_Paddle / DFR_Clip_Right": 90.385,
+        "Touch_Paddle / Cell_Stop": 8.354,
+        "Touch_Paddle / Grip_short": 100.736,
+        "Touch_Paddle / Grip_shelf": 51.272,
+        "Touch_Paddle / Grip_thick": 17.463,
+        "Touch_Paddle / Grip_split": 114.28,
+        "Touch_Paddle / Grip_comb": 73.761,
+        "Touch_Paddle / Grip_grooves": 56.76,
+        "DFR_Post_Bar / OP1_Rounded_End_Post": 29.206,
+        "DFR_Post_Bar / OP1_Connector_End_Post": 9.02,
+        "DFR_Post_Bar / Lift_Stop_Bar": 93.629,
+        "DFR_Post_Bar / Hinge_Pin": 3.57,
+        "DFR_Post_Bar / Pin_Clip": 28.013,
+        "DFR_Post_Bar / Pin_Clip_Spare": 22.417,
+        "DFR_Post_Bar / DFR_Clip_Left": 24.002,
+        "DFR_Post_Bar / DFR_Clip_Right": 24.002,
+        "DFR_Post_Bar / Cell_Stop": 36.452,
+        "DFR_Post_Bar / Grip_short": 89.847,
+        "DFR_Post_Bar / Grip_shelf": 38.89,
+        "DFR_Post_Bar / Grip_thick": 2.526,
+        "DFR_Post_Bar / Grip_split": 90.795,
+        "DFR_Post_Bar / Grip_comb": 39.792,
+        "DFR_Post_Bar / Grip_grooves": 4.795,
+        "OP1_Rounded_End_Post / OP1_Connector_End_Post": 13.798,
+        "OP1_Rounded_End_Post / Lift_Stop_Bar": 108.558,
+        "OP1_Rounded_End_Post / Hinge_Pin": 50.976,
+        "OP1_Rounded_End_Post / Pin_Clip": 79.473,
+        "OP1_Rounded_End_Post / Pin_Clip_Spare": 72.351,
+        "OP1_Rounded_End_Post / DFR_Clip_Left": 71.451,
+        "OP1_Rounded_End_Post / DFR_Clip_Right": 71.408,
+        "OP1_Rounded_End_Post / Cell_Stop": 15.319,
+        "OP1_Rounded_End_Post / Grip_short": 110.969,
+        "OP1_Rounded_End_Post / Grip_shelf": 59.966,
+        "OP1_Rounded_End_Post / Grip_thick": 8.961,
+        "OP1_Rounded_End_Post / Grip_split": 117.594,
+        "OP1_Rounded_End_Post / Grip_comb": 70.781,
+        "OP1_Rounded_End_Post / Grip_grooves": 44.363,
+        "OP1_Connector_End_Post / Lift_Stop_Bar": 109.721,
+        "OP1_Connector_End_Post / Hinge_Pin": 30.79,
+        "OP1_Connector_End_Post / Pin_Clip": 62.274,
+        "OP1_Connector_End_Post / Pin_Clip_Spare": 53.009,
+        "OP1_Connector_End_Post / DFR_Clip_Left": 51.266,
+        "OP1_Connector_End_Post / DFR_Clip_Right": 51.222,
+        "OP1_Connector_End_Post / Cell_Stop": 25.801,
+        "OP1_Connector_End_Post / Grip_short": 110.617,
+        "OP1_Connector_End_Post / Grip_shelf": 59.614,
+        "OP1_Connector_End_Post / Grip_thick": 8.609,
+        "OP1_Connector_End_Post / Grip_split": 112.714,
+        "OP1_Connector_End_Post / Grip_comb": 62.624,
+        "OP1_Connector_End_Post / Grip_grooves": 30.08,
+        "Lift_Stop_Bar / Hinge_Pin": 103.452,
+        "Lift_Stop_Bar / Pin_Clip": 92.598,
+        "Lift_Stop_Bar / Pin_Clip_Spare": 105.074,
+        "Lift_Stop_Bar / DFR_Clip_Left": 119.884,
+        "Lift_Stop_Bar / DFR_Clip_Right": 133.49,
+        "Lift_Stop_Bar / Cell_Stop": 89.122,
+        "Lift_Stop_Bar / Grip_short": 2.859,
+        "Lift_Stop_Bar / Grip_shelf": 3.737,
+        "Lift_Stop_Bar / Grip_thick": 53.48,
+        "Lift_Stop_Bar / Grip_split": 40.36,
+        "Lift_Stop_Bar / Grip_comb": 40.431,
+        "Lift_Stop_Bar / Grip_grooves": 66.142,
+        "Hinge_Pin / Pin_Clip": 18.067,
+        "Hinge_Pin / Pin_Clip_Spare": 6.647,
+        "Hinge_Pin / DFR_Clip_Left": 8.232,
+        "Hinge_Pin / DFR_Clip_Right": 8.232,
+        "Hinge_Pin / Cell_Stop": 58.222,
+        "Hinge_Pin / Grip_short": 93.04,
+        "Hinge_Pin / Grip_shelf": 45.788,
+        "Hinge_Pin / Grip_thick": 24.296,
+        "Hinge_Pin / Grip_split": 90.795,
+        "Hinge_Pin / Grip_comb": 39.792,
+        "Hinge_Pin / Grip_grooves": 4.795,
+        "Pin_Clip / Pin_Clip_Spare": 3.8,
+        "Pin_Clip / DFR_Clip_Left": 22.294,
+        "Pin_Clip / DFR_Clip_Right": 39.294,
+        "Pin_Clip / Cell_Stop": 79.263,
+        "Pin_Clip / Grip_short": 72.137,
+        "Pin_Clip / Grip_shelf": 43.681,
+        "Pin_Clip / Grip_thick": 43.143,
+        "Pin_Clip / Grip_split": 58.795,
+        "Pin_Clip / Grip_comb": 7.792,
+        "Pin_Clip / Grip_grooves": 5.65,
+        "Pin_Clip_Spare / DFR_Clip_Left": 3.294,
+        "Pin_Clip_Spare / DFR_Clip_Right": 20.294,
+        "Pin_Clip_Spare / Cell_Stop": 77.069,
+        "Pin_Clip_Spare / Grip_short": 88.099,
+        "Pin_Clip_Spare / Grip_shelf": 50.276,
+        "Pin_Clip_Spare / Grip_thick": 43.143,
+        "Pin_Clip_Spare / Grip_split": 77.795,
+        "Pin_Clip_Spare / Grip_comb": 26.792,
+        "Pin_Clip_Spare / Grip_grooves": 5.65,
+        "DFR_Clip_Left / DFR_Clip_Right": 3.794,
+        "DFR_Clip_Left / Cell_Stop": 78.654,
+        "DFR_Clip_Left / Grip_short": 105.28,
+        "DFR_Clip_Left / Grip_shelf": 62.958,
+        "DFR_Clip_Left / Grip_thick": 44.729,
+        "DFR_Clip_Left / Grip_split": 96.289,
+        "DFR_Clip_Left / Grip_comb": 45.286,
+        "DFR_Clip_Left / Grip_grooves": 12.578,
+        "DFR_Clip_Right / Cell_Stop": 80.39,
+        "DFR_Clip_Right / Grip_short": 120.886,
+        "DFR_Clip_Right / Grip_shelf": 75.887,
+        "DFR_Clip_Right / Grip_thick": 45.899,
+        "DFR_Clip_Right / Grip_split": 113.289,
+        "DFR_Clip_Right / Grip_comb": 62.286,
+        "DFR_Clip_Right / Grip_grooves": 28.232,
+        "Cell_Stop / Grip_short": 91.712,
+        "Cell_Stop / Grip_shelf": 40.933,
+        "Cell_Stop / Grip_thick": 5.732,
+        "Cell_Stop / Grip_split": 102.119,
+        "Cell_Stop / Grip_comb": 59.937,
+        "Cell_Stop / Grip_grooves": 43.713,
+        "Grip_short / Grip_shelf": 4.818,
+        "Grip_short / Grip_thick": 55.814,
+        "Grip_short / Grip_split": 9.309,
+        "Grip_short / Grip_comb": 10.477,
+        "Grip_short / Grip_grooves": 55.601,
+        "Grip_shelf / Grip_thick": 4.811,
+        "Grip_shelf / Grip_split": 10.97,
+        "Grip_shelf / Grip_comb": 9.31,
+        "Grip_shelf / Grip_grooves": 10.055,
+        "Grip_thick / Grip_split": 57.556,
+        "Grip_thick / Grip_comb": 10.963,
+        "Grip_thick / Grip_grooves": 9.299,
+        "Grip_split / Grip_comb": 5.792,
+        "Grip_split / Grip_grooves": 55.801,
+        "Grip_comb / Grip_grooves": 4.798
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "bd983bf4ed1e3b20852c4fddc294c17231015e7680e622a9231ac9501652a2f3",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "carrier_foot": {
+      "largest_connected_mm2": 2604.99,
+      "islands": 1,
+      "x_span_mm": 59.0,
+      "y_span_mm": 67.6,
+      "holder_with_pads_mm2": 2036.59
+    },
+    "carrier_pads": {
+      "1": {
+        "tie_widths_mm": [
+          2.8,
+          2.8,
+          2.8,
+          2.8,
+          2.5,
+          2.5
+        ],
+        "solid_islands": 1
+      },
+      "2": {
+        "tie_widths_mm": [
+          2.6,
+          2.7,
+          2.5,
+          2.8,
+          2.0,
+          2.4
+        ],
+        "solid_islands": 1
+      },
+      "support_span_layer_163_mm": [
+        13.5,
+        13.3
+      ],
+      "support_span_layer_164_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "holder": {
+      "DFR_Clip_Left": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.94,
+            1.1729,
+            1.7311,
+            0.9689,
+            1.2045
+          ],
+          [
+            1.2,
+            1.1696,
+            1.7317,
+            0.9692,
+            1.2228
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3539,
+          4.5946,
+          4.5946,
+          4.5946,
+          4.5303,
+          4.5951,
+          4.5426
+        ]
+      },
+      "DFR_Clip_Right": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7304,
+            0.9695,
+            1.2116
+          ],
+          [
+            0.94,
+            1.1729,
+            1.7311,
+            0.9689,
+            1.2045
+          ],
+          [
+            1.2,
+            1.1696,
+            1.7317,
+            0.9692,
+            1.2228
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7304,
+            0.9695,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3539,
+          4.5946,
+          4.5946,
+          4.5946,
+          4.5303,
+          4.5951,
+          4.5426
+        ]
+      },
+      "Pin_Clip": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.9249999999999998,
+          "min_leg": 0.878,
+          "slot": 0.665,
+          "middle": 0.604,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.565,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.864,
+          "slot": 0.6679999999999999,
+          "middle": 0.603,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "Pin_Clip_Spare": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.9249999999999998,
+          "min_leg": 0.878,
+          "slot": 0.665,
+          "middle": 0.604,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.565,
+          "seat": 1.9369999999999998,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.864,
+          "slot": 0.6679999999999999,
+          "middle": 0.603,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "posts": {
+        "OP1_Rounded_End_Post": {
+          "bore_mm": 3.498,
+          "max_post_mm": 3.3193,
+          "diameter_difference_mm": 0.1787
+        },
+        "OP1_Connector_End_Post": {
+          "bore_mm": 3.498,
+          "max_post_mm": 3.3185,
+          "diameter_difference_mm": 0.1795
+        }
+      },
+      "part": {
+        "rod_radius": 3.8062,
+        "socket_0_collar_0_radial_gap": 0.0606,
+        "socket_0_collar_1_radial_gap": 0.0727,
+        "socket_2_collar_0_radial_gap": 0.0606,
+        "socket_2_collar_1_radial_gap": 0.0727,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 1.881,
+        "slide_core": 0,
+        "stop_radius": 0.8443,
+        "-1_web_mm": 2.5,
+        "1_web_mm": 2.5
+      },
+      "brim": {
+        "rod_radius": 13.529,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 4.6222,
+        "slide_core": 0,
+        "stop_radius": 5.7002
+      },
+      "support": {
+        "rod_radius": 6.8406,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 10.5514,
+        "slide_core": 0,
+        "stop_radius": 99.0
+      },
+      "stop_radius_mm": 0.9166,
+      "-1_land": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "-1_relief": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "1_land": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "1_relief": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "paddle": {
+        "rails": {
+          "-1": {
+            "min_section_mm2": 9.805,
+            "station_mm": 9.6,
+            "through_layers": 20,
+            "layer_backing": [
+              0.9927,
+              1.0,
+              0.9914,
+              0.9983,
+              0.9897,
+              0.9952,
+              0.9945,
+              0.9984,
+              0.9994,
+              0.9976,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              1.0,
+              0.9998,
+              0.9986
+            ]
+          },
+          "1": {
+            "min_section_mm2": 9.802,
+            "station_mm": 9.6,
+            "through_layers": 20,
+            "layer_backing": [
+              0.9898,
+              0.9994,
+              0.9936,
+              0.9866,
+              0.9917,
+              0.9947,
+              0.9989,
+              0.9977,
+              0.9983,
+              0.9996,
+              0.9987,
+              0.9996,
+              0.9987,
+              0.9997,
+              0.9996,
+              0.9995,
+              0.9981,
+              0.9997,
+              0.9995
+            ]
+          }
+        },
+        "foot": {
+          "all_mm2": 1449.63,
+          "backed_by_part_mm2": 1449.63,
+          "rim_connected_to_part_mm2": 987.54,
+          "second_join_mm2": 472.75,
+          "unconnected_rim_mm2": 0.0
+        },
+        "posts": {
+          "-1": {
+            "diameter_mm": 2.8999,
+            "passage_gaps_mm": [
+              0.11,
+              0.11,
+              0.11,
+              0.11,
+              0.11,
+              0.11,
+              0.11
+            ],
+            "neck_mm": [
+              1.578,
+              1.8
+            ],
+            "layers": 12,
+            "seat_clearance_mm": [
+              0.0898,
+              0.0898,
+              0.0896
+            ]
+          },
+          "1": {
+            "diameter_mm": 2.8999,
+            "passage_gaps_mm": [
+              0.094,
+              0.094,
+              0.094,
+              0.094,
+              0.094,
+              0.094,
+              0.094
+            ],
+            "neck_mm": [
+              1.578,
+              1.8
+            ],
+            "layers": 12,
+            "seat_clearance_mm": [
+              0.0898,
+              0.0898,
+              0.09
+            ]
+          }
+        },
+        "engagement": {
+          "stations": 42,
+          "rest_gap_mm": 0.0102,
+          "lowest_face_above_switch_base_mm": 6.5375,
+          "margin_past_6_70_and_6_60_mm": [
+            0.1625,
+            0.0625
+          ],
+          "tip_plane_clearance_mm": 0.0179,
+          "available_press_mm": 0.8125,
+          "return_gap_mm": 0.0102,
+          "physical_switch_point_measured": false
+        },
+        "oval": [
+          {
+            "z_mm": 0.4,
+            "area_mm2": 48.141,
+            "centre_filled": true,
+            "bond_ratio": 1.0,
+            "width_mm": 5.39,
+            "length_mm": 8.99,
+            "other_area_mm2": 0.0
+          },
+          {
+            "z_mm": 0.6,
+            "area_mm2": 35.086,
+            "centre_filled": true,
+            "bond_ratio": 0.99999,
+            "width_mm": 4.71,
+            "length_mm": 8.04,
+            "other_area_mm2": 0.0
+          },
+          {
+            "z_mm": 0.8,
+            "area_mm2": 30.282,
+            "centre_filled": true,
+            "bond_ratio": 0.99989,
+            "width_mm": 4.35,
+            "length_mm": 7.65,
+            "other_area_mm2": 0.0
+          },
+          {
+            "z_mm": 0.94,
+            "area_mm2": 23.975,
+            "centre_filled": true,
+            "bond_ratio": 0.99595,
+            "width_mm": 3.85,
+            "length_mm": 6.81,
+            "other_area_mm2": 0.0
+          }
+        ],
+        "guide": {
+          "guide_rows": [
+            [
+              -1,
+              0.94,
+              0.2005,
+              3.218
+            ],
+            [
+              -1,
+              1.2,
+              0.2005,
+              3.2245
+            ],
+            [
+              -1,
+              1.4,
+              0.2005,
+              3.2223
+            ],
+            [
+              -1,
+              1.6,
+              0.2005,
+              3.2831
+            ],
+            [
+              -1,
+              1.8,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.0,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.2,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.4,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.6,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              2.8,
+              0.2005,
+              3.1988
+            ],
+            [
+              -1,
+              3.0,
+              0.2005,
+              3.2156
+            ],
+            [
+              -1,
+              3.2,
+              0.2005,
+              3.185
+            ],
+            [
+              -1,
+              3.4,
+              0.2005,
+              3.131
+            ],
+            [
+              -1,
+              3.6,
+              0.2005,
+              3.131
+            ],
+            [
+              -1,
+              3.8,
+              0.2005,
+              3.1318
+            ],
+            [
+              -1,
+              4.0,
+              0.2005,
+              3.1318
+            ],
+            [
+              -1,
+              4.2,
+              0.2005,
+              2.476
+            ],
+            [
+              -1,
+              4.4,
+              0.2005,
+              2.3892
+            ],
+            [
+              -1,
+              4.6,
+              0.2005,
+              2.3081
+            ],
+            [
+              -1,
+              4.8,
+              0.2005,
+              2.2166
+            ],
+            [
+              -1,
+              5.0,
+              0.2005,
+              2.1299
+            ],
+            [
+              -1,
+              5.2,
+              0.2005,
+              2.0435
+            ],
+            [
+              -1,
+              5.4,
+              0.1996,
+              1.958
+            ],
+            [
+              -1,
+              5.6,
+              0.1996,
+              1.8716
+            ],
+            [
+              -1,
+              5.8,
+              0.1996,
+              1.792
+            ],
+            [
+              -1,
+              6.0,
+              0.285,
+              1.6183
+            ],
+            [
+              -1,
+              6.2,
+              0.4537,
+              1.3573
+            ],
+            [
+              -1,
+              6.4,
+              0.6228,
+              1.1168
+            ],
+            [
+              1,
+              0.94,
+              0.2,
+              3.2243
+            ],
+            [
+              1,
+              1.2,
+              0.2,
+              3.2383
+            ],
+            [
+              1,
+              1.4,
+              0.2,
+              3.2322
+            ],
+            [
+              1,
+              1.6,
+              0.2,
+              3.2846
+            ],
+            [
+              1,
+              1.8,
+              0.2,
+              3.1993
+            ],
+            [
+              1,
+              2.0,
+              0.2,
+              3.1993
+            ],
+            [
+              1,
+              2.2,
+              0.2063,
+              3.1931
+            ],
+            [
+              1,
+              2.4,
+              0.2116,
+              3.1877
+            ],
+            [
+              1,
+              2.6,
+              0.217,
+              3.1824
+            ],
+            [
+              1,
+              2.8,
+              0.2224,
+              3.1918
+            ],
+            [
+              1,
+              3.0,
+              0.2287,
+              3.1872
+            ],
+            [
+              1,
+              3.2,
+              0.2341,
+              3.1371
+            ],
+            [
+              1,
+              3.4,
+              0.2395,
+              3.0919
+            ],
+            [
+              1,
+              3.6,
+              0.2458,
+              3.0856
+            ],
+            [
+              1,
+              3.8,
+              0.2512,
+              3.0802
+            ],
+            [
+              1,
+              4.0,
+              0.2566,
+              3.0748
+            ],
+            [
+              1,
+              4.2,
+              0.2616,
+              2.4154
+            ],
+            [
+              1,
+              4.4,
+              0.268,
+              2.3224
+            ],
+            [
+              1,
+              4.6,
+              0.2733,
+              2.2307
+            ],
+            [
+              1,
+              4.8,
+              0.2787,
+              2.1386
+            ],
+            [
+              1,
+              5.0,
+              0.285,
+              2.0458
+            ],
+            [
+              1,
+              5.2,
+              0.2904,
+              1.9541
+            ],
+            [
+              1,
+              5.4,
+              0.2958,
+              1.8619
+            ],
+            [
+              1,
+              5.6,
+              0.3012,
+              1.7777
+            ],
+            [
+              1,
+              5.8,
+              0.3075,
+              1.6861
+            ],
+            [
+              1,
+              6.0,
+              0.3781,
+              1.5201
+            ],
+            [
+              1,
+              6.2,
+              0.5126,
+              1.2993
+            ],
+            [
+              1,
+              6.4,
+              0.649,
+              1.0903
+            ]
+          ],
+          "holes_mm": {
+            "axle-1": {
+              "all": 1.7048,
+              "clean": 1.7048
+            },
+            "post-1": {
+              "all": 1.4001,
+              "clean": 1.4001
+            },
+            "bar-1": {
+              "all": 0.6198,
+              "clean": 0.6198
+            },
+            "axle1": {
+              "all": 1.7048,
+              "clean": 1.7048
+            },
+            "post1": {
+              "all": 1.4001,
+              "clean": 1.4001
+            },
+            "bar1": {
+              "all": 0.6198,
+              "clean": 0.6198
+            }
+          },
+          "switch": {
+            "lift_and_press_deg_gap_depth_mm": [
+              [
+                -5.356,
+                [
+                  [
+                    0.2787,
+                    1.2359
+                  ],
+                  [
+                    0.2102,
+                    0.9675
+                  ]
+                ]
+              ],
+              [
+                -5.1539,
+                [
+                  [
+                    0.2736,
+                    1.3671
+                  ],
+                  [
+                    0.205,
+                    1.1042
+                  ]
+                ]
+              ],
+              [
+                -4.9518,
+                [
+                  [
+                    0.2686,
+                    1.4935
+                  ],
+                  [
+                    0.1995,
+                    1.2409
+                  ]
+                ]
+              ],
+              [
+                -4.7497,
+                [
+                  [
+                    0.2638,
+                    1.62
+                  ],
+                  [
+                    0.1944,
+                    1.3776
+                  ]
+                ]
+              ],
+              [
+                -4.5476,
+                [
+                  [
+                    0.2591,
+                    1.7465
+                  ],
+                  [
+                    0.2005,
+                    1.5186
+                  ]
+                ]
+              ],
+              [
+                -4.3455,
+                [
+                  [
+                    0.2547,
+                    1.873
+                  ],
+                  [
+                    0.1957,
+                    1.6552
+                  ]
+                ]
+              ],
+              [
+                -4.1434,
+                [
+                  [
+                    0.2504,
+                    2.0033
+                  ],
+                  [
+                    0.1903,
+                    1.7919
+                  ]
+                ]
+              ],
+              [
+                -3.9413,
+                [
+                  [
+                    0.2462,
+                    2.1297
+                  ],
+                  [
+                    0.1955,
+                    1.9286
+                  ]
+                ]
+              ],
+              [
+                -3.7392,
+                [
+                  [
+                    0.2423,
+                    2.2562
+                  ],
+                  [
+                    0.1923,
+                    2.0653
+                  ]
+                ]
+              ],
+              [
+                -3.5371,
+                [
+                  [
+                    0.2385,
+                    2.3826
+                  ],
+                  [
+                    0.1886,
+                    2.2021
+                  ]
+                ]
+              ],
+              [
+                -3.335,
+                [
+                  [
+                    0.2349,
+                    2.5091
+                  ],
+                  [
+                    0.1842,
+                    2.342
+                  ]
+                ]
+              ],
+              [
+                -3.1329,
+                [
+                  [
+                    0.2314,
+                    2.6357
+                  ],
+                  [
+                    0.1903,
+                    2.4787
+                  ]
+                ]
+              ],
+              [
+                -2.9308,
+                [
+                  [
+                    0.2281,
+                    2.7622
+                  ],
+                  [
+                    0.1876,
+                    2.6153
+                  ]
+                ]
+              ],
+              [
+                -2.7288,
+                [
+                  [
+                    0.225,
+                    2.8913
+                  ],
+                  [
+                    0.1848,
+                    2.7521
+                  ]
+                ]
+              ],
+              [
+                -2.5267,
+                [
+                  [
+                    0.2221,
+                    3.0177
+                  ],
+                  [
+                    0.1879,
+                    2.8888
+                  ]
+                ]
+              ],
+              [
+                -2.3246,
+                [
+                  [
+                    0.2193,
+                    3.1442
+                  ],
+                  [
+                    0.1885,
+                    3.0256
+                  ]
+                ]
+              ],
+              [
+                -2.1225,
+                [
+                  [
+                    0.2167,
+                    3.2707
+                  ],
+                  [
+                    0.1855,
+                    3.1623
+                  ]
+                ]
+              ],
+              [
+                -1.9204,
+                [
+                  [
+                    0.2143,
+                    3.3972
+                  ],
+                  [
+                    0.1838,
+                    3.2991
+                  ]
+                ]
+              ],
+              [
+                -1.7183,
+                [
+                  [
+                    0.212,
+                    3.5237
+                  ],
+                  [
+                    0.1898,
+                    3.4376
+                  ]
+                ]
+              ],
+              [
+                -1.5162,
+                [
+                  [
+                    0.2099,
+                    3.6502
+                  ],
+                  [
+                    0.1885,
+                    3.5742
+                  ]
+                ]
+              ],
+              [
+                -1.3141,
+                [
+                  [
+                    0.208,
+                    3.7767
+                  ],
+                  [
+                    0.1865,
+                    3.7109
+                  ]
+                ]
+              ],
+              [
+                -1.112,
+                [
+                  [
+                    0.2062,
+                    3.9033
+                  ],
+                  [
+                    0.1858,
+                    3.8476
+                  ]
+                ]
+              ],
+              [
+                -0.9099,
+                [
+                  [
+                    0.2046,
+                    4.0299
+                  ],
+                  [
+                    0.1919,
+                    3.9843
+                  ]
+                ]
+              ],
+              [
+                -0.7078,
+                [
+                  [
+                    0.2032,
+                    4.1564
+                  ],
+                  [
+                    0.1915,
+                    4.121
+                  ]
+                ]
+              ],
+              [
+                -0.5057,
+                [
+                  [
+                    0.202,
+                    4.283
+                  ],
+                  [
+                    0.1915,
+                    4.2577
+                  ]
+                ]
+              ],
+              [
+                -0.3036,
+                [
+                  [
+                    0.2009,
+                    4.4096
+                  ],
+                  [
+                    0.1975,
+                    4.3944
+                  ]
+                ]
+              ],
+              [
+                -0.1016,
+                [
+                  [
+                    0.2,
+                    4.5362
+                  ],
+                  [
+                    0.197,
+                    4.5311
+                  ]
+                ]
+              ],
+              [
+                0.1005,
+                [
+                  [
+                    0.1974,
+                    4.6718
+                  ],
+                  [
+                    0.2026,
+                    4.6769
+                  ]
+                ]
+              ],
+              [
+                0.3026,
+                [
+                  [
+                    0.1911,
+                    4.8166
+                  ],
+                  [
+                    0.2079,
+                    4.8317
+                  ]
+                ]
+              ],
+              [
+                0.5047,
+                [
+                  [
+                    0.185,
+                    4.9613
+                  ],
+                  [
+                    0.213,
+                    4.9866
+                  ]
+                ]
+              ],
+              [
+                0.7068,
+                [
+                  [
+                    0.1782,
+                    5.106
+                  ],
+                  [
+                    0.2179,
+                    5.1415
+                  ]
+                ]
+              ],
+              [
+                0.9089,
+                [
+                  [
+                    0.1708,
+                    5.2508
+                  ],
+                  [
+                    0.2226,
+                    5.2963
+                  ]
+                ]
+              ],
+              [
+                1.111,
+                [
+                  [
+                    0.1646,
+                    5.3955
+                  ],
+                  [
+                    0.2271,
+                    5.4512
+                  ]
+                ]
+              ]
+            ],
+            "poses": 189,
+            "worst_case_mm": 0.018,
+            "reach_error_mm": [
+              -0.0124,
+              0.0102
+            ]
+          }
+        }
+      },
+      "studs": {
+        "-1": {
+          "neck_widths_mm": [
+            1.5778,
+            1.5778,
+            1.5776,
+            1.5789,
+            1.5784
+          ],
+          "head_height_mm": 1.7201
+        },
+        "1": {
+          "neck_widths_mm": [
+            1.5778,
+            1.5778,
+            1.5776,
+            1.5789,
+            1.5784
+          ],
+          "head_height_mm": 1.7201
+        }
+      }
+    },
+    "grips": {
+      "Grip_short": {
+        "layers": 251,
+        "first_body_join_mm2": 253.24,
+        "least_join_mm2": 16.07,
+        "bore_min_radius_mm": 3.8918,
+        "smallest_middle_radius_mm": 4.074,
+        "first_layer_reach_mm": 28.857,
+        "maximum_radius_mm": 29.989,
+        "open_pct": 48.3,
+        "visible_regions": 35,
+        "windows": 35,
+        "longest_opening_mm": 9.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.00909,
+            "ring": 1.00909,
+            "middle": 1.10807
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "Grip_shelf": {
+        "layers": 357,
+        "first_body_join_mm2": 347.06,
+        "least_join_mm2": 15.39,
+        "bore_min_radius_mm": 3.8939,
+        "smallest_middle_radius_mm": 4.0658,
+        "first_layer_reach_mm": 30.871,
+        "maximum_radius_mm": 31.992,
+        "open_pct": 52.79,
+        "visible_regions": 45,
+        "windows": 45,
+        "longest_opening_mm": 11.0,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.00909,
+            "ring": 1.04206,
+            "middle": 1.09991
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "Grip_thick": {
+        "layers": 357,
+        "first_body_join_mm2": 344.88,
+        "least_join_mm2": 19.38,
+        "bore_min_radius_mm": 3.8884,
+        "smallest_middle_radius_mm": 4.0753,
+        "first_layer_reach_mm": 30.863,
+        "maximum_radius_mm": 31.997,
+        "open_pct": 55.34,
+        "visible_regions": 45,
+        "windows": 45,
+        "longest_opening_mm": 11.4,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.00909,
+            "ring": 1.05024,
+            "middle": 1.15406
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "Grip_split": {
+        "layers": 385,
+        "first_body_join_mm2": 733.79,
+        "least_join_mm2": 15.03,
+        "bore_min_radius_mm": 3.8928,
+        "smallest_middle_radius_mm": 4.0669,
+        "first_layer_reach_mm": 24.994,
+        "maximum_radius_mm": 26.005,
+        "open_pct": 52.83,
+        "visible_regions": 44,
+        "windows": 44,
+        "longest_opening_mm": 12.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5283,
+            1.3656
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 385,
+          "first_body_join_mm2": 52.34,
+          "least_join_mm2": 15.03,
+          "bore_min_radius_mm": 3.8928,
+          "smallest_middle_radius_mm": 4.0669,
+          "first_layer_reach_mm": 6.8,
+          "maximum_radius_mm": 26.005,
+          "open_pct": 52.83,
+          "visible_regions": 44,
+          "windows": 44,
+          "longest_opening_mm": 12.2,
+          "full_rings": 21,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": []
+        },
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.18322,
+            "ring": 0.991,
+            "middle": 0.99628
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": false
+        }
+      },
+      "Grip_comb": {
+        "layers": 425,
+        "first_body_join_mm2": 734.09,
+        "least_join_mm2": 16.59,
+        "bore_min_radius_mm": 3.8924,
+        "smallest_middle_radius_mm": 4.0673,
+        "first_layer_reach_mm": 24.994,
+        "maximum_radius_mm": 28.008,
+        "open_pct": 50.65,
+        "visible_regions": 43,
+        "windows": 43,
+        "longest_opening_mm": 12.8,
+        "full_rings": 22,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [
+          {
+            "layer": 183,
+            "area_mm2": 0.18,
+            "machine_xy_bounds": [
+              97.2,
+              144.8,
+              97.7,
+              145.2
+            ],
+            "backed_fraction": 1.0,
+            "enclosed": false,
+            "capped": true,
+            "near_backing": true,
+            "strong_base": true
+          }
+        ],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5278,
+            1.3663
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 425,
+          "first_body_join_mm2": 52.62,
+          "least_join_mm2": 16.59,
+          "bore_min_radius_mm": 3.8924,
+          "smallest_middle_radius_mm": 4.0673,
+          "first_layer_reach_mm": 6.8,
+          "maximum_radius_mm": 28.008,
+          "open_pct": 50.65,
+          "visible_regions": 43,
+          "windows": 43,
+          "longest_opening_mm": 12.8,
+          "full_rings": 22,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": [
+            {
+              "layer": 183,
+              "area_mm2": 0.18,
+              "machine_xy_bounds": [
+                97.2,
+                144.8,
+                97.7,
+                145.2
+              ],
+              "backed_fraction": 1.0,
+              "enclosed": false,
+              "capped": true,
+              "near_backing": true,
+              "strong_base": true
+            }
+          ]
+        },
+        "gauges": {
+          "ratios_16x22": {
+            "little": 0.99205,
+            "ring": 0.99841,
+            "middle": 1.01818
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": false
+        }
+      },
+      "Grip_grooves": {
+        "layers": 400,
+        "first_body_join_mm2": 112.75,
+        "least_join_mm2": 15.86,
+        "bore_min_radius_mm": 3.8864,
+        "smallest_middle_radius_mm": 4.0722,
+        "first_layer_reach_mm": 15.225,
+        "maximum_radius_mm": 16.006,
+        "open_pct": 50.96,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 10.0,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [
+          {
+            "layer": 303,
+            "area_mm2": 1.17,
+            "machine_xy_bounds": [
+              131.0,
+              133.4,
+              132.0,
+              134.6
+            ],
+            "backed_fraction": 0.5641,
+            "enclosed": true,
+            "capped": true,
+            "near_backing": true,
+            "strong_base": true
+          }
+        ],
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.04521,
+            "ring": 1.01603,
+            "middle": 1.01108
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      }
+    },
+    "views": {
+      "DFR_Clip_Left.png": "7df03b8860ce6ad7dc17a3942f5e69ad1e56ee41fd8bda9f09a4f10e3f3ceee1",
+      "DFR_Clip_Right.png": "7df03b8860ce6ad7dc17a3942f5e69ad1e56ee41fd8bda9f09a4f10e3f3ceee1",
+      "Grip_comb/gauges.png": "eff09fdbb9f73ba973069c13b274c4a492f77e45553238d13ca34ed1be0ce92a",
+      "Grip_comb/net.png": "c11524ac973636d1a3ef929555e355d7c5057842b759bfbbfac49758d4742c67",
+      "Grip_comb/peel/net.png": "c11524ac973636d1a3ef929555e355d7c5057842b759bfbbfac49758d4742c67",
+      "Grip_comb/peel/sections.png": "e7a368989372d2590b08377a4abb12fa1f5e397318303cea7b7b2551808f856f",
+      "Grip_comb/peel/side.png": "c6fc907b4a39a617ac2edab54c4eefe4777f3a56385747a97844352748bface6",
+      "Grip_comb/sections.png": "018ceedbc3c5aa6ef3fe01e861c8d89da77e615049b56900279292750a1f3853",
+      "Grip_comb/side.png": "03e80b977c554b46daf6ed44b7e5dd45c0486c8f783b5353db97a9d1c8a8c6ae",
+      "Grip_grooves/gauges.png": "2d6971eb63244ca0dc1ee908a1d98b3a68737c4c388e114bde6f6a4120e5574b",
+      "Grip_grooves/net.png": "18849d05ba79df16b312301e1c82cf27887c76e43301cfa58d6cfe4a21412127",
+      "Grip_grooves/sections.png": "4b4b71028a4a3418e6c07bcf07b63a7e238a17b2cf8a05ba22d443a0d29c977b",
+      "Grip_grooves/side.png": "ad1c733cddf4262cd394a572fe3950b77d8fb094dfe44726ccc0436c0f10c2f2",
+      "Grip_shelf/gauges.png": "9828975789ffb006ff7969765bff46f7bae92bf0c065372914f2cce537518b53",
+      "Grip_shelf/net.png": "b3869198100a0c5f8e72adbc4411e46e37ab0059cfb7356c361d86ced99364ab",
+      "Grip_shelf/sections.png": "a386bdca36dec607eae035d7d782458d74f85ff07098e28c5c6dff60d94dc0b1",
+      "Grip_shelf/side.png": "9c36a858934e8d62a4b6a1add1fae1cd00db6447ec490bf410d6252770ee4a1d",
+      "Grip_short/gauges.png": "9241a2a7f0e750a052d05c8633daf292df2e92700aafe82d5136e5a6cba9ac9c",
+      "Grip_short/net.png": "87a9e82c2c7c0a481ffcb7b6f70439a3659d590b31606b306af67edd3f89c5f9",
+      "Grip_short/sections.png": "db5ff40cf7400540089094871b2191a073957512b44cd58709014baf5c8e9d45",
+      "Grip_short/side.png": "88b53191e1fbbc02d3b15bc111b286520bff1aca82f7b3258f94d42e7fd74ec8",
+      "Grip_split/gauges.png": "5bc36d9cdfeb9395e65e3de82dab38fd19930fa346c355e84c5ef4a261cb14f0",
+      "Grip_split/net.png": "a537480c0fbb342355ccd4b5de368bbc6fb52067bcceaac6f90221a9e52b4e48",
+      "Grip_split/peel/net.png": "a537480c0fbb342355ccd4b5de368bbc6fb52067bcceaac6f90221a9e52b4e48",
+      "Grip_split/peel/sections.png": "9f1936732357e791ac6cfdcd893f089c956bc30950d3c937197396c85c00c52e",
+      "Grip_split/peel/side.png": "26ef5fee8603f50d1841f87ec49dddfc889ee128435e725a587f602754b5f791",
+      "Grip_split/sections.png": "6b8f135df4069182f15758f7e467dc81ed21ec5407cda8d1fbc02473cc3fd3ac",
+      "Grip_split/side.png": "aa3a84d921a5d8e9bc805ca86dc59645d6273187dc334e74a3f6711c4481f1c5",
+      "Grip_thick/gauges.png": "4c02513db572e42199b25ee6ee821183cacd565e2dc0b56b7f2a929511e066cd",
+      "Grip_thick/net.png": "b636a48e89fe458d218389d3bcd36a3ec8534ef74300b7f99ff0687c8bb7d049",
+      "Grip_thick/sections.png": "1c3ef60f3584e65a6f49eb44e7a15af4bebbbc39675f1244f06ae3ba21100de3",
+      "Grip_thick/side.png": "28eb21be397302c03f883d7794a510e53164586e2cc2ea0f4e90c88ac573e308",
+      "contact.png": "ddad727ddd0bcc70eabc04d2fdd9d6ec8f267fbc9289eece10cd2dfadc87f677",
+      "oval.png": "85d2aca9f7da85b3986376159c1193c447d2d2d7c8a37d6b7087e2b4a0d42fbd",
+      "plate_1.png": "d94783c390cf5225e254572efa448ce221a3a3008bc4ce25e8dcf4f27dd297ac",
+      "rail-sections.png": "8ed156d76e525f7edba06507aa2c97676aa43c736672b4543aacd24ada9703b6",
+      "sections.png": "cb3ed539874760f28638fc98db024b235e53420ad105599383442785d7a21a89",
+      "top_1.png": "4faab239322fc43fc392ffd42007ff88fb449228498aa70bce95f0ad3774eb2e"
+    }
+  },
+  "guides": {
+    "carbon-rod-holders-r129-long-hinge": "0e32fd5a8d1ed9c7f3205ee1c71de31314d674ba477560b904fa871684998a69",
+    "carbon-rod-holders-r131-grip-trials": "a45bf96b0e5cf2ee73d4812effa7d5e1a0bd0fa2fa9da7b488b65be7238d6e84",
+    "carbon-rod-holders-r132-open-clips": "6dac432ac8ca91dca22c72ee6510c5390a7e717d8a8c4389278a1a8cb3bf45eb"
+  },
+  "reopened_difference": {
+    "Grip_short": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Grip_shelf": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Grip_thick": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Grip_split": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Grip_comb": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "Grip_grooves": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  }
+}

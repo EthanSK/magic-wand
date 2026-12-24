@@ -1,0 +1,32 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "0892722c745a6a89c82bfc2c84c453c9453ea2d9545d8654f8d03b5987939594",
+  "file": "R132-Open-Clips-Two-Keys-Six-Grips-A1-mini-PETG-print-only.3mf",
+  "sha256": "3c0ffb6880d8c5d8b0c8d81314a4511fb60dc07f3a5fefc00cd7d6d8519c3507",
+  "gcode_sha256": "5931e55495eca37b66f2bab35480958005f4b13e55a58a014eab5f9f1c6cbb2a",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cell_Stop",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Grip_comb",
+    "Grip_grooves",
+    "Grip_shelf",
+    "Grip_short",
+    "Grip_split",
+    "Grip_thick",
+    "Hinge_Pin",
+    "Lift_Stop_Bar",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "65964c424194043b78f89b7320e024ebc7f90b374b5d0cfdaaa4a39502f3827d",
+    "layout.frame.json": "dda88d42088f28c533c7b8b94729d056e6d13116fbe3be8296eaf3956185ed72"
+  }
+}

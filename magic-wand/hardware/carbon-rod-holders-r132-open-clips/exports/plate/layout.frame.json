@@ -1,0 +1,625 @@
+{
+  "names": [
+    "Long_Hinge_Holder",
+    "Touch_Paddle",
+    "DFR_Post_Bar",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "Lift_Stop_Bar",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Cell_Stop",
+    "Grip_short",
+    "Grip_shelf",
+    "Grip_thick",
+    "Grip_split",
+    "Grip_comb",
+    "Grip_grooves"
+  ],
+  "parts": {
+    "Long_Hinge_Holder": {
+      "source": "../../../carbon-rod-holders-r129-long-hinge/exports/key-carrier.stl",
+      "source_sha256": "9032386201ab80a86b0f73e79259b525f72018d92a404646d5bb7af1ef5e9a3d",
+      "assembly_to_machine": [
+        [
+          0.0,
+          0.0,
+          -1.0,
+          106.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          40.3
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          42.05017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Touch_Paddle": {
+      "source": "../Touch_Paddle-assembly.stl",
+      "source_sha256": "06aea4ed223916882d712d60f32a9295e54098b7aa750e163a09339dac962430",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          160.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          23.65
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          19.300172805786133
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "DFR_Post_Bar": {
+      "adhesion_panel": {
+        "size": [
+          32,
+          18
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 2.0
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          156.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          102.61000000000001
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          17.90999984741211
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r125-board-clips/exports/DFR_Post_Bar-assembly.stl",
+      "source_sha256": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3"
+    },
+    "OP1_Rounded_End_Post": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Rounded_End_Post.stl",
+      "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          162.1499999012177
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          91.25499995425352
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          12.199999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "OP1_Connector_End_Post": {
+      "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Connector_End_Post.stl",
+      "source_sha256": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          168.1500000671566
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          94.1049997410563
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          11.699999809265137
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Lift_Stop_Bar": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/models/Lift_Stop_Bar-assembly.stl",
+      "source_sha256": "820091f10bf93bbef56e4d3c413f5b9d6a83ac38f03b476cd40ca4c81c98311c",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          35.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          47.95
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -11.119999885559082
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "donor_object_id": "6"
+    },
+    "Hinge_Pin": {
+      "source": "../../../carbon-rod-holders-r61-top-battery/exports/Hinge_Pin-assembly.stl",
+      "source_sha256": "6f51c4e92b4560519ad5e7ce9b5dc08624ee227c7aecbc15d5d8ca896aaedc2f",
+      "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "donor_object_id": "801",
+      "pad_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          156.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.70000076293945
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Pin_Clip": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          74.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.49000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6000000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "donor_object_id": "803"
+    },
+    "Pin_Clip_Spare": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          93.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.49000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6000000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "donor_object_id": "805"
+    },
+    "DFR_Clip_Left": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4,
+        "clip_mouth": [
+          0,
+          -1
+        ]
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          159.75
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          176.32999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../DFR_Clip_Left-assembly.stl",
+      "source_sha256": "71ea8663cdee4b834ec716f6df54015ac2400a6606f3c7bcceaf036e18c98a87"
+    },
+    "DFR_Clip_Right": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4,
+        "clip_mouth": [
+          0,
+          -1
+        ]
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          161.25
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          176.32999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../DFR_Clip_Right-assembly.stl",
+      "source_sha256": "9b4ff6e75047d0cf5395a34e9276402a4f52860d0c7aedb5e092815c35b380db"
+    },
+    "Cell_Stop": {
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          128.5
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          38.6
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          13.350000381469727
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r129-long-hinge/exports/cell-stop.stl",
+      "source_sha256": "190cf0b0f57deb326b541d1dd0290c90f5c0d7633c4efd3ae95b495836aade81"
+    },
+    "Grip_short": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          20.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          96.5
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          71.1
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_short/Lower_Grip-assembly.stl",
+      "source_sha256": "996a4123188e3423d0792eb0517241b2a69581e40588fc20ce560d2ebde8d9ea"
+    },
+    "Grip_shelf": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          69.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          96.5
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          92.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_shelf/Lower_Grip-assembly.stl",
+      "source_sha256": "8b72df590cb976fb8944e0ea5fab82d39c996297ab04371d3326201558a239ac"
+    },
+    "Grip_thick": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          120.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          96.5
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          92.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_thick/Lower_Grip-assembly.stl",
+      "source_sha256": "3dfd4c2d11cca955322f7d1c019f0f96c09dac7362d28b495ff41a61d1e48f4b"
+    },
+    "Grip_split": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          23.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          145.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          97.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_split/Lower_Grip-assembly.stl",
+      "source_sha256": "5558f3e59b97997a8c865d6c5f8e52e6821b2b9ff59faaa78cd66a5959e34b8a"
+    },
+    "Grip_comb": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          72.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          145.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_comb/Lower_Grip-assembly.stl",
+      "source_sha256": "b7dc6fa189fe0fef436ff1d29a3f81f608b4696cf92022c7b0641714af803e18"
+    },
+    "Grip_grooves": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          119.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          134.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r131-grip-trials/exports/Grip_grooves/Lower_Grip-assembly.stl",
+      "source_sha256": "f2bca72b384e24d392ef253206d8799a08d361fad8d5b8b2531f0876437189b7"
+    }
+  },
+  "layouts": {
+    "carbon-rod-holders-r129-long-hinge": "2bd5ce523ffa30a137a7e8ef38dd9fcc72efff610ec16675fe2f0b6e80704a54",
+    "carbon-rod-holders-r131-grip-trials": "c9be27cf4eb6dc304d92137cd0914f52446ac791c23805e2ff1fbe62e529c488"
+  },
+  "layout_sha256": "21af966b0e65b13146626b2d1e84907c9aec779074a22116948ae7e30bbeacc3",
+  "parent_layout_sha256": "ad2f63f2c0895a1f054bc7ed7a001fe682e43a18d81a3657884a65fb28fb5a86"
+}

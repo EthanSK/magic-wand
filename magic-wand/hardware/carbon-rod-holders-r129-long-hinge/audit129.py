@@ -13,10 +13,10 @@ import audit121
 import audit123
 
 
-def sections(v,roles,ids,frame):
+def sections(v,roles,ids,frame,*,inspect_clip=cap_inspection):
     report = {}
     for k in ('DFR_Clip_Left','DFR_Clip_Right'):
-        report[k] = cap_inspection(material(v,roles,ids[k]),frame[k],work/(k+'.png'))
+        report[k] = inspect_clip(material(v,roles,ids[k]),frame[k],work/(k+'.png'))
     for k in ('Pin_Clip','Pin_Clip_Spare'):
         layers = paths110.clip_section(v,frame[k])
         assert len(layers)==6
