@@ -114,11 +114,19 @@ class Grip:
         return skins[0]
 
     def foot(self):
-        """R128's one-layer peel-off ring, wider where no flat rest steadies the print."""
+        """Keep the peel seam thin even where the removable ring needs bracing."""
         ring, M = self.net.foot(), self.r130.M
         if self.flat:
             return ring
-        return ring + (M.cylinder(.20, 17., 17., 96) - M.cylinder(.60, 13.9, 13.9, 96).translate((0, 0, -.2)))
+        # D and E stand on the sleeve alone. Extend the disposable foot
+        # along the moving bed. Keep its join to the grip one layer thick.
+        def oval(x, y, height, inside):
+            skin = M.cylinder(height, x, x, 128).scale((1., y / x, 1.))
+            bore = M.cylinder(height + .4, inside, inside, 96)
+            return skin - bore.translate((0, 0, -.2))
+
+        return (ring + oval(17., 25., .2, 11.) + oval(14.5, 19., .4, 7.7)
+                + oval(12., 15., .6, 7.7))
 
     def seated(self, shape, top):
         """Assembly pose. A finger at height z sits at Y = top - length + z."""

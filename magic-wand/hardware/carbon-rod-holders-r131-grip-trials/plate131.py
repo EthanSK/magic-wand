@@ -37,7 +37,7 @@ def compose():
                       (build,'{*}item'), (settings.find('assemble'),'assemble_item'), (bands,'object')]:
         for child in node.findall(tag):
             node.remove(child)
-    pair.put(plate, 'plater_name', trial.LABEL)
+    pair.put(plate, 'plater_name', trial.LABEL + ' with braced feet')
     # Keep an explicit pitch so both native projects retain the range file.
     from xml.etree import ElementTree as ET
     names = list(fit['grips'])

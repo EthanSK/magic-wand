@@ -71,6 +71,39 @@ def fit(g,paths,centre,folder):
                 full_gauge_clear=min(fits.values())>=1)
 
 
+def inspect_brace(g, rows, centre, dest, report, table):
+    """Verify the discard and peel seam before isolating the usable grip."""
+    assert abs(report['first_layer_reach_mm'] - 25.) < .25
+    assert table[0, 4] > 1200 and table[1, 3] > 600 and table[2, 3] > 300
+    radius = np.linalg.norm(rows[:, :2] - centre, axis=1)
+    levels = np.rint(rows[:, 7] * 5).astype(int)
+    half = rows[:, 3] / 2
+    # Above the single peel layer every bead must be fully on one side
+    # of the cut. Check the gap to the sleeve on both stiffening layers.
+    gaps = []
+    for layer in (2, 3):
+        sleeve = (radius < 7) & (levels == layer)
+        brace = (radius >= 7) & (levels == layer)
+        outer = (radius[sleeve] + half[sleeve]).max()
+        inner = (radius[brace] - half[brace]).min()
+        assert outer < 7 < inner and inner - outer > 1.
+        gaps.append(round(float(inner - outer), 4))
+    # Bound the plastic remaining around the cut. The inner opening is
+    # unchanged. Every extrusion from layer four up is retained.
+    cleaned = rows[(levels > 3) | (radius < 6.55)]
+    peeled = dest / 'peel'
+    peeled.mkdir(exist_ok=True)
+    body, rays, after = scan_net(cleaned, centre, peeled, g.net, g.hold, g.phase,
+                                 4.5 + 3.9*g.grow, terminal_surfaces=True)
+    assert np.array_equal(after[3:], table[3:])
+    assert abs(body['first_body_join_mm2'] - 52) < 2
+    assert body['windows'] == g.windows and body['longest_opening_mm'] < 2*g.step
+    assert all(rays[i].all() for i in [1, 2, -2, -1])
+    report['removable_foot'] = dict(clearance_above_tear_seam_mm=gaps, seam_height_mm=.2)
+    report['cleaned_body_test'] = body
+    return cleaned
+
+
 def verify_grip(g,rows,centre,dest,spec):
     dest.mkdir(exist_ok=True)
     report,rays,table=scan_net(rows,centre,dest,g.net,g.hold,g.phase,4.5+3.9*g.grow,terminal_surfaces=True)
@@ -84,7 +117,7 @@ def verify_grip(g,rows,centre,dest,spec):
         toe=reach-half+np.sqrt(half**2-(height-.1)**2)
         assert abs(report['first_layer_reach_mm']-max(toe,14.))<.25
     else:
-        assert abs(report['first_layer_reach_mm']-17)<.25
+        rows = inspect_brace(g, rows, centre, dest, report, table)
     report['gauges']=fit(g,rows,centre,dest)
     return report
 

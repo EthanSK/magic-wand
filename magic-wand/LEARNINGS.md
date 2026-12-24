@@ -141,6 +141,14 @@ Check the end of each rest where it joins the net. Blending that root
 and adjusting its depth cleared the bad edges. Reopen each exported STL
 and check the version with its removable ring as well.
 
+On the first six-grip print, one tall sleeve fell sideways with what
+looked like its round foot still attached. The initiating event was
+out of view. Check bed contact separately from the joint to the body.
+D and E have no low shelf to brace the sleeve. Their revised rings
+spread along the moving bed and stiffen the outside while keeping a
+one-layer tear seam. Count every bead in the print check, then check
+the sleeve alone so the disposable layers cannot hide a weak joint.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

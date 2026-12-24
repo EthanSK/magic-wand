@@ -7,6 +7,18 @@ Use **Fit on rod** to see the slide and half-turn, or inspect a grip
 [The previous grip](../carbon-rod-holders/assembly/?version=r130&component=grip&view=hold-original)
 has a space for the little finger and a shared space for the next two.
 
+## Printing all six
+
+Use the [plate with braced feet](exports/plate/R131-Grip-Trials-A1-mini-PETG-print-only.3mf)
+for the A1 mini with a 0.4 mm nozzle, PETG and textured PEI. Look for the two
+oval feet at the back. The [first plate](https://github.com/EthanSK/magic-wand/tree/cbb56f0c96e09f67db67c542b53ee1db5bb45d3a/magic-wand/hardware/carbon-rod-holders-r131-grip-trials)
+had round feet. One grip fell during that run. The exact cause is unknown.
+
+The extra layers stiffen the throwaway section on D and E. Only the
+first layer joins it to the grip. The clearance above the seam and the
+contact area come from the [sliced paths](exports/plate/checks.json).
+Physical adhesion and removal still need a trial.
+
 ## How to tell them apart
 
 With the timelapse tower at the front left and the rests pointing right,
@@ -20,7 +32,7 @@ The letters are on the viewer menu, so no extra plastic is needed for labels.
 - [E](../carbon-rod-holders/assembly/?version=r131&component=grip&view=hold-e) has two raised rests and the widest spacing.
 - [F](../carbon-rod-holders/assembly/?version=r131&component=grip&view=hold-f) has shallow bumps that nestle between fingers.
 
-After cooling, release each grip at its foot and trim the one-layer ring
+After cooling, release each grip at its foot and trim the one-layer seam
 flush, especially on A. Fit one grip at a time with its clean end towards
 the keys. Stop if the sleeve binds. Keep the wires outside. Turn the rests
 toward the fingers and the smooth side toward the palm.

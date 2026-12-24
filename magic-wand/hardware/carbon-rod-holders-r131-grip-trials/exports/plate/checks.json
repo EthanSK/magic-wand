@@ -1,10 +1,10 @@
 {
-  "layout": "732c6f0b082246caf827d26155cb5d49cebcb4b5347e7d2b4d1ee101fbb98bbd",
+  "layout": "c9be27cf4eb6dc304d92137cd0914f52446ac791c23805e2ff1fbe62e529c488",
   "guide": "a45bf96b0e5cf2ee73d4812effa7d5e1a0bd0fa2fa9da7b488b65be7238d6e84",
   "physical_fit_verified": false,
   "primary": {
-    "archive": "843ad5d8671b27df9aa3c7e008ef72808c63aba7ae9fce0c9dcbcb17260b660b",
-    "gcode": "cc5da30f05f03a073731e66d34e72b5616a16be2eb5a457136e9689aebe8366a",
+    "archive": "40d9e5051e35154c6acb81b4f3577e36d9263629129ade20fee2d9955123c100",
+    "gcode": "7088abbb5bd9791b26b0897152a17853b8ca46fa61c525efca8de6715edcb8fb",
     "native": {
       "error_string": "Success.",
       "return_code": 0,
@@ -12,12 +12,12 @@
       "plates": [
         {
           "warning_message": "",
-          "total_predication": 25762.361328125,
+          "total_predication": 26053.212890625,
           "total_filament": null,
-          "triangle_count": 1399420
+          "triangle_count": 1402840
         }
       ],
-      "archive_sha256": "843ad5d8671b27df9aa3c7e008ef72808c63aba7ae9fce0c9dcbcb17260b660b"
+      "archive_sha256": "40d9e5051e35154c6acb81b4f3577e36d9263629129ade20fee2d9955123c100"
     },
     "footprint": {
       "Grip_short": {
@@ -43,16 +43,16 @@
       },
       "Grip_split": {
         "layers": 385,
-        "contact_mm2": 845.34,
-        "with_brim_mm2": 845.34,
-        "second_layer_join_mm2": 52.12,
+        "contact_mm2": 1273.05,
+        "with_brim_mm2": 1273.05,
+        "second_layer_join_mm2": 732.13,
         "floating": []
       },
       "Grip_comb": {
         "layers": 425,
-        "contact_mm2": 845.38,
-        "with_brim_mm2": 845.38,
-        "second_layer_join_mm2": 52.36,
+        "contact_mm2": 1273.0,
+        "with_brim_mm2": 1273.0,
+        "second_layer_join_mm2": 732.12,
         "floating": []
       },
       "Grip_grooves": {
@@ -150,7 +150,7 @@
           "unbacked_islands": []
         }
       ],
-      "archive_sha256": "843ad5d8671b27df9aa3c7e008ef72808c63aba7ae9fce0c9dcbcb17260b660b",
+      "archive_sha256": "40d9e5051e35154c6acb81b4f3577e36d9263629129ade20fee2d9955123c100",
       "width_setting_mm": 12.0,
       "tower_and_brim_bounds_mm": [
         [
@@ -170,8 +170,8 @@
       "minimum_other_part_gap_first_two_layers_mm": 12.94
     },
     "machine": {
-      "archive_sha256": "843ad5d8671b27df9aa3c7e008ef72808c63aba7ae9fce0c9dcbcb17260b660b",
-      "layout_sha256": "732c6f0b082246caf827d26155cb5d49cebcb4b5347e7d2b4d1ee101fbb98bbd",
+      "archive_sha256": "40d9e5051e35154c6acb81b4f3577e36d9263629129ade20fee2d9955123c100",
+      "layout_sha256": "c9be27cf4eb6dc304d92137cd0914f52446ac791c23805e2ff1fbe62e529c488",
       "parts": [
         "Grip_short",
         "Grip_shelf",
@@ -180,27 +180,27 @@
         "Grip_comb",
         "Grip_grooves"
       ],
-      "minimum_separation_mm": 8.811,
+      "minimum_separation_mm": 5.809,
       "projected_part_separation_lower_bounds_mm": {
         "Grip_short / Grip_shelf": 10.818,
         "Grip_short / Grip_thick": 65.814,
-        "Grip_short / Grip_split": 13.796,
-        "Grip_short / Grip_comb": 15.855,
+        "Grip_short / Grip_split": 5.809,
+        "Grip_short / Grip_comb": 9.732,
         "Grip_short / Grip_grooves": 67.928,
         "Grip_shelf / Grip_thick": 8.811,
-        "Grip_shelf / Grip_split": 20.235,
-        "Grip_shelf / Grip_comb": 13.797,
+        "Grip_shelf / Grip_split": 15.902,
+        "Grip_shelf / Grip_comb": 5.81,
         "Grip_shelf / Grip_grooves": 18.975,
-        "Grip_thick / Grip_split": 71.148,
-        "Grip_thick / Grip_comb": 18.814,
+        "Grip_thick / Grip_split": 70.039,
+        "Grip_thick / Grip_comb": 14.051,
         "Grip_thick / Grip_grooves": 16.799,
-        "Grip_split / Grip_comb": 11.797,
+        "Grip_split / Grip_comb": 11.792,
         "Grip_split / Grip_grooves": 69.801,
         "Grip_comb / Grip_grooves": 12.798
       },
       "machine": {
         "passed": true,
-        "project_sha256": "843ad5d8671b27df9aa3c7e008ef72808c63aba7ae9fce0c9dcbcb17260b660b",
+        "project_sha256": "40d9e5051e35154c6acb81b4f3577e36d9263629129ade20fee2d9955123c100",
         "official_machine_templates_match": [
           "machine_start_gcode",
           "machine_end_gcode",
@@ -340,13 +340,13 @@
       },
       "Grip_split": {
         "layers": 385,
-        "first_body_join_mm2": 52.12,
+        "first_body_join_mm2": 732.13,
         "least_join_mm2": 14.99,
         "bore_min_radius_mm": 3.8928,
         "smallest_middle_radius_mm": 4.0669,
-        "first_layer_reach_mm": 17.003,
+        "first_layer_reach_mm": 24.994,
         "maximum_radius_mm": 26.005,
-        "open_pct": 52.84,
+        "open_pct": 52.83,
         "visible_regions": 44,
         "windows": 44,
         "longest_opening_mm": 12.2,
@@ -370,6 +370,46 @@
             "strong_base": true
           }
         ],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5282,
+            1.3661
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 385,
+          "first_body_join_mm2": 52.11,
+          "least_join_mm2": 14.99,
+          "bore_min_radius_mm": 3.8928,
+          "smallest_middle_radius_mm": 4.0669,
+          "first_layer_reach_mm": 6.801,
+          "maximum_radius_mm": 26.005,
+          "open_pct": 52.83,
+          "visible_regions": 44,
+          "windows": 44,
+          "longest_opening_mm": 12.2,
+          "full_rings": 21,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": [
+            {
+              "layer": 246,
+              "area_mm2": 0.58,
+              "machine_xy_bounds": [
+                29.5,
+                143.8,
+                30.8,
+                144.2
+              ],
+              "backed_fraction": 1.0,
+              "enclosed": false,
+              "capped": true,
+              "near_backing": true,
+              "strong_base": true
+            }
+          ]
+        },
         "gauges": {
           "ratios_16x22": {
             "little": 1.18322,
@@ -385,11 +425,11 @@
       },
       "Grip_comb": {
         "layers": 425,
-        "first_body_join_mm2": 52.36,
+        "first_body_join_mm2": 732.12,
         "least_join_mm2": 16.53,
         "bore_min_radius_mm": 3.8925,
         "smallest_middle_radius_mm": 4.0674,
-        "first_layer_reach_mm": 17.004,
+        "first_layer_reach_mm": 24.994,
         "maximum_radius_mm": 28.008,
         "open_pct": 50.65,
         "visible_regions": 43,
@@ -415,6 +455,46 @@
             "strong_base": true
           }
         ],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5278,
+            1.3663
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 425,
+          "first_body_join_mm2": 52.35,
+          "least_join_mm2": 16.53,
+          "bore_min_radius_mm": 3.8925,
+          "smallest_middle_radius_mm": 4.0674,
+          "first_layer_reach_mm": 6.801,
+          "maximum_radius_mm": 28.008,
+          "open_pct": 50.65,
+          "visible_regions": 43,
+          "windows": 43,
+          "longest_opening_mm": 12.8,
+          "full_rings": 22,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": [
+            {
+              "layer": 183,
+              "area_mm2": 0.18,
+              "machine_xy_bounds": [
+                104.2,
+                143.8,
+                104.7,
+                144.2
+              ],
+              "backed_fraction": 1.0,
+              "enclosed": false,
+              "capped": true,
+              "near_backing": true,
+              "strong_base": true
+            }
+          ]
+        },
         "gauges": {
           "ratios_16x22": {
             "little": 0.99205,
@@ -475,10 +555,13 @@
       }
     },
     "views": {
-      "Grip_comb/gauges.png": "039dde99eab93b8c133f65607c24e2b1fa781a8591fb5f465198b04a9dfbc6d8",
-      "Grip_comb/net.png": "ab0578b529313c362f5dd55ba00debab7e9b137efa1a5f6caddbc699617b1ab7",
-      "Grip_comb/sections.png": "65d32e81d08129cc4defba23f827d0271f9c2e28cc4cdc85459f22d06003962a",
-      "Grip_comb/side.png": "78ac8db08a504e6808f5f97a9717e3fadcafa1972f7936873e9153cf92a20ea3",
+      "Grip_comb/gauges.png": "eff09fdbb9f73ba973069c13b274c4a492f77e45553238d13ca34ed1be0ce92a",
+      "Grip_comb/net.png": "41e5a79a1b6cbd779caf266e41c530e11fbd329ace83edd6ba5f25c217529501",
+      "Grip_comb/peel/net.png": "41e5a79a1b6cbd779caf266e41c530e11fbd329ace83edd6ba5f25c217529501",
+      "Grip_comb/peel/sections.png": "8ae282f368b4e887947b7d1c4555b5d869356d51e689e68d5a2c3e283f8fecc0",
+      "Grip_comb/peel/side.png": "180a256e3f96907933d6ddabe2cdc76cf67e8adf34687d0c64c1789d47e566eb",
+      "Grip_comb/sections.png": "1a2b45de21c0ed654b08e9214bec180460bbafb9002cac16e954d49a58e9a1a5",
+      "Grip_comb/side.png": "94b0335698c89c6a1eda9b807a6e6e953ccafe3e296dbb4be1f6bfe713325f0d",
       "Grip_grooves/gauges.png": "dbf6c075f2b5d8c5bfd144f2471501efe32f9d48f43c6fb598539572e64e31a5",
       "Grip_grooves/net.png": "5d916ef81245b4444f49d83e7b7d6a0430f008de63dac1ed729b60d869ef82c2",
       "Grip_grooves/sections.png": "aa89d30340a53de4590d87ce1dbe537e0c3f7f48f720f658c57933cc36f3e6ef",
@@ -491,39 +574,42 @@
       "Grip_short/net.png": "c5032370cd2373b019fbb5be43a3a22da6468fdb2d7210ad9f08d54967914559",
       "Grip_short/sections.png": "ece4f768e83468dfc2a42a2d1a956af8d308c6c678f6ca476919bb0c1ae1f18d",
       "Grip_short/side.png": "7028119d9baa929b4da1859c81d27cce85146c4740c3eff0fc983d46cd77c6e6",
-      "Grip_split/gauges.png": "51262e30e86c841fa99ac812628962541c9fac3435e638f8bbcf8f815eb90477",
-      "Grip_split/net.png": "3247ceddbb999f73739a993ebf2348de970c265e7f7435a7ffb41f9d63982372",
-      "Grip_split/sections.png": "666acb11d6f34c52cbdc7894748209621aad9521a34b4baeed991e6f3f15d60a",
-      "Grip_split/side.png": "d81d167b3a45c150b3f18beb4e0525f629499ab3a56a479d1bd023ac20ed5e93",
+      "Grip_split/gauges.png": "5bc36d9cdfeb9395e65e3de82dab38fd19930fa346c355e84c5ef4a261cb14f0",
+      "Grip_split/net.png": "25485a1452116d937d0d4715c6efc9b81b0b878f59e47f54fbc52ae2ed0f2f7b",
+      "Grip_split/peel/net.png": "25485a1452116d937d0d4715c6efc9b81b0b878f59e47f54fbc52ae2ed0f2f7b",
+      "Grip_split/peel/sections.png": "6b313e6f6e96eae27eee8988b781556599d0b6e1e53fb826f5d021571ef5b3d2",
+      "Grip_split/peel/side.png": "71b13d8e7a750456c3a20065f738f4b4cba691c832108e073bc6dd300bc07195",
+      "Grip_split/sections.png": "c1e77445fc37ac57d75509d77f86e1ff5365a56dcb0333cfe67254477536da94",
+      "Grip_split/side.png": "8625c710e9dfb29cfde9dfb50efc778a2cb96bfa4907346053285d41cacea0ab",
       "Grip_thick/gauges.png": "babcf08e698bf6ef1cf76cbe006ec17470c9d7f2ce1f454235dadebd87f4bc9b",
       "Grip_thick/net.png": "b230806df7222772ec57fc37f5d70995f8b48bc277502cdb65e38e85e754d25f",
       "Grip_thick/sections.png": "7aa15e063a3d8f69ea8538de9c8c7998bdb94a2adf449cb1ffa24047b77315c9",
       "Grip_thick/side.png": "179590c054eb5d9f2b1f3c06d8814446c60b8f04081124ea93bf1eba9b3326d8",
-      "plate_1.png": "a8b2fa8062ee203f243c8a119486666a5ef9e7cc7664ad701f4f83eb8a046025",
-      "top_1.png": "12c747c6c3591077c6059da2c9b6a96360d7916e971bbe9fd98521745e9cbdf0"
+      "plate_1.png": "663ce4c148d043ea213d515bd098bdf51dea709ae497e345e815163dd94f61cf",
+      "top_1.png": "c7eba3f5a14573513e3c11dcf44adfcf68bd1580e8455b15d7e2ac06196e9f96"
     },
     "weight": {
-      "model_g": 28.5022,
-      "total_g": 39.02,
+      "model_g": 29.215,
+      "total_g": 39.74,
       "features_g": {
-        "Bottom surface": 0.78365,
+        "Bottom surface": 0.97245,
         "Bridge": 0.24311,
         "Custom": 0.07252,
         "Floating vertical shell": 0.61143,
-        "Gap infill": 0.0063,
-        "Inner wall": 12.05024,
-        "Internal solid infill": 1.18421,
-        "Outer wall": 11.98525,
+        "Gap infill": 0.0083,
+        "Inner wall": 12.11413,
+        "Internal solid infill": 1.28738,
+        "Outer wall": 12.04331,
         "Overhang wall": 0.00067,
         "Prime tower": 10.44849,
         "Sparse infill": 1.49345,
-        "Top surface": 0.14389
+        "Top surface": 0.44079
       }
     }
   },
   "reopened": {
-    "archive": "ecbbe8e6e5c332fa6c96274f757c71b1081374aa76104a949305f757a718f37d",
-    "gcode": "dd04cce62a8dd10206eb9ca6caaed56aa92e186b106639b985ad00a840776f28",
+    "archive": "caf7f6d8574de04f2c369af31721986e49357c10f8a6fc868da3e5874b3ecd4a",
+    "gcode": "319d349107a5ed18257d1f2fac9df6ec74dbc72afbf96cd9165b01a45c76b02c",
     "native": {
       "error_string": "Success.",
       "return_code": 0,
@@ -531,12 +617,12 @@
       "plates": [
         {
           "warning_message": "",
-          "total_predication": 25762.361328125,
+          "total_predication": 26053.212890625,
           "total_filament": null,
-          "triangle_count": 1399420
+          "triangle_count": 1402840
         }
       ],
-      "archive_sha256": "ecbbe8e6e5c332fa6c96274f757c71b1081374aa76104a949305f757a718f37d"
+      "archive_sha256": "caf7f6d8574de04f2c369af31721986e49357c10f8a6fc868da3e5874b3ecd4a"
     },
     "footprint": {
       "Grip_short": {
@@ -562,16 +648,16 @@
       },
       "Grip_split": {
         "layers": 385,
-        "contact_mm2": 845.34,
-        "with_brim_mm2": 845.34,
-        "second_layer_join_mm2": 52.12,
+        "contact_mm2": 1273.05,
+        "with_brim_mm2": 1273.05,
+        "second_layer_join_mm2": 732.13,
         "floating": []
       },
       "Grip_comb": {
         "layers": 425,
-        "contact_mm2": 845.38,
-        "with_brim_mm2": 845.38,
-        "second_layer_join_mm2": 52.36,
+        "contact_mm2": 1273.0,
+        "with_brim_mm2": 1273.0,
+        "second_layer_join_mm2": 732.12,
         "floating": []
       },
       "Grip_grooves": {
@@ -669,7 +755,7 @@
           "unbacked_islands": []
         }
       ],
-      "archive_sha256": "ecbbe8e6e5c332fa6c96274f757c71b1081374aa76104a949305f757a718f37d",
+      "archive_sha256": "caf7f6d8574de04f2c369af31721986e49357c10f8a6fc868da3e5874b3ecd4a",
       "width_setting_mm": 12.0,
       "tower_and_brim_bounds_mm": [
         [
@@ -689,8 +775,8 @@
       "minimum_other_part_gap_first_two_layers_mm": 12.94
     },
     "machine": {
-      "archive_sha256": "ecbbe8e6e5c332fa6c96274f757c71b1081374aa76104a949305f757a718f37d",
-      "layout_sha256": "732c6f0b082246caf827d26155cb5d49cebcb4b5347e7d2b4d1ee101fbb98bbd",
+      "archive_sha256": "caf7f6d8574de04f2c369af31721986e49357c10f8a6fc868da3e5874b3ecd4a",
+      "layout_sha256": "c9be27cf4eb6dc304d92137cd0914f52446ac791c23805e2ff1fbe62e529c488",
       "parts": [
         "Grip_short",
         "Grip_shelf",
@@ -699,27 +785,27 @@
         "Grip_comb",
         "Grip_grooves"
       ],
-      "minimum_separation_mm": 8.811,
+      "minimum_separation_mm": 5.809,
       "projected_part_separation_lower_bounds_mm": {
         "Grip_short / Grip_shelf": 10.818,
         "Grip_short / Grip_thick": 65.814,
-        "Grip_short / Grip_split": 13.796,
-        "Grip_short / Grip_comb": 15.855,
+        "Grip_short / Grip_split": 5.809,
+        "Grip_short / Grip_comb": 9.732,
         "Grip_short / Grip_grooves": 67.928,
         "Grip_shelf / Grip_thick": 8.811,
-        "Grip_shelf / Grip_split": 20.235,
-        "Grip_shelf / Grip_comb": 13.797,
+        "Grip_shelf / Grip_split": 15.902,
+        "Grip_shelf / Grip_comb": 5.81,
         "Grip_shelf / Grip_grooves": 18.975,
-        "Grip_thick / Grip_split": 71.148,
-        "Grip_thick / Grip_comb": 18.814,
+        "Grip_thick / Grip_split": 70.039,
+        "Grip_thick / Grip_comb": 14.051,
         "Grip_thick / Grip_grooves": 16.799,
-        "Grip_split / Grip_comb": 11.797,
+        "Grip_split / Grip_comb": 11.792,
         "Grip_split / Grip_grooves": 69.801,
         "Grip_comb / Grip_grooves": 12.798
       },
       "machine": {
         "passed": true,
-        "project_sha256": "ecbbe8e6e5c332fa6c96274f757c71b1081374aa76104a949305f757a718f37d",
+        "project_sha256": "caf7f6d8574de04f2c369af31721986e49357c10f8a6fc868da3e5874b3ecd4a",
         "official_machine_templates_match": [
           "machine_start_gcode",
           "machine_end_gcode",
@@ -859,13 +945,13 @@
       },
       "Grip_split": {
         "layers": 385,
-        "first_body_join_mm2": 52.12,
+        "first_body_join_mm2": 732.13,
         "least_join_mm2": 14.99,
         "bore_min_radius_mm": 3.8928,
         "smallest_middle_radius_mm": 4.0669,
-        "first_layer_reach_mm": 17.003,
+        "first_layer_reach_mm": 24.994,
         "maximum_radius_mm": 26.005,
-        "open_pct": 52.84,
+        "open_pct": 52.83,
         "visible_regions": 44,
         "windows": 44,
         "longest_opening_mm": 12.2,
@@ -889,6 +975,46 @@
             "strong_base": true
           }
         ],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5282,
+            1.3661
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 385,
+          "first_body_join_mm2": 52.11,
+          "least_join_mm2": 14.99,
+          "bore_min_radius_mm": 3.8928,
+          "smallest_middle_radius_mm": 4.0669,
+          "first_layer_reach_mm": 6.801,
+          "maximum_radius_mm": 26.005,
+          "open_pct": 52.83,
+          "visible_regions": 44,
+          "windows": 44,
+          "longest_opening_mm": 12.2,
+          "full_rings": 21,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": [
+            {
+              "layer": 246,
+              "area_mm2": 0.58,
+              "machine_xy_bounds": [
+                29.5,
+                143.8,
+                30.8,
+                144.2
+              ],
+              "backed_fraction": 1.0,
+              "enclosed": false,
+              "capped": true,
+              "near_backing": true,
+              "strong_base": true
+            }
+          ]
+        },
         "gauges": {
           "ratios_16x22": {
             "little": 1.18322,
@@ -904,11 +1030,11 @@
       },
       "Grip_comb": {
         "layers": 425,
-        "first_body_join_mm2": 52.36,
+        "first_body_join_mm2": 732.12,
         "least_join_mm2": 16.53,
         "bore_min_radius_mm": 3.8925,
         "smallest_middle_radius_mm": 4.0674,
-        "first_layer_reach_mm": 17.004,
+        "first_layer_reach_mm": 24.994,
         "maximum_radius_mm": 28.008,
         "open_pct": 50.65,
         "visible_regions": 43,
@@ -934,6 +1060,46 @@
             "strong_base": true
           }
         ],
+        "removable_foot": {
+          "clearance_above_tear_seam_mm": [
+            1.5278,
+            1.3663
+          ],
+          "seam_height_mm": 0.2
+        },
+        "cleaned_body_test": {
+          "layers": 425,
+          "first_body_join_mm2": 52.35,
+          "least_join_mm2": 16.53,
+          "bore_min_radius_mm": 3.8925,
+          "smallest_middle_radius_mm": 4.0674,
+          "first_layer_reach_mm": 6.801,
+          "maximum_radius_mm": 28.008,
+          "open_pct": 50.65,
+          "visible_regions": 43,
+          "windows": 43,
+          "longest_opening_mm": 12.8,
+          "full_rings": 22,
+          "contacts": 10,
+          "narrow_islands": 0,
+          "surface_finishes": [
+            {
+              "layer": 183,
+              "area_mm2": 0.18,
+              "machine_xy_bounds": [
+                104.2,
+                143.8,
+                104.7,
+                144.2
+              ],
+              "backed_fraction": 1.0,
+              "enclosed": false,
+              "capped": true,
+              "near_backing": true,
+              "strong_base": true
+            }
+          ]
+        },
         "gauges": {
           "ratios_16x22": {
             "little": 0.99205,
@@ -994,10 +1160,13 @@
       }
     },
     "views": {
-      "Grip_comb/gauges.png": "039dde99eab93b8c133f65607c24e2b1fa781a8591fb5f465198b04a9dfbc6d8",
-      "Grip_comb/net.png": "ab0578b529313c362f5dd55ba00debab7e9b137efa1a5f6caddbc699617b1ab7",
-      "Grip_comb/sections.png": "65d32e81d08129cc4defba23f827d0271f9c2e28cc4cdc85459f22d06003962a",
-      "Grip_comb/side.png": "78ac8db08a504e6808f5f97a9717e3fadcafa1972f7936873e9153cf92a20ea3",
+      "Grip_comb/gauges.png": "eff09fdbb9f73ba973069c13b274c4a492f77e45553238d13ca34ed1be0ce92a",
+      "Grip_comb/net.png": "41e5a79a1b6cbd779caf266e41c530e11fbd329ace83edd6ba5f25c217529501",
+      "Grip_comb/peel/net.png": "41e5a79a1b6cbd779caf266e41c530e11fbd329ace83edd6ba5f25c217529501",
+      "Grip_comb/peel/sections.png": "8ae282f368b4e887947b7d1c4555b5d869356d51e689e68d5a2c3e283f8fecc0",
+      "Grip_comb/peel/side.png": "180a256e3f96907933d6ddabe2cdc76cf67e8adf34687d0c64c1789d47e566eb",
+      "Grip_comb/sections.png": "1a2b45de21c0ed654b08e9214bec180460bbafb9002cac16e954d49a58e9a1a5",
+      "Grip_comb/side.png": "94b0335698c89c6a1eda9b807a6e6e953ccafe3e296dbb4be1f6bfe713325f0d",
       "Grip_grooves/gauges.png": "dbf6c075f2b5d8c5bfd144f2471501efe32f9d48f43c6fb598539572e64e31a5",
       "Grip_grooves/net.png": "5d916ef81245b4444f49d83e7b7d6a0430f008de63dac1ed729b60d869ef82c2",
       "Grip_grooves/sections.png": "aa89d30340a53de4590d87ce1dbe537e0c3f7f48f720f658c57933cc36f3e6ef",
@@ -1010,33 +1179,36 @@
       "Grip_short/net.png": "c5032370cd2373b019fbb5be43a3a22da6468fdb2d7210ad9f08d54967914559",
       "Grip_short/sections.png": "ece4f768e83468dfc2a42a2d1a956af8d308c6c678f6ca476919bb0c1ae1f18d",
       "Grip_short/side.png": "7028119d9baa929b4da1859c81d27cce85146c4740c3eff0fc983d46cd77c6e6",
-      "Grip_split/gauges.png": "51262e30e86c841fa99ac812628962541c9fac3435e638f8bbcf8f815eb90477",
-      "Grip_split/net.png": "3247ceddbb999f73739a993ebf2348de970c265e7f7435a7ffb41f9d63982372",
-      "Grip_split/sections.png": "666acb11d6f34c52cbdc7894748209621aad9521a34b4baeed991e6f3f15d60a",
-      "Grip_split/side.png": "d81d167b3a45c150b3f18beb4e0525f629499ab3a56a479d1bd023ac20ed5e93",
+      "Grip_split/gauges.png": "5bc36d9cdfeb9395e65e3de82dab38fd19930fa346c355e84c5ef4a261cb14f0",
+      "Grip_split/net.png": "25485a1452116d937d0d4715c6efc9b81b0b878f59e47f54fbc52ae2ed0f2f7b",
+      "Grip_split/peel/net.png": "25485a1452116d937d0d4715c6efc9b81b0b878f59e47f54fbc52ae2ed0f2f7b",
+      "Grip_split/peel/sections.png": "6b313e6f6e96eae27eee8988b781556599d0b6e1e53fb826f5d021571ef5b3d2",
+      "Grip_split/peel/side.png": "71b13d8e7a750456c3a20065f738f4b4cba691c832108e073bc6dd300bc07195",
+      "Grip_split/sections.png": "c1e77445fc37ac57d75509d77f86e1ff5365a56dcb0333cfe67254477536da94",
+      "Grip_split/side.png": "8625c710e9dfb29cfde9dfb50efc778a2cb96bfa4907346053285d41cacea0ab",
       "Grip_thick/gauges.png": "babcf08e698bf6ef1cf76cbe006ec17470c9d7f2ce1f454235dadebd87f4bc9b",
       "Grip_thick/net.png": "b230806df7222772ec57fc37f5d70995f8b48bc277502cdb65e38e85e754d25f",
       "Grip_thick/sections.png": "7aa15e063a3d8f69ea8538de9c8c7998bdb94a2adf449cb1ffa24047b77315c9",
       "Grip_thick/side.png": "179590c054eb5d9f2b1f3c06d8814446c60b8f04081124ea93bf1eba9b3326d8",
-      "plate_1.png": "a8b2fa8062ee203f243c8a119486666a5ef9e7cc7664ad701f4f83eb8a046025",
-      "top_1.png": "12c747c6c3591077c6059da2c9b6a96360d7916e971bbe9fd98521745e9cbdf0"
+      "plate_1.png": "663ce4c148d043ea213d515bd098bdf51dea709ae497e345e815163dd94f61cf",
+      "top_1.png": "c7eba3f5a14573513e3c11dcf44adfcf68bd1580e8455b15d7e2ac06196e9f96"
     },
     "weight": {
-      "model_g": 28.5022,
-      "total_g": 39.02,
+      "model_g": 29.215,
+      "total_g": 39.74,
       "features_g": {
-        "Bottom surface": 0.78365,
+        "Bottom surface": 0.97245,
         "Bridge": 0.24311,
         "Custom": 0.07252,
         "Floating vertical shell": 0.61143,
-        "Gap infill": 0.0063,
-        "Inner wall": 12.05024,
-        "Internal solid infill": 1.18421,
-        "Outer wall": 11.98525,
+        "Gap infill": 0.0083,
+        "Inner wall": 12.11413,
+        "Internal solid infill": 1.28738,
+        "Outer wall": 12.04331,
         "Overhang wall": 0.00067,
         "Prime tower": 10.44849,
         "Sparse infill": 1.49345,
-        "Top surface": 0.14389
+        "Top surface": 0.44079
       }
     }
   },
