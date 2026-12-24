@@ -25,6 +25,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.controlVersion, .number(let version)):
             if let version = WandControlVersion(rawValue: version) { settingsFacts.controlVersion = version }
         case (.pointerSensitivity, .number(let percent)): settingsFacts.pointerGain = WandPointerSensitivity.gain(percent: percent)
+        case (.batteryHistory, .flag(let enabled)): settingsFacts.batteryHistory = enabled
         case (.tapToClick, .flag(let enabled)): settingsFacts.tapToClick = enabled
         case (.pointerFiltering, .flag(let enabled)): settingsFacts.pointerFiltering = enabled
         case (.pointerSmoothing, .flag(let enabled)): settingsFacts.pointerSmoothing = enabled
@@ -81,6 +82,15 @@ precondition(checkOwner.recalibrations==0)
 checkOwner.settingsFacts.recalibrationUnavailable=nil
 checkController.recalibrate()
 precondition(checkOwner.recalibrations==1 && checkOwner.saved.isEmpty && checkController.sessionValues.isEmpty)
+// This recorder is separate from session trials. — GPT-6.3 Astra
+precondition(checkController.state.flag(.batteryHistory) && !WandSetting.batteryHistory.supportsSession)
+try checkController.change(.batteryHistory, .flag(false))
+try checkController.resetSession()
+precondition(!checkController.state.flag(.batteryHistory) && checkOwner.saved == ["batteryHistory"])
+do {
+    try checkController.change(.batteryHistory, .flag(true), scope: .session)
+    preconditionFailure("a session trial changed logging")
+} catch { precondition(!checkController.state.flag(.batteryHistory)) }
 var scheduled: [() -> Void] = []
 settings.schedule = { scheduled.append($0) }
 var notified = 0

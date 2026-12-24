@@ -31,7 +31,7 @@ test("Sense release frames never replay obsolete stroke motion into the pointer"
     const dir = mkdtempSync(join(tmpdir(), "wand-release-frames-"));
     try {
       writeFileSync(join(dir, "main.swift"), main.replace("/*SENSE_LINE*/", body));
-      const built = spawnSync("swiftc", ["-O", source("WandSenseProtocol.swift"), source("WandSenseUpdate.swift"), source("WandRunLoop.swift"),
+      const built = spawnSync("swiftc", ["-O", source("WandBatteryHistory.swift"), source("WandSenseProtocol.swift"), source("WandSenseUpdate.swift"), source("WandRunLoop.swift"),
         source("WandCalibration.swift"), source("WandVirtualPuck.swift"), source("WandPointerInputPolicy.swift"), source("WandActionPause.swift"), source("WandPointerControl.swift"), source("WandSenseSpeechButtons.swift"),
         join(dir, "main.swift"), "-o", join(dir, "check")], { encoding: "utf8" });
       assert.equal(built.status, 0, built.stderr);

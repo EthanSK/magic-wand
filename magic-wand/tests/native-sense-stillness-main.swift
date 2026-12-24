@@ -415,11 +415,11 @@ for hz in [104.0, 167, 208, 416] {
     for _ in 0..<Int(hz/3) {precondition(move(0,0)==0)}
     var stopped=0
     for n in 0..<Int(hz) {stopped+=abs(move(-18,(n/Int((hz*0.017).rounded()))%2==0 ? 13 : -13))}
-    precondition(stopped==0,"a stop clears the direction")
+    precondition(stopped>0,"a fresh stroke through small wobble can restart after stopping")
     f.reset()
     var dx=0
     for n in 0..<Int(hz) {dx+=move(18,(n/Int((hz*0.017).rounded()))%2==0 ? 13 : -13)}
-    precondition(dx==0,"fresh contact must establish its own direction")
+    precondition(dx>0,"fresh contact can earn its own direction without a fast lead-in")
 }
 
 // These two hand motions lost direction even after a clean start. Replay

@@ -73,6 +73,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var lightMode = "unknown"
     var batteryPercent:Int?,batteryVolts:Double?,batterySampleAt:Date?
     var batteryRequested=Date.distantPast
+    let batteryHistory: WandBatteryHistory
     var pointerDisplays:[CGRect]=[]
     var deliveryPoint:CGPoint?
     // A recenter/cancel invalidates movement prepared before that action,
@@ -344,6 +345,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let commands: [String]
     let runtimeVersion = (try? String(contentsOf: Bundle.main.url(forResource: "wand-runtime-version", withExtension: "txt")!, encoding: .utf8)) ?? ""
     override init() {
+        // Opening the app while logging is paused must not write another pause.
+        batteryHistory = WandBatteryHistory(directory: support,
+            enabled: options.read()[WandSetting.batteryHistory.rawValue] as? Bool ?? WandSetting.batteryHistory.defaultFlag)
         commands = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: Bundle.main.url(forResource: "wand-commands", withExtension: "json")!))) ?? []
         super.init()
         startPointerObservation()
@@ -656,6 +660,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     func refreshFeatureFlags() {
         let saved=options.read()
+        if isSense {
+            batteryHistory.setEnabled(saved[WandSetting.batteryHistory.rawValue] as? Bool ?? WandSetting.batteryHistory.defaultFlag)
+        }
         let enabled=settings.sessionFlag(.orientationCompensation, otherwise: saved["orientationCompensation"] as? Bool ?? false)
         refreshPointerTrials(saved)
         let selected=WandControlVersion.read(options.read()["controlVersion"])
@@ -866,6 +873,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         if let request=settings.lastRequest {value["settingsRequest"]=request.status}
         if isSense {
+            value["batteryHistory"] = batteryHistory.status
             value["senseFirmwareUpdate"]=firmwareStatus
             let zero=motionFilter.orientation.senseZero
             var calibration:[String:Any]=["known":zero != nil,"saved":deskCalibrationSaved,"phase":deskCalibration.phase]
@@ -2783,6 +2791,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // looked long because its release arrived late never counts as a
         // completed scroll, so it cannot turn mouse follow back on.
         let physicalDuration=released ? mouseButtonPhysicalTapDuration() : nil
+        if released && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer && AXIsProcessTrusted() {
+            let first=heldScroll.finishPage(now:now,duration:physicalDuration)
+            if first != 0 {
+                if heldScroll.earlyVertical {consumeEarlyScrollIntent(now:now)}
+                postSustainedScroll(x:0,y:first,at:heldScrollAnchor)
+            }
+        }
         let earlyScroll=heldScroll.hasEarlyScroll
         let physicalTap=(physicalDuration.map{$0<heldScroll.holdSeconds} ?? false) && !earlyScroll
         if physicalTap {log("BOTTOM_PHYSICAL_TAP",Int((physicalDuration ?? 0)*1000))}
@@ -2830,7 +2845,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let completedBanner=heldScroll.bannerSwipe && heldScroll.dragging && !physicalTap
         finishNativeScroll(cancelled:!released || (!completedScroll && !completedBanner))
         if heldScrollDiagnostics && heldScroll.sustaining && completedScroll {
-            log("V3_SCROLL_HOLD",heldScroll.sustained.report(seconds:heldScroll.elapsed(now:now),ended:released ? "release":"lost"))
+            let reason=heldScroll.wheelTicks>0 ? (heldScroll.sustained.usedSmallPage ? "small-page":"sent") :
+                heldScroll.sustained.summary.strokes==0 ? "no-stroke":"no-tick"
+            log("V3_SCROLL_HOLD",heldScroll.sustained.report(seconds:heldScroll.elapsed(now:now),ended:released ? "release":"lost"),
+                "ticks",heldScroll.wheelTicks,"result",reason,"page",heldScroll.sustained.hasConfirmedPage)
         }
         if heldScroll.dragging && !heldScroll.bannerSwipe {transition(to:0,at:deliveryPoint ?? currentPointerOrigin())}
         if heldScroll.end(now:now) {queue("global.wandPointerPauseUntil=0;")}
@@ -2893,10 +2911,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // click guards are off. Keep normal gain, touch and release checks.
         let pointerDrag=pointerInputPolicy.hasNativeMouseDrag && heldScroll.ownsPointerDrag(now:now)
         if pointerDrag && pointerInputPolicy.jolts.armed {pointerInputPolicy.jolts.reset()}
-        let tapGuard=pointerInputPolicy.hasNativeMouseDrag ?
+        // A held gesture uses the calibrated motion directly. No pointer
+        // freeze or stillness gate, including on a fresh scroll after a tap.
+        let gesture=pointerDrag || (heldScroll.active && heldScroll.scrollable && !heldScroll.hasDirectScrolling)
+        let tapGuard=pointerInputPolicy.hasNativeMouseDrag && !gesture ?
             recenterGesture.tapGuard(at:sampledAt,dragging:pointerDrag):nil
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
-            resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!pointerDrag,tapGuard:tapGuard) else{return}
+            resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
         // HIGH motion, reversals included. Ethan removed its circular latch:
@@ -3168,9 +3189,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard !restoring else { return }; performPointer(pointerRouter.cancelAll());setCircleLight(false);restoring = true; retry?.cancel(); controls.cancel(); hudWatchdog?.invalidate(); releaseButtons()
         finishScroll();finishNativeScroll(cancelled:true);log("STOPPING"); status()
         if isSense {
+            batteryHistory.disconnect()
             // Restore the program's sender, end the firmware session, then exit.
             if senseVirtual != nil { queue(restore) }
-            senseLink?.end(restarting: FileManager.default.fileExists(atPath: support.appendingPathComponent("update.inprogress").path)); WandInputLane.shared.asyncAfter(deadline: .now() + 1) { exitReceiver() }; return
+            senseLink?.end(restarting: FileManager.default.fileExists(atPath: support.appendingPathComponent("update.inprogress").path)); WandInputLane.shared.asyncAfter(deadline: .now() + 1) { self.batteryHistory.flush(); exitReceiver() }; return
         }
         // Preserve the low-power runtime, restoring only its original output sender.
         if device?.state == .connected && tx != nil { chunks = []; queue(restore); WandInputLane.shared.asyncAfter(deadline: .now() + 3) { exitReceiver() } }

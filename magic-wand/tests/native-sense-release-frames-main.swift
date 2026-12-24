@@ -38,6 +38,11 @@ struct Settings { var senseAxes = WandSenseAxes.standard }
 final class Dashboard { func packet(_ v: @escaping () -> [String: Any]) {} }
 enum Transport: String { case bluetooth = "Bluetooth" }
 final class Receiver {
+    // This replay only supplies motion and button edges. Keep battery collection
+    // disabled and use the isolated executable's directory for any side effects.
+    struct PowerState { let sleeping = false, parked = false, expiresAt = 0.0 }
+    let deskSleep = PowerState(), restDetection = PowerState(), updateWork = PowerState()
+    let batteryHistory = WandBatteryHistory(directory: URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent(), enabled: false)
     let op1Aim:Bool?=nil
     func observeOP1(mask:Int?=nil,synthetic:Bool=false,report:String?=nil,at now:Double) {}
     let buttonCheck=Flag()

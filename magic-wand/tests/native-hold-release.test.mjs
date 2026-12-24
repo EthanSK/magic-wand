@@ -288,7 +288,7 @@ let stoppedCount=Harness.wheelPairs.count
 RunLoop.current.run(until:Date().addingTimeInterval(0.06))
 precondition(Harness.wheelPairs.count==stoppedCount && !continuing.heldScroll.active,"raw button-up cancels the real continuation timer")
 let summary=logged.filter{$0.hasPrefix("V3_SCROLL_HOLD ")}
-precondition(summary.count==1 && summary[0].contains(" strokes=1 ") && summary[0].contains(" end=release ") && summary[0].hasSuffix(" axis=vertical"),"opt-in diagnostics write one line per hold: "+summary.joined())
+precondition(summary.count==1 && summary[0].contains(" strokes=1 ") && summary[0].contains(" end=release ") && summary[0].contains(" axis=vertical ticks ") && summary[0].contains(" result sent "),"opt-in diagnostics write one line per hold: "+summary.joined())
 precondition(!summary[0].contains("."),"the diagnostic line has whole counts and rates, never coordinates")
 let quietLog=Harness();quietLog.controlVersion = .sustainedV3
 precondition(quietLog.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))

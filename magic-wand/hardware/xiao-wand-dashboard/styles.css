@@ -123,10 +123,48 @@ header .versions { margin-top:5px; font-size:13px; line-height:1.4; font-weight:
 .pill.live { color:var(--live) }
 .pill.live:before { box-shadow:0 0 0 4px #85ebcc18 }
 .pill.demo { color:var(--warn) }
-.power:has([hidden]) { display:none }
+.power:has(#battery[hidden]) { display:none }
 .battery { display:flex; align-items:center; gap:10px; border-left:1px solid var(--line); padding:9px 0 9px 18px; font-weight:550 }
 .battery:before { content:''; width:23px; height:12px; border:1.5px solid currentColor; border-radius:4px; padding:2px; background:linear-gradient(90deg,currentColor var(--charge,0%),transparent 0) content-box; color:var(--live) }
 .battery.stale,.battery.stale:before,#freshness,.r58-freshness,.unit,.pin,.note,.feature-rates,.button-meta,footer { color:var(--muted); font-size:13px }
+#battery-toggle { padding:0 8px 0 0; font-size:13px; background:#09142185; border-color:transparent; text-shadow:inherit }
+#battery-toggle:is([aria-expanded=true],:hover) { background:var(--panel); border-color:var(--line) }
+#battery-toggle[aria-expanded=true] svg { transform:rotate(180deg) }
+#battery-disclosure,#battery-toggle svg { color:var(--gilt) }
+#battery-history { margin-bottom:var(--gap); position:relative; background:var(--panel) }
+#battery-history .card-head { justify-content:space-between }
+.battery-controls,.battery-key,.battery-key span,.battery-scale,#battery-times { display:flex; align-items:center }
+.battery-controls { flex-wrap:wrap; gap:6px }
+.battery-controls button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); background:#1a2a38 }
+#battery-log { min-width:152px }
+#battery-state,#battery-reading,#battery-sleep { margin:10px 0; font-size:14px; color:var(--sub) }
+#battery-state[data-problem=true] { color:var(--warn) }
+#battery-reading { min-height:1.5em; color:var(--ink); font-variant-numeric:tabular-nums }
+.battery-plot { display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:14px 0 8px; font:12px var(--mono); color:var(--muted) }
+.battery-scale { flex-direction:column; justify-content:space-between; padding:3px 0 }
+#battery-times { grid-column:2; justify-content:space-between }
+#battery-graph { width:100%; height:150px; display:block; cursor:crosshair; touch-action:pan-y;
+  border-radius:6px; color:var(--sub); background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 25%),var(--well) }
+.battery-key { flex-wrap:wrap; gap:6px 16px; color:var(--sub); font-size:12px }
+.battery-key span { gap:6px }
+.battery-key span:before { content:''; width:13px; height:5px; background:var(--trace); border-radius:3px }
+#battery-history [data-power=active] { --trace:var(--live) }
+#battery-history [data-power=resting] { --trace:#92cafd }
+#battery-history [data-power=deskSleep] { --trace:#bcabff }
+#battery-history [data-power=usb] { --trace:#ff9dbe }
+#battery-history [data-power=charging] { --trace:var(--warn) }
+#battery-history [data-power=paused] { --trace:#8798b0 }
+#battery-history [data-power=standby] { --trace:#6872f0 }
+#battery-graph [data-power] { stroke:var(--trace); fill:var(--trace) }
+#battery-graph path[data-power] { fill:none; stroke-width:2.5; stroke-linecap:round }
+#battery-graph rect[data-power] { stroke:none; fill-opacity:.22 }
+@media (max-width:600px) {
+  #battery-log { min-width:0 }
+  #battery-toggle { padding:4px; flex-wrap:wrap }
+  #battery-reading { min-height:4.5em }
+  #battery-times { font-size:10px }
+  #battery-times span:nth-child(2) { display:none }
+}
 /* The receiver chooses the connection. Keep these readouts distinct
    from the controls and keep Resume beside the confirmed pause state. */
 .toolbar {

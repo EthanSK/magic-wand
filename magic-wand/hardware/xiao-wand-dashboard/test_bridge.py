@@ -121,13 +121,14 @@ class BridgeTests(unittest.TestCase):
    self.assertTrue({'app.mjs','backdrop.mjs','lair.mjs'}<=seen)
    self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs'} <= seen)
    self.assertIn('control-roles.mjs',seen)
+   self.assertIn('battery-history.mjs',seen)
    self.assertIn('assembly.mjs',seen)
    for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','wreckage.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
    self.assertEqual(html.count('id="wand-debug-observatory-beam"'),1)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()
    self.assertEqual(len(set(scene)),len(scene))
-   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
+   self.assertEqual({n for n in scene if n.endswith('.mjs')},seen-{'battery-history.mjs','films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs','app.mjs','library.mjs','backdrop.mjs','control-roles.mjs','model.mjs','transports.mjs'})
    # Browser and app loading together must not strand the page on its still.
    with ThreadPoolExecutor(max_workers=12) as pool:
     for mime,source in pool.map(read,sorted(seen)*2):
@@ -265,6 +266,46 @@ class BridgeTests(unittest.TestCase):
   for change in [{'ready':False},{'connected':False},{'device':'puck'},{'deskCalibration':dict(detail,known=True)},
                  *[{'deskCalibration':dict(detail,motionNotice=x)} for x in (None,False,'','a\nb','x'*161)]]:
    self.assertNotIn('motionNotice',a.features({**status,**change})['deskCalibration'])
+ def test_history_returns_only_the_selected_wands_recent_readings(self):
+  status=dict(pid=4242,device='sense',actionsPaused=False,settings=dict(values=dict(batteryHistory=True)),
+              batteryHistory=dict(revision=12,storageProblem=False),updateWork=dict(active=True,expiresAt=302000))
+  root,a=self.actions(status);a.wall=lambda:300000
+  self.assertEqual(a.state()['batteryHistory'],dict(enabled=True,revision=12,storageProblem=False,awakeUntil=302000))
+  self.assertEqual(a.history(),(200,{'entries':[]}))
+  saved=root/'battery-history.json'
+  one=dict(time=299999,kind='sample',mode='deskSleep',charging=False,transport='Bluetooth',millivolts=3920,percent=73,awakeUntil=302000)
+  def archive(row):
+   saved.write_text(json.dumps(dict(selected='one',boards={'one':[dict(one,time=1),row],'two':[dict(one,time=298000)]})))
+   saved.chmod(0o600)
+  archive(dict(one,private='private'))
+  self.assertEqual(a.history(),(200,{'entries':[one]}))
+  saved.chmod(0o644);self.assertEqual(a.history()[0],503)
+  for row in [dict(one,percent=True),dict(one,transport='private'),dict(one,charging=1),dict(one,millivolts=9),dict(one,kind='unknown')]:
+   archive(row);self.assertEqual(a.history()[0],503)
+  saved.unlink();saved.symlink_to(root/'status.json')
+  self.assertEqual(a.history()[0],503)
+  status['batteryHistory']['otherBoard']=True
+  (root/'status.json').write_text(json.dumps(status))
+  self.assertEqual(a.history(),(200,{'entries':[]}))
+ def test_pause_history_is_a_saved_native_receipt_and_never_an_action_pause(self):
+  status=dict(pid=4242,device='sense',actionsPaused=False,settings=dict(values=dict(batteryHistory=True)),
+              batteryHistory=dict(revision=12,storageProblem=False))
+  def receiver(root):
+   request=json.loads((root/'settings.request').read_text())
+   self.assertEqual(request['scope'],'saved')
+   self.assertEqual(request['settings'],{'batteryHistory':False})
+   status['settings']['values'].update(request['settings'])
+   status['settingsRequest']={'id':request['id'],'applied':['batteryHistory']}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  self.assertEqual(a.trial('batteryHistory',False)[0],409)
+  self.assertEqual(a.set_history(1)[0],409)
+  code,result=a.set_history(False)
+  self.assertEqual(code,200);self.assertTrue(result['confirmed'])
+  self.assertFalse(result['state']['batteryHistory']['enabled'])
+  self.assertFalse(result['state']['paused'])
+  self.assertFalse((root/'settings.request').exists())
+  self.assertFalse((root/ACTION_REQUEST).exists())
  def test_battery_is_the_receivers_voltage_estimate_with_its_age_only(self):
   root,a=self.actions({'pid':4242,'actionsPaused':False,'connected':True,'battery':{'percent':81,'volts':3.987,'measuredAt':1000}})
   a.wall=lambda:1090

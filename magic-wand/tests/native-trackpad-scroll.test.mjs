@@ -327,7 +327,7 @@ test('moving horizontal releases flush one fresh partial tick before ending, wit
  const method=name=>block(source.indexOf('    func '+name+'('));
  const start=source.indexOf('struct WandNativeScrollGesture {'),end=source.indexOf('\nfinal class WandReceiver',start);
  assert(start>=0 && end>start);
- const methods=['postHeldScroll','postSustainedScroll','postNativeScroll','finishNativeScroll','postScroll','finishScroll','finishMouseButtonHold','finishHorizontalStrokeIfNeeded'].map(method).join('\n')
+ const methods=['postHeldScroll','postSustainedScroll','postNativeScroll','finishNativeScroll','postScroll','finishScroll','finishMouseButtonHold','finishHorizontalStrokeIfNeeded','consumeEarlyScrollIntent'].map(method).join('\n')
   .replaceAll('event.post(tap:.cghidEventTap)','posted.append(event)');
  const wheel=block(source.indexOf('    static func wheelEvents('));
  const code=`import Cocoa
@@ -335,6 +335,7 @@ func log(_ values:Any...) {}
 ${source.slice(start,end)}
 struct PauseStub {var paused=false}
 final class ReleaseHarness {
+ var tripleClick=WandTripleClick(),pendingRecenter:Timer?
  var pointerInputPolicy=WandPointerInputPolicy()
  let heldScroll=WandHeldScroll(),recenterGesture=WandRecenterGesture()
  var nativeScroll=WandNativeScrollGesture(),actionPause=PauseStub()

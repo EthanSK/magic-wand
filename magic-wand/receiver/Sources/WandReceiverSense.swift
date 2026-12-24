@@ -69,6 +69,7 @@ extension WandReceiver {
         }
         WandInputTiming.shared.reset()
         senseSessionNumber += 1
+        batteryHistory.connect(board: info.id, wake: info.wake)
         if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
         let firmware=info.update.firmwareNumber ?? 0
         let layout=WandSenseKeyLayout.read(in:support,board:info.id,firmware:firmware)
@@ -114,7 +115,11 @@ extension WandReceiver {
             lastRGB=rgb
         }
         virtual.onSensor = { [weak self] mode in self?.senseLink?.send(WandSenseCommand.sensor(mode)) }
-        virtual.onSleep = { [weak self] in self?.senseLink?.send(WandSenseCommand.sleep); log("SENSE_STANDBY_REQUESTED") }
+        virtual.onSleep = { [weak self] in
+            self?.senseLink?.send(WandSenseCommand.sleep)
+            self?.batteryHistory.disconnect(standby: true)
+            log("SENSE_STANDBY_REQUESTED")
+        }
         virtual.onLog = { log("SENSE_PROGRAM", $0) }
         senseVirtual = virtual
         let calibration = knownSenseZero()
@@ -165,6 +170,7 @@ extension WandReceiver {
     func endSenseSession() {
         if screenshot.isTracing {endScreenshot(reason:"link ended",contextActive:false)}
         guard senseVirtual != nil || senseTransport != nil else { return }
+        batteryHistory.disconnect()
         cancelDeskCalibration()
         deskInputsAtRest=false;deskCalibrationSaved=false;calibrationSavedAt=nil
         motionFilter.orientation.senseZero=nil
@@ -384,8 +390,13 @@ extension WandReceiver {
             // Single-cell LiPo estimate only; capacity and runtime are not measured.
             let volts = Double(millivolts) / 1000
             let usable = volts >= 2.5 && volts <= 4.5
-            virtual.battery(volts: usable ? volts : nil,
-                            percent: usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil)
+            let percent = usable ? Int(max(0, min(100, ((volts - 3.3) / 0.85 * 100).rounded()))) : nil
+            virtual.battery(volts: usable ? volts : nil, percent: percent)
+            if let percent, let transport = senseTransport {
+                batteryHistory.sample(millivolts: millivolts, percent: percent, charging: charging,
+                    transport: transport.rawValue, mode: deskSleep.sleeping ? .deskSleep : restDetection.parked ? .resting : .active,
+                    awakeUntil: updateWork.expiresAt)
+            }
         case .event(let text):
             if op1Aim != nil {observeOP1(report:text,at:arrival)}
             observeButtonCheck(text,at:arrival)

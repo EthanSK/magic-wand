@@ -40,6 +40,7 @@ FILES = {
     "wand-update-work.swift": ("receiver/Sources/WandUpdateWork.swift", "verbatim"),
     "wand-virtual-puck.swift": ("receiver/Sources/WandVirtualPuck.swift", "verbatim"),
     "wand-pointer-control.swift": ("receiver/Sources/WandPointerControl.swift", "verbatim"),
+    "wand-battery-history.swift": ("receiver/Sources/WandBatteryHistory.swift", "verbatim"),
     "wand-experiment.swift": ("receiver/Sources/WandExperiment.swift", "verbatim"),
     "wand-experiment-model.swift": ("receiver/Sources/WandExperimentModel.swift", "verbatim"),
     "wand-navigation-feedback.swift": ("receiver/Sources/WandNavigationFeedback.swift", "verbatim"),

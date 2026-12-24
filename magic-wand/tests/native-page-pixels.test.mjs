@@ -139,6 +139,64 @@ do {
     for i in 1...35 {let now=1+Double(i)/100;h.sample(x:120,y:0,now:now);h.tick(now)}
     expect(h.nativeScroll.active && !h.posted.isEmpty,"sideways native gesture stays active")
 }
+// Tiny straight attempts can finish before the hold qualifies. The first
+// emitted line should depend on the stroke, not on where a timer fell.
+for hz in [100.0,104,167,208,416] {
+ for sign in [-1.0,1.0] {
+  for rate in [3.9,5.9,6.1,7.5] {
+   for mode in ["page","repeated","noise","drag","unconfirmed","tap","late","end","disabled"] {
+    let c=WandHeldScroll()
+    c.sustained.hasSmoothing=false;c.hasScrollDirectionLock=mode != "disabled"
+    c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    let duration=mode=="tap" ? 0.165 : mode=="repeated" ? 1.366 : mode=="end" ? 0.231:0.271
+    var sent=0
+    for i in 1...Int(duration*hz) {
+        let now=Double(i)/hz
+        if c.resolving && now>=(mode=="late" ? 0.24:0.012) {
+            _=c.setTarget(scrollable:mode != "drag",now:now,confirmedPage:mode != "unconfirmed")
+        }
+        c.settleTarget(now:now);c.confirmHeld(now:now)
+        let start=mode=="repeated" ? 0.82:0.05
+        let y=mode=="noise" ? (i%2==0 ? rate:-rate):
+           (now>start && now<start+0.475/rate ? sign*rate:0.0)
+        _=c.sample(x:0.18*sin(now*64),y:y,dt:1/hz,now:now)
+        if mode != "end" && i%max(1,Int(hz/50))==0 {
+            let out=c.continuation(now:now)
+            expect(out.x==0 && Double(out.y)*sign>=0,"no unwanted direction")
+            sent+=Int(abs(out.y))
+        }
+    }
+    let final=c.finishPage(now:duration,duration:duration)
+    if sent>0 {expect(final==0,"never double-pay")}
+    sent+=Int(abs(final))
+    expect((sent>0)==["page","repeated","end"].contains(mode),"short stroke "+mode+" "+String(hz)+" / "+String(rate))
+   }
+  }
+  // A repeated 165 ms page stroke is not a stationary tap before a drag.
+  for test in ["repeat","other","still","late","off","knock"] {
+    let c=WandHeldScroll()
+    c.sustained.hasSmoothing=false;c.hasScrollDirectionLock=true
+    c.hasEarlyRecognition=test != "off"
+    func run(_ start:Double, _ seconds:Double, _ initial:Bool)->Int32 {
+        c.begin(now:start,sustain:true,resolving:true,hasContextualMouseHold:true)
+        precondition(c.setTarget(scrollable:true,now:start+0.01,confirmedPage:true))
+        for i in 1...Int(hz*seconds) {
+            let now=start+Double(i)/hz
+            c.confirmHeld(now:now)
+            let rate=initial ? 25.0 : test=="knock" ? (i==3 ? 42:0) : test=="still" ? 0 : test=="other" ? -3:3
+            _=c.sample(x:0,y:rate*sign,dt:1/hz,now:now)
+            _=c.continuation(now:now)
+        }
+        let last=c.finishPage(now:start+seconds,duration:seconds)
+        _=c.end(now:start+seconds)
+        return last
+    }
+    _=run(0,0.31,true)
+    let last=run(test=="late" ? 1.2:0.48,0.165,false)
+    expect(test=="repeat" ? Double(last)==sign:last==0,"repeat requires a recent matching page stroke "+test)
+  }
+ }
+}
 // The output unit change must preserve the existing stroke-to-speed mapping.
 // Fractional wheel travel remains in the controller; late ticks retain their cap.
 let lines=WandHeldScroll(),pixels=WandHeldScroll();lines.begin(now:0,sustain:true);pixels.begin(now:0,sustain:true)

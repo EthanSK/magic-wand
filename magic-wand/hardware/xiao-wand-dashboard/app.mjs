@@ -2,6 +2,7 @@
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -725,7 +726,11 @@ controlHint($('setup-start'),'Pause Wand actions and follow the prompts. Use a s
 controlHint($('setup-close'),'Close setup without changing anything.');
 controlHint($('setup-save'),'Use these buttons on this Wand. Restore the previous pause setting.');
 controlHint($('button-check'),()=>!actions?.available?'Waiting for Wand Receiver.':!actions?.connected?'Wake the Wand to check its controls.':actions?.buttonCheck?.active?'End the button check and restore the previous pause setting.':'Temporarily pause actions to test the keys. Touch the pad lightly, then lift. Press the pad or the black strip above it to test the mouse button.');
-controlHint($('battery'),$('battery').title,true);
+const batteryView=batteryPanel({controlHint,readDebug,setBlocked,setLabel,change:changeLogging});
+// The open hint otherwise covers Pause logging as the chart expands.
+for(const button of [$('battery-toggle'),...$('battery-history').querySelectorAll('button')]){
+  button.addEventListener('click',()=>{cancelHover(button);hideFeatureHint();});
+}
 controlHint($('zero'),'Make this angle the starting point for the 3D view. Your pointer and the saved calibration stay the same.');
 controlHint($('enlarge-wand'),'Open a larger view of the Wand and its live rotation.');
 controlHint(document.querySelector('#wand-detail button[autofocus]'),'Return to the normal size view.');
@@ -1651,6 +1656,7 @@ function renderActions(){
   setLabel('battery',batteryHeader(battery,connected));
   const charge=Number.isFinite(battery?.percent)?Math.min(100,Math.max(0,battery.percent)):0;
   $('battery').style.setProperty('--charge',charge+'%');
+  batteryView.update(actions?.batteryHistory,actionsBusy||featureBusy,actions?.connected);
   // R58 battery card: the bought pack from the published record, then the same estimate.
   // Only the local reader has the receiver's estimate, so the card stays hidden in the
   // browser's own USB or Bluetooth mode (renderActions runs only in local mode).
@@ -1659,6 +1665,23 @@ function renderActions(){
   for(const [key,text] of Object.entries(card)){const cell=document.querySelector(`[data-battery="${key}"]`);if(cell.textContent!==text)cell.textContent=text;cell.classList.toggle('unknown',text==='Unknown');}
   const pack=packLine(r58Profile?.battery);$('battery-pack').hidden=!pack;setLabel('battery-pack',pack);
   setLabel('pointer-path',!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?(actions.features?.device==='sense'?'Sense · filtered':'Puck tuning'):'Unknown');
+}
+async function changeLogging(enabled){
+  if(actionsBusy||featureBusy||!actions?.batteryHistory)return false;
+  actionsBusy=true;
+  ++actionsEpoch;
+  renderActions();
+  try{
+    const response=await fetch('/api/battery-history',{method:'POST',signal:AbortSignal.timeout(6000),
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({enabled})});
+    if(!response.ok)return false;
+    const result=await response.json();
+    if(!result.confirmed||result.error||result.state?.batteryHistory?.enabled!==enabled)return false;
+    ++actionsEpoch;
+    actions=result.state;actionsReceived=performance.now();
+    return true;
+  }catch{return false;}
+  finally{actionsBusy=false;renderActions();}
 }
 async function pollActions(){
   const epoch=actionsEpoch;

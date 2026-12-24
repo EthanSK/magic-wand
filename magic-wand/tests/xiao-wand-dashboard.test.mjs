@@ -117,7 +117,7 @@ test('debug pause control starts hidden and shows only the receiver-reported sta
  assert.match(html,/Readings and any current recording continue/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
- assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/actions'","'/api/actions'"],'only session trials, a test banner, button checks and pause requests can write')
+ assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/battery-history'","'/api/actions'","'/api/actions'"],'only trials, the battery log, a test banner, button checks and pause requests can write')
  assert.match(app,/body:JSON\.stringify\(\{testNotification:true\}\)/);
  assert.match(app,/body:JSON\.stringify\(\{paused:actions\.paused!==true\}\)/);
  assert(!/sendBeacon|beforeunload|pagehide[^\n]*actions/.test(app),'closing a tab never resumes actions');
@@ -146,7 +146,7 @@ test('battery at the top shows only the receiver estimate, its age or unknown',(
  const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  const model=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/model.mjs',import.meta.url),'utf8');
- assert.match(html,/<header>.*<p id="battery" class="battery" title="Estimated from battery voltage\. Runtime isn\u2019t measured\." hidden>Battery unknown<\/p>/s);
+ assert.match(html,/<header>.*<button type="button" id="battery-toggle"[^>]*aria-controls="battery-history">\s*<span id="battery" class="battery" hidden>Battery unknown<\/span>/s);
  assert.match(app,/setLabel\('battery',batteryHeader\(battery,connected\)\)/);
  const live={percent:94,volts:4.099,ageSeconds:20,charging:true};
  assert.equal(batteryHeader(null,true),'Battery unknown');
@@ -157,7 +157,9 @@ test('battery at the top shows only the receiver estimate, its age or unknown',(
  assert.equal(batteryHeader({...live,ageSeconds:301},true),'Battery \u224894% \u00b7 5 min ago');
  assert.equal(batteryHeader({...live,ageSeconds:20},false),'Battery \u224894% \u00b7 just now');
  assert(batteryLive(live,true)&&!batteryLive(live,false)&&!batteryLive({...live,ageSeconds:301},true)&&!batteryLive(null,true));
- assert(!/hours|remaining/i.test(app+model+html),'no runtime is invented');
+ // “24 hours” selects a history range. It never predicts runtime.
+ const summary=html.replace(/data-hours="(24|72)"/g,'').replace('>24 hours<','>History<');
+ assert(!/hours|remaining/i.test(app+model+summary),'no runtime is invented');
 });
 
 // Ethan's 100 mAh pack (prototypes/sense-r58.json → battery). The page shows the

@@ -28,6 +28,7 @@ final class Harness {
  var actionPause=PauseStub();var pointerInputPolicy=WandPointerInputPolicy()
  final class Rest {func pointerStopped(){}};let restDetection=Rest()
  func finishNativeScroll(cancelled:Bool){}
+ func consumeEarlyScrollIntent(now:Double){preconditionFailure("No early scroll in this fixture")}
  func postSustainedScroll(x:Int32,y:Int32,at:CGPoint?){}
 
  let screenshot=WandScreenshotGesture();var screenshotRaw=0;func handleScreenshotRaw(_ v:[Int],now:Double,sampleTime:Double?=nil){screenshotRaw+=1}

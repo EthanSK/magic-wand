@@ -477,6 +477,7 @@ class ActionControl:
         return {'available':True,'paused':paused,'since':since if paused and type(since) in (int,float) else None,'ready':status.get('ready') is True,
                 'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
                 **({'testNotification':status['testNotification']} if status.get('testNotification') in ('pending','sent','failed','denied','busy') else {}),
+                **self.history_state(status),
                 'versions':self.versions(status),'features':self.features(status),'buttonCheck':self.button_check(status),
                 **self.firmware_update(status)}
     @staticmethod
@@ -621,9 +622,66 @@ class ActionControl:
         # Puck or before the first Sense reading; never guessed from the voltage.
         update=status.get('senseFirmwareUpdate');charging=update.get('charging') if isinstance(update,dict) else None
         return {'percent':percent,'volts':round(volts,2),'ageSeconds':max(0,round(self.wall()-measured)),'charging':charging if type(charging) is bool else None}
+    @staticmethod
+    def history_state(status: dict) -> dict:
+        history=status.get('batteryHistory')
+        settings=status.get('settings')
+        values=settings.get('values') if isinstance(settings,dict) else None
+        if (status.get('device')!='sense' or not isinstance(history,dict) or not isinstance(values,dict)
+            or type(values.get('batteryHistory')) is not bool or type(history.get('revision')) is not int
+            or type(history.get('storageProblem')) is not bool):return {}
+        state={'enabled':values['batteryHistory'],'revision':history['revision'],'storageProblem':history['storageProblem']}
+        if history.get('otherBoard') is True:state['otherBoard']=True
+        work=status.get('updateWork')
+        if isinstance(work,dict) and work.get('active') is True and type(work.get('expiresAt')) in (float,int) and math.isfinite(work['expiresAt']):
+            state['awakeUntil']=work['expiresAt']
+        return {'batteryHistory':state}
+
+    def history(self) -> tuple:
+        """Only the selected Wand's measurements can leave this private file. — GPT-6.3 Astra"""
+        current=self.state().get('batteryHistory')
+        if not current:return 503,{}
+        if current.get('otherBoard'):return 200,{'entries':[]}
+        try:
+            fd=os.open(self.support/'battery-history.json',os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+        except FileNotFoundError:return 200,{'entries':[]}
+        except OSError:return 503,{}
+        try:
+            with os.fdopen(fd,'rb') as file:
+                info=os.fstat(file.fileno())
+                if (not stat.S_ISREG(info.st_mode) or info.st_uid!=os.geteuid() or info.st_nlink!=1
+                    or info.st_mode&0o077 or info.st_size>4194304):return 503,{}
+                archive=json.loads(file.read(4194305))
+            entries=archive['boards'][archive['selected']]
+            if not isinstance(entries,list) or len(entries)>12000:return 503,{}
+            current=self.wall()
+            def clean(row: dict) -> dict:
+                stamp,kind=row['time'],row['kind']
+                if type(stamp) not in (int,float) or not current-3*86400<=stamp<=current:return {}
+                out={'time':stamp,'kind':kind}
+                if kind=='sample':
+                    if (row.get('mode') not in ('active','resting','deskSleep') or row.get('transport') not in ('Bluetooth','USB')
+                        or type(row.get('charging')) is not bool or type(row.get('millivolts')) is not int
+                        or not 2500<=row['millivolts']<=4500 or type(row.get('percent')) is not int
+                        or not 0<=row['percent']<=100):raise ValueError()
+                    out.update({key:row[key] for key in ('mode','transport','charging','millivolts','percent')})
+                    until=row.get('awakeUntil')
+                    if type(until) in (float,int) and stamp<until<=stamp+3600:out['awakeUntil']=until
+                elif kind=='connected':out['wake']=row.get('wake') is True
+                elif kind not in ('standby','offline','gap','paused','resumed'):raise ValueError()
+                return out
+            return 200,{'entries':[point for row in entries if (point:=clean(row))]}
+        except (KeyError,TypeError,ValueError,OverflowError,RecursionError,OSError):return 503,{}
+
     def trial(self,setting=None,enabled=None,timeout=3.0,reset=False):
         """Forward a session-only flag to the native owner, sharing the MCP lock.
         A matching native receipt is the only success evidence. — GPT-6.1 Sol"""
+        return self._settings_request(setting,enabled,timeout,reset)
+
+    def set_history(self,enabled: bool) -> tuple:
+        return self._settings_request('batteryHistory',enabled,3.0,False,history=True)
+
+    def _settings_request(self,setting,enabled,timeout,reset,*,history=False):
         with self.lock:
             before=read_receiver_status(self.support);state=self.state(before)
             controls=(state.get('features') or {}).get('settings') or {}
@@ -631,7 +689,12 @@ class ActionControl:
                 return 503,{'confirmed':False,'reason':'Waiting for the receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
-            if not reset and (setting not in controls.get('sessionSelectable',controls.get('sessionSupported',[]))):
+            if history:
+                # Only this named recorder can persist a choice from the page.
+                # Session flags and Reset can never enter this branch.
+                if setting!='batteryHistory' or type(enabled) is not bool or reset or not state.get('batteryHistory'):
+                    return 409,{'confirmed':False,'reason':'Battery history unavailable.'}
+            elif not reset and (setting not in controls.get('sessionSelectable',controls.get('sessionSupported',[]))):
                 return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
             if not reset and setting=='sensorRate' and (type(enabled) is not int or enabled not in (state.get('features') or {}).get('sensorRates',[])):
                 return 400,{'confirmed':False,'reason':'Choose one of the listed sensor rates.'}
@@ -641,7 +704,7 @@ class ActionControl:
             try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
             except OSError:return 409,{'confirmed':False,'reason':'Another settings request is pending.'}
             key='resetSession' if reset else setting
-            payload={'version':1,'id':request,'scope':'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
+            payload={'version':1,'id':request,'scope':'saved' if history else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
             data=json.dumps(payload,separators=(',',':')).encode()
             try:
                 os.write(fd,json.dumps({'id':request,'pid':os.getpid()}).encode())
@@ -873,7 +936,7 @@ class DashboardServer(ThreadingHTTPServer):
 
 def make_handler(store,assets,port,actions=None,build=None):
     files={'/':('index.html','text/html; charset=utf-8'),'/index.html':('index.html','text/html; charset=utf-8'),'/styles.css':('styles.css','text/css'),'/app.mjs':('app.mjs','text/javascript'),'/model.mjs':('model.mjs','text/javascript'),'/control-roles.mjs':('control-roles.mjs','text/javascript'),'/transports.mjs':('transports.mjs','text/javascript'),'/replacement-keys.json':('replacement-keys.json','application/json')}
-    for module in ['films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'pointer-instruments.mjs', 'feature-visuals.mjs']:files['/'+module]=(module,'text/javascript')
+    for module in ['battery-history.mjs', 'films.mjs', 'film-hand.mjs', 'film-effects.mjs', 'film-stories.mjs', 'live-instruments.mjs', 'pointer-instruments.mjs', 'feature-visuals.mjs']:files['/'+module]=(module,'text/javascript')
     files.update({'/mark.png':('mark.png','image/png'),'/observatory.jpg':('observatory.jpg','image/jpeg')})
     # The renderer, native bundle and HTTP allowlist share one manifest.
     # Only its literal basenames can be addressed via the local service.
@@ -917,6 +980,11 @@ def make_handler(store,assets,port,actions=None,build=None):
                 if not data:self.send_error(404);return
             elif uri.path=='/api/actions':
                 data=json.dumps(actions.state() if actions else {'available':False,'paused':None},allow_nan=False).encode();mime='application/json'
+            elif uri.path=='/api/battery-history':
+                if self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':self.send_error(403);return
+                code,value=actions.history() if actions else (503,{})
+                if code!=200:self.send_error(code);return
+                data=json.dumps(value,allow_nan=False).encode();mime='application/json'
             elif uri.path=='/api/r58':
                 data=json.dumps({'battery':r58_battery()},allow_nan=False).encode();mime='application/json'
             elif uri.path=='/api/wand':
@@ -944,11 +1012,17 @@ def make_handler(store,assets,port,actions=None,build=None):
             except (BrokenPipeError,ConnectionResetError):pass
         def do_POST(self):
             path=urlparse(self.path).path
-            if path not in ('/api/actions','/api/features'):self.send_error(405);return
+            if path not in ('/api/actions','/api/features','/api/battery-history'):self.send_error(405);return
             if actions is None:self.send_error(409);return
             try:length=int(self.headers.get('Content-Length',''))
             except ValueError:self.send_error(411);return
             body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
+            if path=='/api/battery-history':
+                code,value=parse_local_post(self.headers,body,port,32)
+                if code!=200:self.send_error(code);return
+                if not isinstance(value,dict) or set(value)!={'enabled'} or type(value['enabled']) is not bool:
+                    self.send_error(400);return
+                self.reply(*actions.set_history(value['enabled']));return
             code,value=(parse_action_post if path=='/api/actions' else parse_feature_post)(self.headers,body,port)
             if code!=200:self.send_error(code);return
             self.reply(*(actions.request(value) if path=='/api/actions' else actions.trial(reset=True) if value.get('resetSession') is True else actions.trial(value['setting'],value['enabled'])))

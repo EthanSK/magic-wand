@@ -28,7 +28,7 @@ extension WandReceiver: WandSettingsOwner {
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
             screenshotLineColor: screenshotLineColor, recordingBrightness: recordingBrightness,
             maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
-            sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
+            batteryHistory: batteryHistory.enabled, sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
             calibrationSummary: calibrationSummary,
             recalibrationUnavailable: deskCalibration.sampling ? "Calibrating… Leave the wand on the desk." :
@@ -65,6 +65,9 @@ extension WandReceiver: WandSettingsOwner {
             try options.setValue(setting.rawValue, percent)
             recordingBrightness = percent
             senseVirtual?.setRecordingBrightness(percent)
+        case (.batteryHistory, .flag(let enabled)):
+            try options.set(setting.rawValue, enabled)
+            batteryHistory.setEnabled(enabled)
         case (.pointerSensitivity, .number(let percent)):
             try applySensePointerGain(WandPointerSensitivity.gain(percent: percent))
         case (.tapToClick, .flag(let enabled)):
