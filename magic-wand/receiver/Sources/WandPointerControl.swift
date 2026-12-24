@@ -2026,20 +2026,40 @@ final class WandSustainedScroll {
     // slower". A pause, a fresh stroke or a firm flick still means reverse.
     // This gesture uses only travel already seen. Never queue the opposite
     // steps for later and never turn a horizontal swipe into a speed control.
-    private var canBrake=false,braking=false,brakeQuiet=0.0
+    private(set) var canBrake=false
+    private var braking=false,brakeQuiet=0.0
     var isBraking:Bool {braking && brakeQuiet==0}
     private static let gentleLimit=30.0
-    private static let fastFlick=45.0
+    // A page moving at about 26 lines/s already feels fast. At these
+    // moderate speeds require a slower return than the original stroke.
+    // A comparable counterstroke is a reversal, not a request to brake.
+    private static let fastFlick=16.0
+    private var returnLimit=0.0
     private static let halfSpeedDegrees=4.0
+    // A change of direction naturally passes through zero. Allow a brief turn
+    // without mistaking it for a stop. This never delays the first wheel tick,
+    // a real opposite flick, or a same-direction speed change.
+    private static let turnaroundSeconds=0.085
+    private static let brakeTravel=1.4
+    // Page averaging may still be pointing forward when the hand turns.
+    // Keep the raw distance as evidence only. Never replay it to the page.
+    private var returnTravel=0.0,returnDuration=0.0,returnPeakStep=0.0
+    private func clearReturn() {
+        returnTravel=0;returnDuration=0;returnPeakStep=0
+    }
     private func endBrake() {
         if braking {moving=false}
-        canBrake=false; braking=false; brakeQuiet=0
+        canBrake=false; braking=false; brakeQuiet=0;clearReturn()
     }
     private func observeReturn(x:Double,y:Double,dt:Double) {
         guard canBrake else{return}
+        if y*velocityY<0 && abs(y)>=1 && abs(y)<=returnLimit && abs(x)<=tuning.axisSnap*abs(y) {
+            let step=abs(y)*dt
+            returnTravel+=step;returnDuration+=dt;returnPeakStep=max(returnPeakStep,step)
+        } else {clearReturn()}
         if hypot(x,y)<1 {
             brakeQuiet+=dt
-            if brakeQuiet+1e-9>=tuning.minimumSeconds {endBrake()}
+            if brakeQuiet+1e-9>=Self.turnaroundSeconds {endBrake()}
         } else {
             brakeQuiet=0
         }
@@ -2206,7 +2226,8 @@ final class WandSustainedScroll {
         velocityX=outputX*magnitude;velocityY=outputY*magnitude
         if hasScrollBrake {
             canBrake = velocityX==0 && magnitude>=linesPerSecond(peak:Self.fastFlick)
-            braking=false; brakeQuiet=0
+            returnLimit=min(Self.gentleLimit,max(peak,Self.fastFlick)*0.8)
+            braking=false; brakeQuiet=0;clearReturn()
         }
         summary.peakRate=max(summary.peakRate,magnitude)
     }
@@ -2298,6 +2319,16 @@ final class WandSustainedScroll {
         if change && moveStart-endedAt<=tuning.recoilSeconds {
             required=max(required,min(tuning.recoilMaxTravel,tuning.recoilShare*endedTravel))
         }
+        // Reversing after a strong flick can need 3° of travel. Ethan wants a
+        // shorter, deliberate return to slow the page. Only relax that test for
+        // braking, never for changing direction. Retain the full recoil check
+        // for spring-back, a one-reading knock, or a stroke that gets faster.
+        let gentleReturn=canBrake && change && output.x==0 && moveY*velocityY<0 &&
+            movePeak<=returnLimit && abs(moveY)>=tuning.slowStraightness*movePath
+        if gentleReturn && returnDuration>=0.06 && returnTravel>=Self.brakeTravel &&
+            returnPeakStep<=WandEarlyScrollIntent.maximumStepShare*returnTravel {
+            required=min(required,tuning.changeTravel)
+        }
         // One reading cannot supply most of a stroke: a knock is not a drag.
         guard distance>=required,distance-moveLargestStep>=0.5*required else{
             if change && distance>=tuning.changeTravel && !moveCountedRecoil {moveCountedRecoil=true;summary.ignoredRecoils+=1}
@@ -2306,8 +2337,7 @@ final class WandSustainedScroll {
         // The ordinary travel, recoil, knock and straightness checks have
         // cleared first. Keep this candidate alive. If the same return grows
         // into a flick, it already has its travel and can reverse immediately.
-        if canBrake && change && output.x==0 && moveY*velocityY<0 &&
-            movePeak<=Self.gentleLimit && abs(moveY)>=tuning.slowStraightness*movePath {
+        if gentleReturn {
             if y*velocityY<0 && abs(y)>=1 {
                 if !braking {summary.speedChanges+=1}
                 braking=true
@@ -2408,7 +2438,7 @@ final class WandSustainedScroll {
         // lastTick was advanced above: this skipped output is never caught up.
         // Sideways native history gestures retain their own phase lifecycle.
         let inputSpeed=hypot(latestInputX,latestInputY),speed=hypot(velocityX,velocityY)
-        let gentleReturn=canBrake && abs(latestInputY)<=Self.gentleLimit && abs(latestInputX)<=tuning.axisSnap*abs(latestInputY)
+        let gentleReturn=canBrake && abs(latestInputY)<=returnLimit && abs(latestInputX)<=tuning.axisSnap*abs(latestInputY)
         if !gentleReturn && (smoothPage || velocityY != 0) && inputSpeed>=max(tuning.strokeSpeed,peak*tuning.endShare) &&
             latestInputX*velocityX+latestInputY*velocityY < -tuning.turnCosine*inputSpeed*speed {return (0,0)}
         var gain=1.0

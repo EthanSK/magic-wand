@@ -262,6 +262,7 @@ extension WandReceiver {
                 // target is not proof that the foreground page actually moved.
                 drag = heldScroll.dragging || heldScroll.hasNativeMouseDrag, scrollX = heldScroll.sustained.velocityX,
                 scrollY = heldScroll.requestedVerticalRate, locked = heldScroll.sustained.directionLocked, braking = heldScroll.sustained.isBraking,
+                brakeReady = heldScroll.sustained.canBrake,
                 suppressed = heldScroll.sustained.summary.ignoredSideways,
                 pointerPosts = movementCount, travel = pointerTravel,
                 follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
@@ -282,7 +283,7 @@ extension WandReceiver {
                                    "packet": packet,
                                    "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
                                              "drag":drag,"scrollX":scrollX,"scrollY":scrollY,
-                                             "verticalLock":locked,"braking":braking,"ignoredSideways":suppressed,
+                                             "verticalLock":locked,"braking":braking,"brakeReady":brakeReady,"ignoredSideways":suppressed,
                                              "follow":follow,"paused":paused,
                                              "recording":recording,"hud":hud,
                                              "pointerPath":pointerPath,"lateDropped":lateDropped]]

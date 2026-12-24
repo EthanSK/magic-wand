@@ -117,6 +117,15 @@ widgets.hudSession=true;widgets.hudButtonHeld=true
 widgets.pointerInputPolicy.requiresTouch=true;widgets.pointerInputPolicy.observe("in D4=1:1",at:0)
 _=widgets.queueInterpolatedPointerMove(dx:8,dy:0,now:0);widgets.tickPointerInterpolation(now:0.002)
 precondition(Harness.events.last?.to==p(108),"held widgets HUD does not suppress touch pointing")
+for control in [false,true] {
+ let menu=Harness();Harness.events=[]
+ menu.hudSession=true;menu.hasPointerDuringHUD=false
+ menu.pointerInputPolicy.requiresTouch=true;menu.pointerInputPolicy.parkedHUD=true
+ menu.pointerInputPolicy.touchAfterRelease=control
+ menu.pointerInputPolicy.observe("in D4=1:1",at:0)
+ _=menu.queueInterpolatedPointerMove(dx:8,dy:0,now:0);menu.tickPointerInterpolation(now:0.002)
+ precondition(control ? Harness.events.isEmpty : Harness.events.last?.to==p(108))
+}
 let touch=Harness();Harness.events=[]
 touch.pointerInputPolicy.requiresTouch=true;touch.pointerInputPolicy.observe("in D4=1:1",at:0)
 _=touch.queueInterpolatedPointerMove(dx:15,dy:0,now:0)

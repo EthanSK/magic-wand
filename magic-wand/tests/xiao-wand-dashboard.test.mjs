@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore,experimentHelp} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -683,7 +683,7 @@ test('Default-on comes first within main, More and old controls, independently o
  for(const key of keys)settings.values[key]=!settings.values[key];
  assert.deepEqual(flags.map(f=>f.id),rows().map(f=>f.id));
  assert(!flags.find(f=>f.id==='native-triple').large);for(const id of ['auto-click','flick','rotation','playback','output-interpolation'])assert(!flags.find(f=>f.id===id).large,id);
- for(const key of ['jolt','sensor-step-limit','stillness'])assert(flags.find(f=>f.id===key).large);
+ for(const key of ['jolt','stillness'])assert(flags.find(f=>f.id===key).large);
  assert(flags.find(f=>f.id==='fine-page').older);
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert(!app.includes("card.addEventListener('click'"));
@@ -844,7 +844,7 @@ test('Physical key map separates both switch contacts from pad and reported butt
  r.accept(row(0,0),250);assert.deepEqual(r.changesAt,{});
 });
 test('Native curve has a single owner, old trial overrides it, bad feedback and delays are separate',()=>{
- const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true,resumeHUDSelection:true,parkedHUDTouch:false,scrollBrake:true,directScrolling:false};
+ const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true,resumeHUDSelection:false,parkedHUDTouch:false,scrollBrake:true,directScrolling:false};
  const keys=Object.keys(values);
  const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -863,6 +863,11 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.equal(parked.setting,'parkedHUDTouch');
  assert.match(parked.processingPath,/double-click to close/);
  assert.match(parked.processingPath,/Off uses the HUD key/);
+ assert.match(parked.processingPath,/move the desktop pointer/);
+ assert.match(row('resume-hud').processingPath,/Off keeps .* selected/);
+ values.resumeHUDSelection=false;
+ assert.equal(row('resume-hud').state,'off');
+ values.resumeHUDSelection=true;
  values.parkedHUDTouch=true;
  assert.equal(row('parked-hud').state,'on');
  values.parkedHUDTouch=false;
@@ -888,7 +893,12 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.equal(row('native-curve').state,'on');
  assert.equal(row('native-curve').defaultValue,true);
  assert.equal(row('native-curve').selected,true);
- assert(row('resume-hud').large && row('resume-hud').canToggle);
+ assert(!row('resume-hud').large && row('resume-hud').canToggle);
+ assert.equal(row('resume-hud').defaultValue,false);
+ assert.match(row('resume-hud').experiment,/Copy and Paste/);
+ assert.match(row('scroll-brake').label,/back to slow/i);
+ assert.match(row('native-curve').label,/speed up or slow down/i);
+ assert.match(row('native-curve').processingPath,/same direction/);
  values.nativeScrollCurve=false;
  assert(!row('native-curve').selected&&!row('smooth-page').selected);
  assert.match(row('native-curve').processingPath,/immediate boost/);
@@ -1091,7 +1101,7 @@ test('each drag and motion exception has a switch with its own default and help'
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',hasContextualMouseHold:true,settings}};
  for(const [key,id] of Object.entries(keys)){
   const flag=()=>receiverFeatures(actions).flags.find(f=>f.id===id);
-  assert.equal(flag().large,!['header-drag','control-drag','beam-drag','early-scroll'].includes(id));
+  assert.equal(flag().large,!['header-drag','control-drag','beam-drag','early-scroll','elevation-gain'].includes(id));
   assert(flag().canToggle && flag().processingPath && flag().defaultValue,key);
   assert.equal(flag().selected,true);
   settings.values[key]=false;
@@ -1112,7 +1122,7 @@ test('thumb feedback separates contact, click and stale readings',async()=>{
 
 test('developer notes reflect explicit feedback independently from ranking and selection',()=>{
  const flags=receiverFeatures({available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings:{values:{holdingStillDetection:false},defaults:{holdingStillDetection:true}}}}).flags;
- assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','debugBeamDrag','elevationGain','gyroRotation','holdingStillDetection','padFreeDoubleClick','scrollDirectionLock','upwardAim']);
+ assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','debugBeamDrag','elevationGain','gyroRotation','holdingStillDetection','padFreeDoubleClick','screenshotPreview','scrollDirectionLock','upwardAim']);
  for(const f of flags) {
   assert.equal(f.label.startsWith('(Good) '),!!f.good);
   assert.ok(!(f.bad && f.good));
@@ -1125,7 +1135,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){
@@ -1171,4 +1181,15 @@ test('Reset previews the saved value with inactive, inverted and numeric choices
  assert.equal(resetHint({sessionOnly:[]},[])[0],'No overrides to reset');
  assert.match(featureAge('filtering',1798078185000+7200000,true).label,/Updated 2 hours ago/);
  assert.equal(featureAge('shot-preview',1798078185000,true),null);
+});
+
+test('new controls start Experimental, independent of their default, rating and pin',()=>{
+ const flags=receiverFeatures(null).flags;
+ assert.match(experimentHelp('future-control','Future control','Try it.'),/Future control/);
+ for(const f of flags.filter(f=>f.large)) {
+   if(['scroll','smoothing'].includes(f.id))assert.equal(f.experiment,null);
+   else assert(f.experiment?.length>50,f.id);
+ }
+ assert.equal(flags.find(f=>f.id==='sensor-step-limit').large,false);
+ assert.match(flags.find(f=>f.id==='parked-hud').experiment,/desktop pointer/);
 });

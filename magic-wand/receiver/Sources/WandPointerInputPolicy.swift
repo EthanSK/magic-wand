@@ -10,23 +10,19 @@ struct WandPointerInputPolicy {
     }
     private var stampPrefix: String { "t" + touchPin.dropFirst() + "=" }
     var touchGateEnabled = true
-    // Releasing a long hold parks the HUD. It stays at the last card while
-    // the hand repositions, even for an untethered pointer or held-aim trial.
-    // Ethan wants to keep choosing after e.g. Copy / Paste. The HUD owner
-    // confirms what was released. A centre release still waits for touch.
+    // Ethan calls a long hold followed by release the Stay-open HUD.
+    // Its lifetime and who owns touch are separate. Switching the feature
+    // off must give back BOTH normal clicks and desktop movement. Never
+    // infer ownership just because the menu is still visible.
     var resumesSelection = false
     var parkedHUD = false { didSet { resumesSelection=false } }
     var touchAfterRelease = false
-    // In the Stay-open HUD, touching to aim and clicking to select are one
-    // interaction. Switching it off leaves the physical HUD keys in charge.
-    // Keeping the desktop pointer still is independent of this choice. — GPT-6.3 Astra
     var usesStayOpenControls: Bool { parkedHUD && touchAfterRelease }
-    // Ethan wants one target per movement. A selector left on screen by a
-    // long hold owns the cursor until the session closes, even in the old
-    // simultaneous-pointer trial. Use this at every asynchronous output too.
+    // Keep held shortcuts separate. The same decision also guards queued
+    // movement, so enabling HUD control can't let an old pointer step out.
     func permitsPointer(hudOpen: Bool, operating: Bool, allowHeldPointer: Bool) -> Bool {
         guard hudOpen else { return true }
-        if parkedHUD { return false }
+        if usesStayOpenControls { return false }
         return !operating || (requiresTouch && allowHeldPointer)
     }
     func allowsHUDMotion(held:Bool, requireTouch:Bool, at now:Double) -> Bool {

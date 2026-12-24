@@ -891,7 +891,7 @@ const featureChoices=new Map();
 function attachChoice(status,id,setting,label,choices,reason){
   const group=document.createElement('div');
   group.setAttribute('role','group');group.setAttribute('aria-label',label);
-  group.className='feature-choice '+(id==='notification-drag'?'banner-direction':'recording-light');
+  group.className='feature-choice recording-light';
   for(const [enabled,name,help] of choices){
     const choice=document.createElement('button');choice.type='button';choice.textContent=name;
     choice.onclick=()=>{
@@ -914,16 +914,40 @@ function refreshChoices(){
     setBlocked(choice,featureBusy||featureUnknown||!!choice.reason);
   }
 }
+// Each test uses one sender. Never switch senders or prompt on a hover.
+// macOS and the browser grant permission separately. An accepted request
+// does not prove that a banner was visible (Focus can hide it).
 let bannerTest;
 function attachBannerTest(status){
   const button=document.createElement('button'),result=document.createElement('span');
-  button.className='test-banner';button.type='button';button.textContent='Send test from Wand Receiver';
+  const browser=typeof window.Notification==='function' && typeof window.Notification.requestPermission==='function';
+  button.className='test-banner';button.type='button';
+  button.textContent=browser?'Send from Wand Receiver':'Send test notification';
   result.setAttribute('role','status');
-  controlHint(button,'Each click asks Wand Receiver for a fresh Mac banner. Hold the mouse button on it and move sideways. Try both directions. macOS can group banners or hide them during Focus.');
-  attachChoice(status,'notification-drag','reverseBannerDrag','Horizontal banner movement',[
-    [false,'Follow pointer','Move a banner the same way as you move the pointer.'],
-    [true,'Flip sideways','Reverse sideways movement on a Mac banner. Up and down stay the same. This is the default.']
-  ],'Sideways movement felt backwards. Both choices leave normal scrolling alone.');
+  controlHint(button,'Ask Wand Receiver for a Mac banner. Hold the mouse button over it and move sideways. Your Mac can group banners or hide them during Focus.');
+  if(browser){
+    const test=document.createElement('button'),report=document.createElement('span');
+    test.className='test-banner';test.type='button';test.textContent='Send test notification';
+    report.setAttribute('role','status');
+    controlHint(test,'Send a banner from this browser. It has its own permission, separate from Wand Receiver.');
+    test.onclick=async()=>{
+      if(blocked(test))return;
+      setBlocked(test,true);
+      try{
+        const access=Notification.permission==='default'?await Notification.requestPermission():Notification.permission;
+        if(access!=='granted'){
+          report.textContent=access==='denied'?'Allow notifications for this page in your browser settings.':'No browser notification sent.';
+          return;
+        }
+        const entry=new Notification('Wand drag test',{body:'Hold the mouse button over this banner and move the Wand sideways.'});
+        bannerTest.latest=entry;
+        report.textContent='Sent to the browser. Focus can hide banners.';
+        entry.onerror=()=>{if(bannerTest.latest===entry)report.textContent='The browser couldn’t show the banner. Check its notification settings.';};
+      }catch{report.textContent='This browser couldn’t send a banner. Try Wand Receiver.';}
+      finally{setBlocked(test,false);}
+    };
+    status.append(test,report);
+  }
   status.append(button,result);bannerTest={button,result};
   button.onclick=async()=>{
     if(blocked(button))return;
@@ -940,10 +964,8 @@ function attachBannerTest(status){
 function refreshBannerTest(){
   if(!bannerTest)return;
   const {button,result,busy}=bannerTest,stage=busy?'pending':actions?.testNotification;
-  // The POST ends when the Receiver accepts the request. A slow macOS
-  // callback for an earlier banner must not disable the next test.
   setBlocked(button,!actions?.available||!!busy||actionsBusy);
-  result.textContent=({pending:'Waiting for macOS…',sent:'Sent. Focus can hide banners.',denied:'Allow Wand Receiver in System Settings → Notifications.',busy:'Check the Mac notification permission prompt.',failed:'Couldn’t confirm delivery. Check the Receiver.'})[stage]??'';
+  result.textContent=({pending:'Waiting for macOS…',sent:'Sent by Wand Receiver. Focus can hide banners.',denied:'Mac banners are off for Wand Receiver. Turn them on in System Settings → Notifications → Wand Receiver.',busy:'Check the Mac notification permission prompt.',failed:'Couldn’t confirm delivery. Check the Receiver.'})[stage]??'';
 }
 
 // Pinned order belongs to this view. Never write a setting for a drag.

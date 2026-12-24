@@ -548,15 +548,17 @@ for sign in [-1.0,1.0] {
 for hz in [100.0, 167, 208, 416] {
  for sign in [-1.0,1.0] {
   for smoothed in [true,false] {
+   for easedBoost in [false,true] {
    for enabled in [false,true] {
     let page=WandSustainedScroll()
-    page.hasScrollBrake=enabled; page.hasSmoothing=smoothed; page.hasNativeScrollCurve=true
+    page.hasConfirmedPage=true;page.hasScrollBrake=enabled; page.hasSmoothing=smoothed; page.hasNativeScrollCurve=easedBoost
     page.hasScrollDirectionLock=true
-    var time=0.0, forwardSteps=0
+    var time=0.0, forwardSteps=0, delivered=0.0
     func feed(_ y:Double,_ seconds:Double,check:Bool=false){
      for _ in 0..<Int((hz*seconds).rounded()) {
       time+=1/hz;page.sample(x:0,y:sign*y,dt:1/hz,now:time)
       let delta=page.tick(now:time)
+      delivered+=sign*Double(delta.1)
       if check && enabled {
        expect(delta.0==0 && sign*Double(delta.1)>=0,"gentle return sent a reverse step")
        if delta.1 != 0 {forwardSteps+=1}
@@ -586,6 +588,39 @@ for hz in [100.0, 167, 208, 416] {
      page.reset(now:time);feed(95,0.22);feed(0,0.1);feed(-10,0.45)
      expect(page.velocityY*sign<0,"stop then reverse")
     } else {expect(c<0,"off keeps the original reversal")}
+    // A moderate page can already feel fast. A softer return slows it,
+    // an equally deliberate counterstroke still changes direction.
+    page.reset(now:time);feed(17.2,0.22)
+    let moderate=sign*page.velocityY
+    expect(moderate>25 && moderate<28 && page.canBrake==enabled,"moderate target")
+    feed(0,0.04);feed(-8,0.30,check:true)
+    if enabled {
+     expect(page.isBraking && sign*page.velocityY>0 && sign*page.velocityY<moderate,"moderate brake")
+     let held=sign*page.velocityY
+     delivered=0;feed(0,0.5)
+     expect(!page.canBrake && sign*page.velocityY==held && delivered>0 && delivered<moderate*0.5,"the released hand keeps the lower rate")
+     page.reset(now:time);feed(17.2,0.22);feed(-18,0.35)
+     expect(page.velocityY*sign<0,"ordinary opposite stroke still reverses")
+    }
+    for hesitation in [0.0,0.02,0.04,0.06] {
+     page.reset(now:time);feed(95,0.22)
+     let fast=sign*page.velocityY
+     feed(0,hesitation);feed(-15,0.16,check:true)
+     let eased=sign*page.velocityY
+     if enabled {
+      expect(eased>0 && eased<fast,"a 2.4 degree return must slow down at "+String(hz)+" Hz, pause "+String(hesitation)+", smoothing "+String(smoothed))
+      delivered=0;feed(-15,0.39,check:true)
+      expect(delivered>0 && delivered<fast*0.37,"fewer actual wheel steps while braking, still going forward")
+      expect(sign*page.velocityY>0 && sign*page.velocityY<eased,"a natural turnaround must not reverse the page")
+      feed(-95,0.13)
+      expect(sign*page.velocityY<0,"a deliberate flick can still reverse a gentle return")
+     } else {
+      expect(eased==fast,"off preserves recoil protection")
+      feed(-15,0.39)
+      expect(sign*page.velocityY<0,"off preserves reversal")
+     }
+    }
+   }
    }
   }
  }

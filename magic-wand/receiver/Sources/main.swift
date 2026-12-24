@@ -587,7 +587,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         holdOptions = .init(header:enabledForTouchWand(.headerDrag),controls:enabledForTouchWand(.controlDrag),
                             notifications:enabledForTouchWand(.notificationDrag),beam:enabledForTouchWand(.debugBeamDrag),
-                            reverseBanners:enabledForTouchWand(.reverseBannerDrag) && senseRoleRouter.hasReplacementKeys)
+                            reverseBanners:senseRoleRouter.hasReplacementKeys)
         heldScroll.hasEarlyRecognition=enabledForTouchWand(.earlyScroll)
         debugControlFlags[.scrollBrake]=settings.sessionFlag(.scrollBrake,otherwise:WandSetting.scrollBrake.defaultFlag)
         heldScroll.hasScrollBrake=senseRoleRouter.hasReplacementKeys && debugControlFlags[.scrollBrake] == true
@@ -2030,7 +2030,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
                 let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
-                // Ethan wants horizontal movement flipped only for the Mac banner
+                // Ethan kept just one direction. Flip horizontal movement only for the Mac banner
                 // that won this hold. A late probe must never flip an existing drag.
                 if applied && drags && contextual && options.notifications && options.reverseBanners,
                    probe.bundleIdentifier=="com.apple.notificationcenterui",

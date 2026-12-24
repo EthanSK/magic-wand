@@ -391,6 +391,8 @@ for _ in 0..<100 {precondition(switching.postPointerMove(dx:30,dy:-15,from:ancho
 switching.handleNavigation("10000,0")
 precondition(CGEvent.posted==entryPosts+100 && switching.controls.phases.last=="motion","the hold steers the HUD and also permits touch pointing")
 switching.context.set(true);switching.hudButtonPressedAt-=0.3;switching.handleHUDButton("0")
+precondition(switching.postPointerMove(dx:-20,dy:10,from:anchor)==CGPoint(x:380,y:410),"off restores desktop movement on releasing the HUD key")
+switching.pointerInputPolicy.touchAfterRelease=true
 precondition(switching.postPointerMove(dx:-20,dy:10,from:anchor)==anchor,"a parked HUD owns motion even in the legacy simultaneous pointer trial")
 switching.handleHUDButton("1")
 let pressPosts=CGEvent.posted
@@ -480,6 +482,8 @@ for app in [false,true] {
   precondition(!parked.pointerInputPolicy.permitsPointer(hudOpen:true,operating:active,allowHeldPointer:oldTrial))
  }}
  parked.pointerInputPolicy.touchAfterRelease=false
+ precondition(parked.pointerInputPolicy.permitsPointer(hudOpen:true,operating:false,allowHeldPointer:false))
+ precondition(!parked.pointerInputPolicy.permitsPointer(hudOpen:true,operating:true,allowHeldPointer:false))
  parked.pointerInputPolicy.resetTouch()
  precondition(parked.pointerInputPolicy.allowsHUDMotion(held:false,requireTouch:false,at:0))
  parked.pointerInputPolicy.touchAfterRelease=true
@@ -605,6 +609,8 @@ precondition(ui.packets.count==5)
 let free=Transport()
 free.persistent("choose")
 precondition(!free.acceptAdjustment(free.packets.last!["id"] as! String))
+free.persistent("hover")
+precondition(free.packets.last!["resumeAdjustment"] == nil,"leave Copy/Paste selected when the option is off")
 free.resumesAfterAdjustment=true
 free.persistent("choose")
 let prior=free.packets.last!["id"] as! String

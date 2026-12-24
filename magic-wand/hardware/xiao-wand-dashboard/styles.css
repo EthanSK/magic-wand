@@ -771,7 +771,6 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
 
 .feature-status .flag-updated {margin-inline-start:0;color:#a8e6ed}
-.banner-direction {display:flex;flex-wrap:wrap;gap:3px;border:1px solid #477690;border-radius:10px;padding:3px}
 .feature-status .feature-choice button {font:inherit;padding:6px 9px;border:0;border-radius:7px;background:none;color:inherit;cursor:pointer}
 .feature-status .feature-choice button[aria-pressed=true] {background:#215470;color:#effeff}
 .feature-status .feature-choice button[aria-disabled=true] {opacity:.65;cursor:default}

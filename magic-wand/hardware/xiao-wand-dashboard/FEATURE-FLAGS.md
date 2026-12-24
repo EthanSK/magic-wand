@@ -96,11 +96,16 @@ posted pointer events per second remain separate. Smoothing does not increase an
 of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional 3 ms interpolation trial is a separate OFF-default path.
 
-**Ease into faster scrolling** starts on. The first flick is unchanged. Another
+**Speed up or slow down in the same direction** starts on. The first flick is unchanged. Another
 flick adds speed over 80 ms. Pause your hand and move slowly in the same
 direction to slow down. The app decides whether a sideways swipe scrolls
 or navigates. The older **(Bad) Smooth scrolling** trial starts off in More.
 It used to take over sideways swipes. Try it for vertical page movement.
+
+**Ease back to slow down** works separately. Flick down and keep holding.
+Ease back up gently as you finish the flick. The page keeps moving down at
+a lower speed. Flick up firmly, or stop and start a new stroke, to reverse.
+Direct scrolling follows your hand instead and bypasses both speed controls.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
 behaviour. **Fine scroll steps** starts off. **Draw to screenshot** starts on.

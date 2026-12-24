@@ -95,7 +95,7 @@ export const stories = {
   'notification-drag': [
     ["Aim at a notification banner.", "point", "banner"],
     ["Press and hold on the banner.", "hold", "banner"],
-    ["Compare Follow pointer with Flip sideways.", "drag", "banner"],
+    ["Move the Wand to the right to slide the banner away.", "drag", "banner"],
     ["Release. Your Mac decides whether it stays.", "release", "banner"],
   ],
   'beam-drag': [
@@ -157,7 +157,7 @@ export const stories = {
     ['Move gently to scroll in smaller steps at low speed.', 'slow', 'scroll'],
     ['At the edge, swipe sideways to try going back.', 'swipe', 'swipe'],
     ['Both modes now let the app handle sideways swipes.', 'swipe', 'swipe'],
-    ['Turn Smooth scrolling off to try Ease into faster scrolling.', 'release', 'still'],
+    ['Turn this off to try changing speed with a second stroke in the same direction.', 'release', 'still'],
   ],
   smoothing: [
     ['Move in one direction. Watch the pointer follow.', 'point', 'pointer'],
@@ -223,12 +223,12 @@ export const stories = {
     ["Hold the menu key.", "bottom-left", "hud"],
     ["Point at Copy and Paste. Move up or down to use it.", "point", "hud"],
     ["Release the key. The menu stays open.", "release", "hud"],
-    ["Aim at another item. The highlight moves and the pointer stays put.", "point", "hud"],
+    ["With this on, point at the next item. Off keeps Copy and Paste selected.", "point", "hud"],
     ["Release in the middle to leave the menu open. With touch controls on, touch the pad to aim.", "touch", "hud"],
   ],
   'parked-hud': [
     ["Hold the HUD key and release without selecting.", "bottom-left", "hud"],
-    ["Leave the HUD open. Touch to aim.", "touch", "contact"],
+    ["With this on, touch to aim. Off lets you move the desktop pointer.", "touch", "contact"],
     ["Only the selector moves, not the Mac pointer.", "point", "hud"],
     ["Lift to reposition your hand without changing selection.", "lift", "hud"],
     ["Click the mouse button to select. With this off, use the HUD key.", "click", "hud"],

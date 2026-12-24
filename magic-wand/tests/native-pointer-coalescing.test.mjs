@@ -116,6 +116,22 @@ u.turn {u.move(30,0);u.move(30,0)}
 u.hudButtonHeld=false
 u.turn {u.move(2,0)}
 precondition(Harness.posted.count==3 && Harness.posted.last?.at==p(462,400),"HUD state never blocks pointer output")
+// Hold and release in the centre. The original stay-open bug also
+// blocked movement when both optional controls were off.
+u.hasPointerDuringHUD=false;u.pointerInputPolicy.parkedHUD=true
+u.pointerInputPolicy.touchAfterRelease=true
+u.turn {u.move(40,0)}
+precondition(Harness.posted.count==3,"touch controls own the pointer when on")
+u.pointerInputPolicy.touchAfterRelease=false
+u.turn {u.move(3,0)}
+precondition(Harness.posted.count==4 && Harness.posted.last?.at==p(465,400),"the desktop moves immediately without replay")
+u.hudButtonHeld=true
+u.turn {u.move(3,0)}
+precondition(Harness.posted.count==4,"held HUD gestures still own the pointer")
+u.hudButtonHeld=false
+u.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)
+u.turn {u.move(3,0)}
+precondition(Harness.posted.count==4,"finger lift still stops the pointer")
 // Older Puck/non-touch profiles keep their previous held-HUD ownership.
 let legacy=Harness();CGEvent.system=p(400,400);Harness.posted=[];legacy.hudSession=true;legacy.hudButtonHeld=true
 legacy.turn {legacy.move(30,0)};precondition(Harness.posted.isEmpty)

@@ -90,7 +90,7 @@ export function measurement({time,facts,packet,motionTime=time,press=null,touch=
     total,usageTime,travel,path,follow:usage?.follow??null,drag:usage?.drag??null,hud:usage?.hud??null,
     recording:usage?.recording??null,paused:usage?.paused??null,lateDropped:usage?.lateDropped??null,
     combined:facts?.pointerCatchupCombined??null,swap:settings?.swapBottomKeys??null,guide:facts?.guideVisible??null,
-    scrollX:usage?.scrollX??null,scrollY:usage?.scrollY??null,braking:usage?.braking??null,verticalLock:usage?.verticalLock??null,ignoredSideways:usage?.ignoredSideways??null},prior);
+    scrollX:usage?.scrollX??null,scrollY:usage?.scrollY??null,braking:usage?.braking??null,brakeReady:usage?.brakeReady??null,verticalLock:usage?.verticalLock??null,ignoredSideways:usage?.ignoredSideways??null},prior);
 }
 
 // A tap can fit between browser paints. Insert the actual intermediate
@@ -159,7 +159,7 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
-  'scroll-brake':['Hand speed and page speed','Flick down. Ease back up without pausing. Look for Braking as the page slows down.'],
+  'scroll-brake':['Hand speed and page speed','Flick down, then ease back up. Look for Braking as the page slows down.'],
   'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
@@ -197,8 +197,8 @@ export const graphGuides={
   'hud-right-click':["Was the HUD already open?","Double-click the HUD key. With the HUD closed, this sends a right-click. With it open, this closes it."],
   'screenshot':["Three clicks for a screenshot","Click three times. Look for the Mac’s selection crosshair."],
   'hud-colours':["Compare the menu colours","Open the Wand menu. See which key opened it and compare the highlight with the original palette."],
-  'resume-hud':['Choose again','Use an up or down control. Release and aim at the next item. The pointer stays in place.'],
-  'parked-hud':["Aim after letting go","Release in the centre. Touch to aim, then press the mouse button. Watch the touch and click readings change while the pointer stays still."],
+  'resume-hud':['Choose again','Release over Copy and Paste. Off keeps it selected. On lets you point at another item.'],
+  'parked-hud':["Aim after letting go","Release in the centre and touch the pad. With this off, move the desktop pointer. With it on, move the highlight and click to select."],
   'held-hud-pointer':["Pointer movement with the HUD open","Hold the HUD button and touch the pad. Watch the pointer and the selector separately."],
   'scroll-latch':["Scroll speed after you stop moving","Start scrolling. Hold the button and stop your hand. Check whether the scroll target stays above zero."],
   'fractional-steps':["Very small pointer movements","Move very slowly in one direction. Watch for small steps. Each step shows actual pointer travel."],
@@ -282,7 +282,11 @@ function observe(id,rows,r){
     case 'output-interpolation':return [r.pointer==null?'No pointer rate':'Pointer '+val('pointer'),'Reports '+val('reports')+' · Sensor '+val('sensor')];
     case 'auto-click':return [pointer,hand+' · Automatic clicks aren’t reported here.'];
     case 'quiet-hold':return [button+' · '+following,pointer];
-    case 'scroll-brake':return [r.braking?'Braking · '+target:target,button+' · '+hand+' · '+(r.braking==null?'No brake reading':r.braking?'Easing back':'No brake applied')];
+    case 'scroll-brake':{
+      const cue=r.braking?'Braking':r.brakeReady?'Ready · ease back gently':r.brakeReady==null?'No brake reading':
+        !r.scrollY?'Flick up or down to start':'Slow or paused · flick again to arm';
+      return [cue,button+' · '+target+' · '+hand];
+    }
     case 'direct-scroll':return [target,button+' · '+hand+' · Compare the vertical request with your hand speed.'];
     case 'native-curve':return [target,button+' · '+hand+' · This is the requested speed. The app controls the page.'];
     case 'scroll-direction-lock':return [r.verticalLock==null?'Lock unknown':r.verticalLock?'Locked up/down':'Free to turn',
