@@ -5,6 +5,7 @@ import { potentialKeyViews } from './keycap-concepts.mjs?v=cirque-cap-view';
 
 import { withStockRods } from './stock-rod.mjs';
 import { interpolatedPose, posesDiffer, sameTransform as same } from './rod-transitions.mjs';
+import { addGripViews } from './grip-hand.mjs';
 import { completeKeys, completeRod } from './rod-build.mjs';
 
 export const identity = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
@@ -237,6 +238,7 @@ export function assemblyComponents(guide, combineKeys = false) {
       component.views[id] = Object.hasOwn(viewLabels, id) ? { ...module, label: viewLabels[id] } : module;
     }
   }
+  addGripViews(components, guide, grip => groupKeys({...fullLength.modules, grip}).modules.whole);
   for (const [componentId, viewId] of Object.entries(guide.defaultViews ?? {})) {
     const component = components[componentId];
     if (!component || !Object.hasOwn(component.views, viewId)) {

@@ -1,0 +1,21 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "843ad5d8671b27df9aa3c7e008ef72808c63aba7ae9fce0c9dcbcb17260b660b",
+  "file": "R131-Grip-Trials-A1-mini-PETG-print-only.3mf",
+  "sha256": "793b07529331c0d397bbf7ed41f3f90d45b56cf5b28c511390981b92755501ee",
+  "gcode_sha256": "cc5da30f05f03a073731e66d34e72b5616a16be2eb5a457136e9689aebe8366a",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Grip_comb",
+    "Grip_grooves",
+    "Grip_shelf",
+    "Grip_short",
+    "Grip_split",
+    "Grip_thick"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "f995aa92f66620f9f267ef6a0841e9cbc30ab051d64eab655334f403541fd9cd",
+    "layout.frame.json": "40498d45d0a086fe16ba16e5ad7b27f0d978d5a4a47b76c8e110363381f9af92",
+    "fit.json": "9f28e26b30756543e787bbfc61a39757db76fa8de88f161d8ae29ae006265d9f"
+  }
+}

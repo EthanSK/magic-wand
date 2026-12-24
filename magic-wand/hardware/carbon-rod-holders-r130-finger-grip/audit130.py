@@ -60,10 +60,25 @@ def qualify(work):
 def inspect(folder, reference, parts):
     name = SLEEVE
     archive = folder/'Complete.gcode.3mf'
+    result,rows=native_paths(folder,reference,LAYOUT,NAMES)
+    cap=cap_inspection(rows[CAP],parts[CAP],folder/(CAP+'.png'))
+    ref=read(SOURCE.parent/'checks.json')['primary']['caps'][CAP]
+    assert np.allclose(ref['channel_widths'],cap['channel_widths'],atol=.05)
+    centre=np.array(parts[SLEEVE]['assembly_to_machine'])[:2,3]
+    sections=evaluate_layers(rows[SLEEVE],centre,folder)
+    hand=finger_space(rows[SLEEVE],centre,folder)
+    print(hand,flush=True)
+    return dict(**result,sections=sections,cap=cap,hand=hand,weight=count(archive),
+                views={k:sha(folder/k) for k in ('top_1.png','plate_1.png','sections.png','net.png','side.png','gauges.png',CAP+'.png')})
+
+
+def native_paths(folder,reference,layout,names):
+    """Read the actual paths and settings for a single native Studio export."""
+    archive = folder/'Complete.gcode.3mf'
     proof = read(archive.with_suffix('.native.json'))
     assert proof['archive_sha256']==sha(archive) and proof['return_code']==0
     assert len(proof['plates'])==1 and not proof['plates'][0]['warning_message']
-    profile = checks.check_layout(LAYOUT)
+    profile = checks.check_layout(layout)
     with ZipFile(archive) as z:
         cfg = json.loads(z.read(PROFILE))
         for key in ('timelapse_type','enable_prime_tower','filament_colour','filament_type',
@@ -75,9 +90,9 @@ def inspect(folder, reference, parts):
         for key,value in reference['profile'].items():
             actual = cfg[key]
             assert (actual if isinstance(actual,list) else [actual])==value,key
-        checks.native_plate(ET.fromstring(z.read('Metadata/slice_info.config')),model.NAMES)
+        checks.native_plate(ET.fromstring(z.read('Metadata/slice_info.config')),names)
         objects = ET.fromstring(z.read('Metadata/model_settings.config')).findall('object')
-        assert [metaval(o,'name') for o in objects]==NAMES
+        assert [metaval(o,'name') for o in objects]==names
         for o in objects:
             assert metaval(o,'enable_support')=='0' and metaval(o,'brim_type')=='no_brim'
         assert int(metaval(objects[0],'wall_loops'))==3
@@ -85,38 +100,48 @@ def inspect(folder, reference, parts):
         for key in ('plate_1.png','top_1.png'):
             (folder/key).write_bytes(z.read('Metadata/'+key))
         gcode = sha256(z.read('Metadata/plate_1.gcode')).hexdigest()
-    checks.audit(archive,LAYOUT,folder/'machine.json',expected=set(NAMES))
+    checks.audit(archive,layout,folder/'machine.json',expected=set(names))
     tower = checks.measure(archive)
     assert tower['minimum_other_part_gap_first_two_layers_mm']>2
     assert not any(j['unbacked_islands'] for j in tower['root_joints'])
     raw, ids = program(archive)
-    assert set(ids)==set(NAMES)
+    assert set(ids)==set(names)
     v, roles, _ = checks.q.extrusion_points(raw,.07)
     assert (v[:,:2]-v[:,3:4]/2).min()>0 and (v[:,:2]+v[:,3:4]/2).max()<180
     wipe = v[:,5]==roles.index('Prime tower')
     assert np.array_equal(np.unique(v[wipe,7]),np.unique(v[:,7]))
     assert not any(r.startswith('Support') and np.any(v[:,5]==i) for i,r in enumerate(roles))
-    rows={k:material(v,roles,ids[k]) for k in NAMES}
+    rows={k:material(v,roles,ids[k]) for k in names}
     assert sum(len(p) for p in rows.values())==np.count_nonzero(~wipe)
     footprint={k:checks.footprint_stats(p,roles) for k,p in rows.items()}
     print(footprint,flush=True)
     for foot in footprint.values():
         assert not foot['floating'] and foot['second_layer_join_mm2']>14
-    cap=cap_inspection(rows[CAP],parts[CAP],folder/(CAP+'.png'))
-    ref=read(SOURCE.parent/'checks.json')['primary']['caps'][CAP]
-    assert np.allclose(ref['channel_widths'],cap['channel_widths'],atol=.05)
-    centre=np.array(parts[SLEEVE]['assembly_to_machine'])[:2,3]
-    sections=evaluate_layers(rows[SLEEVE],centre,folder)
-    hand=finger_space(rows[SLEEVE],centre,folder)
-    print(hand,flush=True)
     return dict(archive=sha(archive),gcode=gcode,native=proof,footprint=footprint,tower=tower,
-                machine=read(folder/'machine.json'),sections=sections,cap=cap,hand=hand,weight=count(archive),
-                views={k:sha(folder/k) for k in ('top_1.png','plate_1.png','sections.png','net.png','side.png','gauges.png',CAP+'.png')})
+                machine=read(folder/'machine.json')),rows
 
 
 def evaluate_layers(paths, centre, folder):
     """Measure radial visibility through all beads, including any internal ribs."""
-    total = round(5*model.net.LENGTH)
+    report, occupancy, table = scan_net(paths,centre,folder,net,3,net.PHASE,8.4)
+    total = len(table)
+    # At the first layer's mid-plane the rounded end hasn't reached its
+    # full projection. Compare to the circular section at that height.
+    height, _, half, reach, _ = net.LOWER
+    at_bed = reach-half+np.sqrt(half**2-(height-.1)**2)
+    assert abs(report['first_layer_reach_mm']-at_bed)<.25
+    assert report['first_body_join_mm2']>200
+    assert abs(report['maximum_radius_mm']-read(model.OUT/'fit.json')['geometry']['max_radius_mm'])<.5
+    assert report['open_pct']>50 and report['longest_opening_mm']<2*net.STEP
+    assert report['windows']==net.WINDOWS
+    assert all(occupancy[i].all() for i in [1,2,total-2,total-1])
+    assert min(table[1:4,1].min(),table[-4:,1].min())>4.15
+    return report
+
+
+def scan_net(paths,centre,folder,net,contact_row,phase,shell_radius,*,terminal_surfaces=False):
+    """Measure each layer of a crossed grip. R130 retains its original limits."""
+    total = round(5*net.LENGTH)
     groups = np.rint(paths[:,7]*5).astype(int)
     assert np.array_equal(np.unique(groups),np.arange(1,total+1))
     assert np.all(np.diff(groups)>=0)
@@ -131,6 +156,7 @@ def evaluate_layers(paths, centre, folder):
     values = []
     contacts = set()
     thin = []
+    finishes = []
     samples = 1440
     occupancy = np.zeros((total,samples),bool)
     side_profile = []
@@ -158,7 +184,7 @@ def evaluate_layers(paths, centre, folder):
         occupancy[layer-1] = np.cumsum(ray)+np.count_nonzero(lo>hi)>0
         # The sloping rest casts a shadow across open diamonds. Measure
         # actual holes through the shell separately from whole-part visibility.
-        at_wall = radius-half <= 8.4
+        at_wall = radius-half <= shell_radius
         l, h = lo[at_wall], hi[at_wall]
         ray = np.bincount(l,minlength=samples)-np.bincount(h,minlength=samples)
         shell[layer-1] = np.cumsum(ray)+np.count_nonzero(l>h)>0
@@ -170,15 +196,42 @@ def evaluate_layers(paths, centre, folder):
         if layer > 1:
             core = ~checks.dilation(~(mask & before),4)
             for island in checks.lost_islands(mask,core,origin):
+                # The last pass closing a dome can be narrower than a
+                # structural strand. Verify the entire isolated patch against
+                # two layers below and the next one before classifying it.
+                if terminal_surfaces and layer > 2 and island['area_mm2'] <= 1.3:
+                    x0,y0,x1,y1 = np.rint((np.array(island['machine_xy_bounds'])
+                                          -np.tile(origin,2))/grid).astype(int)
+                    region = np.s_[y0:y1+1,x0:x1+1]
+                    patch = mask[region]
+                    assert abs(patch.sum()*grid**2-island['area_mm2']) < .001
+                    above = checks.footprint(paths[end:boundaries[layer+1]],origin,shape) if layer<total else np.zeros_like(mask)
+                    backing = before & prior
+                    supported = (patch & before[region]).sum()/patch.sum()
+                    # Distinguish a tiny enclosed gap in a solid dome
+                    # from an exposed overhang. The unbacked pixels must
+                    # all be surrounded by a bead in the previous layer.
+                    border = before[y0-1:y1+2,x0-1:x1+2]
+                    enclosed = bool(border[[0,-1]].all() and border[:,[0,-1]].all())
+                    test = dict(layer=layer, **island, backed_fraction=round(float(supported),4),
+                                enclosed=enclosed, capped=not (above[region] & patch).any(),
+                                near_backing=bool(checks.dilation(backing,3)[region][patch].all()),
+                                strong_base=bool(checks.dilation(~checks.dilation(~backing,4),4)[region][patch].any()))
+                    if (max(patch.shape)*grid <= 1.6 and (supported == 1 or (supported >= .5 and enclosed))
+                            and test['capped'] and test['near_backing'] and test['strong_base']):
+                        finishes.append(test)
+                        continue
+                    print('inspect narrow patch',test,flush=True)
                 thin.append((layer,island))
+            prior = before
         near = radius-half < 4.
         if np.any(near):
             h = (layer-.5)*.2-net.MID
             k = round(h/net.STEP)
             delta = h - k*net.STEP
-            assert abs(k)==3 and abs(delta)<net.LAND+1.,(layer,k,delta)
+            assert abs(k)==contact_row and abs(delta)<net.LAND+1.,(layer,k,delta)
             # Five equally spaced peaks at each of the two staggered rows.
-            direction = ((a[near]/samples*360 - net.PHASE) % 360)/net.PITCH
+            direction = ((a[near]/samples*360 - phase) % 360)/net.PITCH
             assert np.max(np.abs(direction-np.rint(direction)))<.22
             if abs(delta)<net.LAND:
                 contacts.update((k,int(i)%net.AROUND) for i in np.rint(direction))
@@ -200,23 +253,14 @@ def evaluate_layers(paths, centre, folder):
     report['visible_regions'] = windows(occupancy[1:])['windows']
     report.update(windows(shell[1:]))
     report.update(contacts=len(contacts),narrow_islands=len(thin))
+    if terminal_surfaces:
+        report['surface_finishes']=finishes
     print(report,thin[:2],flush=True)
     assert not thin and report['least_join_mm2']>14
     assert report['contacts']==net.AROUND*2
     assert 3.86 < report['bore_min_radius_mm'] < 3.98
     assert report['smallest_middle_radius_mm']>4.04
-    # At the first layer's mid-plane the rounded end hasn't reached its
-    # full projection. Compare to the circular section at that height.
-    height, _, half, reach, _ = net.LOWER
-    at_bed = reach-half+np.sqrt(half**2-(height-.1)**2)
-    assert abs(report['first_layer_reach_mm']-at_bed)<.25
-    assert report['first_body_join_mm2']>200
-    assert abs(report['maximum_radius_mm']-read(model.OUT/'fit.json')['geometry']['max_radius_mm'])<.5
-    assert report['open_pct']>50 and report['longest_opening_mm']<2*net.STEP
-    assert report['windows']==net.WINDOWS
-    assert all(occupancy[i].all() for i in [1,2,total-2,total-1])
-    assert min(table[1:4,1].min(),table[-4:,1].min())>4.15
-    return report
+    return report, occupancy, table
 
 
 def package(work):

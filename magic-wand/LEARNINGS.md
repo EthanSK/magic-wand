@@ -135,6 +135,12 @@ check, keep the space behind its tip open in the side projection and
 check the route out as well as the seated position. At a rounded toe
 compare the first extrusion with the section halfway through that layer.
 
+For the [grip trials](hardware/carbon-rod-holders-r131-grip-trials/), one
+connected solid could still reopen with four faces meeting at an edge.
+Check the end of each rest where it joins the net. Blending that root
+and adjusting its depth cleared the bad edges. Reopen each exported STL
+and check the version with its removable ring as well.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

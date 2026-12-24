@@ -1,6 +1,12 @@
 {
-  "current": "r130",
+  "current": "r131",
   "versions": [
+    {
+      "id": "r131",
+      "label": "R131 \u00b7 Grip trials",
+      "guide": "../../carbon-rod-holders-r131-grip-trials/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r130",
       "label": "R130 \u00b7 Finger grip",

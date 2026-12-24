@@ -1,0 +1,193 @@
+{
+  "names": [
+    "Grip_short",
+    "Grip_shelf",
+    "Grip_thick",
+    "Grip_split",
+    "Grip_comb",
+    "Grip_grooves"
+  ],
+  "parts": {
+    "Grip_short": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          24.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          99.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          71.1
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Grip_short/Lower_Grip-assembly.stl",
+      "source_sha256": "996a4123188e3423d0792eb0517241b2a69581e40588fc20ce560d2ebde8d9ea"
+    },
+    "Grip_shelf": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          79.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          99.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          92.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Grip_shelf/Lower_Grip-assembly.stl",
+      "source_sha256": "8b72df590cb976fb8944e0ea5fab82d39c996297ab04371d3326201558a239ac"
+    },
+    "Grip_thick": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          134.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          99.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          92.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Grip_thick/Lower_Grip-assembly.stl",
+      "source_sha256": "3dfd4c2d11cca955322f7d1c019f0f96c09dac7362d28b495ff41a61d1e48f4b"
+    },
+    "Grip_split": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          24.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          97.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Grip_split/Lower_Grip-assembly.stl",
+      "source_sha256": "5558f3e59b97997a8c865d6c5f8e52e6821b2b9ff59faaa78cd66a5959e34b8a"
+    },
+    "Grip_comb": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          79.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Grip_comb/Lower_Grip-assembly.stl",
+      "source_sha256": "b7dc6fa189fe0fef436ff1d29a3f81f608b4696cf92022c7b0641714af803e18"
+    },
+    "Grip_grooves": {
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          134.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Grip_grooves/Lower_Grip-assembly.stl",
+      "source_sha256": "f2bca72b384e24d392ef253206d8799a08d361fad8d5b8b2531f0876437189b7"
+    }
+  },
+  "layout_sha256": "732c6f0b082246caf827d26155cb5d49cebcb4b5347e7d2b4d1ee101fbb98bbd"
+}

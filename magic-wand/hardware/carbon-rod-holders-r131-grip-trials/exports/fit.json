@@ -1,0 +1,318 @@
+{
+  "guide": "a45bf96b0e5cf2ee73d4812effa7d5e1a0bd0fa2fa9da7b488b65be7238d6e84",
+  "grips": {
+    "Grip_short": {
+      "file": "Grip_short/Lower_Grip-assembly.stl",
+      "sha256": "996a4123188e3423d0792eb0517241b2a69581e40588fc20ce560d2ebde8d9ea",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          71.1
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 50.2,
+      "volume_mm3": 3450.184,
+      "box_mm": [
+        [
+          -8.149,
+          -7.911,
+          0.0
+        ],
+        [
+          30.0,
+          7.911,
+          50.2
+        ]
+      ],
+      "max_radius_mm": 29.9997,
+      "bore_radius_mm": 3.9184,
+      "windows": 35,
+      "triangles": 161792
+    },
+    "Grip_shelf": {
+      "file": "Grip_shelf/Lower_Grip-assembly.stl",
+      "sha256": "8b72df590cb976fb8944e0ea5fab82d39c996297ab04371d3326201558a239ac",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          92.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 71.4,
+      "volume_mm3": 4655.006,
+      "box_mm": [
+        [
+          -8.092,
+          -7.91,
+          0.0
+        ],
+        [
+          32.0,
+          7.91,
+          71.4
+        ]
+      ],
+      "max_radius_mm": 31.9998,
+      "bore_radius_mm": 3.9195,
+      "windows": 45,
+      "triangles": 208218
+    },
+    "Grip_thick": {
+      "file": "Grip_thick/Lower_Grip-assembly.stl",
+      "sha256": "3dfd4c2d11cca955322f7d1c019f0f96c09dac7362d28b495ff41a61d1e48f4b",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          92.30000000000001
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 71.4,
+      "volume_mm3": 5992.274,
+      "box_mm": [
+        [
+          -10.321,
+          -10.103,
+          0.0
+        ],
+        [
+          31.999,
+          10.103,
+          71.4
+        ]
+      ],
+      "max_radius_mm": 31.9988,
+      "bore_radius_mm": 3.9182,
+      "windows": 45,
+      "triangles": 292600
+    },
+    "Grip_split": {
+      "file": "Grip_split/Lower_Grip-assembly.stl",
+      "sha256": "5558f3e59b97997a8c865d6c5f8e52e6821b2b9ff59faaa78cd66a5959e34b8a",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          97.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 77.0,
+      "volume_mm3": 4207.657,
+      "box_mm": [
+        [
+          -8.15,
+          -7.908,
+          0.0
+        ],
+        [
+          26.01,
+          7.908,
+          77.0
+        ]
+      ],
+      "max_radius_mm": 26.0101,
+      "bore_radius_mm": 3.9187,
+      "windows": 44,
+      "triangles": 229026
+    },
+    "Grip_comb": {
+      "file": "Grip_comb/Lower_Grip-assembly.stl",
+      "sha256": "b7dc6fa189fe0fef436ff1d29a3f81f608b4696cf92022c7b0641714af803e18",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 85.0,
+      "volume_mm3": 5400.275,
+      "box_mm": [
+        [
+          -8.094,
+          -7.907,
+          0.0
+        ],
+        [
+          28.009,
+          7.907,
+          85.0
+        ]
+      ],
+      "max_radius_mm": 28.0093,
+      "bore_radius_mm": 3.9185,
+      "windows": 43,
+      "triangles": 259148
+    },
+    "Grip_grooves": {
+      "file": "Grip_grooves/Lower_Grip-assembly.stl",
+      "sha256": "f2bca72b384e24d392ef253206d8799a08d361fad8d5b8b2531f0876437189b7",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 80.0,
+      "volume_mm3": 4036.477,
+      "box_mm": [
+        [
+          -8.15,
+          -7.912,
+          0.0
+        ],
+        [
+          16.01,
+          7.912,
+          80.0
+        ]
+      ],
+      "max_radius_mm": 16.0096,
+      "bore_radius_mm": 3.9177,
+      "windows": 53,
+      "triangles": 244028
+    }
+  },
+  "assembly": {
+    "steps": 79,
+    "rod_y": [
+      -325.0,
+      175.0
+    ],
+    "closest": "keys_carrier",
+    "clearance_mm": {
+      "a": 2.0537,
+      "b": 2.0537,
+      "c": 2.0537,
+      "d": 2.0537,
+      "e": 2.0537,
+      "f": 2.0537
+    },
+    "hinge": {
+      "click_end_to_button": 15.0268,
+      "button_to_top": 45.8697,
+      "button_to_axis": 41.7195,
+      "upper_edge_to_axis": 10.3495,
+      "electrode_end_to_axis": 31.6495
+    },
+    "rotation_deg": 180
+  },
+  "physical_fit_verified": false
+}
