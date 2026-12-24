@@ -1,9 +1,9 @@
 {
   "source": "Complete.gcode.3mf",
-  "source_sha256": "8cb1de31bee8b3c9933ddec0670e9ad3d0cffe1b3729a9f45fbed9dff33bbef3",
-  "file": "R131-Braced-Grips-and-R129-Two-Keys-A1-mini-PETG-print-only.3mf",
-  "sha256": "1cb2c3930f333e24204b43d5398ed4780bbbcdbc429eb54a550d333dc456cfad",
-  "gcode_sha256": "84903a57e1aeb6ece317a340bf6d87721da2001789d8e6912f3a30e5e0fae438",
+  "source_sha256": "6a51afabc83302fe9aeb08e0fcea0d7f980df635de2ffb17cf0aa535566016c7",
+  "file": "R131-Twin-Pads-Grips-R129-Two-Keys-A1-mini-PETG-print-only.3mf",
+  "sha256": "76b648a3f0e92d7335d28c4657ad3c58b02ca97763b94ddb20129311cbb11379",
+  "gcode_sha256": "1200c7cfb8a1c3b97fbdf88fab163b535be55c426175df1487209df8096a335d",
   "gcode_bytes_unchanged": true,
   "parts": [
     "Cell_Stop",
@@ -26,7 +26,7 @@
     "Touch_Paddle"
   ],
   "reviewed_reports_sha256": {
-    "checks.json": "690edac1809dbbccb92e2fe619b1feab7765351d418fdf052b23959630091f99",
-    "layout.frame.json": "a931461f41e596ad85219aced058ce72f0fc4d5122583103d129b0bc1d682d5c"
+    "checks.json": "0e6279f949324d585cbf96890bcd6104ea43a877be5dfe611518d32adbd172e7",
+    "layout.frame.json": "14d0b8173b880560592e08e0f14a403730383ade72b59f7ef94d4e46f79ae430"
   }
 }

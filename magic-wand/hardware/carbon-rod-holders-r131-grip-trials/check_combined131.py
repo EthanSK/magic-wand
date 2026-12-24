@@ -1,4 +1,4 @@
-"""Verify both native passes of the mixed R129/R131 plate and the sent bytes."""
+"""Verify both native passes of the mixed R129/R131 plate and the packaged bytes."""
 from hashlib import sha256
 from pathlib import Path
 import sys
@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
 import numpy as np
-from combined131 import PLATE, LAYOUT, KIT, SOURCES, keys, grips
+from combined131 import PLATE, LAYOUT, KIT, SOURCES, keys, grips, CARRIER, BRIM_MM, FIXTURES, TIES
 from audit108 import checks, check
 import audit129
 import audit131
@@ -14,6 +14,64 @@ from paths118 import program, material
 from design121 import read, sha
 from kit111 import save
 import verify118
+
+
+def carrier_foot(v, roles, idx):
+    """Measure actual joined paths. Do not count separate support islands."""
+    foot = v[(v[:,7] < .21) & (v[:,6] == idx) & (v[:,5] != roles.index('Prime tower'))]
+    rim = foot[:,5] == roles.index('Brim')
+    support = np.isin(foot[:,5], [i for i,r in enumerate(roles) if r.startswith('Support')])
+    assert rim.any() and (support & rim).sum() == 0
+    origin = np.floor(foot[:,:2].min(0)) - 2
+    dims = tuple(np.ceil((np.ceil(foot[:,:2].max(0))+2-origin)[::-1]/checks.GRID).astype(int))
+    solid = checks.footprint(foot[~(rim | support)], origin, dims)
+    joined = checks.footprint(foot[~support], origin, dims)
+    islands = checks.lost_islands(joined, np.zeros_like(joined), origin)
+    largest = max(islands, key=lambda row:row['area_mm2'])
+    x0,y0,x1,y1 = largest['machine_xy_bounds']
+    assert not checks.lost_islands(joined, solid, origin)
+    return dict(largest_connected_mm2=largest['area_mm2'], islands=len(islands),
+                x_span_mm=round(x1-x0,2), y_span_mm=round(y1-y0,2),
+                holder_with_pads_mm2=round(float(solid.sum())*checks.GRID**2,2))
+
+
+def check_pads(v, roles, idx, frame):
+    """Check every tie and both pad joints, without credit for support or brim."""
+    origin, dims = np.array([-40.,-40.]), (800,800)
+    m = np.asarray(frame['assembly_to_machine'])
+    keep = (v[:,6] == idx) & (v[:,5] != roles.index('Prime tower'))
+    rows = v[keep & ((v[:,7] <= .41) | ((v[:,7] >= 32.) & (v[:,7] < 33.1)))]
+    rows[:,:2] = (rows[:,:2]-m[:2,3]) @ m[:2,[0,2]]
+    is_support = np.isin(rows[:,5], [i for i,r in enumerate(roles) if r.startswith('Support')])
+    layers = np.rint(rows[:,7]*5).astype(int)
+    assert checks.GRID == .1
+    result = {}
+    for n in (1,2):
+        solid = rows[(layers==n) & ~is_support & (rows[:,5]!=roles.index('Brim'))]
+        stamp = checks.footprint(solid, origin, dims)
+        islands = checks.lost_islands(stamp, np.zeros_like(stamp), origin)
+        widths = []
+        for x,w,a,b in TIES:
+            strip = stamp[round((a+40)*10):round((b+40)*10)+1,
+                          round((x-w/2+40)*10)+1:round((x+w/2+40)*10)]
+            widths.append(round(float(strip.sum(axis=1).min())*checks.GRID, 2))
+        assert len(islands) == 1 and min(widths) >= 1.9, (n,widths,len(islands))
+        result[str(n)] = dict(tie_widths_mm=widths, solid_islands=len(islands))
+    # The new lower-key ledges start on layer 165. Look at the actual
+    # interface directly below both and preserve the single release layer.
+    for n in (163,164):
+        prop = rows[(layers==n) & is_support]
+        contact = checks.footprint(prop, origin, dims)
+        def span(x0, x1):
+            strip = contact[511:531, round((x0+40)*10):round((x1+40)*10)]
+            return round(float(strip.any(axis=0).sum())*checks.GRID, 1)
+        backing = [span(-30,-11),span(12.8,30)]
+        result[f'support_span_layer_{n}_mm'] = backing
+        if n == 163:
+            assert min(backing) > 12, backing
+        else:
+            assert max(backing) == 0, backing
+    return result
 
 
 def verify(work):
@@ -40,7 +98,7 @@ def verify(work):
         assert verify118.motion_settings(file,reference['profile']) == reference
     cache = work/'combined-evidence.json'
     if not cache.is_file():
-        save(cache,check(PLATE,names,*stages))
+        save(cache,check(PLATE,names,*stages,fixtures=FIXTURES))
     report = read(cache)
     assert report['frame'] == frame and frame['layout_sha256'] == sha(LAYOUT)
     report['guides'] = guides
@@ -56,6 +114,18 @@ def verify(work):
         assert record['machine']['machine']['passed'] and record['machine']['archive_sha256'] == sha(file)
         assert set(record['machine']['parts']) == set(names)
         v,roles,_ = checks.q.extrusion_points(raw,.06)
+        foot = carrier_foot(v,roles,ids[CARRIER])
+        print(folder.name, foot, flush=True)
+        record['carrier_foot'] = foot
+        assert foot['islands'] == 1 and foot['largest_connected_mm2'] > 2550
+        assert foot['holder_with_pads_mm2'] > 2000 and foot['y_span_mm'] > 60
+        assert record['parts'][CARRIER]['second_layer_join_mm2'] > 2000
+        record['carrier_pads'] = check_pads(v, roles, ids[CARRIER], parts[CARRIER])
+        print(folder.name,record['carrier_pads'],flush=True)
+        with ZipFile(file) as z:
+            cfg = ET.fromstring(z.read('Metadata/model_settings.config'))
+            obj, = [o for o in cfg.findall('object') if o.find("metadata[@key='name']").get('value') == CARRIER]
+            assert float(obj.find("metadata[@key='brim_width']").get('value')) == BRIM_MM
         audit129.work = folder
         record['holder'] = audit129.sections(v,roles,ids,parts)
         print(folder.name, 'key kit checked',flush=True)

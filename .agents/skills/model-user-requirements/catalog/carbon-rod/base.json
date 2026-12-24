@@ -127,5 +127,10 @@
     "supersedes": [
       "r116-slower-cradle-trial"
     ]
+  },
+  {
+    "id": "r131-combined-key-holder-release",
+    "status": "evidence",
+    "text": "On the combined R131 plate the R129 carrier twisted under the print head and overturned with its brim still attached around layer 166. The grips were upright at release. The first contact and the underside were obscured. The printer stopped at layer 200 of 425. Check the contact patch, the second layer and support for the two key ledges separately. The replacement print setup uses two removable pads and six ties. Physical adhesion remains unverified."
   }
 ]

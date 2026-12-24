@@ -7,7 +7,7 @@ from itertools import combinations
 from hashlib import sha256
 
 
-def check_layout(path):
+def check_layout(path, fixtures=None):
     with ZipFile(path) as f:
         model, options = [ET.fromstring(f.read(n)) for n in (MODEL, OPTIONS)]
         cfg = json.loads(f.read(PROFILE))
@@ -19,7 +19,7 @@ def check_layout(path):
     same([it.get('objectid') for it in model.find('{*}build') if it.get('printable')=='1'], ids,'build')
     same([metaval(o,'object_id') for o in options.findall('plate/model_instance')],ids,'instances')
     for obj, name in zip(objs,NAMES,strict=True):
-        expected = [name]
+        expected = [name, *(fixtures or {}).get(name, ())]
         if name == 'Key_Carrier':
             expected += ['External split rod-rim and bay-edge print support',
                          'Removable low deck ties, shell side braces and two-layer stabilizing foot']
@@ -66,9 +66,9 @@ def footprint_stats(p, roles):
     return dict(**stats, floating=islands)
 
 
-def inspect(path, project):
+def inspect(path, project, fixtures=None):
     folder = path.parent
-    cfg = check_layout(project)
+    cfg = check_layout(project, fixtures)
     native = json.loads(path.with_suffix('.native.json').read_text())
     assert native['archive_sha256']==sha(path) and native['return_code']==0
     assert not native['plates'][0]['warning_message']

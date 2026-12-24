@@ -149,6 +149,17 @@ spread along the moving bed and stiffen the outside while keeping a
 one-layer tear seam. Count every bead in the print check, then check
 the sleeve alone so the disposable layers cannot hide a weak joint.
 
+On the [combined plate](hardware/carbon-rod-holders-r131-grip-trials/#printing-the-two-key-holder-with-all-six-grips),
+the two-key carrier rotated under the head and flipped with its brim
+attached around layer 166. The printer stopped later at layer 200.
+The camera cannot separate the first loss of adhesion from a possible
+nozzle catch. Check both the base and the edges being printed at the
+first movement. Here the new key ledges began on layer 165, with the
+previous supports ending at 161. A wider brim alone left only about
+354 mm² of overlap at layer two. The two pads give about 2,027 mm².
+Verify each removable tie in both layers and the support interface under
+both edges. These slice checks cannot establish physical adhesion.
+
 ## Recognising the XIAO holder on the first layer
 
 The first [complete R105 plate](hardware/carbon-rod-holders-r105-touch-clearance/exports/print/)

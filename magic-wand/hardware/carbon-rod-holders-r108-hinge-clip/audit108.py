@@ -6,7 +6,7 @@ from audit107 import check_rails
 import numpy as np
 
 
-def check(target, names, first, second):
+def check(target, names, first, second, *, fixtures=None):
     layout = target/'layout.3mf'
     frame=read(layout.with_suffix('.frame.json'))
     assert frame['layout_sha256']==digest(layout)
@@ -17,7 +17,7 @@ def check(target, names, first, second):
     try:
         checks.NAMES = names
         for path in [first,second]:
-            report=checks.inspect(path,layout)
+            report=checks.inspect(path,layout,fixtures)
             with ZipFile(path) as z:
                 p,roles,_=checks.q.extrusion_points(z.read('Metadata/plate_1.gcode').decode(),.05)
             if KEEPER in names:

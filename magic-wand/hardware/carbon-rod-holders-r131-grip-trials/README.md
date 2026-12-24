@@ -21,7 +21,7 @@ Physical adhesion and removal still need a trial.
 
 ## Printing the two-key holder with all six grips
 
-The [combined plate](exports/combined/R131-Braced-Grips-and-R129-Two-Keys-A1-mini-PETG-print-only.3mf)
+The [combined plate](exports/combined/R131-Twin-Pads-Grips-R129-Two-Keys-A1-mini-PETG-print-only.3mf)
 reuses all twelve parts from the [two-key kit](../carbon-rod-holders-r129-long-hinge/)
 and all six grips with the two larger oval feet. It uses the same physical
 parts shown in the [two-key click](../carbon-rod-holders/assembly/?version=r129&component=press)
@@ -30,8 +30,26 @@ and [grip animations](../carbon-rod-holders/assembly/?version=r131&component=gri
 With the tower at the front left, the key carrier and paddle sit to its
 right. The rows of grips run A to C and D to F. The hinge pin, post bar,
 two pin clips, two flat caps and OP1 posts sit along the right and rear.
-Find the lift stop and battery stop just behind the carrier. Keep one pin
-clip as a spare. Reuse the existing XIAO holder and cable clip.
+The lift stop lies between the tower and grip A. The battery stop sits
+behind the paddle, to the left of the two OP1 posts. Keep one pin clip
+as a spare. Reuse the existing XIAO holder and cable clip.
+
+On the [first combined plate](https://github.com/EthanSK/magic-wand/tree/b5f81b7c52075da84a24c9ae0f3937d197f8a7ef/magic-wand/hardware/carbon-rod-holders-r131-grip-trials),
+the carrier lifted with its single-layer brim. This layout turns the
+carrier 90° so its broad base runs along the travel of the bed. Two
+removable pads spread the load. The outer brim only needs to bridge
+the edges of the pads. The connected first layer covers about 2,605 mm²
+excluding supports, up from 1,619 mm². The second layer overlaps about
+2,027 mm², up from 357 mm². The support now reaches layer 163 under both
+lower key ledges, leaving a release gap before the step at layer 165.
+Watch the first layer and the holder edges around layers 150–175.
+The revised plate adds about 1 g of PETG and eight minutes. Adhesion
+and removal still need a physical trial.
+
+Once cool, flex the sheet to release the pads as a unit. Trim the thin
+brim and cut the six short tabs from below. Four face the battery edge
+and two face the hinge. Hold the base while removing supports, keeping
+force off the hinge and finger rests.
 
 Run [combined131.py](combined131.py) with a new job directory through the
 same geometry guard as the standalone plate. Then run
