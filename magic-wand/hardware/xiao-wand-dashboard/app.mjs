@@ -692,7 +692,7 @@ controlHint(beamControl,'Hold the mouse button and drag to swing the beam. Relea
 beamControl.addEventListener('pointerdown',hideFeatureHint);
 beamControl.addEventListener('keydown',event=>{if(event.key===' ')hideFeatureHint();});
 const skyScroll=$('sky-scroll');
-controlHint(skyScroll,'Go to the Wand controls without dragging the beam.');
+controlHint(skyScroll,'Shrink the sky and go to the Wand controls.');
 skyScroll.addEventListener('click',()=>{
   hideFeatureHint();
   const controls=$('debug-controls');
@@ -1087,7 +1087,7 @@ function createFeatureCard(flag){
   const baseline=document.createElement('p');baseline.className='feature-default';
   const note=document.createElement('p');note.className='feature-description';note.id=`feature-description-${flag.id}`;
   const button=document.createElement('button');button.type='button';button.className='feature-toggle';
-  const trial=document.createElement('span');trial.className='feature-trial';trial.textContent='Session';
+  const trial=document.createElement('span');trial.className='feature-trial';
   const reason=document.createElement('span');reason.className='feature-effective';
   if(flag.large){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -1142,15 +1142,19 @@ function createFeatureCard(flag){
     });
     status.append(badge,...related.map(row=>flagRelation(row)));
   }
-  bindFeatureHint(trial,()=>['Session change','This choice survives a page reload. Reset the session or restart the Receiver to return to the saved setting.'],true);
+  bindFeatureHint(trial,()=>[trial.textContent,baseline.textContent,'This choice survives a page reload. Reset overrides or restart the Receiver to use the saved setting.'],true);
   status.append(baseline,trial,reason);
   // Ethan wants his normal switches, even for alternatives. These links
   // jump to a card without changing its setting or the order of his pins.
+  // An outlined card only keeps its graph live. Ethan mistook that outline
+  // for enabling the brake. Put its actual state next to the other gesture
+  // using the same live reference as the rest of the scroll family.
+  const alternate=flag.id==='native-curve'?'scroll-brake':null;
   if(flag.scrollPeers){
     card.dataset.family='scroll-speed';
     const peers=document.createElement('div');
     peers.className='scroll-family';
-    peers.append('Scroll speed',...flag.scrollPeers.map(id=>flagLink(id,false)));
+    peers.append('Scroll speed',...flag.scrollPeers.filter(id=>id!==alternate).map(id=>flagLink(id,false)));
     status.append(peers);
   }
   if(flag.id==='touch-light')attachChoice(status,flag.id,'layeredRecording','While recording',[
@@ -1158,6 +1162,13 @@ function createFeatureCard(flag){
     [false,'Fade to blue','Touch to fade between red and blue. A click briefly takes over the light.']
   ],'You wanted to see clicks without losing the recording signal.');
   if(flag.id==='notification-drag')attachBannerTest(status);
+  const description=document.createElement('span');
+  note.append(description);
+  if(alternate){
+    const hint=document.createElement('span');hint.className='reverse-gesture';
+    hint.append('Moving back up? ',flagLink(alternate,false));
+    note.append(hint);
+  }
   card.append(label,value,button,note,status);
   if(flag.large)attachHandle(card,flag);
   const info=document.createElement('button'),name=document.createElement('span');
@@ -1167,7 +1178,7 @@ function createFeatureCard(flag){
   const age=document.createElement('time');age.className='flag-age';status.append(age);
   const updated=document.createElement('time');updated.className='flag-age flag-updated';updated.hidden=true;status.append(updated);
   controlHint(updated,()=>featureAge(flag.id,Date.now(),true)?.note??'',true);
-  const node={card,timing,label:name,info,age,updated,value,baseline,note,button,trial,reason,flag};
+  const node={card,timing,label:name,info,age,updated,value,baseline,note:description,button,trial,reason,flag};
   controlHint(age,'Time since this feature was first added. Moving it between Pinned and More leaves its age unchanged.',true);
   controlHint(reason,()=>node.flag.reason||'This choice is saved, but the current mode doesn’t use it.',true);
   controlHint(baseline,'The normal setting when the Receiver starts. Session changes last until you reset them or restart the Receiver.',true);
@@ -1333,9 +1344,11 @@ function renderFeatures(now){
     // guard also blocks duplicate changes while the receipt is pending.
 
     setBlocked(button,disabled);
-    trial.hidden=!view.available||!flag.sessionOnly;
+    trial.hidden=!hasSelection||!flag.sessionOnly;
+    trial.textContent=trial.hidden?'':value.textContent+' this session';
+    trial.classList.toggle('differs',!trial.hidden&&typeof flag.defaultValue==='boolean'&&selected!==flag.defaultValue);
     reason.textContent=flag.state==='inactive'&&hasSelection?'Inactive'+(flag.selected&&view.live&&flag.reason?' · '+flag.reason:''):'';
-    button.setAttribute('aria-description',[baseline.textContent,...help.slice(1)].filter(Boolean).join('. '));
+    button.setAttribute('aria-description',[baseline.textContent,trial.textContent,...help.slice(1)].filter(Boolean).join('. '));
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   renderDelay(view);

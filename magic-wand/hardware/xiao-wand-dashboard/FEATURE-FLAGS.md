@@ -107,6 +107,10 @@ switch measures something without changing how the Wand responds. Turn
 it on to see how far the pointer moved during each click. **Experimental**
 marks a trial and can appear alongside Debug.
 
+An outline keeps a card’s graph live. Only the switch changes the setting.
+If a temporary choice differs from the default, the card highlights
+**On this session** or **Off this session** next to the default.
+
 **Ease back to slow down** works separately. Flick down and keep holding.
 Ease back up a little, right away or after a pause. The page keeps going
 down. Move farther back to keep slowing down. Hold still to keep that speed.

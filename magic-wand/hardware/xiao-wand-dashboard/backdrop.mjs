@@ -4,6 +4,7 @@ export function aperture(){
   let progress=0,latched=false;
   return {
     get growing(){return latched&&progress<1;},
+    close(){latched=false;progress=0;},
     update(dt,cast){
       if(cast)latched=true;
       if(latched)progress=Math.min(1,progress+Math.min(.1,dt)/1.14);
@@ -77,6 +78,28 @@ export function idleFrames(canvas){
   return {save,clear};
 }
 
+// The title can be shorter than its box because the version row below it
+// is wider. Measure the text and neighbouring controls when layout changes,
+// never on physics frames. When they wrap, give Scroll down its own row.
+function positionScrollDown(button){
+  const header=button.parentElement,title=header.querySelector('h1');
+  const brand=header.querySelector('.brand'),versions=header.querySelector('.version-line');
+  const connection=header.querySelector('.connection');
+  const text=document.createRange();text.selectNodeContents(title);
+  const observer=new ResizeObserver(()=>{
+    if(button.hidden)return;
+    const pill=button.getBoundingClientRect(),box=header.getBoundingClientRect();
+    const label=title.getBoundingClientRect(),right=connection.getBoundingClientRect();
+    const centre=label.top+label.height/2;
+    const fits=text.getBoundingClientRect().right+14<=pill.left &&
+      (right.left>=pill.right+14 || right.top>=centre+pill.height/2+8) &&
+      versions.getBoundingClientRect().top>=centre+pill.height/2+3;
+    const above=Math.min(brand.getBoundingClientRect().top,right.top)-pill.height/2-14;
+    button.style.top=(Math.max(pill.height/2+8,fits?centre-box.top:above-box.top))+'px';
+  });
+  for(const part of [header,brand,title,versions,connection,button])observer.observe(part);
+}
+
 // Only a primary press inside the portal captures a pointer. Hover stays passive.
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -91,6 +114,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   // cast always wakes it. Hovering the moon should not change the answer.
   const idle=document.getElementById?.('sky-idle');
   const scrollDown=document.getElementById?.('sky-scroll');
+  if(scrollDown?.parentElement)positionScrollDown(scrollDown);
   let pinned=false;
   function showPower(mode){
     if(!idle)return;
@@ -123,8 +147,16 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     root?.style.setProperty('--unfold',String(value));
     // The expanded sky stays open even when idle. Give the Wand a fixed
     // click target once it stops growing, outside the beam's drag surface. — GPT-6.3 Astra
-    if(value===1 && scrollDown)scrollDown.hidden=false;
+    if(scrollDown)scrollDown.hidden=value!==1;
   }
+  // Ethan wants Scroll down to end this cast, too. Collapse in the capture
+  // phase so the controls' scroll target uses the compact header geometry.
+  // Clear both the last cast and the camera move. Only a new press can open it.
+  scrollDown?.addEventListener?.('click',()=>{
+    beam?.cancel();door.close();approach=zoom=0;
+    playing=over=false;mouseY=null;cursor=drawnCursor=null;
+    hover=then=0;frames.clear();widen(0);sync();
+  },true);
   function stop(){
     frames.clear();cancelNap();over=false;cursor=null;mouseY=null;dirty=true;
     beam?.cancel();

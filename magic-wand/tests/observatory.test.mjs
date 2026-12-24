@@ -318,7 +318,10 @@ test('direct aim matches the visible sky at different widths and zooms',()=>{
 
 test('one tap latches the opening, leaves idle motion running and wakes on the first press',async t=>{
   const {button,send}=sky();
-  const scrollDown={hidden:true};
+  let close;
+  const scrollDown={hidden:true,addEventListener(name,fn,capture){
+    assert.equal(name,'click');assert.equal(capture,true);close=fn;
+  }};
   const a=fixture(t,{control:button,scrollDown});
   await a.events.visible(true);a.frame(100);
   for(let i=150;i<1300;i+=50)a.frame(i);
@@ -342,7 +345,18 @@ test('one tap latches the opening, leaves idle motion running and wakes on the f
   await a.events.visible(false);await a.events.visible(true);a.frame(90000);
   assert.equal(scrollDown.hidden,false);
   assert.equal(a.draws.at(-1)[5],1);
-  window.scrollY=999;a.events.scroll();a.frame(90020);
+  // A stale press, hover, or an idle frame must not undo Scroll down.
+  send('pointerdown');a.frame(90010);close();
+  assert.equal(scrollDown.hidden,true);
+  a.events.pointermove({pointerType:'mouse',clientX:435,clientY:73});
+  for(let i=90012;i<91500;i+=20){a.nap()?.fn();a.frame(i);}
+  assert.equal(a.draws.at(-1)[4],null);
+  assert.equal(a.draws.at(-1)[5],0);
+  assert.equal(a.draws.at(-1)[7],0);
+  send('pointerdown');send('pointerup');
+  for(let i=91520;i<93000;i+=20){a.nap()?.fn();a.frame(i);}
+  assert.equal(a.draws.at(-1)[5],1);assert.equal(scrollDown.hidden,false);
+  window.scrollY=999;a.events.scroll();a.frame(93020);
   assert.equal(a.active(),false);
 });
 

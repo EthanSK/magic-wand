@@ -77,16 +77,15 @@ header #wand-debug-observatory-beam:hover:enabled:not([aria-disabled=true]) { ba
 header #wand-debug-observatory-beam:active { cursor:grabbing }
 header #wand-debug-observatory-beam:focus-visible { outline-offset:-4px }
 header #sky-scroll {
-  position:absolute; top:calc(var(--sky) - 156px); left:50%; transform:translateX(-50%); z-index:2;
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); z-index:2;
   min-height:46px; padding:10px 20px; border-radius:24px; white-space:nowrap;
   background:#091421ed; color:#fff3d8; border-color:#d4b479bc;
   box-shadow:inset 0 1px #fff1,0 3px 14px #03071199;
 }
 header #sky-scroll svg { color:var(--gilt); width:19px; height:19px }
 header #sky-scroll:enabled:hover,header #sky-scroll:focus-visible { background:#203249; border-color:var(--gilt) }
-@media (max-width:710px) {
-  header #sky-scroll { top:calc(var(--sky) - 92px) }
-}
+/* Keep the centred pill clear of Reload even with a smaller title. */
+header:has(#sky-scroll:not([hidden])) .version-line { margin-top:14px }
 /* Below the native Diagnostics switch, clear of the four brass seals. */
 header #sky-idle {
   position:absolute; top:51px; right:calc(15px + (100% - 100vw) / 2); z-index:3;
@@ -257,6 +256,9 @@ header .versions { margin-top:5px; font-size:13px; line-height:1.4; font-weight:
 .feature-default { white-space:nowrap }
 .feature-trial,.feature-effective:not(:empty) { font-weight:550; color:var(--live) }
 .feature-effective:not(:empty) { color:var(--warn) }
+.reverse-gesture { display:block; margin-top:4px }
+.feature-trial.differs { color:var(--warn); background:#ffc57814; border:1px solid #ffc57855; border-radius:6px; padding:1px 7px }
+.feature-default:not(:empty)~.feature-trial.differs:not(:empty):before { content:none }
 .feature-flag[data-state=unknown] strong { color:var(--muted) }
 .feature-default:empty { display:none }
 .feature-default:not(:empty)~span:not(:empty):before { content:'·'; padding-right:10px; color:var(--muted) }

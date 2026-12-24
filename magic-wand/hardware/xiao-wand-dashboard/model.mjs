@@ -601,7 +601,7 @@ export function resetHint(settings,flags){
 
 export function switchHint(flag){
   const choice=flag.selected===true?'On':flag.selected===false?'Off':'Waiting for the receiver';
-  return [flag.name+' · '+choice,flag.reason,flag.sessionOnly?'This change lasts until you reset the session or restart the Receiver.':'',
+  return [flag.name+' · '+choice,'The outline keeps the graph live. Only the switch changes this setting.',flag.reason,flag.sessionOnly?'This change lasts until you reset the session or restart the Receiver.':'',
     'Decision history',...(decisionHistory[flag.id]??['No earlier decision recorded.'])].filter(Boolean);
 }
 
@@ -640,9 +640,9 @@ export const FEATURE_PROCESSING_PATHS = {
   "touchRecenter": "A held button blocks this gesture so you can keep dragging.",
   "hudRightClick": "With the HUD already open, a double-click closes it.",
   "scrollDirectionLock": "Off lets you turn a page scroll into a sideways swipe during the same hold.",
-  "scrollBrake": "Scroll down and keep holding. Ease the Wand back up a little, straight away or after a pause. Keep moving up gently to slow down more. Hold still to keep that speed. To go up, flick up firmly or let go and start again. It works both ways. Look for Braking as you ease back.",
+  "scrollBrake": "This controls movement in the opposite direction. With it off, moving up can reverse a downward scroll. With it on, ease back straight away or after a pause. Keep moving up gently to slow down more. Hold still to keep that speed. To go up, flick up firmly or let go and start again. It works both ways. Look for Braking as you ease back.",
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
-  "nativeScrollCurve": "Flick down and keep holding. Flick down again to speed up over 80 ms. To slow down, pause your hand and move slowly in the same direction. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
+  "nativeScrollCurve": "This only changes speed in the same direction. Moving back uses a separate switch. A second flick adds speed over 80 ms. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
   "smoothPageScroll": "Turning this on switches off Speed up or slow down in the same direction. With both off, the Wand applies the full boost immediately. For smaller steps at low speed, try Fine scroll steps.",
   "finePageScroll": "More steps when moving slowly. Fast movement and sideways swipes stay the same.",
   "rainbowScreenshot": "Off uses your line colour from Settings. Previous strokes keep their original colour.",
@@ -817,9 +817,9 @@ export function receiverFeatures(actions,ageMs=0){
     flag('elevation-gain','Sideways speed when tilted',facts?.settings?.values?.elevationGain,'Boost sideways movement as the tip rises, up to twice as much.',!rotation||!sense),
     flag('single-resize','Single hold to resize',facts?.settings?.values?.singleHoldResize,'Hold the mouse button and drag when you see a resize arrow.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('shot-preview','Preview screenshot area',facts?.settings?.values?.screenshotPreview,'See the edges of your screenshot in faint green while you draw.',!sense||facts?.settings?.values?.circleScreenshot===false),
-    flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Keep holding. Ease back to slow down, even after a pause. Flick back to reverse.',!pageScrolling||!touch||smooth||handScroll),
+    flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. The page keeps moving down more slowly. Flick up to reverse.',!pageScrolling||!touch||smooth||handScroll),
     flag('direct-scroll','Direct scrolling',facts?.settings?.values?.directScrolling,'Move the Wand to scroll. Stop your hand to stop the page. Off keeps scrolling after a flick.',!pageScrolling||!touch),
-    flag('native-curve','Speed up or slow down in the same direction',facts?.settings?.values?.nativeScrollCurve,'Flick again to speed up. To slow down, keep holding, pause your hand, then move slowly in the same direction.',!pageScrolling||smooth||handScroll),
+    flag('native-curve','Speed up or slow down in the same direction',facts?.settings?.values?.nativeScrollCurve,'Scrolling down? Flick down again to speed up. To slow down, keep holding, pause your hand, then move slowly down.',!pageScrolling||smooth||handScroll),
     flag('scroll-direction-lock','Scroll direction lock',facts?.settings?.values?.scrollDirectionLock,'Once you’re scrolling up or down, a sideways wobble won’t take you back a page. Release and start sideways to swipe.',!pageScrolling),
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll in smaller steps at low speed. This takes over from Speed up or slow down in the same direction.',!pageScrolling||handScroll),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Averages the whole movement. The pointer can follow a little behind your hand. Turning on Pointer filtering replaces this setting.',!direct),

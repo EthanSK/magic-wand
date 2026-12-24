@@ -1211,3 +1211,29 @@ test('three-button setup keeps raw wires visible without assigning either top ke
  assert.doesNotMatch(grid.find(r=>r.pin==='D8').meaning,/top|bottom/i);
  assert.equal(positionsForFirmware({},28,{...map,'bottom-right':'D6'})['top-left'].fitted,true);
 });
+
+test('The same-direction curve and opposite-motion brake report separate live choices',async()=>{
+ const {switchHint,linkedState,featureHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const values={nativeScrollCurve:true,scrollBrake:false,directScrolling:false,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true};
+ const settings={values,defaults:{...values,scrollBrake:true},sessionOnly:['scrollBrake','nativeScrollCurve'],sessionSelectable:Object.keys(values),sessionSupported:Object.keys(values)};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,touchFollow:{required:true},settings}};
+ const row=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
+ const same=row('native-curve'),back=row('scroll-brake');
+ assert.equal(linkedState(same),'On');assert.equal(linkedState(back),'Off');
+ assert(back.sessionOnly && back.defaultValue && !back.selected);
+ assert.match(same.note,/pause your hand, then move slowly down/);
+ assert.match(back.note,/ease the Wand up.*down more slowly.*Flick up to reverse/);
+ assert.match(featureHint(back).join(' '),/off, moving up can reverse/);
+ assert.match(switchHint(back).join(' '),/outline keeps the graph live/);
+ values.scrollBrake=true;values.nativeScrollCurve=false;
+ assert.equal(linkedState(row('native-curve')),'Off');assert.equal(linkedState(row('scroll-brake')),'On');
+ values.directScrolling=true;
+ assert.equal(linkedState(row('scroll-brake')),'Inactive');
+ assert.match(row('scroll-brake').reason,/Direct scrolling/);
+ actions.connected=false;
+ // A reachable Receiver still knows which switch is selected while the Wand is away.
+ assert.equal(linkedState(row('scroll-brake')),'Inactive');
+ assert.match(row('scroll-brake').reason,/connects/);
+ actions.available=false;
+ assert.equal(linkedState(row('scroll-brake')),'Unknown');
+});
