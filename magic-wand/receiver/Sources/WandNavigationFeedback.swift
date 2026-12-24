@@ -1,4 +1,4 @@
-// Native navigation belongs to the receiving app. Only calibration presents a notice.
+// Native navigation belongs to the receiving app. Only calibration and click diagnostics present notices here.
 import AppKit
 
 enum WandNavigationDirection: Equatable {
@@ -44,15 +44,16 @@ private final class WandNavigationPanel: NSPanel {
 ///   compiles an explicit source list and no view behaviour is needed.
 /// — Claude Opus 5.6
 final class WandPulseBackdrop {
-    enum Motif: Equatable { case calibration, back, forward }
+    enum Motif: Equatable { case calibration, click, back, forward }
 
     let layer = CALayer()
     private(set) var motif: Motif?
     /// Every drawn mark, back to front, for tests and for `stop`.
     private(set) var marks: [CAShapeLayer] = []
-    /// When the last animation ends, in seconds after `play`. 0 when still.
+    /// End of the initial motif. A quieter light sweep may continue until dismissal.
     private(set) var settlesAfter: TimeInterval = 0
     private let depth = CAGradientLayer()
+    private let light = CAGradientLayer()
     private let ink = CALayer()
     private let well = CAGradientLayer()
     private let gimbal = CALayer()
@@ -61,7 +62,16 @@ final class WandPulseBackdrop {
     init() {
         layer.masksToBounds = true
         layer.addSublayer(depth)
+        layer.addSublayer(light)
         layer.addSublayer(ink)
+        light.name = "wand-notice-light"
+        // Fade to zero before the edges of the moving layer. Otherwise the
+        // oblique gradient can reveal its rectangular boundary against the pill.
+        light.startPoint = CGPoint(x: 0.17, y: 0.43)
+        light.endPoint = CGPoint(x: 0.83, y: 0.57)
+        light.colors = [0, 0.08, 0.88, 0.36, 0].map { NSColor.white.withAlphaComponent($0).cgColor }
+        light.locations = [0, 0.18, 0.46, 0.61, 1]
+        light.opacity = 0
         well.startPoint = CGPoint(x: 0, y: 0.5); well.endPoint = CGPoint(x: 1, y: 0.5)
         well.colors = [1, 0.42, 0.42, 1].map { NSColor.white.withAlphaComponent($0).cgColor }
         well.locations = [0, 0.3, 0.7, 1]
@@ -70,6 +80,7 @@ final class WandPulseBackdrop {
 
     /// Restarts the motif. A repeated gesture reuses the layers already built.
     func play(_ motif: Motif, size: CGSize, scale: CGFloat,
+              duration: TimeInterval = WandNavigationFeedback.calibrationDuration,
               reduceMotion: Bool = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
@@ -82,7 +93,15 @@ final class WandPulseBackdrop {
         }
         guard !reduceMotion else { return }
         switch motif {
-        case .calibration: animateCalibration()
+        case .calibration:
+            illuminate(size, duration: duration)
+            animateCalibration()
+        case .click:
+            illuminate(size, duration: duration)
+            for (index, ring) in marks.enumerated() {
+                animate(ring, "transform.scale", [1.6, 0.88, 1], after: Double(index % 3) * 0.055, for: 0.44)
+                animate(ring, "opacity", [0, CGFloat(ring.opacity)], after: Double(index % 3) * 0.055, for: 0.22)
+            }
         case .forward: animateTravel(1, size)
         case .back: animateTravel(-1, size)
         }
@@ -91,8 +110,61 @@ final class WandPulseBackdrop {
     func stop() {
         for mark in marks { mark.removeAllAnimations() }
         gimbal.removeAllAnimations()
+        light.removeAllAnimations()
+        depth.removeAllAnimations()
         settlesAfter = 0
         motif = nil
+    }
+
+    // Ethan wants the backdrop itself to move through the opening, a quieter
+    // idle and the close. Keep one finite timeline on the render server. Only
+    // the light moves under the words. Short notices skip the idle drift.
+    private func illuminate(_ size: CGSize, duration: TimeInterval) {
+        guard duration > 0.4, size.width > 0 else { return }
+        let close = 1 - WandNoticeReveal.closeTime / duration
+        let arrival = min(0.42 / duration, close * 0.65)
+        let times = [0, arrival, close, 1].map { NSNumber(value: $0) }
+        func sweep(_ layer: CALayer, _ key: String, _ values: [Any]) {
+            let animation = CAKeyframeAnimation(keyPath: key)
+            animation.values = values
+            animation.keyTimes = times
+            animation.timingFunctions = [.easeOut, .easeInEaseOut, .easeIn].map {
+                CAMediaTimingFunction(name: $0)
+            }
+            animation.duration = duration
+            layer.add(animation, forKey: key)
+        }
+        let w = size.width
+        let rest: CGFloat = duration > 1.2 ? 0.73 : 0.34
+        sweep(light, "position.x", [-0.25*w, 0.34*w, rest*w, 0.50*w])
+        sweep(light, "opacity", [0.9, 0.34, 0.25, 0.0])
+        let start: [NSNumber] = [0, 0.5, 1]
+        let left: [NSNumber] = [0, 0.26, 1]
+        let right: [NSNumber] = [0, 0.74, 1]
+        sweep(depth, "locations", [start, left, duration > 1.2 ? right : left, start])
+    }
+
+    // Interrupt the ongoing sweep at its visible position. Discard the
+    // scheduled exit too, so a close during entry cannot play a second exit.
+    func beginDismissal() {
+        guard light.animation(forKey: "opacity") != nil else { return }
+        let visible = light.presentation() ?? light
+        let from = visible.position.x
+        let intensity = visible.opacity
+        let stops = depth.presentation()?.locations ?? depth.locations
+        depth.removeAllAnimations()
+        light.removeAllAnimations()
+        func settle(_ target: CALayer, _ key: String, from value: Any) {
+            let motion = CABasicAnimation(keyPath: key)
+            motion.fromValue = value
+            motion.toValue = target.value(forKeyPath: key)
+            motion.duration = WandNoticeReveal.closeTime
+            motion.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            target.add(motion, forKey: key)
+        }
+        settle(light, "position.x", from: from)
+        settle(light, "opacity", from: intensity)
+        if let stops { settle(depth, "locations", from: stops) }
     }
 
     // MARK: Drawing
@@ -105,6 +177,10 @@ final class WandPulseBackdrop {
         let planes: [CALayer] = [layer, depth, ink, well]
         for plane in planes { plane.frame = bounds; plane.contentsScale = scale }
         layer.cornerRadius = size.height / 2
+        light.contentsScale = scale
+        light.bounds = CGRect(x: 0, y: 0, width: size.width * 0.84, height: size.height)
+        light.position = CGPoint(x: size.width / 2, y: size.height / 2)
+        depth.locations = nil
         // The bright end leads even with Reduce Motion. Give each direction
         // its own hue as well, so it reads before the first moving chevron.
         let sky = NSColor(srgbRed: 0.20, green: 0.75, blue: 1, alpha: 1).cgColor
@@ -116,7 +192,18 @@ final class WandPulseBackdrop {
         case .calibration:
             let light = NSColor(srgbRed: 1, green: 0.92, blue: 0.56, alpha: 1).cgColor
             depth.colors = [gold, light, gold]
+            depth.locations = [0, 0.5, 1]
             drawCalibration(size, scale)
+        case .click:
+            depth.colors = [sky, NSColor(srgbRed: 0.77, green: 1, blue: 0.96, alpha: 1).cgColor, mint]
+            depth.locations = [0, 0.5, 1]
+            for x in [size.height * 0.42, size.width - size.height * 0.42] {
+                for fraction: CGFloat in [0.22, 0.48, 0.82] {
+                    let r = size.height * fraction
+                    let path = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: 2*r, height: 2*r), transform: nil)
+                    mark(path, at: CGPoint(x: x, y: size.height / 2), width: 1.5, opacity: 0.6, scale: scale)
+                }
+            }
         case .forward:
             depth.colors = [sky, mint]
             drawTravel(1, size, scale)
@@ -306,7 +393,7 @@ final class WandNavigationFeedback {
         frame.origin.x=screen.visibleFrame.midX-frame.width/2
         frame.origin.y+=(frame.height+8)*(isClick ? 2:1)
         panel.setFrame(frame,display:true)
-        present(panel,.calibration,screen,Self.calibrationDuration)
+        present(panel,isClick ? .click : .calibration,screen,Self.calibrationDuration)
     }
 
     private func present(_ panel:NSPanel,_ motif:WandPulseBackdrop.Motif,_ screen:NSScreen,_ duration:TimeInterval) {
@@ -317,7 +404,7 @@ final class WandNavigationFeedback {
         panel.alphaValue=1
         panel.ignoresMouseEvents=dismissButton==nil
         panel.contentView?.layoutSubtreeIfNeeded()
-        backdrop.play(motif,size:panel.frame.size,scale:screen.backingScaleFactor,reduceMotion:reduced)
+        backdrop.play(motif,size:panel.frame.size,scale:screen.backingScaleFactor,duration:duration,reduceMotion:reduced)
         if let layer=panel.contentView?.layer {
             WandNoticeReveal.show(on:layer,size:panel.frame.size,duration:duration,reduceMotion:reduced)
         }
@@ -351,6 +438,7 @@ final class WandNavigationFeedback {
         // Manual dismissal starts exactly where the opening animation got to.
         panel.ignoresMouseEvents=true
         timer?.invalidate();timer=nil
+        backdrop.beginDismissal()
         let shrink=CABasicAnimation(keyPath:"bounds")
         shrink.fromValue=NSValue(rect:mask.presentation()?.bounds ?? mask.bounds)
         shrink.toValue=NSValue(rect:.zero)
@@ -429,5 +517,5 @@ final class WandNavigationFeedback {
         return panel
     }
 
-    deinit { timer?.invalidate() }
+    deinit { timer?.invalidate(); closing?.invalidate() }
 }

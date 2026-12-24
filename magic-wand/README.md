@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.90 (301) adds a slow sweep of light behind calibration and click results. Turn on Reduce Motion in macOS for a still background.
 - Receiver 1.3.89 (300) picks up shorter scrolls and lets you aim slowly through a little hand shake. Open Battery history to see the last three days.
 - Receiver 1.3.88 (299) lets you drag straight away after a tap. The dots for moving a pinned feature are now at the top right of its card.
 - Receiver 1.3.87 (298) lets you break planets apart in the Debug View. Throw one into another and watch the pieces tumble. On the Wand HUD, pull down from Zoom to zoom in and lift up to zoom out with Agentic Mouse 1.4.22 (509).
@@ -400,7 +401,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.89 (300) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.90 (301) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

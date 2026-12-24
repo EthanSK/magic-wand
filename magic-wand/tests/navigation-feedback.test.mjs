@@ -49,7 +49,7 @@ func travel(_ mark:CAShapeLayer)->CGFloat {
 }
 let notices:[(WandPulseBackdrop.Motif,CGFloat,TimeInterval)]=[
  (.back,-1,WandNavigationPulse.duration),(.forward,1,WandNavigationPulse.duration),
- (.calibration,0,WandNavigationFeedback.calibrationDuration)]
+ (.click,0,WandNavigationFeedback.calibrationDuration),(.calibration,0,WandNavigationFeedback.calibrationDuration)]
 for (motif,sign,limit) in notices {
  art.play(motif,size:pill,scale:2,reduceMotion:false)
  precondition(art.motif==motif && !art.marks.isEmpty && keys()>0)
@@ -65,6 +65,39 @@ for (motif,sign,limit) in notices {
  precondition(keys()==0 && art.settlesAfter==0 && art.marks.contains{$0.opacity>0})
  art.play(motif,size:pill,scale:2,reduceMotion:false);art.stop()
  precondition(keys()==0 && art.motif==nil)
+}
+// Sample the real Core Animation timeline, including a manual dismissal,
+// a replacement while closing, and independent overlapping messages.
+let test=WandPulseBackdrop()
+for (motif,width) in [(WandPulseBackdrop.Motif.calibration,268.0),(.click,470.0)] {
+ let size=CGSize(width:width,height:44)
+ let life=WandNavigationFeedback.calibrationDuration
+ test.play(motif,size:size,scale:2,duration:life,reduceMotion:false)
+ let depth=test.layer.sublayers!.first as! CAGradientLayer
+ let light=test.layer.sublayers!.first{$0.name=="wand-notice-light"}!
+ let sweep=light.animation(forKey:"position.x") as! CAKeyframeAnimation
+ let times=sweep.keyTimes!.map{$0.doubleValue}
+ let xs=sweep.values as! [CGFloat]
+ precondition(xs[0] < 0 && xs[1]<xs[2] && xs[3]==width/2)
+ precondition(sweep.duration==life && sweep.repeatCount==0)
+ precondition(abs(times[2]*life-life+WandNoticeReveal.closeTime)<0.0001)
+ precondition((xs[2]-xs[1])/(times[2]-times[1]) < (xs[1]-xs[0])/times[1]/4)
+ precondition(depth.animation(forKey:"locations")?.duration==life && depth.colors?.count==3)
+ precondition(light.opacity==0 && light.animation(forKey:"opacity") != nil)
+ let another=WandPulseBackdrop()
+ another.play(.click,size:size,scale:2,reduceMotion:false)
+ test.beginDismissal()
+ precondition(light.animation(forKey:"opacity")?.duration==WandNoticeReveal.closeTime)
+ precondition(depth.animation(forKey:"locations")?.duration==WandNoticeReveal.closeTime)
+ precondition(another.layer.sublayers!.first!.animation(forKey:"locations")?.duration==life)
+ test.play(motif,size:size,scale:2,duration:life,reduceMotion:false)
+ precondition(light.animation(forKey:"opacity")?.duration==life)
+ test.stop()
+ precondition(light.animationKeys()?.isEmpty != false && depth.animationKeys()?.isEmpty != false)
+ test.play(motif,size:size,scale:2,duration:life,reduceMotion:true)
+ test.beginDismissal()
+ precondition(light.animationKeys()?.isEmpty != false && depth.animationKeys()?.isEmpty != false)
+ precondition(test.marks.allSatisfy{$0.animationKeys()?.isEmpty != false})
 }
 var gesture=WandNativeScrollGesture()
 var completed:[Int64]=[]
