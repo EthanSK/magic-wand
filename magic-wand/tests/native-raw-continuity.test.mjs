@@ -55,9 +55,10 @@ func trace(_ h:Harness,stalled:Bool,screenshot:Bool=false){
 let jitter=make();jitter.hostTime=4;jitter.pointerInputPolicy.hasNativeMouseDrag=true
 jitter.motionFilter.hasDirectPointerSmoothing=false;jitter.motionFilter.hasPointerAcceleration=false
 _=jitter.recenterGesture.edge(down:true,now:1);_=jitter.recenterGesture.edge(down:false,now:1.03)
-jitter.handleRaw("10000,268,0,0",sampleTime:1.24)
+// The tap ends at 1.03. Straddle its 200 ms pointer hold while the host clock stays frozen.
+jitter.handleRaw("10000,268,0,0",sampleTime:1.229)
 precondition(jitter.recorded.last!.x==0)
-jitter.handleRaw("10000,268,0,0",sampleTime:1.34)
+jitter.handleRaw("10000,268,0,0",sampleTime:1.231)
 precondition(jitter.recorded.last!.x != 0)
 let normal=make(),delayed=make();trace(normal,stalled:false);trace(delayed,stalled:true)
 func signature(_ h:Harness)->[String]{h.recorded.map{"\\($0.x),\\($0.y),\\($0.highX),\\($0.quietForClick),\\($0.fineMoving)"}}

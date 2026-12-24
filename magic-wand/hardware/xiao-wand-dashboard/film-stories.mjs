@@ -22,7 +22,7 @@ export const stories = {
     ['Move a little to scroll a little.', 'scroll', 'scroll'],
     ['Hold still. The page stops.', 'hold', 'still'],
     ['Move back to go the other way.', 'slow', 'scroll'],
-    ['Choose Enhanced to keep scrolling after a flick.', 'release', 'still'],
+    ['Turn Direct scrolling off to keep scrolling after a flick.', 'release', 'still'],
   ],
   'native-curve': [
     ['Hold the mouse button over a page you can scroll.', 'hold', 'still'],
@@ -127,7 +127,8 @@ export const stories = {
     ['Aim at a small button and hold the Wand steady.', 'point', 'aim'],
     ['Press the mouse button. Your hand may shift slightly.', 'click', 'jitter'],
     ['Small bumps around the click get filtered out.', 'release', 'still'],
-    ['A firm move ends the hold after any tap.', 'double', 'click'],
+    ['After each tap the pointer stays still for 200 ms.', 'double', 'click'],
+    ['Hold the next press and move steadily to select text.', 'drag', 'drag'],
   ],
   'sensor-step-limit': [
     ['Move steadily. Each reading covers a short time.', 'slow', 'pointer'],
@@ -223,7 +224,7 @@ export const stories = {
     ["Point at Copy and Paste. Move up or down to use it.", "point", "hud"],
     ["Release the key. The menu stays open.", "release", "hud"],
     ["Aim at another item. The highlight moves and the pointer stays put.", "point", "hud"],
-    ["Release in the middle instead to park the menu. Touch the pad when you want to aim again.", "touch", "hud"],
+    ["Release in the middle to leave the menu open. With touch controls on, touch the pad to aim.", "touch", "hud"],
   ],
   'parked-hud': [
     ["Hold the HUD key and release without selecting.", "bottom-left", "hud"],

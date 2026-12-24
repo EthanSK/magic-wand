@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.83 (294) keeps the pointer still between taps. Hold the next press and move steadily to drag. Compare scrolling options on their usual feature cards.
 - Receiver 1.3.82 (293) adds a pinned switch in Debug for the Stay-open HUD. Touch and mouse clicks start off. Use the HUD key to select or close.
 - Receiver 1.3.81 (292) steadies taps, keeps fine movements going and previews your screenshot as you draw. Try Direct scrolling to move the page only while you move your hand. Debug shows what Reset overrides will change.
 - Receiver 1.3.80 (291) helps steady the pointer, shows how much it moves during a click and explains when settings can slow it down. Touch the pad for cyan or press it for dark blue.
@@ -393,7 +394,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.82 (293) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.83 (294) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

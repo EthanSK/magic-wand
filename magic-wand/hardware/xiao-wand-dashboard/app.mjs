@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {resetHint,scrollChoices,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -1107,6 +1107,15 @@ function createFeatureCard(flag){
   }
   bindFeatureHint(trial,()=>['Session change','This choice survives a page reload. Reset the session or restart the Receiver to return to the saved setting.'],true);
   status.append(baseline,trial,reason);
+  // Ethan wants his normal switches, even for alternatives. These links
+  // jump to a card without changing its setting or the order of his pins.
+  if(flag.scrollPeers){
+    card.dataset.family='scroll-speed';
+    const peers=document.createElement('div');
+    peers.className='scroll-family';
+    peers.append('Scroll speed',...flag.scrollPeers.map(id=>flagLink(id,false)));
+    status.append(peers);
+  }
   if(flag.id==='touch-light')attachChoice(status,flag.id,'layeredRecording','While recording',[
     [true,'Keep red pulsing','Red keeps pulsing through touch and clicks. A click adds steady blue. One light mixes the colours, so it may look purple. This is the default.'],
     [false,'Fade to blue','Touch to fade between red and blue. A click briefly takes over the light.']
@@ -1235,58 +1244,6 @@ function renderDelay(view){
   }));
   if(!result.effects.length)list.textContent=view.live?'No timing settings are active.':'Connect to see active settings.';
 }
-// Group mutually exclusive choices without moving pinned cards or
-// creating another preference. Each pick uses the existing receipt path.
-function renderSpeedChoices(view){
-  const group=$('scroll-choices'),options=$('curve-options');
-  const state=scrollChoices(view.flags);
-  group.hidden=!state;
-  if(!state)return;
-  // Direct is a single opt-in. Keep the user's Enhanced curve intact
-  // underneath it, so comparing the two never changes their usual scroll.
-  const method=state.method,methods=$('method-options');
-  methods.hidden=typeof method?.selected!=='boolean';
-  const direct=method?.selected===true;
-  if(!methods.childElementCount){
-    for(const [trial,label,help] of [[false,'Enhanced','Flick to set a speed. Keep holding to scroll even when your hand stops.'],[true,'Direct','Move the Wand to scroll. Stop your hand to stop the page. No extra boost.']]){
-      const button=document.createElement('button');
-      button.type='button';button.dataset.method=String(trial);
-      button.onclick=()=>{if(!blocked(button)&&button.getAttribute('aria-pressed')!=='true')toggleFeature(button.choice);};
-      bindFeatureHint(button,()=>[label,help,'Both use the same click protection. Your app handles Back and Forward.']);
-      methods.append(button);
-    }
-  }
-  for(const button of methods.children){
-    const trial=button.dataset.method==='true';
-    button.choice=method;
-    const name=(trial?'Direct':'Enhanced')+(trial===method?.defaultValue?' · Default':'');
-    if(button.textContent!==name)button.textContent=name;
-    button.setAttribute('aria-pressed',String(trial===direct));
-    setBlocked(button,!method?.canToggle||method.state==='inactive'||featureBusy||featureUnknown);
-  }
-  options.hidden=direct;
-  if(!options.childElementCount){
-    for(const [id] of state.choices){
-      const button=document.createElement('button');
-      button.type='button';button.dataset.curve=id;
-      button.onclick=()=>{if(button.ariaDisabled!=='true'&&button.getAttribute('aria-pressed')!=='true')toggleFeature(button.choice);};
-      bindFeatureHint(button,()=>[button.textContent,button.explanation,'Pick one speed curve. Direction lock is separate.']);
-      options.append(button);
-    }
-    $('curve-links').append(flagLink('direct-scroll'),flagLink('scroll-brake'),flagLink('native-curve'),flagLink('smooth-page'),flagLink('scroll-latch'));
-  }
-  for(const [id,label,flag,help] of state.choices){
-    const button=options.querySelector('[data-curve="'+id+'"]');
-    button.choice=flag;button.explanation=help;
-    const title=label+(id===state.baseline?' · Default':'');
-    if(button.textContent!==title)button.textContent=title;
-    button.setAttribute('aria-pressed',String(id===state.selected));
-    setBlocked(button,!state.enabled||!flag?.canToggle||featureBusy||featureUnknown);
-  }
-  const current=state.choices.find(([id])=>id===state.selected)[1];
-  setLabel('curve-status',direct?(method.state==='inactive'?'Direct · Inactive':'Direct · The page stops with your hand'):(state.enabled?'Selected · ':'Inactive · ')+current);
-}
-
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([actions?.features?.settings,view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
@@ -1344,7 +1301,6 @@ function renderFeatures(now){
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   renderDelay(view);
-  renderSpeedChoices(view);
   if(updateAges)refreshAges();
   const reset=$('feature-reset');
   reset.setAttribute('aria-description',resetHelp().join(' '));

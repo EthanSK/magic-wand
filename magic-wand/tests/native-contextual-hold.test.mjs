@@ -558,8 +558,8 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
  precondition(!tap.commands.contains{$0.contains("setMouseFollow(false)")},"a touch-wand tap never stops follow")
 }
 
-// Each short tap holds the aim for its own 300 ms, double and triple included.
-// The second press still drags from its first reading. — Claude Opus 5.6
+// A tap freezes the pointer, including between clicks. A held drag can
+// leave protection early, but a knock on the switch cannot.
 do {
  let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
  h.hasScreenshotTripleClick=false
@@ -576,13 +576,15 @@ do {
   precondition(!moves(30,start+0.12,fresh:true) && !moves(30,start+0.13) && !moves(-25,start+0.14))
  }
  precondition(h.counts==[1,1,1,1,3,3] && h.buttons==0)
- precondition(!moves(2,0.74,fresh:true) && moves(2,0.76,fresh:true),"the triple holds for 300 ms, then lets go")
+ precondition(!moves(2,0.649,fresh:true) && moves(2,0.651,fresh:true),"the triple holds for 200 ms, then lets go")
  tap(1)
  let stroke=(0..<6).map{moves(30,1.13+Double($0)*0.01,fresh:$0==0)}
- precondition(stroke==[false,false,false,true,true,true])
+ precondition(!stroke.contains(true),"a straight flick cannot escape between taps")
  h.receiveNativeEdge("1",at:t+1.2)
- precondition(h.buttons==1 && moves(2,1.21,fresh:true,down:true),"a second-press drag is unchanged")
- h.receiveNativeEdge("0",at:t+1.25)
+ precondition(h.buttons==1 && !moves(2,1.21,fresh:true,down:true),"down now, no press wobble")
+ let selection=(0..<7).map{moves(30,1.22+Double($0)*0.01,down:true)}
+ precondition(!selection[0] && selection.last==true,"a deliberate drag starts before 200 ms")
+ h.receiveNativeEdge("0",at:t+1.29)
  precondition(!moves(30,1.33,fresh:true))
  tap(2);h.receiveNativeEdge("1",at:t+2.2)
  h.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"test lost input",released:false)
@@ -677,7 +679,27 @@ for (enabled,dragging,firstSample) in [(true,true,5),(true,false,21),(false,true
  precondition(h.buttons==0 && sampleTimes.first == 101.4+Double(enabled ? 30:0)/416,"release must keep its own guard")
 }
 
-// Native dragging and ordinary aiming consume the identical raw movement
+// Rapid on-pad taps with a large short bump on the drag path. Include
+// the successful observed 168 ms second press and 88 ms third press.
+do {
+ let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
+ h.hasScreenshotTripleClick=false
+ h.motionFilter.path = .direct;h.motionFilter.hasDirectPointerSmoothing=false
+ for (start,duration) in [(0.0,0.15),(0.22,0.168),(0.485,0.088)] {
+    h.receiveNativeEdge("1",at:t+start)
+    if start>0 {
+        for i in 1...8 {
+            let x=i<3 ? 12000:i<5 ? -8500:0
+            h.handleRaw("10000,\\(x),0,1",sampleTime:t+start+Double(i)/100)
+        }
+    }
+    h.receiveNativeEdge("0",at:t+start+duration)
+    for i in 1...6 {h.handleRaw("10000,16000,0,0",sampleTime:t+start+duration+Double(i)/100)}
+ }
+ precondition(h.counts==[1,1,1,1,3,3] && h.buttons==0 && h.dragMoves==0 && h.emitted.isEmpty,"no pointer motion under taps")
+}
+
+// Once protection ends, native dragging and ordinary aiming consume the identical raw movement
 // sequence at identical gain, acceleration, stillness and fractional response.
 for path in [WandPointerPath.direct,.tuned] {
  let free=touchWand(plainText),drag=touchWand(plainText)
@@ -689,8 +711,8 @@ for path in [WandPointerPath.direct,.tuned] {
  for i in 0..<600 {
   let x=i<400 ? Int(2600*sin(Double(i)*0.037)):0
   let y=i<400 ? Int(1700*cos(Double(i)*0.051)):0
-  free.handleRaw("10000,\\(x),\\(y),0")
-  drag.handleRaw("10000,\\(x),\\(y),1")
+  free.handleRaw("10000,\\(x),\\(y),0",sampleTime:t+0.33+Double(i)*0.01)
+  drag.handleRaw("10000,\\(x),\\(y),1",sampleTime:t+0.33+Double(i)*0.01)
  }
  precondition(free.reportCount==600 && drag.reportCount==600 && !free.emitted.isEmpty && free.emitted==drag.emitted,"native drag must exactly match aiming for \\(path)")
  drag.receiveNativeEdge("0",at:t+0.8)

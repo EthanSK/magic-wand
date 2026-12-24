@@ -1112,10 +1112,16 @@ struct WandAimSteadying {
     }
 }
 
-/// Ethan wants the same spot under every tap, even after click three.
-/// A single fast knock used to get through. Require a straight stroke
-/// that is still going. The first clear move ends protection for this tap.
-/// No click waits and rejected movement is never played back. — Claude Opus 5.6
+/// Keep clicks steady. Ethan wants no motion escape after a tap, even
+/// for a flick. A held second press is also how he selects text, so only
+/// an actual native drag can use the earlier straight-stroke test.
+/// Never defer the button events or replay suppressed pointer travel.
+enum WandTapGuard:Equatable {
+    static let seconds=0.200
+    case parked
+    case selecting(press:Double)
+}
+
 struct WandClickSteadiness {
     /// Filter degrees: about nine points at fine speed, just past the eight
     /// points already treated as a button jolt.
@@ -1127,8 +1133,11 @@ struct WandClickSteadiness {
 
     mutating func reset() {click=nil;released=false;recent.removeAll(keepingCapacity:true)}
 
-    mutating func holds(click next:Double?,x:Double,y:Double,seconds dt:Double)->Bool {
-        guard let next else{reset();return false}
+    mutating func holds(_ protection:WandTapGuard?,x:Double,y:Double,seconds dt:Double)->Bool {
+        guard case .selecting(let next)=protection else {
+            if click != nil {reset()}
+            return protection == .parked
+        }
         if click != next {reset();click=next}
         if released {return false}
         // Ignore a gap rather than treating a missing run of samples as
@@ -1201,6 +1210,9 @@ final class WandMotionFilter {
     var hasSenseFiltering=false
     private var steadying=WandAimSteadying()
     private var clickSteadiness=WandClickSteadiness()
+    // Keep smoothing's blocked contribution out of future pointer steps.
+    // The shared signal still feeds HUD movement and click evidence.
+    private var blockedX=0.0,blockedY=0.0
     func holdAfterAutomaticClick(){
         guard path == .direct || hasSenseFiltering else{return}
         postClickStillness.arm();directX=0;directY=0
@@ -1243,8 +1255,8 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){steadying.reset();clickSteadiness.reset();fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
-    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,clickAt:Double?=nil)->Result? {
+    func reset(){steadying.reset();clickSteadiness.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
         if resetState {reset()}
@@ -1280,7 +1292,7 @@ final class WandMotionFilter {
         let tunedHighY=stepY*v[2]*v[3]*(v[4]+(1-v[4])*blend*blend*(3-2*blend))*v[12]
         // Keep stop, wheel and HUD measurements independent of click protection.
         let clickHeld=hasButtonJoltGuard && !held && applyStillness &&
-            clickSteadiness.holds(click:clickAt,x:x,y:y,seconds:dt)
+            clickSteadiness.holds(tapGuard,x:x,y:y,seconds:dt)
         let filtering=path == .tuned && hasSenseFiltering
         guard path == .direct || filtering else {
             return .init(x:clickHeld ? 0:tunedX,y:clickHeld ? 0:tunedY,intent:active,angularX:x*v[11],angularY:y*v[12],highX:highX,stopX:tunedX,stopY:tunedY,
@@ -1291,8 +1303,14 @@ final class WandMotionFilter {
         let gain=v[2]*(held ? v[7] : 1)
         let smoothing=1-exp(-dt/Self.directSmoothing)
         smoothX+=smoothing*(x-smoothX);smoothY+=smoothing*(y-smoothY)
-        var pointerX=hasDirectPointerSmoothing && !filtering ? smoothX:x
-        var pointerY=hasDirectPointerSmoothing && !filtering ? smoothY:y
+        if clickHeld {
+            blockedX=smoothX;blockedY=smoothY
+        } else if blockedX != 0 || blockedY != 0 {
+            blockedX*=1-smoothing;blockedY*=1-smoothing
+            if abs(blockedX)+abs(blockedY)<1e-10 {blockedX=0;blockedY=0}
+        }
+        var pointerX=hasDirectPointerSmoothing && !filtering ? smoothX-blockedX:x
+        var pointerY=hasDirectPointerSmoothing && !filtering ? smoothY-blockedY:y
         let rejectsWobble=hasDirectPointerStillnessRejection || filtering
         // Ethan: keep the new fine input, but stop balanced hand wobble using
         // the same quiet sensitivity as before. Raw angular/gesture values are
@@ -1493,9 +1511,17 @@ final class WandRecenterGesture {
     // Keep the release time separate from recenter and native click counts.
     // A normal double tap consumes lastRelease. The third tap still needs protection.
     private var tapAt:Double?
-    func steadyClick(at now:Double)->Double? {
-        guard pressedAt==nil,let tapAt,now>=tapAt,now<=tapAt+0.3 else{return nil}
-        return tapAt
+    // Use sensor time, including across Bluetooth batches. The recognition
+    // window can outlast the pointer hold. A press after a double still
+    // needs protection even though recentering has consumed lastRelease.
+    func tapGuard(at now:Double,dragging:Bool)->WandTapGuard? {
+        guard let tapAt,now>=tapAt else{return nil}
+        if let press=pressedAt {
+            guard press>=tapAt,press<=tapAt+WandTripleClick.window,
+                  now>=press,now<press+WandTapGuard.seconds else{return nil}
+            return dragging ? .selecting(press:press):.parked
+        }
+        return now<tapAt+WandTapGuard.seconds ? .parked:nil
     }
     func cancel(){pressedAt=nil;lastRelease=nil;tapAt=nil;second=false}
     func edge(down:Bool,now:Double,eligible:Bool=true)->Bool {

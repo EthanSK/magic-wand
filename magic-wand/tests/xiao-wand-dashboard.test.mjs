@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {gyroOffsetArrow,scrollChoices,receiverFeatures,pinnedOrder,movePin,movedToMore} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -850,6 +850,14 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const view=()=>receiverFeatures(actions).flags,row=id=>view().find(f=>f.id===id);
  assert.equal(view()[0].id,'native-curve');
+ const speed=view().filter(f=>f.scrollPeers);
+ assert.deepEqual(speed.map(f=>f.id).sort(),['direct-scroll','native-curve','scroll-brake','scroll-latch','smooth-page']);
+ assert(row('native-curve').scrollPeers.includes('smooth-page'),'the competing curve is in More, reachable from the card');
+ for(const f of speed) {
+   assert.equal(view().filter(other=>other.id===f.id).length,1);
+   for(const id of f.scrollPeers)assert(id!==f.id && row(id).scrollPeers);
+ }
+ assert.match(row('direct-scroll').processingPath,/Off uses Enhanced/);
  const parked=row('parked-hud');
  assert(parked.large && parked.canToggle && parked.selected===false && parked.defaultValue===false);
  assert.equal(parked.setting,'parkedHUDTouch');
@@ -866,7 +874,7 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert(!row('early-scroll').large && !row('single-resize').large);
  values.directScrolling=true;
  assert.equal(row('scroll-brake').reason,row('native-curve').reason);
- assert.equal(scrollChoices(view()).method.selected,true);
+ assert.equal(row('direct-scroll').selected,true);
  assert.equal(row('native-curve').state,'inactive');
  assert.equal(row('smooth-page').state,'inactive');
  assert.match(row('native-curve').reason,/Direct scrolling/);
@@ -878,15 +886,16 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.match(row('smooth-page').bad,/Back and Forward/);
  assert.equal(row('smooth-page').defaultValue,false);
  assert.equal(row('native-curve').state,'on');
- assert.equal(scrollChoices(view()).baseline,'native-curve');
- assert.equal(scrollChoices(view()).selected,'native-curve');
+ assert.equal(row('native-curve').defaultValue,true);
+ assert.equal(row('native-curve').selected,true);
  assert(row('resume-hud').large && row('resume-hud').canToggle);
  values.nativeScrollCurve=false;
- assert.equal(scrollChoices(view()).selected,'instant');
- assert.equal(scrollChoices(view()).baseline,'native-curve');
+ assert(!row('native-curve').selected&&!row('smooth-page').selected);
+ assert.match(row('native-curve').processingPath,/immediate boost/);
+ assert.equal(row('native-curve').defaultValue,true);
  values.nativeScrollCurve=true;
  values.smoothPageScroll=true;
- assert.equal(scrollChoices(view()).selected,'smooth-page');
+ assert.equal(row('smooth-page').state,'on');
  assert.equal(row('native-curve').state,'inactive');assert.equal(row('native-curve').selected,true);
  assert.match(row('native-curve').reason,/Smooth scrolling/);
  values.smoothPageScroll=false;assert.equal(row('native-curve').state,'on');
@@ -925,7 +934,10 @@ test('every flag has hover help and only its effective interaction gets a timing
  assert.equal(row('native-curve').state,'inactive');
  values.directScrolling=values.smoothPageScroll=values.holdingStillDetection=false;
  assert(featureHint(row('native-curve')).some(line=>/^80 ms/.test(line)));
- assert.match(row('jolt').delay.badge,/50 .*10 .*70 ms/);
+ assert.match(row('jolt').delay.badge,/50 .*10 .*70 ms.*200 ms/);
+ assert.equal(row('jolt').delay.ms,200);
+ assert.match(row('jolt').processingPath,/200 ms.*300 ms/);
+ assert.match(row('jolt').delay.marginal,/36–40 ms/);
  assert.match(row('scroll').delay.detail,/Both start at the press/);
  assert(!row('gyro-rotation').delay);
  assert(featureHint(row('smooth-page')).includes(row('smooth-page').bad));

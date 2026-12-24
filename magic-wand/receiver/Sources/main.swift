@@ -2886,10 +2886,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Ethan's native mouse drag uses normal aiming speed and processing;
         // the legacy LOW precision multiplier belongs only to older profiles.
         let heldPrecision=pointerInputPolicy.usesHeldPointerPrecision(mouseButtonDown:v[3]&1 != 0)
-        let clickAt=pointerInputPolicy.hasNativeMouseDrag && v[3]&1 == 0 && !heldScroll.active &&
-            !pointerRouter.mouseButtonHeld ? recenterGesture.steadyClick(at:sampledAt):nil
+        // A rapid second press can become a drag, but the press itself
+        // isn't movement intent. Keep the real button and wheel path live.
+        let tapGuard=pointerInputPolicy.hasNativeMouseDrag ?
+            recenterGesture.tapGuard(at:sampledAt,dragging:heldScroll.hasNativeMouseDrag || heldScroll.dragging):nil
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
-            resetState:v[3]&2 != 0 || sensorGap>0.25,clickAt:clickAt) else{return}
+            resetState:v[3]&2 != 0 || sensorGap>0.25,tapGuard:tapGuard) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
         // HIGH motion, reversals included. Ethan removed its circular latch:

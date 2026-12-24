@@ -160,7 +160,7 @@ export function chartDemand(){
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
   'scroll-brake':['Hand speed and page speed','Flick down. Ease back up without pausing. Look for Braking as the page slows down.'],
-  'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. Enhanced keeps scrolling.'],
+  'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
   'desk-calibration':["Desk check and gyro readings","Rest the Wand on the desk. Leave the pad and buttons alone while the receiver checks the offsets."],

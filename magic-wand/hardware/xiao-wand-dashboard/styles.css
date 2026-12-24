@@ -757,18 +757,18 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .delay-budget .flag-link{justify-self:start}
 @media(max-width:680px){.delay-budget li{grid-template-columns:1fr;gap:2px}.delay-budget summary strong{display:block;margin:4px 0}.delay-budget summary span{display:none}}
 
-.scroll-choices{margin:.85rem 0;padding:.9rem;border:1px solid #6fabc888;border-radius:15px;background:#0e243c66;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
-.scroll-choices[hidden]{display:none}
-.scroll-choices h3{font-size:1rem;margin:0}
-#curve-status,#curve-links{font-size:.86rem;color:#b5ccdf}
-:is(#curve-options,#method-options),#curve-links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;width:100%}
-:is(#curve-options,#method-options) button{white-space:normal;min-height:36px;height:auto;padding:.5rem .85rem;border:1px solid #7691ad70;border-radius:10px;max-width:100%}
-:is(#curve-options,#method-options) [aria-pressed=true]{color:#d9fffc;background:#13655f;border-color:#70f3db;font-weight:650}
-:is(#curve-options,#method-options) [aria-pressed=true]::before{content:'✓ ';font-weight:bold}
-:is(#curve-options,#method-options) [aria-disabled=true]{opacity:.62}
+/* The same family can span Pinned, More and a user's custom order.
+   Keep the native card outline free for keyboard, reorder and link focus. */
+.feature-flag[data-family="scroll-speed"] {
+  --tone:#81ded8;
+  box-shadow:inset 3px 0 #6cc9c2,inset 0 0 0 1px #59ada86b;
+}
+.feature-status .scroll-family {
+  display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px;
+  color:#9bdbd7;font-size:12px;line-height:1.65
+}
 
 .trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
-:is(#curve-options,#method-options)[hidden]{display:none}
 
 .feature-status .flag-updated {margin-inline-start:0;color:#a8e6ed}
 .banner-direction {display:flex;flex-wrap:wrap;gap:3px;border:1px solid #477690;border-radius:10px;padding:3px}

@@ -188,8 +188,7 @@ do {
     print("PASS: calibrated rotation, both reversal signs, acceleration, roll, vertical, gaps, wrap and fallback")
 }
 
-// A knock never moves the pointer after a click. A clear stroke does, at once,
-// and stays free until the next click. — Claude Opus 5.6
+// Only a selection drag can leave protection on a clear stroke.
 for hz in [104.0,167,208,416] {
  for filtering in [false,true] {
   let us=Int(1_000_000/hz),dt=Double(us)*1e-6
@@ -204,7 +203,7 @@ for hz in [104.0,167,208,416] {
   }
   func feed(_ f:WandMotionFilter,_ rate:Double,_ angle:Double,click:Double?=1,reset:Bool=false)->WandMotionFilter.Result {
    f.sample(rawX:Int((rate*cos(angle)*134).rounded()),rawY:Int((rate*sin(angle)*134).rounded()),
-            microseconds:us,held:false,resetState:reset,clickAt:click)!
+            microseconds:us,held:false,resetState:reset,tapGuard:click.map{.selecting(press:$0)})!
   }
   for degrees in [0.0,45,90,225] {
    let angle=degrees*Double.pi/180
@@ -257,6 +256,63 @@ for hz in [104.0,167,208,416] {
    for i in 0..<Int(0.030/dt) {precondition(feed(broken,20,0,reset:i==0).x==0)}
   }
  }
+}
+// Use physical press and sample times, independent of delivery cadence.
+// A flick cannot escape between taps. Never replay a suppressed sample,
+// even when pointer smoothing was enabled on the very last reading.
+for hz in [104,167,208,416] {
+ for mode in 0...2 {
+    let us=1_000_000/hz
+    let f=filter(),g=WandRecenterGesture()
+    f.hasDirectPointerSmoothing=mode==1
+    f.hasDirectPointerStillnessRejection=false
+    if mode==2 {f.path = .tuned;f.hasSenseFiltering=true}
+    func move(_ at:Double,_ value:Int,_ held:Bool=false)->WandMotionFilter.Result {
+        f.sample(rawX:value,rawY:-value,microseconds:us,held:false,resetState:false,
+                 tapGuard:g.tapGuard(at:at,dragging:held))!
+    }
+    _=g.edge(down:true,now:0)
+    precondition(g.tapGuard(at:0.05,dragging:true)==nil)
+    _=g.edge(down:false,now:0.08)
+    for i in 1...Int(199_900/us) {
+        let x=move(0.08+Double(i*us)/1e6,45000)
+        precondition(x.x==0 && x.y==0 && x.angularX != 0)
+    }
+    precondition(g.tapGuard(at:0.281,dragging:false)==nil)
+    for _ in 0..<40 {
+        let x=move(0.281,0)
+        precondition(x.x==0 && x.y==0,"no carry from a blocked flick")
+    }
+    precondition(move(0.39,45000).x != 0)
+ }
+}
+for gap in [0.070,0.199,0.200,0.201,0.299,0.300,0.301] {
+ let g=WandRecenterGesture()
+ _=g.edge(down:true,now:-0.04);_=g.edge(down:false,now:0)
+ precondition(g.tapGuard(at:0.199,dragging:false) == .parked)
+ precondition(g.tapGuard(at:0.200,dragging:false)==nil)
+ _=g.edge(down:true,now:gap)
+ let press=g.tapGuard(at:gap+0.01,dragging:true)
+ precondition(press == (gap<=0.300 ? .selecting(press:gap):nil))
+ precondition(g.tapGuard(at:gap+0.200,dragging:true)==nil)
+ g.cancel()
+ precondition(g.tapGuard(at:gap+0.05,dragging:true)==nil)
+}
+for padUp in [true,false] {
+ let g=WandRecenterGesture()
+ var click=WandNativeClicks(),counts:[Int64]=[]
+ for (i,t) in [0.0,0.22,0.485].enumerated() {
+    _=g.edge(down:true,now:t)
+    click.beginEdge(down:true,now:t,travel:0,padLifted:padUp)
+    counts.append(click.count(down:true,at:.zero));click.endEdge()
+    if i>0 {precondition(g.tapGuard(at:t+0.05,dragging:false) == .parked)}
+    let up=t+[0.150,0.168,0.088][i]
+    _=g.edge(down:false,now:up)
+    click.beginEdge(down:false,now:up,travel:0,padLifted:padUp)
+    counts.append(click.count(down:false,at:.zero));click.endEdge()
+    precondition(g.tapGuard(at:up+0.001,dragging:false) == .parked)
+ }
+ precondition(counts == (padUp ? [1,1,2,2,3,3]:[1,1,1,1,3,3]))
 }
 // A real stillness window at maximum cadence, then a fine correction.
 // Wobble around a point must settle. Already moving in one direction
