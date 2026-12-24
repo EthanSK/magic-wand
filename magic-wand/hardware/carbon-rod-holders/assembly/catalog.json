@@ -1,6 +1,12 @@
 {
-  "current": "r132",
+  "current": "r133",
   "versions": [
+    {
+      "id": "r133",
+      "label": "R133 \u00b7 Battery above the touchpad",
+      "guide": "../../carbon-rod-holders-r133-touch-side-cell/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r132",
       "label": "R132 \u00b7 Two keys and open clips",

@@ -12,7 +12,7 @@
   {
     "id": "two-key-battery",
     "status": "active",
-    "text": "Mount the existing battery horizontally above the upper edge of the DFRobot, towards the hinge. Support it on the stationary carrier. Keep the upper black area clear throughout the click. Preserve the wire exits, grip, retention and removal route."
+    "text": "Mount the existing horizontal battery on the touch-facing side, carried on rails at the top of the DFRobot holder by the hinge. Keep the black press area uncovered, the button free to move and return, and the plug and three wires clear. Retain and release the cell without squeezing it. Check the mass position relative to the rod axis."
   },
   {
     "id": "two-key-grove",

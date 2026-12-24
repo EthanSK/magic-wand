@@ -14,7 +14,7 @@ CELL = (two.CELL_AT[0], two.CELL_AT[1]+RISE, -two.CELL_AT[2]-OFFSET)
 FILES = dict(carrier='key-carrier.stl', gate='cell-stop.stl')
 
 
-def carrier(old):
+def hinge_frame(old):
     # Leave the lower two sockets, finger rests and OP1 entry intact.
     # Keep the rear rod grip at its long-holder location.
     front = two.lower_row(old) ^ box((-36,-22,-7),(36,24.26,22))
@@ -41,11 +41,16 @@ def carrier(old):
     # Blend into the existing rounded ends, clear of the OP1 cable.
     ties += two.strut([(-9.6,23.,5.9),(-12.25,25.35,7.95)],1.28)
     ties += two.strut([(12.95,19.8,5.95),(12.55,22.2,8.6)],1.22)
+    return front+end+rails+ties
+
+
+def carrier(old):
+    frame = hinge_frame(old)
     # Two continuous ribs run down past the tube. The metal hinge pin
     # and slide stay accessible from the side, the stop from underneath.
     rib = two.side([(27.9,-5.91),(27.9,1.2),(33.3,7.6),(42.05,7.6),
                     (42.05,-5.91)][::-1],11.05,13.55)
-    return (front+end+rails+ties+two.pair(rib)+sleeve(two.holder())
+    return (frame+two.pair(rib)+sleeve(two.holder())
             -sleeve(two.cell_space())-stop_bore())
 
 

@@ -35,7 +35,7 @@ def carrier_foot(v, roles, idx):
                 holder_with_pads_mm2=round(float(solid.sum())*checks.GRID**2,2))
 
 
-def check_pads(v, roles, idx, frame):
+def check_pads(v, roles, idx, frame, ties=TIES):
     """Check every tie and both pad joints, without credit for support or brim."""
     origin, dims = np.array([-40.,-40.]), (800,800)
     m = np.asarray(frame['assembly_to_machine'])
@@ -51,7 +51,7 @@ def check_pads(v, roles, idx, frame):
         stamp = checks.footprint(solid, origin, dims)
         islands = checks.lost_islands(stamp, np.zeros_like(stamp), origin)
         widths = []
-        for x,w,a,b in TIES:
+        for x,w,a,b in ties:
             strip = stamp[round((a+40)*10):round((b+40)*10)+1,
                           round((x-w/2+40)*10)+1:round((x+w/2+40)*10)]
             widths.append(round(float(strip.sum(axis=1).min())*checks.GRID, 2))
@@ -75,7 +75,7 @@ def check_pads(v, roles, idx, frame):
 
 
 def verify(work, *, plate=PLATE, kit=KIT, inspect_clip=audit129.cap_inspection,
-           assembly=None, stud_check=None):
+           assembly=None, stud_check=None, ties=TIES, sections=audit129.sections):
     layout = plate/'layout.3mf'
     frame = read(layout.with_suffix('.frame.json'))
     names = keys.NAMES + audit131.NAMES
@@ -127,14 +127,14 @@ def verify(work, *, plate=PLATE, kit=KIT, inspect_clip=audit129.cap_inspection,
         assert foot['islands'] == 1 and foot['largest_connected_mm2'] > 2550
         assert foot['holder_with_pads_mm2'] > 2000 and foot['y_span_mm'] > 60
         assert record['parts'][CARRIER]['second_layer_join_mm2'] > 2000
-        record['carrier_pads'] = check_pads(v, roles, ids[CARRIER], parts[CARRIER])
+        record['carrier_pads'] = check_pads(v, roles, ids[CARRIER], parts[CARRIER], ties)
         print(folder.name,record['carrier_pads'],flush=True)
         with ZipFile(file) as z:
             cfg = ET.fromstring(z.read('Metadata/model_settings.config'))
             obj, = [o for o in cfg.findall('object') if o.find("metadata[@key='name']").get('value') == CARRIER]
             assert float(obj.find("metadata[@key='brim_width']").get('value')) == BRIM_MM
         audit129.work = folder
-        record['holder'] = audit129.sections(v,roles,ids,parts,inspect_clip=inspect_clip)
+        record['holder'] = sections(v,roles,ids,parts,inspect_clip=inspect_clip)
         if stud_check:
             record['holder']['studs'] = stud_check(v,roles,ids,parts)
         print(folder.name, 'key kit checked',flush=True)

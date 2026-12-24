@@ -11,6 +11,14 @@ const components = assemblyComponents(guide, true);
 const finish = m => m.steps.at(-1).samples.at(-1);
 const rest = m => {
   const {grip_sleeve,...other} = finish(m);
+  // Later battery positions must be the same on all six complete rods.
+  if (process.argv[4] === '--reposition-cell') {
+    const current = finish(components.whole.views.whole);
+    for (const part of ['keys_battery', 'keys_gate']) {
+      assert.ok(current[part] && other[part]);
+      if (m === previous) other[part] = current[part];
+    }
+  }
   return other;
 };
 const check = (component,view) => {

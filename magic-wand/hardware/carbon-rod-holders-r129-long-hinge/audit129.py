@@ -13,7 +13,7 @@ import audit121
 import audit123
 
 
-def sections(v,roles,ids,frame,*,inspect_clip=cap_inspection):
+def sections(v,roles,ids,frame,*,inspect_clip=cap_inspection, inspect_holder=None, stop_to_r129=None):
     report = {}
     for k in ('DFR_Clip_Left','DFR_Clip_Right'):
         report[k] = inspect_clip(material(v,roles,ids[k]),frame[k],work/(k+'.png'))
@@ -29,11 +29,13 @@ def sections(v,roles,ids,frame,*,inspect_clip=cap_inspection):
     report['posts'] = journals(v,roles,dict(ids,Key_Carrier=ids[NAMES[0]]),
                                dict(frame,Key_Carrier=frame[NAMES[0]]))
     for kind,p in paths(v,roles,ids[NAMES[0]],frame[NAMES[0]]):
-        report[kind] = carrier(p,kind)
+        report[kind] = (inspect_holder or carrier)(p,kind)
     for kind,p in paths(v,roles,ids['Cell_Stop'],frame['Cell_Stop']):
         if kind!='part':
             assert kind=='brim'
             continue
+        if stop_to_r129:
+            p = stop_to_r129(p)
         x,y,z,r = p.T
         shaft = (z<-two.BODY[0][2]-.65-OFFSET)&(z>-two.ROOF+.95-OFFSET)
         d = np.hypot(x-two.STOP[0],y-two.STOP[1]-RISE)+r
