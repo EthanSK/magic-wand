@@ -9,6 +9,21 @@ export const stories = {
     ['Release to finish that scroll.', 'release', 'still'],
     ['Start a new hold sideways to swipe.', 'swipe', 'swipe'],
   ],
+  'scroll-brake': [
+    ['Hold over a page.', 'hold', 'still'],
+    ['Flick down to scroll quickly.', 'flick', 'flick'],
+    ['Ease back up without stopping to slow the page.', 'scroll', 'scroll'],
+    ['Hold still to keep the lower speed.', 'hold', 'scroll'],
+    ['Flick up firmly to reverse.', 'reverse', 'scroll'],
+    ['Release to stop.', 'release', 'still'],
+  ],
+  'direct-scroll': [
+    ['Press and hold over a page.', 'hold', 'still'],
+    ['Move a little to scroll a little.', 'scroll', 'scroll'],
+    ['Hold still. The page stops.', 'hold', 'still'],
+    ['Move back to go the other way.', 'slow', 'scroll'],
+    ['Choose Enhanced to keep scrolling after a flick.', 'release', 'still'],
+  ],
   'native-curve': [
     ['Hold the mouse button over a page you can scroll.', 'hold', 'still'],
     ['Move up or down to start scrolling.', 'scroll', 'scroll'],
@@ -80,7 +95,7 @@ export const stories = {
   'notification-drag': [
     ["Aim at a notification banner.", "point", "banner"],
     ["Press and hold on the banner.", "hold", "banner"],
-    ["Move sideways to drag the banner.", "drag", "banner"],
+    ["Compare Follow pointer with Flip sideways.", "drag", "banner"],
     ["Release. Your Mac decides whether it stays.", "release", "banner"],
   ],
   'beam-drag': [
@@ -112,7 +127,7 @@ export const stories = {
     ['Aim at a small button and hold the Wand steady.', 'point', 'aim'],
     ['Press the mouse button. Your hand may shift slightly.', 'click', 'jitter'],
     ['Small bumps around the click get filtered out.', 'release', 'still'],
-    ['Double-click. Both clicks should land closer together.', 'double', 'click'],
+    ['A firm move ends the hold after any tap.', 'double', 'click'],
   ],
   'sensor-step-limit': [
     ['Move steadily. Each reading covers a short time.', 'slow', 'pointer'],
@@ -123,9 +138,9 @@ export const stories = {
   ],
   filtering: [
     ['Move slowly and aim at a small target.', 'slow', 'aim'],
-    ['Pointer filtering uses the Puck controls for movement.', 'point', 'pointer'],
-    ['Small movements can feel steadier as you aim.', 'shake', 'smooth'],
-    ['Change direction. The pointer can take longer to follow.', 'reverse', 'lag'],
+    ['The filter follows the direction you’re aiming.', 'point', 'pointer'],
+    ['Small wobbles across your path get softer.', 'shake', 'smooth'],
+    ['A clear turn changes the path straight away.', 'reverse', 'lag'],
     ['Turn this off to use the direct pointer controls again.', 'point', 'pointer'],
   ],
   'pad-free-double': [
@@ -281,7 +296,7 @@ export const stories = {
     ['Press the pad down. The light turns dark blue.', 'click', 'light'],
     ['Move your thumb up to the black strip.', 'lift', 'light'],
     ['Press the strip. It clicks the same button and shows blue violet.', 'click', 'contact'],
-    ['While recording, touch the pad to see red fade into blue and back.', 'release', 'light'],
+    ['During recording, red keeps pulsing as a click adds steady blue.', 'release', 'light'],
   ],
   'touch-centre': [
     ['Start with the pointer away from the centre.', 'point', 'pointer'],
@@ -335,6 +350,13 @@ export const stories = {
     ['Trace across the area. You can leave the line open.', 'draw', 'shot'],
     ['The rectangle covers every point along your line.', 'draw', 'shot'],
     ['Release to capture it. Green confirms a successful screenshot.', 'release', 'shot'],
+  ],
+  'shot-preview': [
+    ['Point at one corner of the area you want.', 'point', 'aim'],
+    ['Hold the top-left button.', 'top-left', 'shot'],
+    ['Draw two sides. A faint green box shows what fits.', 'draw', 'shot'],
+    ['Moving back inside keeps the same edges.', 'draw', 'shot'],
+    ['Let go. Bright green confirms the save.', 'release', 'shot'],
   ],
   'shot-cursor': [
     ['Point at the detail you want to show.', 'point', 'aim'],

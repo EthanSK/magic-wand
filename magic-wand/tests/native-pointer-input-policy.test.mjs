@@ -38,6 +38,20 @@ bumps.observe("in D4=0:3",at:93.06)
 precondition(!bumps.jolts.allows(x:1,y:-3,at:93.071))
 precondition(bumps.jolts.allows(x:0,y:-1,at:93.089))
 precondition(bumps.jolts.ignored==2)
+// Both sides have the same taper. A larger diagonal is intentional,
+// even when it lies within the upward cone. No timer extension.
+for sign in [-1,1] {
+    for (x,y,allowed) in [(0,-8,false),(0,-9,true),(1,-6,false),(2,-7,true),
+                           (1,-2,false),(2,-4,false),(3,-6,true),(3,-4,true),
+                           (1,-1,true),(1,1,true),(2,0,true)] {
+        bumps.jolts.edge(pressing:false,at:94)
+        precondition(bumps.jolts.allows(x:x*sign,y:y,at:94.01)==allowed)
+    }
+    bumps.jolts.edge(pressing:false,at:94)
+    for accepted in [false,false,true,true] {
+        precondition(bumps.jolts.allows(x:sign,y:-2,at:94.01)==accepted)
+    }
+}
 for inverted in [true,false] {
     bumps.hasVerticalInversion=inverted
     bumps.jolts.edge(pressing:false,at:94)

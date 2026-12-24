@@ -51,7 +51,7 @@ def accepted_usage(value):
     if value.get('pointerPath') not in ('direct','tuned'):return None
     result={k:value[k] for k in ('pointerPosts','pointerTravel','follow','paused','recording','hud','pointerPath')}
     # Earlier receivers omit gesture decisions. Keep a missing value unknown.
-    for key in ('drag','verticalLock'):
+    for key in ('drag','verticalLock','braking'):
         if type(value.get(key)) is bool:result[key]=value[key]
     for key in ('scrollX','scrollY'):
         if type(value.get(key)) in (int,float) and math.isfinite(value[key]) and abs(value[key])<=100000:result[key]=value[key]
@@ -522,6 +522,9 @@ class ActionControl:
             result['pointerDelay']={k:delay[k] for k in ('events',*parts)}
         combined=status.get('pointerCatchupCombined')
         if type(combined) is int and 0<=combined<=2**53-1:result['pointerCatchupCombined']=combined
+        early=status.get('earlyStart')
+        if isinstance(early,dict) and all(type(early.get(k)) is int and 0<=early[k]<=1000 for k in ('ms','beforeHold','vertical')) and early['vertical'] in (0,1):
+            result['earlyStart']={k:early[k] for k in ('ms','beforeHold','vertical')}
         gaps=status.get('pointerIntervals')
         fields=('total','over','limited','longestUs','lastOverUs','lastUs','limitUs')
         if (isinstance(gaps,dict) and all(type(gaps.get(k)) is int and 0<=gaps[k]<=2**53-1 for k in fields)
@@ -579,6 +582,7 @@ class ActionControl:
             result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) in (bool,int)},
                 'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) in (bool,int)},
                 'unavailable':{key:unavailable[key][:160] for key in keys if isinstance(unavailable,dict) and isinstance(unavailable.get(key),str)},
+                'resetValues':{key:settings['resetValues'][key] for key in keys if isinstance(trials,list) and key in trials and isinstance(settings.get('resetValues'),dict) and type(settings['resetValues'].get(key)) in (bool,int)},
                 'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials],
                 'sessionSelectable':[key for key in keys if key in settings.get('sessionSelectable',[key for key in keys if key not in unavailable])]}
             choices=settings.get('sensorRates')
@@ -887,6 +891,9 @@ def make_handler(store,assets,port,actions=None,build=None):
         name='docs/lib/three-0.185.1/'+module
         files['/'+name]=('../../../'+name,'text/javascript')
     revision,snapshot=dashboard_snapshot(assets,files)
+    # The visible Debug build must also advance on a Receiver-only update.
+    # Relaunches and calibration changes have the same fingerprint.
+    if build:revision=hashlib.sha256(f'{revision}:{build}'.encode()).hexdigest()[:24]
     films=feature_video_routes(snapshot)
     support=getattr(actions,'support',None)
     reader=uuid.uuid4().hex

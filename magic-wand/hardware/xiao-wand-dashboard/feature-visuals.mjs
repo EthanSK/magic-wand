@@ -11,7 +11,7 @@ export const labels={
   gx:'Turn X',gy:'Turn Y',gz:'Turn Z',ax:'Force X',ay:'Force Y',az:'Force Z',speed:'Turn speed',gravity:'Force',quiet:'Steady sample',
   press:'Mouse button',touch:'Touch pad',tl:'Top left',tr:'Top right',bl:'Bottom left',br:'Bottom right',
   sensor:'Sensor',reports:'Reports',pointer:'Pointer moves',shift:'Last click shift',zero:'Gyro offsets',mean:'Average shift',clicks:'Taps measured',
-  scrollX:'Sideways target',scrollY:'Vertical target',verticalLock:'Vertical lock',ignoredSideways:'Sideways strokes ignored',
+  scrollX:'Sideways target',scrollY:'Vertical target',braking:'Braking',verticalLock:'Vertical lock',ignoredSideways:'Sideways strokes ignored',
   drag:'Dragging',follow:'Following',hud:'HUD open',paused:'Actions paused',recording:'Recording inputs',travel:'Pointer travel',path:'Pointer mode',
   elevation:'Tip angle',roll:'Wrist roll',gyroSteady:'Steady at receiver',guide:'Guide visible',swap:'Bottom keys swapped',
   hudKey:'HUD button',speechKey:'Agent Flow button',screenshotKey:'Screenshot button',lateDropped:'Late readings skipped',combined:'Moves combined',
@@ -78,6 +78,7 @@ export function measurement({time,facts,packet,motionTime=time,press=null,touch=
   const total=usage?.pointerTravel??null;
   const travel=total!=null&&prior?.total!=null&&total>=prior.total&&usageTime>prior.usageTime&&usageTime-prior.usageTime<=500?total-prior.total:null;
   return buttonState({time,present:!!(facts||packet||usage||press!=null||touch!=null||tl!=null||tr!=null||bl!=null||br!=null),
+    early:facts?.earlyStart??null,
     intervals:valid?g.total:null,limited:valid?g.limited:null,over:valid?g.over:null,
     limit:valid?g.limitUs/1000:null,longest:largest,used:largest==null?null:gapEnabled?Math.min(largest,g.limitUs/1000):largest,gapEnabled,
     gx,gy,gz,ax,ay,az,speed,gravity,press,touch,tl,tr,bl,br,light:settings?.touchLight,
@@ -89,7 +90,7 @@ export function measurement({time,facts,packet,motionTime=time,press=null,touch=
     total,usageTime,travel,path,follow:usage?.follow??null,drag:usage?.drag??null,hud:usage?.hud??null,
     recording:usage?.recording??null,paused:usage?.paused??null,lateDropped:usage?.lateDropped??null,
     combined:facts?.pointerCatchupCombined??null,swap:settings?.swapBottomKeys??null,guide:facts?.guideVisible??null,
-    scrollX:usage?.scrollX??null,scrollY:usage?.scrollY??null,verticalLock:usage?.verticalLock??null,ignoredSideways:usage?.ignoredSideways??null},prior);
+    scrollX:usage?.scrollX??null,scrollY:usage?.scrollY??null,braking:usage?.braking??null,verticalLock:usage?.verticalLock??null,ignoredSideways:usage?.ignoredSideways??null},prior);
 }
 
 // A tap can fit between browser paints. Insert the actual intermediate
@@ -158,6 +159,8 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'scroll-brake':['Hand speed and page speed','Flick down. Ease back up without pausing. Look for Braking as the page slows down.'],
+  'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. Enhanced keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
   'desk-calibration':["Desk check and gyro readings","Rest the Wand on the desk. Leave the pad and buttons alone while the receiver checks the offsets."],
@@ -167,7 +170,7 @@ export const graphGuides={
   'control-drag':["Dragging a slider or scroll bar","Press a slider or scroll bar handle. Move it without scrolling the page."],
   'notification-drag':["Holding a notification","Hold a banner and move. Check when the button lifts."],
   'beam-drag':["Aiming the beam","Hold over the sky and move. Check for a drag here and the beam in the header."],
-  'early-scroll':["When the scroll starts","Hold and move steadily. Watch for a scroll target before the usual 220 ms hold. The graph samples the gesture, so it can miss the exact start."],
+  'early-scroll':["When the scroll starts","Try a steady page scroll or a sideways swipe. Compare the last early decision with the usual 220 ms. This measures recognition, not when the app drew the page."],
   'elevation-gain':["Tip angle and sideways speed","Raise the tip and move sideways. The boost can reach 2× at 60°."],
   'single-resize':["Holding a resize handle","Press when a resize arrow appears. Move and check that the window resizes."],
   'scroll-direction-lock':["When sideways movements are ignored","Start vertically, then wobble sideways. Watch the lock and the count of ignored strokes. Release to start a sideways swipe."],
@@ -200,6 +203,7 @@ export const graphGuides={
   'scroll-latch':["Scroll speed after you stop moving","Start scrolling. Hold the button and stop your hand. Check whether the scroll target stays above zero."],
   'fractional-steps':["Very small pointer movements","Move very slowly in one direction. Watch for small steps. Each step shows actual pointer travel."],
   'circle-shot':["Drawing a screenshot","Hold the screenshot key, draw and release. Look for the green outline on screen to confirm the save."],
+  'shot-preview':["Preview screenshot area","Hold the screenshot key. Trace two sides of a box. Watch the faint border grow on screen, then brighten when the picture saves."],
   'shot-cursor':["Cursor at the starting point","With the cursor on, start at the detail you want to show. Draw around that spot."],
   'swap':["What the bottom keys do","Check the labels, then press each key to see which side lights up."],
   'flick':["The V1 flick and return","On V1, flick up and lower the Wand slowly. Watch the difference in speed."],
@@ -278,6 +282,8 @@ function observe(id,rows,r){
     case 'output-interpolation':return [r.pointer==null?'No pointer rate':'Pointer '+val('pointer'),'Reports '+val('reports')+' · Sensor '+val('sensor')];
     case 'auto-click':return [pointer,hand+' · Automatic clicks aren’t reported here.'];
     case 'quiet-hold':return [button+' · '+following,pointer];
+    case 'scroll-brake':return [r.braking?'Braking · '+target:target,button+' · '+hand+' · '+(r.braking==null?'No brake reading':r.braking?'Easing back':'No brake applied')];
+    case 'direct-scroll':return [target,button+' · '+hand+' · Compare the vertical request with your hand speed.'];
     case 'native-curve':return [target,button+' · '+hand+' · This is the requested speed. The app controls the page.'];
     case 'scroll-direction-lock':return [r.verticalLock==null?'Lock unknown':r.verticalLock?'Locked up/down':'Free to turn',
       target+' · Sideways strokes ignored '+val('ignoredSideways')];
@@ -287,6 +293,7 @@ function observe(id,rows,r){
     case 'smooth-page':return [target,button+' · The app shows the size of each step.'];
     case 'fine-page':return [target,button+' · Check the page for smaller steps after the first line.'];
     case 'early-scroll':{
+      if(r.early)return [button,'Last early '+(r.early.vertical?'scroll':'swipe')+' · '+r.early.ms+' ms · '+r.early.beforeHold+' ms before the usual hold'];
       const first=firstScrollReading(rows);
       return [button,first?'First target seen after '+duration(first.heldMs)+' · '+target:
         target+(r.press&&!r.sinceDown?' · Press began before this view.':'')];
@@ -316,10 +323,10 @@ function observe(id,rows,r){
     case 'hud-touch':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · Check the selector in the HUD.'];
     case 'held-hud-pointer':return [hud+' · '+pointer,'HUD key '+val('hudKey')+' · '+touch];
     case 'hud-right-click':return [hud,taps('hudKey','HUD press','HUD presses')+' · Check for a menu or a closed HUD.'];
-    case 'circle-shot':case 'shot-cursor':case 'rainbow-shot':{
+    case 'circle-shot':case 'shot-preview':case 'shot-cursor':case 'rainbow-shot':{
       const input=r.screenshotKey?'Screenshot key down':r.speechKey&&r.press?'Both buttons down':
         r.screenshotKey==null?'Key unknown':'Screenshot key up';
-      const check={'circle-shot':'Check the green outline for a saved image.','shot-cursor':'Check for the cursor at the start point.','rainbow-shot':'Look at the line on screen for its colour.'};
+      const check={'shot-preview':'Faint green marks the area. Bright green confirms a save.','circle-shot':'Check the green outline for a saved image.','shot-cursor':'Check for the cursor at the start point.','rainbow-shot':'Look at the line on screen for its colour.'};
       return [input,hand+' · '+check[id]];
     }
   }
@@ -424,6 +431,7 @@ export function instruments(hint,controls){
         else other.removeAttribute('aria-current');
       }
     };
+    entry.select=select;
     card.addEventListener('click',event=>{
       if(event.target.closest('button,input,a,label,summary,[data-help]')||!window.getSelection()?.isCollapsed)return;
       select();
@@ -466,5 +474,9 @@ export function instruments(hint,controls){
     if(dialog.open)plot();
     else {sync(cards.get(owner).node);paint(owner,series)}
   }
-  return {tick,attach,sync};
+  function restoreSelection(id){
+    const entry=Array.from(cards.values()).find(item=>item.node.flag.id===id);
+    if(entry&&!entry.node.card.classList.contains('graph-selected'))entry.select();
+  }
+  return {tick,attach,sync,restoreSelection};
 }

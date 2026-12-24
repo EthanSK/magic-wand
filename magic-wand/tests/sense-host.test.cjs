@@ -490,6 +490,7 @@ test("Sense pad contact and the physical switch have independent, steady lights"
 
 test("Sense touch light yields to modes, warning phases, demos and teardown", () => {
   const s=createSense({zero:'{"x":0,"y":0,"z":0}', options:{hasTouchFollow:true}});
+  s.api.layeredRecording(false); // Compare with the original crossfade.
   s.api.repl("setMouseFollow(true);");
   s.api.touchLight(true,true);
   const touch=s.lights.at(-1);
@@ -519,6 +520,7 @@ test("Sense touch light yields to modes, warning phases, demos and teardown", ()
 
 test("Sense red follows actual voice recording, never an unconfirmed speech key", () => {
   const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  s.api.layeredRecording(false); // Compare with the original crossfade.
   s.api.repl("setMouseFollow(true);"); s.api.touchLight(true,true);
   const touch=s.lights.at(-1);
   s.frames(10,4);
@@ -582,6 +584,7 @@ test("Voice brightness scales a bounded red fade independently of motion and sto
 
 test("Touching while recording fades between red and blue on the one existing light clock", () => {
   const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  s.api.layeredRecording(false); // Compare with the original crossfade.
   s.api.repl("setMouseFollow(true);");s.api.touchLight(true,false);
   const cycle=voicePulse.cycleMs/1000, tick=voicePulse.stepMs/1000;
   const ticking=()=>[...s.timers.values()].filter(timer=>timer.every===tick).length;
@@ -615,6 +618,7 @@ test("Touching while recording fades between red and blue on the one existing li
 
 test("Calibrated corner lights persist while held and release to the current touch or mode", () => {
   const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  s.api.layeredRecording(false); // Compare with the original crossfade.
   const {cornerLight, touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
   const current=()=>s.lights.at(-1).map(c=>Math.round(c*255));
   assert.equal(new Set([...Object.values(cornerLight),...Object.values(touchLight)].map(String)).size,7);
@@ -655,6 +659,7 @@ test("screenshot ink follows colour and yields to a recording and update",()=>{
 
 test("Sense acknowledges quick corner taps and returns to current state without replay",()=>{
   const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  s.api.layeredRecording(false); // Compare with the original crossfade.
   const {cornerLight,touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
   const rgb=()=>s.lights.at(-1).map(c=>Math.round(c*255));
   s.api.touchLight(true,true);
@@ -674,4 +679,83 @@ test("Sense acknowledges quick corner taps and returns to current state without 
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);
   s.api.teardown();const n=s.lights.length;s.advance(.5);assert.equal(s.lights.length,n);
+});
+
+test("Recording red keeps its own pulse while touch, clicks and keys add their colours", () => {
+  const {touchLight,cornerLight}=JSON.parse(read("wand.json")).senseLightFeedback;
+  const make=()=>{
+    const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true,hasNativeMouseDrag:true}});
+    s.api.repl("setMouseFollow(true);");s.api.touchLight(true,false);
+    return s;
+  };
+  // The same clock, with and without anything else going on.
+  const busy=make(), quiet=make();
+  const rgb=()=>busy.lights.at(-1).map(c=>Math.round(c*255));
+  const ticking=s=>[...s.timers.values()].filter(t=>t.every===voicePulse.stepMs/1000).length;
+  const sameRed=()=>assert.equal(busy.lights.at(-1)[0],quiet.lights.at(-1)[0],"nothing changes the recording red");
+  const step=(mask,count)=>{busy.frames(count,mask);quiet.frames(count,0);sameRed();};
+  const adds=(colour,share,why)=>[1,2].forEach(i=>
+    assert(Math.abs(rgb()[i]-colour[i]*share*voicePulse.peakPercent/100)<=1,`${why}: ${rgb()}`));
+  const touching=why=>adds(touchLight.touch,.35,why), clicking=why=>adds(touchLight.touchAndPress,1,why);
+  const alone=why=>assert.deepEqual(rgb().slice(1),[0,0],why);
+
+  const first=busy.lights.length;
+  for(const s of [busy,quiet])s.api.repl("setWandRecording(true);");
+  sameRed();alone("recording starts red");
+  busy.api.touchLight(true,true);sameRed();touching("a touch shows at once");
+  step(0,20);touching("and stays steady");
+  step(1,1);clicking("press");
+  step(1,60);clicking("a hold stays blue");
+  step(0,1);touching("release");
+  step(1,5);step(0,2);clicking("a quick click lasts long enough to see");
+  step(0,1);touching("with a gap before the next one");
+  step(1,1);clicking("second click");
+  step(0,10);touching("released again");
+  busy.api.deliver(busy.now,1,[0,0,8192],[0,0,0]);busy.api.deliver(busy.now,0,[0,0,8192],[0,0,0]);
+  sameRed();clicking("a tap inside one report still shows");
+  step(0,8);touching("then clears");
+  step(1,1);busy.api.touchLight(true,false);sameRed();clicking("lifting during a press keeps the click");
+  step(0,10);alone("back to recording");
+  for(const [position,colour] of Object.entries(cornerLight)){
+    busy.api.cornerLight(position);sameRed();adds(colour,1,position);
+    step(0,13);alone("a held key only shows briefly");
+    busy.api.cornerLight("");
+  }
+  busy.api.repl("setHUDOpen(true);");step(0,20);alone("the HUD leaves recording alone");
+  busy.api.repl("setHUDOpen(false);");
+
+  assert.equal(ticking(busy),ticking(quiet),"one light clock");
+  assert(busy.lights.every((v,i)=>!i||v.join()!==busy.lights[i-1].join()),"no duplicate writes");
+  assert(busy.lights.slice(first).every(v=>v[0]>0&&v.every(c=>c<=voicePeak)),"never off, never over the limit");
+  busy.api.touchLight(true,true);
+  for(const s of [busy,quiet])s.api.recordingBrightness(voicePulse.minimumPercent);
+  step(0,10);
+  assert(rgb().every(c=>c>0&&c<=Math.round(255*voicePulse.minimumPercent/100)),"the limit covers every colour");
+  for(const s of [busy,quiet])s.api.repl("setWandRecording(false);");
+  assert.deepEqual(rgb(),touchLight.touch,"the usual touch colour returns");
+  busy.api.teardown();quiet.api.teardown();
+});
+
+test("Turning layered recording off restores the old fade without restarting it", () => {
+  const make=()=>{
+    const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+    s.api.repl("setMouseFollow(true);");s.api.touchLight(true,true);
+    return s;
+  };
+  const s=make(), old=make(), quiet=make();
+  old.api.layeredRecording(false);quiet.api.touchLight(true,false);
+  const all=[s,old,quiet];
+  all.forEach(x=>{x.api.repl("setWandRecording(true);");x.advance(.73);});
+  s.api.layeredRecording(false);
+  assert.deepEqual(s.lights.at(-1),old.lights.at(-1));
+  all.forEach(x=>x.advance(.6));
+  assert.deepEqual(s.lights.at(-1),old.lights.at(-1));
+  s.api.layeredRecording(true);
+  assert.equal(s.lights.at(-1)[0],quiet.lights.at(-1)[0],"the pulse never restarts");
+  s.api.cornerLight("top-right");
+  s.api.repl("global.WAND_UPDATING=true;updateLights();");
+  assert.deepEqual(s.lights.at(-1),[.45,.45,.45],"updates still win");
+  s.api.teardown();const n=s.lights.length;
+  s.api.layeredRecording(false);s.advance(.5);
+  assert.equal(s.lights.length,n);
 });

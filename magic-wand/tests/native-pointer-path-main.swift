@@ -389,3 +389,86 @@ capped.maximumPointerStep=0.01;precondition(step(capped,1000,50000).x==10)
 capped.hasLongGapProtection=false;precondition(step(capped,1000,50000).x==50)
 precondition(capped.sample(rawX:1000,rawY:0,microseconds:50001,held:false,resetState:false)==nil,"OFF retains accepted-input bound")
 print("PASS: fractional comparison, slow/ordinary movement, reversal, zero tail, toggles and variable long-gap cap")
+
+// Pointer filtering on the Sense: steadier sideways, untouched along the line.
+do {
+    func pair(gain:Double=1000,vertical:Double=1)->(on:WandMotionFilter,off:WandMotionFilter) {
+        let on=WandMotionFilter(),off=WandMotionFilter()
+        for f in [on,off] {
+            precondition(f.configure([0,0,gain,vertical,0.35,2,18,1.0/3,0.2,0.35,1,1,1]))
+            f.hasDirectPointerSmoothing=false
+        }
+        on.hasSenseFiltering=true;off.path = .direct
+        return (on,off)
+    }
+    func send(_ f:WandMotionFilter,_ x:Double,_ y:Double,_ hz:Double)->WandMotionFilter.Result {
+        f.sample(rawX:Int((x*134).rounded()),rawY:Int((y*134).rounded()),
+                 microseconds:Int((1_000_000/hz).rounded()),held:false,resetState:false)!
+    }
+    func evidence(_ r:WandMotionFilter.Result)->String {
+        "\(r.stopX),\(r.stopY),\(r.highX),\(r.highY),\(r.angularX),\(r.angularY),\(r.intent),\(r.quietForClick),\(r.fineMoving),\(r.resting),\(r.pointerShare)"
+    }
+    for hz in [104.0,167,208,416] {
+        // Slow and fast starts, stops, right-angle turns and reversals.
+        let (on,off)=pair()
+        var slow=0
+        for (x,y) in [(0.3,0.0),(6,0),(30,0),(0,0),(-1.5,0),(0,1.5),(0,-6),(0,0),(30,0),(0,30),(0,-30),(1.5,0)] {
+            for _ in 0..<Int(hz/4) {
+                let a=send(on,x,y,hz),b=send(off,x,y,hz)
+                precondition(a.x==b.x && a.y==b.y,"same reading, same distance: \(x),\(y) at \(hz)")
+                precondition(evidence(a)==evidence(b),"HUD, scroll and click evidence match")
+                if x==0 && y==0 {precondition(a.x==0 && a.y==0,"a stop has no tail")}
+                if x==0.3 {slow+=a.x}
+            }
+        }
+        precondition(slow>0,"slow aim is no longer swallowed")
+        for i in 0..<Int(hz) {
+            let angle=Double(i)*4*Double.pi/hz
+            let a=send(on,40*cos(angle),40*sin(angle),hz),b=send(off,40*cos(angle),40*sin(angle),hz)
+            precondition(a.x==b.x && a.y==b.y,"fast curves are untouched")
+        }
+        // A 10 Hz sideways shake on a steady stroke.
+        let shake=pair()
+        var position=[0,0],low=[Int.max,Int.max],high=[Int.min,Int.min],forward=[0,0]
+        for i in 0..<Int(1.3*hz) {
+            let t=Double(i)/hz,y=1.5*sin(20*Double.pi*t)
+            let results=[send(shake.on,6,y,hz),send(shake.off,6,y,hz)]
+            precondition(evidence(results[0])==evidence(results[1]))
+            for side in 0...1 {
+                position[side]+=results[side].y;forward[side]+=results[side].x
+                if t>=0.3 {low[side]=min(low[side],position[side]);high[side]=max(high[side],position[side])}
+            }
+        }
+        let ratio=Double(high[0]-low[0])/Double(high[1]-low[1])
+        print("filtered shake",hz,ratio)
+        precondition(ratio>0.82 && ratio<=1.0,"softer, not removed: \(ratio)")
+        precondition(abs(Double(forward[0])/Double(forward[1])-1)<0.02,"forward travel is kept")
+    }
+    // A shallow bend settles within a few pixels and does not keep drifting.
+    let bend=pair(gain:101.3,vertical:1.4)
+    var difference=0,settled=0
+    for i in 0..<260 {
+        let angle=i<60 ? 0:Double.pi/12
+        difference+=send(bend.off,5*cos(angle),5*sin(angle),208).y-send(bend.on,5*cos(angle),5*sin(angle),208).y
+        if i==160 {settled=difference}
+    }
+    precondition(abs(difference)<=3 && abs(difference-settled)<=1,"shallow bend: \(difference)")
+    // It still replaces the six direct controls.
+    let standard=pair().on,changed=pair().on
+    changed.hasDirectPointerSmoothing=true;changed.hasDirectPointerStillnessRejection=false
+    changed.hasPointerAcceleration=false;changed.hasFractionalPointer=false
+    changed.hasLongGapProtection=false;changed.maximumPointerStep=0.005
+    for i in 0..<400 {
+        let y=0.4*sin(Double(i)*0.3),a=send(standard,1,y,104),b=send(changed,1,y,104)
+        precondition(a.x==b.x && a.y==b.y && evidence(a)==evidence(b),"direct controls stay replaced")
+    }
+    standard.holdAfterAutomaticClick()
+    precondition(standard.restingAfterClick,"the click hold matches filtering Off")
+    var aim=WandAimSteadying()
+    for i in 0..<20000 {
+        let x=Double((i*37)%401-200)/20,y=Double((i*53)%307-153)/20
+        let p=aim.apply(x:x,y:y,seconds:0.005,fade:Double(i%3)/2)
+        precondition(hypot(p.x,p.y)<=hypot(x,y)+1e-9 && p.x*x+p.y*y>=0,"never further than the hand, never against it")
+    }
+    print("PASS: Sense filtering softens sideways shake without trailing, tails or lost slow aim")
+}

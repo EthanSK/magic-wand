@@ -1,7 +1,7 @@
 import Foundation
 import ImageIO
 import CoreGraphics
-enum Key {case circleScreenshot,rainbowScreenshot,screenshotCursor}
+enum Key {case circleScreenshot,rainbowScreenshot,screenshotCursor,screenshotPreview}
 struct Pause {var paused=false}
 struct Held {var active=false}
 struct Pointer {var mouseButtonHeld=false}
@@ -17,7 +17,8 @@ final class Fixture {
     var screenshotLineColor=0xffff
     var senseVirtual:Fixture? {self}
     func drawingLight(_ rgb:Int?){}
-    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
+    func start(at p:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,preview:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
+        precondition(preview == (debugControlFlags[.screenshotPreview] != false))
         cursorChoice=showsCursor
         return WandCircleTrace(origin:p,displays:displays){[unowned self] result,_ in
             self.ends+=1
@@ -38,6 +39,7 @@ for swapped in [true,false] {
 }
 for trial in ["right","left","open","line","cancel","timeout","competing","pause","disabled","parked","held"] {
     let h=Fixture()
+    if trial=="left" {h.debugControlFlags[.screenshotPreview]=false}
     if trial=="open" {h.debugControlFlags[.screenshotCursor]=true}
     h.hudSession=trial=="parked" || trial=="held"
     h.hudButtonHeld=trial=="held"
@@ -155,6 +157,40 @@ precondition(WandStroke.lamp(180,0)==0x00ffff)
 precondition(WandStroke.lamp(0,0) != 0xff0000)
 precondition(WandStroke(points:long.points,start:nil).color(2).greenComponent==1)
 precondition(WandStroke(points:long.points,start:8).color(2) != WandStroke(points:long.points,start:104).color(2))
+
+// Deliberately open, with both extrema in the middle. A later capture or
+// cancellation must never replace an earlier result, even on a second screen.
+func verifyPreview() {
+    let origin=CGPoint(x:-200,y:90)
+    let frame=CGRect(x:0,y:0,width:400,height:240)
+    let view=WandTraceView(frame:frame,origin:origin)
+    func guides()->[CAShapeLayer] {(view.layer!.sublayers ?? []).compactMap{$0 as? CAShapeLayer}.filter{$0.opacity>0}}
+    let start=CGPoint(x:-180,y:100)
+    var captured:CGRect?
+    let trace=WandCircleTrace(origin:start,displays:[frame.offsetBy(dx:origin.x,dy:origin.y)]) {r,_ in captured=r}
+    func paint(){
+        view.paint(WandStroke(points:trace.points,start:nil,selection:trace.bounds))
+    }
+    paint();precondition(guides().isEmpty)
+    trace.move(x:110,y:35,now:1);paint()
+    let guide=guides()[0]
+    precondition(guide.opacity>0 && guide.opacity<0.5 && guide.fillColor==nil && guide.strokeColor==NSColor.systemGreen.cgColor)
+    trace.move(x:-90,y:60,now:2);paint()
+    trace.move(x:10,y:-40,now:3);paint()
+    trace.finish(capture:true)
+    precondition(captured==CGRect(x:-180,y:100,width:110,height:95))
+    let geometry=guide.path!.boundingBox
+    precondition(guides()==[guide] && geometry==CGRect(x:21,y:11,width:108,height:93))
+    let shot=WandCaptureQueue.Shot(rect:captured!)
+    view.releaseInk(for:shot)
+    paint();precondition(guides().count==2)
+    view.releaseInk(for:nil);precondition(guides()==[guide])
+    view.finish(shot,success:true)
+    precondition(guides().isEmpty && guide.superlayer==nil)
+    let result=view.layer!.sublayers!.compactMap{$0 as? CAShapeLayer}.last!
+    precondition(result.path!.boundingBox==geometry && result.strokeColor==NSColor.systemGreen.cgColor)
+}
+verifyPreview()
 
 // Exercise the actual views off screen with synthetic pixels. No desktop read.
 func testInkAndResult() {

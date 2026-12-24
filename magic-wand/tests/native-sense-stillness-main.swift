@@ -188,18 +188,76 @@ do {
     print("PASS: calibrated rotation, both reversal signs, acceleration, roll, vertical, gaps, wrap and fallback")
 }
 
-for value in [402,536,1340] {
- let guardOn=filter(),guardOff=filter()
- for f in [guardOn,guardOff]{f.hasDirectPointerStillnessRejection=false;f.hasDirectPointerSmoothing=false}
- guardOff.hasButtonJoltGuard=false
- var guarded=0,normal=0
- for _ in 0..<60 {
-    guarded+=guardOn.sample(rawX:value,rawY:0,microseconds:5000,held:false,resetState:false,betweenClicks:true)!.x
-    normal+=guardOff.sample(rawX:value,rawY:0,microseconds:5000,held:false,resetState:false,betweenClicks:true)!.x
+// A knock never moves the pointer after a click. A clear stroke does, at once,
+// and stays free until the next click. — Claude Opus 5.6
+for hz in [104.0,167,208,416] {
+ for filtering in [false,true] {
+  let us=Int(1_000_000/hz),dt=Double(us)*1e-6
+  func pair()->[WandMotionFilter] {
+   let both=[filter(),filter()]
+   both[1].hasButtonJoltGuard=false
+   for f in both {
+    f.hasDirectPointerSmoothing=false
+    if filtering {f.path = .tuned;f.hasSenseFiltering=true}
+   }
+   return both
+  }
+  func feed(_ f:WandMotionFilter,_ rate:Double,_ angle:Double,click:Double?=1,reset:Bool=false)->WandMotionFilter.Result {
+   f.sample(rawX:Int((rate*cos(angle)*134).rounded()),rawY:Int((rate*sin(angle)*134).rounded()),
+            microseconds:us,held:false,resetState:reset,clickAt:click)!
+  }
+  for degrees in [0.0,45,90,225] {
+   let angle=degrees*Double.pi/180
+   for width in [0.020,0.030,0.040] {
+    for peak in [10.0,30,60] {
+     for phase in [0.1,0.5,0.9] {
+      let f=pair()
+      var free=0
+      for i in 0..<Int(0.23/dt) {
+       let t=(Double(i)+phase)*dt
+       var rate=1.0
+       if t<width {rate=peak*sin(Double.pi*t/width)}
+       else if t<2*width {rate = -0.6*peak*sin(Double.pi*(t-width)/width)}
+       let a=feed(f[0],rate,angle),b=feed(f[1],rate,angle)
+       precondition(a.x==0 && a.y==0,"knock \(peak) for \(width) at \(hz) Hz")
+       precondition(a.highX==b.highX && a.highY==b.highY && a.stopX==b.stopX && a.stopY==b.stopY)
+       precondition(a.quietForClick==b.quietForClick && a.resting==b.resting && a.pointerShare==b.pointerShare)
+       free+=abs(b.x)+abs(b.y)
+      }
+      precondition(free>0,"the same knock moves an unguarded pointer")
+     }
+    }
+   }
+   let f=pair()
+   var held=(x:0,y:0),free=(x:0,y:0),releasedAt:Double?
+   for i in 0..<Int(0.22/dt) {
+    let t=(Double(i)+0.5)*dt,rate=t<0.16 ? min(40,500*t):3
+    let a=feed(f[0],rate,angle),b=feed(f[1],rate,angle)
+    if releasedAt==nil && (a.x != 0 || a.y != 0) {releasedAt=Double(i+1)*dt}
+    if releasedAt != nil {held.x+=a.x;held.y+=a.y;free.x+=b.x;free.y+=b.y}
+   }
+   precondition(releasedAt != nil && releasedAt!<=0.040+dt,"release took \(String(describing:releasedAt))")
+   precondition(abs(held.x-free.x)<=2 && abs(held.y-free.y)<=2,"normal movement after release, with no catch-up")
+   let again=feed(f[0],40,angle,click:2)
+   precondition(again.x==0 && again.y==0,"the next click holds again")
+  }
+  let slow=pair()
+  for _ in 0..<Int(0.23/dt) {
+   precondition(feed(slow[0],1.5,0).x==0)
+   _=feed(slow[1],1.5,0)
+  }
+  let a=feed(slow[0],1.5,0,click:nil),b=feed(slow[1],1.5,0,click:nil)
+  precondition(abs(a.x)<=1 && abs(a.x-b.x)<=1,"the end of the hold never replays travel")
+  // Lifting the pad or a sensor gap starts the evidence again.
+  let late=pair()[0]
+  for _ in 0..<Int(0.12/dt) {precondition(feed(late,0.3,0).x==0)}
+  for _ in 0..<Int(0.02/dt) {precondition(feed(late,60,0).x==0)}
+  let broken=pair()[0]
+  for _ in 0..<3 {
+   for i in 0..<Int(0.030/dt) {precondition(feed(broken,20,0,reset:i==0).x==0)}
+  }
  }
- precondition(value==402 ? abs(guarded)*2<abs(normal) : guarded==normal)
 }
-
 // A real stillness window at maximum cadence, then a fine correction.
 // Wobble around a point must settle. Already moving in one direction
 // tolerates 0.30 cross-axis noise (95.8% straight) but cannot start on it.
@@ -338,4 +396,25 @@ for hz in [104.0, 167, 208, 416] {
     var dx=0
     for n in 0..<Int(hz) {dx+=move(18,(n/Int((hz*0.017).rounded()))%2==0 ? 13 : -13)}
     precondition(dx==0,"fresh contact must establish its own direction")
+}
+
+// These two hand motions lost direction even after a clean start. Replay
+// both at the sensor rates and at a typical Bluetooth reporting cadence.
+for hz in [104,167,208,416] {
+    let dt=1/Double(hz)
+    for test in [0,1] {
+        var s=WandPostClickStillness()
+        for _ in 0..<hz/5 { _=s.permits(x:test==0 ? -0.6:-1.9,y:0,seconds:dt,fastSpeed:2) }
+        var dropped=0
+        for i in 0..<hz*2 {
+            let fast=i==hz/5
+            let rate=test==0 ? -0.6:(fast ? -2.1:-1.9)
+            let side=test==0 ? ((i/max(1,Int((0.048*Double(hz)).rounded())))%2==0 ? 0.3:-0.3):(fast ? 0:(i%2==0 ? 0.5:-0.5))
+            _=s.permits(x:rate,y:side,seconds:dt,fastSpeed:2)
+            if !s.continuingAim {dropped+=1}
+        }
+        precondition(dropped==0,"wobble or a brief speed change interrupted sustained aim")
+        for _ in 0..<hz/5 { _=s.permits(x:0,y:0,seconds:dt,fastSpeed:2) }
+        precondition(!s.continuingAim,"a stop clears the direction")
+    }
 }

@@ -14,7 +14,7 @@ test('the receiver passes the stillness rest flag to the click lane only', ()=>{
  assert.match(main,/fineMove:sample\.fineMoving,resting:sample\.resting\)/);
  assert.match(main,/fineMove:fineMove,resting:resting\)/);
  const control=readFileSync(new URL('WandPointerControl.swift',sources),'utf8');
- assert.match(control,/resting:!permitted\)/);
+ assert.match(control,/resting:!permitted(?:,|\))/);
 });
 
 test('slow stops and tiny re-targets keep the precision pause, brisk stops stay quick, still pointers repeat', {skip:process.platform!=='darwin'}, ()=>{

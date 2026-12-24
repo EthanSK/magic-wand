@@ -140,8 +140,16 @@ struct WandScreenJolts {
         guard now>=start,now-start < (pressing ? 0.035:0.120) else {reset();return true}
         if x==0 && y==0 {return true}
         let vertical=Double(y)*(pressing ? 1 : -1)
-        guard vertical > abs(Double(x))*1.5 else {reset();return true}
-        distance+=hypot(Double(x),Double(y))
+        // A release kick can lean left or right. Give a straight-up kick
+        // the full eight points and taper to zero at 45° (cosine of twice
+        // the angle). At 30° only four points qualify. This changes how
+        // much we reject, never the direction or speed of accepted steps.
+        // Keep the shorter downward tap check unchanged. — GPT-6.3 Astra
+        let side=abs(Double(x))
+        guard vertical > side*(pressing ? 1.5 : 1) else {reset();return true}
+        let length=hypot(side,vertical)
+        let share=pressing ? 1 : (vertical*vertical-side*side)/(length*length)
+        distance+=length/share
         if firstMove==nil {firstMove=now}
         guard distance<=8,now-(firstMove ?? now)<0.016 else {reset();return true}
         ignored &+= 1

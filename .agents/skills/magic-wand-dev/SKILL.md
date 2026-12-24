@@ -86,14 +86,18 @@ Ethan: “At the end of finishing work, you explicitly do a pass to make sure ev
 
 ## Debug feature flags
 
+Keep “Added … ago” and show “Updated … ago” beside it for a feature that changed. Use the actual date of the last behaviour change and explain what changed on hover. A new Receiver build, moving a card or editing its wording alone shouldn’t reset either date. Use the same relative-time formatter for both.
+
 When Ethan asks for clarification about Wand behaviour, read and follow [Tooltip systems and clarifications](../../../../../.codex/skills/development-workflow/references/frontend-design/guide.md#tooltip-systems-and-clarifications) for the relevant Debug tooltip or website explanation. User-requested — 2026-12-24.
 
 Ethan calls the main group “Pinned feature flags”. Keep More feature flags separate. “Always keep the ones we demote in order of like freshness” — move the most recently demoted to the front of More, keeping the others in order. Use the dashboard model’s demotion order, independent of date added. Backfill earlier moves. “All badges should show us more” — give every badge useful, instant, pinnable hover and keyboard help. In particular, explain what uses Accessibility and why, and when a delay happens, how much and whether it overlaps. Reordering a pinned card changes only its position, never the setting or its default.
 
 
-Use GPT-6.3 Astra for all wording on the Wand website and in Debug, including help, live readings and demo captions. Ethan asks, “Make it simple for me and respectful of my attention and time.” When he requests Opus, it can do design. Keep the words with Astra. User-requested — 2026-12-23.
+Use GPT-6.3 Astra for all user-facing wording in this project unless Ethan specifies otherwise, including the app, website, Debug, help, live readings, narration and demo captions. Ethan asks, “Make it simple for me and respectful of my attention and time.” When he requests Opus, it can do design. Keep the words with Astra. User-requested — 2026-12-23.
 
 “Every feature I ask you to add should be behind a feature flag by default.” Make each new Wand feature easy to try and switch off through the existing settings controller and Debug view. Reuse its existing flag when refining that same feature. User-requested — 2026-12-24.
+
+“Unpin” means move to More without changing the switch. For experimental features where the benefit is uncertain, show a visible Experimental badge. Its help should explain what to try, the trade-off and how to get back to the usual behaviour. A trial label alone does not imply a different default. User-requested — 2026-12-24.
 
 “New feature flags you add should be on by default.” Apply this to new Wand flags unless Ethan explicitly chooses another default. Keep existing defaults and session choices intact. User-requested — 2026-12-23.
 

@@ -36,6 +36,14 @@ extension WandReceiver {
             // permission. Never touch the physical controls or saved pause.
             actionPause.acknowledge(request.id)
             testNotificationRequest=request.id;testNotificationResult="pending";status()
+            // A permission sheet or a delayed OS receipt must not strand the
+            // button. Late callbacks may update only their own request.
+            DispatchQueue.main.asyncAfter(deadline:.now()+8) { [weak self] in
+                WandInputLane.shared.async {
+                    guard let self,self.testNotificationRequest==request.id,self.testNotificationResult=="pending" else{return}
+                    self.testNotificationResult="failed";self.status()
+                }
+            }
             DispatchQueue.main.async { [weak self] in
                 WandBannerTest.shared.send { [weak self] result in
                     WandInputLane.shared.async {
@@ -210,26 +218,50 @@ extension WandReceiver {
 // click-drag. A custom HUD cannot stand in for Notification Centre.
 private final class WandBannerTest: NSObject, UNUserNotificationCenterDelegate {
     static let shared=WandBannerTest()
-    private let identifier="wand-notification-drag-test"
-    private var last = -Double.infinity
+    private let prefix="wand-notification-drag-test-"
+    private var requestingAccess=false
+    private var recent:[String]=[]
     func send(_ report:@escaping(String)->Void) {
-        let now=ProcessInfo.processInfo.systemUptime
-        guard now-last>=2 else {report("busy");return}
-        last=now
         let center=UNUserNotificationCenter.current()
         if center.delegate==nil {center.delegate=self}
-        center.requestAuthorization(options:[.alert]) { [identifier] allowed, error in
-            guard error==nil && allowed else {report(error==nil ? "denied":"failed");return}
-            let content=UNMutableNotificationContent()
-            content.title="Wand drag test"
-            content.body="Hold the mouse button on this banner and move the Wand to the right."
-            center.add(UNNotificationRequest(identifier:identifier,content:content,trigger:nil)) { error in
-                report(error==nil ? "sent":"failed")
+        center.getNotificationSettings { settings in
+            DispatchQueue.main.async {
+                switch settings.authorizationStatus {
+                case .denied:report("denied")
+                case .notDetermined:
+                    if self.requestingAccess {report("busy");return}
+                    self.requestingAccess=true
+                    center.requestAuthorization(options:[.alert]) { allowed,error in
+                        DispatchQueue.main.async {
+                            self.requestingAccess=false
+                            guard error==nil && allowed else {report(error==nil ? "denied":"failed");return}
+                            self.post(center,report)
+                        }
+                    }
+                default:self.post(center,report)
+                }
             }
+        }
+    }
+    private func post(_ center:UNUserNotificationCenter,_ report:@escaping(String)->Void) {
+        // Reusing a single identifier replaces the previous banner, which
+        // makes fast comparisons look like missing clicks. Trim our tests only.
+        let identifier=prefix+UUID().uuidString
+        recent.append(identifier)
+        if recent.count>4 {
+            let expired=recent.removeFirst()
+            center.removePendingNotificationRequests(withIdentifiers:[expired])
+            center.removeDeliveredNotifications(withIdentifiers:[expired])
+        }
+        let content=UNMutableNotificationContent()
+        content.title="Wand drag test"
+        content.body="Hold the mouse button over this banner and move the Wand sideways."
+        center.add(UNNotificationRequest(identifier:identifier,content:content,trigger:nil)) { error in
+            report(error==nil ? "sent":"failed")
         }
     }
     func userNotificationCenter(_ center:UNUserNotificationCenter,willPresent notification:UNNotification,
                                 withCompletionHandler completionHandler:@escaping(UNNotificationPresentationOptions)->Void) {
-        completionHandler(notification.request.identifier==identifier ? [.banner]:[])
+        completionHandler(notification.request.identifier.hasPrefix(prefix) ? [.banner]:[])
     }
 }

@@ -42,7 +42,7 @@
     var linkUp = false, imuMode = -1, lastLight = "", lastDelivered = -Infinity;
     var batteryVolts, batteryPercent;
     var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2" };
-    var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceLevels, voiceKey, voiceTouch = 0, voiceSampled;
+    var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceLevels, voiceRed = 0, voiceTouch = 0, voiceSampled;
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
     var touchLightEnabled = false, padTouched = false, corner = "";
@@ -53,11 +53,12 @@
       if (cueTimer !== undefined) host.clearTimeout(cueTimer);
       cueTimer = cue = undefined;
     }
-    function keyCue(rgb) {
+    var layered = true;
+    function keyCue(rgb, ms) {
       clearCue();
       if (!feedbackAllowed() || lightDemoTimer !== undefined) return;
       cue = rgb;
-      cueTimer = host.setTimeout(function () { cueTimer = cue = undefined; sync(); }, 120);
+      cueTimer = host.setTimeout(function () { cueTimer = cue = undefined; sync(); }, ms || 120);
     }
     var drawing;
     function drawingLight(rgb) {
@@ -136,20 +137,38 @@
     // Ethan wants voice to pulse in red without ever looking switched off.
     // Sample a single clock on light ticks, never on the motion clock. A late
     // tick jumps to the current phase instead of replaying old brightnesses.
-    // "When it's recording and I'm touching ... fading between red and blue
-    // instead of pulsating red." Same clock and tick: mostly red, blue once a
-    // cycle, at a steady total level. A touch or lift eases across in a quarter
-    // of a second, so the light never snaps. Only light eases. — Claude Opus 5.6
+    // The old fade stays available for comparison. Use one phase for both
+    // options. Switching the display must not restart the recording pulse.
     function sampleVoice() {
       var now = native.now(), wave = (1 + Math.cos(2 * Math.PI * (now - voiceStarted) * 1000 / VOICE_PULSE.cycleMs)) / 2;
       var ease = Math.max(0, now - voiceSampled) / 0.25;
       voiceTouch = padTouched ? Math.min(1, voiceTouch + ease) : Math.max(0, voiceTouch - ease);
       voiceSampled = now;
       var pulse = VOICE_PULSE.floorRatio + (1 - VOICE_PULSE.floorRatio) * wave, blue = (1 - wave) * (1 - wave);
-      voiceLevels = [pulse + voiceTouch * (1 - blue - pulse), 0, voiceTouch * blue].map(function (level) {
-        return Math.round(255 * voicePeak / 100 * level) / 255;
-      });
-      voiceKey = voiceLevels.join(",");
+      voiceRed = capped(pulse);
+      voiceLevels = [pulse + voiceTouch * (1 - blue - pulse), 0, voiceTouch * blue].map(capped);
+    }
+    function capped(level) { return Math.round(255 * voicePeak / 100 * level) / 255; }
+    function show(levels) {
+      var key = levels.join(",");
+      if (key !== lastLight) { lastLight = key; native.light(levels[0], levels[1], levels[2]); }
+    }
+    // Keep blue steady through a click while red pulses independently.
+    // Red belongs to the voice alone. Everything else adds only green and blue.
+    // Touch stays dim, because full cyan would turn the red almost white.
+    // — Claude Opus 5.6
+    function withVoice() {
+      var rgb = cue;
+      if (!rgb && touchLightEnabled) {
+        rgb = (previousMask & 1) ? TOUCH_LIGHT.touchAndPress : (padTouched ? TOUCH_LIGHT.touch : undefined);
+      }
+      var share = rgb === TOUCH_LIGHT.touch ? 0.35 : 1;
+      return [voiceRed, capped(rgb ? rgb[1] * share : 0), capped(rgb ? rgb[2] * share : 0)];
+    }
+    function layeredRecording(enabled) {
+      if (dead || layered === !!enabled) return;
+      layered = !!enabled;
+      sync();
     }
     function stopVoice() {
       if (voiceTimer !== undefined) host.clearInterval(voiceTimer);
@@ -211,21 +230,7 @@
           sampleVoice();
           voiceTimer = host.setInterval(function () { sampleVoice(); sync(); }, VOICE_PULSE.stepMs);
         }
-        // A new physical press can briefly acknowledge its identity, but a
-        // held key never hides recording. Touch only adds blue to its pulse.
-        if (cue) {
-          var capped = cue.map(function (v) { return Math.round(v * voicePeak * 255 / 100) / 255; });
-          var accent = capped.join(",");
-          if (lastLight !== accent) {
-            lastLight = accent;
-            native.light(capped[0], capped[1], capped[2]);
-          }
-          return;
-        }
-        if (lastLight !== voiceKey) {
-          lastLight = voiceKey;
-          native.light(voiceLevels[0], voiceLevels[1], voiceLevels[2]);
-        }
+        show(layered ? withVoice() : cue ? cue.map(capped) : voiceLevels);
         return;
       }
       if (voiceTimer !== undefined) { stopVoice(); clearCue(); }
@@ -267,8 +272,7 @@
         else if (corner) levels = CORNER_LIGHT[corner];
         else if (cue && !(previousMask & 1) && mode !== "scroll") levels = cue;
       }
-      var key = levels.join(",");
-      if (key !== lastLight) { lastLight = key; native.light(levels[0], levels[1], levels[2]); }
+      show(levels);
     }
 
     // Espruino console semantics for the receiver's queue(): Ctrl-C clears pending
@@ -374,7 +378,7 @@
         if (mask !== previousMask) {
           mousePressAt = previousMask === 0 && mask === 1 ? time : undefined;
           if (touchLightEnabled && G.wandRecording && !corner && (mask & 1) && !(previousMask & 1))
-            keyCue(padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press);
+            keyCue(padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press, layered ? 60 : 120);
           previousMask = mask;
         }
         for (var i = 0; i < PINS.length; i++) device.setPin(PINS[i][0], mask & PINS[i][1] ? 0 : 1);
@@ -408,7 +412,7 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness, layeredRecording: layeredRecording,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
       teardown: function () { clearCue(); stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },

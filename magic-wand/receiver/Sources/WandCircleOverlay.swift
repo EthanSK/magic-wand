@@ -18,7 +18,7 @@ extension WandReceiver {
             endScreenshot(reason:valid ? "circle released":"circle cancelled",contextActive:false)
         } else if down && !wasDown && eligible && screenshot.phase == .idle && !pointerDisplays.isEmpty {
             guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false,showsCursor:debugControlFlags[.screenshotCursor] == true,
-                rgb:screenshotLineColor,light:{[weak self] in self?.senseVirtual?.drawingLight($0)}) else{return}
+                preview:debugControlFlags[.screenshotPreview] != false,rgb:screenshotLineColor,light:{[weak self] in self?.senseVirtual?.drawingLight($0)}) else{return}
             screenshot.beginTrace(trace,now:now)
             takeScreenshotPointer(follow:"moveLatched")
         }
@@ -38,6 +38,7 @@ struct WandStroke {
     let start:Int?
     var rgb:Int=0x00FFFF
     var offset:Double=0
+    var selection:CGRect?
     let id=UUID()
     static let empty=Self(points:[],start:nil)
     // Distance from the start, never the final point count. Extending a
@@ -172,6 +173,9 @@ private final class WandInkView:NSView {
 private final class WandTraceView:NSView {
     let origin:CGPoint
     private var current:WandInkView?
+    private var preview:CAShapeLayer?
+    private var previewRect:CGRect?
+    private var pendingBoxes=[UUID:CAShapeLayer]()
     private var pending=[UUID:WandInkView]()
     static var fadeDuration:Double {NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0.08:0.16}
     override var isFlipped:Bool {true}
@@ -188,6 +192,33 @@ private final class WandTraceView:NSView {
             view.origin=origin;view.wantsLayer=true;addSubview(view);current=view
         }
         view.append(ink)
+        // The dim border is a crop guide, never a success signal. Change
+        // one layer only when an extremum moves. The original ink stays put.
+        if previewRect != ink.selection {
+            previewRect=ink.selection
+            CATransaction.begin();CATransaction.setDisableActions(true)
+            defer {CATransaction.commit()}
+            guard let rect=ink.selection,let layer else{
+                preview?.removeFromSuperlayer();preview=nil;return
+            }
+            let box=rect.offsetBy(dx:-origin.x,dy:-origin.y)
+            guard bounds.intersects(box) else{return}
+            let shape=preview ?? CAShapeLayer()
+            if preview==nil {
+                shape.strokeColor=NSColor.systemGreen.cgColor
+                shape.opacity=0.36;shape.fillColor=nil;shape.lineWidth=2
+                shape.lineJoin = .round
+                layer.insertSublayer(shape,at:0);preview=shape
+            }
+            shape.path=Self.border(box)
+        }
+    }
+    // Both states use the very same screen coordinates and inside edge.
+    // Never clip before building the path or a seam appears between displays.
+    private static func border(_ box:CGRect)->CGMutablePath {
+        let path=CGMutablePath()
+        path.addRect(box.insetBy(dx:1,dy:1))
+        return path
     }
     /// Ethan wants the line to stay visible until the green outline shows.
     /// Freeze this stroke, freeing the next press immediately. Two identical
@@ -195,6 +226,11 @@ private final class WandTraceView:NSView {
     func releaseInk(for shot:WandCaptureQueue.Shot?) {
         guard let view=current else{return}
         current=nil
+        if let preview {
+            if let shot {pendingBoxes[shot.id]=preview}
+            else {preview.removeFromSuperlayer()}
+        }
+        preview=nil;previewRect=nil
         guard let shot else{fade(view);return}
         // Retain only the painted region while waiting for the save. Include
         // the tip, keeping drawing coordinates fixed across screens.
@@ -222,13 +258,13 @@ private final class WandTraceView:NSView {
         // including a queued result or a failed save. Never flash success early.
         CATransaction.begin();CATransaction.setDisableActions(true)
         defer {
+            pendingBoxes.removeValue(forKey:shot.id)?.removeFromSuperlayer()
             if let view=pending.removeValue(forKey:shot.id) {fade(view)}
             CATransaction.commit()
         }
         let box=shot.rect.offsetBy(dx:-origin.x,dy:-origin.y)
         guard bounds.intersects(box),let layer else{return}
-        let outline=CAShapeLayer(),path=CGMutablePath()
-        path.addRect(box.insetBy(dx:1,dy:1))
+        let outline=CAShapeLayer(),path=Self.border(box)
         if !success {path.move(to:box.origin);path.addLine(to:CGPoint(x:box.maxX,y:box.maxY))}
         outline.path=path;outline.strokeColor=(success ? NSColor.systemGreen:NSColor.systemOrange).cgColor
         outline.fillColor=nil;outline.lineWidth=2;outline.lineJoin = .round
@@ -308,7 +344,7 @@ final class WandCircleOverlay {
         return queue
     }()
     private var nextHue=Int.random(in:0..<360)
-    func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
+    func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,preview:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
         let hue=rainbow ? nextHue:nil
         if rainbow {nextHue=(nextHue+137)%360}
         var lastLamp=hue.map{WandStroke.lamp($0,0)} ?? rgb
@@ -329,7 +365,7 @@ final class WandCircleOverlay {
                 }
             } else {cursor.finish()}
             light(nil)
-            let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength)
+            let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength,selection:preview ? bounds:nil)
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
@@ -354,10 +390,10 @@ final class WandCircleOverlay {
                 if lamp != lastLamp {lastLamp=lamp;lastChange=now;light(lamp)}
             }
         }
-        path.paint={ [weak self] points,offset,total in
+        path.paint={ [weak self,weak path] points,offset,total in
             guard let self,self.paintSlot.wait(timeout:.now()) == .success else{return false}
             acceptedLength=total
-            let batch=WandStroke(points:points,start:hue,rgb:rgb,offset:offset)
+            let batch=WandStroke(points:points,start:hue,rgb:rgb,offset:offset,selection:preview ? path?.bounds:nil)
             DispatchQueue.main.async {
                 defer {self.paintSlot.signal()}
                 self.ink=batch;self.render()

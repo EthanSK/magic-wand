@@ -99,14 +99,17 @@ extension WandReceiver {
         // DEVICE_LIGHT is the intermediate control mode. Record the actual
         // colour request after input priority and brightness, never every
         // animation tick. A request is not a measurement of emitted light.
-        var pulsing=false
+        var lastRGB:(UInt8,UInt8,UInt8)?
         virtual.onLight = { [weak self] r,g,b in
             guard let self,let link=self.senseLink else{return}
             let rgb=WandSenseLight.rgb(r,g,b),command=WandSenseCommand.light(rgb)
             link.send(command)
             let red=rgb.0>0 && rgb.1==0 && rgb.2==0
-            if !red || !pulsing {log("SENSE_LIGHT_REQUEST",command,red ? "red":"steady")}
-            pulsing=red
+            // A steady click adds blue during dictation. Avoid twenty identical
+            // state reports a second when only the red brightness has changed.
+            let pulseTick=lastRGB.map{$0.0 > 0 && rgb.0 > 0 && $0.1 == rgb.1 && $0.2 == rgb.2} ?? false
+            if !pulseTick {log("SENSE_LIGHT_REQUEST",command,red ? "red":"steady")}
+            lastRGB=rgb
         }
         virtual.onSensor = { [weak self] mode in self?.senseLink?.send(WandSenseCommand.sensor(mode)) }
         virtual.onSleep = { [weak self] in self?.senseLink?.send(WandSenseCommand.sleep); log("SENSE_STANDBY_REQUESTED") }
@@ -127,6 +130,7 @@ extension WandReceiver {
         if booted {
             virtual.touchLightEnabled = pointerInputPolicy.requiresTouch && debugControlFlags[.touchLight] == true
             virtual.setRecordingBrightness(recordingBrightness)
+            virtual.setLayeredRecording(pointerInputPolicy.requiresTouch && debugControlFlags[.layeredRecording] == true)
             virtual.showTouch(false)
             virtual.send("global.wandHasButtonJoltGuard="+(debugControlFlags[.buttonJoltGuard] == true ? "true":"false")+";")
         }
@@ -257,7 +261,7 @@ extension WandReceiver {
                 // Only the existing observer samples these decisions. A scroll
                 // target is not proof that the foreground page actually moved.
                 drag = heldScroll.dragging || heldScroll.hasNativeMouseDrag, scrollX = heldScroll.sustained.velocityX,
-                scrollY = heldScroll.sustained.velocityY, locked = heldScroll.sustained.directionLocked,
+                scrollY = heldScroll.requestedVerticalRate, locked = heldScroll.sustained.directionLocked, braking = heldScroll.sustained.isBraking,
                 suppressed = heldScroll.sustained.summary.ignoredSideways,
                 pointerPosts = movementCount, travel = pointerTravel,
                 follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
@@ -278,7 +282,7 @@ extension WandReceiver {
                                    "packet": packet,
                                    "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
                                              "drag":drag,"scrollX":scrollX,"scrollY":scrollY,
-                                             "verticalLock":locked,"ignoredSideways":suppressed,
+                                             "verticalLock":locked,"braking":braking,"ignoredSideways":suppressed,
                                              "follow":follow,"paused":paused,
                                              "recording":recording,"hud":hud,
                                              "pointerPath":pointerPath,"lateDropped":lateDropped]]

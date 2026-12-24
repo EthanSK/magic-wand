@@ -132,6 +132,8 @@ const recipes={
   screenshot:timeline(button,touch,travel),
   'hud-right-click':timeline(hudKey,hud,appKey),
   'scroll-direction-lock':timeline(lock,ignored,vertical,sideways,button),
+  'scroll-brake':timeline(speed,vertical,bit('braking','Braking','Brake',gold,'Braking','Free'),button),
+  'direct-scroll':scrollTarget,
   'native-curve':scrollTarget,
   'smooth-page':scrollTarget,
   'fine-page':timeline(vertical,speed,button),
@@ -159,6 +161,7 @@ const recipes={
   swap:timeline(bottomLeft,bottomRight,'swap'),
   guide:timeline(bit('guide','Wand Guide','Guide',calm,'Shown','Hidden'),button,touch,shot,appKey,bottomLeft,bottomRight),
   'circle-shot':timeline(shot,chord,speed,button,speech),
+  'shot-preview':timeline(shot,travel,chord,button,speech),
   'shot-cursor':timeline(shot,travel,chord,button,speech),
   'rainbow-shot':timeline(shot,speed,chord,button,speech),
 };

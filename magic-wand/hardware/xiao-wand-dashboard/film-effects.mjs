@@ -13,7 +13,7 @@ export function drawEffect(ctx,effect,t,id,action) {
   ctx.roundRect(29,96,422,337,[0,0,21,21]);
   ctx.clip();
   // Stationary beats keep their subject visible through a press or release.
-  if(effect==='still'&&['early-scroll','native-curve','smooth-page','scroll','scroll-latch','scroll-smoothing','fine-page','flick'].includes(id)){
+  if(effect==='still'&&['scroll-brake','direct-scroll','early-scroll','native-curve','smooth-page','scroll','scroll-latch','scroll-smoothing','fine-page','flick'].includes(id)){
     effect='scroll';
     action='rest';
   }
@@ -194,6 +194,11 @@ function page(c,effect,t,id,action){
   if(action==='hold')distance=id==='fine-page'?0:t*300;
   if(action==='release'||action==='rest')distance=0;
   if(id==='flick')distance*=-1;
+  if(id==='scroll-brake'){
+    if(action==='scroll')distance=504*(t-.4*t*t);
+    if(action==='hold')distance=101*t;
+    if(action==='reverse')distance=-340*phase(t,.28,1);
+  }
   article(c,distance,0,cyan);
   panel(c,426,119,7,278,3,edge);
   panel(c,423,133+(distance+540)*.181,13,58,6,gold);
@@ -240,7 +245,10 @@ function capture(c,effect,t,id,action){
     return;
   }
   const point=p=>[96+276*p,264+94*Math.sin(p*Math.PI*2)];
-  if(u===1){
+  if(id==='shot-preview'&&action==='draw'){
+    const top=u>=.75?170:Math.min(264,point(u)[1]),bottom=u>=.25?358:point(u)[1];
+    if(276*u>=18&&bottom-top>=18)panel(c,96,top,276*u,bottom-top,2,'transparent','#61ff9c76',3);
+  }else if(u===1){
     panel(c,96,170,276,188,3,'#39ffc416','#6cffa0',6);
     if(id==='shot-cursor'&&action!=='rest')pointer(c,224,232);
     return;

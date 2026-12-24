@@ -112,7 +112,8 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     @objc private func reloadDiagnostics() {
         guard let window, window.isVisible, currentPane == .diagnostics, window.attachedSheet == nil else { return }
         pageHealth.reset()
-        replaceDiagnostics()
+        if let diagnostics { diagnostics.requestReload() }
+        else { replaceDiagnostics() }
     }
 
     func show(pane: Pane) {
@@ -364,6 +365,9 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     private let message = NSTextField(labelWithString: "Starting Diagnostics…")
     private var stopped = false
     private var recovery: DispatchWorkItem?
+    private var deadline: DispatchWorkItem?
+    private var recoveredLoading = false
+    private var navigationFailures = 0
 
     init(service: WandReceiverDashboard) {
         self.service = service
@@ -392,7 +396,29 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     func probe(_ reply: @escaping () -> Void) {
         // A constant in an isolated world tests the renderer's event loop.
         // No page, device or user data leaves WebKit. — GPT-6.3 Astra
-        browser.evaluateJavaScript("true", in: nil, in: .defaultClient) { _ in reply() }
+        browser.evaluateJavaScript("true", in: nil, in: .defaultClient) { result in
+            if case .success = result { reply() }
+        }
+    }
+
+    // Command-R and the visible Reload button share the same tab state.
+    // A dead renderer cannot answer. The separate health check still
+    // covers that case and the load deadline covers a stuck navigation.
+    func requestReload() {
+        guard !stopped else { return }
+        navigationFailures = 0
+        recovery?.cancel()
+        recovery = nil
+        if browser.isLoading || browser.isHidden {
+            browser.stopLoading()
+            recoveredLoading = false
+            loadWhenReady()
+            return
+        }
+        browser.evaluateJavaScript("(() => {const b=document.getElementById('reload-view'); if(!b||b.disabled)return false; b.click(); return true;})()") { [weak self] value, error in
+            guard let self, !self.stopped, !self.browser.isLoading else { return }
+            if error != nil || value as? Bool != true {self.loadWhenReady()}
+        }
     }
 
     private func loadWhenReady() {
@@ -405,6 +431,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     func stop() {
         stopped = true
         recovery?.cancel()
+        deadline?.cancel()
         browser.navigationDelegate = nil
         browser.stopLoading()
     }
@@ -413,6 +440,11 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
         guard !stopped, recovery == nil else { return }
         browser.isHidden = true
         message.isHidden = false
+        navigationFailures += 1
+        guard navigationFailures <= 2 else {
+            message.stringValue = "Diagnostics couldn’t load. Press ⌘R to try again."
+            return
+        }
         message.stringValue = "Reconnecting to Diagnostics…"
         let task = DispatchWorkItem { [weak self] in
             guard let self, !self.stopped else { return }
@@ -423,8 +455,29 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
         DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: task)
     }
 
+    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        deadline?.cancel()
+        let task = DispatchWorkItem { [weak self] in
+            guard let self, !self.stopped, self.browser.isLoading else { return }
+            self.browser.stopLoading()
+            if self.recoveredLoading {
+                self.message.stringValue = "Diagnostics couldn’t load. Press ⌘R to try again."
+                self.message.isHidden = false
+                self.browser.isHidden = true
+            } else {
+                self.recoveredLoading = true
+                self.retry()
+            }
+        }
+        deadline = task
+        DispatchQueue.main.asyncAfter(deadline: .now() + 16, execute: task)
+    }
+
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        deadline?.cancel()
+        recoveredLoading = false
         guard !stopped, webView.url == service.url else { return }
+        navigationFailures = 0
         recovery?.cancel()
         recovery = nil
         message.isHidden = true

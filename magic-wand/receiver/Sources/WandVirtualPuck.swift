@@ -101,6 +101,14 @@ final class WandVirtualPuck {
     // Only cross into JavaScript when the contact or its setting changes.
     // nil restores the original mode lights. This cache dies with the link.
     var touchLightEnabled = false
+    // A new virtual device starts with the same setting as the real controller.
+    // The host owns the clock, so changing a choice never restarts the pulse.
+    private var layeredRecording: Bool?
+    func setLayeredRecording(_ enabled:Bool) {
+        guard !dead, layeredRecording != enabled else {return}
+        layeredRecording=enabled
+        _ = api?.invokeMethod("layeredRecording",withArguments:[enabled])
+    }
     func drawingLight(_ rgb:Int?) {
         guard !dead else {return}
         _ = api?.invokeMethod("drawingLight", withArguments:[rgb ?? -1])

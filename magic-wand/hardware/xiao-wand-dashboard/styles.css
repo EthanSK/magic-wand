@@ -750,8 +750,20 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .scroll-choices[hidden]{display:none}
 .scroll-choices h3{font-size:1rem;margin:0}
 #curve-status,#curve-links{font-size:.86rem;color:#b5ccdf}
-#curve-options,#curve-links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;width:100%}
-#curve-options button{white-space:normal;min-height:36px;height:auto;padding:.5rem .85rem;border:1px solid #7691ad70;border-radius:10px;max-width:100%}
-#curve-options [aria-pressed=true]{color:#d9fffc;background:#13655f;border-color:#70f3db;font-weight:650}
-#curve-options [aria-pressed=true]::before{content:'✓ ';font-weight:bold}
-#curve-options [aria-disabled=true]{opacity:.62}
+:is(#curve-options,#method-options),#curve-links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;width:100%}
+:is(#curve-options,#method-options) button{white-space:normal;min-height:36px;height:auto;padding:.5rem .85rem;border:1px solid #7691ad70;border-radius:10px;max-width:100%}
+:is(#curve-options,#method-options) [aria-pressed=true]{color:#d9fffc;background:#13655f;border-color:#70f3db;font-weight:650}
+:is(#curve-options,#method-options) [aria-pressed=true]::before{content:'✓ ';font-weight:bold}
+:is(#curve-options,#method-options) [aria-disabled=true]{opacity:.62}
+
+.trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
+:is(#curve-options,#method-options)[hidden]{display:none}
+
+.feature-status .flag-updated {margin-inline-start:0;color:#a8e6ed}
+.banner-direction {display:flex;flex-wrap:wrap;gap:3px;border:1px solid #477690;border-radius:10px;padding:3px}
+.feature-status .feature-choice button {font:inherit;padding:6px 9px;border:0;border-radius:7px;background:none;color:inherit;cursor:pointer}
+.feature-status .feature-choice button[aria-pressed=true] {background:#215470;color:#effeff}
+.feature-status .feature-choice button[aria-disabled=true] {opacity:.65;cursor:default}
+
+.help-wait {display:inline-flex;align-items:center;gap:8px;color:var(--muted,#b6cede);font-size:13px}
+.help-wait select {color:inherit;background:#132630;border:1px solid #456171;border-radius:8px;padding:6px 9px;font:inherit}

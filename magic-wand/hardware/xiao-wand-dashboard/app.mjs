@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {scrollChoices,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {resetHint,scrollChoices,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -450,7 +450,7 @@ async function toggleFeature(flag){
   featureBusy=true;renderedFeatures=null;renderFeatures(performance.now());
   $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
   try{
-    const response=await fetch('/api/features',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
+    const response=await fetch('/api/features',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
     const result=await response.json();
     if(result.confirmed!==true){
       featureUnknown=result.outcome==='unknown';
@@ -525,6 +525,37 @@ function describe(anchor){
   described=anchor;
   if(anchor)anchor.setAttribute('aria-describedby',flagTip.id);
 }
+// This preference is local to the viewer, like pinned order. Only a hover
+// waits. Keyboard help, clicks and all device input remain immediate.
+const waitPicker=$('help-wait'),waitKey='magic-wand.help-wait.v1';
+let hovering=null,hoverTimer;
+function cancelHover(target){
+  if(target&&hovering!==target)return;
+  clearTimeout(hoverTimer);hovering=null;
+}
+function applyWait(value){
+  cancelHover();
+  waitPicker.value=[...waitPicker.options].some(o=>o.value===value)?value:'300';
+}
+try{applyWait(localStorage.getItem(waitKey))}catch{}
+waitPicker.addEventListener('change',()=>{
+  cancelHover();hideFeatureHint();
+  try{localStorage.setItem(waitKey,waitPicker.value)}catch{}
+});
+window.addEventListener('storage',event=>{if(event.key===waitKey)applyWait(event.newValue)});
+function hoverHelp(target,show){
+  if(hovering===target||document.hidden||pinnedHint&&target!==pinnedHint)return;
+  cancelHover();
+  hovering=target;
+  const finish=()=>{
+    hovering=null;
+    if(!document.hidden&&target.isConnected&&target.matches(':hover'))show();
+  };
+  if(waitPicker.value==='0')finish();
+  else hoverTimer=setTimeout(finish,Number(waitPicker.value));
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelHover()});
+window.addEventListener('blur',()=>cancelHover());
 function hideFeatureHint(){
   keepHint();
   if(pinnedHint)pinnedHint.removeAttribute('data-pinned');
@@ -586,17 +617,18 @@ function showFeatureHint(anchor,lines,links=[]){
 function bindFeatureHint(anchor,content,info=false,links=()=>[]){
   anchor.dataset.help=info?'information':'action';
   const show=()=>{if(!movingPin)showFeatureHint(anchor,content(),links())};
-  const hide=()=>{if(!pinnedHint&&activeHint===anchor)leaveHint(anchor);};
+  const hide=()=>{cancelHover(anchor);if(!pinnedHint&&activeHint===anchor)leaveHint(anchor);};
   const pin=()=>{
+    cancelHover();
     if(pinnedHint===anchor)return hideFeatureHint();
     hideFeatureHint();
     pinnedHint=anchor;anchor.dataset.pinned='true';
     flagTip.classList.add('pinned');show();
   };
-  anchor.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')show();});
+  anchor.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')hoverHelp(anchor,show);});
   anchor.addEventListener('pointerleave',hide);
   anchor.addEventListener('pointerover',event=>{
-    if(event.target.closest('[data-help]')===anchor&&activeHint!==anchor&&event.pointerType!=='touch')show();
+    if(event.target.closest('[data-help]')===anchor&&activeHint!==anchor&&event.pointerType!=='touch')hoverHelp(anchor,show);
   });
   anchor.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible')&&event.target.closest('[data-help]')===anchor)show();});
   anchor.addEventListener('focusout',hide);
@@ -638,13 +670,16 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Tab'||event.key==='Enter'&&event.target.matches('button:not([data-help=information])'))hideFeatureHint();
 },true);
 window.addEventListener('resize',placeHint);
-window.addEventListener('scroll',()=>{if(pinnedHint||flagTip.matches(':hover')||activeHint?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))placeHint();else hideFeatureHint();},{passive:true});
+// Scrolling a control into view can finish just after pointerenter. Keep
+// the bubble attached while the pointer is still over its own control.
+window.addEventListener('scroll',()=>{if(pinnedHint||activeHint?.matches(':hover')||flagTip.matches(':hover')||activeHint?.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))placeHint();else hideFeatureHint();},{passive:true});
 window.addEventListener('blur',()=>{if(!pinnedHint)hideFeatureHint();});
 document.addEventListener('input',hideFeatureHint);
 document.addEventListener('close',hideFeatureHint,true);
 document.addEventListener('toggle',event=>{
   if(activeHint&&event.target.contains(activeHint)&&!event.target.open)hideFeatureHint();
 },true);
+bindFeatureHint(waitPicker,()=>['Tooltip delay','Choose how long to hover before help appears here. Click a help icon or use the keyboard for instant help. This never delays the pointer or clicks.']);
 function controlHint(element,detail,info=false){
   element.removeAttribute('title');
   if(typeof detail==='string')element.setAttribute('aria-description',detail);
@@ -665,7 +700,9 @@ for(const [id,text] of Object.entries({
   'pointer-path':'Direct uses the individual pointer controls. Tuned uses Pointer filtering.',
   'common-wire':'The common connection is the reference for the other switch contacts.'
 }))controlHint($(id).parentElement,text,true);
-controlHint($('feature-reset'),()=>featureUnknown?unconfirmed:!actions?.available?'Waiting for Wand Receiver.':'The Receiver keeps temporary changes for every open Debug window. Reloading or closing a tab keeps them. Reset clears them all and restores saved settings, just like a normal Receiver restart. Your pinned order stays in this browser.');
+const resetHelp=()=>featureUnknown?[unconfirmed]:!actions?.available?['Waiting for Wand Receiver.']:
+  resetHint(actions.features?.settings,[...featureNodes.values()].map(node=>node.flag));
+bindFeatureHint($('feature-reset'),resetHelp);
 controlHint($('flag-filter'),'Search More by feature, timing or effect. Try “delay” or “40 ms”.');
 controlHint($('flag-descriptions').parentElement,'Show how each feature in More works without hovering.');
 controlHint(document.querySelector('.more-flags > summary'),'Compare the other session settings, including older trials.');
@@ -778,8 +815,9 @@ let ageTimer;
 function refreshAges(){
   clearTimeout(ageTimer);
   const now=Date.now();let next=Infinity;
-  for(const [id,{age}] of featureNodes){
-    const stamp=featureAge(id,now);
+  for(const [id,node] of featureNodes)for(const age of [node.age,node.updated]){
+    const stamp=featureAge(id,now,age===node.updated);
+    age.hidden=!stamp;
     if(!stamp)continue;
     if(age.textContent!==stamp.label){
       age.textContent=stamp.label;
@@ -790,7 +828,7 @@ function refreshAges(){
   if(Number.isFinite(next))ageTimer=setTimeout(refreshAges,Math.min(2147483647,Math.max(50,next-now)));
 }
 // The controls and reload button work even if an optional illustration fails.
-let visuals,latestUsage;
+let visuals,latestUsage,pendingGraph;
 const visualCards=new Map();
 function attachVisual(node,status){
   const slot=document.createElement('div');slot.className='feature-visuals';
@@ -839,18 +877,51 @@ function refreshDialogControl(){
 
 // Only an explicit press asks macOS for a banner. Never send on hover,
 // when opening a demo, on page load or in response to a status update.
+// These are choices within one feature. The Receiver owns each value,
+// including its availability and what reset will restore.
+const featureChoices=new Map();
+function attachChoice(status,id,setting,label,choices,reason){
+  const group=document.createElement('div');
+  group.setAttribute('role','group');group.setAttribute('aria-label',label);
+  group.className='feature-choice '+(id==='notification-drag'?'banner-direction':'recording-light');
+  for(const [enabled,name,help] of choices){
+    const choice=document.createElement('button');choice.type='button';choice.textContent=name;
+    choice.onclick=()=>{
+      if(blocked(choice)||choice.getAttribute('aria-pressed')==='true')return;
+      toggleFeature({setting,label,canToggle:true,selected:!enabled});
+    };
+    bindFeatureHint(choice,()=>[label,help,'24 Dec 2026 · '+reason,choice.reason].filter(Boolean));
+    group.append(choice);
+    featureChoices.set(choice,{id,setting,enabled});
+  }
+  status.append(group);
+}
+function refreshChoices(){
+  const control=actions?.features?.settings;
+  for(const [choice,{id,setting,enabled}] of featureChoices){
+    const parent=featureNodes.get(id)?.flag;
+    choice.setAttribute('aria-pressed',String(control?.values?.[setting]===enabled));
+    choice.reason=!control?.sessionSelectable?.includes(setting)?control?.unavailable?.[setting]||'Waiting for Wand Receiver.':
+      parent?.state!=='on'?'Turn on '+parent?.name+' to try this.':'';
+    setBlocked(choice,featureBusy||featureUnknown||!!choice.reason);
+  }
+}
 let bannerTest;
 function attachBannerTest(status){
   const button=document.createElement('button'),result=document.createElement('span');
-  button.className='test-banner';button.type='button';button.textContent='Send test notification';
+  button.className='test-banner';button.type='button';button.textContent='Send test from Wand Receiver';
   result.setAttribute('role','status');
-  controlHint(button,'Sends one Mac notification. Hold the mouse button on it and move right. Compare with Drag notifications on and off. macOS may ask to allow notifications.');
+  controlHint(button,'Each click asks Wand Receiver for a fresh Mac banner. Hold the mouse button on it and move sideways. Try both directions. macOS can group banners or hide them during Focus.');
+  attachChoice(status,'notification-drag','reverseBannerDrag','Horizontal banner movement',[
+    [false,'Follow pointer','Move a banner the same way as you move the pointer.'],
+    [true,'Flip sideways','Reverse sideways movement on a Mac banner. Up and down stay the same. This is the default.']
+  ],'Sideways movement felt backwards. Both choices leave normal scrolling alone.');
   status.append(button,result);bannerTest={button,result};
   button.onclick=async()=>{
     if(blocked(button))return;
     bannerTest.busy=true;refreshBannerTest();
     try{
-      const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testNotification:true})});
+      const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify({testNotification:true})});
       const receipt=await response.json();
       if(receipt.confirmed!==true)throw Error();
       actions={...actions,testNotification:receipt.notification};
@@ -861,8 +932,10 @@ function attachBannerTest(status){
 function refreshBannerTest(){
   if(!bannerTest)return;
   const {button,result,busy}=bannerTest,stage=busy?'pending':actions?.testNotification;
-  setBlocked(button,!actions?.available||stage==='pending'||actionsBusy);
-  result.textContent=({pending:'Waiting for macOS…',sent:'Sent. Focus can hide banners.',denied:'Allow Wand Receiver in System Settings → Notifications.',busy:'Try again in two seconds.',failed:'Couldn’t confirm delivery. Check the Receiver.'})[stage]??'';
+  // The POST ends when the Receiver accepts the request. A slow macOS
+  // callback for an earlier banner must not disable the next test.
+  setBlocked(button,!actions?.available||!!busy||actionsBusy);
+  result.textContent=({pending:'Waiting for macOS…',sent:'Sent. Focus can hide banners.',denied:'Allow Wand Receiver in System Settings → Notifications.',busy:'Check the Mac notification permission prompt.',failed:'Couldn’t confirm delivery. Check the Receiver.'})[stage]??'';
 }
 
 // Pinned order belongs to this view. Never write a setting for a drag.
@@ -984,6 +1057,12 @@ function createFeatureCard(flag){
   }
   const status=document.createElement('div');status.className='feature-status';
   if(flag.large)attachHandle(label,card,flag);
+  if(flag.experiment){
+    const tag=document.createElement('button');
+    tag.type='button';tag.className='trial-badge';tag.textContent='Experimental';
+    bindFeatureHint(tag,()=>['Experimental',node.flag.experiment],true);
+    status.append(tag);
+  }
   if(flag.accessibility){
     const tag=document.createElement('button');
     tag.type='button';tag.className='ax-badge';tag.textContent='Uses Accessibility API';
@@ -1020,6 +1099,10 @@ function createFeatureCard(flag){
   }
   bindFeatureHint(trial,()=>['Session change','This choice survives a page reload. Reset the session or restart the Receiver to return to the saved setting.'],true);
   status.append(baseline,trial,reason);
+  if(flag.id==='touch-light')attachChoice(status,flag.id,'layeredRecording','While recording',[
+    [true,'Keep red pulsing','Red keeps pulsing through touch and clicks. A click adds steady blue. One light mixes the colours, so it may look purple. This is the default.'],
+    [false,'Fade to blue','Touch to fade between red and blue. A click briefly takes over the light.']
+  ],'You wanted to see clicks without losing the recording signal.');
   if(flag.id==='notification-drag')attachBannerTest(status);
   card.append(label,value,button,note,status);
   const info=document.createElement('button'),name=document.createElement('span');
@@ -1027,7 +1110,9 @@ function createFeatureCard(flag){
   info.setAttribute('aria-controls',flagTip.id);label.append(name,info);
   card.id='feature-card-'+flag.id;name.id='feature-name-'+flag.id;card.setAttribute('aria-labelledby',name.id);
   const age=document.createElement('time');age.className='flag-age';status.append(age);
-  const node={card,timing,label:name,info,age,value,baseline,note,button,trial,reason,flag};
+  const updated=document.createElement('time');updated.className='flag-age flag-updated';updated.hidden=true;status.append(updated);
+  controlHint(updated,()=>featureAge(flag.id,Date.now(),true)?.note??'',true);
+  const node={card,timing,label:name,info,age,updated,value,baseline,note,button,trial,reason,flag};
   controlHint(age,'Time since this feature was first added. Moving it between Pinned and More leaves its age unchanged.',true);
   controlHint(reason,()=>node.flag.reason||'This choice is saved, but the current mode doesn’t use it.',true);
   controlHint(baseline,'The normal setting when the Receiver starts. Session changes last until you reset them or restart the Receiver.',true);
@@ -1083,7 +1168,7 @@ function filterFeatures(){
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
-    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,flag.experiment&&'Experimental',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
     if(card.hidden&&activeHint&&card.contains(activeHint))hideFeatureHint();
     if(!card.hidden){shown++;if(flag.older)older++;if(flag.bad)bad++;}
   }
@@ -1103,8 +1188,8 @@ let pinnedBias=false;
 function hideBias(){pinnedBias=false;biasTip.hidden=true;}
 biasButton.addEventListener('focus',()=>{biasTip.hidden=false;});
 biasButton.addEventListener('blur',hideBias);
-gauge.addEventListener('pointerenter',()=>{if(!pinnedHint)biasTip.hidden=false;});
-gauge.addEventListener('pointerleave',()=>{if(!pinnedBias&&document.activeElement!==biasButton)hideBias();});
+gauge.addEventListener('pointerenter',()=>hoverHelp(gauge,()=>{if(!pinnedHint)biasTip.hidden=false;}));
+gauge.addEventListener('pointerleave',()=>{cancelHover(gauge);if(!pinnedBias&&document.activeElement!==biasButton)hideBias();});
 biasButton.addEventListener('click',()=>{pinnedBias=!pinnedBias;biasTip.hidden=!pinnedBias;});
 document.addEventListener('pointerdown',event=>{if(!gauge.contains(event.target))hideBias();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape')hideBias();});
@@ -1149,6 +1234,29 @@ function renderSpeedChoices(view){
   const state=scrollChoices(view.flags);
   group.hidden=!state;
   if(!state)return;
+  // Direct is a single opt-in. Keep the user's Enhanced curve intact
+  // underneath it, so comparing the two never changes their usual scroll.
+  const method=state.method,methods=$('method-options');
+  methods.hidden=typeof method?.selected!=='boolean';
+  const direct=method?.selected===true;
+  if(!methods.childElementCount){
+    for(const [trial,label,help] of [[false,'Enhanced','Flick to set a speed. Keep holding to scroll even when your hand stops.'],[true,'Direct','Move the Wand to scroll. Stop your hand to stop the page. No extra boost.']]){
+      const button=document.createElement('button');
+      button.type='button';button.dataset.method=String(trial);
+      button.onclick=()=>{if(!blocked(button)&&button.getAttribute('aria-pressed')!=='true')toggleFeature(button.choice);};
+      bindFeatureHint(button,()=>[label,help,'Both use the same click protection. Your app handles Back and Forward.']);
+      methods.append(button);
+    }
+  }
+  for(const button of methods.children){
+    const trial=button.dataset.method==='true';
+    button.choice=method;
+    const name=(trial?'Direct':'Enhanced')+(trial===method?.defaultValue?' · Default':'');
+    if(button.textContent!==name)button.textContent=name;
+    button.setAttribute('aria-pressed',String(trial===direct));
+    setBlocked(button,!method?.canToggle||method.state==='inactive'||featureBusy||featureUnknown);
+  }
+  options.hidden=direct;
   if(!options.childElementCount){
     for(const [id] of state.choices){
       const button=document.createElement('button');
@@ -1157,7 +1265,7 @@ function renderSpeedChoices(view){
       bindFeatureHint(button,()=>[button.textContent,button.explanation,'Pick one speed curve. Direction lock is separate.']);
       options.append(button);
     }
-    $('curve-links').append(flagLink('native-curve'),flagLink('smooth-page'),flagLink('scroll-latch'));
+    $('curve-links').append(flagLink('direct-scroll'),flagLink('scroll-brake'),flagLink('native-curve'),flagLink('smooth-page'),flagLink('scroll-latch'));
   }
   for(const [id,label,flag,help] of state.choices){
     const button=options.querySelector('[data-curve="'+id+'"]');
@@ -1168,12 +1276,12 @@ function renderSpeedChoices(view){
     setBlocked(button,!state.enabled||!flag?.canToggle||featureBusy||featureUnknown);
   }
   const current=state.choices.find(([id])=>id===state.selected)[1];
-  setLabel('curve-status',(state.enabled?'Selected · ':'Inactive · ')+current);
+  setLabel('curve-status',direct?(method.state==='inactive'?'Direct · Inactive':'Direct · The page stops with your hand'):(state.enabled?'Selected · ':'Inactive · ')+current);
 }
 
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
-  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
+  const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([actions?.features?.settings,view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
   setLabel('motion-notice',view.motionNotice);
   renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
   setBlocked($('feature-reset'),!view.available||featureBusy||featureUnknown);
@@ -1230,11 +1338,14 @@ function renderFeatures(now){
   renderDelay(view);
   renderSpeedChoices(view);
   if(updateAges)refreshAges();
+  const reset=$('feature-reset');
+  reset.setAttribute('aria-description',resetHelp().join(' '));
+  if(activeHint===reset)showFeatureHint(reset,resetHelp());
   // One flag can be named on several cards and in open help. Update them all
   // from the same receiver state, after every card exists.
   document.querySelectorAll('.flag-link,.flag-group').forEach(syncFlagLink);
   refreshDialogControl();
-  refreshBannerTest();
+  refreshChoices();refreshBannerTest();
   if(!movingPin)applyPins(main);
   orderCards($('feature-flags-compact'),[...more,$('older-flags'),...older,$('bad-flags'),...bad]);
   filterFeatures();
@@ -1323,39 +1434,58 @@ let pendingRevision=null,showedUpdateAt=0,lastEditAt=-Infinity,navigating=false;
 document.addEventListener('input',()=>{lastEditAt=performance.now()});
 const updateNotice=$('debug-update'),reloadButton=$('debug-reload'),reloadView=$('reload-view');
 const changingSettings=()=>featureBusy||actionsBusy||!!document.querySelector('dialog[open]');
-function reloadDebug(){
-  if(navigating||changingSettings())return;
-  navigating=true;
-  const wandDebug={revision:pendingRevision??pageRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
-    open:[...document.querySelectorAll('details')].map(d=>d.open),
-    filter:$('flag-filter').value,descriptions:$('flag-descriptions').checked};
-  history.replaceState({...history.state,wandDebug},'');
-  // If navigation never commits, this document remains alive. Recover
-  // once on a fresh poll. A stale page returned by the server gets the
-  // manual option without burning CPU in an automatic reload loop.
-  const retry=history.state?.wandRetry===pendingRevision;
+// Never write form values to the Receiver while recovering the page.
+// Each tab owns its own navigation state, including the current search.
+const sectionKey=node=>node.dataset.section||node.id;
+let checkingPage=false,retryAfter=0,failedRevision=null;
+function saveView(data){
+  try{history.replaceState(data,'');return true;}catch{return false;}
+}
+async function reloadDebug(button=null){
+  if(navigating||checkingPage||changingSettings())return;
   const target=pendingRevision;
-  setTimeout(()=>{
+  if(localMode){
+    checkingPage=true;
+    try{
+      const response=await fetch('/index.html',{cache:'no-store',signal:AbortSignal.timeout(2400)});
+      const html=await response.text();
+      const latest=html.match(/data-debug-revision="([a-f0-9]{24})"/)?.[1];
+      if(!response.ok||!latest||target&&latest!==target)throw Error();
+    }catch{
+      retryAfter=performance.now()+4000;
+      if(button)showFeatureHint(button,['Waiting for Wand Receiver. This view will reconnect automatically.']);
+      return;
+    }finally{checkingPage=false;}
+    // A control can change during the preflight. Never interrupt a write,
+    // an open demo or a pin drag, even when a new version has arrived.
+    if(navigating||target!==pendingRevision||changingSettings()||
+        (!button&&(performance.now()-lastEditAt<4000||document.querySelector(':active'))))return;
+  }
+  const wandDebug={revision:target??pageRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
+    sections:Object.fromEntries([...document.querySelectorAll('details')].filter(sectionKey).map(d=>[sectionKey(d),d.open])),
+    graph:document.querySelector('.graph-selected')?.dataset.feature,
+    filter:$('flag-filter').value,descriptions:$('flag-descriptions').checked};
+  if(!saveView({...history.state,wandDebug})&&!button){
+    failedRevision=target;return;
+  }
+  navigating=true;
+  const retry=history.state?.wandRetry===target;
+  // Keep this page usable when navigation never commits. Only one
+  // automatic retry can follow a stalled navigation to a given release.
+  const recover=()=>{
+    if(!navigating)return;
     navigating=false;
-    if(target && !retry && target===pendingRevision && history.state?.wandDebug?.revision===target){
+    window.stop();
+    if(target&&!retry&&target===pendingRevision&&history.state?.wandDebug?.revision===target){
       const {wandDebug,...other}=history.state;
-      history.replaceState({...other,wandRetry:target},'');
+      if(!saveView({...other,wandRetry:target}))failedRevision=target;
       showedUpdateAt=performance.now();
     }
-  },5000);
-  location.reload();
+  };
+  setTimeout(recover,5000);
+  try{location.reload()}catch{recover()}
 }
-for(const button of [reloadButton,reloadView])button.addEventListener('click',async()=>{
-  if(localMode&&performance.now()-lastRevisionAt>=3000){
-    try {
-      const response=await fetch('/index.html',{cache:'no-store',signal:AbortSignal.timeout(2400)});
-      if(!response.ok)throw Error();
-    } catch {
-      showFeatureHint(button,['Waiting for Wand Receiver. This view will reconnect automatically.']);return;
-    }
-  }
-  reloadDebug();
-});
+for(const button of [reloadButton,reloadView])button.addEventListener('click',()=>reloadDebug(button));
 function refreshDebug(response){
   const revision=response.headers.get('X-Wand-Debug'),reader=response.headers.get('X-Wand-Reader');
   serverRevision=revision;lastRevisionAt=performance.now();
@@ -1367,7 +1497,9 @@ function refreshDebug(response){
   // Keep polling through a stalled navigation. A failed automatic attempt
   // leaves Reload available, without repeatedly navigating the same tab.
   const action=debugRefresh({page:pageRevision,revision,previousReader,reader,
-    attempted:history.state?.wandDebug?.revision,busy:blocked(reloadButton)||!!pinnedHint||!!pinnedBias||!window.getSelection().isCollapsed||
+    attempted:failedRevision===revision?failedRevision:history.state?.wandDebug?.revision,
+    busy:blocked(reloadButton)||performance.now()<retryAfter||
+      (performance.now()-showedUpdateAt<12000&&(!!pinnedHint||!!pinnedBias||!window.getSelection()?.isCollapsed))||
       performance.now()-showedUpdateAt<4000 || !!document.querySelector(':active') ||
       performance.now()-lastEditAt<4000});
   previousReader=reader;
@@ -1388,12 +1520,25 @@ function restoreDebug(){
   const view=restoring;restoring=null;
   // A newer version may have landed while the browser was navigating.
   const {wandDebug,wandRetry,...other}=history.state;
-  if(view.revision===pageRevision)history.replaceState(other,'');
-  document.querySelectorAll('details').forEach((node,i)=>{if(typeof view.open[i]==='boolean')node.open=view.open[i];});
+  if(view.revision===pageRevision)saveView(other);
+  if(lastEditAt!==-Infinity)return;
+  // Older releases saved booleans by position. The delay breakdown
+  // inserted ahead of More must never move the search into Battery.
+  const legacy=['battery','more','processing','input-details','history','technical'];
+  if(view.open?.length===7)legacy.unshift('delay-budget');
+  const saved=view.sections??Object.fromEntries(legacy.map((k,i)=>[k,view.open?.[i]]));
+  for(const node of document.querySelectorAll('details')){
+    const value=saved[sectionKey(node)];
+    if(typeof value==='boolean')node.open=value;
+  }
   $('flag-filter').value=view.filter;
   $('flag-descriptions').checked=view.descriptions;
   $('feature-flags-compact').classList.toggle('expanded',view.descriptions);
   filterFeatures();
+  if(view.graph){
+    if(visuals)visuals.restoreSelection(view.graph);
+    else pendingGraph=view.graph;
+  }
   if(view.focus)$(view.focus)?.focus({preventScroll:true});
   window.scrollTo({left:view.x,top:view.y,behavior:'instant'});
 }
@@ -1403,6 +1548,7 @@ support();render();setInterval(render,100);
 if(localMode)import('./feature-visuals.mjs').then(({instruments})=>{
   visuals=instruments(controlHint,dialogControl);
   for(const {node,slot} of visualCards.values())visuals.attach(slot,node);
+  if(pendingGraph){visuals.restoreSelection(pendingGraph);pendingGraph=null}
 }).catch(error=>console.warn('Feature previews unavailable',error));
 
 // Local bridge mode is enabled only by the opt-in local hardware server.
@@ -1492,7 +1638,7 @@ function renderActions(){
   const card=batteryCard(battery,connected);
   for(const [key,text] of Object.entries(card)){const cell=document.querySelector(`[data-battery="${key}"]`);if(cell.textContent!==text)cell.textContent=text;cell.classList.toggle('unknown',text==='Unknown');}
   const pack=packLine(r58Profile?.battery);$('battery-pack').hidden=!pack;setLabel('battery-pack',pack);
-  setLabel('pointer-path',!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?'Puck tuning':'Unknown');
+  setLabel('pointer-path',!available?'Unknown':actions.pointerPath==='direct'?'Sense':actions.pointerPath==='tuned'?(actions.features?.device==='sense'?'Sense · filtered':'Puck tuning'):'Unknown');
 }
 async function pollActions(){
   const epoch=actionsEpoch;
@@ -1505,7 +1651,7 @@ async function pollActions(){
 $('button-check').addEventListener('click',async()=>{
   if(actionsBusy||!actions?.buttonCheck||!actions.connected)return;
   actionsBusy=true;actionsProblem='';renderActions();
-  try{const response=await fetch('/api/actions',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({checking:actions.buttonCheck.active!==true})});const result=await response.json();if(result?.available){actions=result;actionsReceived=performance.now();}if(result?.confirmed!==true)throw Error('unconfirmed');}
+  try{const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify({checking:actions.buttonCheck.active!==true})});const result=await response.json();if(result?.available){actions=result;actionsReceived=performance.now();}if(result?.confirmed!==true)throw Error('unconfirmed');}
   catch{actionsProblem='Wand Receiver did not confirm the button check. Showing its current state.';actionsProblemUntil=Date.now()+4000;}
   finally{actionsBusy=false;renderActions();}
 });
@@ -1513,7 +1659,7 @@ $('actions').addEventListener('click',async()=>{
   if(actionsBusy||actions?.available!==true)return;
   actionsBusy=true;actionsProblem='';renderActions();
   try{
-    const response=await fetch('/api/actions',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({paused:actions.paused!==true})});
+    const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({paused:actions.paused!==true})});
     const value=await response.json().catch(()=>null);
     if(value&&typeof value.available==='boolean'){actions=value;actionsReceived=performance.now();}
     if(!value?.confirmed)throw Error('unconfirmed');
@@ -1525,3 +1671,9 @@ async function loadR58Profile(){try{const response=await readDebug('/api/r58');r
 if(localMode){pollActions();loadR58Profile();}
 
 window.addEventListener('pagehide',()=>{++generation;closeCurrent();});
+
+// Reach this only once the controls and their recovery handlers exist.
+if(localMode){
+  document.documentElement.dataset.debugReady='true';
+  if(history.state?.wandStartup){const {wandStartup,...rest}=history.state;saveView(rest);}
+}

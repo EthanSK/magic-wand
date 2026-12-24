@@ -69,6 +69,7 @@ final class Harness {
  var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,downs=0,light=false
  var resizeCounts=[String:Int]()
  let holdTargetQueue=DispatchQueue(label:"test.hold-target")
+ static var banner=false
  static var scriptedRoles:[String]=[]
  static var debugPage=false,resizeEdge=false
  static var probeDelay=0.0
@@ -77,7 +78,7 @@ final class Harness {
   probes+=1
   if misses>0 {misses-=1;return WandHoldTargetProbe(options:options,bundleIdentifier:"test.custom-list",stop:"budget",milliseconds:63)}
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
-  return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
+  return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:banner ? "com.apple.notificationcenterui":"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
  }
  func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
   if to==1 && buttons==0 {downs+=1}
@@ -250,6 +251,23 @@ precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeResize
 precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true,singleHoldResize:false).target == .drag)
 precondition(WandHoldTarget.classify(roles:["AXScrollArea","AXSplitter"],singleHoldResize:false) == .scroll)
 precondition(WandHoldTarget.classify(roles:["AXSlider","AXScrollArea"],singleHoldResize:false) == .drag)
+func bannerMove(_ reverse: Bool, _ real: Bool=true, _ role:String="AXNotificationCenterBanner")->[String] {
+ Harness.banner=real
+ let h=touchWand(["AXGroup",role])
+ h.holdOptions.reverseBanners=reverse
+ h.receiveNativeEdge("1");wait(0.27)
+ for _ in 0..<12 {h.handleRaw("10000,2080,2680,1")}
+ let values=h.emitted
+ h.receiveNativeEdge("0")
+ precondition(!h.heldScroll.reversesBanner)
+ Harness.banner=false
+ return values
+}
+let regular=bannerMove(false),flipped=bannerMove(true)
+precondition(!regular.isEmpty && regular==bannerMove(true,false) && regular==bannerMove(true,true,"AXSlider"))
+precondition(flipped==regular.map { entry in
+ let xy=entry.split(separator:",").map {Int($0)!};return String(-xy[0])+","+String(xy[1])
+} && regular != flipped,"only horizontal movement on the recognised banner reverses")
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")
@@ -381,6 +399,22 @@ func touchWand(_ roles:[String],delay:Double=0)->Harness {
  precondition(h.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
  return h
 }
+// Compare cursor only and Accessibility without gating either result.
+do {
+ var counts=[String:Int]()
+ for kind in ["unavailable","moved","identity","image","other"] {
+  let study=WandResizeObservation()
+  study.cursor=kind;study.cursorTime=200;study.cursorCost=18
+  precondition(study.count(in:&counts)==nil)
+  study.applied=kind=="identity" || kind=="image"
+  study.target=kind=="identity" || kind=="other" ? "resize":"scroll"
+  study.targetTime=53000;study.targetApplied=kind != "moved"
+  precondition(study.count(in:&counts) != nil && study.count(in:&counts)==nil)
+ }
+ precondition(counts["decision.cursor.totalUs"]==400 && counts["decision.target.totalUs"]==106000)
+ precondition(counts["decision.neither.count"]==1 && counts["resize.both"]==1 && counts["resize.arrowOnly"]==1 && counts["resize.accessibilityOnly"]==1)
+ precondition(counts["read.image.maxUs"]==18 && counts["cursor.unavailable.totalUs"]==200 && counts["read.moved.count"]==1)
+}
 // An actual resize hit wins over a document, even on a horizontal
 // stroke which would normally start Back/Forward. — GPT-6.3 Astra
 for role in ["AXWebArea","AXScrollArea"] {
@@ -392,6 +426,9 @@ for role in ["AXWebArea","AXScrollArea"] {
  for _ in 0..<32 {h.handleRaw("10000,6700,0,1")}
  wait(0.04)
  precondition(h.heldScroll.dragging && Harness.wheelPairs.isEmpty && h.downs==1)
+ precondition(h.resizeCounts["attempted"]==1)
+ precondition(h.resizeCounts[cursorOnly ? "resize.arrowOnly":"resize.accessibilityOnly"]==1)
+ precondition(h.resizeCounts[cursorOnly ? "decision.cursor.count":"decision.target.count"]==1)
  h.receiveNativeEdge("0")
  precondition(h.buttons==0 && !h.heldScroll.active)
  Harness.resizeEdge=false
@@ -444,12 +481,9 @@ for roles in [scrollArea,plainText] {
  h.hasScreenshotTripleClick=false
  for (index,start) in [1.0,1.12,1.24,1.36].enumerated() {
   h.receiveNativeEdge("1",at:start)
-  precondition(!h.nativeClicks.awaitingThirdPress(at:start))
   if index==1 {precondition(h.buttons==1 && h.counts.last==1)}
   h.receiveNativeEdge("0",at:start+0.05)
   precondition(h.buttons==0 && h.downs==index+1)
-  precondition(h.nativeClicks.awaitingThirdPress(at:start+0.1) == (index==1))
-  precondition(!h.nativeClicks.awaitingThirdPress(at:start+0.351))
  }
  precondition(h.counts==[1,1,1,1,3,3,1,1])
 }
@@ -524,31 +558,39 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
  precondition(!tap.commands.contains{$0.contains("setMouseFollow(false)")},"a touch-wand tap never stops follow")
 }
 
-// The first release opens a physical-time window. No timer, replay or
-// reduction during a real second press. — GPT-6.3 Astra
+// Each short tap holds the aim for its own 300 ms, double and triple included.
+// The second press still drags from its first reading. — Claude Opus 5.6
 do {
  let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
  h.hasScreenshotTripleClick=false
- h.receiveNativeEdge("1",at:t);h.receiveNativeEdge("0",at:t+0.04)
- let g=h.recenterGesture, f=h.motionFilter
+ let f=h.motionFilter
  f.path = .direct;f.hasDirectPointerSmoothing=false;f.hasPointerAcceleration=false
- func step(_ units:Int,_ time:Double)->Int {
-  f.sample(rawX:134*units,rawY:0,microseconds:10000,held:false,resetState:true,
-           betweenClicks:g.awaitingSecondPress(at:t+time) || h.nativeClicks.awaitingThirdPress(at:t+time))!.x
+ func moves(_ units:Int,_ time:Double,fresh:Bool=false,down:Bool=false)->Bool {
+  let before=h.emitted.count,flags=(down ? 1:0)+(fresh ? 2:0)
+  h.handleRaw("10000,\\(134*units),0,\\(flags)",sampleTime:t+time)
+  return h.emitted.count>before
  }
- precondition(step(2,0.05)==0 && step(2,0.33)==0 && step(2,0.35) != 0)
- precondition(step(12,0.08)==step(12,0.4) && step(12,0.08) != 0)
- f.hasButtonJoltGuard=false;precondition(step(2,0.16) != 0)
- f.hasButtonJoltGuard=true
- h.receiveNativeEdge("1",at:t+0.17)
- precondition(g.isSecondPress && step(2,0.18) != 0)
- h.receiveNativeEdge("0",at:t+0.21)
- precondition(step(2,0.22)==0 && step(2,0.50)==0 && step(2,0.52) != 0)
- precondition(step(12,0.29)==step(12,0.55))
- f.hasButtonJoltGuard=false;precondition(step(2,0.32) != 0)
- f.hasButtonJoltGuard=true;h.nativeClicks.cancel();precondition(step(2,0.37) != 0)
- g.cancel();_=g.edge(down:true,now:1);_=g.edge(down:false,now:1.24)
- precondition(!g.awaitingSecondPress(at:1.25))
+ func tap(_ time:Double) {h.receiveNativeEdge("1",at:t+time);h.receiveNativeEdge("0",at:t+time+0.05)}
+ for start in [0.0,0.2,0.4] {
+  tap(start)
+  precondition(!moves(30,start+0.12,fresh:true) && !moves(30,start+0.13) && !moves(-25,start+0.14))
+ }
+ precondition(h.counts==[1,1,1,1,3,3] && h.buttons==0)
+ precondition(!moves(2,0.74,fresh:true) && moves(2,0.76,fresh:true),"the triple holds for 300 ms, then lets go")
+ tap(1)
+ let stroke=(0..<6).map{moves(30,1.13+Double($0)*0.01,fresh:$0==0)}
+ precondition(stroke==[false,false,false,true,true,true])
+ h.receiveNativeEdge("1",at:t+1.2)
+ precondition(h.buttons==1 && moves(2,1.21,fresh:true,down:true),"a second-press drag is unchanged")
+ h.receiveNativeEdge("0",at:t+1.25)
+ precondition(!moves(30,1.33,fresh:true))
+ tap(2);h.receiveNativeEdge("1",at:t+2.2)
+ h.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"test lost input",released:false)
+ precondition(h.buttons==0 && moves(2,2.21,fresh:true),"lost input leaves no hold")
+ h.receiveNativeEdge("1",at:t+3);h.receiveNativeEdge("0",at:t+3.3)
+ precondition(moves(2,3.31,fresh:true),"a long press is not a tap")
+ f.hasButtonJoltGuard=false;tap(4)
+ precondition(moves(2,4.12,fresh:true),"off is unchanged")
 }
 // Ethan: "double click to do the normal click and drag action". The first tap
 // clicks; a held second press is an immediate native press, even over a
@@ -706,6 +748,16 @@ tapped.receiveNativeEdge("1",at:tt);tapped.receiveNativeEdge("0",at:tt+0.05)
 wait(0.2)
 precondition(tapped.downs==1 && tapped.buttons==0 && !tapped.heldScroll.active,"a released tap cannot be turned into a drag by its answer")
 Harness.probeDelay=0
+do {
+let live=Harness();precondition(live.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
+live.controlVersion = .sustainedV3;live.heldScroll.hasDirectScrolling=true
+live.beginMouseButtonHold(now:ProcessInfo.processInfo.systemUptime)
+for _ in 0..<12 {live.handleRaw("10000,0,2680,1")}
+wait(0.25);Harness.wheelPairs=[]
+for _ in 0..<5 {live.handleRaw("10000,0,2680,1")}
+precondition(Harness.wheelPairs.count==5,"Direct sends with the reading, not the next timer tick")
+live.handleRaw("10000,0,2680,0")
+}
 print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));

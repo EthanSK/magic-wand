@@ -31,7 +31,7 @@ final class Harness {
  let anchor=CGPoint(x:20,y:30)
  func currentPointerOrigin()->CGPoint{anchor}
  ${methods}
- func sample(x:Double,y:Double,now:Double){heldScroll.confirmHeld(now:now);_=heldScroll.sample(x:x,y:y,dt:0.01,now:now);finishHorizontalStrokeIfNeeded()}
+ func sample(x:Double,y:Double,now:Double){heldScroll.confirmHeld(now:now);_=heldScroll.sample(x:x,y:y,dt:0.01,now:now);finishHorizontalStrokeIfNeeded();if heldScroll.hasDirectStep(now:now) {tick(now)}}
  func tick(_ now:Double){let v=heldScroll.continuation(now:now);if v.x != 0 || v.y != 0 {postSustainedScroll(x:v.x,y:v.y,at:anchor)}}
 }
 func expect(_ ok:Bool,_ message:String){if !ok {print("FAIL: "+message);fflush(stdout);exit(1)}}
@@ -41,6 +41,104 @@ expect(wheel.count==2 && wheel.allSatisfy(ordinaryPage),"line builder has no pre
 expect(wheel[0].getIntegerValueField(.scrollWheelEventDeltaAxis2)==1 && wheel[1].getIntegerValueField(.scrollWheelEventDeltaAxis1) == -2,"exact separate wheel line values")
 expect(wheel.allSatisfy{$0.location==CGPoint(x:20,y:30)},"wheel builder preserves the anchor")
 
+do {
+    let h=Harness(),c=h.heldScroll
+    c.hasDirectScrolling=true;c.hasEarlyRecognition=false
+    c.begin(now:0,sustain:true,hasContextualMouseHold:true)
+    for i in 1...21 {h.sample(x:0,y:10,now:Double(i)/100)}
+    expect(h.posted.isEmpty,"tap window stays quiet")
+    for i in 22...71 {
+        let before=h.posted.count
+        h.sample(x:0,y:10,now:Double(i)/100)
+        expect(h.posted.count==before+1,"each reading moves the page on arrival")
+    }
+    expect(dy(h.posted[0])<=5 && abs(h.posted.map(dy).reduce(0,+)-240)<=1,"true travel, no opening jump")
+    h.posted=[]
+    for i in 0..<5 {h.sample(x:0,y:10,now:0.90+Double(i)/10000)}
+    expect(h.posted.count==5 && h.posted.allSatisfy{dy($0)<=5},"late readings each count once")
+    h.posted=[];h.tick(1.0);h.tick(1.02)
+    expect(h.posted.isEmpty,"the timer has nothing to replay")
+}
+for sign in [-1.0,1.0] {
+    func swipe(_ direct:Bool)->[NSEvent] {
+        let h=Harness(),c=h.heldScroll
+        c.hasDirectScrolling=direct;c.hasNativeScrollCurve=true
+        c.begin(now:0,sustain:true,hasContextualMouseHold:true)
+        expect(c.timerInterval==WandSustainedScroll.wheelInterval,"same swipe clock")
+        for i in 1...200 {
+            let t=Double(i)/100
+            h.sample(x:i>=130 && i<160 ? sign*80:0,y:i<=40 ? 20:0,now:t)
+            if i%2==0 {h.tick(t)}
+        }
+        return h.posted.map{NSEvent(cgEvent:$0)!}.filter{!$0.phase.isEmpty}
+    }
+    let a=swipe(true),b=swipe(false)
+    expect(!a.isEmpty && a.map(\\.scrollingDeltaX)==b.map(\\.scrollingDeltaX) && a.map(\\.phase)==b.map(\\.phase),"same swipe after Direct")
+}
+do {
+    let h=Harness(),c=h.heldScroll
+    c.hasDirectScrolling=true;c.begin(now:0,sustain:true)
+    for i in 1...50 {h.sample(x:10,y:10,now:Double(i)/100)}
+    expect(!h.posted.isEmpty && !h.nativeScroll.active && h.posted.allSatisfy{
+        dy($0) != 0 && $0.getIntegerValueField(.scrollWheelEventPointDeltaAxis2)==dy($0)},"diagonal keeps both axes")
+}
+do {
+    let f=WandMotionFilter();f.path = .direct
+    precondition(f.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,1,1]))
+    let steady=WandHeldScroll(),raw=WandHeldScroll();var a=0,b=0
+    for c in [steady,raw] {c.hasDirectScrolling=true;c.hasEarlyRecognition=false;c.begin(now:0,sustain:true)}
+    for i in 1...300 {
+        let t=Double(i)/100,rate=i<=50 ? 20:0.2+0.6*sin(t*20*Double.pi)
+        let s=f.sample(rawX:0,rawY:Int((rate*134).rounded()),microseconds:10000,held:false,resetState:false)!
+        steady.confirmHeld(now:t);raw.confirmHeld(now:t);_=steady.sample(y:s.angularY,dt:0.01,now:t,share:s.pointerShare);_=raw.sample(y:s.angularY,dt:0.01,now:t)
+        let p=steady.continuation(now:t).y,q=raw.continuation(now:t).y
+        if i>150 {a+=Int(abs(p));b+=Int(abs(q))}
+    }
+    expect(b>8 && a*4<=b,"a resting hand does not creep the page")
+}
+
+// Direct and Enhanced use the same click protection and native sideways path.
+// Once qualified, twice the hand speed over half the time travels as far.
+for hz in [100,104,208,416] {
+    let dt=1/Double(hz)
+    func directTravel(_ rate:Double,_ count:Int)->Int {
+        let h=Harness(), c=h.heldScroll
+        c.hasDirectScrolling=true;c.hasEarlyRecognition=false
+        c.hasNativeScrollCurve=true;c.hasSmoothPageScroll=true
+        c.begin(now:0,sustain:true,hasContextualMouseHold:true)
+        var total=0
+        var n=0
+        func advance(_ speed:Double)->Int {
+            n+=1
+            let now=Double(n)*dt
+            c.confirmHeld(now:now)
+            _=c.sample(y:speed,dt:dt,now:now)
+            let delta=c.continuation(now:now)
+            expect(delta.x==0 && (delta.y==0 || c.lastStepWasFine),"direct uses only pixel units")
+            return Int(delta.y)
+        }
+        for i in 1...hz/2 {let v=advance(12);if Double(i)*dt<0.22 {expect(v==0,"protect taps")}}
+        for _ in 0..<count {total+=advance(rate)}
+        for _ in 0..<hz/2 {expect(advance(0)==0,"no movement at rest")}
+        var reverse=0
+        for _ in 0..<hz/4 {reverse+=advance(-4)}
+        expect(abs(reverse+48)<=1,"reverse without a flick")
+        _=c.end(now:Double(n)*dt)
+        expect(c.continuation(now:Double(n+1)*dt)==(0,0),"no release tail")
+        return total
+    }
+    expect(abs(directTravel(4,hz/2)-96)<=1 && abs(directTravel(8,hz/4)-96)<=1,"equal distances, no acceleration")
+}
+do {
+    let h=Harness(),c=h.heldScroll
+    c.hasDirectScrolling=true;c.begin(now:0,sustain:true,hasContextualMouseHold:true)
+    for i in 1...45 {let now=Double(i)/100;h.sample(x:0,y:6,now:now);h.tick(now)}
+    expect(!h.posted.isEmpty && h.posted.allSatisfy{NSEvent(cgEvent:$0)?.hasPreciseScrollingDeltas==true},"native precise deltas")
+    _=c.end(now:0.46);h.posted.removeAll()
+    c.begin(now:1,sustain:true,hasContextualMouseHold:true)
+    for i in 1...35 {let now=1+Double(i)/100;h.sample(x:120,y:0,now:now);h.tick(now)}
+    expect(h.nativeScroll.active && !h.posted.isEmpty,"sideways native gesture stays active")
+}
 // The output unit change must preserve the existing stroke-to-speed mapping.
 // Fractional wheel travel remains in the controller; late ticks retain their cap.
 let lines=WandHeldScroll(),pixels=WandHeldScroll();lines.begin(now:0,sustain:true);pixels.begin(now:0,sustain:true)
@@ -441,6 +539,53 @@ for sign in [-1.0,1.0] {
     expect(abs(page.velocityY)>abs(original),"brisk repeat accelerates again")
     feed(0,0.4);feed(-55,0.2)
     expect(page.velocityY*sign<0,"real reversal still reverses")
+   }
+  }
+ }
+}
+// Identical movements with the switch off/on. A return is part of the
+// flick, never a new burst after a pause, in either screen direction.
+for hz in [100.0, 167, 208, 416] {
+ for sign in [-1.0,1.0] {
+  for smoothed in [true,false] {
+   for enabled in [false,true] {
+    let page=WandSustainedScroll()
+    page.hasScrollBrake=enabled; page.hasSmoothing=smoothed; page.hasNativeScrollCurve=true
+    page.hasScrollDirectionLock=true
+    var time=0.0, forwardSteps=0
+    func feed(_ y:Double,_ seconds:Double,check:Bool=false){
+     for _ in 0..<Int((hz*seconds).rounded()) {
+      time+=1/hz;page.sample(x:0,y:sign*y,dt:1/hz,now:time)
+      let delta=page.tick(now:time)
+      if check && enabled {
+       expect(delta.0==0 && sign*Double(delta.1)>=0,"gentle return sent a reverse step")
+       if delta.1 != 0 {forwardSteps+=1}
+      }
+     }
+    }
+    feed(95,0.22)
+    let a=sign*page.velocityY
+    feed(-15,0.32,check:true)
+    let b=sign*page.velocityY
+    feed(-15,0.25,check:true)
+    let c=sign*page.velocityY
+    if enabled {
+     expect(a>b && b>c && c>0 && forwardSteps>0,"brake must reduce speed progressively")
+     feed(0,0.25)
+     expect(page.velocityY*sign==c,"hold slower speed")
+     feed(-15,0.38)
+     expect(page.velocityY*sign<0,"fresh slow reversal after pause")
+     page.reset(now:time);feed(95,0.22);feed(-16,0.31);feed(-100,0.06)
+     expect(page.velocityY*sign<0,"braking grows into a reversal")
+     page.reset(now:time);feed(95,0.22);feed(-100,0.12)
+     expect(page.velocityY*sign<0,"fast reversal")
+     page.reset(now:time);feed(95,0.22);feed(-12,0.1)
+     expect(page.velocityY*sign==a,"ignore short recoil")
+     page.reset(now:time);feed(10,0.32);feed(-12,0.38)
+     expect(page.velocityY*sign<0,"slow pages still reverse")
+     page.reset(now:time);feed(95,0.22);feed(0,0.1);feed(-10,0.45)
+     expect(page.velocityY*sign<0,"stop then reverse")
+    } else {expect(c<0,"off keeps the original reversal")}
    }
   }
  }

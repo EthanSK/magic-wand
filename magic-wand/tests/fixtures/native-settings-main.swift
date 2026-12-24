@@ -45,7 +45,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.reverseBannerDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -94,7 +94,7 @@ precondition(state.unavailableReason(.flickScroll) == "Use Control V1.", "V3 ign
 precondition(state.unavailableReason(.tapToClick) == nil && state.unavailableReason(.pointerSensitivity) == nil)
 let status = state.status
 precondition((status["values"] as? [String: Any])?["pointerSensitivity"] as? Int == 100)
-precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["automaticCalibration", "controlDrag", "debugBeamDrag", "earlyScroll", "elevationGain", "flickScroll", "gyroRotation", "headerDrag", "nativeTripleClick", "notificationDrag", "op1Aim", "padFreeDoubleClick", "pointerPlayback", "quietMouseHold", "screenshotCursor", "sensorRate", "singleHoldResize", "upwardAim"])
+precondition((status["unavailable"] as? [String: Any])?.keys.sorted() == ["automaticCalibration", "controlDrag", "debugBeamDrag", "earlyScroll", "elevationGain", "flickScroll", "gyroRotation", "headerDrag", "nativeTripleClick", "notificationDrag", "op1Aim", "padFreeDoubleClick", "pointerPlayback", "quietMouseHold", "reverseBannerDrag", "screenshotCursor", "screenshotPreview", "sensorRate", "singleHoldResize", "upwardAim"])
 print("PASS: current values and availability")
 
 // Trials have no save; an explicit saved choice wins even if the effective
@@ -300,11 +300,12 @@ precondition(mode(experimentURL) == 0o600)
 print("PASS: experiment Tap to click")
 
 // The latest compiled defaults are independent of a user's saved/session values.
-for key in [WandSetting.pointerDuringHUD,.pointerFiltering,.finePageScroll,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
+for key in [WandSetting.directScrolling,.pointerDuringHUD,.pointerFiltering,.finePageScroll,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
 precondition(state.defaults[WandSetting.smoothPageScroll.rawValue] as? Bool == false)
-for key in [WandSetting.hudColours, WandSetting.parkedHUDTouch,.nativeScrollCurve,.holdingStillDetection,.scrollDirectionLock,.touchLight,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.touchToMove,.fractionalPointer,.longGapProtection] {precondition(state.defaults[key.rawValue] as? Bool == true)}
-precondition(state.defaults["notificationDrag"] as? Bool == false)
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.screenshotCursor,.circleScreenshot,.hudColours, .parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+for key in [WandSetting.earlyScroll,.scrollBrake,WandSetting.hudColours, WandSetting.parkedHUDTouch,.nativeScrollCurve,.holdingStillDetection,.scrollDirectionLock,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+precondition(state.defaults["longGapProtection"] as? Bool == false)
+precondition(state.defaults["notificationDrag"] as? Bool == true && state.defaults["reverseBannerDrag"] as? Bool == true)
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.reverseBannerDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.screenshotCursor,.screenshotPreview,.circleScreenshot,.hudColours, .parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection,.directScrolling,.scrollBrake] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)
@@ -329,7 +330,9 @@ for hz in [104,208,416,208] {
  try rateControl.change(.sensorRate,.number(hz),scope:.session)
  precondition(rateControl.state.number(.sensorRate)==hz && rateOwner.saved.isEmpty)
 }
+precondition((rateControl.state.status["resetValues"] as? [String:Int])==["sensorRate":416])
 try rateControl.resetSession()
+precondition(rateControl.state.resetValues.isEmpty)
 precondition(rateControl.state.number(.sensorRate)==416 && rateControl.sessionValues.isEmpty)
 for bad in [0,105,169,833,6660] {
  expectError(.invalid(.sensorRate),{try rateControl.change(.sensorRate,.number(bad),scope:.session)},"unsupported sensor rate")
