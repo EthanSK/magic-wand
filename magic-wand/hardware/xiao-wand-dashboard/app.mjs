@@ -1036,12 +1036,12 @@ function finishPin(commit){
 }
 window.addEventListener('blur',()=>finishPin(false));
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&movingPin){finishPin(false);hideFeatureHint();e.preventDefault()}},true);
-function attachHandle(label,card,flag){
+function attachHandle(card,flag){
   const grip=document.createElement('button');
   grip.type='button';grip.id='wand-debug-reorder-'+flag.id;grip.className='pin-grip';
   grip.setAttribute('aria-label','Move '+flag.label);
   controlHint(grip,'Hold the dots and drag onto another card. Let go when you see the new position. With the Wand, keep touching the pad. You can also use the arrow keys, Home or End. Escape cancels.');
-  label.append(grip);
+  card.append(grip);
   grip.onkeydown=e=>{
     if(movingPin||e.metaKey||e.altKey||e.ctrlKey)return;
     const i=[...pinList.children].indexOf(card),count=pinList.children.length;
@@ -1091,7 +1091,6 @@ function createFeatureCard(flag){
     use.setAttribute('href','#icon-'+flag.id);svg.append(use);card.append(svg);
   }
   const status=document.createElement('div');status.className='feature-status';
-  if(flag.large)attachHandle(label,card,flag);
   if(flag.diagnostic){
     const tag=document.createElement('button');
     tag.type='button';tag.className='debug-badge';tag.textContent='Debug';
@@ -1155,6 +1154,7 @@ function createFeatureCard(flag){
   ],'You wanted to see clicks without losing the recording signal.');
   if(flag.id==='notification-drag')attachBannerTest(status);
   card.append(label,value,button,note,status);
+  if(flag.large)attachHandle(card,flag);
   const info=document.createElement('button'),name=document.createElement('span');
   info.type='button';info.className='flag-help';info.textContent='?';
   info.setAttribute('aria-controls',flagTip.id);label.append(name,info);

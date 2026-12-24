@@ -1112,64 +1112,13 @@ struct WandAimSteadying {
     }
 }
 
-/// Keep clicks steady. Ethan wants no motion escape after a tap, even
-/// for a flick. A held second press is also how he selects text, so only
-/// an actual native drag can use the earlier straight-stroke test.
-/// Never defer the button events or replay suppressed pointer travel.
+/// Ethan wants the 200 ms hold *between* taps, even through a flick.
+/// The repeat press also starts a native drag. Waiting for a straight stroke
+/// here used to lose slow or fast selection moves. Once the drag owns input
+/// it wins immediately, even though the next release may still count as a tap.
 enum WandTapGuard:Equatable {
     static let seconds=0.200
     case parked
-    case selecting(press:Double)
-}
-
-struct WandClickSteadiness {
-    /// Filter degrees: about nine points at fine speed, just past the eight
-    /// points already treated as a button jolt.
-    static let travel=0.3,straight=0.9,stillGoing=0.8
-    // A fast kick can stay straight through all four readings. Ethan
-    // wants that flick ignored even when a quick second or third press
-    // already owns a native drag. Only a controlled stroke can unlock it.
-    // Once dragging, never limit speed. Do not extend the 200 ms deadline.
-    static let flickSpeed=45.0
-    static let seconds=0.0359,window=0.100,readings=3
-    private var click:Double?,released=false
-    private var recent:[(x:Double,y:Double,dt:Double)]=[]
-
-    mutating func reset() {click=nil;released=false;recent.removeAll(keepingCapacity:true)}
-
-    mutating func holds(_ protection:WandTapGuard?,x:Double,y:Double,seconds dt:Double)->Bool {
-        guard case .selecting(let next)=protection else {
-            if click != nil {reset()}
-            return protection == .parked
-        }
-        if click != next {reset();click=next}
-        if released {return false}
-        // Ignore a gap rather than treating a missing run of samples as
-        // strong evidence. Bound the history even for a malformed rate.
-        guard dt>0,dt<Self.seconds,hypot(x,y)<Self.flickSpeed else {recent.removeAll(keepingCapacity:true);return true}
-        if recent.count>=64 {recent.removeFirst()}
-        recent.append((x*dt,y*dt,dt))
-        var time=0.0
-        for step in recent {time+=step.dt}
-        while recent.count>Self.readings && time>Self.window {time-=recent.removeFirst().dt}
-        var sx=0.0,sy=0.0,path=0.0,peak=0.0
-        // Count only the stroke itself. Otherwise 70 ms at rest followed
-        // by a single late knock already looks like a long straight move.
-        let current=hypot(x,y)
-        var count=0,travelTime=0.0
-        for step in recent.reversed() {
-            let length=hypot(step.x,step.y),speed=length/step.dt
-            if speed<max(0.05,current*0.10) {break}
-            sx+=step.x;sy+=step.y;path+=length;peak=max(peak,speed)
-            count+=1;travelTime+=step.dt
-        }
-        // Six readings at 167 Hz take 35.928 ms. Include that sixth one.
-        let net=hypot(sx,sy)
-        guard count>=Self.readings,travelTime>=Self.seconds,net>=Self.travel,
-              net>=path*Self.straight,current>=peak*Self.stillGoing else{return true}
-        released=true;recent.removeAll(keepingCapacity:true)
-        return false
-    }
 }
 
 final class WandMotionFilter {
@@ -1213,7 +1162,6 @@ final class WandMotionFilter {
     var restingAfterClick:Bool {postClickStillness.active}
     var hasSenseFiltering=false
     private var steadying=WandAimSteadying()
-    private var clickSteadiness=WandClickSteadiness()
     // Keep smoothing's blocked contribution out of future pointer steps.
     // The shared signal still feeds HUD movement and click evidence.
     private var blockedX=0.0,blockedY=0.0
@@ -1259,7 +1207,7 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){steadying.reset();clickSteadiness.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    func reset(){steadying.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
     func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
@@ -1295,8 +1243,7 @@ final class WandMotionFilter {
         let tunedX=max(-4095,min(4095,countX)),tunedY=max(-4095,min(4095,countY))
         let tunedHighY=stepY*v[2]*v[3]*(v[4]+(1-v[4])*blend*blend*(3-2*blend))*v[12]
         // Keep stop, wheel and HUD measurements independent of click protection.
-        let clickHeld=hasButtonJoltGuard && !held && applyStillness &&
-            clickSteadiness.holds(tapGuard,x:x,y:y,seconds:dt)
+        let clickHeld=hasButtonJoltGuard && !held && applyStillness && tapGuard == .parked
         let filtering=path == .tuned && hasSenseFiltering
         guard path == .direct || filtering else {
             return .init(x:clickHeld ? 0:tunedX,y:clickHeld ? 0:tunedY,intent:active,angularX:x*v[11],angularY:y*v[12],highX:highX,stopX:tunedX,stopY:tunedY,
@@ -1519,11 +1466,11 @@ final class WandRecenterGesture {
     // window can outlast the pointer hold. A press after a double still
     // needs protection even though recentering has consumed lastRelease.
     func tapGuard(at now:Double,dragging:Bool)->WandTapGuard? {
-        guard let tapAt,now>=tapAt else{return nil}
+        guard !dragging,let tapAt,now>=tapAt else{return nil}
         if let press=pressedAt {
             guard press>=tapAt,press<=tapAt+WandTripleClick.window,
                   now>=press,now<press+WandTapGuard.seconds else{return nil}
-            return dragging ? .selecting(press:press):.parked
+            return .parked
         }
         return now<tapAt+WandTapGuard.seconds ? .parked:nil
     }
@@ -2553,6 +2500,12 @@ final class WandHeldScroll {
     // Capture the owner at press time; opening a HUD later must not turn a
     // native release into an endpoint click. Written by GPT-6.1 Sol.
     private(set) var hasNativeMouseDrag=false
+    // A recognised banner gets a swipe at a fixed point, never a pointer drag.
+    // Include the first qualified contextual sample before startDrag posts down.
+    func ownsPointerDrag(now:Double)->Bool {
+        active && !bannerSwipe && (hasNativeMouseDrag || dragging ||
+            (!scrollable && !resolving && qualified(now:now)))
+    }
     // Ethan's current touch profile: tap, then hold the second press to scroll.
     // Keep this press-time owner through release and HUD changes. — GPT-6.1 Sol
     private(set) var hasExplicitMouseScroll=false

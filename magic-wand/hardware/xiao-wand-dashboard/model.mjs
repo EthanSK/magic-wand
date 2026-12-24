@@ -101,8 +101,8 @@ const DELAYS = Object.freeze({
     "Late moves only","+0–50 ms","Late steps need time to play in order.","On-time moves do not wait. This can add up to 50 ms after a stall. It replaces output smoothing and catch-up."],
   dropJoltGuard:['35 ms on contact · 120 ms on release','Overlaps click protection','Watch for a dip on contact or a bump up on release. Ignore up to 16 ms of that bump, even if it’s sharp. The click and drop happen immediately.',
     "Contact or release","+0 ms to drop","These are the brief moments when your thumb can tip the Wand. The pointer never waits for a future touch.","Only the brief vertical bump is ignored. It is never played back. With Touch to move on, lifting already stops the pointer. This cannot undo motion that happened before the pad reported a change."],
-  buttonJoltGuard:['50 ms on press · 10 ms on a second press to drag · 70 ms on release · 200 ms after a tap','Overlaps the hold decision','After each tap, even a flick stays put. Hold the next press and move steadily to drag.',
-    "After taps","+0 ms to click · up to 200 ms to move","A tiny bump can move the pointer off the target before the next click. Letting every quick movement through could spoil a double or triple click.","The 70 ms release guard fits inside the 200 ms hold. On a repeat press, a controlled drag can move after about 36–40 ms of steady readings. A flick or a very slow start can take the full 200 ms. The click itself never waits for this."],
+  buttonJoltGuard:['50 ms on press · 70 ms on release · 200 ms after a tap · 0 ms for a drag','Overlaps the hold decision','Between taps, a bump cannot move the pointer. Hold the next press to drag straight away.',
+    "After taps","+0 ms to click · up to 200 ms to move","A tiny bump can move the pointer off the target before the next click. Letting every quick movement through could spoil a double or triple click.","The 70 ms release guard fits inside the 200 ms hold. A drag ends the hold immediately. You can select text straight away, but a bump while you hold the second press can move the pointer too. Clicks go through immediately."],
   heldScrolling:['220 ms to tell a tap from a hold','Overlaps click protection','Both start at the press. A clear scroll can start sooner. Slow movement can take longer to recognise.',
     "Start of a hold","Up to +220 ms","The same button can click, drag or scroll. Moving clearly in one direction helps the Wand decide earlier.","Both clocks start when you press. This compares the usual hold threshold with any overlapping press guard. Movement may still be too small to recognise."],
   tapToClick:['200 ms of stillness','Can follow pointer smoothing','A fast stop can click sooner. This only affects automatic clicks.',
@@ -223,7 +223,7 @@ const experiments={
   'resume-hud':'Try Copy and Paste. On lets you point elsewhere immediately. Turn this off to keep it selected for another adjustment.',
   'parked-hud':'Hold the HUD key and release in the centre. On gives the pad and mouse click to the menu. Turn this off to use the desktop pointer.',
   'drop-guard':'Tap or lift your thumb. The Wand ignores small bumps, which may also hide a tiny correction. Turn this off to compare.',
-  jolt:'Try three taps on a word. The pointer stays still for 200 ms after a tap, which can slow a new drag. Turn this off to compare.',
+  jolt:'Try three taps on a word. Now tap once and hold the next press to drag. The pointer stays still between taps and moves as soon as you drag.',
 };
 // Ethan calls a switch Debug when it measures something without changing
 // control behaviour. An experiment can also be a diagnostic. Keep both cues.
@@ -650,7 +650,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "automaticCalibration": "Checks all three directions while resting. Off keeps your last calibration.",
   "headerDrag": "On checks the area around the window buttons when the app gives no clearer answer. Off skips that check. Drag speed stays the same.",
   "controlDrag": "On gives these controls priority over scrolling the page. Off checks what’s behind the control. You can still tap and hold the second click to drag.",
-  "notificationDrag": "On drags a recognised banner with the pointer. Off leaves the swipe to macOS. The Wand corrects sideways movement only on recognised Mac banners. Use Send test notification to practise.",
+  "notificationDrag": "The Wand keeps the pointer still and sends a sideways swipe to the banner. Your Mac decides whether to dismiss it. Off uses ordinary scrolling. Use Send test notification to practise.",
   "debugBeamDrag": "On lets you drag the beam and pinned card handles with one hold. Off lets the page scroll. The Wand in the sky follows your pointer either way.",
   "earlyScroll": "Off gives a click the usual 220 ms. On can recognise a clear vertical page stroke or a supported sideways swipe sooner. It affects when you start. Direction lock keeps the other axis quiet. Neither changes your scrolling speed.",
   "elevationGain": "On makes up for sideways motion lost when pointing up. Off keeps the same speed multiplier at all angles. Pointing upwards controls direction separately.",
@@ -667,7 +667,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "fractionalPointer": "Off drops the fraction left after each movement. Very small moves can disappear.",
   "longGapProtection": "On counts at most 25 ms of a 50 ms gap at the usual limit. That can shorten a steady move. Off counts the full gap, which can overshoot if your speed changed. Neither waits for a reading.",
   "dropJoltGuard": "On release, a sharp kick straight up is ignored for up to 16 ms, a kick at 30° for 8 ms and a sideways move for none. Keep clicks steady handles the longer pause between taps. Up means up on screen, even when you twist the Wand. It never delays the drop.",
-  "buttonJoltGuard": "The pointer stays still for 200 ms after every tap. The Wand still recognises taps up to 300 ms apart. Tap twice off the pad to double-click. To select text, touch the pad, tap, then hold the next press and move steadily. A steady drag can start early. A sudden flick cannot. Blocked movement never catches up.",
+  "buttonJoltGuard": "The pointer stays still for up to 200 ms between taps. The Wand recognises taps up to 300 ms apart. To select text, touch the pad, tap, then press again and drag. The drag takes over immediately. Movement blocked between taps is discarded.",
   "swapBottomKeys": "Off restores the bottom-left HUD and bottom-right Agent Flow buttons."
 };
 
@@ -857,7 +857,7 @@ export function receiverFeatures(actions,ageMs=0){
   fixed('fractional-steps','Fractional pointer movement',sense&&typeof native==='boolean'?true:undefined,'Keep tiny movements until they add up to a full pointer step.',!direct);
   fixed('sensor-step-limit','Long-gap protection',sense&&typeof native==='boolean'?true:undefined,'Limit how far the pointer can jump after a late reading.',!direct);
   fixed('drop-guard','Steady taps and releases',facts?.settings?.values?.dropJoltGuard,'Ignore a quick dip when you press and an upward kick when you let go.',!sense);
-  fixed('jolt','Keep clicks steady',facts?.settings?.values?.buttonJoltGuard,'Keep the pointer still for 200 ms after each tap. Hold the next press and move steadily to drag sooner.');
+  fixed('jolt','Keep clicks steady',facts?.settings?.values?.buttonJoltGuard,'Keep the pointer still between taps. Tap and hold the next press to drag straight away.');
   fixed('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Use smaller steps after the first line of a slow scroll.',!pageScrolling||smooth||handScroll);
   fixed('circle-shot','Draw to screenshot',facts?.settings?.values?.circleScreenshot,'Hold the top-left key to draw. Release to save the area.',!sense);
   fixed('shot-cursor','Show cursor in Wand screenshots',facts?.settings?.values?.screenshotCursor,'Keep the pointer visible while drawing and include it in the screenshot. Off hides it until you finish.',!sense||facts?.settings?.values?.circleScreenshot===false);

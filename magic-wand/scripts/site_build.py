@@ -254,7 +254,7 @@ def tuning_rows(manifest: dict) -> list[tuple[str, str, str]]:
         ("Noise zone", f"Up to {t['maximumNoiseZoneDegreesPerSecond']}°/s", "Measured during calibration"),
         ("Sensor", f"{t['sensorRequestHz']} Hz requested", f"About {t['processedHzMeasured']} Hz fully processed in a recent measurement"),
         ("Bluetooth interval", f"{t['bluetoothIntervalMs']} ms requested", ""),
-        ("Button-jolt guard", f"{t['pressGuardMs']} ms after a press, {t['releaseGuardMs']} ms after a release", f"Sense ignores the first {t['secondDragPressGuardMs']} ms on the second press to drag. It discards movement during each pause."),
+        ("Button-jolt guard", f"{t['pressGuardMs']} ms after a press, {t['releaseGuardMs']} ms after a release", "When you tap and then hold to drag, you can move straight away. The Wand discards movement blocked between taps."),
         ("Cold start", f"{t['coldSettleMs']} ms settling", "Skipped when the sensor is still warm"),
         ("Gyro sleep", f"After {t['sensorIdleGraceMs'] / 1000:g} s idle", f"Accelerometer stays at {t['idleAccelerometerHz']} Hz for pickup; off on disconnect"),
         ("Hold", f"{t['holdMs']} ms", "Longer presses count as holds"),

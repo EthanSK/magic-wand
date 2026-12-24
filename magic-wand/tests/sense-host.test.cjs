@@ -337,8 +337,7 @@ test("only the matching mouse press can shorten a Sense button guard", () => {
   assert.equal(s.ctx.wandSettleUntil, second + 0.05, "ignore a stale press");
   s.ctx.wandMotionReadyAt = second + 0.2;
   s.api.shortenDragPressGuard(second);
-  const guardMs = JSON.parse(read("wand.json")).tuning.secondDragPressGuardMs;
-  assert.equal(s.ctx.wandSettleUntil, second + guardMs / 1000);
+  assert.equal(s.ctx.wandSettleUntil, second, "no additional wait for a recognised drag");
   assert.equal(s.ctx.wandMotionReadyAt, second + 0.2);
   edge(0);
   for (const other of [2, 4]) {

@@ -463,12 +463,12 @@
       return ok;
     }
 
-    // For Ethan's “double click and hold”, Swift has already pressed the native
-    // button. Drop just the first 10 ms of movement, without touching another
-    // button's guard or restarting the wait on delivery. Found and fixed by GPT-6.3 Astra. — GPT-6.3 Astra
+    // The Receiver already sent mouse-down. End only that press's
+    // guard, including when its callback was delivered in a delayed batch.
+    // Leave cold start, other keys and release protection untouched.
     function shortenDragPressGuard(time) {
       if (mousePressAt === time && G.wandHasButtonJoltGuard !== false && G.wandSettleUntil > time) {
-        G.wandSettleUntil = Math.min(G.wandSettleUntil, time + 0.010);
+        G.wandSettleUntil = time;
       }
     }
 

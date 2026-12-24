@@ -560,8 +560,7 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
  precondition(!tap.commands.contains{$0.contains("setMouseFollow(false)")},"a touch-wand tap never stops follow")
 }
 
-// A tap freezes the pointer, including between clicks. A held drag can
-// leave protection early, but a knock on the switch cannot.
+// Freeze between taps. A native drag owns every held movement, even a flick.
 do {
  let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
  h.hasScreenshotTripleClick=false
@@ -583,9 +582,9 @@ do {
  let stroke=(0..<6).map{moves(30,1.13+Double($0)*0.01,fresh:$0==0)}
  precondition(!stroke.contains(true),"a straight flick cannot escape between taps")
  h.receiveNativeEdge("1",at:t+1.2)
- precondition(h.buttons==1 && !moves(2,1.21,fresh:true,down:true),"down now, no press wobble")
+ precondition(h.buttons==1 && moves(2,1.21,fresh:true,down:true),"drag wins on the first sample")
  let selection=(0..<7).map{moves(30,1.22+Double($0)*0.01,down:true)}
- precondition(!selection[0] && selection.last==true,"a deliberate drag starts before 200 ms")
+ precondition(selection.allSatisfy{$0},"a deliberate drag never waits for a straight stroke")
  h.receiveNativeEdge("0",at:t+1.29)
  precondition(!moves(30,1.33,fresh:true))
  tap(2);h.receiveNativeEdge("1",at:t+2.2)
@@ -653,7 +652,7 @@ for native in [true,false] {
  }
  precondition(h.counts==(native ? [1,1,1,1,3,3,1,1]:[1,1,1,1,1,1,1,1]) && h.buttons==0,"virtual Sense click counts \\(h.counts)")
 }
-for (enabled,dragging,firstSample) in [(true,true,5),(true,false,21),(false,true,0)] {
+for (enabled,dragging,firstSample) in [(true,true,1),(true,false,21),(false,true,0)] {
  let h=touchWand(scrollArea)
  h.hasNativeDragging=dragging
  let puck=WandVirtualPuck(sources:sources,clock:{100})!
@@ -681,7 +680,7 @@ for (enabled,dragging,firstSample) in [(true,true,5),(true,false,21),(false,true
  precondition(h.buttons==0 && sampleTimes.first == 101.4+Double(enabled ? 30:0)/416,"release must keep its own guard")
 }
 
-// Rapid on-pad taps with a large short bump on the drag path. Include
+// Rapid on-pad taps with a bump BETWEEN presses. Include
 // the successful observed 168 ms second press and 88 ms third press.
 do {
  let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
@@ -689,20 +688,15 @@ do {
  h.motionFilter.path = .direct;h.motionFilter.hasDirectPointerSmoothing=false
  for (start,duration) in [(0.0,0.15),(0.22,0.168),(0.485,0.088)] {
     h.receiveNativeEdge("1",at:t+start)
-    if start>0 {
-        for i in 1...8 {
-            let x=i<3 ? 12000:i<5 ? -8500:0
-            h.handleRaw("10000,\\(x),0,1",sampleTime:t+start+Double(i)/100)
-        }
-    }
+    h.handleRaw("10000,0,0,1",sampleTime:t+start+0.01)
     h.receiveNativeEdge("0",at:t+start+duration)
     for i in 1...6 {h.handleRaw("10000,16000,0,0",sampleTime:t+start+duration+Double(i)/100)}
  }
  precondition(h.counts==[1,1,1,1,3,3] && h.buttons==0 && h.dragMoves==0 && h.emitted.isEmpty,"no pointer motion under taps")
 }
 
-// Once protection ends, native dragging and ordinary aiming consume the identical raw movement
-// sequence at identical gain, acceleration, stillness and fractional response.
+// Active dragging keeps normal gain, acceleration and fractional response.
+// Compare with free aiming without a rest gate from the first drag sample.
 for path in [WandPointerPath.direct,.tuned] {
  let free=touchWand(plainText),drag=touchWand(plainText)
  let t=ProcessInfo.processInfo.systemUptime
@@ -710,14 +704,35 @@ for path in [WandPointerPath.direct,.tuned] {
  drag.receiveNativeEdge("1",at:t+0.12)
  precondition(drag.heldScroll.hasNativeMouseDrag && drag.buttons==1)
  for h in [free,drag] {h.motionFilter.path=path;h.motionFilter.hasDirectPointerSmoothing=false;h.emitted=[]}
+ free.motionFilter.hasDirectPointerStillnessRejection=false
  for i in 0..<600 {
   let x=i<400 ? Int(2600*sin(Double(i)*0.037)):0
   let y=i<400 ? Int(1700*cos(Double(i)*0.051)):0
-  free.handleRaw("10000,\\(x),\\(y),0",sampleTime:t+0.33+Double(i)*0.01)
-  drag.handleRaw("10000,\\(x),\\(y),1",sampleTime:t+0.33+Double(i)*0.01)
+  free.handleRaw("10000,\\(x),\\(y),0",sampleTime:t+0.12+Double(i)*0.01)
+  drag.handleRaw("10000,\\(x),\\(y),1",sampleTime:t+0.12+Double(i)*0.01)
  }
  precondition(free.reportCount==600 && drag.reportCount==600 && !free.emitted.isEmpty && free.emitted==drag.emitted,"native drag must exactly match aiming for \\(path)")
  drag.receiveNativeEdge("0",at:t+0.8)
+}
+
+// Reproduce a 165 ms tap followed by a 945 ms native drag with the
+// user's guards off, and with them on. Warm rest detection before pressing.
+for enabled in [false,true] {
+ for rate in [1,20,100] {
+  let h=touchWand(scrollArea),t=ProcessInfo.processInfo.systemUptime
+  h.motionFilter.path = .direct;h.motionFilter.hasDirectPointerSmoothing=false
+  h.motionFilter.hasButtonJoltGuard=enabled
+  for i in 0..<50 {h.handleRaw("10000,0,0,0",sampleTime:t-0.51+Double(i)*0.01)}
+  h.receiveNativeEdge("1",at:t);h.receiveNativeEdge("0",at:t+0.165)
+  h.receiveNativeEdge("1",at:t+0.25)
+  Harness.wheelPairs=[]
+  for i in 0..<94 {
+   h.handleRaw("10000,0,\\(134*rate),1",sampleTime:t+0.25+Double(i)*0.01)
+   if i == (rate==1 ? 3:0) {precondition(h.dragMoves>0,"first whole point of a native drag must get through")}
+  }
+  h.receiveNativeEdge("0",at:t+1.195)
+  precondition(h.downs==2 && h.buttons==0 && !h.heldScroll.active && Harness.wheelPairs.isEmpty)
+ }
 }
 
 // A quick double tap is two ordinary clicks: no scroll, drag or recenter.

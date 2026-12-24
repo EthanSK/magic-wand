@@ -178,7 +178,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 | Noise zone | Up to 1.2°/s | Measured during calibration |
 | Sensor | 104 Hz requested | About 50 Hz fully processed in a recent measurement |
 | Bluetooth interval | 15 ms requested |  |
-| Button-jolt guard | 50 ms after a press, 70 ms after a release | Sense ignores the first 10 ms on the second press to drag. It discards movement during each pause. |
+| Button-jolt guard | 50 ms after a press, 70 ms after a release | When you tap and then hold to drag, you can move straight away. The Wand discards movement blocked between taps. |
 | Cold start | 96 ms settling | Skipped when the sensor is still warm |
 | Gyro sleep | After 1 s idle | Accelerometer stays at 1.6 Hz for pickup; off on disconnect |
 | Hold | 220 ms | Longer presses count as holds |
@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.88 (299) lets you drag straight away after a tap. The dots for moving a pinned feature are now at the top right of its card.
 - Receiver 1.3.87 (298) lets you break planets apart in the Debug View. Throw one into another and watch the pieces tumble. On the Wand HUD, pull down from Zoom to zoom in and lift up to zoom out with Agentic Mouse 1.4.22 (509).
 - Receiver 1.3.86 (297) lets you set up three buttons and add the top two if you use them. Blue pulses while scrolling. Green stays on while the menu is open.
 - Receiver 1.3.85 (296) lets you ease back to slow a page, even after a pause. Flick back to reverse. Mouse click accuracy is now in More with a Debug badge.
@@ -398,7 +399,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.87 (298) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.88 (299) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

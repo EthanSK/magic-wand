@@ -947,10 +947,10 @@ test('every flag has hover help and only its effective interaction gets a timing
  assert.equal(row('native-curve').state,'inactive');
  values.directScrolling=values.smoothPageScroll=values.holdingStillDetection=false;
  assert(featureHint(row('native-curve')).some(line=>/^80 ms/.test(line)));
- assert.match(row('jolt').delay.badge,/50 .*10 .*70 ms.*200 ms/);
+ assert.match(row('jolt').delay.badge,/50 .*70 ms.*200 ms.*0 ms for a drag/);
  assert.equal(row('jolt').delay.ms,200);
  assert.match(row('jolt').processingPath,/200 ms.*300 ms/);
- assert.match(row('jolt').delay.marginal,/36–40 ms/);
+ assert.match(row('jolt').delay.marginal,/drag ends the hold immediately/);
  assert.match(row('scroll').delay.detail,/Both start at the press/);
  assert(!row('gyro-rotation').delay);
  assert(featureHint(row('smooth-page')).includes(row('smooth-page').bad));

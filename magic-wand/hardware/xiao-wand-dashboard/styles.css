@@ -685,10 +685,14 @@ dialog.instrument-stage {width:100vw;height:100dvh;max-height:none;max-width:non
 .feature-flag .live-chart span {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;text-align:left;line-height:17px;height:34px;overflow-wrap:anywhere}
 
 /* Pinned order and the same switch in either expanded view. */
+/* Keep reorder at the top right, separate from the title and its help.
+   Share the toggle row so notes and graphs still use the full card width. */
+.feature-flag:has(> .pin-grip) > .feature-toggle {margin-inline-end:40px;justify-self:start}
 .feature-flag button.pin-grip {
+  grid-area:toggle; justify-self:end; align-self:start;
   cursor:grab; touch-action:none; user-select:none; vertical-align:middle;
   border:0; background:transparent; color:#91aec4; min-width:34px; width:34px;
-  height:32px; padding:0; margin:-4px 3px -4px -5px; display:inline-grid; place-items:center;
+  height:32px; padding:0; margin:-5px 0; display:inline-grid; place-items:center;
 }
 .pin-grip::before {content:'';width:12px;height:18px;background:radial-gradient(circle,currentColor 1.45px,transparent 1.65px) 0 0/6px 6px}
 .feature-flag button.pin-grip:is(:hover,:focus-visible) {color:white;background:#28415b}

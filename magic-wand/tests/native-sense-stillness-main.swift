@@ -188,84 +188,39 @@ do {
     print("PASS: calibrated rotation, both reversal signs, acceleration, roll, vertical, gaps, wrap and fallback")
 }
 
-// Only a selection drag can leave protection on a clear stroke.
-for hz in [104.0,167,208,416] {
+// A native drag takes the first fresh step, even inside a click hold.
+// Check slow selection, ordinary travel and a sharp flick across report rates.
+// No blocked distance reappears as soon as the button goes down.
+for hz in [104,167,208,416] {
  for filtering in [false,true] {
-  let us=Int(1_000_000/hz),dt=Double(us)*1e-6
-  func pair()->[WandMotionFilter] {
-   let both=[filter(),filter()]
-   both[1].hasButtonJoltGuard=false
-   for f in both {
-    f.hasDirectPointerSmoothing=false
-    if filtering {f.path = .tuned;f.hasSenseFiltering=true}
+  let us=1_000_000/hz
+  for speed in [1.5,30.0,110.0] {
+   let f=filter(),reference=filter(),g=WandRecenterGesture()
+   for m in [f,reference] {
+    m.hasDirectPointerSmoothing=false
+    if filtering {m.path = .tuned;m.hasSenseFiltering=true}
    }
-   return both
-  }
-  func feed(_ f:WandMotionFilter,_ rate:Double,_ angle:Double,click:Double?=1,reset:Bool=false)->WandMotionFilter.Result {
-   f.sample(rawX:Int((rate*cos(angle)*134).rounded()),rawY:Int((rate*sin(angle)*134).rounded()),
-            microseconds:us,held:false,resetState:reset,tapGuard:click.map{.selecting(press:$0)})!
-  }
-  for degrees in [0.0,45,90,225] {
-   let angle=degrees*Double.pi/180
-   for width in [0.020,0.030,0.040] {
-    for peak in [10.0,30,60] {
-     for phase in [0.1,0.5,0.9] {
-      let f=pair()
-      var free=0
-      for i in 0..<Int(0.23/dt) {
-       let t=(Double(i)+phase)*dt
-       var rate=1.0
-       if t<width {rate=peak*sin(Double.pi*t/width)}
-       else if t<2*width {rate = -0.6*peak*sin(Double.pi*(t-width)/width)}
-       let a=feed(f[0],rate,angle),b=feed(f[1],rate,angle)
-       precondition(a.x==0 && a.y==0,"knock \(peak) for \(width) at \(hz) Hz")
-       precondition(a.highX==b.highX && a.highY==b.highY && a.stopX==b.stopX && a.stopY==b.stopY)
-       precondition(a.quietForClick==b.quietForClick && a.resting==b.resting && a.pointerShare==b.pointerShare)
-       free+=abs(b.x)+abs(b.y)
-      }
-      precondition(free>0,"the same knock moves an unguarded pointer")
-     }
+   _=g.edge(down:true,now:0);_=g.edge(down:false,now:0.08)
+   for i in 1...Int(80000/us) {
+    let at=0.08+Double(i*us)/1e6
+    let parked=f.sample(rawX:14000,rawY:-5000,microseconds:us,held:false,resetState:false,tapGuard:g.tapGuard(at:at,dragging:false))!
+    precondition(parked.x==0 && parked.y==0)
+    _=reference.sample(rawX:14000,rawY:-5000,microseconds:us,held:false,resetState:false,tapGuard:.parked)
+   }
+   _=g.edge(down:true,now:0.17)
+   var travel=0
+   for i in 0..<Int(180000/us) {
+    let at=0.17+Double(i*us)/1e6
+    let guardState=g.tapGuard(at:at,dragging:true)
+    precondition(guardState==nil)
+    func step(_ m:WandMotionFilter,_ block:WandTapGuard?)->WandMotionFilter.Result {
+     m.sample(rawX:Int(-134*speed),rawY:0,microseconds:us,held:false,resetState:false,applyStillness:false,tapGuard:block)!
     }
+    let a=step(f,guardState),b=step(reference,nil)
+    precondition(a.x==b.x && a.y==b.y)
+    travel+=abs(a.x)
    }
-   // Both quick follow-up presses may already be classified as drags.
-   // Test a straight kick longer than the old escape threshold, including
-   // one after several quiet readings. The third press starts afresh.
-   let rapid=pair()[0]
-   for press in [1.0,1.19] {
-    for i in 0..<Int(0.16/dt) {
-     let t=Double(i)*dt
-     let kick=feed(rapid,t>=0.02 && t<0.105 ? 100:0,angle,click:press)
-     precondition(kick.x==0 && kick.y==0,"rapid press leaked a flick")
-    }
-   }
-   precondition(feed(rapid,100,angle,click:nil).x != 0 || feed(rapid,100,angle,click:nil).y != 0)
-   let f=pair()
-   var held=(x:0,y:0),free=(x:0,y:0),releasedAt:Double?
-   for i in 0..<Int(0.22/dt) {
-    let t=(Double(i)+0.5)*dt,rate=t<0.16 ? min(40,500*t):3
-    let a=feed(f[0],rate,angle),b=feed(f[1],rate,angle)
-    if releasedAt==nil && (a.x != 0 || a.y != 0) {releasedAt=Double(i+1)*dt}
-    if releasedAt != nil {held.x+=a.x;held.y+=a.y;free.x+=b.x;free.y+=b.y}
-   }
-   precondition(releasedAt != nil && releasedAt!<=0.040+dt,"release took \(String(describing:releasedAt))")
-   precondition(abs(held.x-free.x)<=2 && abs(held.y-free.y)<=2,"normal movement after release, with no catch-up")
-   let again=feed(f[0],40,angle,click:2)
-   precondition(again.x==0 && again.y==0,"the next click holds again")
-  }
-  let slow=pair()
-  for _ in 0..<Int(0.23/dt) {
-   precondition(feed(slow[0],1.5,0).x==0)
-   _=feed(slow[1],1.5,0)
-  }
-  let a=feed(slow[0],1.5,0,click:nil),b=feed(slow[1],1.5,0,click:nil)
-  precondition(abs(a.x)<=1 && abs(a.x-b.x)<=1,"the end of the hold never replays travel")
-  // Lifting the pad or a sensor gap starts the evidence again.
-  let late=pair()[0]
-  for _ in 0..<Int(0.12/dt) {precondition(feed(late,0.3,0).x==0)}
-  for _ in 0..<Int(0.02/dt) {precondition(feed(late,60,0).x==0)}
-  let broken=pair()[0]
-  for _ in 0..<3 {
-   for i in 0..<Int(0.030/dt) {precondition(feed(broken,20,0,reset:i==0).x==0)}
+   precondition(travel>0)
   }
  }
 }
@@ -305,7 +260,8 @@ for gap in [0.070,0.199,0.200,0.201,0.299,0.300,0.301] {
  precondition(g.tapGuard(at:0.200,dragging:false)==nil)
  _=g.edge(down:true,now:gap)
  let press=g.tapGuard(at:gap+0.01,dragging:true)
- precondition(press == (gap<=0.300 ? .selecting(press:gap):nil))
+ precondition(press==nil)
+ precondition(g.tapGuard(at:gap+0.01,dragging:false) == (gap<=0.300 ? .parked:nil))
  precondition(g.tapGuard(at:gap+0.200,dragging:true)==nil)
  g.cancel()
  precondition(g.tapGuard(at:gap+0.05,dragging:true)==nil)

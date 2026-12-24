@@ -34,8 +34,8 @@
     "receiver/Sources/main.swift": {
       "importedFrom": "wand-mac-receiver.swift",
       "transform": "receiver",
-      "originalSha256": "eec90f6a629d1720deefb17a0c6892244ce38ac10b497ffba8befa5744d78985",
-      "publicSha256": "eec90f6a629d1720deefb17a0c6892244ce38ac10b497ffba8befa5744d78985"
+      "originalSha256": "86e6e637a158ef571017b35ca5a5111b144cac79e78a4b9bfc19324e3e3bfb08",
+      "publicSha256": "86e6e637a158ef571017b35ca5a5111b144cac79e78a4b9bfc19324e3e3bfb08"
     },
     "receiver/Sources/WandControlTransport.swift": {
       "importedFrom": "wand-control-transport.swift",
@@ -88,8 +88,8 @@
     "receiver/Sources/WandPointerControl.swift": {
       "importedFrom": "wand-pointer-control.swift",
       "transform": "verbatim",
-      "originalSha256": "bb59864fe9d828a244ca12ad9476d53be796eec0d7f7cf59fc414c1358ee6b1d",
-      "publicSha256": "bb59864fe9d828a244ca12ad9476d53be796eec0d7f7cf59fc414c1358ee6b1d"
+      "originalSha256": "03cfaa78e1b3eab0f713272f15b608e15f3a6ac828fd2e31f252a2887da4c4f9",
+      "publicSha256": "03cfaa78e1b3eab0f713272f15b608e15f3a6ac828fd2e31f252a2887da4c4f9"
     },
     "receiver/Sources/WandExperiment.swift": {
       "importedFrom": "wand-experiment.swift",
@@ -238,8 +238,8 @@
     "device/sense/wand-sense-host.js": {
       "importedFrom": "sense/wand-sense-host.js",
       "transform": "verbatim",
-      "originalSha256": "00b28a49926de489027d326441e9b59e6ae9e4fce3cad4f85e997b7905de1109",
-      "publicSha256": "00b28a49926de489027d326441e9b59e6ae9e4fce3cad4f85e997b7905de1109"
+      "originalSha256": "16f194d2afb055fd7653b4a2e06d52807d2d97d872b12dedd50af952dc284c66",
+      "publicSha256": "16f194d2afb055fd7653b4a2e06d52807d2d97d872b12dedd50af952dc284c66"
     },
     "device/sense/wand_sense/WandSampleRate.h": {
       "importedFrom": "sense/WandSampleRate.h",
@@ -286,8 +286,8 @@
     "receiver/Info.plist": {
       "importedFrom": "Wand Receiver.app/Contents/Info.plist",
       "transform": "verbatim",
-      "originalSha256": "e694197ebfeb54acac704f7236de4c25fd8d2a47bf8df86a5d985eb57c123a24",
-      "publicSha256": "e694197ebfeb54acac704f7236de4c25fd8d2a47bf8df86a5d985eb57c123a24"
+      "originalSha256": "d03a74e38b75ce4df44d894d2f9f996e5f673c9d74a024acec57e82d1413905f",
+      "publicSha256": "d03a74e38b75ce4df44d894d2f9f996e5f673c9d74a024acec57e82d1413905f"
     }
   }
 }
