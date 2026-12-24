@@ -11,8 +11,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.85",
-    "receiverBuild": "296",
+    "receiver": "1.3.86",
+    "receiverBuild": "297",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -21,6 +21,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.86 (297) lets you set up three buttons and add the top two if you use them. Blue pulses while scrolling. Green stays on while the menu is open.",
     "Receiver 1.3.85 (296) lets you ease back to slow a page, even after a pause. Flick back to reverse. Mouse click accuracy is now in More with a Debug badge.",
     "Receiver 1.3.84 (295) lets you move the pointer after letting go of the HUD key. Copy and Paste stays selected until you choose to leave it. Both alternatives are in Debug.",
     "Receiver 1.3.83 (294) keeps the pointer still between taps. Hold the next press and move steadily to drag. Compare scrolling options on their usual feature cards.",
@@ -836,7 +837,7 @@
     },
     "touchLightCopy": {
       "label": "Touch and click light",
-      "note": "Touch the pad for cyan. Press it down for dark blue. Press the black strip above it for blue violet. While recording, keep red pulsing through each click or let it fade to blue.",
+      "note": "Touch the pad for dim blue. Press the pad or the black strip for bright blue. Blue pulses as you scroll. The left key glows dim green until the menu opens, then bright green. The right key glows dim red. Pulsing red means you’re recording. Colours mix when you do both.",
       "scrollTip": "Point at a page. Hold the black strip just above the DFRobot touch pad until the mouse button clicks. Keep your thumb off the pad. Move the Wand up or down to scroll. Let go to stop.",
       "move": "Rest your thumb on the touch pad to move the pointer. Lift it to stop.",
       "off": "Touch to move is off. The pointer follows without touch.",
@@ -860,26 +861,21 @@
         0
       ],
       "bottom-right": [
-        255,
-        255,
-        255
+        38,
+        0,
+        0
       ]
     },
     "touchLight": {
       "touch": [
         0,
-        201,
-        244
-      ],
-      "touchAndPress": [
         0,
-        0,
-        170
+        60
       ],
       "press": [
-        28,
         0,
-        170
+        0,
+        220
       ]
     },
     "releasedBrightness": 0.35,

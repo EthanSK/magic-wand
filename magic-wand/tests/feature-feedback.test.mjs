@@ -100,7 +100,7 @@ test('real key roles, contacts and colour expectations never assume a completed 
   assert.equal(swapped.hudKey,false);
   assert.equal(swapped.speechKey,true);
   assert.match(show('circle-shot',[swapped]).message,/Both buttons down/);
-  assert.match(show('touch-light',[latest]).caption,/Dark blue/);
+  assert.match(show('touch-light',[latest]).caption,/Bright blue/);
   assert.match(show('touch-light',[before]).caption,/Off the pad/);
   assert.match(show('op1-aim',[latest]).message,/Last shift 2.0 pt.*Average 3.0 pt over 4 taps/);
   assert.match(show('native-triple',[before,latest,before,latest,before,latest]).message,/3 presses in view/);

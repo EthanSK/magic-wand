@@ -285,3 +285,35 @@ do {
  precondition(shot.last?.circle==true && shot.last?.mask==0)
  precondition(!r.mouseSteersHUD && r.mouseClaimed && r.frame(0)==0)
 }
+
+do {
+ let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+ try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+ defer {try? FileManager.default.removeItem(at:root)}
+ let id="0123456789abcdef", corners=["D6","D7","D8","D9"]
+ let both=["bottom-left":"D9","bottom-right":"D7"]
+ precondition(WandSenseKeyLayout(firmware:28,positions:both)==nil,"a truncated file must not switch modes")
+ for left in corners {for right in corners where right != left {
+    let lower=["bottom-left":left,"bottom-right":right]
+    let layout=WandSenseKeyLayout(firmware:28,positions:lower,includeTop:false)!
+    try layout.save(in:root,board:id)
+    let loaded=WandSenseKeyLayout.read(in:root,board:id,firmware:28)!
+    precondition(loaded.positions==lower && !loaded.usesTopKeys && loaded.checkInputs().count==4)
+    precondition(Set(loaded.checkInputs().map(\.pin))==Set([left,right,"D2","D0"]))
+    for swapped in [false,true] {for pin in [left,right] {
+        var r=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:loaded)
+        _=r.keySteps("in D9=1:0 D7=1:0 D8=1:0 D6=1:0",at:0)
+        for unused in corners where unused != left && unused != right {
+            precondition(r.keySteps("in \(unused)=0:1",at:0.1).isEmpty)
+        }
+        _=r.frame(1,at:1,allowShortcut:true)
+        let chord=r.keySteps("in \(pin)=0:1",at:1.01)
+        precondition(chord.count==1 && r.mouseClaimed && r.circleDown==(pin==right) && r.lastHUDWasApp==(pin==left))
+        _=r.keySteps("in \(pin)=1:2",at:1.02)
+        precondition(r.frame(0)==0 && !r.mouseClaimed)
+    }}
+ }}
+ let full=WandSenseKeyLayout(firmware:28,positions:both.merging(["top-left":"D6","top-right":"D8"]){a,_ in a})!
+ try full.save(in:root,board:id)
+ precondition(WandSenseKeyLayout.read(in:root,board:id,firmware:28)?.usesTopKeys==true)
+}

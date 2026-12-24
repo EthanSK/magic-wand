@@ -24,8 +24,8 @@
   var PINS = [["D1", 1], ["D2", 2], ["D30", 4]];
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
-  var TOUCH_LIGHT = {"touch": [0, 201, 244], "touchAndPress": [0, 0, 170], "press": [28, 0, 170]};
-  var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
+  var TOUCH_LIGHT = {"touch": [0, 0, 60], "press": [0, 0, 220]};
+  var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [38, 0, 0]};
   var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
   Object.keys(CORNER_LIGHT).forEach(function (key) {
@@ -42,13 +42,23 @@
     var linkUp = false, imuMode = -1, lastLight = "", lastDelivered = -Infinity;
     var batteryVolts, batteryPercent;
     var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2" };
-    var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceLevels, voiceRed = 0, voiceTouch = 0, voiceSampled;
+    var pulseTimer, scrollStarted, scrollBlue, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceLevels, voiceRed = 0, voiceTouch = 0, voiceSampled;
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
     var touchLightEnabled = false, padTouched = false, corner = "";
     // Ethan wants every key recognisable, even when a tap fits in one
     // report. Give only the LED a minimum duration. No input or command waits.
     var cue, cueTimer;
+    var mouseUntil = 0, hudUntil = 0, speechUntil = 0;
+    // A very quick tap should still light the key. These deadlines are for
+    // light only. The switch and the motion path never wait for a fade.
+    function noteKey(mask) {
+      if (!G.wandHasTouchFollow || !feedbackAllowed() || lightDemoTimer !== undefined) return;
+      var until = native.now() + .060;
+      if ((mask & 1) && touchLightEnabled) mouseUntil = until;
+      if (mask & 2) hudUntil = until;
+      if ((mask & 4) && !G.wandRecording) speechUntil = until;
+    }
     function clearCue() {
       if (cueTimer !== undefined) host.clearTimeout(cueTimer);
       cueTimer = cue = undefined;
@@ -70,7 +80,9 @@
     function cornerLight(position) {
       if (dead || corner === position) return;
       corner = Object.prototype.hasOwnProperty.call(CORNER_LIGHT,position) ? position : "";
-      if (corner) keyCue(CORNER_LIGHT[corner]);
+      if (corner === "bottom-left") noteKey(2);
+      else if (corner === "bottom-right") noteKey(4);
+      else if (corner) keyCue(CORNER_LIGHT[corner]);
       sync();
     }
 
@@ -149,35 +161,122 @@
       voiceLevels = [pulse + voiceTouch * (1 - blue - pulse), 0, voiceTouch * blue].map(capped);
     }
     function capped(level) { return Math.round(255 * voicePeak / 100 * level) / 255; }
-    function show(levels) {
+    var lastTarget, priorityLight = true, shown = [0, 0, 0], fades = [null, null, null], cadence = 0, lightTick = false;
+    function writeLight(levels) {
       var key = levels.join(",");
-      if (key !== lastLight) { lastLight = key; native.light(levels[0], levels[1], levels[2]); }
+      if (key === lastLight) return;
+      shown = levels; lastLight = key;
+      native.light(levels[0], levels[1], levels[2]);
     }
-    // Keep blue steady through a click while red pulses independently.
-    // Red belongs to the voice alone. Everything else adds only green and blue.
-    // Touch stays dim, because full cyan would turn the red almost white.
-    // — Claude Opus 5.6
-    function withVoice() {
-      var rgb = cue;
-      if (!rgb && touchLightEnabled) {
-        rgb = (previousMask & 1) ? TOUCH_LIGHT.touchAndPress : (padTouched ? TOUCH_LIGHT.touch : undefined);
+    // One envelope per channel, independent of the motion sample rate.
+    // Retarget a fade from the last value actually sent, even on a reversal.
+    // A pulse keeps moving under the envelope without resetting its phase.
+    // Firmware, warning and standby indications retain immediate priority.
+    // Ethan: "never instantly change the brightness". — GPT-6.3 Astra
+    function show(levels, ordinary) {
+      var pulsing = voiceStarted !== undefined || scrollStarted !== undefined;
+      // The legacy .45 loading code means orange to Swift. Do not
+      // interpolate that sentinel as grey during the handoff.
+      var priority = !ordinary || !G.wandHasTouchFollow, restore = priorityLight;
+      priorityLight = priority;
+      if (priority || restore) {
+        lastTarget = undefined; fades = [null, null, null];
+        updatePulseClock(pulsing ? VOICE_PULSE.stepMs : 0);
+        writeLight(levels);
+        return;
       }
-      var share = rgb === TOUCH_LIGHT.touch ? 0.35 : 1;
-      return [voiceRed, capped(rgb ? rgb[1] * share : 0), capped(rgb ? rgb[2] * share : 0)];
+      // IMU reports may arrive at 416 Hz. Only a state change or the
+      // light clock itself gets to render an intermediate step.
+      var voice = voiceStarted !== undefined, scroll = scrollStarted !== undefined;
+      if (!lightTick && lastTarget && levels[0] === lastTarget[0] && levels[1] === lastTarget[1] &&
+          levels[2] === lastTarget[2] && voice === lastTarget[3] && scroll === lastTarget[4] &&
+          layered === lastTarget[5] && voicePeak === lastTarget[6]) return;
+      lastTarget = [levels[0], levels[1], levels[2], voice, scroll, layered, voicePeak];
+      var now = native.now(), next = [], moving = false;
+      for (var i = 0; i < 3; i++) {
+        var value = Math.round(levels[i] * 255) / 255, fade = fades[i];
+        var wave = i === 0 && voiceStarted !== undefined ? "voice"+voicePeak :
+                   i === 2 && scrollStarted !== undefined ? "scroll" :
+                   i === 2 && voiceStarted !== undefined && !layered && !cue ? "mix" : "";
+        var state = wave || value;
+        if (!fade || state !== fade.state) {
+          // Take a small first step straight away. Reversals keep the
+          // current level. A changing ink colour can keep moving its target.
+          var start = shown[i], rise = value > start;
+          var continuing = fade && fade.duration && !wave &&
+            (value - start) * (fade.from - start) < 0;
+          if (continuing && typeof fade.state === "number") fade.state = state;
+          else fade = fades[i] = { state:state, from:start, at:now,
+            initial:fade && fade.duration ? 0 : .15, duration:rise ? .048 : .080 };
+          if (start === value && !wave) fade.duration = 0;
+        }
+        if (fade.duration) {
+          var t = Math.min(1, (now - fade.at + .000001) / fade.duration);
+          if (t >= 1) fade.duration = 0;
+          else {
+            moving = true;
+            if (!lightTick && now !== fade.at) { next[i] = shown[i]; continue; }
+            t = fade.initial + (1 - fade.initial) * t;
+            value = Math.round(255 * (fade.from + (value - fade.from) * t * t * (3 - 2 * t))) / 255;
+          }
+        }
+        next[i] = value;
+      }
+      var transient = now < mouseUntil || now < hudUntil || now < speechUntil;
+      updatePulseClock(moving || transient ? 16 : pulsing ? VOICE_PULSE.stepMs : 0);
+      writeLight(next);
+    }
+    // One light clock. The centre button pulses blue on a scroll, quicker
+    // than voice red. Starting either channel keeps the other's phase.
+    // The HUD stays green even after the opening key is released. — GPT-6.3 Astra
+    function sampleScroll() {
+      var wave = (1 + Math.cos(2 * Math.PI * (native.now() - scrollStarted) / 0.8)) / 2;
+      scrollBlue = Math.round(255 * (0.12 + 0.74 * wave)) / 255;
+    }
+    // One RGB package. Left = HUD, centre = mouse, right = Agent Flow.
+    // The bridge labels a pending key "hud" or "recording" too. Only the
+    // confirmed menu and recording states earn bright green or pulsing red.
+    function inputLights(voice, scrolling, fallback) {
+      var now = native.now(), left = CORNER_LIGHT["bottom-left"][1];
+      var menu = G.hudOpen || (G.wandAppMode && !G.wandReviewFiles);
+      var pending = (previousMask & 2) || corner === "bottom-left" || now < hudUntil;
+      var request = (previousMask & 4) || corner === "bottom-right" || now < speechUntil;
+      var click = (previousMask & 1) || now < mouseUntil;
+      var green = menu ? left : pending ? left / 4 : 0;
+      var red = voice ? voiceRed : request ? CORNER_LIGHT["bottom-right"][0] : 0;
+      var blue = scrolling ? scrollBlue : touchLightEnabled ?
+        (click ? TOUCH_LIGHT.press[2] : padTouched ? TOUCH_LIGHT.touch[2] : 0) : fallback;
+      // The optional upper keys retain their own acknowledgements. Drawing
+      // owns the tip colour. During voice capture red always keeps its phase.
+      var extra = corner.indexOf("top-") === 0 ? CORNER_LIGHT[corner] : cue;
+      if (drawing && !voice) return drawing;
+      if (extra && !drawing && !scrolling && !menu) {
+        if (!voice) return extra;
+        if (cue) { green = Math.max(green, extra[1]); blue = Math.max(blue, extra[2]); }
+      }
+      return [red, green, blue];
     }
     function layeredRecording(enabled) {
       if (dead || layered === !!enabled) return;
       layered = !!enabled;
       sync();
     }
-    function stopVoice() {
-      if (voiceTimer !== undefined) host.clearInterval(voiceTimer);
-      voiceTimer = undefined;
+    function updatePulseClock(ms) {
+      if (cadence === ms) return;
+      if (pulseTimer !== undefined) host.clearInterval(pulseTimer);
+      pulseTimer = undefined; cadence = ms;
+      if (!ms) return;
+      pulseTimer = host.setInterval(function () {
+        if (voiceStarted !== undefined) sampleVoice();
+        if (scrollStarted !== undefined) sampleScroll();
+        lightTick = true;
+        try { sync(); } finally { lightTick = false; }
+      }, ms);
     }
     function recordingBrightness(percent) {
       if (dead || !Number.isInteger(percent) || percent < VOICE_PULSE.minimumPercent || percent > 100) return;
       voicePeak = percent;
-      if (voiceTimer !== undefined) { sampleVoice(); sync(); }
+      if (voiceStarted !== undefined) { sampleVoice(); sync(); }
     }
     // Ethan's sent-click acknowledgement: dip an already-blue mouse light,
     // otherwise briefly show dim blue outside voice recording. Only
@@ -198,7 +297,7 @@
       touchLightEnabled = !!enabled && !!G.wandHasTouchFollow;
       padTouched = touchLightEnabled && !!touched;
       if (touchLightEnabled) stopClickLight();
-      else if (cue === TOUCH_LIGHT.touchAndPress || cue === TOUCH_LIGHT.press) clearCue();
+      else { mouseUntil = 0; if (cue === TOUCH_LIGHT.press) clearCue(); }
       sync();
     }
     // An explicitly requested, bounded hardware demonstration. Only the emitted
@@ -220,28 +319,36 @@
       // The original mode label may be HUD or scroll during dictation.
       // The real voice signal owns the pulse, even through a HUD transition.
       if (cue && !feedbackAllowed()) clearCue();
-      if (G.wandRecording && feedbackAllowed()) {
-        if (voiceTimer === undefined) {
+      var voice = G.wandRecording && feedbackAllowed();
+      var scrolling = mode === "scroll" && feedbackAllowed() && lightDemoTimer === undefined;
+      if (scrolling && scrollStarted === undefined) { scrollStarted = native.now(); sampleScroll(); }
+      if (!scrolling) scrollStarted = undefined;
+      if (!feedbackAllowed()) mouseUntil = hudUntil = speechUntil = 0;
+      if (voice) {
+        if (voiceStarted === undefined) {
           stopClickLight();
           stopLightDemo("CANCELLED");
-          clearCue(); // Start confirmation supersedes the request.
+          speechUntil = 0; // The real pulse supersedes the request.
+          if (!layered) clearCue();
           voiceStarted = voiceSampled = native.now();
           voiceTouch = 0; // Recording always announces itself in red first.
           sampleVoice();
-          voiceTimer = host.setInterval(function () { sampleVoice(); sync(); }, VOICE_PULSE.stepMs);
         }
-        show(layered ? withVoice() : cue ? cue.map(capped) : voiceLevels);
+        var recording = layered && G.wandHasTouchFollow ? inputLights(true, scrolling, 0) :
+          !layered && cue ? cue.map(capped) : voiceLevels;
+        show(recording, true);
         return;
       }
-      if (voiceTimer !== undefined) { stopVoice(); clearCue(); }
+      if (voiceStarted !== undefined) { voiceStarted = undefined; if (!layered) clearCue(); }
       var levels = [G.LED1.level, G.LED2.level, G.LED3.level].map(function (v) { return Math.max(0, Math.min(1, Number(v) || 0)); });
       if (pendingVoice && feedbackAllowed()) levels = [0, 0, mode === "mouse" ? 1 : 0];
       // Ethan: keep a dim version of the current mode, then brighten it while
       // that mode's own button is held. The canonical bridge still chooses the
       // mode and hue; this Sense output adapter only changes brightness.
       // Power warnings write the LEDs directly and must retain their full flash.
+      if (scrolling) levels = [0, 0, scrollBlue];
       var owner = lightOwnerPins[mode];
-      if (owner && linkUp && !booting && G.wandPowerWarnPhase === undefined && !G.wandPowerStandby && G.digitalRead(G[owner])) {
+      if (!scrolling && owner && linkUp && !booting && G.wandPowerWarnPhase === undefined && !G.wandPowerStandby && G.digitalRead(G[owner])) {
         levels = levels.map(function (v) { return v * 0.35; });
       }
       if (lightDemoTimer !== undefined) {
@@ -260,19 +367,15 @@
         if (!lightDemoAllowed()) stopClickLight();
         else levels = [0, 0, clickBlue];
       }
-      if (touchLightEnabled && (padTouched || (previousMask & 1)) && lightDemoTimer === undefined &&
-          (mode === "mouse" || mode === "idle") && feedbackAllowed()) {
-        if (previousMask & 1) levels = padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press;
-        else if (padTouched) levels = TOUCH_LIGHT.touch;
-      }
-      // Show the physical key through the HUD transition. Confirmed recording,
-      // power, calibration and update indications retain priority. — GPT-6.3 Astra
-      if (lightDemoTimer === undefined && feedbackAllowed() && !G.wandRecording) {
+      var ordinary = lightDemoTimer === undefined && feedbackAllowed();
+      if (ordinary && G.wandHasTouchFollow && !G.wandReviewFiles) {
+        levels = inputLights(false, scrolling, mode === "mouse" || clickLightTimer !== undefined ? levels[2] : 0);
+      } else if (ordinary) {
         if (drawing) levels = drawing;
-        else if (corner) levels = CORNER_LIGHT[corner];
-        else if (cue && !(previousMask & 1) && mode !== "scroll") levels = cue;
+        else if (corner && (!scrolling || cue)) levels = CORNER_LIGHT[corner];
+        else if (cue && !(previousMask & 1) && !scrolling) levels = cue;
       }
-      show(levels);
+      show(levels, ordinary);
     }
 
     // Espruino console semantics for the receiver's queue(): Ctrl-C clears pending
@@ -377,8 +480,9 @@
       try {
         if (mask !== previousMask) {
           mousePressAt = previousMask === 0 && mask === 1 ? time : undefined;
-          if (touchLightEnabled && G.wandRecording && !corner && (mask & 1) && !(previousMask & 1))
-            keyCue(padTouched ? TOUCH_LIGHT.touchAndPress : TOUCH_LIGHT.press, layered ? 60 : 120);
+          noteKey(mask & ~previousMask);
+          if (touchLightEnabled && G.wandRecording && !layered && !corner && (mask & 1) && !(previousMask & 1))
+            keyCue(TOUCH_LIGHT.press);
           previousMask = mask;
         }
         for (var i = 0; i < PINS.length; i++) device.setPin(PINS[i][0], mask & PINS[i][1] ? 0 : 1);
@@ -415,7 +519,7 @@
       shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness, layeredRecording: layeredRecording,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
-      teardown: function () { clearCue(); stopVoice(); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
+      teardown: function () { clearCue(); updatePulseClock(0); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
       state: function () { return { awake: device.awake, rate: device.sampleRate, imu: imuMode, light: lastLight, link: linkUp, ready: G.wandMotionReady === true }; },
       device: device
     };

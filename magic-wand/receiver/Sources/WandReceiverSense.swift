@@ -104,11 +104,13 @@ extension WandReceiver {
             guard let self,let link=self.senseLink else{return}
             let rgb=WandSenseLight.rgb(r,g,b),command=WandSenseCommand.light(rgb)
             link.send(command)
-            let red=rgb.0>0 && rgb.1==0 && rgb.2==0
-            // A steady click adds blue during dictation. Avoid twenty identical
-            // state reports a second when only the red brightness has changed.
-            let pulseTick=lastRGB.map{$0.0 > 0 && rgb.0 > 0 && $0.1 == rgb.1 && $0.2 == rgb.2} ?? false
-            if !pulseTick {log("SENSE_LIGHT_REQUEST",command,red ? "red":"steady")}
+            // Record each channel joining or leaving the mix, including
+            // the start of a fade. Keep pulse frames off the disk. These
+            // are real command samples, not a claim about the final hue.
+            let sameChannels=lastRGB.map {
+                ($0.0>0) == (rgb.0>0) && ($0.1>0) == (rgb.1>0) && ($0.2>0) == (rgb.2>0)
+            } ?? false
+            if !sameChannels {log("SENSE_LIGHT_REQUEST",command,"transition")}
             lastRGB=rgb
         }
         virtual.onSensor = { [weak self] mode in self?.senseLink?.send(WandSenseCommand.sensor(mode)) }

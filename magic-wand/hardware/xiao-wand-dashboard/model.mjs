@@ -7,7 +7,7 @@ export {senseRolePin,sensePinRole};
 export function thumbState(touch,press,light){
   if(typeof touch!=='boolean'||typeof press!=='boolean')return 'Unknown';
   if(!touch&&!press)return 'Off the pad';
-  const [description,colour]=press?(touch?['Pressing the pad','Dark blue']:['Pressing off the pad','Blue violet']):['Touching the pad','Cyan'];
+  const [description,colour]=press?(touch?['Pressing the pad','Bright blue']:['Pressing off the pad','Bright blue']):['Touching the pad','Dim blue'];
   return description+(light===true?' · '+colour:'');
 }
 export const BUTTONS = [
@@ -38,11 +38,17 @@ export function inputColour(name){
   return Array.isArray(rgb)?'#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join(''):null;
 }
 export function positionsForFirmware(positions,firmware,calibration=null){
-  if(!positions||!directWiring(firmware))return positions;
+  if(!directWiring(firmware))return positions;
   const keys=Object.keys(direct.positions),allowed=new Set(Object.values(direct.positions));
-  const valid=calibration && keys.every(key=>allowed.has(calibration[key])) && new Set(keys.map(key=>calibration[key])).size===keys.length;
-  return Object.fromEntries(keys.map(position=>[position,valid?calibration[position]:direct.positions[position]]).map(([position,pin])=>
-    [position,{pin,fitted:true,hasCurrentAssignment:true,evidence:'user-identified',minimumFirmware:direct.minimumFirmware}]));
+  const selected=Object.keys(calibration??{});
+  const lower=selected.length===2&&selected.includes('bottom-left')&&selected.includes('bottom-right');
+  const valid=(lower||selected.length===keys.length)&&selected.every(k=>keys.includes(k)&&allowed.has(calibration[k]))&&
+    new Set(Object.values(calibration)).size===selected.length;
+  if(!positions&&!valid)return positions;
+  return Object.fromEntries(keys.map(position=>{
+    const pin=valid?calibration[position]??null:direct.positions[position];
+    return [position,{pin,fitted:!!pin,hasCurrentAssignment:true,evidence:pin?'user-identified':'unassigned',minimumFirmware:direct.minimumFirmware}];
+  }));
 }
 export const buttonPin = (button, firmware) => directWiring(firmware)
   ? ({thumb:direct.mouse,index:direct.positions['top-left'],middle:direct.positions['bottom-left']})[button.key]
@@ -208,7 +214,7 @@ const experiments={
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
   'native-curve':'Flick twice in the same direction. The second boost builds over 80 ms. Pause your hand, then move slowly the same way to slow down. Turn this off for the whole boost at once.',
   'op1-aim':'Tap a small target and check the distance in the pop-up. This measures movement without correcting it. Turn it off to stop measuring.',
-  'notification-drag':'Try the test banner. A hold can drag it away instead of scrolling the page. Turn this off to use ordinary scrolling.',
+  'notification-drag':'Try a test notification. Hold over the banner and move sideways. The pointer stays put while your Mac handles the swipe.',
   'elevation-gain':'Try the same sideways movement with the Wand level and raised. A small movement can go farther when tilted. Turn this off to compare.',
   'shot-preview':'Draw around a small area. The faint box previews the crop but can cover details. Turn this off to see only the final box.',
   'stillness':'Try aiming at two tiny buttons. Holding still should look steadier, but a tiny correction may be harder. Turn this off to compare.',
@@ -267,11 +273,11 @@ const updatedAt=new Map([
   [1798149055,'scroll-brake','A short, gentle return slows the page even after a pause. Flick back to reverse.'],
   [1798148120,'parked-hud','Off gives you back the desktop pointer and ordinary clicks after you release the HUD key.'],
   [1798148120,'resume-hud','Now off by default so Copy and Paste stays selected when you release the HUD key.'],
-  [1798078910,'touch-light','The recording pulse can stay visible during a click.'],
+  [1798150000,'touch-light','Dim blue on touch, bright blue on click and a blue pulse while scrolling.'],
   [1798078185,'stillness','Keeps a slow, steady movement going through small wobbles.'],
   [1798149240,'drop-guard','A sharp vertical bump can no longer slip through just because it moved far.'],
   [1798078185,'filtering','Lighter smoothing keeps more of your movement.'],
-  [1798148307,'notification-drag','Try a test banner from your browser or the app.'],
+  [1798150000,'notification-drag','Swipe a banner without moving the pointer.'],
   [1798078185,'sensor-step-limit','Now off by default. The 25 ms limit is still available.'],
   [1798078185,'early-scroll','Shows when a clear gesture beats the usual hold time.'],
   [1798149240,'jolt','A fast flick on the next press no longer starts a selection drag.']
@@ -302,7 +308,7 @@ const purposes=Object.freeze({
   "scroll": "One button needs to handle both clicking and scrolling. A quick tap clicks, and holding it on a page lets you scroll without dragging the text.",
   "sensor-step-limit": "If a reading goes missing, the next one can make the pointer jump as if you moved at that speed the whole time. This limits how far one late reading can take you.",
   "jolt": "Pressing the button can bump the pointer off a small target. Even a little movement between taps can turn a double-click into two separate clicks.",
-  "notification-drag": "A Mac notification could stay on screen when you tried to swipe it away. A normal mouse drag worked, so the Wand can send the same drag when you hold on a banner.",
+  "notification-drag": "A Mac notification could stay on screen when you tried to swipe it away. Reversing a drag fixed the banner but moved the pointer backwards. Now the swipe stays on the banner.",
   "smooth-page": "Slow scrolling could still jump between steps, especially right at the start. This trial uses smaller steps from the very first movement.",
   "smoothing": "The pointer could look jagged during a steady sweep. Averaging a few readings softens those jumps, though it can make turns feel a little late.",
   "filtering": "You wanted tiny straight movements to come through without every sideways tremor moving the pointer.",
@@ -321,7 +327,7 @@ const purposes=Object.freeze({
   "native-triple": "Three clicks on text can select a whole line or paragraph. The app decides what to select, just as it does with a regular mouse.",
   "touch": "You can move the Wand back to a comfortable position without moving the pointer. Lift your thumb while you reposition, then touch the pad to carry on.",
   "drag": "Trying to scroll through text could select it by mistake. A tap followed by a hold gives you a separate way to select text or drag something.",
-  "touch-light": "A light touch and a full click do different things. The Wand changes colour when you press down so you can see which one it detected.",
+  "touch-light": "A light touch and a full click do different things. The blue light gets brighter when you press down.",
   "touch-centre": "You can bring the pointer back to the middle of the screen and keep the mouse button free for double-clicks. Tap the pad twice, lightly enough that the switch doesn’t click.",
   "hud-right-click": "You can open the same shortcut menu as a right-click without needing another button. When the HUD is already open, two clicks close it instead.",
   "screenshot": "You can start a screenshot while using Agent Flow without reaching for the keyboard. Three clicks open the Mac’s crosshair so you can drag out the area.",
@@ -512,6 +518,7 @@ const decisionHistory=Object.freeze({
     "19 Dec 2026 · Started off. You can turn on this test to check whether pressing the switch throws off your aim."
   ],
   "touch-light": [
+    "24 Dec 2026 · Touch and scroll looked too similar. Blue now pulses as you scroll. Each colour fades independently so you can see which controls are active together.",
     "24 Dec 2026 · Kept the red pulse independent so a click can still show blue.",
     "19 Dec 2026 · Chose to keep the light on while touching the pad so you could tell a touch from a click."
   ],
@@ -552,6 +559,7 @@ const decisionHistory=Object.freeze({
     "23 Dec 2026 · Kept on. One hold worked well for dragging a slider inside a page."
   ],
   "notification-drag": [
+    "24 Dec 2026 · Kept the swipe direction and stopped moving the pointer backwards.",
     "24 Dec 2026 · You confirmed that turning it off stopped the drag. Kept it on and flipped sideways movement because banners went the wrong way.",
     "23 Dec 2026 · Started on so you could drag a notification away like you would with a mouse.",
     "23 Dec 2026 · Tried it off, then changed the default to off. The notification still moved and the direction felt wrong."
@@ -767,7 +775,7 @@ export function receiverFeatures(actions,ageMs=0){
       scroll:'The pointer stays put until you touch the pad again. If you hold the pad instead, the pointer follows as soon as you let go. Over a title bar or slider, the same hold drags.',
       drag:'Keep your thumb on the pad while you select text so the pointer can move.',
       'pad-free-double':'Try two clicks on the black strip just above the pad.',
-      'touch-centre':'If the light turns dark blue, you pressed hard enough to click.'
+      'touch-centre':'If the light turns bright blue, you pressed hard enough to click.'
     })[id]].filter(Boolean).join(' '),selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:!demoted.has(id)&&(!!delay||large.has(id)),older:!demoted.has(id)&&!delay&&!bad&&older.has(id),setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
@@ -803,7 +811,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keeps your aim level when you point towards the ceiling. If you wake it pointing straight up and aim feels off, briefly lower the tip.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
     flag('header-drag','Drag window headers',facts?.settings?.values?.headerDrag,'Hold once on a window title bar to move the window.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('control-drag','Drag sliders and scroll bars',facts?.settings?.values?.controlDrag,'Hold once to drag a slider or scroll bar inside a page.',!contextual||facts?.settings?.values?.nativeDragging===false),
-    flag('notification-drag','Drag notifications',facts?.settings?.values?.notificationDrag,'Hold the mouse button over a Mac banner and move sideways. Off leaves it to the app’s normal scrolling.',!contextual||facts?.settings?.values?.nativeDragging===false),
+    flag('notification-drag','Drag notifications',facts?.settings?.values?.notificationDrag,'Hold over a Mac banner and move sideways to swipe it away. The pointer stays put. Turn this off for ordinary scrolling.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('beam-drag','Drag in Debug',facts?.settings?.values?.debugBeamDrag,'Hold over the sky to aim the beam or drag a handle to move a pinned card.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('early-scroll','Start scrolling sooner',facts?.settings?.values?.earlyScroll,'A clear stroke can start scrolling before the usual hold time.',!pageScrolling||!contextual),
     flag('elevation-gain','Sideways speed when tilted',facts?.settings?.values?.elevationGain,'Boost sideways movement as the tip rises, up to twice as much.',!rotation||!sense),

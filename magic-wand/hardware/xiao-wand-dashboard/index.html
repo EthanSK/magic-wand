@@ -134,6 +134,7 @@
     <button id="actions" hidden disabled>Pause wand actions</button>
   </div>
   <div class="actions">
+    <button id="button-setup" aria-expanded="false" aria-controls="setup-options" hidden>Set up buttons</button>
     <button id="button-check" hidden disabled>Check buttons</button>
     <button id="pause" hidden>Pause demo data</button>
     <button id="export" disabled><svg aria-hidden="true"><use href="#download"/></svg>Save readings</button>
@@ -141,7 +142,17 @@
 </div>
 <p id="actions-error" class="notice problem" role="alert" hidden></p>
 <p id="motion-notice" class="notice" role="status"></p>
-<section id="button-check-panel" class="panel" hidden aria-live="polite"><h2>Button check</h2><p id="button-check-state"></p><div id="button-check-inputs" class="check-inputs"></div></section>
+<section id="setup-options" class="panel" hidden aria-labelledby="setup-title">
+  <h2 id="setup-title">Set up buttons</h2>
+  <p>Start with bottom left, the mouse button and bottom right. You’ll also check touch. Wand actions pause during setup.</p>
+  <label><input id="setup-top" type="checkbox" autocomplete="off"> Include the two top keys</label>
+  <p id="setup-note"></p>
+  <div class="actions"><button id="setup-start" class="primary">Start setup</button><button id="setup-close">Cancel</button></div>
+</section>
+<section id="button-check-panel" class="panel" hidden aria-live="polite">
+  <h2 id="button-check-title">Button check</h2><p id="button-check-state"></p><div id="button-check-inputs" class="check-inputs"></div>
+  <button id="setup-save" class="primary" hidden>Save button layout</button>
+</section>
 <p id="notice" class="notice" role="status">Connect a wand or try the demo.</p>
 
 <section id="feature-panel" class="feature-panel" aria-labelledby="feature-heading" hidden>

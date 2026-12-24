@@ -109,3 +109,45 @@ precondition(WandActionPauseRequest.parse(bannerRequest)?.testNotification==true
 for input in ["1","false","true,\"paused\":false"] {
     precondition(WandActionPauseRequest.parse(Data(String(decoding:bannerRequest,as:UTF8.self).replacingOccurrences(of:"true",with:input).utf8))==nil)
 }
+
+// A click may overlap touch, including a complete tap between two readings.
+// No corner is guessed, saved or repeated on behalf of a missing report.
+for top in [false,true] {
+ let buttons=["D9","D7","D8","D6","D2","D0"]
+ let all=buttons.map {WandButtonCheck.Input(pin:$0,label:$0,rest:["D0","D2"].contains($0) ? 0:1)}
+ let plan=WandButtonSetup(board:"0123456789abcdef",firmware:28,inputs:all,mouse:"D2",touch:"D0",includeTop:top)
+ var c=WandButtonCheck(),counts=[String:Int]()
+ func sample(_ changes:[String:Int]) {
+    for (key,delta) in changes {counts[key,default:0]+=delta}
+    let report=all.map { input -> String in
+        let n=counts[input.pin,default:0]
+        return "\(input.pin)=\(input.rest ^ (n % 2)):\(n)"
+    }.joined(separator:" ")
+    c.observe("in "+report,now:1)
+ }
+ c.startSetup(plan,paused:top,now:0)
+ sample(["D7":1]);sample(["D7":1])
+ precondition(c.setup?.completed==0)
+ sample(["D9":2,"D6":2]);sample(["D9":4])
+ precondition(c.setup?.completed==0)
+ sample(["D9":2]);sample(["D0":1]);sample(["D2":2]);sample(["D0":1])
+ sample(["D9":2])
+ precondition(c.setup?.completed==3 && c.setup?.canSave==false)
+ sample(["D7":1]);sample(["D7":1])
+ if top {
+    precondition(c.setup?.canSave==false)
+    sample(["D6":2]);sample(["D8":2])
+ }
+ let expected=top ? ["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]:["bottom-left":"D9","bottom-right":"D7"]
+ precondition(c.setup?.canSave==true && c.active && c.setup?.positions==expected && c.previouslyPaused==top)
+ sample(["D7":1]);precondition(c.setup?.canSave==false)
+ sample(["D7":1]);precondition(c.setup?.canSave==true)
+ precondition(c.tick(now:181) && !c.active && c.phase=="timedOut")
+ c.startSetup(plan,paused:top,now:0);sample([:]);sample(["D7":2]);c.finish("cancelled")
+ precondition(!c.active && c.phase=="cancelled")
+ c.start(inputs:all,paused:false,now:0);precondition(c.setup==nil)
+}
+for mode in ["three","five","save","two","reset",""] {
+ let request=try JSONSerialization.data(withJSONObject:["version":1,"id":String(repeating:"a",count:32),"setupButtons":mode])
+ precondition((WandActionPauseRequest.parse(request)?.setupButtons==mode)==["three","five","save"].contains(mode))
+}

@@ -138,6 +138,13 @@ flash while running functions still reference its old locations; enter a checked
 maintenance state first, then verify the saved image after compaction and restart.
 The Puck's small storage is not a release archive. User-requested — 2026-10-24.
 
+For the Sense input lights, “never instantly change the brightness”. Fade each
+channel up or down from what is showing now, including on release. Let real
+overlaps mix. Leave unrelated pulses running and never delay the action. Use
+the same light output in [wand-sense-host.js](../../../magic-wand/device/sense/wand-sense-host.js)
+for future states. Preserve immediate safety and firmware signals.
+User-requested — 2026-12-24.
+
 Keep all three LEDs lit throughout a firmware installation, including after an
 interpreter reset while saved files are being written and verified. Restore the
 ordinary mode indication only when the complete saved program is running.

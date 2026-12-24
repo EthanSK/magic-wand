@@ -111,7 +111,9 @@ test("V3 held-scroll speed range matches the native controller", () => {
   assert.equal(number(/horizontalGainFull=([\d.]+)/, sustained, "horizontal gain full"), t.horizontalGainFullDegreesPerSecond);
   assert.equal(number(/var horizontalGainLevelSlope=([\d.]+)/, sustained, "horizontal full-gain slope"), t.horizontalGainLevelSlope);
   assert.equal(number(/init\(linesPerDegree:Double=([\d.]+)/, sustained, "gain"), t.linesPerDegree);
-  assert.equal(number(/wheel1:Int32\(clamping:Int64\(y\)\*(\d+)\)/, swift, "points per line"), t.pointsPerLine);
+  assert.equal(number(/static let pointsPerLine:Int64=(\d+)/, swift, "points per line"), t.pointsPerLine);
+  assert.match(swift,/scale:banner \? 1:Self\.pointsPerLine/, "only the banner already supplies pixels");
+  for (const axis of ["x","y"]) assert.ok(swift.includes("Int64("+axis+")*scale"),"use the selected scale on both axes");
 });
 
 test("micro-circle tuning matches native geometry and preserves pointer noise guards", () => {

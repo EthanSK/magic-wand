@@ -95,7 +95,7 @@ export const stories = {
   'notification-drag': [
     ["Aim at a notification banner.", "point", "banner"],
     ["Press and hold on the banner.", "hold", "banner"],
-    ["Move the Wand sideways to slide the banner.", "drag", "banner"],
+    ["Swipe sideways. The pointer stays put.", "drag", "banner"],
     ["Release. Your Mac decides whether it stays.", "release", "banner"],
   ],
   'beam-drag': [
@@ -294,11 +294,11 @@ export const stories = {
     ['Move sideways. Left and right stay the same.', 'swipe', 'aim'],
   ],
   'touch-light': [
-    ['Rest your thumb lightly on the pad. The light turns cyan.', 'touch', 'light'],
-    ['Press the pad down. The light turns dark blue.', 'click', 'light'],
+    ['Rest your thumb lightly on the pad. The light turns dim blue.', 'touch', 'light'],
+    ['Press the pad down. The light turns bright blue.', 'click', 'light'],
     ['Move your thumb up to the black strip.', 'lift', 'light'],
-    ['Press the strip. It clicks the same button and shows blue violet.', 'click', 'contact'],
-    ['During recording, red keeps pulsing as a click adds steady blue.', 'release', 'light'],
+    ['Press the strip. The same mouse button lights up bright blue.', 'click', 'contact'],
+    ['Blue pulses while scrolling. Green means menu. Red pulses while recording.', 'release', 'light'],
   ],
   'touch-centre': [
     ['Start with the pointer away from the centre.', 'point', 'pointer'],

@@ -35,7 +35,7 @@ def sense_lights(wand):
     # program and its hashes unchanged.
     host = ROOT / "device" / "sense" / "wand-sense-host.js"
     palette = wand["senseLightFeedback"]["touchLight"]
-    if set(palette) != {"touch", "press", "touchAndPress"} or any(
+    if set(palette) != {"touch", "press"} or any(
         len(rgb) != 3 or any(type(c) is not int or not 0 <= c <= 255 for c in rgb)
         for rgb in palette.values()
     ):
@@ -43,9 +43,9 @@ def sense_lights(wand):
     corners = wand["senseLightFeedback"]["cornerLight"]
     if (set(corners) != set(wand["senseControlRoles"]["positions"].values())
             or any(len(rgb)!=3 or any(type(c) is not int or not 0<=c<=255 for c in rgb)
-                   or not (rgb[1] or rgb[2]) for rgb in corners.values())
+                   or not any(rgb) for rgb in corners.values())
             or len({tuple(rgb) for rgb in [*corners.values(),*palette.values()]}) != len(corners)+len(palette)):
-        raise ValueError("Each Sense key needs a distinct non-red colour")
+        raise ValueError("Each Sense key needs a distinct colour")
     pulse = wand["senseLightFeedback"]["voicePulse"]
     if (not 1 <= pulse["minimumPercent"] <= pulse["peakPercent"] <= 100
             or not 0 < pulse["floorRatio"] < 1
@@ -152,7 +152,8 @@ def artifacts():
     # Both controls explain the same physical LED. Keep their legend together.
     copy = wand["senseLightFeedback"]["touchLightCopy"]
     js += f"export const TOUCH_LIGHT_COPY = {json.dumps(copy, ensure_ascii=False)};\n"
-    js += f"export const INPUT_LIGHTS = {json.dumps({**wand['senseLightFeedback']['touchLight'], **wand['senseLightFeedback']['cornerLight']})};\n"
+    # Same physical switch above and on the pad. Keep the existing display key. — GPT-6.3 Astra
+    js += f"export const INPUT_LIGHTS = {json.dumps({**wand['senseLightFeedback']['touchLight'], 'touchAndPress': wand['senseLightFeedback']['touchLight']['press'], **wand['senseLightFeedback']['cornerLight']})};\n"
     swift += ["enum WandTouchLightCopy {",
               *(f'    static let {key} = {json.dumps(value, ensure_ascii=False)}'
                 for key, value in copy.items()), "}"]

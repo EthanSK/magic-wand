@@ -51,11 +51,15 @@ struct WandActionPauseRequest: Equatable {
     let id: String
     var checking: Bool? = nil
     var testNotification=false
+    var setupButtons:String?
 
     static func parse(_ data: Data) -> WandActionPauseRequest? {
         guard data.count <= 256, let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value.count == 3, let version = value["version"] as? NSNumber, !isBoolean(version), version == 1,
               let id = value["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }) else { return nil }
+        if let mode=value["setupButtons"] as? String,["three","five","save"].contains(mode) {
+            return .init(paused:true,id:id,setupButtons:mode)
+        }
         if let test=value["testNotification"] as? NSNumber,isBoolean(test),test.boolValue {
             return .init(paused:false,id:id,testNotification:true)
         }
@@ -89,7 +93,7 @@ struct WandActionPauseRequest: Equatable {
 /// A held starting level needs release, then a fresh full cycle. No input is
 /// injected, no recording is created, and completion waits for every control up.
 struct WandButtonCheck {
-    struct Input {let pin:String,label:String;let rest:Int}
+    struct Input:Equatable {let pin:String,label:String;let rest:Int}
     private struct Progress {
         let input:Input
         var level:Int?,count:UInt32?,armed=false,sawActive=false,complete=false
@@ -97,11 +101,17 @@ struct WandButtonCheck {
     private var rows:[Progress]=[]
     private(set) var active=false,phase="idle",previouslyPaused=false
     private var deadline=0.0
+    private(set) var setup:WandButtonSetup?
+    mutating func startSetup(_ plan:WandButtonSetup,paused:Bool,now:Double) {
+        start(inputs:plan.inputs,paused:paused,now:now)
+        setup=plan
+    }
     mutating func start(inputs:[Input],paused:Bool,now:Double) {
+        setup=nil
         rows=inputs.map {Progress(input:$0)};previouslyPaused=paused
         active=true;phase="active";deadline=now+180
     }
-    private static func reading(_ fields:[Substring],pin:String) -> (Int,UInt32)? {
+    fileprivate static func reading(_ fields:[Substring],pin:String) -> (Int,UInt32)? {
         let matches=fields.filter {$0.hasPrefix(pin+"=")}
         guard matches.count==1 else{return nil}
         let parts=matches[0].dropFirst(pin.count+1).split(separator:":",omittingEmptySubsequences:false)
@@ -133,6 +143,12 @@ struct WandButtonCheck {
     }
     @discardableResult mutating func observe(_ event:String,now:Double) -> Bool {
         guard active,event.hasPrefix("in ") else{return false}
+        if setup != nil {
+            if tick(now:now) {return true}
+            let before=setup
+            setup?.observe(event)
+            return before != setup
+        }
         let before=statusKey
         let fields=event.dropFirst(3).split(separator:" ")
         for index in rows.indices {
@@ -159,9 +175,88 @@ struct WandButtonCheck {
     mutating func tick(now:Double)->Bool {guard active,now>=deadline else{return false};finish("timedOut");return true}
     mutating func finish(_ reason:String) {active=false;phase=reason}
     private var statusKey:String {rows.map {"\($0.level ?? -1):\($0.complete)"}.joined(separator:",")+phase}
-    var status:[String:Any] {[
+    var status:[String:Any] {
+        if let setup {
+            return ["active":active,"phase":phase,"previouslyPaused":previouslyPaused,"setup":true,
+                    "canSave":active && setup.canSave,"instruction":setup.message,
+                    "completed":setup.completed,"total":setup.total,"inputs":setup.progress]
+        }
+        return [
         "active":active,"phase":phase,"previouslyPaused":previouslyPaused,
         "completed":rows.filter(\.complete).count,"total":rows.count,
         "inputs":rows.map {["pin":$0.input.pin,"label":$0.input.label,"complete":$0.complete,
                             "released":$0.level==$0.input.rest] as [String:Any]}]}
+}
+
+/// Ethan's three keys are left, centre click and right. The two upper keys
+/// are opt-in. Touch is a separate signal even when it overlaps the click.
+/// Count physical changes, never infer a wire from a resting level. A preview
+/// has no effect on the current layout until Save. — GPT-6.3 Astra
+struct WandButtonSetup:Equatable {
+    let board:String,firmware:Int,inputs:[WandButtonCheck.Input],mouse:String,touch:String,includeTop:Bool
+    private struct Reading:Equatable {let level:Int,count:UInt32}
+    private var previous:[String:Reading]=[:]
+    private var pressed:String?
+    private var touchDown=false,touchChecked=false,waiting=true,retry=false
+    private(set) var positions:[String:String]=[:]
+    private var order:[String] {["bottom-left","mouse","bottom-right"]+(includeTop ? ["top-left","top-right"]:[])}
+    private var labels:[String] {["Bottom left","Mouse button","Bottom right"]+(includeTop ? ["Top left","Top right"]:[])}
+    private var step=0
+    var total:Int {order.count+1}
+    var completed:Int {step+(touchChecked ? 1:0)}
+    var canSave:Bool {!waiting && pressed==nil && !touchDown && total==completed}
+    var progress:[[String:Any]] {
+        var result=[[String:Any]]()
+        for i in 0..<step {
+            result.append(["label":labels[i],"pin":positions[order[i]] ?? mouse,"complete":true,"released":true])
+        }
+        if touchChecked {result.append(["label":"Touch pad","pin":touch,"complete":true,"released":!touchDown])}
+        return result
+    }
+    var message:String {
+        if waiting || pressed != nil || touchDown && step != 1 {return "Lift your thumb and release all buttons."}
+        if canSave {return includeTop ? "Check the five buttons below, then save.":"Check the three buttons below. Saving turns off the two top keys. Both shortcuts still work."}
+        if step==order.count {return "Touch the pad lightly, then lift your thumb."}
+        let label=labels[step].lowercased()
+        return (retry ? "Try again, one button at a time. ":"") + "Press and release the "+label+(step==1 ? ".":" button.")
+    }
+    init(board:String,firmware:Int,inputs:[WandButtonCheck.Input],mouse:String,touch:String,includeTop:Bool) {
+        self.board=board;self.firmware=firmware;self.inputs=inputs;self.mouse=mouse;self.touch=touch;self.includeTop=includeTop
+    }
+    mutating func observe(_ event:String) {
+        let fields=event.split(separator:" ")
+        var next=[String:Reading](),changes=[String](),valid=true,atRest=true
+        for input in inputs {
+            guard let (level,count)=WandButtonCheck.reading(fields,pin:input.pin) else {
+                waiting=true;pressed=nil;touchDown=false;previous.removeAll();return
+            }
+            next[input.pin]=Reading(level:level,count:count)
+            if level != input.rest {atRest=false}
+            if let old=previous[input.pin] {
+                let delta=count &- old.count
+                if delta>2 || (delta%2==0) != (level==old.level) {valid=false}
+                if delta>0 && input.pin != touch {changes.append(input.pin)}
+            }
+        }
+        defer {previous=next}
+        if waiting {waiting = !atRest;return}
+        if !valid || changes.count>1 {
+            pressed=nil;touchDown=false;waiting = !atRest;retry=true;return
+        }
+        if let pad=next[touch],let old=previous[touch],pad.count != old.count {
+            if pad.level==0 && (touchDown || pad.count &- old.count == 2) {touchChecked=true}
+            touchDown=pad.level==1
+        }
+        guard let pin=changes.first else{return}
+        guard step<order.count,(order[step]=="mouse")==(pin==mouse),
+              !positions.values.contains(pin),pressed==nil || pressed==pin,
+              let level=next[pin]?.level,let rest=inputs.first(where:{$0.pin==pin})?.rest else {
+            pressed=nil;waiting = !atRest;retry=true;return
+        }
+        if level != rest {pressed=pin;return}
+        // A full click may be coalesced into one input report.
+        guard let current=next[pin],let prior=previous[pin],pressed==pin || (current.count &- prior.count)==2 else{return}
+        if pin != mouse {positions[order[step]]=pin}
+        step+=1;pressed=nil;retry=false
+    }
 }

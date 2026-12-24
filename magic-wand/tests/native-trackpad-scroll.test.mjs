@@ -157,6 +157,20 @@ for (released,phase) in [(true,NSEvent.Phase.ended),(false,.cancelled)] {
  precondition(held.posted.allSatisfy{$0.location==anchor},"sideways gesture anchored")
  held.finishMouseButtonHold(now:2,released:true);precondition(held.posted.count==3,"a second finish posts nothing")
 }
+// A recognised banner gets an anchored swipe in pointer pixels, with no
+// tenfold page gain, history acknowledgement or real input.
+for (released,phase) in [(true,NSEvent.Phase.ended),(false,.cancelled)] {
+ let b=Harness();b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
+ b.heldScroll.bannerSwipe=true
+ precondition(b.heldScroll.startDrag(now:0.28))
+ b.nativeScroll.onCompletedHorizontal={_,_ in fatalError("banner reported as page navigation")}
+ b.postHeldScroll(x:-3,y:0,at:anchor);b.postHeldScroll(x:2,y:0,at:.zero)
+ b.finishMouseButtonHold(now:1,released:released)
+ let events=b.posted.map{NSEvent(cgEvent:$0)!}
+ precondition(events.map{$0.phase}==[.began,.changed,phase])
+ precondition(events.map{$0.scrollingDeltaX}==[-3,2,0])
+ precondition(b.posted.allSatisfy{$0.location==anchor} && !b.heldScroll.bannerSwipe)
+}
 // 5. Sideways then page scrolling in one hold: the swipe is cancelled before the first
 //    line event, so no history commits; a later sideways stroke begins a fresh gesture.
 let turn=Harness();turn.heldScroll.begin(now:0);turn.heldScrollAnchor=anchor

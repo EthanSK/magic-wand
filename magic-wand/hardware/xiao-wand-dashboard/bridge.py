@@ -496,7 +496,7 @@ class ActionControl:
     def button_check(self,status):
         value=status.get('buttonCheck')
         if not isinstance(value,dict) or type(value.get('active')) is not bool:return None
-        return {key:value[key] for key in ('active','phase','previouslyPaused','completed','total','inputs') if key in value}
+        return {key:value[key] for key in ('active','phase','previouslyPaused','completed','total','inputs','setup','canSave','instruction') if key in value}
     def features(self,status):
         """Read-only runtime facts for Ethan's feature flags, never private configuration. — GPT-6.1 Sol"""
         try:age=self.wall()-calendar.timegm(time.strptime(status.get('updatedAt',''),'%Y-%m-%dT%H:%M:%SZ'))
@@ -507,9 +507,9 @@ class ActionControl:
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
         positions=status.get('keyPositions')
-        if isinstance(positions,dict) and len(positions)==4 and all(
+        if (isinstance(positions,dict) and (len(positions)==4 or set(positions)=={'bottom-left','bottom-right'}) and all(
                 key in ('top-left','top-right','bottom-left','bottom-right') and
-                isinstance(pin,str) and re.fullmatch(r'D(?:[0-9]|10)',pin) for key,pin in positions.items()):
+                isinstance(pin,str) and re.fullmatch(r'D[6789]',pin) for key,pin in positions.items()) and len(set(positions.values()))==len(positions)):
             result['keyPositions']=positions
         # Aggregates only. Never treat a missing counter on older builds as zero.
         delay=status.get('pointerDelay')
@@ -673,7 +673,7 @@ class ActionControl:
         with self.lock:
             if not self.state()['available']:return 503,{'available':False,'paused':None,'confirmed':False}
             request=uuid.uuid4().hex
-            choice=paused if paused=={'testNotification':True} else {'checking':paused['checking']} if isinstance(paused,dict) else {'paused':paused}
+            choice=paused if isinstance(paused,dict) else {'paused':paused}
             data=json.dumps({'version':1,**choice,'id':request},separators=(',',':')).encode()
             target=self.support/ACTION_REQUEST;temporary=self.support/f'.{ACTION_REQUEST}.{request}'
             try:
@@ -711,10 +711,11 @@ def parse_local_post(headers,body,port,limit):
     return 200,value
 
 def parse_action_post(headers,body,port):
-    """Validate one same-origin pause, button check or test banner request."""
+    """Validate one same-origin pause, button check, setup or test banner request."""
     code,value=parse_local_post(headers,body,port,64)
     if code!=200:return code,value
     if isinstance(value,dict) and set(value)=={'testNotification'} and value['testNotification'] is True:return 200,value
+    if isinstance(value,dict) and set(value)=={'setupButtons'} and value['setupButtons'] in ('three','five','save'):return 200,value
     if isinstance(value,dict) and set(value)=={'checking'} and type(value['checking']) is bool:return 200,value
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']

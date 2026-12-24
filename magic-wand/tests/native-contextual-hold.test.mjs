@@ -254,20 +254,22 @@ precondition(WandHoldTarget.classify(roles:["AXSlider","AXScrollArea"],singleHol
 func bannerMove(_ reverse: Bool, _ real: Bool=true, _ role:String="AXNotificationCenterBanner")->[String] {
  Harness.banner=real
  let h=touchWand(["AXGroup",role])
- h.holdOptions.reverseBanners=reverse
+ Harness.wheelPairs=[]
+ h.holdOptions.swipeBanners=reverse
  h.receiveNativeEdge("1");wait(0.27)
  for _ in 0..<12 {h.handleRaw("10000,2080,2680,1")}
+ if reverse && real && role=="AXNotificationCenterBanner" {precondition(h.downs==0)}
  let values=h.emitted
  h.receiveNativeEdge("0")
- precondition(!h.heldScroll.reversesBanner)
+ precondition(!h.heldScroll.bannerSwipe)
  Harness.banner=false
  return values
 }
-let regular=bannerMove(false),flipped=bannerMove(true)
+let regular=bannerMove(false)
 precondition(!regular.isEmpty && regular==bannerMove(true,false) && regular==bannerMove(true,true,"AXSlider"))
-precondition(flipped==regular.map { entry in
- let xy=entry.split(separator:",").map {Int($0)!};return String(-xy[0])+","+String(xy[1])
-} && regular != flipped,"only horizontal movement on the recognised banner reverses")
+let travel=regular.map { -Int32($0.split(separator:",")[0])! }.filter{$0 != 0}
+let swiped=bannerMove(true)
+precondition(swiped.isEmpty && !travel.isEmpty && Harness.wheelPairs.map{$0.0}==travel && Harness.wheelPairs.allSatisfy{$0.1==0},"swipe only, no pointer movement or vertical output")
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")

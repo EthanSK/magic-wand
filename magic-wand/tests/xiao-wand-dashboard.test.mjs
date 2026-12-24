@@ -787,7 +787,7 @@ test('Touch and click light remains available during pause independently of touc
  const actions={available:true,ready:true,connected:true,paused:true,features:{device:'sense',touchFollow:{required:true},settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='touch-light');
  assert.equal(flag().state,'on');assert.equal(flag().defaultValue,true);
- assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for cyan.*dark blue.*violet/);
+ assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for dim blue.*bright blue.*Blue pulses.*dim green.*Pulsing red/);
  actions.features.touchFollow.required=false;
  assert.equal(flag().state,'on');
  settings.values.touchLight=false;settings.sessionOnly=['touchLight'];
@@ -803,7 +803,8 @@ test('Receiver calibration labels the same four contacts in activity and the raw
  pins.keyPositions={};pins.calibration=map;
  assert.equal(positionsForFirmware({},28)['bottom-left'].pin,'D7');
  assert.equal(positionsForFirmware({},28,{...map,'top-left':'D9'})['bottom-left'].pin,'D7');
- assert.equal(new Set([...Object.keys(map),'touch','press','touchAndPress'].map(inputColour)).size,7);
+ assert.equal(new Set([...Object.keys(map),'touch','press','touchAndPress'].map(inputColour)).size,6);
+ assert.equal(inputColour("press"),inputColour("touchAndPress"));
  const levels=Object.fromEntries(Object.values(map).map(pin=>[pin,{level:1,changes:0}]));
  let t=0; pins.accept(levels,t++);
  for(const [position,pin] of Object.entries(map)){
@@ -1116,9 +1117,9 @@ test('thumb feedback separates contact, click and stale readings',async()=>{
  const {thumbState}=await import('../hardware/xiao-wand-dashboard/model.mjs');
  assert.equal(thumbState(false,false,true),'Off the pad');
  assert.equal(thumbState(null,true,true),'Unknown');
- assert.equal(thumbState(true,false,true),'Touching the pad · Cyan');
- assert.equal(thumbState(true,true,true),'Pressing the pad · Dark blue');
- assert.equal(thumbState(false,true,true),'Pressing off the pad · Blue violet');
+ assert.equal(thumbState(true,false,true),'Touching the pad · Dim blue');
+ assert.equal(thumbState(true,true,true),'Pressing the pad · Bright blue');
+ assert.equal(thumbState(false,true,true),'Pressing off the pad · Bright blue');
  assert.equal(thumbState(false,true,false),'Pressing off the pad');
 });
 
@@ -1194,4 +1195,17 @@ test('new controls start Experimental, independent of their default, rating and 
  }
  assert.equal(flags.find(f=>f.id==='sensor-step-limit').large,false);
  assert.match(flags.find(f=>f.id==='parked-hud').experiment,/desktop pointer/);
+});
+
+test('three-button setup keeps raw wires visible without assigning either top key',async()=>{
+ const {positionsForFirmware}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const map={'bottom-left':'D6','bottom-right':'D7'};
+ const actual=positionsForFirmware(null,28,map);
+ assert.equal(actual['top-left'].pin,null);assert.equal(actual['top-right'].fitted,false);
+ assert.equal(actual['bottom-left'].pin,'D6');
+ const levels=Object.fromEntries(['D6','D7','D8','D9'].map(pin=>[pin,{level:0,changes:2}]));
+ const grid=rawGPIO(levels,28,true,{},null,map);
+ assert.match(grid.find(r=>r.pin==='D6').meaning,/bottom left/i);
+ assert.doesNotMatch(grid.find(r=>r.pin==='D8').meaning,/top|bottom/i);
+ assert.equal(positionsForFirmware({},28,{...map,'bottom-right':'D6'})['top-left'].fitted,true);
 });

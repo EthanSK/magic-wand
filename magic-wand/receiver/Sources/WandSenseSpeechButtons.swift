@@ -83,21 +83,37 @@ struct WandSenseSpeechButtons {
 struct WandSenseKeyLayout {
     let positions: [String:String]
     let firmware: Int
-    init?(firmware: Int, positions: [String:String]) {
+    static let lower:Set<String>=["bottom-left","bottom-right"]
+    var usesTopKeys:Bool {Set(positions.keys) != Self.lower}
+    init?(firmware: Int, positions: [String:String], includeTop:Bool=true) {
+        let allowed=Set(WandSenseControlRoles.rolePositions.keys.compactMap {
+            WandSenseControlRoles.pin($0,firmware:firmware)
+        })
         guard firmware >= WandSenseControlRoles.directFirmware,
-              Set(positions.keys) == Set(WandSenseControlRoles.rolePositions.values),
-              Set(positions.values) == Set(WandSenseControlRoles.rolePositions.keys.compactMap {
-                  WandSenseControlRoles.pin($0,firmware:firmware)
-              }) else {return nil}
+              Set(positions.keys) == (includeTop ? Set(WandSenseControlRoles.rolePositions.values):Self.lower),
+              Set(positions.values).count==positions.count,
+              Set(positions.values).isSubset(of:allowed) else {return nil}
         self.firmware=firmware
         self.positions=positions
     }
-    static func read(in support:URL, board:String, firmware:Int) -> Self? {
+    private static func file(in support:URL,board:String,firmware:Int)->URL? {
         guard firmware >= WandSenseControlRoles.directFirmware,board.count==16,board.allSatisfy({$0.isHexDigit}) else {return nil}
-        let url=support.appendingPathComponent("key-layout-\(board)-\(firmware).json")
-        guard let data=try? Data(contentsOf:url),data.count<=1024,
-              let pins=try? JSONDecoder().decode([String:String].self,from:data) else {return nil}
-        return Self(firmware:firmware,positions:pins)
+        return support.appendingPathComponent("key-layout-\(board)-\(firmware).json")
+    }
+    static func read(in support:URL, board:String, firmware:Int) -> Self? {
+        guard let url=file(in:support,board:board,firmware:firmware),
+              let data=try? Data(contentsOf:url),data.count<=1024,
+              var pins=try? JSONDecoder().decode([String:String].self,from:data) else {return nil}
+        // A truncated four-key file is never permission to disable two keys.
+        let mode=pins.removeValue(forKey:"layout")
+        guard mode==nil || mode=="three" else{return nil}
+        return Self(firmware:firmware,positions:pins,includeTop:mode==nil)
+    }
+    func save(in support:URL,board:String) throws {
+        guard let url=Self.file(in:support,board:board,firmware:firmware) else{throw CocoaError(.fileWriteInvalidFileName)}
+        var pins=positions
+        if !usesTopKeys {pins["layout"]="three"}
+        try JSONEncoder().encode(pins).write(to:url,options:.atomic)
     }
     func pin(_ role:String) -> String? {
         WandSenseControlRoles.rolePositions[role].flatMap {positions[$0]}
@@ -107,7 +123,11 @@ struct WandSenseKeyLayout {
             guard let original=WandSenseControlRoles.pin(role,firmware:firmware),let actual=pin(role) else{return nil}
             return (original,actual)
         })
-        return WandSenseControlRoles.checkInputs(firmware:firmware).map {(replacement[$0.pin] ?? $0.pin,$0.label,$0.rest)}
+        return WandSenseControlRoles.checkInputs(firmware:firmware).compactMap { input in
+            if input.pin == WandSenseControlRoles.directTouch || input.pin == WandSenseControlRoles.directMouse {return input}
+            guard let actual=replacement[input.pin] else{return nil}
+            return (actual,input.label,input.rest)
+        }
     }
 }
 

@@ -162,7 +162,7 @@
     ],
     "light": [
       "Touch and click",
-      "Touch the pad for cyan. Press it down for dark blue. Press the black strip above it for blue violet. While recording, keep red pulsing through each click or let it fade to blue."
+      "Touch the pad for dim blue. Press the pad or the black strip for bright blue. Blue pulses as you scroll. The left key glows dim green until the menu opens, then bright green. The right key glows dim red. Pulsing red means you’re recording. Colours mix when you do both."
     ]
   },
   "power": [

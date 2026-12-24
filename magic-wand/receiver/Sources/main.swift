@@ -20,19 +20,20 @@ func log(_ values: Any...) {
 /// Used only for a held scroll's purely sideways output; page scrolling with
 /// any vertical part uses the separate page transport (see postSustainedScroll).
 struct WandNativeScrollGesture {
+    static let pointsPerLine:Int64=10
     private(set) var active=false
     private var anchor=CGPoint.zero
     private var horizontalDelta:Int64=0
-    private var hadVerticalOutput=false
+    private var hadVerticalOutput=false, onBanner=false
     // A completion acknowledgement only; no new recognition threshold or input
     // delay. Cancelled/page gestures must never look like accepted Back/Forward.
     var onCompletedHorizontal:((Int64,CGPoint)->Void)?
-    mutating func update(x:Int32,y:Int32,at point:CGPoint)->CGEvent? {
+    mutating func update(x:Int32,y:Int32,at point:CGPoint,banner:Bool=false)->CGEvent? {
         guard x != 0 || y != 0 else{return nil}
         let phase:CGScrollPhase=active ? .changed:.began
         let position=active ? anchor:point
-        guard let event=Self.event(x:x,y:y,phase:phase,at:position) else{return nil}
-        if !active {horizontalDelta=0;hadVerticalOutput=false}
+        guard let event=Self.event(x:x,y:y,phase:phase,at:position,scale:banner ? 1:Self.pointsPerLine) else{return nil}
+        if !active {horizontalDelta=0;hadVerticalOutput=false;onBanner=banner}
         horizontalDelta += Int64(x)
         hadVerticalOutput = hadVerticalOutput || y != 0
         anchor=position;active=true
@@ -43,13 +44,13 @@ struct WandNativeScrollGesture {
         let delta=horizontalDelta,wasHorizontal = !hadVerticalOutput
         active=false;horizontalDelta=0;hadVerticalOutput=false
         guard let event=Self.event(x:0,y:0,phase:cancelled ? .cancelled:.ended,at:anchor) else{return nil}
-        if !cancelled,wasHorizontal,delta != 0 {onCompletedHorizontal?(delta,anchor)}
+        if !cancelled,!onBanner,wasHorizontal,delta != 0 {onCompletedHorizontal?(delta,anchor)}
         return event
     }
-    private static func event(x:Int32,y:Int32,phase:CGScrollPhase,at point:CGPoint)->CGEvent? {
+    private static func event(x:Int32,y:Int32,phase:CGScrollPhase,at point:CGPoint,scale:Int64=pointsPerLine)->CGEvent? {
         guard let source=CGEventSource(stateID:.hidSystemState),
               let event=CGEvent(scrollWheelEvent2Source:source,units:.pixel,wheelCount:2,
-                               wheel1:Int32(clamping:Int64(y)*10),wheel2:Int32(clamping:Int64(x)*10),wheel3:0) else{return nil}
+                               wheel1:Int32(clamping:Int64(y)*scale),wheel2:Int32(clamping:Int64(x)*scale),wheel3:0) else{return nil}
         event.location=point
         event.setIntegerValueField(.scrollWheelEventScrollPhase,value:Int64(phase.rawValue))
         event.setIntegerValueField(.scrollWheelEventMomentumPhase,value:0)
@@ -356,7 +357,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 guard let self,self.ready,!self.restoring,!self.actionPause.paused,
                       let direction=WandNavigationDirection(horizontalDelta:delta) else{return}
                 log("NAVIGATION_GESTURE",direction == .back ? "back":"forward",
-                    "nativePixels",delta*10,"anchorX",point.x,"anchorY",point.y,"frontmostBundle",frontmost)
+                    "nativePixels",delta*WandNativeScrollGesture.pointsPerLine,"anchorX",point.x,"anchorY",point.y,"frontmostBundle",frontmost)
             }
         }
         refreshPointerDisplays()
@@ -587,7 +588,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         holdOptions = .init(header:enabledForTouchWand(.headerDrag),controls:enabledForTouchWand(.controlDrag),
                             notifications:enabledForTouchWand(.notificationDrag),beam:enabledForTouchWand(.debugBeamDrag),
-                            reverseBanners:senseRoleRouter.hasReplacementKeys)
+                            swipeBanners:senseRoleRouter.hasReplacementKeys)
         heldScroll.hasEarlyRecognition=enabledForTouchWand(.earlyScroll)
         debugControlFlags[.scrollBrake]=settings.sessionFlag(.scrollBrake,otherwise:WandSetting.scrollBrake.defaultFlag)
         heldScroll.hasScrollBrake=senseRoleRouter.hasReplacementKeys && debugControlFlags[.scrollBrake] == true
@@ -2030,12 +2031,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
                 let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
-                // Ethan kept just one direction. Flip horizontal movement only for the Mac banner
-                // that won this hold. A late probe must never flip an existing drag.
-                if applied && drags && contextual && options.notifications && options.reverseBanners,
+                // Only a confirmed Notification Centre banner can claim this hold.
+                // A late answer must never turn a drag into a swipe.
+                if applied && drags && contextual && options.notifications && options.swipeBanners,
                    probe.bundleIdentifier=="com.apple.notificationcenterui",
                    probe.roles.contains(where:WandHoldTarget.notificationSubroles.contains) {
-                    self.heldScroll.reversesBanner=true
+                    self.heldScroll.bannerSwipe=true
                 }
                 if let study {
                     study.targetTime=study.micros();study.targetApplied=applied
@@ -2280,7 +2281,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func postNativeScroll(x:Int32,y:Int32,at point:CGPoint?) {
         guard !actionPause.paused else{finishNativeScroll(cancelled:true);return}
         let beginning = !nativeScroll.active
-        if let event=nativeScroll.update(x:x,y:y,at:point ?? currentPointerOrigin()) {
+        if let event=nativeScroll.update(x:x,y:y,at:point ?? currentPointerOrigin(),banner:heldScroll.bannerSwipe && heldScroll.dragging) {
             event.post(tap:.cghidEventTap)
             if beginning {log("NATIVE_SCROLL_BEGIN")}
         }
@@ -2414,7 +2415,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         } else if !active {circleTimer?.invalidate();circleTimer=nil}
     }
     /// Scroll chord, HUD and speech take over: drop unshown LOW motion and any circle.
-    func cancelCircleScroll(){if heldScroll.dragging {transition(to:0,at:deliveryPoint ?? currentPointerOrigin())};heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;dwell.reset();scheduleDwell();performPointer(pointerRouter.interrupt());setCircleLight(false)}
+    func cancelCircleScroll(){if heldScroll.dragging && !heldScroll.bannerSwipe {transition(to:0,at:deliveryPoint ?? currentPointerOrigin())};heldSafetyTimer?.invalidate();heldSafetyTimer=nil;finishNativeScroll(cancelled:true);heldScroll.reset();heldScrollAnchor=nil;flickScroll.reset();flickAnchor=nil;dwell.reset();scheduleDwell();performPointer(pointerRouter.interrupt());setCircleLight(false)}
     // Ethan: Review changes = eyes mode; Stage files = whole-file "bang" selection.
     // Keep the existing Better Git URI lifecycle; only the gesture source changes.
     func setWandShortcut(_ mode:String?) {
@@ -2826,11 +2827,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let tail=heldScroll.sustained.finishHorizontalTick(now:min(now,physicalEnd))
             if tail.x != 0 {postSustainedScroll(x:tail.x,y:0,at:heldScrollAnchor)}
         }
-        finishNativeScroll(cancelled:!released || !completedScroll)
+        let completedBanner=heldScroll.bannerSwipe && heldScroll.dragging && !physicalTap
+        finishNativeScroll(cancelled:!released || (!completedScroll && !completedBanner))
         if heldScrollDiagnostics && heldScroll.sustaining && completedScroll {
             log("V3_SCROLL_HOLD",heldScroll.sustained.report(seconds:heldScroll.elapsed(now:now),ended:released ? "release":"lost"))
         }
-        if heldScroll.dragging {transition(to:0,at:deliveryPoint ?? currentPointerOrigin())}
+        if heldScroll.dragging && !heldScroll.bannerSwipe {transition(to:0,at:deliveryPoint ?? currentPointerOrigin())}
         if heldScroll.end(now:now) {queue("global.wandPointerPauseUntil=0;")}
         heldScrollAnchor=nil;setCircleLight(false)
         if stopWithoutClick && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer {
@@ -2935,11 +2937,22 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     postHeldScroll(x:x,y:y,at:heldScrollAnchor)
                 }
             } else {
+                // Ethan confirmed the corrected swipe direction but saw the pointer
+                // travel backwards. Leave it at the press and send the signed travel
+                // only to the banner as trackpad pixels. Never send a mouse down,
+                // page inertia, vertical motion or a second dismissal. — GPT-6.3 Astra
+                if heldScroll.bannerSwipe {
+                    if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true)}
+                    if heldScroll.dragging && sample.x != 0 {
+                        postHeldScroll(x:Int32(clamping:-sample.x),y:0,at:heldScrollAnchor)
+                    }
+                    return
+                }
                 // A native drag never starts inside an open scroll gesture.
                 if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true);transition(to:1,at:heldScrollAnchor ?? deliveryPoint ?? .zero)}
                 if heldScroll.dragging {
                     let point=deliveryPoint ?? currentPointerOrigin()
-                    let moved=postPointerMove(dx:heldScroll.reversesBanner ? -sample.x:sample.x,dy:sample.y,from:point)
+                    let moved=postPointerMove(dx:sample.x,dy:sample.y,from:point)
                     if deliveryPoint != nil {deliveryPoint=moved}
                 }
             }

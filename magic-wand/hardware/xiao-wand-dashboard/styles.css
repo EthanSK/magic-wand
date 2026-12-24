@@ -162,7 +162,12 @@ header .versions { margin-top:5px; font-size:13px; line-height:1.4; font-weight:
 .notice.problem { background:#341e27; border-color:#633546 }
 .check-inputs span { border:1px solid var(--line); border-radius:7px; padding:7px 10px; font-size:13px }
 .complete { color:var(--live) }
-#button-check-panel { margin-top:16px }
+#button-check-panel,#setup-options { margin-top:16px }
+#setup-options p,#button-check-state { max-width:72ch; line-height:1.5 }
+#setup-options label { display:inline-flex; align-items:center; gap:8px; cursor:pointer; font-weight:600 }
+#setup-options input { width:17px; height:17px; margin:0; accent-color:var(--accent) }
+#setup-note { color:var(--sub); font-size:14px }
+#setup-save { margin-top:12px }
 #button-check-state { margin:12px 0; color:var(--sub) }
 .panel,.feature-flag,.button-card,.more-flags { border-radius:15px; border:1px solid var(--line); background:var(--panel) }
 .panel,.button-card { padding:var(--pad) }

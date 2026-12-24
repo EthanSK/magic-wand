@@ -14,7 +14,7 @@ test('sideways completion is log-only, leaving native app feedback alone and cal
  assert.doesNotMatch(callback,/\.show|Feedback|\.present\(/);
  assert.doesNotMatch(source,/navigationFeedback/);
  assert.match(callback,/WandInputLane\.shared\.async/,'feedback runs after the current native posting call returns');
- assert.match(callback,/"nativePixels",delta\*10,"anchorX",point\.x,"anchorY",point\.y,"frontmostBundle",frontmost/,'the acknowledgement records sent native pixels and fixed anchor without claiming app navigation');
+ assert.match(callback,/"nativePixels",delta\*WandNativeScrollGesture\.pointsPerLine,"anchorX",point\.x,"anchorY",point\.y,"frontmostBundle",frontmost/,'the acknowledgement records sent native pixels and fixed anchor without claiming app navigation');
  assert.match(callback,/let frontmost=NSWorkspace\.shared\.frontmostApplication/,'the app field describes foreground state rather than an unverified hit-test target');
  const finish=source.slice(source.indexOf('    func finishNativeScroll('),source.indexOf('    func postScroll(',source.indexOf('    func finishNativeScroll(')));
  assert(finish.indexOf('event.post(tap:.cghidEventTap)')<finish.indexOf('log(cancelled ?'),'the actual end event is posted before completion logging');

@@ -180,8 +180,11 @@ test("Sense mode lights brighten only for their own held button, preserving prio
   s.frames(1, 0); s.frames(1, 2); assert.deepEqual(s.lights.at(-1), [1, 0, 1]);
   s.frames(1, 0);
   s.api.repl("global.wandAppMode=false;global.wandCircleScrolling=true;updateLights();");
-  assert.deepEqual(s.lights.at(-1), [0, .35, .35], "scroll keeps its cyan hue while released");
-  s.frames(1, 1); assert.deepEqual(s.lights.at(-1), [0, 1, 1]);
+  const peak=s.lights.at(-1);
+  assert(peak[0]===0 && peak[1]===0 && peak[2]>.8);
+  s.frames(1, 1); s.advance(.4);
+  const dip=s.lights.at(-1);
+  assert(dip[0]===0 && dip[1]===0 && dip[2]>.09 && dip[2]<.2,"scroll pulses blue alone");
   s.frames(1, 0);
   s.api.repl("global.wandCircleScrolling=false;");
 
@@ -441,104 +444,105 @@ test("normal native drag trial emits no legacy release click or follow choice", 
  assert.equal(s.ctx.moveLatched,false,"release cannot enable follow");
 });
 
-test("Sense pad contact and the physical switch have independent, steady lights", () => {
+const lights = JSON.parse(read("wand.json")).senseLightFeedback;
+const rgb = s => s.lights.at(-1).map(c=>Math.round(c*255));
+function padSense(touched=false) {
   const s = createSense({zero:'{"x":0,"y":0,"z":0}', options:{hasTouchFollow:true,hasNativeMouseDrag:true}});
-  const palette = JSON.parse(read("wand.json")).senseLightFeedback.touchLight;
-  const current = () => s.lights.at(-1).map(c => Math.round(c * 255));
-  assert.equal(new Set(Object.values(palette).map(String)).size, 3);
   s.api.repl("global.wandManualClickExperiment=true;setMouseFollow(false);");
-  s.api.holdSensor(true); // Diagnostics pause: no follow or sent-click needed.
-  s.api.touchLight(true,false);
-  assert.deepEqual(current(),[0,0,0]);
-  const before=s.lines.length;
+  s.api.touchLight(true,touched);
+  return s;
+}
+const clocks = s => [...s.timers.values()].filter(t => [0.016,voicePulse.stepMs/1000].includes(t.every)).length;
+
+test("Sense pad contact and the physical switch have independent, steady lights", () => {
+  const s = padSense(), palette = lights.touchLight, before = s.lines.length;
+  s.api.holdSensor(true);
+  assert.deepEqual(rgb(s),[0,0,0]);
   s.api.touchLight(true,true);
-  assert.deepEqual(current(),palette.touch);
-  // Ethan: "cyan while I'm touching and then dark blue when I'm pressing".
-  const [touchRed,touchGreen,touchBlue]=current();
-  assert(touchRed===0 && touchBlue>touchGreen && touchGreen>touchBlue*.7,"cyan for a touch");
-  const count = s.lights.length;
+  assert(rgb(s)[2]>0 && rgb(s)[2]<palette.touch[2],"first small step on contact");
+  s.advance(.055);
+  assert.deepEqual(rgb(s),palette.touch);
+  const count=s.lights.length;
   s.frames(200,0);
   assert.equal(s.lights.length,count,"no repeated writes during a steady contact");
   assert(!s.lines.slice(before).some(l=>/^@(BOTTOM|MIDDLE|STT) /.test(l)));
   for(let i=0;i<3;i++) {
-    s.frames(1,1);
-    assert.deepEqual(current(),palette.touchAndPress);
-    const [red,green,blue]=current();
-    assert(red===0 && green===0 && blue>100 && blue<touchBlue,"dark blue for a press on the pad, never off");
-    s.frames(34,1);
-    assert.deepEqual(current(),palette.touchAndPress,"stays on past the board's brief wake flash");
+    s.frames(8,1);assert.deepEqual(rgb(s),palette.press);
+    s.frames(34,1);assert.deepEqual(rgb(s),palette.press,"stays on past the board's brief wake flash");
     s.frames(1,0);
     assert.equal(s.api.clickLight(),false,"late click acknowledgement cannot hide contact");
-    assert.deepEqual(current(),palette.touch);
-    s.advance(.2);
-    assert.deepEqual(current(),palette.touch);
+    s.advance(.1);assert.deepEqual(rgb(s),palette.touch);
   }
-  s.frames(1,1);s.api.touchLight(true,false);
-  assert.deepEqual(current(),palette.press,"lift while switch held");
-  s.api.touchLight(true,true);assert.deepEqual(current(),palette.touchAndPress);
-  s.frames(1,0);s.api.touchLight(true,false);
-  assert.deepEqual(current(),[0,0,0]);
+  s.api.touchLight(true,false);s.advance(.1);
+  s.frames(8,1);assert.deepEqual(rgb(s),palette.press,"same click above the pad");
+  s.api.touchLight(true,true);s.api.touchLight(true,false);
+  assert.deepEqual(rgb(s),palette.press,"lift while switch held");
+  s.frames(1,0);s.advance(.1);assert.deepEqual(rgb(s),[0,0,0]);
   s.api.repl("setMouseFollow(true);");
-  s.api.touchLight(true,true);assert.deepEqual(current(),palette.touch);
-  s.api.touchLight(false,true);assert.deepEqual(s.lights.at(-1),[0,0,.35]);
+  s.api.touchLight(true,true);s.advance(.1);assert.deepEqual(rgb(s),palette.touch);
+  s.api.touchLight(false,true);s.advance(.1);assert.deepEqual(rgb(s),[0,0,89]);
   assert(s.api.clickLight(),"off restores sent-click acknowledgement");
-  s.api.touchLight(true,true);s.advance(.2);assert.deepEqual(current(),palette.touch);
+  s.api.touchLight(true,true);s.advance(.2);assert.deepEqual(rgb(s),palette.touch);
   const legacy=createSense({zero:'{"x":0,"y":0,"z":0}'});
-  legacy.api.repl("setMouseFollow(true);");legacy.api.touchLight(true,true);
+  legacy.api.repl("setMouseFollow(true);"); legacy.api.touchLight(true,true);
   assert.deepEqual(legacy.lights.at(-1),[0,0,.35]);
 });
 
-test("Sense touch light yields to modes, warning phases, demos and teardown", () => {
-  const s=createSense({zero:'{"x":0,"y":0,"z":0}', options:{hasTouchFollow:true}});
-  s.api.layeredRecording(false); // Compare with the original crossfade.
-  s.api.repl("setMouseFollow(true);");
-  s.api.touchLight(true,true);
-  const touch=s.lights.at(-1);
-  for(const [on,off,rgb] of [
-    ["setWandRecording(true)","setWandRecording(false)",[voicePeak,0,0]],
-    ["setHUDOpen(true)","setHUDOpen(false)",[0,.35,0]],
-    ["scrollHeld=true","scrollHeld=false",[0,.35,.35]],
-    ["calibrationLit=true","calibrationLit=false",[.45,.45,.45]],
-    ["global.wandDeskSleeping=true","global.wandDeskSleeping=false",[0,0,0]]
-  ]){
-    s.api.repl(on+";updateLights();");
-    assert.deepEqual(s.lights.at(-1),rgb,on);
-    s.api.touchLight(true,false);s.api.touchLight(true,true);
-    assert.deepEqual(s.lights.at(-1),rgb);
-    s.api.repl(off+";updateLights();");
-    assert.deepEqual(s.lights.at(-1),touch,off);
+test("The light reverses from the displayed level and stops its clock when idle",()=>{
+  const s=padSense(), timers=clocks(s);
+  s.api.touchLight(true,true);s.advance(.021);
+  const partial=rgb(s)[2];assert(partial>0 && partial<lights.touchLight.touch[2]);
+  s.api.touchLight(true,false);assert.equal(rgb(s)[2],partial);
+  s.advance(.018);const lower=rgb(s)[2];assert(lower>0 && lower<partial);
+  s.api.touchLight(true,true);assert.equal(rgb(s)[2],lower);
+  s.advance(.06);assert.deepEqual(rgb(s),lights.touchLight.touch);
+  s.api.touchLight(true,false);s.advance(.1);
+  assert.equal(clocks(s),timers);assert.deepEqual(rgb(s),[0,0,0]);
+  const count=s.lights.length;s.frames(100,0);
+  assert.equal(s.lights.length,count);
+  for (const hz of [104,167,208,416]) {
+    const tap=padSense();
+    const start=tap.lights.length;
+    tap.api.deliver(tap.now,1);tap.api.deliver(tap.now,0);
+    for(let i=0;i<hz;i++) {tap.advance(1/hz);tap.api.deliver(tap.now,0);}
+    const levels=tap.lights.slice(start).map(x=>Math.round(x[2]*255));
+    assert.equal(Math.max(...levels),lights.touchLight.press[2]);
+    assert.equal(levels.at(-1),0);
+    assert(levels.length>=7 && levels.length<=11,"rate independent "+hz+" "+levels);
+    assert.equal(clocks(tap),timers);
   }
-  assert(s.api.lightDemo(true));assert.deepEqual(s.lights.at(-1),[1,0,0]);
-  s.api.touchLight(true,false);
-  assert(s.logs.includes("LIGHT_DEMO_CANCELLED"));
-  s.api.touchLight(true,true);
-  s.api.repl("global.WAND_UPDATING=true;updateLights();");
-  assert.notDeepEqual(s.lights.at(-1),touch);
-  s.api.teardown();const n=s.lights.length;s.api.touchLight(true,false);s.advance(4);
-  assert.equal(s.lights.length,n);
 });
 
-test("Sense red follows actual voice recording, never an unconfirmed speech key", () => {
-  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
-  s.api.layeredRecording(false); // Compare with the original crossfade.
-  s.api.repl("setMouseFollow(true);"); s.api.touchLight(true,true);
-  const touch=s.lights.at(-1);
-  s.frames(10,4);
-  assert.deepEqual(s.lights.at(-1),touch);
-  s.api.repl("setWandRecording(true);");
-  assert.deepEqual(s.lights.at(-1),[voicePeak,0,0]);
-  s.frames(1,0);
-  s.api.repl("setHUDOpen(true);");
-  s.advance(.4);
-  const duringHUD=s.lights.at(-1);
-  assert(duringHUD[0]>duringHUD[2] && duringHUD[0]<voicePeak && !duringHUD[1] && duringHUD[2]>0,"mostly red, with blue from the touch");
-  s.api.repl("setHUDOpen(false);");
-  assert.deepEqual(s.lights.at(-1),duringHUD,"the HUD cannot interrupt or restart the recording pulse");
-  s.frames(3,4);
-  s.api.repl("setWandRecording(false);");
-  assert.deepEqual(s.lights.at(-1),touch,"stop restores current contact even with the speech key held");
-  s.frames(2,0); s.advance(.3);
-  assert.deepEqual(s.lights.at(-1),touch);
+test("Sense lights yield immediately to warnings, demos, updates and teardown", () => {
+  const s=padSense(true);s.advance(.08);
+  for(const [on,off,expected] of [
+    ["calibrationLit=true","calibrationLit=false",[.45,.45,.45]],
+    ["global.wandDeskSleeping=true","global.wandDeskSleeping=false",[0,0,0]],
+    ["global.WAND_UPDATING=true","global.WAND_UPDATING=false",[.45,.45,.45]]
+  ]) {
+    s.api.repl(on+";updateLights();");
+    assert.deepEqual(s.lights.at(-1),expected,on);
+    s.api.touchLight(true,false);s.api.touchLight(true,true);
+    assert.deepEqual(s.lights.at(-1),expected);
+    s.api.repl(off+";updateLights();");s.advance(.1);
+    assert.deepEqual(rgb(s),lights.touchLight.touch,off);
+  }
+  assert(s.api.lightDemo(true));assert.deepEqual(s.lights.at(-1),[1,0,0]);
+  s.api.touchLight(true,false);assert(s.logs.includes("LIGHT_DEMO_CANCELLED"));
+  s.api.touchLight(true,true);s.api.teardown();const n=s.lights.length;
+  s.api.touchLight(true,false);s.advance(4);assert.equal(s.lights.length,n);
+});
+
+test("Only confirmed recording pulses. A pending right key stays dim and steady", () => {
+  const s=padSense(true);s.frames(12,4);
+  const dim=[lights.cornerLight["bottom-right"][0],0,lights.touchLight.touch[2]];
+  assert.deepEqual(rgb(s),dim);s.frames(30,4);assert.deepEqual(rgb(s),dim);
+  s.api.repl("setWandRecording(true);");s.advance(.10);
+  assert(rgb(s)[0]>dim[0] && rgb(s)[2]===dim[2]);
+  s.frames(1,0);s.advance(.9);
+  assert(rgb(s)[0]>0 && rgb(s)[0]<dim[0]);
+  s.api.repl("setWandRecording(false);");s.advance(.12);
+  assert.deepEqual(rgb(s),lights.touchLight.touch);
 });
 
 test("Voice brightness scales a bounded red fade independently of motion and stops cleanly", () => {
@@ -616,124 +620,80 @@ test("Touching while recording fades between red and blue on the one existing li
   s.api.teardown();
 });
 
-test("Calibrated corner lights persist while held and release to the current touch or mode", () => {
-  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
-  s.api.layeredRecording(false); // Compare with the original crossfade.
-  const {cornerLight, touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
-  const current=()=>s.lights.at(-1).map(c=>Math.round(c*255));
-  assert.equal(new Set([...Object.values(cornerLight),...Object.values(touchLight)].map(String)).size,7);
-  s.api.touchLight(true,true);
-  for(const [position,rgb] of Object.entries(cornerLight)){
-    s.api.cornerLight(position);
-    assert.deepEqual(current(),rgb);
-    const count=s.lights.length;
-    s.frames(30,position==="bottom-left"?2:position==="bottom-right"?4:0);
-    assert.deepEqual(current(),rgb);
-    assert.equal(count,s.lights.length);
-    s.api.cornerLight("");s.frames(2,0);
-    s.api.repl("setHUDOpen(false);");
-    assert.deepEqual(current(),touchLight.touch);
-  }
-  s.api.cornerLight("bottom-right");
-  s.api.repl("setWandRecording(true);");
-  assert.deepEqual(s.lights.at(-1),[voicePeak,0,0]);
-  s.api.repl("setWandRecording(false);");
-  assert.deepEqual(current(),cornerLight["bottom-right"]);
-  s.api.repl("global.WAND_UPDATING=true;updateLights();");
-  assert.notDeepEqual(current(),cornerLight["bottom-right"]);
+test("Lower keys mix independently, and only an open HUD gets bright green", () => {
+  const s=padSense(true);
+  const {cornerLight, touchLight}=lights;
+  assert.equal(new Set([...Object.values(cornerLight),...Object.values(touchLight)].map(String)).size,6);
+  s.api.cornerLight("bottom-left");s.frames(9,2);
+  const green=cornerLight["bottom-left"][1];
+  assert.deepEqual(rgb(s),[0,green/4,touchLight.touch[2]]);
+  s.api.repl("setHUDOpen(true);");s.advance(.08);
+  assert.deepEqual(rgb(s),[0,green,touchLight.touch[2]]);
+  s.api.cornerLight("");s.frames(10,0);
+  assert.deepEqual(rgb(s),[0,green,touchLight.touch[2]],"parked menu stays green");
+  s.api.touchLight(true,false);s.frames(12,1);
+  assert.deepEqual(rgb(s),[0,green,touchLight.press[2]],"off-pad switch still blue");
+  s.frames(12,0);assert.deepEqual(rgb(s),[0,green,0]);
+  s.api.repl("setHUDOpen(false);");s.advance(.1);assert.deepEqual(rgb(s),[0,0,0]);
+  s.api.repl("global.wandAppMode=true;updateLights();");s.advance(.08);
+  assert.deepEqual(rgb(s),[0,green,0],"Current app stays green");
+  s.api.repl("global.wandAppMode=false;updateLights();");s.advance(.1);
+  s.api.cornerLight("bottom-right");s.frames(12,6);
+  assert.deepEqual(rgb(s),[cornerLight["bottom-right"][0],green/4,0],"both lower keys");
 });
 
-test("screenshot ink follows colour and yields to a recording and update",()=>{
-  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
-  const rgb=()=>s.lights.at(-1).map(c=>Math.round(c*255));
-  s.api.touchLight(true,true);s.api.cornerLight("top-left");
-  s.api.drawingLight(0xffff);assert.deepEqual(rgb(),[0,255,255]);
-  s.api.drawingLight(0xff0080);assert.deepEqual(rgb(),[255,0,128]);
+test("Screenshot ink fades to the new colour and yields to recording and update",()=>{
+  const s=padSense(true);s.api.cornerLight("top-left");
+  s.api.drawingLight(0xffff);s.advance(.11);assert.deepEqual(rgb(s),[0,255,255]);
+  s.api.drawingLight(0xff0080);s.advance(.11);assert.deepEqual(rgb(s),[255,0,128]);
   s.api.cornerLight("");s.api.touchLight(false,true);
   s.api.repl("setWandRecording(true)");s.advance(.17);
-  assert(rgb()[0]>0 && !rgb()[1] && !rgb()[2]);
+  assert(rgb(s)[0]>0 && !rgb(s)[1] && !rgb(s)[2]);
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);
   s.api.drawingLight(-1);s.api.teardown();
 });
 
-test("Sense acknowledges quick corner taps and returns to current state without replay",()=>{
-  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
-  s.api.layeredRecording(false); // Compare with the original crossfade.
-  const {cornerLight,touchLight}=JSON.parse(read("wand.json")).senseLightFeedback;
-  const rgb=()=>s.lights.at(-1).map(c=>Math.round(c*255));
-  s.api.touchLight(true,true);
-  s.api.cornerLight("top-left");s.api.cornerLight("");s.advance(.08);
-  assert.deepEqual(rgb(),cornerLight["top-left"]);
-  s.api.cornerLight("top-right");s.api.cornerLight("");s.advance(.08);
-  assert.deepEqual(rgb(),cornerLight["top-right"]);
-  s.advance(.06);assert.deepEqual(rgb(),touchLight.touch);
-  s.api.recordingBrightness(10);s.api.repl("setWandRecording(true)");
-  s.api.cornerLight("bottom-right");assert.deepEqual(rgb(),[26,26,26]);
-  s.advance(.13);assert(rgb()[0]>0 && rgb()[0]<=26 && !rgb()[1] && !rgb()[2]);
-  s.api.cornerLight("");s.api.cornerLight("bottom-left");
-  assert.deepEqual(rgb(),[0,24,0]);s.api.cornerLight("");
-  s.frames(1,1);assert.deepEqual(rgb(),touchLight.touchAndPress.map(channel=>Math.round(channel*.1)));
-  s.frames(1,0);s.advance(.15);assert(rgb()[0]>rgb()[2] && !rgb()[1],"back to the mostly red recording light");
-  s.api.cornerLight("bottom-left");s.api.cornerLight("");
+test("Optional upper keys still acknowledge quick taps, then restore the latest real state",()=>{
+  const s=padSense(true);
+  for (const key of ["top-left","top-right"]) {
+    s.api.cornerLight(key);s.api.cornerLight("");s.advance(.095);
+    assert.deepEqual(rgb(s),lights.cornerLight[key]);
+    s.advance(.13);assert.deepEqual(rgb(s),lights.touchLight.touch);
+  }
+  s.api.cornerLight("bottom-left");s.api.cornerLight("");s.advance(.05);
+  assert(rgb(s)[1]>0,"short HUD key shows");
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);
   s.api.teardown();const n=s.lights.length;s.advance(.5);assert.equal(s.lights.length,n);
 });
 
-test("Recording red keeps its own pulse while touch, clicks and keys add their colours", () => {
-  const {touchLight,cornerLight}=JSON.parse(read("wand.json")).senseLightFeedback;
-  const make=()=>{
-    const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true,hasNativeMouseDrag:true}});
-    s.api.repl("setMouseFollow(true);");s.api.touchLight(true,false);
-    return s;
+test("Red and blue pulses run together without changing the steady HUD or each other's phase", () => {
+  const s=padSense(true);s.advance(.1);const baseline=clocks(s);
+  s.api.repl("setWandRecording(true);");const start=s.now;
+  const phase=()=>{
+    const wave=(1+Math.cos(2*Math.PI*(s.now-start)*1000/voicePulse.cycleMs))/2;
+    const expected=255*voicePulse.peakPercent/100*(voicePulse.floorRatio+(1-voicePulse.floorRatio)*wave);
+    assert(Math.abs(rgb(s)[0]-expected)<13,"recording never restarts: "+rgb(s)+" vs "+expected);
+    assert.equal(clocks(s),baseline+1);
   };
-  // The same clock, with and without anything else going on.
-  const busy=make(), quiet=make();
-  const rgb=()=>busy.lights.at(-1).map(c=>Math.round(c*255));
-  const ticking=s=>[...s.timers.values()].filter(t=>t.every===voicePulse.stepMs/1000).length;
-  const sameRed=()=>assert.equal(busy.lights.at(-1)[0],quiet.lights.at(-1)[0],"nothing changes the recording red");
-  const step=(mask,count)=>{busy.frames(count,mask);quiet.frames(count,0);sameRed();};
-  const adds=(colour,share,why)=>[1,2].forEach(i=>
-    assert(Math.abs(rgb()[i]-colour[i]*share*voicePulse.peakPercent/100)<=1,`${why}: ${rgb()}`));
-  const touching=why=>adds(touchLight.touch,.35,why), clicking=why=>adds(touchLight.touchAndPress,1,why);
-  const alone=why=>assert.deepEqual(rgb().slice(1),[0,0],why);
-
-  const first=busy.lights.length;
-  for(const s of [busy,quiet])s.api.repl("setWandRecording(true);");
-  sameRed();alone("recording starts red");
-  busy.api.touchLight(true,true);sameRed();touching("a touch shows at once");
-  step(0,20);touching("and stays steady");
-  step(1,1);clicking("press");
-  step(1,60);clicking("a hold stays blue");
-  step(0,1);touching("release");
-  step(1,5);step(0,2);clicking("a quick click lasts long enough to see");
-  step(0,1);touching("with a gap before the next one");
-  step(1,1);clicking("second click");
-  step(0,10);touching("released again");
-  busy.api.deliver(busy.now,1,[0,0,8192],[0,0,0]);busy.api.deliver(busy.now,0,[0,0,8192],[0,0,0]);
-  sameRed();clicking("a tap inside one report still shows");
-  step(0,8);touching("then clears");
-  step(1,1);busy.api.touchLight(true,false);sameRed();clicking("lifting during a press keeps the click");
-  step(0,10);alone("back to recording");
-  for(const [position,colour] of Object.entries(cornerLight)){
-    busy.api.cornerLight(position);sameRed();adds(colour,1,position);
-    step(0,13);alone("a held key only shows briefly");
-    busy.api.cornerLight("");
-  }
-  busy.api.repl("setHUDOpen(true);");step(0,20);alone("the HUD leaves recording alone");
-  busy.api.repl("setHUDOpen(false);");
-
-  assert.equal(ticking(busy),ticking(quiet),"one light clock");
-  assert(busy.lights.every((v,i)=>!i||v.join()!==busy.lights[i-1].join()),"no duplicate writes");
-  assert(busy.lights.slice(first).every(v=>v[0]>0&&v.every(c=>c<=voicePeak)),"never off, never over the limit");
-  busy.api.touchLight(true,true);
-  for(const s of [busy,quiet])s.api.recordingBrightness(voicePulse.minimumPercent);
-  step(0,10);
-  assert(rgb().every(c=>c>0&&c<=Math.round(255*voicePulse.minimumPercent/100)),"the limit covers every colour");
-  for(const s of [busy,quiet])s.api.repl("setWandRecording(false);");
-  assert.deepEqual(rgb(),touchLight.touch,"the usual touch colour returns");
-  busy.api.teardown();quiet.api.teardown();
+  s.advance(.11);phase();assert.equal(rgb(s)[2],60);
+  s.api.repl("setHUDOpen(true);");s.frames(11,1);phase();
+  assert.deepEqual(rgb(s).slice(1),[240,220]);
+  s.api.touchLight(true,false);s.frames(14,0);phase();
+  assert.deepEqual(rgb(s).slice(1),[240,0]);
+  s.api.repl("global.wandCircleScrolling=true;updateLights();");
+  s.advance(.08);phase();const peak=rgb(s)[2];assert(peak>185);
+  s.advance(.32);phase();assert(rgb(s)[2]>0 && rgb(s)[2]<50 && rgb(s)[1]===240);
+  s.api.repl("setHUDOpen(false);");s.advance(.40);phase();
+  assert(!rgb(s)[1] && rgb(s)[2]>185);
+  s.api.recordingBrightness(10);s.advance(.15);
+  assert(rgb(s)[0]>0 && rgb(s)[0]<=26 && rgb(s)[2]>100);
+  s.api.repl("setWandRecording(false);");s.advance(.11);
+  assert(!rgb(s)[0] && !rgb(s)[1] && rgb(s)[2]>0);
+  s.api.repl("global.wandCircleScrolling=false;updateLights();");s.advance(.14);
+  assert.deepEqual(rgb(s),[0,0,0]);assert.equal(clocks(s),baseline);
+  assert(s.lights.every((v,i)=>!i||v.join()!==s.lights[i-1].join()),"no duplicate writes");
 });
 
 test("Turning layered recording off restores the old fade without restarting it", () => {
@@ -746,12 +706,14 @@ test("Turning layered recording off restores the old fade without restarting it"
   old.api.layeredRecording(false);quiet.api.touchLight(true,false);
   const all=[s,old,quiet];
   all.forEach(x=>{x.api.repl("setWandRecording(true);");x.advance(.73);});
-  s.api.layeredRecording(false);
-  assert.deepEqual(s.lights.at(-1),old.lights.at(-1));
+  s.api.layeredRecording(false);all.forEach(x=>x.advance(.12));
+  const similar=()=>assert(s.lights.at(-1).every((c,i)=>Math.abs(c-old.lights.at(-1)[i])<.08));
+  similar();
   all.forEach(x=>x.advance(.6));
-  assert.deepEqual(s.lights.at(-1),old.lights.at(-1));
+  similar();
   s.api.layeredRecording(true);
-  assert.equal(s.lights.at(-1)[0],quiet.lights.at(-1)[0],"the pulse never restarts");
+  all.forEach(x=>x.advance(.12));
+  assert(Math.abs(s.lights.at(-1)[0]-quiet.lights.at(-1)[0])<.08,"the pulse never restarts");
   s.api.cornerLight("top-right");
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert.deepEqual(s.lights.at(-1),[.45,.45,.45],"updates still win");

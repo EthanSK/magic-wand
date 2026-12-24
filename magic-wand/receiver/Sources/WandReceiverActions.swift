@@ -54,6 +54,11 @@ extension WandReceiver {
             }
             return
         }
+        if let mode=request.setupButtons {
+            if mode=="save" {saveButtonSetup(request:request.id)}
+            else {startButtonCheck(setup:mode)}
+            actionPause.acknowledge(request.id);status();return
+        }
         if let checking=request.checking {
             if !checking,buttonCheck.active {buttonCheck.finish("cancelled");restoreAfterButtonCheck(request:request.id);return}
             if checking {startButtonCheck()}
@@ -62,12 +67,46 @@ extension WandReceiver {
         setActionsPaused(request.paused, request: request.id)
     }
 
-    func startButtonCheck() {
+    // Check tests the saved assignment without writing it. Setup learns only
+    // from the connected Wand and saves only after a separate confirmation.
+    // The dashboard can never post a pin, board ID or file path. — GPT-6.3 Astra
+    private func saveButtonSetup(request:String) {
+        guard buttonCheck.active,let plan=buttonCheck.setup else{return}
+        let now=ProcessInfo.processInfo.systemUptime
+        guard !buttonCheck.tick(now:now) else{restoreAfterButtonCheck(request:request);return}
+        guard plan.canSave,ready,isSense,!restoring,actionPause.paused,!recording.isRecording,
+              senseInfo?.id==plan.board,senseInfo?.update.firmwareNumber==plan.firmware,
+              let input=senseLatestInput,now-input.time<=3,
+              WandButtonCheck.allAtRest(input.text,inputs:WandSenseControlRoles.checkInputs(firmware:plan.firmware)),
+              let layout=WandSenseKeyLayout(firmware:plan.firmware,positions:plan.positions,includeTop:plan.includeTop)
+              else{return}
+        do {
+            try layout.save(in:support,board:plan.board)
+            var next=WandSenseRoleRouter(firmware:plan.firmware,swapped:senseRoleRouter.hasSwappedControls,layout:layout)
+            // Adopt the released counters, never replay presses from setup.
+            _=next.keySteps(input.text,at:input.time,allowShortcut:false)
+            senseRoleRouter=next
+            senseMouseButtonTimer.reset();senseHUDButtonTimer.reset()
+            senseVirtual?.showCorner("")
+            buttonCheck.finish("saved")
+        } catch {buttonCheck.finish("saveFailed")}
+        restoreAfterButtonCheck(request:request)
+    }
+    func startButtonCheck(setup:String?=nil) {
         guard ready,isSense,!buttonCheck.active,let firmware=senseInfo?.update.firmwareNumber,
               firmware>=WandSenseControlRoles.minimumFirmware else{return}
         let now=ProcessInfo.processInfo.systemUptime
-        let inputs=(senseRoleRouter.layout?.checkInputs() ?? WandSenseControlRoles.checkInputs(firmware:firmware)).map {WandButtonCheck.Input(pin:$0.pin,label:$0.label,rest:$0.rest)}
-        buttonCheck.start(inputs:inputs,paused:actionPause.paused,now:now)
+        let physical=WandSenseControlRoles.checkInputs(firmware:firmware)
+        let selected=setup==nil ? senseRoleRouter.layout?.checkInputs() ?? physical : physical
+        let inputs=selected.map {WandButtonCheck.Input(pin:$0.pin,label:$0.label,rest:$0.rest)}
+        if let setup {
+            guard firmware>=WandSenseControlRoles.directFirmware,let board=senseInfo?.id,
+                  board.count==16,board.allSatisfy({$0.isHexDigit}),!restoring,!recording.isRecording,
+                  !hudSession,!screenshot.ownsPointer,handwriting==nil,!deskCalibration.sampling else{return}
+            let plan=WandButtonSetup(board:board,firmware:firmware,inputs:inputs,mouse:WandSenseControlRoles.directMouse,
+                                     touch:WandSenseControlRoles.directTouch,includeTop:setup=="five")
+            buttonCheck.startSetup(plan,paused:actionPause.paused,now:now)
+        } else {buttonCheck.start(inputs:inputs,paused:actionPause.paused,now:now)}
         if let previous=senseLatestInput,now-previous.time<=3 {_=buttonCheck.observe(previous.text,now:now)}
         // The test pause is deliberately not persisted: a receiver restart
         // restores the user's normal saved pause, never a stranded test mode.

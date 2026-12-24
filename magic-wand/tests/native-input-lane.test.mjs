@@ -60,27 +60,39 @@ lane.sync {
  let manifest=try! JSONSerialization.jsonObject(with:Data(text("wand.json").utf8)) as! [String:Any]
  let feedback=manifest["senseLightFeedback"] as! [String:Any]
  let palette=feedback["touchLight"] as! [String:[Int]]
+ // Drive the light clock independently of the IMU, with AppKit still blocked.
+ func settle() {
+  t+=0.10
+  RunLoop.current.run(until:Date(timeIntervalSinceNow:0.06))
+ }
  lamp.touchLightEnabled=true
  lamp.showTouch(true)
+ precondition(rgb.last![2]>0 && rgb.last![2]<palette["touch"]![2])
+ settle()
  precondition(rgb.last==palette["touch"])
  let writes=rgb.count
  for _ in 0..<100 { lamp.showTouch(true) }
  precondition(rgb.count==writes)
  lamp.deliver(time:t,mask:1,accel:nil,gyro:nil)
- precondition(rgb.last==palette["touchAndPress"])
+ settle()
+ precondition(rgb.last==palette["press"])
  lamp.showTouch(false)
  precondition(rgb.last==palette["press"])
  lamp.showTouch(true)
  lamp.deliver(time:t+0.05,mask:0,accel:nil,gyro:nil)
  lamp.clickLight()
+ settle()
  precondition(rgb.last==palette["touch"])
  lamp.touchLightEnabled=false
  lamp.showTouch(true)
+ settle()
  precondition(rgb.last==[0,0,0])
  lamp.setRecordingBrightness(40)
  lamp.send("setWandRecording(true);")
- precondition(rgb.last==[102,0,0])
+ settle()
+ precondition((98...102).contains(rgb.last![0]) && rgb.last![1...].allSatisfy{$0==0})
  lamp.send("setWandRecording(false);")
+ settle()
  precondition(rgb.last==[0,0,0])
  lamp.teardown()
  puck.send("setTimeout(function(){print('worker-timer');},5);")

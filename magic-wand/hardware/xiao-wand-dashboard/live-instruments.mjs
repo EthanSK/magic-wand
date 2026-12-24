@@ -20,7 +20,7 @@ const colours={
   tl:tint(INPUT_LIGHTS['top-left']),tr:tint(INPUT_LIGHTS['top-right']),
   bl:tint(INPUT_LIGHTS['bottom-left']),br:tint(INPUT_LIGHTS['bottom-right']),
 };
-const violet=tint(INPUT_LIGHTS.press),bothLights=tint(INPUT_LIGHTS.touchAndPress,.2);
+const clickLight=tint(INPUT_LIGHTS.press);
 // Same limits the receiver uses before gravity may correct the wrist angle:
 // under 12 °/s and between 0.96 and 1.04 g. See WandGyroRotation.update.
 const QUIET_SPEED=12,QUIET_FORCE=[.96,1.04];
@@ -235,7 +235,7 @@ function laneLabel(v,lane){
   return v.large?lane.label:lane.short;
 }
 function laneColour(v,lane,row=v.last){
-  if(v.id==='touch-light'&&lane===button)return row.touch===true?bothLights:row.touch===false?violet:muted;
+  if(v.id==='touch-light'&&lane===button)return row.touch==null?muted:clickLight;
   return lane.colour;
 }
 function laneValue(v,lane,value){
