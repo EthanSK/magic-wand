@@ -19,6 +19,29 @@ first layer joins it to the grip. The clearance above the seam and the
 contact area come from the [sliced paths](exports/plate/checks.json).
 Physical adhesion and removal still need a trial.
 
+## Printing the two-key holder with all six grips
+
+The [combined plate](exports/combined/R131-Braced-Grips-and-R129-Two-Keys-A1-mini-PETG-print-only.3mf)
+reuses all twelve parts from the [two-key kit](../carbon-rod-holders-r129-long-hinge/)
+and all six grips with the two larger oval feet. It uses the same physical
+parts shown in the [two-key click](../carbon-rod-holders/assembly/?version=r129&component=press)
+and [grip animations](../carbon-rod-holders/assembly/?version=r131&component=grip).
+
+With the tower at the front left, the key carrier and paddle sit to its
+right. The rows of grips run A to C and D to F. The hinge pin, post bar,
+two pin clips, two flat caps and OP1 posts sit along the right and rear.
+Find the lift stop and battery stop just behind the carrier. Keep one pin
+clip as a spare. Reuse the existing XIAO holder and cable clip.
+
+Run [combined131.py](combined131.py) with a new job directory through the
+same geometry guard as the standalone plate. Then run
+[check_combined131.py](check_combined131.py) on that directory. It checks
+the [editable layout](exports/combined/layout.3mf), both slices and
+[toolpaths](exports/combined/checks.json) before packaging the first
+slice. The touch paddle needs a thinner layer followed by a thicker one
+at its contact tip. The combined plate shares those heights across all
+parts and keeps each part's original speeds.
+
 ## How to tell them apart
 
 With the timelapse tower at the front left and the rests pointing right,

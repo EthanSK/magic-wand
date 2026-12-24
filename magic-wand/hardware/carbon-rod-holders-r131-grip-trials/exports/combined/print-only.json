@@ -1,0 +1,32 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "8cb1de31bee8b3c9933ddec0670e9ad3d0cffe1b3729a9f45fbed9dff33bbef3",
+  "file": "R131-Braced-Grips-and-R129-Two-Keys-A1-mini-PETG-print-only.3mf",
+  "sha256": "1cb2c3930f333e24204b43d5398ed4780bbbcdbc429eb54a550d333dc456cfad",
+  "gcode_sha256": "84903a57e1aeb6ece317a340bf6d87721da2001789d8e6912f3a30e5e0fae438",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cell_Stop",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Grip_comb",
+    "Grip_grooves",
+    "Grip_shelf",
+    "Grip_short",
+    "Grip_split",
+    "Grip_thick",
+    "Hinge_Pin",
+    "Lift_Stop_Bar",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "690edac1809dbbccb92e2fe619b1feab7765351d418fdf052b23959630091f99",
+    "layout.frame.json": "a931461f41e596ad85219aced058ce72f0fc4d5122583103d129b0bc1d682d5c"
+  }
+}
