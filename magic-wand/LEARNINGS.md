@@ -3765,3 +3765,12 @@ recognition. Preserve even single-point strokes, normalise a whole line once
 and reject earlier results after a new stroke, undo, clear or cancellation.
 Synthetic lettering checks the pipeline. Real Wand accuracy needs labelled
 physical strokes. — 2026-12-16
+
+Test the speech button separately from the recording flag. Draw to Text
+could refuse entry during dictation, or open and then lose the draft when
+the physical speech press arrived before the recording state changed.
+Allow speech through while the pen owns the mouse switch. Replay both
+press orders and a speech tap mid-stroke. Check that the same draft
+survives, speech gets both edges and no click reaches the desktop.
+The visible panel recognised six simulated strokes as “hello” and submitted
+only to the original test field. — GPT-6.3 Astra, 2026-12-24
