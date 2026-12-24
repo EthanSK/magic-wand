@@ -192,7 +192,7 @@ const addedAt=new Map([
 ].flatMap(([seconds,ids])=>ids.split(' ').map(id=>[id,seconds*1000])));
 // Last moved to More first. Keep this separate from the date a flag
 // was introduced, the user's own pinned order and the native defaults.
-export const movedToMore=['early-scroll','single-resize','smooth-page','scroll-smoothing','parked-hud','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+export const movedToMore=['early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
 const accessibility={
   'header-drag':'Checks the window around the press, including its title bar and window controls.',
   'control-drag':'Reads the type of control under the pointer. A slider or scroll bar can take priority over the page.',
@@ -227,7 +227,7 @@ const updatedAt=new Map([
   [1798046822,'native-curve','A slower stroke can slow down a fast scroll.'],
   [1798051347,'native-triple','Steadier aim between taps.'],
   [1798067801,'circle-shot','Smoothed the line while drawing.'],
-  [1798070101,'parked-hud','Press the mouse button to select an item.'],
+  [1798146148,'parked-hud','One switch now controls touch to aim and mouse clicks in the Stay-open HUD.'],
   [1798078910,'touch-light','The recording pulse can stay visible during a click.'],
   [1798078148,'op1-aim','Shows how far a tap moved your aim.'],
   [1798078185,'stillness','Keeps a slow, steady movement going through small wobbles.'],
@@ -484,7 +484,8 @@ const decisionHistory=Object.freeze({
   "resume-hud": ["24 Dec 2026 · Started on so you can keep choosing after using an up or down control."],
   "parked-hud": [
     "23 Dec 2026 · Chose to keep it on. After a long hold and release, touching the pad should move only the selector.",
-    "24 Dec 2026 · Left on and moved to More."
+    "24 Dec 2026 · Left on and moved to More.",
+    "24 Dec 2026 · Pinned again. You found the extra touch and click controls distracting, so they now start off."
   ],
   "scroll-direction-lock": [
     "23 Dec 2026 · Chose on by default after a sideways wobble took you back a page while scrolling down.",
@@ -575,7 +576,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerCatchup": "Off sends the steps separately. Neither choice fixes a slow Bluetooth connection.",
   "orientationCompensation": "Off makes movement follow the angle of the board. Gyro rotation then has no effect.",
   "touchToMove": "Off lets the pointer follow your hand without touching the pad. The black strip then can’t hold it still before and after a scroll.",
-  "touchToAimHUD": "Off lets you aim with just the HUD button held. After release, Touch to aim after release can still require contact.",
+  "touchToAimHUD": "Off lets you aim while holding the HUD button without touching the pad. Touch and click in the open HUD can still require touch after release.",
   "nativeDragging": "Off prevents a hold from dragging. It does not change pointer speed.",
   "heldScrolling": "Off lets you drag on a scrollable page.",
   "flickScroll": "Only Control V1 uses this gesture. V2 and V3 use the mouse button.",
@@ -610,7 +611,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerDuringHUD": "On lets the pointer move while the HUD key is held. Once you leave the HUD open, only the selector moves.",
   "hudColours": "Open either Wand menu to see the new colours. Switch off for the original palette. Your controls and the light on the Wand stay the same.",
   "resumeHUDSelection": "In the Stay-open HUD, touch the pad and point to leave a selected item. No click needed. Release after an adjustment to keep aiming hands-free unless Touch to aim HUD is on. Off keeps the adjustment selected.",
-  "parkedHUDTouch": "Stay-open HUD opens when you hold the HUD key and release in the centre. Touch to aim and lift to change your grip. Off follows Touch to aim HUD. The pointer stays still either way. Click the mouse button to choose or double-click to dismiss.",
+  "parkedHUDTouch": "Hold either HUD key and release in the centre. Touch the pad to aim. Lift your thumb to keep your place. Click the mouse button to select or double-click to close. Off uses the HUD key for clicks and follows Touch to aim HUD for aiming. The pointer stays still either way.",
   "sustainedScroll": "Off scrolls only as you move. The Wand still checks direction and sets how far to scroll. It does not send raw finger movements to a trackpad.",
   "fractionalPointer": "Off drops the fraction left after each movement. Very small moves can disappear.",
   "longGapProtection": "On counts at most 25 ms of a 50 ms gap at the usual limit. That can shorten a steady move. Off counts the full gap, which can overshoot if your speed changed. Neither waits for a reading.",
@@ -791,7 +792,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('touch','Touch to move',touch,'Rest your thumb on the pad to move the pointer. Lift it to stop. Press the black strip above it to click without moving the pointer.'),
     flag('hud-colours','HUD colours',facts?.settings?.values?.hudColours,'Compare the new menu colours with the original palette.'),
     flag('resume-hud','Keep choosing after an adjustment',facts?.settings?.values?.resumeHUDSelection,'Let go after using Copy or Paste, then point at the next item. The mouse stays still.',!sense),
-    flag('parked-hud','Touch to aim after release',facts?.settings?.values?.parkedHUDTouch,'Let go in the centre, then touch the pad to move only the selector.'),
+    flag('parked-hud','Touch and click in the open HUD',facts?.settings?.values?.parkedHUDTouch,'Turn on to aim by touch and use the mouse button to select or close.',!sense),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'Touch the pad to move the HUD selection.'),
     flag('drag',dragLabel,native,!live?'Allows normal dragging when connected. The live wand reports which hold gesture applies.':contextual?'Click once, then hold the second press and drag to select text. On a window title or resize edge, hold once and drag.':'Hold to drag. Release to drop.'),
     flag('scroll',scrollLabel,sense?(contextual||facts.hasDoubleClickHoldScroll):undefined,!live?'Allows held scrolling when connected. The live wand reports which hold gesture applies.':contextual?(touch?TOUCH_LIGHT_COPY.scrollTip:'Hold and move the Wand over a scrollable page. Release to stop.'):'Click, then hold the second press and move the wand to scroll. Release stops.'),

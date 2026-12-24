@@ -90,6 +90,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   // Ethan's circular idle button affects only this view. A deliberate
   // cast always wakes it. Hovering the moon should not change the answer.
   const idle=document.getElementById?.('sky-idle');
+  const scrollDown=document.getElementById?.('sky-scroll');
   let pinned=false;
   function showPower(mode){
     if(!idle)return;
@@ -120,6 +121,9 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(value===open)return;
     open=value;dirty=true;
     root?.style.setProperty('--unfold',String(value));
+    // The expanded sky stays open even when idle. Give the Wand a fixed
+    // click target once it stops growing, outside the beam's drag surface. — GPT-6.3 Astra
+    if(value===1 && scrollDown)scrollDown.hidden=false;
   }
   function stop(){
     frames.clear();cancelNap();over=false;cursor=null;mouseY=null;dirty=true;

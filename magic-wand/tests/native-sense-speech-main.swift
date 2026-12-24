@@ -253,7 +253,23 @@ do {
  var r=WandSenseRoleRouter(firmware:28,layout:layout)
  let idle="in D0=0:0 D2=0:0 D9=1:0 D6=1:0 D8=1:0 D7=1:0"
  _=r.keySteps(idle,at:1)
- precondition(r.frame(1)==1 && r.frame(1,parkedHUD:true)==1 && r.frame(0)==0)
+ var policy=WandPointerInputPolicy()
+ policy.requiresTouch=true
+ func press(_ down:Bool)->Int {r.frame(down ? 1:0,parkedHUD:policy.usesStayOpenControls)}
+ precondition(press(true)==1 && !r.mouseSteersHUD)
+ policy.parkedHUD=true
+ precondition(press(true)==1 && press(false)==0)
+ policy.touchAfterRelease=false
+ precondition(policy.allowsHUDMotion(held:false,requireTouch:false,at:1))
+ precondition(press(true)==1 && !r.mouseSteersHUD)
+ policy.touchAfterRelease=true
+ precondition(press(true)==1 && press(false)==0)
+ precondition(!policy.allowsHUDMotion(held:false,requireTouch:false,at:1))
+ precondition(press(true)==2 && r.mouseSteersHUD)
+ policy.touchAfterRelease=false
+ precondition(press(true)==2 && press(false)==0 && !r.hasHeldControls)
+ precondition(press(true)==1 && press(false)==0)
+ precondition(!policy.permitsPointer(hudOpen:true,operating:false,allowHeldPointer:true))
  for _ in 0..<2 {
     precondition(r.frame(1,parkedHUD:true)==2 && r.mouseSteersHUD && !r.mouseClaimed)
     precondition(r.frame(1,parkedHUD:false)==2 && r.frame(0)==0 && !r.hasHeldControls)

@@ -844,13 +844,23 @@ test('Physical key map separates both switch contacts from pad and reported butt
  r.accept(row(0,0),250);assert.deepEqual(r.changesAt,{});
 });
 test('Native curve has a single owner, old trial overrides it, bad feedback and delays are separate',()=>{
- const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true,resumeHUDSelection:true,scrollBrake:true,directScrolling:false};
+ const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true,resumeHUDSelection:true,parkedHUDTouch:false,scrollBrake:true,directScrolling:false};
  const keys=Object.keys(values);
  const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const view=()=>receiverFeatures(actions).flags,row=id=>view().find(f=>f.id===id);
  assert.equal(view()[0].id,'native-curve');
- assert(!row('parked-hud').large && !row('pad-free-double').large && row('pad-free-double').good);
+ const parked=row('parked-hud');
+ assert(parked.large && parked.canToggle && parked.selected===false && parked.defaultValue===false);
+ assert.equal(parked.setting,'parkedHUDTouch');
+ assert.match(parked.processingPath,/double-click to close/);
+ assert.match(parked.processingPath,/Off uses the HUD key/);
+ values.parkedHUDTouch=true;
+ assert.equal(row('parked-hud').state,'on');
+ values.parkedHUDTouch=false;
+ assert.equal(row('parked-hud').state,'off');
+ assert(row('parked-hud').large && row('resume-hud').selected);
+ assert(!row('pad-free-double').large && row('pad-free-double').good);
  assert(row('direct-scroll').experiment.includes('Enhanced'));
  assert(row('scroll-brake').large && row('scroll-brake').experiment.includes('fast flick'));
  assert(!row('early-scroll').large && !row('single-resize').large);
@@ -1103,7 +1113,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['early-scroll','single-resize','smooth-page','scroll-smoothing','parked-hud','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){

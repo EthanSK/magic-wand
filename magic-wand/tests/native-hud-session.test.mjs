@@ -462,6 +462,7 @@ precondition(touchHUD.controls.phases.last=="choose" && !touchHUD.hudButtonHeld,
 print("PASS: HUD ownership, touch clutch without catch-up, tap/double click and review")
 for app in [false,true] {
  let parked=Harness();parked.pointerInputPolicy.requiresTouch=true
+ parked.pointerInputPolicy.touchAfterRelease=true
  parked.hasTouchGatedHUDAim=false;parked.pointerInputPolicy.touchGateEnabled=false
  parked.handleHUDButton("1",currentApp:app);parked.context.set(true)
  parked.handleNavigation("1000,1000");parked.handleNavigation("2000,2000")

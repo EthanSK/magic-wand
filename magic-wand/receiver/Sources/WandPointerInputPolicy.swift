@@ -16,7 +16,11 @@ struct WandPointerInputPolicy {
     // confirms what was released. A centre release still waits for touch.
     var resumesSelection = false
     var parkedHUD = false { didSet { resumesSelection=false } }
-    var touchAfterRelease = true
+    var touchAfterRelease = false
+    // In the Stay-open HUD, touching to aim and clicking to select are one
+    // interaction. Switching it off leaves the physical HUD keys in charge.
+    // Keeping the desktop pointer still is independent of this choice. — GPT-6.3 Astra
+    var usesStayOpenControls: Bool { parkedHUD && touchAfterRelease }
     // Ethan wants one target per movement. A selector left on screen by a
     // long hold owns the cursor until the session closes, even in the old
     // simultaneous-pointer trial. Use this at every asynchronous output too.
@@ -26,7 +30,7 @@ struct WandPointerInputPolicy {
         return !operating || (requiresTouch && allowHeldPointer)
     }
     func allowsHUDMotion(held:Bool, requireTouch:Bool, at now:Double) -> Bool {
-        if parkedHUD && !resumesSelection && touchAfterRelease && !held && requiresTouch {return isTouching(at:now)}
+        if usesStayOpenControls && !resumesSelection && !held && requiresTouch {return isTouching(at:now)}
         return !requireTouch || allowsPointer(at:now)
     }
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.

@@ -76,6 +76,17 @@ header #wand-debug-observatory-beam { position:absolute; inset:0 0 auto; width:1
 header #wand-debug-observatory-beam:hover:enabled:not([aria-disabled=true]) { background:transparent; border:none }
 header #wand-debug-observatory-beam:active { cursor:grabbing }
 header #wand-debug-observatory-beam:focus-visible { outline-offset:-4px }
+header #sky-scroll {
+  position:absolute; top:calc(var(--sky) - 156px); left:50%; transform:translateX(-50%); z-index:2;
+  min-height:46px; padding:10px 20px; border-radius:24px; white-space:nowrap;
+  background:#091421ed; color:#fff3d8; border-color:#d4b479bc;
+  box-shadow:inset 0 1px #fff1,0 3px 14px #03071199;
+}
+header #sky-scroll svg { color:var(--gilt); width:19px; height:19px }
+header #sky-scroll:enabled:hover,header #sky-scroll:focus-visible { background:#203249; border-color:var(--gilt) }
+@media (max-width:710px) {
+  header #sky-scroll { top:calc(var(--sky) - 92px) }
+}
 /* Below the native Diagnostics switch, clear of the four brass seals. */
 header #sky-idle {
   position:absolute; top:51px; right:calc(15px + (100% - 100vw) / 2); z-index:3;

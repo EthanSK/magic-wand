@@ -160,8 +160,8 @@
     "receiver/Sources/WandReceiverSense.swift": {
       "importedFrom": "wand-receiver-sense.swift",
       "transform": "verbatim",
-      "originalSha256": "d5f2498b5c8ac521569bc63175a316cb454dae2db6c393403718d2c4d12d6df3",
-      "publicSha256": "d5f2498b5c8ac521569bc63175a316cb454dae2db6c393403718d2c4d12d6df3"
+      "originalSha256": "b4e0a7e1c9df140c56ee1c713e5350fabee8d7a1467bbe6d252bc43dfc5b4f67",
+      "publicSha256": "b4e0a7e1c9df140c56ee1c713e5350fabee8d7a1467bbe6d252bc43dfc5b4f67"
     },
     "receiver/Sources/WandReceiverActions.swift": {
       "importedFrom": "wand-receiver-actions.swift",
@@ -226,8 +226,8 @@
     "receiver/Sources/WandSettings.swift": {
       "importedFrom": "wand-settings.swift",
       "transform": "verbatim",
-      "originalSha256": "a5b96aec2c463278f213539b3a9305735ee70c8bb10c2aa572f391135929062a",
-      "publicSha256": "a5b96aec2c463278f213539b3a9305735ee70c8bb10c2aa572f391135929062a"
+      "originalSha256": "eff8a3553ffb8c3c28c4a69e9212c00d94b2d46c06d316a8a3d584df20175bc5",
+      "publicSha256": "eff8a3553ffb8c3c28c4a69e9212c00d94b2d46c06d316a8a3d584df20175bc5"
     },
     "device/sense/wand_sense/wand_sense.ino": {
       "importedFrom": "sense/wand_sense.ino",
@@ -286,8 +286,8 @@
     "receiver/Info.plist": {
       "importedFrom": "Wand Receiver.app/Contents/Info.plist",
       "transform": "verbatim",
-      "originalSha256": "891ca6d17b905f95118385c23193446a7ecb5988e840a4916a3958f9bd2ee11c",
-      "publicSha256": "891ca6d17b905f95118385c23193446a7ecb5988e840a4916a3958f9bd2ee11c"
+      "originalSha256": "c9eae746e9241e77f2722a967fb0b68da65a07d9e827cd6eb00cd1445772e2ef",
+      "publicSha256": "c9eae746e9241e77f2722a967fb0b68da65a07d9e827cd6eb00cd1445772e2ef"
     }
   }
 }

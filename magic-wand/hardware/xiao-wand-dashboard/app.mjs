@@ -690,6 +690,14 @@ controlHint(beamControl,'Hold the mouse button and drag to swing the beam. Relea
 // Keep help on hover, but clear the line of sight when the sky opens.
 beamControl.addEventListener('pointerdown',hideFeatureHint);
 beamControl.addEventListener('keydown',event=>{if(event.key===' ')hideFeatureHint();});
+const skyScroll=$('sky-scroll');
+controlHint(skyScroll,'Go to the Wand controls without dragging the beam.');
+skyScroll.addEventListener('click',()=>{
+  hideFeatureHint();
+  const controls=$('debug-controls');
+  controls.focus({preventScroll:true});
+  controls.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+});
 controlHint($('source'),'The Receiver chooses the connection. USB takes priority when a data cable is available.',true);
 controlHint($('routes'),'Shows what this Mac receives over each connection. Only one connection drives the pointer.',true);
 controlHint($('freshness'),'Time since this page last received readings. A sleeping Wand sends fewer updates.',true);

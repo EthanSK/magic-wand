@@ -17,6 +17,7 @@ test("Sense roles preserve input baselines and route the complete swapped contro
     assert.equal(run.status,0,run.stdout+run.stderr);
     const receiver=readFileSync(source("WandReceiverSense.swift"),"utf8");
     assert.match(receiver,/senseRoleRouter=WandSenseRoleRouter\(firmware:firmware,layout:layout\)/);
+    assert.match(receiver,/let parked = hudSession && pointerInputPolicy\.usesStayOpenControls && !hudButtonHeld/);
     assert.match(receiver,/senseRoleRouter\.frame\(rawStep\.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked\)/);
     assert.match(receiver,/senseRoleRouter\.observe\(text,at:arrival\)/);
     assert.match(receiver,/actionPause\.admit\(\.speechButton,down:down\)/);

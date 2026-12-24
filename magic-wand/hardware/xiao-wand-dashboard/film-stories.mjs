@@ -230,7 +230,8 @@ export const stories = {
     ["Leave the HUD open. Touch to aim.", "touch", "contact"],
     ["Only the selector moves, not the Mac pointer.", "point", "hud"],
     ["Lift to reposition your hand without changing selection.", "lift", "hud"],
-    ["Touch again to make a small adjustment. Off uses your usual HUD touch setting.", "slow", "hud"],
+    ["Click the mouse button to select. With this off, use the HUD key.", "click", "hud"],
+    ["Double-click to close the HUD.", "double", "hud"],
   ],
   'hud-touch': [
     ['Open the HUD with the HUD button.', 'bottom-left', 'hud'],

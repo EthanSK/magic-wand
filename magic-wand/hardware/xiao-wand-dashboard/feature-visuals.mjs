@@ -198,7 +198,7 @@ export const graphGuides={
   'screenshot':["Three clicks for a screenshot","Click three times. Look for the Mac’s selection crosshair."],
   'hud-colours':["Compare the menu colours","Open the Wand menu. See which key opened it and compare the highlight with the original palette."],
   'resume-hud':['Choose again','Use an up or down control. Release and aim at the next item. The pointer stays in place.'],
-  'parked-hud':["Aim after letting go","Hold the HUD key, then release in the centre. Touch and point. The highlight moves while pointer travel stays flat."],
+  'parked-hud':["Aim after letting go","Release in the centre. Touch to aim, then press the mouse button. Watch the touch and click readings change while the pointer stays still."],
   'held-hud-pointer':["Pointer movement with the HUD open","Hold the HUD button and touch the pad. Watch the pointer and the selector separately."],
   'scroll-latch':["Scroll speed after you stop moving","Start scrolling. Hold the button and stop your hand. Check whether the scroll target stays above zero."],
   'fractional-steps':["Very small pointer movements","Move very slowly in one direction. Watch for small steps. Each step shows actual pointer travel."],
@@ -318,8 +318,8 @@ function observe(id,rows,r){
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];
-    case 'resume-hud':
-    case 'parked-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];
+    case 'resume-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];
+    case 'parked-hud':return [hud+' · '+touch,button+' · '+pointer];
     case 'hud-touch':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · Check the selector in the HUD.'];
     case 'held-hud-pointer':return [hud+' · '+pointer,'HUD key '+val('hudKey')+' · '+touch];
     case 'hud-right-click':return [hud,taps('hudKey','HUD press','HUD presses')+' · Check for a menu or a closed HUD.'];

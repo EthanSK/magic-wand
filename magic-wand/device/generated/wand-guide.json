@@ -38,7 +38,7 @@
         ],
         [
           "Keep the HUD open",
-          "Hold the button and let go in the centre first. Aim and click as often as you like. Double-click to close."
+          "Hold the button and let go in the centre first. Click the HUD button to select. Double-click to close. To aim by touch and use the mouse button for both actions, turn on Touch and click in the open HUD in Debug."
         ],
         [
           "Adjustable card",

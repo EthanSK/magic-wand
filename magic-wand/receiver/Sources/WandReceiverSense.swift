@@ -338,7 +338,9 @@ extension WandReceiver {
                 let claimed=senseRoleRouter.mouseClaimed
                 let allowReverse = !rawStep.synthetic && !actionPause.paused && !screenshot.ownsPointer &&
                     handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
-                let parked = hudSession && pointerInputPolicy.parkedHUD && !hudButtonHeld &&
+                // The router checks this only on a fresh press. A change mid-click
+                // must send the release to the same owner. — GPT-6.3 Astra
+                let parked = hudSession && pointerInputPolicy.usesStayOpenControls && !hudButtonHeld &&
                     !actionPause.paused && !buttonCheck.active && !screenshot.ownsPointer &&
                     handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
                 let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked)

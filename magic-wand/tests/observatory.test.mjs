@@ -4,13 +4,13 @@ import {animateBackdrop,portalCast,skyClock,idleFrames} from '../hardware/xiao-w
 
 // Use the actual scheduler with a stand-in renderer. No display, sensor or
 // connection of any kind is required to exercise the visibility boundaries.
-function fixture(t,{motion=true,context=true,load=null,control=null,idle=null}={}){
+function fixture(t,{motion=true,context=true,load=null,control=null,idle=null,scrollDown=null}={}){
   const events={},classes=new Set(),draws=[],sizes=[];
   let tick=null,nap=null,loads=0,disposals=0;
   const listen=(name,fn)=>{events[name]=fn};
   const media={matches:!motion,addEventListener:listen};
   const panel={offsetLeft:16};
-  const page={hidden:false,getElementById:id=>id==='wand-debug-observatory-beam'?control:id==='sky-idle'?idle:null,addEventListener:listen,querySelector:()=>panel};
+  const page={hidden:false,getElementById:id=>id==='wand-debug-observatory-beam'?control:id==='sky-idle'?idle:id==='sky-scroll'?scrollDown:null,addEventListener:listen,querySelector:()=>panel};
   const scope={window:{addEventListener:listen,setTimeout(fn,ms){nap={fn,ms};return 1;},clearTimeout(){nap=null;},innerWidth:950,innerHeight:600,scrollY:0},document:page,matchMedia:()=>media,
     requestAnimationFrame:fn=>{tick=fn;return 1},cancelAnimationFrame:()=>{tick=null},
     ResizeObserver:class{constructor(fn){events.resize=fn}observe(){}},
@@ -318,13 +318,16 @@ test('direct aim matches the visible sky at different widths and zooms',()=>{
 
 test('one tap latches the opening, leaves idle motion running and wakes on the first press',async t=>{
   const {button,send}=sky();
-  const a=fixture(t,{control:button});
+  const scrollDown={hidden:true};
+  const a=fixture(t,{control:button,scrollDown});
   await a.events.visible(true);a.frame(100);
   for(let i=150;i<1300;i+=50)a.frame(i);
   assert.ok(a.active());
+  assert.equal(scrollDown.hidden,true);
   send('pointerdown');send('pointerup');
   for(let i=1350;i<13000;i+=20){a.nap()?.fn();a.frame(i);}
   assert.equal(a.draws.at(-1)[5],1);assert.ok(a.nap());
+  assert.equal(scrollDown.hidden,false);
   const before=a.draws.at(-1)[0];
   assert.ok(!a.active());
   a.nap().fn();a.frame(13000);
@@ -337,6 +340,7 @@ test('one tap latches the opening, leaves idle motion running and wakes on the f
   a.events.pointermove({pointerType:'mouse',clientX:435,clientY:73});
   assert.equal(a.nap(),null);assert.ok(a.active());
   await a.events.visible(false);await a.events.visible(true);a.frame(90000);
+  assert.equal(scrollDown.hidden,false);
   assert.equal(a.draws.at(-1)[5],1);
   window.scrollY=999;a.events.scroll();a.frame(90020);
   assert.equal(a.active(),false);

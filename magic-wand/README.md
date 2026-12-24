@@ -43,7 +43,7 @@ The website runs the wand’s own device code in your browser, with the Mac side
 | Quick tap from closed | Switch app once, after waiting at most 0.3 s for a second click |
 | Double click from closed | Right-click at the pointer, with mouse follow on or off |
 | Use one action | Hold the button, aim at a single action and let go. The action runs once and the HUD closes. |
-| Keep the HUD open | Hold the button and let go in the centre first. Aim and click as often as you like. Double-click to close. |
+| Keep the HUD open | Hold the button and let go in the centre first. Click the HUD button to select. Double-click to close. To aim by touch and use the mouse button for both actions, turn on Touch and click in the open HUD in Debug. |
 | Adjustable card | Click it, or release on it, to select it (dots); hold the HUD button and move to adjust, release to stop and reset the wand; tap to deselect |
 | Hold the HUD button on an adjustable card | In wedge selection, hold and move the way its arrows point, like scrolling: values up or down; Spaces, scrolling, tabs and history left or right. Release to stop |
 | Release a hold on Switch App | Armed for the next hold: unheld movement can still pick other cards; hold the HUD button on Switch App, move left or right, release to switch; in an open HUD a fresh hold on Switch App chooses at once |
@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.82 (293) adds a pinned switch in Debug for the Stay-open HUD. Touch and mouse clicks start off. Use the HUD key to select or close.
 - Receiver 1.3.81 (292) steadies taps, keeps fine movements going and previews your screenshot as you draw. Try Direct scrolling to move the page only while you move your hand. Debug shows what Reset overrides will change.
 - Receiver 1.3.80 (291) helps steady the pointer, shows how much it moves during a click and explains when settings can slow it down. Touch the pad for cyan or press it for dark blue.
 - Receiver 1.3.79 (290) lets you draw anywhere on the display with the mouse button in Draw to Text. Touch to aim after release moves only the HUD selector.
@@ -392,7 +393,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.81 (292) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.82 (293) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
