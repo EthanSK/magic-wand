@@ -74,6 +74,8 @@ test('opening a film replaces the animation and closing it releases sound, track
   assert.equal(videos.length,0);
   open('touch');
   const first=videos[0],staleError=first.onerror;
+  assert.equal(first.volume,0.45);
+  first.volume=0.2;
   assert(first.loop&&first.controls&&first.playsInline&&!first.paused);
   assert.equal(first.src,'/api/feature-videos/touch.mp4');
   assert.equal(frames.size,0);
@@ -86,6 +88,7 @@ test('opening a film replaces the animation and closing it releases sound, track
   channels[0].onmessage();
   assert(first.paused);
   first.play();
+  assert.equal(first.volume,0.2);
   document.hidden=true;listeners.visibilitychange();
   assert(first.paused);
   document.hidden=false;
@@ -97,6 +100,7 @@ test('opening a film replaces the animation and closing it releases sound, track
   staleError();
   assert.equal(frames.size,0);
   const second=videos[1];
+  assert.equal(second.volume,0.45);
   assert.equal(second.src,'/api/feature-videos/scroll.mp4');
   assert(!second.paused);
   second.onerror();

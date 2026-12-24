@@ -336,18 +336,23 @@ enum WandResizeCursor {
         }
     }
     private static let references=cursors.compactMap{Glyph($0,scale:1)}
-    static func matches(_ cursor: NSCursor?) -> Bool {
-        guard let cursor else{return false}
-        if cursors.contains(where:{$0 === cursor}) {return true}
-        for scale:CGFloat in [1,0.5,2] {
-            if let glyph=Glyph(cursor,scale:scale),references.contains(where:{glyph.matches($0)}) {return true}
-        }
-        return false
+    enum Match:String {
+        case moved, unavailable, identity, image, other
+        var isResize:Bool { self == .identity || self == .image }
     }
-    static func atPress(_ point: CGPoint) -> Bool {
-        guard let current=CGEvent(source:nil)?.location,
-              abs(current.x-point.x)<=1,abs(current.y-point.y)<=1 else {return false}
-        return matches(NSCursor.currentSystem)
+    static func identify(_ cursor:NSCursor?)->Match {
+        guard let cursor else{return .unavailable}
+        if cursors.contains(where:{$0 === cursor}) {return .identity}
+        for scale:CGFloat in [1,0.5,2] {
+            if let glyph=Glyph(cursor,scale:scale),references.contains(where:{glyph.matches($0)}) {return .image}
+        }
+        return .other
+    }
+    static func matches(_ cursor:NSCursor?)->Bool { identify(cursor).isResize }
+    static func atPress(_ point: CGPoint) -> Match {
+        guard let current=CGEvent(source:nil)?.location else{return .unavailable}
+        guard abs(current.x-point.x)<=1,abs(current.y-point.y)<=1 else {return .moved}
+        return identify(NSCursor.currentSystem)
     }
 }
 

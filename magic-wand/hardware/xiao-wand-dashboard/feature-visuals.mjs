@@ -179,6 +179,7 @@ export const graphGuides={
   'pad-free-double':["Two clicks off the pad","Click twice on the black strip just above the pad, within 300 ms. Look for two presses without touching the pad."],
   'scroll':["Holding the button to scroll","Press the black strip above the pad and move up or down. Keep your thumb off the pad."],
   'sensor-step-limit':["How often a step was shortened","Compare the biggest gap with the time used. The gold line marks your limit."],
+  'drop-guard':["Lifting your thumb","Drag a window and release. Compare the small upward movement with how far the pointer actually travelled."],
   'jolt':["Movement around a click","Click once. Watch for a bump as you press and release. Did the pointer move too?"],
   'acceleration':["Slow and fast turns","Turn the same distance twice, slowly then quickly. Compare how far the pointer travels."],
   'native-triple':["Three clicks in one spot","Click three times. Look for three presses close together and little pointer movement."],
@@ -193,6 +194,7 @@ export const graphGuides={
   'hud-right-click':["Was the HUD already open?","Double-click the HUD key. With the HUD closed, this sends a right-click. With it open, this closes it."],
   'screenshot':["Three clicks for a screenshot","Click three times. Look for the Mac’s selection crosshair."],
   'hud-colours':["Compare the menu colours","Open the Wand menu. See which key opened it and compare the highlight with the original palette."],
+  'resume-hud':['Choose again','Use an up or down control. Release and aim at the next item. The pointer stays in place.'],
   'parked-hud':["Aim after letting go","Hold the HUD key, then release in the centre. Touch and point. The highlight moves while pointer travel stays flat."],
   'held-hud-pointer':["Pointer movement with the HUD open","Hold the HUD button and touch the pad. Watch the pointer and the selector separately."],
   'scroll-latch':["Scroll speed after you stop moving","Start scrolling. Hold the button and stop your hand. Check whether the scroll target stays above zero."],
@@ -268,6 +270,7 @@ function observe(id,rows,r){
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
     case 'fractional-steps':return [pointer,hand+' · Fractions left over between steps aren’t reported.'];
     case 'acceleration':return [hand,pointer+' · Compare the same turn at different speeds.'];
+    case 'drop-guard':return [button+' · '+touch,hand+' · '+pointer];
     case 'jolt':return [button+' · '+pointer,hand+' · A still pointer alone can’t confirm a bump was blocked.'];
     case 'playback':return [pointer,hand+' · '+val('lateDropped')+' late readings skipped. No replay count is available.'];
     case 'catchup':return [r.combined==null?'No combined count':val('combined')+' moves combined',
@@ -308,6 +311,7 @@ function observe(id,rows,r){
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];
+    case 'resume-hud':
     case 'parked-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];
     case 'hud-touch':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · Check the selector in the HUD.'];
     case 'held-hud-pointer':return [hud+' · '+pointer,'HUD key '+val('hudKey')+' · '+touch];

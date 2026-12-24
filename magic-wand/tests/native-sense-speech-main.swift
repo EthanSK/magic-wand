@@ -244,3 +244,28 @@ for swapped in [true,false] {
         precondition(r.commitSpeech(token)==nil)
     }
 }
+
+// Only a new press in the parked HUD aliases the normal HUD key. The
+// dismissal can run before physical release. No phantom click may follow.
+do {
+ let keys=["bottom-left":"D9","top-left":"D6","top-right":"D8","bottom-right":"D7"]
+ let layout=WandSenseKeyLayout(firmware:28,positions:keys)!
+ var r=WandSenseRoleRouter(firmware:28,layout:layout)
+ let idle="in D0=0:0 D2=0:0 D9=1:0 D6=1:0 D8=1:0 D7=1:0"
+ _=r.keySteps(idle,at:1)
+ precondition(r.frame(1)==1 && r.frame(1,parkedHUD:true)==1 && r.frame(0)==0)
+ for _ in 0..<2 {
+    precondition(r.frame(1,parkedHUD:true)==2 && r.mouseSteersHUD && !r.mouseClaimed)
+    precondition(r.frame(1,parkedHUD:false)==2 && r.frame(0)==0 && !r.hasHeldControls)
+ }
+ precondition(r.frame(1)==1 && r.frame(0)==0)
+ precondition(r.frame(1,parkedHUD:true)==2)
+ let step=r.keySteps("in D9=0:1",at:2,allowShortcut:true)
+ precondition(step.count==1 && step[0].mask==2 && step[0].app && step[0].cancelMouse)
+ precondition(!r.mouseSteersHUD && r.mouseClaimed && r.frame(0)==2)
+ precondition(r.keySteps("in D9=1:2",at:3).last?.mask==0)
+ precondition(r.frame(1,parkedHUD:true)==2)
+ let shot=r.keySteps("in D7=0:1",at:4,allowShortcut:true)
+ precondition(shot.last?.circle==true && shot.last?.mask==0)
+ precondition(!r.mouseSteersHUD && r.mouseClaimed && r.frame(0)==0)
+}

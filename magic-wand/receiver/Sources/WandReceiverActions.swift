@@ -176,6 +176,7 @@ extension WandReceiver {
         dwell.reset(); dwellTimer?.invalidate(); dwellTimer = nil
         releaseButtons(); motionFilter.reset()
         actionPause.pause(); controls.suspended = true
+        aimFeedback.dismiss()
         log("ACTIONS_PAUSED")
     }
 

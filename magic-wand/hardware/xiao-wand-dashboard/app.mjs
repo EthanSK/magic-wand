@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {movePin,pinnedOrder,thumbState,posterTurn,featureHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {scrollChoices,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
 const $=id=>document.getElementById(id), state=new WandState(), pins=new PinReports();
@@ -566,8 +566,16 @@ function showFeatureHint(anchor,lines,links=[]){
   // A live update can rewrite pinned help while a link inside has focus.
   const focusedLink=tipBody.contains(document.activeElement)?document.activeElement.dataset.flag:null;
   activeHint=anchor;hintContent=key;
-  tipBody.replaceChildren(...lines.map((text,i)=>{
-    const row=document.createElement(i?'p':'strong');row.textContent=text;return row;
+  tipBody.replaceChildren(...lines.flatMap((text,i)=>{
+    const heading=i&&['Decision history','How it works','Why it’s here','Why it was marked bad','When it works','Timing'].includes(text);
+    const why=i&&text.startsWith('Why it takes time · ');
+    const row=document.createElement(i&&!heading?'p':'strong');
+    if(heading)row.className='help-section';
+    row.textContent=why?text.slice('Why it takes time · '.length):text;
+    if(!why)return [row];
+    const title=document.createElement('strong');
+    title.className='help-section';title.textContent='Why it takes time';
+    return [title,row];
   }),...links.map(row=>flagRelation(row,true)));
   flagTip.setAttribute('role',links.length?'group':'tooltip');
   flagTip.hidden=false;
@@ -657,7 +665,7 @@ for(const [id,text] of Object.entries({
   'pointer-path':'Direct uses the individual pointer controls. Tuned uses Pointer filtering.',
   'common-wire':'The common connection is the reference for the other switch contacts.'
 }))controlHint($(id).parentElement,text,true);
-controlHint($('feature-reset'),()=>featureUnknown?unconfirmed:!actions?.available?'Waiting for Wand Receiver.':'Clear all session overrides and return to saved settings.');
+controlHint($('feature-reset'),()=>featureUnknown?unconfirmed:!actions?.available?'Waiting for Wand Receiver.':'The Receiver keeps temporary changes for every open Debug window. Reloading or closing a tab keeps them. Reset clears them all and restores saved settings, just like a normal Receiver restart. Your pinned order stays in this browser.');
 controlHint($('flag-filter'),'Search More by feature, timing or effect. Try “delay” or “40 ms”.');
 controlHint($('flag-descriptions').parentElement,'Show how each feature in More works without hovering.');
 controlHint(document.querySelector('.more-flags > summary'),'Compare the other session settings, including older trials.');
@@ -811,6 +819,7 @@ function dialogControl(node,header,close){
   let button=header.querySelector('.dialog-switch');
   if(!button){
     button=document.createElement('button');button.type='button';button.className='dialog-switch';
+    bindFeatureHint(button,()=>dialogBinding?switchHint(dialogBinding.node.flag):[]);
     header.insertBefore(button,close);
   }
   dialogBinding={node,button};
@@ -880,20 +889,39 @@ function placePin(grip,card,to){
 function trackPin(){
   const drag=movingPin;
   if(!drag)return;
-  const {x,y}=drag,edge=52;
+  // Keep a steady hand near the window edge from running past the
+  // desired position. Slow edge scroll only in the last few pixels.
+  const {x,y}=drag,edge=22;
+  if(!drag.preview)return;
+  drag.preview.style.transform='translate('+Math.max(4,Math.min(innerWidth-drag.width-5,x+14))+'px,'+Math.max(4,y>innerHeight-66?y-60:y+14)+'px)';
   const dy=y<edge?-1:y>innerHeight-edge?1:0;
-  if(dy)window.scrollBy({top:dy*12,behavior:'instant'});
-  const target=document.elementFromPoint(x,Math.min(innerHeight-1,Math.max(0,y)))?.closest('#feature-flags > .feature-flag');
+  if(dy)window.scrollBy({top:dy*5,behavior:'instant'});
+  // A drop on the seam, in the empty half of a row or just outside
+  // the list still has a clear destination. Don't steal unrelated drops.
+  const list=pinList.getBoundingClientRect();
+  let target=null;
+  if(x>=list.left-12&&x<=list.right+12&&y>=list.top-12&&y<=list.bottom+12){
+    let best=Infinity;
+    for(const card of pinList.children){
+      if(card.hidden)continue;
+      const rect=card.getBoundingClientRect();
+      const distance=Math.max(0,rect.left-x,x-rect.right)**2+Math.max(0,rect.top-y,y-rect.bottom)**2;
+      if(distance<best){target=card;best=distance}
+      if(!best)break;
+    }
+  }
   if(drag.target!==target){
     drag.target?.classList.remove('pin-target');
-    drag.target=target;target?.classList.add('pin-target');
+    drag.target=target;
+    if(target&&target!==drag.card)target.classList.add('pin-target');
+    drag.preview.textContent=drag.name+(target?' · Position '+([...pinList.children].indexOf(target)+1):' · Outside list');
   }
-  if(dy)drag.frame=requestAnimationFrame(trackPin);
+  if(dy && (dy<0?list.top<0:list.bottom>innerHeight))drag.frame=requestAnimationFrame(trackPin);
 }
 function finishPin(commit){
   const drag=movingPin;
   if(!drag)return;
-  movingPin=null;cancelAnimationFrame(drag.frame);
+  movingPin=null;cancelAnimationFrame(drag.frame);drag.preview?.remove();
   drag.target?.classList.remove('pin-target');drag.card.classList.remove('pin-moving');
   if(drag.grip.hasPointerCapture(drag.pointer))drag.grip.releasePointerCapture(drag.pointer);
   if(commit&&drag.target)placePin(drag.grip,drag.card,[...pinList.children].indexOf(drag.target));
@@ -904,7 +932,7 @@ function attachHandle(label,card,flag){
   const grip=document.createElement('button');
   grip.type='button';grip.id='wand-debug-reorder-'+flag.id;grip.className='pin-grip';
   grip.setAttribute('aria-label','Move '+flag.label);
-  controlHint(grip,'Drag to reorder pinned flags in this view. Use the arrow keys, Home or End. Escape cancels a drag.');
+  controlHint(grip,'Hold the dots and drag onto another card. Let go when you see the new position. With the Wand, keep touching the pad. You can also use the arrow keys, Home or End. Escape cancels.');
   label.append(grip);
   grip.onkeydown=e=>{
     if(movingPin||e.metaKey||e.altKey||e.ctrlKey)return;
@@ -915,16 +943,26 @@ function attachHandle(label,card,flag){
   };
   grip.onpointerdown=e=>{
     if(e.button!==0||!e.isPrimary||movingPin)return;
-    hideFeatureHint();grip.setPointerCapture(e.pointerId);card.classList.add('pin-moving');
-    movingPin={grip,card,pointer:e.pointerId};
+    e.preventDefault();hideFeatureHint();grip.setPointerCapture(e.pointerId);
+    movingPin={grip,card,pointer:e.pointerId,startX:e.clientX,startY:e.clientY,name:flag.label};
   };
   grip.onpointermove=e=>{
     if(movingPin?.pointer!==e.pointerId||movingPin.grip!==grip)return;
+    if(!movingPin.preview){
+      if(Math.hypot(e.clientX-movingPin.startX,e.clientY-movingPin.startY)<3)return;
+      hideFeatureHint();
+      const preview=document.createElement('div');
+      preview.className='pin-preview';preview.setAttribute('aria-hidden','true');
+      document.body.appendChild(preview);
+      card.classList.add('pin-moving');
+      movingPin.width=preview.offsetWidth;movingPin.preview=preview;
+    }
     movingPin.x=e.clientX;movingPin.y=e.clientY;
     cancelAnimationFrame(movingPin.frame);movingPin.frame=requestAnimationFrame(trackPin);
   };
   grip.onpointerup=e=>{
     if(movingPin?.pointer!==e.pointerId)return;
+    if(!movingPin.preview)return finishPin(false);
     movingPin.x=e.clientX;movingPin.y=e.clientY;cancelAnimationFrame(movingPin.frame);trackPin();finishPin(true);
   };
   grip.onpointercancel=grip.onlostpointercapture=e=>{if(movingPin?.pointer===e.pointerId)finishPin(false)};
@@ -948,16 +986,36 @@ function createFeatureCard(flag){
   if(flag.large)attachHandle(label,card,flag);
   if(flag.accessibility){
     const tag=document.createElement('button');
-    tag.type='button';tag.className='ax-badge';tag.textContent='Uses Accessibility';
-    bindFeatureHint(tag,()=>['Uses Accessibility',flag.accessibility,'The check runs at the press. It does not record the text on the page.'],true);
+    tag.type='button';tag.className='ax-badge';tag.textContent='Uses Accessibility API';
+    bindFeatureHint(tag,()=>['Uses Accessibility API',flag.accessibility,'The check runs at the press. It does not record the text on the page.'],true);
     status.append(tag);
   }
+  let timing;
   if(flag.delay){
-    // The timing opens help. Each feature it names is a separate link beside it.
-    const badge=document.createElement('button'),related=flagLinks(flag).filter(row=>!row.help);badge.type='button';
-    const timing=flag.delay.badge+(related.length?'':' · '+flag.delay.combines);
-    badge.className='feature-delay';badge.textContent=timing;
-    bindFeatureHint(badge,()=>['When this adds delay',flag.delay.detail,timing],true,()=>flagLinks(flag));
+    const badge=document.createElement('span');
+    badge.className='feature-delay';
+    const related=flagLinks(flag).filter(row=>!row.help);
+    const parts=[
+      ['when','When it applies',d=>d.when==='Ongoing'?'Applies while you move. Each new reading updates the result. It does not keep adding time with each step.':'Only during this part of the action. Ordinary pointing outside it is unaffected.'],
+      ['badge','Why it takes time',d=>d.why],
+      ['contribution','What this adds',d=>d.marginal],
+      ['rank','Timing rank',d=>'Number '+d.rank+' of '+d.count+' by the longest time shown ('+d.ms+' ms). Longer windows come first. This compares settings, not measured lag. A gradual speed change can take longer than a pause and still feel faster.']
+    ];
+    timing=parts.map(([key,title,explain])=>{
+      const part=document.createElement('button');
+      part.type='button';part.className='delay-part';
+      bindFeatureHint(part,()=>{
+        const d=node.flag.delay;
+        return [title,explain(d),d.detail,d.combines];
+      },true,()=>flagLinks(node.flag));
+      badge.append(part);
+      return d=>{
+        const text=key==='when'&&d.when!=='Ongoing'?'Temporary · '+d.when:key==='rank'?'(#'+d.rank+' of '+d.count+')':d[key];
+        if(part.textContent!==text){
+          part.textContent=text; part.setAttribute('aria-label',title+' · '+text);
+        }
+      };
+    });
     status.append(badge,...related.map(row=>flagRelation(row)));
   }
   bindFeatureHint(trial,()=>['Session change','This choice survives a page reload. Reset the session or restart the Receiver to return to the saved setting.'],true);
@@ -969,7 +1027,7 @@ function createFeatureCard(flag){
   info.setAttribute('aria-controls',flagTip.id);label.append(name,info);
   card.id='feature-card-'+flag.id;name.id='feature-name-'+flag.id;card.setAttribute('aria-labelledby',name.id);
   const age=document.createElement('time');age.className='flag-age';status.append(age);
-  const node={card,label:name,info,age,value,baseline,note,button,trial,reason,flag};
+  const node={card,timing,label:name,info,age,value,baseline,note,button,trial,reason,flag};
   controlHint(age,'Time since this feature was first added. Moving it between Pinned and More leaves its age unchanged.',true);
   controlHint(reason,()=>node.flag.reason||'This choice is saved, but the current mode doesn’t use it.',true);
   controlHint(baseline,'The normal setting when the Receiver starts. Session changes last until you reset them or restart the Receiver.',true);
@@ -987,6 +1045,8 @@ function createFeatureCard(flag){
   }
   // Ethan wants only the actual switch to change the setting. Leave the
   // entire card, text and status available for ordinary selection.
+  bindFeatureHint(button,()=>switchHint(node.flag));
+  bindFeatureHint(value,()=>switchHint(node.flag),true);
   button.addEventListener('click',()=>toggleFeature(node.flag));
   if(flag.id==='op1-aim'){
     const help=document.createElement('button');
@@ -994,7 +1054,7 @@ function createFeatureCard(flag){
     status.append(help);
     const instructions=[
       'Does pressing the switch move your aim?',
-      'Turn this on, keep your thumb on the pad and press down on a small target several times. Try a lighter grip, then compare. Use single taps. Holds, drags and scrolls do not count.',
+      'Turn this on and click once on a safe spot. Look near the bottom of the screen for the result. Try a few clicks on the pad, then try the black strip. Holds, drags and scrolls do not count.',
       'Last and Average show how far the pointer moved, in screen points, between the first press report and the click. Zero can mean click protection held the pointer still.',
       'A two-wire switch has one switch contact and ground. With a three-wire switch, you’ll also see the distance from the rest contact if it changed in an earlier report.',
       'This measures movement after the report arrives. It can’t tell when your finger started moving or prove better aim. Clicks and pointer movement stay the same. Turn it off to clear the results.'
@@ -1062,6 +1122,55 @@ function renderOffset(zero){
   const direction={zero:'No offset.',toward:'Toward you.',away:'Away from you.',arrow:'The arrow shows the offset direction.'}[kind];
   biasTip.textContent=(zero.saved?'Saved':'Current')+' gyro offset · board axes (°/s)\n'+degrees+'\n'+direction+' The view subtracts these rates from the raw readings. The charts stay raw.';
 }
+let delaySource,delayLive,delayEffects;
+function renderDelay(view){
+  if(actions===delaySource&&view.live===delayLive)return;
+  delaySource=actions;delayLive=view.live;
+  const result=delayBreakdown(actions,view);
+  setLabel('delay-total',result.total);setLabel('delay-window',result.sample);
+  ['queue','process','post'].forEach((part,i)=>setLabel('delay-'+part,result.parts[i]));
+  // Don't rebuild links on telemetry updates. A reader may be hovering or using Tab.
+  const key=JSON.stringify(result.effects);
+  if(key===delayEffects)return;
+  delayEffects=key;
+  const list=$('delay-effects');
+  list.replaceChildren(...result.effects.map(({id,time,relationship})=>{
+    const item=document.createElement('li'),detail=document.createElement('span');
+    detail.textContent=time+' · '+relationship;
+    item.append(flagLink(id,false),detail);
+    return item;
+  }));
+  if(!result.effects.length)list.textContent=view.live?'No timing settings are active.':'Connect to see active settings.';
+}
+// Group mutually exclusive choices without moving pinned cards or
+// creating another preference. Each pick uses the existing receipt path.
+function renderSpeedChoices(view){
+  const group=$('scroll-choices'),options=$('curve-options');
+  const state=scrollChoices(view.flags);
+  group.hidden=!state;
+  if(!state)return;
+  if(!options.childElementCount){
+    for(const [id] of state.choices){
+      const button=document.createElement('button');
+      button.type='button';button.dataset.curve=id;
+      button.onclick=()=>{if(button.ariaDisabled!=='true'&&button.getAttribute('aria-pressed')!=='true')toggleFeature(button.choice);};
+      bindFeatureHint(button,()=>[button.textContent,button.explanation,'Pick one speed curve. Direction lock is separate.']);
+      options.append(button);
+    }
+    $('curve-links').append(flagLink('native-curve'),flagLink('smooth-page'),flagLink('scroll-latch'));
+  }
+  for(const [id,label,flag,help] of state.choices){
+    const button=options.querySelector('[data-curve="'+id+'"]');
+    button.choice=flag;button.explanation=help;
+    const title=label+(id===state.baseline?' · Default':'');
+    if(button.textContent!==title)button.textContent=title;
+    button.setAttribute('aria-pressed',String(id===state.selected));
+    setBlocked(button,!state.enabled||!flag?.canToggle||featureBusy||featureUnknown);
+  }
+  const current=state.choices.find(([id])=>id===state.selected)[1];
+  setLabel('curve-status',(state.enabled?'Selected · ':'Inactive · ')+current);
+}
+
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
@@ -1070,7 +1179,7 @@ function renderFeatures(now){
   setBlocked($('feature-reset'),!view.available||featureBusy||featureUnknown);
   $('feature-rates').hidden=false;
   if($('feature-rates').textContent!==view.rates)$('feature-rates').textContent=view.rates;
-  if(key===renderedFeatures)return;
+  if(key===renderedFeatures){renderDelay(view);return;}
   renderedFeatures=key;
   setLabel('feature-freshness',view.summary);
   // Keep focus and text selection across telemetry updates. Reorder only
@@ -1081,7 +1190,10 @@ function renderFeatures(now){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;visuals?.sync(node);
     const {card,label,value,baseline,note,button,trial,reason}=node;
     card.dataset.state=flag.state;
+    if(node.timing&&flag.delay)for(const update of node.timing)update(flag.delay);
     const help=cardHelp(flag);
+    if(activeHint===button||activeHint===value||(dialogBinding?.node===node&&dialogBinding.button===activeHint))
+      showFeatureHint(activeHint,switchHint(flag));
     if(activeHint===node.info)showFeatureHint(node.info,linkedHelp(flag),flagLinks(flag));
     const disabled=!flag.canToggle||featureBusy||featureUnknown;
     const selected=view.available?flag.selected:undefined;
@@ -1115,6 +1227,8 @@ function renderFeatures(now){
     button.setAttribute('aria-description',[baseline.textContent,...help.slice(1)].filter(Boolean).join('. '));
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
+  renderDelay(view);
+  renderSpeedChoices(view);
   if(updateAges)refreshAges();
   // One flag can be named on several cards and in open help. Update them all
   // from the same receiver state, after every card exists.

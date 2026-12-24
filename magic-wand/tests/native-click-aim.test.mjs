@@ -13,14 +13,14 @@ func sample(_ aim:WandClickAim,at t:Double){
  aim.frame(mask:1,synthetic:false,at:t){CGPoint(x:100,y:200)}
  aim.frame(mask:1,synthetic:false,at:t+0.01){fatalError("repeated position read")}
  aim.frame(mask:0,synthetic:false,at:t+0.05){nil}
- aim.posted(CGPoint(x:103,y:204),at:t+0.06)
+ precondition(aim.posted(CGPoint(x:103,y:204),at:t+0.06)?.contains("moved 5.0 pt") == true)
 }
 let aim=WandClickAim()
 aim.frame(mask:0,synthetic:false,at:0){nil}
 aim.report("in D7=0:0 D0=1:0",at:0.01){fatalError("new D7 is a corner key")}
 sample(aim,at:0.1)
 precondition(aim.status["samples"] as? Int==1 && aim.status["mean"] as? Double==5 && aim.status["early"]==nil)
-aim.posted(CGPoint(x:0,y:0),at:0.17)
+precondition(aim.posted(CGPoint(x:0,y:0),at:0.17)==nil)
 aim.frame(mask:1,synthetic:true,at:1){fatalError()}
 aim.posted(CGPoint(x:0,y:0),at:1.01)
 aim.frame(mask:0,synthetic:false,at:2){nil}

@@ -131,6 +131,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let heldScroll=WandHeldScroll()
     var nativeScroll=WandNativeScrollGesture()
     let calibrationFeedback=WandNavigationFeedback()
+    let aimFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
     var experimentTimer:Timer?
     var hasNativeDragging=true,hasHeldScrolling=true
@@ -201,7 +202,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var heartbeat: Timer?
     // Ethan's debug pause (WandActionPause / WandReceiverActions.swift) survives updates.
     var actionPause=WandActionPause()
-    var pointerInputPolicy=WandPointerInputPolicy()
+    var pointerInputPolicy=WandPointerInputPolicy() {
+        didSet {
+            if hudSession && (oldValue.parkedHUD != pointerInputPolicy.parkedHUD ||
+                oldValue.resumesSelection != pointerInputPolicy.resumesSelection ||
+                oldValue.touchAfterRelease != pointerInputPolicy.touchAfterRelease ||
+                oldValue.touchGateEnabled != pointerInputPolicy.touchGateEnabled ||
+                oldValue.requiresTouch != pointerInputPolicy.requiresTouch ||
+                oldValue.touched != pointerInputPolicy.touched) { refreshHUDTouchHint() }
+        }
+    }
     var appliedSenseTouch:Bool?
     let touchRecenter=WandRecenterGesture()
     var inputQueueProbe:WandMainQueueProbe?,mainQueueProbe:WandMainQueueProbe?
@@ -217,15 +227,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var restFollow=WandRestFollowMemory()
     // One serial lane bounds the mouse-button-hold Accessibility probe off the
     // main thread; motion and posting never wait for it.
+    var resizeCounts=[String:Int]()
     let holdTargetQueue=DispatchQueue(label:"wand.hold-target",qos:.userInitiated)
     var pointerInHUD=false, hudButtonOperating=false, hudButtonSecondTap=false // Previously middleOperating and middleSecondTap.
     var acceptHUDContext=true
     var navStream=WandAngularStream(),moveStream=WandAngularStream(),legacyHUDStream=WandAngularStream(),scrollStream=WandAngularStream()
-    var hudSession=false,hudEntryPress=false
+    var hudSession=false {didSet { if oldValue != hudSession { refreshHUDTouchHint() } }}
+    var hudEntryPress=false
     var hudEntryPressStarted=0.0
     // Ethan's hold-to-show HUD: true from HUD button down to HUD button up while the
     // HUD is steering. Agentic Mouse decides on release whether it stays open.
-    var hudButtonHeld=false,hudButtonQualified=false,hudOpenedAt=0.0 // Previously middleHeld and middleQualified.
+    var hudButtonHeld=false {didSet { if oldValue != hudButtonHeld { refreshHUDTouchHint() } }}
+    var hudButtonQualified=false,hudOpenedAt=0.0 // Previously middleHeld and middleQualified.
     let hudHoldSeconds=0.14 // Existing received HUD-button hold cutoff; firmware already waits 80 ms.
     var navX=0.0,navY=0.0,navOriginX=0.0,navOriginY=0.0,operationOriginX=0.0,operationOriginY=0.0
     var hudButtonX=0.0,hudButtonY=0.0 // Previously middleX and middleY.
@@ -349,6 +362,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         refreshPointerDisplays()
         displayObserver=NotificationCenter.default.addObserver(forName:NSApplication.didChangeScreenParametersNotification,object:nil,queue:.main){[weak self] _ in WandInputLane.shared.async {self?.refreshPointerDisplays()}}
         context.onBeginHandwriting = { [weak self] in self?.writeFromHUD() }
+        context.onAdjustmentRelease = { [weak self] release in
+            guard let self,self.hudSession,self.pointerInputPolicy.parkedHUD,
+                  !self.hudButtonHeld,!self.pointerInHUD,!self.actionPause.paused,
+                  self.controls.acceptAdjustment(release) else{return}
+            // The next hover takes a fresh origin so motion used to adjust
+            // the old item cannot accidentally select the neighbouring one.
+            self.hudActive=false
+            // In the stay-open HUD, touching alone must always let the
+            // selector leave even a dotted card. A tap keeps the usual
+            // touch rule. Only releasing a hold can continue hands-free.
+            self.pointerInputPolicy.resumesSelection=self.controls.releasedAfterHold
+        }
         context.onChange = {[weak self] active in
             guard let self,self.ready,!self.restoring else{return}
             // Agentic Mouse closes the HUD after a completed action. It already
@@ -520,7 +545,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
@@ -544,8 +569,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if op1Aim == nil {
                 let previous=senseRoleRouter.firmware < WandSenseControlRoles.directFirmware
                 op1Aim=WandClickAim(legacyContacts:previous ? WandSenseControlRoles.previousContacts:nil)
+                if !actionPause.paused { aimFeedback.showClickAim("Click test on · Click once to measure") }
             }
-        } else {op1Aim=nil}
+        } else if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
         debugControlFlags[.automaticCalibration]=settings.sessionFlag(.automaticCalibration,otherwise:WandSetting.automaticCalibration.defaultFlag)
         if !usesDeskCalibration { cancelDeskCalibration() }
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
@@ -570,10 +596,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             endScreenshot(reason:"circle disabled",contextActive:false)
         }
         controls.hudColours = debugControlFlags[.hudColours] == true
+        controls.resumesAfterAdjustment=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.resumeHUDSelection] == true
+        if !controls.resumesAfterAdjustment {pointerInputPolicy.resumesSelection=false}
         pointerInputPolicy.touchAfterRelease=debugControlFlags[.parkedHUDTouch] == true
         hasPointerDuringHUD=debugControlFlags[.pointerDuringHUD] == true
         hasSustainedScrolling=debugControlFlags[.sustainedScroll] == true
         motionFilter.hasFractionalPointer=debugControlFlags[.fractionalPointer] == true
+        pointerInputPolicy.jolts.enabled=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.dropJoltGuard] == true
         motionFilter.hasButtonJoltGuard=debugControlFlags[.buttonJoltGuard] == true
         motionFilter.hasLongGapProtection=debugControlFlags[.longGapProtection] == true
         let savedStep=saved["maximumPointerStepMilliseconds"] as? Int ?? 25
@@ -807,6 +836,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let result=testNotificationResult {value["testNotification"]=result}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         value["buttonCheck"]=buttonCheck.status
+        if !resizeCounts.isEmpty {value["resizeCounts"]=resizeCounts}
         if let op1Aim {value["op1Aim"]=op1Aim.status}
         if let steady=motionFilter.orientation.steadyReading {value["steadyReading"]=steady}
         // The instruction panel's actual visibility; an agent's request id once applied.
@@ -821,6 +851,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         value["settings"]=settingsState.status
         value["pointerConfigurationGain"]=motionFilter.configuredPointerGain
         if isSense && ready && motionFilter.path == .direct {value["pointerIntervals"]=motionFilter.gapCounts}
+        if isSense && ready && !actionPause.paused {
+            value["pointerDelay"]=WandInputTiming.shared.delay(at:ProcessInfo.processInfo.systemUptime)
+        }
         if let request=settings.lastRequest {value["settingsRequest"]=request.status}
         if isSense {
             value["senseFirmwareUpdate"]=firmwareStatus
@@ -1119,7 +1152,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker=line.range(of:"@ZERO "),let data=String(line[marker.upperBound...]).data(using:.utf8),let config=try? JSONDecoder().decode([Double].self,from:data) {log("NATIVE_MOTION_CONFIG",motionFilter.configure(config))}
             // A two-key shortcut owns motion until both controls lift. The HUD
             // still receives @NAV and the screenshot pen still receives @RAW.
-            let shortcutOwnsMotion = isSense && (senseRoleRouter.mouseClaimed || circleOverlay.blocksMotion(sampledAt:eventTime))
+            let shortcutOwnsMotion = isSense && (senseRoleRouter.mouseClaimed || senseRoleRouter.mouseSteersHUD || circleOverlay.blocksMotion(sampledAt:eventTime))
             if let marker=line.range(of:"@RAW "), !paused, (!shortcutOwnsMotion || screenshot.ownsPointer), pointerEpochAtEntry==pointerMotionEpoch {handleRaw(String(line[marker.upperBound...]),sampleTime:eventTimes.isEmpty ? nil:eventTime)}
             if let marker=line.range(of:"@IMU ") {handleIMU(String(line[marker.upperBound...]))}
             // Legacy held app-page packets never own a selected persistent review set.
@@ -1262,7 +1295,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var hudDoubleClickInterval:Double {max(0.25,min(0.3,NSEvent.doubleClickInterval))}
     /// Ethan's independent HUD trial never changes touch-to-move or button
     /// ownership. Untouched samples are consumed by the HUD stream. — GPT-6.1 Sol
-    var hasTouchGatedHUDAim = true
+    var hasTouchGatedHUDAim = true {
+        didSet { if hudSession && oldValue != hasTouchGatedHUDAim { refreshHUDTouchHint() } }
+    }
+    // Ethan wants the reminder only when the untouched pad is the reason
+    // a parked selector can't move. The HUD owns timing and presentation.
+    func refreshHUDTouchHint() {
+        let needed = hudSession && !hudButtonHeld && pointerInputPolicy.parkedHUD &&
+            pointerInputPolicy.touched == false && !pointerInputPolicy.allowsHUDMotion(
+                held:false,requireTouch:hasTouchGatedHUDAim,at:ProcessInfo.processInfo.systemUptime)
+        controls.touchHint(needed)
+    }
     func handleMove(_ payload:String,project:Bool=true) {
         guard !restoring,!scrollActive,AXIsProcessTrusted() else{return}
         let f=payload.split(separator:",",omittingEmptySubsequences:false)
@@ -1921,12 +1964,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // AppKit runs in parallel with the normal target probe. Only a
         // known resize cursor at the original press can overrule it, before
         // motion has been committed to scrolling or dragging. — GPT-6.3 Astra
-        if contextual && resize && hasNativeDragging {
+        let study=contextual && resize && hasNativeDragging ? WandResizeObservation():nil
+        if let study {
             DispatchQueue.main.async { [weak self] in
-                guard WandResizeCursor.atPress(point) else {return}
+                let match=WandResizeCursor.atPress(point)
                 WandInputLane.shared.async { [weak self] in
-                    guard let self, self.heldTargetToken==token,
+                    guard let self else{return}
+                    study.cursor=match.rawValue
+                    defer { if let line=study.count(in:&self.resizeCounts) {log("RESIZE_USAGE",line)} }
+                    guard match.isResize, self.heldTargetToken==token,
                           self.heldScroll.setTarget(scrollable:false,now:ProcessInfo.processInfo.systemUptime,resizeCursor:true) else{return}
+                    study.applied=true
                     log("BOTTOM_HOLD_RESIZE_CURSOR","id="+token.uuidString)
                 }
             }
@@ -1951,6 +1999,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let probe=result
             WandInputLane.shared.async {
                 guard let self else{return}
+                if let study {
+                    // Keep the independent AX answer distinct from the
+                    // contextual no-scroll fallback and the window-edge rule.
+                    if probe.nativeResizeEdge {study.target="edge"}
+                    else if probe.target == .drag && WandHoldTarget.resizeRoles.contains(probe.roles.last ?? "") {study.target="resize"}
+                    else {study.target=probe.target.rawValue}
+                    if let line=study.count(in:&self.resizeCounts) {log("RESIZE_USAGE",line)}
+                }
                 let current=self.heldTargetToken==token && self.heldScroll.active
                 // Only the touch wand's contextual hold drags where there is no
                 // scroll at all; unknown and older profiles keep scrolling.
@@ -2549,6 +2605,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Older non-touch devices retain their existing HUD ownership.
         guard pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD) else{return point}
+        if pointerInputPolicy.jolts.armed && !hudSession && !screenshot.ownsPointer &&
+            !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) {return point}
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
         let point=delivery.point
@@ -2556,19 +2614,19 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if hasPointerOutputInterpolation && isSense && motionFilter.path == .direct && !screenshot.ownsPointer {
             return queueInterpolatedPointerMove(dx:dx,dy:dy)
         }
-        emitPointerMovement(from:point,to:newPoint)
+        emitPointerMovement(from:point,to:newPoint,immediate:true)
         return newPoint
     }
     /// The same event emitter serves direct input and the approved interpolation
     /// trial. Only actual posts update own-position history and counters. — GPT-6.1 Sol
-    func emitPointerMovement(from point:CGPoint,to newPoint:CGPoint) {
+    func emitPointerMovement(from point:CGPoint,to newPoint:CGPoint,immediate:Bool=false) {
         // Fresh delivery keeps each accepted movement. Already-arrived overdue
         // steps may share one net event; optional interpolation divides only a
         // current step. Record actual posts, never an unposted click target. — GPT-6.1 Sol
         if let event=Self.mouseMovementEvent(buttons:buttons,from:point,to:newPoint) {
             let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
-            WandInputTiming.shared.posted(start:start,end:ProcessInfo.processInfo.systemUptime)
+            WandInputTiming.shared.posted(start:start,end:ProcessInfo.processInfo.systemUptime,immediate:immediate)
             pointerOrigin.moved(from:point,to:newPoint,now:ProcessInfo.processInfo.systemUptime)
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
@@ -3031,7 +3089,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Compare only the point sent for an accepted physical tap. Exclude
             // native drags, shortcuts, automatic clicks and failed event creation.
             if op1Tap,button == .left,down,let event {
-                op1Aim?.posted(event.location,at:ProcessInfo.processInfo.systemUptime)
+                if let result=op1Aim?.posted(event.location,at:ProcessInfo.processInfo.systemUptime) {
+                    aimFeedback.showClickAim(result)
+                }
             }
             log("BUTTON",button == .left ? "LEFT":"RIGHT",down ? "DOWN":"UP","flags",event?.flags.rawValue ?? 0,"clickCount",event?.getIntegerValueField(.mouseEventClickState) ?? 0)
         }

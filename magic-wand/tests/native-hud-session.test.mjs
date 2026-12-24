@@ -481,6 +481,15 @@ for app in [false,true] {
  parked.pointerInputPolicy.touchAfterRelease=false
  parked.pointerInputPolicy.resetTouch()
  precondition(parked.pointerInputPolicy.allowsHUDMotion(held:false,requireTouch:false,at:0))
+ parked.pointerInputPolicy.touchAfterRelease=true
+ parked.pointerInputPolicy.touchGateEnabled=true
+ precondition(!parked.pointerInputPolicy.allowsHUDMotion(held:false,requireTouch:false,at:0))
+ parked.pointerInputPolicy.resumesSelection=true
+ precondition(parked.pointerInputPolicy.allowsHUDMotion(held:false,requireTouch:false,at:0))
+ precondition(!parked.pointerInputPolicy.allowsHUDMotion(held:false,requireTouch:true,at:0))
+ precondition(!parked.pointerInputPolicy.permitsPointer(hudOpen:true,operating:false,allowHeldPointer:true))
+ parked.pointerInputPolicy.parkedHUD=true
+ precondition(!parked.pointerInputPolicy.resumesSelection)
  parked.closeHUD(reason:"test")
  precondition(parked.pointerInputPolicy.permitsPointer(hudOpen:false,operating:false,allowHeldPointer:false))
  precondition(!parked.pointerInputPolicy.parkedHUD)
@@ -592,6 +601,36 @@ precondition(ui.packets.compactMap{$0["newColors"] as? Bool} == [true,false,fals
 precondition(ui.packets.compactMap{$0["seq"] as? Int} == [1,1])
 ui.suspended=true;ui.hudColours=true;ui.persistent("open")
 precondition(ui.packets.count==5)
+let free=Transport()
+free.persistent("choose")
+precondition(!free.acceptAdjustment(free.packets.last!["id"] as! String))
+free.resumesAfterAdjustment=true
+free.persistent("choose")
+let prior=free.packets.last!["id"] as! String
+free.persistent("dismiss");free.persistent("open");free.persistent("choose")
+let choice=free.packets.last!["id"] as! String
+precondition(!free.acceptAdjustment(prior))
+precondition(free.acceptAdjustment(choice) && !free.acceptAdjustment(choice))
+free.persistent("hover")
+precondition(free.packets.last!["resumeAdjustment"] as? String == choice)
+free.persistent("hover")
+precondition(free.packets.last!["resumeAdjustment"] == nil)
+free.persistent("activate")
+let tapped=free.packets.last!["id"] as! String
+precondition(free.acceptAdjustment(tapped) && !free.releasedAfterHold)
+free.persistent("hover")
+precondition(free.packets.last!["resumeAdjustment"] as? String == tapped)
+let tip=Transport()
+tip.persistent("navigate")
+tip.touchHint(true);tip.touchHint(true)
+tip.persistent("motion")
+tip.touchHint(false);tip.touchHint(false)
+tip.persistent("park")
+tip.suspended=true;tip.touchHint(true)
+precondition(tip.packets.compactMap{$0["phase"] as? String} == ["navigate","touch","motion","touch","park"])
+precondition(tip.packets.compactMap{$0["needed"] as? Bool} == [true,false])
+precondition(tip.packets.compactMap{$0["seq"] as? Int} == [1,2,3])
+precondition(Set(tip.packets[1].keys)==["command","version","phase","needed"])
 print("PASS: real receiver generates independent selection identities")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-tap-id-'));

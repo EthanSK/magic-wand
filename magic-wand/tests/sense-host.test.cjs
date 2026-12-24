@@ -453,8 +453,9 @@ test("Sense pad contact and the physical switch have independent, steady lights"
   const before=s.lines.length;
   s.api.touchLight(true,true);
   assert.deepEqual(current(),palette.touch);
-  // Even a little red made the physical touch light look too yellow.
-  assert.deepEqual(current(), [0,192,0], "plain green at the original green level");
+  // Ethan: "cyan while I'm touching and then dark blue when I'm pressing".
+  const [touchRed,touchGreen,touchBlue]=current();
+  assert(touchRed===0 && touchBlue>touchGreen && touchGreen>touchBlue*.7,"cyan for a touch");
   const count = s.lights.length;
   s.frames(200,0);
   assert.equal(s.lights.length,count,"no repeated writes during a steady contact");
@@ -463,7 +464,7 @@ test("Sense pad contact and the physical switch have independent, steady lights"
     s.frames(1,1);
     assert.deepEqual(current(),palette.touchAndPress);
     const [red,green,blue]=current();
-    assert(red===0 && blue>green && green>blue*.7,"blue turquoise for a click on the pad");
+    assert(red===0 && green===0 && blue>100 && blue<touchBlue,"dark blue for a press on the pad, never off");
     s.frames(34,1);
     assert.deepEqual(current(),palette.touchAndPress,"stays on past the board's brief wake flash");
     s.frames(1,0);
@@ -528,7 +529,7 @@ test("Sense red follows actual voice recording, never an unconfirmed speech key"
   s.api.repl("setHUDOpen(true);");
   s.advance(.4);
   const duringHUD=s.lights.at(-1);
-  assert(duringHUD[0]>0 && duringHUD[0]<voicePeak && !duringHUD[1] && !duringHUD[2]);
+  assert(duringHUD[0]>duringHUD[2] && duringHUD[0]<voicePeak && !duringHUD[1] && duringHUD[2]>0,"mostly red, with blue from the touch");
   s.api.repl("setHUDOpen(false);");
   assert.deepEqual(s.lights.at(-1),duringHUD,"the HUD cannot interrupt or restart the recording pulse");
   s.frames(3,4);
@@ -577,6 +578,39 @@ test("Voice brightness scales a bounded red fade independently of motion and sto
   s.api.repl("global.WAND_UPDATING=false;updateLights();");
   s.api.teardown();const end=s.lights.length;s.advance(.5);
   assert.equal(s.lights.length,end);
+});
+
+test("Touching while recording fades between red and blue on the one existing light clock", () => {
+  const s=createSense({zero:'{"x":0,"y":0,"z":0}',options:{hasTouchFollow:true}});
+  s.api.repl("setMouseFollow(true);");s.api.touchLight(true,false);
+  const cycle=voicePulse.cycleMs/1000, tick=voicePulse.stepMs/1000;
+  const ticking=()=>[...s.timers.values()].filter(timer=>timer.every===tick).length;
+  const idleTimers=ticking();
+  s.api.repl("setWandRecording(true);");
+  s.advance(cycle*.4);
+  assert(s.lights.at(-1)[0]>0 && !s.lights.at(-1)[2],"untouched recording stays a red pulse");
+  const before=s.lights.at(-1), at=s.lights.length;
+  s.api.touchLight(true,true);
+  assert.deepEqual(s.lights.at(-1),before,"a touch never snaps the light");
+  s.advance(cycle*2);
+  const touched=s.lights.slice(at);
+  assert.equal(ticking(),idleTimers+1,"no second light timer");
+  assert(touched.length<=2*voicePulse.cycleMs/voicePulse.stepMs+1);
+  const steady=touched.slice(6);
+  assert(steady.every(([r,g,b])=>!g && Math.abs(r+b-voicePeak)<.01),"steady total level, never off");
+  assert(steady.filter(([r,,b])=>r>b).length>steady.length*.55,"mostly red");
+  assert(steady.some(([r,,b])=>b>voicePeak*.95) && steady.some(([r])=>r>voicePeak*.95),"reaches both colours");
+  const smooth=(list)=>list.every((v,i)=>!i || v.every((c,k)=>Math.abs(c-list[i-1][k])<=voicePeak*.3));
+  assert(smooth([before,...touched]),"no strobe or jump while touching");
+  const lift=s.lights.length, last=s.lights.at(-1);
+  s.api.touchLight(true,false);
+  assert.deepEqual(s.lights.at(-1),last,"a lift never snaps the light");
+  s.advance(.4);
+  assert(smooth([last,...s.lights.slice(lift)]));
+  assert(s.lights.at(-1)[0]>0 && !s.lights.at(-1)[2],"lifting returns to the red pulse");
+  s.api.touchLight(true,true);s.api.repl("setWandRecording(false);");
+  assert.equal(ticking(),idleTimers);
+  s.api.teardown();
 });
 
 test("Calibrated corner lights persist while held and release to the current touch or mode", () => {
@@ -635,7 +669,7 @@ test("Sense acknowledges quick corner taps and returns to current state without 
   s.api.cornerLight("");s.api.cornerLight("bottom-left");
   assert.deepEqual(rgb(),[0,24,0]);s.api.cornerLight("");
   s.frames(1,1);assert.deepEqual(rgb(),touchLight.touchAndPress.map(channel=>Math.round(channel*.1)));
-  s.frames(1,0);s.advance(.15);assert(rgb()[0]>0 && !rgb()[1] && !rgb()[2]);
+  s.frames(1,0);s.advance(.15);assert(rgb()[0]>rgb()[2] && !rgb()[1],"back to the mostly red recording light");
   s.api.cornerLight("bottom-left");s.api.cornerLight("");
   s.api.repl("global.WAND_UPDATING=true;updateLights();");
   assert.deepEqual(s.lights.at(-1),[.45,.45,.45]);

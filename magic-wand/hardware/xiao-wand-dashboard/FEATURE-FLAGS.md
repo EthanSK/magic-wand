@@ -94,7 +94,7 @@ posted pointer events per second remain separate. Smoothing does not increase an
 of these rates. Ordinary direct output posts macOS mouse events without pacing;
 the optional 3 ms interpolation trial is a separate OFF-default path.
 
-**Native scroll curve** starts on. The first flick is unchanged. Another
+**Ease into faster scrolling** starts on. The first flick is unchanged. Another
 flick adds speed over 80 ms. Pause your hand and move slowly in the same
 direction to slow down. The app decides whether a sideways swipe scrolls
 or navigates. The older **(Bad) Smooth scrolling** trial starts off in More.

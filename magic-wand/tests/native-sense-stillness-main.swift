@@ -215,3 +215,127 @@ for hz in [104.0,208,416] {
     moving.arm()
     precondition(!moving.continuingAim && moving.permits(x:40,y:0,seconds:1/hz,fastSpeed:2))
 }
+
+// Ethan: "sometimes my wobbles are a bit more ... if I'm not like going in any
+// specific direction ... it should be holding it still more likely." These are
+// slow enough to look straight for 60 ms. Compare with the ungated pointer
+// after the hand has had time to show that it is only wandering. High gain
+// keeps whole-pixel rounding from hiding a leak. — Claude Opus 5.6
+struct Trace {var kept=0,raw=0}
+func compare(_ hz:Double,from:Double,to:Double,_ rate:(Double)->(Double,Double))->Trace {
+    let gated=WandMotionFilter(),open=WandMotionFilter()
+    for f in [gated,open] {precondition(f.configure([0,0,1000,1,0.35,2,18,1.0/3,0.2,0.35,1,1,1]));f.path = .direct}
+    open.hasDirectPointerStillnessRejection=false
+    var trace=Trace()
+    for i in 0..<Int(to*hz) {
+        let t=Double(i)/hz,(x,y)=rate(t)
+        let rx=Int((x*134).rounded()),ry=Int((y*134).rounded()),us=Int((1_000_000/hz).rounded())
+        let a=gated.sample(rawX:rx,rawY:ry,microseconds:us,held:false,resetState:false)!
+        let b=open.sample(rawX:rx,rawY:ry,microseconds:us,held:false,resetState:false)!
+        if t>=from {trace.kept+=abs(a.x)+abs(a.y);trace.raw+=abs(b.x)+abs(b.y)}
+    }
+    return trace
+}
+let turn=2*Double.pi
+for hz in [20.0,33,104,208,416] {
+    let wanders:[(String,Double,(Double)->(Double,Double))]=[
+        ("tremor 10 Hz",0.25,{(0.5*sin(turn*10*$0),0)}),
+        ("side to side 3 Hz",0.25,{(sin(turn*3*$0),0)}),
+        ("small sway 2 Hz",0.25,{(0.6*sin(turn*2*$0),0)}),
+        ("diagonal sway 2 Hz",0.25,{(0.9*sin(turn*2*$0),0.9*sin(turn*2*$0))}),
+        ("slower sway 1.5 Hz",0.5,{(sin(turn*1.5*$0),0)}),
+        ("loop 1.5 Hz",0.5,{(0.8*sin(turn*1.5*$0),0.8*cos(turn*1.5*$0))}),
+        ("uneven loop 2 Hz",0.5,{(0.9*sin(turn*2*$0),0.6*cos(turn*2*$0))})
+    ]
+    // Merged 30–50 ms reports have only a few readings per swing. They should
+    // still improve; very fast wander cannot be represented there at all.
+    for (name,limit,rate) in wanders where hz>=100 || !name.contains("10 Hz") {
+        let trace=compare(hz,from:1.5,to:6.5,rate)
+        let allowed=hz>=100 ? limit:0.6
+        print("wander",name,hz,trace.kept,trace.raw)
+        precondition(trace.raw>40 && Double(trace.kept)<=Double(trace.raw)*allowed,"\(name) at \(hz) Hz kept \(trace.kept) of \(trace.raw)")
+    }
+}
+print("PASS: slow aimless wander stays quieter at every report cadence")
+
+// Test the existing 60 ms restart window after a wobble as well as after rest.
+for step in [1.0/416,1.0/208,1.0/104,0.01923,0.025,0.033333,0.050] {
+    for wandered in [false,true] {
+        for rate in [0.08,0.3,0.7,1.5] {
+            for direction in stride(from:0.0,to:360,by:30) {
+                var s=WandPostClickStillness(),t=0.0
+                while wandered && t<2.2 {_=s.permits(x:sin(turn*2*t),y:0,seconds:step,fastSpeed:2);t+=step}
+                if !wandered {s.arm()}
+                let a=direction*Double.pi/180
+                // The LAST held reading matters: once going, it stays going.
+                var lastHeld=0.0
+                for n in 1...Int(1.5/step) {
+                    if !s.permits(x:rate*cos(a),y:rate*sin(a),seconds:step,fastSpeed:2) {lastHeld=Double(n)*step}
+                }
+                precondition(lastHeld<=0.0601,"\(rate) at \(direction)°, step \(step), wandered \(wandered): \(lastHeld)")
+            }
+        }
+    }
+}
+print("PASS: tiny starts in every direction, and no freeze once moving")
+
+for hz in [104.0,208,416] {
+    // A winding but advancing path has many turns and must never stop.
+    let f=filter(),dt=1/hz
+    var chunk=0,chunks=[Int]()
+    for i in 0..<Int(4*hz) {
+        let t=Double(i)*dt
+        let p=f.sample(rawX:Int((0.9*134).rounded()),rawY:Int((0.7*sin(turn*t)*134).rounded()),microseconds:Int((dt*1_000_000).rounded()),held:false,resetState:false)!
+        chunk+=abs(p.x)
+        if (i+1)%Int(hz/4)==0 {chunks.append(chunk);chunk=0}
+    }
+    precondition(chunks.dropFirst().allSatisfy{$0>0},"a winding aim keeps advancing: \(chunks)")
+    // Quick flicks pass from their first reading, straight after a wander.
+    // Their reversals keep nearly all of the ungated distance.
+    let quick=compare(hz,from:2,to:3.2) {t in
+        t<2 ? (sin(turn*2*t),0):(Int((t-2)/0.12)%2==0 ? 30:-30,0)
+    }
+    precondition(quick.raw>1000 && Double(quick.kept)>=Double(quick.raw)*0.95,"quick reversals: \(quick)")
+    var s=WandPostClickStillness()
+    for i in 0..<Int(2*hz) {_=s.permits(x:sin(turn*2*Double(i)*dt),y:0,seconds:dt,fastSpeed:2)}
+    precondition(s.permits(x:20,y:0,seconds:dt,fastSpeed:2) && !s.active,"a quick move never waits")
+    for _ in 0..<4 {_=s.permits(x:20,y:0,seconds:dt,fastSpeed:2)}
+    // One overshoot and its slow correction are not a wander.
+    s.reset()
+    for _ in 0..<Int(0.25*hz) {_=s.permits(x:1,y:0,seconds:dt,fastSpeed:2)}
+    var waited=0.0
+    repeat {waited+=dt} while !(s.permits(x:-0.5,y:0,seconds:dt,fastSpeed:2) && s.coherentMotion) && waited<1
+    precondition(waited<=0.125,"a slow correction keeps its existing response: \(waited)")
+}
+print("PASS: winding aim, quick reversals and slow corrections keep moving")
+// Ethan: a slow correction used to stop partway through, especially when
+// each sensor report was worth less than one pixel. Build a clear lead-in,
+// carry on at a fraction of the initial speed with a little sideways shake,
+// then stop, lift and turn. No deceleration tail or cross-contact memory.
+for hz in [104.0, 167, 208, 416] {
+    let us=Int((1_000_000/hz).rounded())
+    let f=WandMotionFilter()
+    f.path = .direct
+    f.hasDirectPointerSmoothing=false
+    precondition(f.configure([0,0,86.4,1,0.35,2,18,1.0/3,0.2,0.35,1,1,1]))
+    func move(_ x:Int,_ y:Int)->Int {
+        let o=f.sample(rawX:x,rawY:y,microseconds:us,held:false,resetState:false)!
+        return o.x
+    }
+    for _ in 0..<Int(hz/5) { _=move(-81,0) }
+    var deltas=[Int]()
+    for _ in 0..<5 {
+        var dx=0
+        for n in 0..<Int(hz/2) {dx+=move(-18,(n/Int((hz*0.017).rounded()))%2==0 ? 13 : -13)}
+        deltas.append(dx)
+    }
+    precondition(deltas.allSatisfy{$0 < 0},"lost a fine stroke at \(hz) Hz: \(deltas)")
+    for _ in 0..<Int(hz/3) {precondition(move(0,0)==0)}
+    var stopped=0
+    for n in 0..<Int(hz) {stopped+=abs(move(-18,(n/Int((hz*0.017).rounded()))%2==0 ? 13 : -13))}
+    precondition(stopped==0,"a stop clears the direction")
+    f.reset()
+    var dx=0
+    for n in 0..<Int(hz) {dx+=move(18,(n/Int((hz*0.017).rounded()))%2==0 ? 13 : -13)}
+    precondition(dx==0,"fresh contact must establish its own direction")
+}

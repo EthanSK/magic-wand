@@ -33,7 +33,8 @@ final class Rest {var activated=false;func pointerActivated(){activated=true};fu
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 enum WandResizeCursor {
  static var hit=false
- static func atPress(_ point:CGPoint)->Bool {hit}
+ struct Match { let rawValue:String;let isResize:Bool }
+ static func atPress(_ point:CGPoint)->Match {Match(rawValue:hit ? "image":"other",isResize:hit)}
 }
 final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
@@ -66,6 +67,7 @@ final class Harness {
  var commands:[String]=[],scrollPostedX=0,scrollPostedY=0
  var scrollAnchor:CGPoint?,scrollWatchdog:Timer?
  var rawLastArrival=0.0,rawLastSample=0.0,rawWindowStart=0.0,rawReports=0,rawMaxGap=0.0,buttons=0,downs=0,light=false
+ var resizeCounts=[String:Int]()
  let holdTargetQueue=DispatchQueue(label:"test.hold-target")
  static var scriptedRoles:[String]=[]
  static var debugPage=false,resizeEdge=false
@@ -728,6 +730,9 @@ func padded(_ c:NSCursor)->NSCursor {
  return NSCursor(image:result,hotSpot:NSPoint(x:c.hotSpot.x+6,y:c.hotSpot.y+6))
 }
 precondition(!WandResizeCursor.matches(nil))
+precondition(WandResizeCursor.identify(nil) == .unavailable)
+precondition(WandResizeCursor.identify(copy(.resizeLeftRight)) == .image)
+precondition(WandResizeCursor.identify(.arrow) == .other)
 for cursor:NSCursor in [.arrow,.iBeam,.openHand,.closedHand,.pointingHand,.crosshair,.dragCopy,.operationNotAllowed] {
  precondition(!WandResizeCursor.matches(copy(cursor)) && !WandResizeCursor.matches(padded(cursor)))
 }

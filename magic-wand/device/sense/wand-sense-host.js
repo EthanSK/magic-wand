@@ -24,7 +24,7 @@
   var PINS = [["D1", 1], ["D2", 2], ["D30", 4]];
   // RGB from wand.json, converted once to the virtual LED levels.
   // BEGIN GENERATED TOUCH LIGHT
-  var TOUCH_LIGHT = {"touch": [0, 192, 0], "touchAndPress": [0, 201, 244], "press": [103, 0, 224]};
+  var TOUCH_LIGHT = {"touch": [0, 201, 244], "touchAndPress": [0, 0, 170], "press": [28, 0, 170]};
   var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [255, 255, 255]};
   var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
@@ -42,7 +42,7 @@
     var linkUp = false, imuMode = -1, lastLight = "", lastDelivered = -Infinity;
     var batteryVolts, batteryPercent;
     var lightOwnerPins = { mouse: "D1", scroll: "D1", hud: "D2", app: "D2" };
-    var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceRed, voiceKey;
+    var voiceTimer, voiceStarted, voicePeak = VOICE_PULSE.peakPercent, voiceLevels, voiceKey, voiceTouch = 0, voiceSampled;
     var lightDemoTimer, lightDemoStarted = 0, lightDemoContext;
     var clickLightTimer, clickBlue = 0;
     var touchLightEnabled = false, padTouched = false, corner = "";
@@ -136,11 +136,20 @@
     // Ethan wants voice to pulse in red without ever looking switched off.
     // Sample a single clock on light ticks, never on the motion clock. A late
     // tick jumps to the current phase instead of replaying old brightnesses.
+    // "When it's recording and I'm touching ... fading between red and blue
+    // instead of pulsating red." Same clock and tick: mostly red, blue once a
+    // cycle, at a steady total level. A touch or lift eases across in a quarter
+    // of a second, so the light never snaps. Only light eases. — Claude Opus 5.6
     function sampleVoice() {
-      var phase = (native.now() - voiceStarted) * 1000 / VOICE_PULSE.cycleMs;
-      var envelope = VOICE_PULSE.floorRatio + (1 - VOICE_PULSE.floorRatio) * (1 + Math.cos(2 * Math.PI * phase)) / 2;
-      voiceRed = Math.round(255 * voicePeak / 100 * envelope) / 255;
-      voiceKey = voiceRed + ",0,0";
+      var now = native.now(), wave = (1 + Math.cos(2 * Math.PI * (now - voiceStarted) * 1000 / VOICE_PULSE.cycleMs)) / 2;
+      var ease = Math.max(0, now - voiceSampled) / 0.25;
+      voiceTouch = padTouched ? Math.min(1, voiceTouch + ease) : Math.max(0, voiceTouch - ease);
+      voiceSampled = now;
+      var pulse = VOICE_PULSE.floorRatio + (1 - VOICE_PULSE.floorRatio) * wave, blue = (1 - wave) * (1 - wave);
+      voiceLevels = [pulse + voiceTouch * (1 - blue - pulse), 0, voiceTouch * blue].map(function (level) {
+        return Math.round(255 * voicePeak / 100 * level) / 255;
+      });
+      voiceKey = voiceLevels.join(",");
     }
     function stopVoice() {
       if (voiceTimer !== undefined) host.clearInterval(voiceTimer);
@@ -197,12 +206,13 @@
           stopClickLight();
           stopLightDemo("CANCELLED");
           clearCue(); // Start confirmation supersedes the request.
-          voiceStarted = native.now();
+          voiceStarted = voiceSampled = native.now();
+          voiceTouch = 0; // Recording always announces itself in red first.
           sampleVoice();
           voiceTimer = host.setInterval(function () { sampleVoice(); sync(); }, VOICE_PULSE.stepMs);
         }
         // A new physical press can briefly acknowledge its identity, but a
-        // held key never hides recording and touch alone never interrupts it.
+        // held key never hides recording. Touch only adds blue to its pulse.
         if (cue) {
           var capped = cue.map(function (v) { return Math.round(v * voicePeak * 255 / 100) / 255; });
           var accent = capped.join(",");
@@ -214,7 +224,7 @@
         }
         if (lastLight !== voiceKey) {
           lastLight = voiceKey;
-          native.light(voiceRed, 0, 0);
+          native.light(voiceLevels[0], voiceLevels[1], voiceLevels[2]);
         }
         return;
       }

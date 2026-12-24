@@ -25,6 +25,35 @@ precondition(policy.delta(x:500,y:500,at:14)==nil)
 precondition(policy.observe("in D4=1:6",at:15))
 precondition(policy.delta(x:1,y:2,at:15)!.x==1) // No stored motion comes back.
 policy.resetTouch();precondition(policy.delta(x:3,y:4,at:15)==nil)
+// Screen-relative kick, not a raw gyro axis. No waiting or buffered distance.
+var bumps=WandPointerInputPolicy()
+bumps.jolts.enabled=true
+bumps.observe("in D4=0:1",at:91)
+precondition(!bumps.jolts.armed)
+bumps.observe("in D4=1:2",at:92)
+precondition(!bumps.jolts.allows(x:0,y:2,at:92.001))
+precondition(bumps.jolts.allows(x:0,y:-1,at:92.002))
+bumps.observe("in D4=0:3",at:93)
+bumps.observe("in D4=0:3",at:93.06)
+precondition(!bumps.jolts.allows(x:1,y:-3,at:93.071))
+precondition(bumps.jolts.allows(x:0,y:-1,at:93.089))
+precondition(bumps.jolts.ignored==2)
+for inverted in [true,false] {
+    bumps.hasVerticalInversion=inverted
+    bumps.jolts.edge(pressing:false,at:94)
+    let step=bumps.delta(x:0,y:inverted ? 2 : -2,at:94)!
+    precondition(!bumps.jolts.allows(x:step.x,y:step.y,at:94.11))
+    precondition(bumps.jolts.allows(x:0,y:-2,at:94.121))
+    bumps.jolts.edge(pressing:false,at:95)
+    precondition(bumps.jolts.allows(x:2,y:-1,at:95.001))
+    bumps.jolts.edge(pressing:false,at:96)
+    precondition(bumps.jolts.allows(x:0,y:-12,at:96.004))
+}
+bumps.jolts.edge(pressing:true,at:97)
+precondition(bumps.jolts.allows(x:0,y:2,at:97.036))
+bumps.jolts.edge(pressing:false,at:98)
+bumps.jolts.enabled=false
+precondition(bumps.jolts.allows(x:0,y:-2,at:98.001))
 print("PASS")`);
   const source=fileURLToPath(new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url));
   const built=spawnSync('swiftc',[source,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);

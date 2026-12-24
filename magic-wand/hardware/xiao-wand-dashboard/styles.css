@@ -569,8 +569,21 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
 .feature-flag:not([data-state=on]) .feature-delay {
   color:#c1cedb; background:#253543; box-shadow:inset 0 0 0 1px #435668;
 }
-.feature-delay::before { content:'Adds delay · ' }
-.feature-flag:not([data-state=on]) .feature-delay::before { content:'If active · ' }
+.feature-status .feature-delay {display:inline-flex; flex-wrap:wrap; gap:3px 8px;max-width:100%;align-items:baseline}
+.feature-status button.delay-part {
+  color:inherit; background:none; border:0; padding:1px 0; margin:0;
+  text-decoration:underline dotted; text-underline-offset:3px; font:inherit;
+  font-weight:650; height:auto; min-height:0; width:auto; white-space:normal;
+  min-width:0; text-align:left; cursor:help; border-radius:0;
+}
+.feature-status button.delay-part:is(:hover,:focus-visible,[data-pinned]) {text-decoration-style:solid;background:transparent;color:inherit}
+.feature-flag .feature-delay .delay-part:first-child::before {content:''}
+.feature-flag:not([data-state=on]) .feature-delay .delay-part:first-child::before {content:'If active · '}
+.pin-preview {position:fixed;top:0;left:0;z-index:9999;pointer-events:none;user-select:none;width:min(300px,82vw);
+  padding:10px 14px;background:#11344a;color:#e7faff;font-size:14px;line-height:1.35;font-weight:650;
+  border:1px solid #7ce7fb;border-radius:11px;box-shadow:0 8px 30px #04121dcc}
+.feature-flags .feature-flag.pin-target {background:#193c51;outline:3px solid #7ce7fb;outline-offset:-3px}
+
 .feature-tooltip {
   position:fixed; z-index:1000; pointer-events:auto; margin:0;
   width:min(416px,calc(100vw - 20px)); padding:0;
@@ -589,6 +602,7 @@ header .version-line .versions {margin-top:0}
 #reload-view:hover:enabled:not([aria-disabled=true]) {background:#234961}
 #activity-contacts {margin:0 0 8px}
 
+.feature-tooltip .help-section{display:block;margin:13px 0 3px;font-size:14px}
 .help-body {padding:14px 16px;max-height:calc(100dvh - 26px);overflow:auto;overscroll-behavior:contain;user-select:text}
 .feature-tooltip::before {content:"";position:absolute;left:var(--arrow);height:12px;width:12px;background:inherit;border:inherit;border-width:1px 0 0 1px;pointer-events:none}
 .feature-tooltip[data-side=below]::before {top:-7px;transform:translateX(-50%) rotate(45deg)}
@@ -664,8 +678,8 @@ dialog.instrument-stage {width:100vw;height:100dvh;max-height:none;max-width:non
 /* Pinned order and the same switch in either expanded view. */
 .feature-flag button.pin-grip {
   cursor:grab; touch-action:none; user-select:none; vertical-align:middle;
-  border:0; background:transparent; color:#91aec4; min-width:24px; width:24px;
-  height:24px; padding:0; margin:-2px 3px 0 -5px; display:inline-grid; place-items:center;
+  border:0; background:transparent; color:#91aec4; min-width:34px; width:34px;
+  height:32px; padding:0; margin:-4px 3px -4px -5px; display:inline-grid; place-items:center;
 }
 .pin-grip::before {content:'';width:12px;height:18px;background:radial-gradient(circle,currentColor 1.45px,transparent 1.65px) 0 0/6px 6px}
 .feature-flag button.pin-grip:is(:hover,:focus-visible) {color:white;background:#28415b}
@@ -714,3 +728,30 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .feature-film.showing-video h2 {min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis}
 .feature-film.showing-video button {flex:none}
 .feature-film.showing-video video {display:block; width:100%; min-height:0; flex:1 1 0; object-fit:contain; background:#000}
+
+/* The live number and the settings that may affect feel answer different questions. */
+.delay-budget{margin:10px var(--pad) 0;border:1px solid #344f62;background:#101e2b;border-radius:12px;color:var(--sub);font-size:14px}
+.delay-budget summary{padding:13px 16px;color:#e0effa;cursor:pointer;font-weight:600}
+.delay-budget summary strong,.delay-budget b{color:#73e7d2;font-variant-numeric:tabular-nums}
+.delay-budget summary strong{display:inline-block;min-width:20ch;margin-inline:1em}
+.delay-budget summary span{color:var(--accent);font-weight:500}
+.delay-budget[open] summary span{display:none}
+.delay-budget p,.delay-budget ul,.delay-budget h3,.delay-parts{margin:0 16px 12px;line-height:1.55}
+.delay-budget h3{margin-top:18px;margin-bottom:4px;color:#e0effa;font-size:15px}
+.delay-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr));gap:8px}
+.delay-parts>span{background:#203143;padding:8px 12px;border-radius:8px}
+.delay-parts b{display:block;font-size:18px}
+.delay-budget ul{padding:0}
+.delay-budget li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding:8px 0;border-top:1px solid #32475b}
+.delay-budget .flag-link{justify-self:start}
+@media(max-width:680px){.delay-budget li{grid-template-columns:1fr;gap:2px}.delay-budget summary strong{display:block;margin:4px 0}.delay-budget summary span{display:none}}
+
+.scroll-choices{margin:.85rem 0;padding:.9rem;border:1px solid #6fabc888;border-radius:15px;background:#0e243c66;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.scroll-choices[hidden]{display:none}
+.scroll-choices h3{font-size:1rem;margin:0}
+#curve-status,#curve-links{font-size:.86rem;color:#b5ccdf}
+#curve-options,#curve-links{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;width:100%}
+#curve-options button{white-space:normal;min-height:36px;height:auto;padding:.5rem .85rem;border:1px solid #7691ad70;border-radius:10px;max-width:100%}
+#curve-options [aria-pressed=true]{color:#d9fffc;background:#13655f;border-color:#70f3db;font-weight:650}
+#curve-options [aria-pressed=true]::before{content:'✓ ';font-weight:bold}
+#curve-options [aria-disabled=true]{opacity:.62}

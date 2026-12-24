@@ -6,6 +6,7 @@ final class WandContextListener {
     private var fd:Int32 = -1
     private var source:DispatchSourceRead?
     var onBeginHandwriting:(()->Void)?
+    var onAdjustmentRelease:((String)->Void)?
     var onChange:((Bool)->Void)?
     var onModeChange:((String?)->Void)?
     var onSelectionChange:((String?)->Void)?
@@ -69,6 +70,9 @@ final class WandContextListener {
             let mode=a && !rawMode.isEmpty && rawMode.count<=32 && rawMode.allSatisfy({$0.isLetter}) ? rawMode : nil
             if mode != appMode {appMode=mode;onModeChange?(mode)}
             if reported != isActive {reported=isActive;onChange?(reported)}
+            if a,let release=v["releasedAdjustment"] as? String,release.utf8.count==36 {
+                onAdjustmentRelease?(release)
+            }
             let rawReview = v["reviewMode"] as? String ?? ""
             let nextReview = a && ["changes","files"].contains(rawReview) ? rawReview : nil
             if nextReview != reviewMode {reviewMode=nextReview;onReviewChange?(nextReview)}

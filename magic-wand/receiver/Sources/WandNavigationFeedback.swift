@@ -285,16 +285,26 @@ final class WandNavigationFeedback {
 
     func showCalibration() {
         guard Thread.isMainThread else {DispatchQueue.main.async {self.showCalibration()};return}
+        showMessage(Self.calibrationTitle,isClick:false)
+    }
+
+    /// Mouse click accuracy is a running comparison. Show the result by the
+    /// pointer user's usual notices without intercepting the next click.
+    func showClickAim(_ text:String) {
+        guard Thread.isMainThread else {DispatchQueue.main.async {self.showClickAim(text)};return}
+        showMessage(text,isClick:true)
+    }
+    private func showMessage(_ text:String,isClick:Bool) {
         let cursor=NSEvent.mouseLocation
         guard let screen=NSScreen.screens.first(where:{$0.frame.contains(cursor)}) ?? NSScreen.main else{return}
-        let panel=self.panel ?? makePanel(dismissible:true)
+        let panel=self.panel ?? makePanel(dismissible:!isClick)
         self.panel=panel
-        label?.stringValue=Self.calibrationTitle
-        arrow?.image=NSImage(systemSymbolName:"checkmark.circle.fill",accessibilityDescription:nil)
+        label?.stringValue=text
+        arrow?.image=NSImage(systemSymbolName:isClick ? "scope":"checkmark.circle.fill",accessibilityDescription:nil)
         var frame=WandNavigationPulse.frame(in:screen.visibleFrame)
-        frame.size.width=min(268,screen.visibleFrame.width)
+        frame.size.width=min(isClick ? 470:268,screen.visibleFrame.width)
         frame.origin.x=screen.visibleFrame.midX-frame.width/2
-        frame.origin.y+=frame.height+8
+        frame.origin.y+=(frame.height+8)*(isClick ? 2:1)
         panel.setFrame(frame,display:true)
         present(panel,.calibration,screen,Self.calibrationDuration)
     }

@@ -512,6 +512,14 @@ class ActionControl:
                 isinstance(pin,str) and re.fullmatch(r'D(?:[0-9]|10)',pin) for key,pin in positions.items()):
             result['keyPositions']=positions
         # Aggregates only. Never treat a missing counter on older builds as zero.
+        delay=status.get('pointerDelay')
+        parts=('queue','process','post','max')
+        if (age<=7 and status.get('ready') is True and status.get('connected') is True
+            and status.get('actionsPaused') is False and isinstance(delay,dict)
+            and type(delay.get('events')) is int and 0<delay['events']<=100000
+            and all(type(delay.get(k)) in (int,float) and 0<=delay[k]<=60000 for k in parts)
+            and sum(delay[k] for k in parts[:3])<=delay['max']+1e-6):
+            result['pointerDelay']={k:delay[k] for k in ('events',*parts)}
         combined=status.get('pointerCatchupCombined')
         if type(combined) is int and 0<=combined<=2**53-1:result['pointerCatchupCombined']=combined
         gaps=status.get('pointerIntervals')

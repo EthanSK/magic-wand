@@ -20,6 +20,9 @@ final class Event {
 enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
 final class Harness {
  var op1Aim:WandClickAim?
+ // The passive click test is off. Any attempt to show its feedback is a failure.
+ struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
+ let aimFeedback=Feedback()
  var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[]
  struct Experiment {func postedPointerEvent(){}}

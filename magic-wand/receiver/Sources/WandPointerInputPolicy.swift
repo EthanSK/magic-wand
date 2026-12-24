@@ -4,6 +4,7 @@ import Foundation
 /// Touch gates output; it never accumulates motion to replay on re-entry.
 struct WandPointerInputPolicy {
     var requiresTouch = false
+    var jolts = WandScreenJolts()
     var touchPin = "D4" {
         didSet { if oldValue != touchPin { resetTouch() } }
     }
@@ -11,7 +12,10 @@ struct WandPointerInputPolicy {
     var touchGateEnabled = true
     // Releasing a long hold parks the HUD. It stays at the last card while
     // the hand repositions, even for an untethered pointer or held-aim trial.
-    var parkedHUD = false
+    // Ethan wants to keep choosing after e.g. Copy / Paste. The HUD owner
+    // confirms what was released. A centre release still waits for touch.
+    var resumesSelection = false
+    var parkedHUD = false { didSet { resumesSelection=false } }
     var touchAfterRelease = true
     // Ethan wants one target per movement. A selector left on screen by a
     // long hold owns the cursor until the session closes, even in the old
@@ -22,7 +26,7 @@ struct WandPointerInputPolicy {
         return !operating || (requiresTouch && allowHeldPointer)
     }
     func allowsHUDMotion(held:Bool, requireTouch:Bool, at now:Double) -> Bool {
-        if parkedHUD && touchAfterRelease && !held && requiresTouch {return isTouching(at:now)}
+        if parkedHUD && !resumesSelection && touchAfterRelease && !held && requiresTouch {return isTouching(at:now)}
         return !requireTouch || allowsPointer(at:now)
     }
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.
@@ -47,6 +51,7 @@ struct WandPointerInputPolicy {
     private(set) var resetTouchGesture = false
 
     mutating func resetTouch() {
+        jolts.reset()
         touched = nil; touchedAt = nil; touchStamp = nil
         elapsedMilliseconds = 0; touchEdgeTime = nil; resetTouchGesture = true
     }
@@ -85,6 +90,8 @@ struct WandPointerInputPolicy {
             }
             touchStamp = (count, tick)
         }
+        if resetTouchGesture { jolts.reset() }
+        else if touchEdgeTime != nil { jolts.edge(pressing:level,at:now) }
         touched = level; touchedAt = now
         return true
     }
@@ -104,5 +111,40 @@ struct WandPointerInputPolicy {
     func delta(x: Int, y: Int, at now: Double) -> (x: Int, y: Int)? {
         guard allowsPointer(at: now) else { return nil }
         return (x, hasVerticalInversion ? -y : y)
+    }
+}
+
+/// Ethan calls the small dip on a tap and upward kick on release a "jolt".
+/// Use screen coordinates AFTER projection and inversion. Only actual edges
+/// count. Never look ahead, undo a posted move, delay mouse-up or queue travel.
+/// The short press window and release window overlap the usual click guards.
+/// Do not add a pre-roll delay to make this look smoother without explicit approval.
+struct WandScreenJolts {
+    var enabled=false {didSet { if oldValue != enabled {reset()} }}
+    private var start: Double?
+    private var pressing=false
+    private var distance=0.0
+    private var firstMove: Double?
+    private(set) var ignored=0
+    var armed:Bool { start != nil }
+    mutating func reset() { start=nil;firstMove=nil;distance=0 }
+    mutating func edge(pressing:Bool,at now:Double) {
+        reset()
+        guard enabled,now.isFinite else{return}
+        self.pressing=pressing;start=now
+    }
+    mutating func allows(x:Int,y:Int,at now:Double)->Bool {
+        guard let start else{return true}
+        // Small screen-vertical kicks only. A clear stroke, a reversal or
+        // sideways motion immediately ends this guard, even inside its window.
+        guard now>=start,now-start < (pressing ? 0.035:0.120) else {reset();return true}
+        if x==0 && y==0 {return true}
+        let vertical=Double(y)*(pressing ? 1 : -1)
+        guard vertical > abs(Double(x))*1.5 else {reset();return true}
+        distance+=hypot(Double(x),Double(y))
+        if firstMove==nil {firstMove=now}
+        guard distance<=8,now-(firstMove ?? now)<0.016 else {reset();return true}
+        ignored &+= 1
+        return false
     }
 }

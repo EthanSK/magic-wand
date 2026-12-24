@@ -292,3 +292,19 @@ do {
  callbacks[0](true);precondition(holds==1 && callbacks.count==2)
  callbacks[1](false);precondition(holds==0)
 }
+// Per-event total, never the sum of peaks from different pointer moves.
+timing.received(at:100,started:100.009)
+timing.posted(start:100.010,end:100.011,immediate:true)
+timing.delivered(seconds:0.002)
+timing.posted(start:100.040,end:100.060,immediate:true) // outside the callback
+timing.received(at:101,started:101.001)
+timing.posted(start:101.010,end:101.011,immediate:true)
+timing.posted(start:101.020,end:101.040) // buffered step
+timing.delivered(seconds:0.040)
+let report=timing.delay(at:102)!
+precondition(report["events"]==2)
+for (key,ms) in ["queue":5.0,"process":5.0,"post":1.0,"max":11.0] {
+    precondition(abs(report[key]!-ms)<0.001)
+}
+precondition(timing.delay(at:110)?["events"]==1 && timing.delay(at:111)==nil)
+timing.reset();precondition(timing.delay(at:102)==nil)

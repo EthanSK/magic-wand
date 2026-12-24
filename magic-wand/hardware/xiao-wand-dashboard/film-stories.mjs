@@ -59,6 +59,12 @@ export const stories = {
     ['Move a little farther to start moving again.', 'slow', 'pointer'],
     ['This can make the first tiny correction feel delayed.', 'point', 'aim'],
   ],
+  'drop-guard': [
+    ["Aim at a window. Watch the pointer when you lift your thumb.", "point", "drag"],
+    ["A tap can nudge the Wand down. This setting ignores a small dip just as the pad detects your thumb.", "hold", "drag"],
+    ["Drag the window. The pointer still follows your hand.", "drag", "drag"],
+    ["Let go. The window drops straight away. A small upward kick is ignored. Anything that moved before the release stays put.", "release", "drag"],
+  ],
   'header-drag': [
     ["Aim at the title bar, away from the window buttons.", "point", "drag"],
     ["Hold the mouse button once.", "hold", "drag"],
@@ -135,7 +141,7 @@ export const stories = {
     ['Move gently to scroll in smaller steps at low speed.', 'slow', 'scroll'],
     ['At the edge, swipe sideways to try going back.', 'swipe', 'swipe'],
     ['Both modes now let the app handle sideways swipes.', 'swipe', 'swipe'],
-    ['Turn Smooth scrolling off to try Native scroll curve.', 'release', 'still'],
+    ['Turn Smooth scrolling off to try Ease into faster scrolling.', 'release', 'still'],
   ],
   smoothing: [
     ['Move in one direction. Watch the pointer follow.', 'point', 'pointer'],
@@ -196,6 +202,13 @@ export const stories = {
     ["Point to an item. The highlight follows you.", "point", "hud"],
     ["Switch off to compare the original palette.", "still", "hud"],
     ["Only the colours change. The same gesture still picks the same action.", "slow", "hud"],
+  ],
+  'resume-hud': [
+    ["Hold the menu key.", "bottom-left", "hud"],
+    ["Point at Copy and Paste. Move up or down to use it.", "point", "hud"],
+    ["Release the key. The menu stays open.", "release", "hud"],
+    ["Aim at another item. The highlight moves and the pointer stays put.", "point", "hud"],
+    ["Release in the middle instead to park the menu. Touch the pad when you want to aim again.", "touch", "hud"],
   ],
   'parked-hud': [
     ["Hold the HUD key and release without selecting.", "bottom-left", "hud"],
@@ -264,11 +277,11 @@ export const stories = {
     ['Move sideways. Left and right stay the same.', 'swipe', 'aim'],
   ],
   'touch-light': [
-    ['Rest your thumb lightly on the pad. The light turns green.', 'touch', 'light'],
-    ['Press the pad down. The light turns turquoise.', 'click', 'light'],
+    ['Rest your thumb lightly on the pad. The light turns cyan.', 'touch', 'light'],
+    ['Press the pad down. The light turns dark blue.', 'click', 'light'],
     ['Move your thumb up to the black strip.', 'lift', 'light'],
-    ['Press the strip. It clicks the same button and shows violet.', 'click', 'contact'],
-    ['Scrolling, the HUD and recording show their own colours.', 'release', 'light'],
+    ['Press the strip. It clicks the same button and shows blue violet.', 'click', 'contact'],
+    ['While recording, touch the pad to see red fade into blue and back.', 'release', 'light'],
   ],
   'touch-centre': [
     ['Start with the pointer away from the centre.', 'point', 'pointer'],

@@ -8,12 +8,12 @@
     "headline": "The age of AI doesn’t need a keyboard.",
     "detail": "The wand is my step toward that. It’s not a mouse replacement: lounge back with the wand and ask Computer Use for most things, ideally by talking through Hello Chat, then reach for your mouse and Agentic Mouse when you need precision. Keep the keyboard for text that has to be typed exactly, which I find is rare."
   },
-  "updated": "2026-12-23",
+  "updated": "2026-12-24",
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.79",
-    "receiverBuild": "290",
+    "receiver": "1.3.80",
+    "receiverBuild": "291",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.0.328",
@@ -22,6 +22,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.80 (291) helps steady the pointer, shows how much it moves during a click and explains when settings can slow it down. Touch the pad for cyan or press it for dark blue.",
     "Receiver 1.3.79 (290) lets you draw anywhere on the display with the mouse button in Draw to Text. Touch to aim after release moves only the HUD selector.",
     "Receiver 1.3.78 (289) leaves Back and Forward feedback to the app. In Debug, follow links between related settings and open a feature to watch its video when installed. Explore a new sky each time you open the page.",
     "Receiver 1.3.77 (288) shows green for touch, turquoise for a press on the pad and violet for a press off it. Scroll direction lock keeps sideways wobbles out of vertical scrolls. The mouse button and a lower key can now be pressed together in either order.",
@@ -816,10 +817,6 @@
     "centre": [
       "Tap the pad twice",
       "Centre the pointer. Tap lightly so it doesn’t click."
-    ],
-    "light": [
-      "Touch and click",
-      "Touch the pad for green. Press it down for turquoise. Press the black strip above it for violet. Scrolling, the HUD and recording show their own colours."
     ]
   },
   "senseLightFeedback": {
@@ -830,7 +827,7 @@
       "peakPercent": 65,
       "minimumPercent": 10
     },
-    "touchLightCopy": {"label": "Touch and click light", "note": "Touch the pad for green. Press it down for turquoise. Press the black strip above it for violet. Scrolling, the HUD and recording show their own colours.", "scrollTip": "Point at a page. Hold the black strip just above the DFRobot touch pad until the mouse button clicks. Keep your thumb off the pad. Move the Wand up or down to scroll. Let go to stop.", "move": "Rest your thumb on the touch pad to move the pointer. Lift it to stop.", "off": "Touch to move is off. The pointer follows without touch.", "version": "Choose what happens when you press and hold the pad or the black strip above it.", "click": "Press the pad or the black strip and let go to click. When this is off, stopping the pointer can also click."},
+    "touchLightCopy": {"label": "Touch and click light", "note": "Touch the pad for cyan. Press it down for dark blue. Press the black strip above it for blue violet. While recording, touch blends red and blue.", "scrollTip": "Point at a page. Hold the black strip just above the DFRobot touch pad until the mouse button clicks. Keep your thumb off the pad. Move the Wand up or down to scroll. Let go to stop.", "move": "Rest your thumb on the touch pad to move the pointer. Lift it to stop.", "off": "Touch to move is off. The pointer follows without touch.", "version": "Choose what happens when you press and hold the pad or the black strip above it.", "click": "Press the pad or the black strip and let go to click. When this is off, stopping the pointer can also click."},
     "cornerLight": {
       "top-left": [255, 45, 140],
       "top-right": [0, 255, 200],
@@ -838,9 +835,9 @@
       "bottom-right": [255, 255, 255]
     },
     "touchLight": {
-      "touch": [0, 192, 0],
-      "touchAndPress": [0, 201, 244],
-      "press": [103, 0, 224]
+      "touch": [0, 201, 244],
+      "touchAndPress": [0, 0, 170],
+      "press": [28, 0, 170]
     },
     "releasedBrightness": 0.35,
     "heldBrightness": 1.0,

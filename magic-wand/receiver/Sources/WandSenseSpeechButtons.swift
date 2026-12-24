@@ -140,6 +140,11 @@ struct WandSenseRoleRouter {
     private(set) var pendingSpeech:UUID?
     private var suppressSpeech=false
     private(set) var mouseClaimed = false
+    // In a menu left open after a hold, "the mouse switch is the HUD
+    // button". Route the *whole* press through the existing HUD path. A
+    // double-click dismisses on its second down, before the real release.
+    // A change of page must never turn that release into a mouse click.
+    private(set) var mouseSteersHUD=false
     private var shortcutKey: String?
     private var lightOrder = [String]()
     var hudPin: String? {layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
@@ -151,7 +156,7 @@ struct WandSenseRoleRouter {
         let pin=WandSenseControlRoles.pin("circleScreenshot",firmware:firmware)
         return sourceMask & WandSenseButtons.sourceBit(pin:pin,firmware:firmware) != 0
     }
-    var hasHeldControls: Bool {mouseClaimed || appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
+    var hasHeldControls: Bool {mouseSteersHUD || mouseClaimed || appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
     init(firmware: Int = 0, swapped: Bool = false, layout:WandSenseKeyLayout? = nil) {
         self.layout=layout?.firmware == firmware ? layout:nil
         self.firmware=firmware
@@ -162,6 +167,7 @@ struct WandSenseRoleRouter {
     }
     private var mask: Int {
         if mouseClaimed {return shortcutKey == "hud" ? WandSenseButtons.hudButton : 0}
+        if mouseSteersHUD {return WandSenseButtons.hudButton}
         guard hasReplacementKeys else{return sourceMask}
         func down(_ pin:String?) -> Bool {
             let source=WandSenseButtons.sourceBit(pin:pin,firmware:firmware)
@@ -183,7 +189,7 @@ struct WandSenseRoleRouter {
         reverseStart=nil
         if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
     }
-    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false) -> Int {
+    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         let old=mask
@@ -197,6 +203,9 @@ struct WandSenseRoleRouter {
             }
         }
         sourceMask = layout == nil ? legacyMask : (legacyMask & WandSenseButtons.mouseButton)
+        if sourceMask & WandSenseButtons.mouseButton == 0 {mouseSteersHUD=false}
+        else if rising && parkedHUD && hasReplacementKeys && old==0 && held.isEmpty && !mouseClaimed &&
+                    sourceMask == WandSenseButtons.mouseButton {mouseSteersHUD=true}
         if sourceMask == 0 && held.isEmpty {mouseClaimed=false}
         noteHUD(from:old)
         return mask
@@ -248,6 +257,7 @@ struct WandSenseRoleRouter {
             if wasEmpty && mouseDown && (held.contains("hud") || held.contains("speech")) && allowShortcut {
                 mouseClaimed=true
                 shortcutKey=held.count == 1 ? held.first : nil
+                mouseSteersHUD=false
             }
             if let key=shortcutKey, !held.contains(key) {shortcutKey=nil}
             if !mouseDown && held.isEmpty {mouseClaimed=false}

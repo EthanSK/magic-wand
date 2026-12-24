@@ -54,7 +54,7 @@ final class WandControlTransport {
     /// dictation command leaves the receiver. Closing the wand's own HUD session
     /// is still allowed, and nothing is sent to Agent Flow, so a recording in
     /// progress is never stopped. `refused` counts blocked commands for tests.
-    var suspended = false { didSet { if suspended { discardPendingPersistent(keepingCleanup:true) } } }
+    var suspended = false { didSet { if suspended { resetAdjustment(); touchHint(false); discardPendingPersistent(keepingCleanup:true) } } }
     private(set) var refused = 0
     private func allowed() -> Bool { if suspended { refused += 1 }; return !suspended }
 
@@ -89,6 +89,18 @@ final class WandControlTransport {
 
     private var persistentID = UUID().uuidString
     private var persistentSequence=0
+    // Associate the reply with this physical release only. Old Mouse builds
+    // send no reply and retain the original touch-to-aim behaviour.
+    var resumesAfterAdjustment=false { didSet { if !resumesAfterAdjustment { resetAdjustment() } } }
+    private(set) var releasedAfterHold=false
+    private var lastChoiceID:String?, resumeID:String?
+    private func resetAdjustment() { lastChoiceID=nil;resumeID=nil }
+    func acceptAdjustment(_ id:String)->Bool {
+        guard resumesAfterAdjustment,!suspended,lastChoiceID==id else {return false}
+        lastChoiceID=nil
+        resumeID=id
+        return true
+    }
     /// State-changing HUD packets retain order only within the current live
     /// session. Motion is cumulative and never queued. Pause/dismiss/reset
     /// invalidate earlier actions; a busy main queue never extends the deadline.
@@ -117,15 +129,34 @@ final class WandControlTransport {
         _ = send(["command":"agentic_mouse_wand_control", "version":1, "phase":"appearance",
                   "newColors":hudColours],path:agenticPath,limit:512)
     }
+    // A hint describes the current input state. It cannot advance a
+    // gesture or hold up a press. Never generate a stream of idle packets.
+    private var hintShown=false
+    func touchHint(_ needed:Bool) {
+        guard needed != hintShown, !suspended || !needed else { return }
+        if send(["command":"agentic_mouse_wand_control","version":1,"phase":"touch","needed":needed],
+                path:agenticPath,limit:512) {hintShown=needed}
+    }
     func persistent(_ phase:String,x:Double=0,y:Double=0,mouseX:Double?=nil) {
         guard phase == "dismiss" || phase == "park" || allowed() else {return}
         // A dismiss ends the journey; no older refused selection may precede it.
         if phase == "dismiss" || phase == "appSpecific" {discardPendingPersistent()}
         if phase == "open" || phase == "appSpecific" { sendAppearance() }
         if ["open","appSpecific","hover","navigate","press","activate","choose","dismiss","toggleReview"].contains(phase) {persistentID=UUID().uuidString;persistentSequence=0}
+        if phase != "hover" && phase != "motion" && phase != "park" {
+            resetAdjustment()
+            if resumesAfterAdjustment && (phase=="choose" || phase=="activate") {
+                lastChoiceID=persistentID
+                releasedAfterHold = phase=="choose"
+            }
+        }
         persistentSequence += 1
         var packet:[String:Any] = ["command":"agentic_mouse_wand_control","version":1,"phase":phase,"id":persistentID,
                 "seq":persistentSequence,"x":x,"y":y]
+        if phase=="hover",let resumeID {
+            packet["resumeAdjustment"]=resumeID
+            self.resumeID=nil
+        }
         if phase=="motion",let mouseX,mouseX.isFinite,abs(mouseX)<=7_200_000 {packet["mouseX"]=mouseX}
         if phase == "motion" {
             if outbox.isEmpty, !send(packet,path:agenticPath,limit:512) {droppedPackets += 1}

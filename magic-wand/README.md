@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.80 (291) helps steady the pointer, shows how much it moves during a click and explains when settings can slow it down. Touch the pad for cyan or press it for dark blue.
 - Receiver 1.3.79 (290) lets you draw anywhere on the display with the mouse button in Draw to Text. Touch to aim after release moves only the HUD selector.
 - Receiver 1.3.78 (289) leaves Back and Forward feedback to the app. In Debug, follow links between related settings and open a feature to watch its video when installed. Explore a new sky each time you open the page.
 - Receiver 1.3.77 (288) shows green for touch, turquoise for a press on the pad and violet for a press off it. Scroll direction lock keeps sideways wobbles out of vertical scrolls. The mouse button and a lower key can now be pressed together in either order.
@@ -390,7 +391,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.79 (290) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 23 December 2026.
+Receiver 1.3.80 (291) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

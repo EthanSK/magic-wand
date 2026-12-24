@@ -105,6 +105,8 @@ function createPlayer(hint){
     const clip=document.createElement('video');
     const base='/api/feature-videos/'+id;
     video=clip;
+    // Set a quiet starting level once. Native volume controls own subsequent changes, even on a loop.
+    clip.volume=0.45;
     clip.controls=clip.loop=clip.playsInline=true;
     clip.disableRemotePlayback=clip.disablePictureInPicture=true;
     clip.preload='metadata';

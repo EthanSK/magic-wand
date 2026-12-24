@@ -26,7 +26,7 @@ let revision = SHA256.hash(data: Data(bridge.utf8)).map { String(format: "%02x",
 
 // Receiver state the extracted senseLine reads. Gesture state changes only when
 // the program's output is handled on a later turn, as in the receiver.
-final class Flag { var active = false, dragging = false; let sustained=WandSustainedScroll() }
+final class Flag { var active = false, dragging = false, hasNativeMouseDrag=false; let sustained=WandSustainedScroll() }
 final class Router { var mouseButtonHeld = false }
 final class Shot { var ownsPointer = false }
 final class Dwell { var following = false }
@@ -40,6 +40,7 @@ enum Transport: String { case bluetooth = "Bluetooth" }
 final class Receiver {
     let op1Aim:Bool?=nil
     func observeOP1(mask:Int?=nil,synthetic:Bool=false,report:String?=nil,at now:Double) {}
+    let buttonCheck=Flag()
     var pointerInputPolicy=WandPointerInputPolicy()
     func refreshSenseTouchFollowing() {}
     func handleSenseTouchEvent(_ text:String,at arrival:Double) {}

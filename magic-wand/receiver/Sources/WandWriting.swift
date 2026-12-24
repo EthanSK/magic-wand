@@ -276,12 +276,23 @@ private final class WandPaper: NSView {
             ink.last?.path = path
         }
         if tip.superlayer == nil {
+            // A pencil follows Ethan's pen point. The real Mac cursor
+            // stays available to other apps and to the toolbar.
             tip.contentsScale = scale
-            tip.strokeColor = NSColor.white.cgColor
-            tip.fillColor = NSColor.black.withAlphaComponent(0.38).cgColor
-            tip.lineWidth = 2
+            tip.strokeColor = NSColor.black.withAlphaComponent(0.78).cgColor
+            tip.fillColor = NSColor.cyan.cgColor
+            tip.lineWidth = 1.6
+            tip.lineJoin = .round
             tip.zPosition = 1
-            tip.path = CGPath(ellipseIn: CGRect(x:-7,y:-7,width:14,height:14), transform:nil)
+            let pencil = CGMutablePath()
+            pencil.addLines(between: [.zero, CGPoint(x:2,y:-9), CGPoint(x:17,y:-24),
+                CGPoint(x:24,y:-17), CGPoint(x:9,y:-2)])
+            pencil.closeSubpath()
+            for inset in [0, 12] {
+                pencil.move(to: CGPoint(x:2+inset,y:-9-inset))
+                pencil.addLine(to: CGPoint(x:9+inset,y:-2-inset))
+            }
+            tip.path = pencil
             layer.addSublayer(tip)
         }
         tip.position = pad.tip
@@ -392,7 +403,7 @@ private final class WandPaper: NSView {
     func update(_ message: String? = nil) {
         let pad = paper.pad
         let text = draft.text(pad.preview)
-        hint.stringValue = "Hold the mouse button to write. Lift to finish a stroke. Touch to aim."
+        hint.stringValue = "Touch to aim. Hold the Wand’s mouse button to write. Release to lift the pencil."
         let waiting = !pad.strokes.isEmpty && pad.preview.isEmpty
         preview.stringValue = message ?? (pad.limitReached ? "Undo or clear to make room." :
             text.isEmpty ? (waiting ? "Reading…" : "Write anywhere on this screen") :

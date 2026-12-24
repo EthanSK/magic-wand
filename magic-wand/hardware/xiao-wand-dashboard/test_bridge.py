@@ -8,6 +8,17 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_delay_only_for_fresh_matched_pointer_posts(self):
+  delay=dict(queue=0.1,process=0.2,post=0.3,max=0.6,events=12)
+  status=dict(updatedAt='2026-12-10T20:00:00Z',connected=True,ready=True,actionsPaused=False,pointerDelay={**delay,'other':3})
+  stamp=calendar.timegm(time.strptime(status['updatedAt'],'%Y-%m-%dT%H:%M:%SZ'))
+  a=ActionControl(wall=lambda:stamp+2)
+  self.assertEqual(a.features(status)['pointerDelay'],delay)
+  for k,v in [('events',0),('post',True),('max',float('nan')),('max',0.4),('queue',-1)]:
+   self.assertNotIn('pointerDelay',a.features(dict(status,pointerDelay={**delay,k:v})))
+  for change in [dict(connected=False),dict(ready=False),dict(actionsPaused=True)]:self.assertNotIn('pointerDelay',a.features({**status,**change}))
+  a.wall=lambda:stamp+8
+  self.assertNotIn('pointerDelay',a.features(status))
  def test_pose_metadata_leaves_raw_signals_alone(self):
   raw=dict(packet(),micros=4294967295,poseAxes='nypxpz',priorUp=[0,0,-1])
   self.assertEqual(validate(raw),raw)

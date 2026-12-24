@@ -947,18 +947,73 @@ enum WandPointerPath: String {
 /// wobble must stay still before a click too, at the previous quiet sensitivity.
 /// Keep all raw input for gestures; classify only pointer output using a
 /// bounded 60 ms recent direction window. The short stop hold fits that bound
-/// at 104 Hz; larger movement releases immediately. Never emit stored vectors,
+/// at 104 Hz; larger movement releases immediately. A short memory of turns
+/// only decides how sure to be about a slow start. Never emit stored vectors,
 /// sum them into a cursor jump or replay them on release.
 struct WandPostClickStillness {
     private(set) var active=false
     private(set) var coherentMotion=false
     private(set) var coherentDirection=false
     private(set) var continuingAim=false
+    private var aimDirection=(x:0.0,y:0.0)
     private var samples:[(x:Double,y:Double,dt:Double)]=[]
     private var duration=0.0
     private var quietFor=0.0
-    mutating func arm(){active=true;coherentMotion=false;coherentDirection=false;continuingAim=false;quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
-    mutating func reset(){active=false;coherentMotion=false;coherentDirection=false;continuingAim=false;quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
+    // Ethan: "if I'm not like going in any specific direction, then our
+    // confidence is lower ... it should be holding it still more likely."
+    // A slow wander looks straight for 60 ms, so also remember how far the
+    // hand went between its recent changes of direction. — Claude Opus 5.6
+    private var clock=0.0
+    private var heading:(x:Double,y:Double)?
+    private var place=(x:0.0,y:0.0)
+    private var strokeDistance=0.0
+    private var previousRate:(x:Double,y:Double)?
+    private var turns:[(at:Double,distance:Double,x:Double,y:Double)]=[]
+    /// A click does not steady the hand, so it keeps the wander memory.
+    mutating func arm(){active=true;coherentMotion=false;coherentDirection=false;continuingAim=false;aimDirection=(0,0);quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
+    mutating func reset(){arm();active=false;forgetWander()}
+    private mutating func forgetWander(){clock=0;previousRate=nil;heading=nil;place=(0,0);strokeDistance=0;turns.removeAll(keepingCapacity:true)}
+    /// `clear` is false only while the hand keeps changing direction. Three
+    /// turns within a second count as wandering; an overshoot and its correction
+    /// do not. Moving further than the recent wander, or keeping one direction
+    /// steadily over the same short window, is clear again. `returned`: it is back where it was two
+    /// strokes ago, so even a movement under way is going nowhere.
+    private mutating func readIntention(x:Double,y:Double,dt:Double,sum:(x:Double,y:Double),net:Double,fastSpeed:Double)->(clear:Bool,returned:Bool) {
+        // A quick move is always deliberate and starts afresh.
+        if hypot(x,y)>=2*max(0.01,fastSpeed) {forgetWander();return (true,false)}
+        defer {previousRate=(x,y)}
+        clock+=dt;place.x+=x*dt;place.y+=y*dt
+        while let first=turns.first, turns.count>64 || clock-first.at>1 {turns.removeFirst()}
+        if net>=0.0005 {
+            let now=(x:sum.x/net,y:sum.y/net)
+            // About 40 degrees away from where this stroke began is a turn.
+            if let old=heading, old.x*now.x+old.y*now.y<0.766 {
+                turns.append((at:clock,distance:strokeDistance,x:place.x,y:place.y));heading=nil
+            }
+            let along=heading ?? now
+            if heading==nil {heading=now;strokeDistance=0}
+            strokeDistance+=max(0,(x*along.x+y*along.y)*dt)
+        }
+        guard turns.count>=3 else{return (true,false)}
+        let wander=turns.reduce(0.0){max($0,$1.distance)}
+        let returned=turns.dropLast(2).contains{hypot(place.x-$0.x,place.y-$0.y)<=wander*0.6}
+        // A real slow correction can begin in the middle of a wobble.
+        // Use only the existing window. A steady velocity counts at any
+        // speed, even before the pointer leaves the recent wobble area.
+        let span=max(duration,0.000001)
+        let ax=sum.x/span,ay=sum.y/span
+        var deviation=0.0
+        for sample in samples {
+            deviation+=hypot(sample.x-ax*sample.dt,sample.y-ay*sample.dt)
+        }
+        // A lone 30–50 ms reading cannot establish a steady speed by
+        // itself. Compare its rate to the preceding report in that case.
+        if samples.count<2,let last=previousRate {
+            deviation=hypot(x-last.x,y-last.y)*dt
+        }
+        let steady=net>0 && deviation<=0.03*net
+        return (steady || strokeDistance>wander*1.25,returned)
+    }
     mutating func permits(x:Double,y:Double,seconds:Double,fastSpeed:Double)->Bool {
         // Evidence uses the report's full elapsed time, even when pointer
         // displacement is capped separately. Counting a50ms report as25ms
@@ -979,22 +1034,35 @@ struct WandPostClickStillness {
         // zero. Consistent slow movement and gentle curves pass; reversals in
         // random tremor cancel. This also recognises rest before the first click.
         let coherent=net>=0.0005 && net>=travel*0.98
-        coherentDirection=coherent
-        coherentMotion=coherent && duration>=0.040
+        // Wandering needs clearer direction to START. An aim that is getting
+        // somewhere keeps its confidence, so it does not freeze part-way.
+        let intention=readIntention(x:x,y:y,dt:dt,sum:(sx,sy),net:net,fastSpeed:fastSpeed)
+        let directed=intention.clear || (continuingAim && !intention.returned)
+        coherentDirection=coherent && directed
+        coherentMotion=coherentDirection && duration>=0.040
         // Ethan liked the original stop. Require the same 98% straight
         // start but allow small wiggles AFTER it, for the pointer only.
         // The click classifier keeps its own stricter evidence. No waiting
         // for future samples or replay of motion discarded at rest.
         let started = coherentMotion && (!active || quietFor>=0.040)
-        continuingAim = (started || (continuingAim && net>=0.0005 && net>=travel*0.94)) &&
-            hypot(x,y)<max(0.01,fastSpeed)
+        // Ethan: "if I'm moving it slowly to the left ... continuously".
+        // Remember only the direction of a confident stroke. Even at low
+        // speed, give the next tiny step its full signed distance while the
+        // same 60 ms of travel still makes clear progress along that line.
+        // This cannot start movement. Never extrapolate, wait, or replay.
+        let along=sx*aimDirection.x+sy*aimDirection.y
+        let following=continuingAim && directed && net>=0.0005 &&
+            (net>=travel*0.94 || (along>=travel*0.78 && along>=net*0.90))
+        continuingAim=(started || following) && hypot(x,y)<max(0.01,fastSpeed)
+        if continuingAim && (started || net>=travel*0.94) {aimDirection=(sx/net,sy/net)}
+        if !continuingAim {aimDirection=(0,0)}
         // Keep the original quiet-speed value, not a new global low-speed
         // cutoff. Coherent tiny motion passes; low-speed direction scatter
         // becomes a rest even before the first click. Only past readings are
         // classified here; no pointer positions are saved or replayed.
         if hypot(x,y)>=max(0.01,fastSpeed) {active=false;return true}
         if active && quietFor<0.040 && quietFor+dt<=0.060 {coherentMotion=false;return false}
-        if coherent {active=false;return true}
+        if coherent && directed {active=false;return true}
         if duration>=0.040 || active {
             if !active {quietFor=0}
             active=true;coherentMotion=false;return false
@@ -2554,6 +2622,23 @@ enum WandHoldTarget:String,Equatable {
 
 /// One bounded Accessibility probe, deliberately excluding titles, values and text.
 /// The role chain and owner let a failed hold be attributed without recording chats.
+/// One observation per eligible press. Both results arrive independently
+/// on the input lane. Never hold up a decision for the other probe, or
+/// retain cursor images, window details or coordinates in the counters.
+final class WandResizeObservation: @unchecked Sendable {
+    var cursor:String?
+    var applied=false
+    var target:String?
+    private var counted=false
+    func count(in totals:inout [String:Int])->String? {
+        guard let cursor,let target,!counted else{return nil}
+        counted=true
+        let key=cursor+"."+target+(applied ? ".applied":".unused")
+        totals[key,default:0]+=1
+        return key+"="+String(totals[key] ?? 0)
+    }
+}
+
 struct WandHoldTargetProbe {
     // Ethan wants the unusual one-press exceptions individually visible.
     // Snapshot them at the press. A change can never redirect an active drag.
@@ -3249,11 +3334,16 @@ final class WandInputTiming {
         var second=0,callbacks=0,frames=0,readings=0,raw=0,posts=0
         var gapMS=0.0,queueMS=0.0,batchMS=0.0,relativeAgeMS=0.0,frameMS=0.0,postMS=0.0,scanMS=0.0
         var longestPostGapMS=0.0,touchFrames=0,buttonFrames=0
+        var immediate=0, waitSum=0.0, workSum=0.0, sendSum=0.0, slowestMS=0.0
     }
+    // Ethan's total is for ONE path, from the Mac callback through the
+    // return from CGEvent.post. Never add unrelated worst cases. A timer
+    // tick, an old buffered step and a new report are not interchangeable.
+    private var delivery:(arrival:Double,started:Double)?
     private var bucket=Window(),lastCallback:Double?,lastPost:Double?
     private(set) var history=[Window]()
     var publish:(([Window])->Void)?
-    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;history=[]}
+    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;delivery=nil;history=[]}
     func received(at arrival:Double,started:Double) {
         let second=Int(started)
         if bucket.callbacks>0 && second != bucket.second {
@@ -3265,9 +3355,11 @@ final class WandInputTiming {
         bucket.second=second;bucket.callbacks+=1
         if let lastCallback {bucket.gapMS=max(bucket.gapMS,1000*(arrival-lastCallback))}
         lastCallback=arrival
+        delivery=(arrival,started)
         bucket.queueMS=max(bucket.queueMS,1000*(started-arrival))
     }
     func delivered(seconds:Double) {
+        delivery=nil
         bucket.batchMS=max(bucket.batchMS,1000*seconds)
     }
     func frame(readings:Int,age:Double,elapsed:Double,touch:Bool,button:Bool) {
@@ -3279,9 +3371,30 @@ final class WandInputTiming {
     }
     func raw() {bucket.raw+=1}
     func scan(seconds:Double){bucket.scanMS=max(bucket.scanMS,seconds*1000)}
-    func posted(start:Double,end:Double) {
+    func posted(start:Double,end:Double,immediate:Bool=false) {
         bucket.posts+=1;bucket.postMS=max(bucket.postMS,(end-start)*1000)
         if let lastPost {bucket.longestPostGapMS=max(bucket.longestPostGapMS,(end-lastPost)*1000)}
         lastPost=end
+        guard immediate,let d=delivery,d.arrival<=d.started,d.started<=start,start<=end,end.isFinite else{return}
+        bucket.immediate+=1
+        bucket.waitSum+=1000*(d.started-d.arrival)
+        bucket.workSum+=1000*(start-d.started)
+        bucket.sendSum+=1000*(end-start)
+        bucket.slowestMS=max(bucket.slowestMS,1000*(end-d.arrival))
+    }
+    /// Ten one-second buckets, only when status already needs publishing.
+    /// An idle or disconnected Wand has no measurement, not zero latency.
+    func delay(at now:Double)->[String:Double]? {
+        let second=Int(now)
+        var n=0.0,wait=0.0,work=0.0,send=0.0,peak=0.0
+        func add(_ b:Window) {
+            guard b.second<=second,b.second>second-10,b.immediate>0 else{return}
+            n+=Double(b.immediate);wait+=b.waitSum;work+=b.workSum;send+=b.sendSum
+            peak=max(peak,b.slowestMS)
+        }
+        add(bucket)
+        for b in history.suffix(9) {add(b)}
+        guard n>0 else{return nil}
+        return ["events":n,"queue":wait/n,"process":work/n,"post":send/n,"max":peak]
     }
 }

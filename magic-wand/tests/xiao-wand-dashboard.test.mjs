@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {gyroOffsetArrow,scrollChoices,receiverFeatures,pinnedOrder,movePin,movedToMore} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -16,7 +16,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  assert.deepEqual(view.flags.slice(0,2).map(f=>f.id),['native-curve','op1-aim']);
- for(const id of ['scroll-direction-lock','pad-free-double','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
+ for(const id of ['drop-guard','pad-free-double','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
   const f=view.flags.find(row=>row.id===id);
@@ -771,7 +771,7 @@ test('OP1 comparison follows the new curve, starts off and distinguishes separat
  assert.equal(flag().id,'op1-aim');assert(flag().canToggle && flag().large && flag().processingPath);
  assert.equal(flag().defaultValue,false);assert.equal(flag().state,'off');
  settings.values.op1Aim=true;settings.sessionOnly=['op1Aim'];
- assert.equal(flag().state,'on');assert(flag().sessionOnly);assert.match(flag().note,/Waiting/);
+ assert.equal(flag().state,'on');assert(flag().sessionOnly);assert.match(flag().note,/Ready.*Click once/);
  actions.features.op1Aim={samples:3,mean:1.5,last:2.8,legacy:false};
  assert.match(flag().note,/Last 2.8 pt · Average 1.5 pt · 3 taps · One switch signal/);
  actions.features.op1Aim.legacy=true;assert.match(flag().note,/No separate rest signal/);
@@ -785,7 +785,7 @@ test('Touch and click light remains available during pause independently of touc
  const actions={available:true,ready:true,connected:true,paused:true,features:{device:'sense',touchFollow:{required:true},settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='touch-light');
  assert.equal(flag().state,'on');assert.equal(flag().defaultValue,true);
- assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for green.*turquoise.*violet/);
+ assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for cyan.*dark blue.*violet/);
  actions.features.touchFollow.required=false;
  assert.equal(flag().state,'on');
  settings.values.touchLight=false;settings.sessionOnly=['touchLight'];
@@ -844,7 +844,7 @@ test('Physical key map separates both switch contacts from pad and reported butt
  r.accept(row(0,0),250);assert.deepEqual(r.changesAt,{});
 });
 test('Native curve has a single owner, old trial overrides it, bad feedback and delays are separate',()=>{
- const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true};
+ const values={nativeScrollCurve:true,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true,resumeHUDSelection:true};
  const keys=Object.keys(values);
  const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -857,7 +857,15 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.match(row('smooth-page').bad,/Back and Forward/);
  assert.equal(row('smooth-page').defaultValue,false);
  assert.equal(row('native-curve').state,'on');
+ assert.equal(scrollChoices(view()).baseline,'native-curve');
+ assert.equal(scrollChoices(view()).selected,'native-curve');
+ assert(row('resume-hud').large && row('resume-hud').canToggle);
+ values.nativeScrollCurve=false;
+ assert.equal(scrollChoices(view()).selected,'instant');
+ assert.equal(scrollChoices(view()).baseline,'native-curve');
+ values.nativeScrollCurve=true;
  values.smoothPageScroll=true;
+ assert.equal(scrollChoices(view()).selected,'smooth-page');
  assert.equal(row('native-curve').state,'inactive');assert.equal(row('native-curve').selected,true);
  assert.match(row('native-curve').reason,/Smooth scrolling/);
  values.smoothPageScroll=false;assert.equal(row('native-curve').state,'on');
@@ -867,7 +875,7 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
 });
 
 test('every flag has hover help and only its effective interaction gets a timing',async()=>{
- const {featureHint,FEATURE_PROCESSING_PATHS}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const {featureHint,switchHint,FEATURE_PROCESSING_PATHS}=await import('../hardware/xiao-wand-dashboard/model.mjs');
  const keys=Object.keys(FEATURE_PROCESSING_PATHS);
  const values=Object.fromEntries(keys.map(key=>[key,true]));
  const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
@@ -875,6 +883,11 @@ test('every flag has hover help and only its effective interaction gets a timing
  const view=()=>receiverFeatures(actions).flags;
  for(const f of view()){
    assert(f.processingPath && featureHint(f).includes(f.processingPath),f.id);
+   const lines=featureHint(f);
+   assert(lines.indexOf('How it works')>0&&lines.indexOf('Why it’s here')>0&&lines[lines.indexOf('Why it’s here')+1].length>20,f.id);
+   assert(switchHint(f).some(line=>/^\d{1,2} [A-Z][a-z]{2} 2026 · /.test(line)),f.id);
+   if(f.delay)assert(f.delay.why&&f.delay.marginal&&f.delay.rank<=f.delay.count&&f.delay.when);
+
    if(f.bad)assert(featureHint(f).includes(f.bad));
    if(f.delay){
      assert.match(f.delay.badge,/ms|Variable/);
@@ -1058,27 +1071,28 @@ test('thumb feedback separates contact, click and stale readings',async()=>{
  const {thumbState}=await import('../hardware/xiao-wand-dashboard/model.mjs');
  assert.equal(thumbState(false,false,true),'Off the pad');
  assert.equal(thumbState(null,true,true),'Unknown');
- assert.equal(thumbState(true,false,true),'Touching the pad · Green');
- assert.equal(thumbState(true,true,true),'Pressing the pad · Turquoise');
- assert.equal(thumbState(false,true,true),'Pressing off the pad · Violet');
+ assert.equal(thumbState(true,false,true),'Touching the pad · Cyan');
+ assert.equal(thumbState(true,true,true),'Pressing the pad · Dark blue');
+ assert.equal(thumbState(false,true,true),'Pressing off the pad · Blue violet');
  assert.equal(thumbState(false,true,false),'Pressing off the pad');
 });
 
 test('developer notes reflect explicit feedback independently from ranking and selection',()=>{
  const flags=receiverFeatures({available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings:{values:{holdingStillDetection:false},defaults:{holdingStillDetection:true}}}}).flags;
- assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','debugBeamDrag','earlyScroll','elevationGain','gyroRotation','holdingStillDetection','upwardAim']);
+ assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','debugBeamDrag','elevationGain','gyroRotation','holdingStillDetection','scrollDirectionLock','upwardAim']);
  for(const f of flags) {
   assert.equal(f.label.startsWith('(Good) '),!!f.good);
   assert.ok(!(f.bad && f.good));
  }
  for(const id of ['auto-click','flick','rotation','playback','output-interpolation'])assert.equal(flags.find(f=>f.id===id)?.large,false,id);
- assert.equal(flags.find(f=>f.id==='scroll-direction-lock')?.large,true);
+ assert.equal(flags.find(f=>f.id==='scroll-direction-lock')?.large,false);
+ assert(!flags.find(f=>f.id==='early-scroll').good);
  assert.ok(!flags.some(f=>['tinyShakeSmoothing','steadyAim'].includes(f.setting)));
 });
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){
@@ -1096,4 +1110,22 @@ test('More remembers demotion order independently of switches, and saved pins ig
  assert.equal(flags.find(f=>f.id==='notification-drag').large,true);
  assert.deepEqual(flags.filter(f=>f.accessibility).map(f=>f.id).sort(),
   ['beam-drag','control-drag','drag','early-scroll','header-drag','notification-drag','scroll','single-resize']);
+});
+
+test('the measured delay adds matching stages only and links active timing choices',async()=>{
+ const {delayBreakdown}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const count={events:20,queue:0.2,process:0.673,post:0.007,max:3};
+ const actions={features:{pointerDelay:count},paused:false};
+ const delay={badge:'80 ms to speed up',combines:'Can follow scroll smoothing'};
+ const view={live:true,flags:['on','inactive','off','unknown'].map(state=>({id:state,state,delay}))};
+ const data=delayBreakdown(actions,view);
+ assert.equal(data.total,'0.88 ms average');
+ assert.deepEqual(data.parts,['0.20 ms','0.67 ms','<0.01 ms']);
+ assert.match(data.sample,/20 immediate moves.*3.00 ms/);
+ assert.deepEqual(data.effects,[{id:'on',time:delay.badge,relationship:delay.combines}]);
+ assert.equal(delayBreakdown(actions,{...view,live:false}).total,'Waiting for the Receiver');
+ assert.equal(delayBreakdown({...actions,paused:true},view).total,'Actions paused');
+ for(const missing of [null,{...count,events:0},{...count,max:NaN},{...count,queue:-1}]){
+   assert.equal(delayBreakdown({features:{pointerDelay:missing}},view).total,'Waiting for movement');
+ }
 });

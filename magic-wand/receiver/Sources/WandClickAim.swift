@@ -61,15 +61,16 @@ final class WandClickAim {
         } else {press=nil}
     }
 
-    func posted(_ point:CGPoint, at now:Double) {
+    @discardableResult func posted(_ point:CGPoint, at now:Double) -> String? {
         defer {press=nil;released=nil;early=nil}
-        guard let p=press,let up=released,(0...0.15).contains(now-up) else{return}
+        guard let p=press,let up=released,(0...0.15).contains(now-up) else{return nil}
         func distance(_ from:CGPoint)->Double {hypot(point.x-from.x,point.y-from.y)}
         let shift=distance(p.point)
-        guard shift.isFinite,shift<=100000 else{return}
+        guard shift.isFinite,shift<=100000 else{return nil}
         last=shift;total+=shift;count+=1
         earlyShift=p.early.map(distance).flatMap{$0.isFinite && $0<=100000 ? $0:nil}
         if earlyShift != nil {separate+=1}
+        return String(format:"Click %d moved %.1f pt · Average %.1f pt",count,last,total/Double(count))
     }
     var status:[String:Any] {
         var result:[String:Any]=["samples":count,"separate":separate,"legacy":legacyContacts != nil]
