@@ -4,7 +4,9 @@
 // so that clouds move over the globe and ring shadows stay attached.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
-import {tidalUniforms,tidalVertex,tidalDust} from './tides.mjs';
+import {tidalUniforms,tidalVertex,tidalDust,tidalStretch} from './tides.mjs';
+import {carve} from './wreckage.mjs';
+import {genesis} from './arrivals.mjs';
 
 export async function planetMaps(){
   const loader=new T.TextureLoader();
@@ -678,6 +680,9 @@ export function wanderer(slot,r,surface){
   const dust=tidalDust(globe,tides.u,!stellar);
   const outer=new T.Quaternion(),inner=new T.Quaternion(),at=new T.Vector3(),toSun=new T.Vector3(),toEye=new T.Vector3(),other=new T.Vector3();
   let worn=null,last=null,day=0,lap=0;
+  // Where the moon is and how fast it is going round, in case its planet is
+  // smashed. Nothing holds it after that, so it flies on.
+  const satellite={p:new T.Vector3(),v:new T.Vector3(),q:new T.Quaternion(),size:0};
   return (time,body,sun,pixels,companion,camera)=>{
     const {look,stream}=body;
     if(look!==worn){
@@ -729,6 +734,13 @@ export function wanderer(slot,r,surface){
     u.source.value.set(toSun.x,toSun.y,toSun.z,wide);
     u.light.value.copy(toSun).normalize();
     u.eye.value.copy(toEye).applyQuaternion(inner);
+    outer.invert();body.pose?.copy(outer).multiply(globe.quaternion);
+    body.moon=moon.visible&&!stellar&&!stream?satellite:null;
+    if(body.moon){
+      satellite.p.copy(at).applyQuaternion(outer).multiplyScalar(unit).add(body.p);
+      satellite.v.set(-Math.sin(lap),.3*Math.cos(lap),Math.cos(lap)).multiplyScalar(far*look.pace*unit).applyQuaternion(outer);
+      satellite.q.copy(outer);satellite.size=size*unit;
+    }
     tides.update(body,globe,unit);dust(pixels);
   };
 }
@@ -809,5 +821,300 @@ export function celestial(kind,r,surface,maps){
     uniforms.phase.value.set(light.x,light.y).normalize();
     light.normalize().applyQuaternion(rot);
     eye.subVectors(camera,body.p).divideScalar(unit).applyQuaternion(rot);
+    body.pose?.copy(rot).invert();
+  };
+}
+
+// ---- Broken worlds ----
+// Ethan wants planets that crash to "break up into parts, like a demolition
+// simulation". wreckage.mjs cuts and moves the parts. This draws them. The
+// outside of a part is painted by the shader that painted the whole planet,
+// from the same place on it, so a coastline or a cloud belt runs on across the
+// break. A cut face shows what was underneath: crust, mantle, then a hot core.
+//
+// Bend every part with one shared crumple. It keeps the outside round and it
+// moves both sides of a crack together, so they still fit. The straight cuts
+// underneath looked like slices of fruit. — Claude Opus 5.6
+const ruinVertex=grain+solid+tidalStretch+/* glsl */`
+  attribute vec3 cut;
+  uniform vec3 heart,shape;
+  varying vec3 pos,face;
+  vec3 crumple(vec3 p){
+    float r=length(p);
+    if(r<.0001)return p;
+    vec3 a=p*2.7,b=p*6.6;
+    vec3 aside=.12*(vec3(noise3(a+3.1),noise3(a+17.7),noise3(a+29.3))-.5)
+      +.034*(vec3(noise3(b+5.3),noise3(b+11.9),noise3(b+23.7))-.5);
+    // Nothing moves in or out at the surface, only sideways.
+    return normalize(p/r+aside)*r*(1.+.24*(1.-r*r)*(noise3(p*3.3+41.)-.5));
+  }
+  void main(){
+    pos=crumple(position);face=cut;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(stretch(pos*shape-heart),1.);
+  }`;
+
+const interior=/* glsl */`
+  varying vec3 face;
+  uniform vec3 shape,shellA,shellB,mantle,lava,depths;
+  uniform vec4 strike,bruise;
+  uniform float embers,bare;
+  // From a dull red, through the colour of this world's own lava, to white. — Claude Opus 5.6
+  vec3 incandescent(float t){
+    vec3 c=lava*1.1*smoothstep(.06,.55,t);
+    c=mix(c,mix(lava,vec3(1.,.84,.46),.72)*1.15,smoothstep(.45,.9,t));
+    return mix(c,vec3(1.,.96,.86)*1.2,smoothstep(.9,1.35,t));
+  }
+  float ridge(float n){return 1.-abs(2.*n-1.);}
+  float crag(vec3 p){
+    return .5*ridge(noise3(p*5.3+7.))+.3*(.4+.6*detail)*ridge(noise3(p*12.7+3.))+.2*detail*noise3(p*29.+11.);
+  }
+  float struck(vec3 p){
+    vec3 a=p-strike.xyz,b=p-bruise.xyz;
+    return max(strike.w*exp(-4.*dot(a,a)),bruise.w*exp(-16.*dot(b,b)));
+  }
+  void inside(){
+    // Real relief, lit from the real sun, so a broken face is rough rock and
+    // not a flat polygon with a picture on it. — Claude Opus 5.6
+    vec3 n=normalize(face/shape);
+    vec3 s=normalize(abs(n.y)<.9?cross(n,vec3(0.,1.,0.)):cross(n,vec3(1.,0.,0.))),t=cross(n,s);
+    float h=crag(pos);
+    const float e=.012;
+    vec3 slope=(s*(crag(pos+s*e)-h)+t*(crag(pos+t*e)-h))/e;
+    vec3 m=normalize(n-.034*slope);
+    float r=length(pos)+.05*(noise3(pos*4.1+2.)-.5)+.02*(h-.5);
+    float shell=smoothstep(depths.x-.012,depths.x+.012,r);
+    float core=1.-smoothstep(depths.y-.08,depths.y+.08,r);
+    // The outer layers were laid down one on top of another. — Claude Opus 5.6
+    float bed=.6*noise2(vec2(r*34.,3.))+.4*noise2(vec2(r*83.,9.));
+    vec3 stone=mix(mantle*(.6+.7*h),mix(shellB,shellA,smoothstep(.2,.8,bed)),shell)*(.55+.75*h);
+    stone*=1.-.5*exp(-sq((r-depths.x)*55.));
+    // While a crack is still narrow no daylight gets down it. — Claude Opus 5.6
+    float sun=max(0.,dot(m,light))*sunlight*bare;
+    vec3 v=viewAt(pos);
+    vec3 c=stone*(vec3(.05,.064,.1)*(.35+.65*bare)+vec3(1.,.96,.9)*1.25*sun);
+    c+=depths.z*sun*pow(max(dot(reflect(-light,m),v),0.),34.)*vec3(.9,.95,1.);
+    // It cools from the outside in. The skin goes dark first and the glow is
+    // left in the cracks, like the crust on a lava flow. — Claude Opus 5.6
+    float warm=core+.5*(1.-shell)*(1.-smoothstep(depths.y,depths.x+.05,r))+.8*struck(pos);
+    float seam=pow(ridge(noise3(pos*6.1+19.)),7.);
+    float hot=warm*(.68+.45*h)+.5*seam*min(1.,1.6*warm)-1.15*(1.-embers);
+    c*=1.-.75*smoothstep(0.,.6,hot);
+    gl_FragColor=vec4(c+incandescent(hot),1.);
+  }
+  void main(){
+    if(dot(face,face)>.2){inside();return;}
+    vec3 p=normalize(pos);
+    st=vec2(atan(p.z,-p.x)/TAU,1.-acos(clamp(p.y,-1.,1.))/PI);
+    skin();
+    // Scorched where it was struck, and glowing there for a while. — Claude Opus 5.6
+    float soot=struck(pos)*(.5+.7*noise3(pos*9.+5.));
+    gl_FragColor.rgb=gl_FragColor.rgb*(1.-.8*min(1.,soot))+incandescent(1.25*soot-1.15*(1.-embers));
+  }`;
+
+// Open one of the surface shaders up, so it can be called for the outside of
+// a part. These parts never fall in a stream, so its varyings can go. — Claude Opus 5.6
+const opened=source=>source
+  .replace('varying vec2 st,strand;','vec2 st=vec2(0.),strand=vec2(1.,0.);')
+  .replace('varying float width;','float width=1.;')
+  .replace('void main(){','void skin(){');
+// A part has no mesh coordinates, so longitude comes from the position. It
+// jumps by one whole turn at the date line. Take that jump out of the texture
+// gradient, or a thin blurred seam runs from pole to pole. — Claude Opus 5.6
+const chart=/* glsl */`
+  vec4 chart(sampler2D map,vec2 at){
+    vec2 dx=dFdx(at),dy=dFdy(at);
+    dx.x-=floor(dx.x+.5);dy.x-=floor(dy.x+.5);
+    return textureGrad(map,at,dx,dy);
+  }
+`;
+const ruins={
+  world:opened(foreign)+interior,
+  ocean:chart+opened(blueMarble).replaceAll('texture2D(','chart(')+solid+interior,
+  rings:opened(saturn)+solid+interior
+};
+
+// The colour of the outer layers, of the rock below and of anything molten.
+// Then how deep the layers go, where the core starts and how glassy it is.
+// Gas, rock, ice, molten, haze and living, as in arrivals.mjs. — Claude Opus 5.6
+const strata=[
+  p=>[p.pale,p.mid,[.30,.36,.50],[1,.52,.17],[.62,.27,.5]],
+  p=>[p.mid,p.deep,[.31,.21,.17],[1,.33,.06],[.86,.38,.04]],
+  p=>[p.pale,p.deep,[.27,.26,.29],[1,.40,.12],[.66,.24,.9]],
+  p=>[p.pale,p.mid,[.20,.09,.06],p.accent,[.93,.72,0]],
+  p=>[p.mid,p.deep,[.34,.20,.13],[1,.36,.07],[.88,.42,.05]],
+  ()=>[[.52,.45,.37],[.25,.21,.21],[.36,.15,.09],[1,.36,.07],[.90,.47,.06]]
+];
+const plain={paint:{family:1,deep:[.29,.26,.24],mid:[.48,.45,.42],pale:[.67,.63,.58],accent:[.8,.76,.7],
+  tint:[0,0,0],traits:[1,1.3,0,1.6],air:0,ring:0,quirks:[0,0,0],seed:7.5}};
+// Every moon is the same grey rock, whatever its planet is like. These are the
+// colours a wanderer starts with. Only the pattern of craters differs. — Claude Opus 5.6
+const lunar={paint:{...plain.paint,deep:[.28,.27,.27],mid:[.55,.53,.51],pale:[.86,.84,.8],accent:[1,1,1],
+  traits:[1,2.2,0,1.4],air:1}};
+const golden={family:0,deep:[.42,.22,.13],mid:[.71,.50,.32],pale:[1,.86,.62]};
+
+// Light falls on each part from where the sun really is, as the part turns. — Claude Opus 5.6
+const daylight=sun=>sun.lit??(sun.phase==='gone'?0:sun.scale);
+
+export function brokenWorlds(space,maps){
+  const spare={world:[],ocean:[],rings:[]},moments=new Map();
+  const inverse=new T.Quaternion(),at=new T.Vector3();
+  function build(kind){
+    const u={time:{value:0},detail:{value:1},sunlight:{value:1},light:v3(0,0,1),eye:v3(0,0,8),
+      source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},family:{value:1},
+      deep:v3(0,0,0),mid:v3(0,0,0),pale:v3(0,0,0),accent:v3(0,0,0),tint:v3(0,0,0),quirks:v3(0,0,0),
+      traits:{value:new T.Vector4()},seed:{value:0},air:{value:0},ring:{value:0},
+      heart:v3(0,0,0),shape:v3(1,1,1),strain:{value:new T.Vector4(1,0,0,0)},embers:{value:1},bare:{value:1},
+      strike:{value:new T.Vector4()},bruise:{value:new T.Vector4()},
+      shellA:v3(0,0,0),shellB:v3(0,0,0),mantle:v3(0,0,0),lava:v3(0,0,0),depths:v3(0,0,0)};
+    for(const [key,value] of Object.entries(maps))u[key]={value};
+    const mesh=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:u,
+      vertexShader:ruinVertex,fragmentShader:ruins[kind]}));
+    mesh.frustumCulled=false;mesh.visible=false;space.add(mesh);
+    return {mesh,u};
+  }
+  // One of each from the start, so that the first crash compiles nothing and
+  // the fine sphere is ready to cut. Parts go back on the shelf afterwards.
+  for(const kind of Object.keys(spare))spare[kind].push(build(kind));
+  carve([]);
+  return (piece,time)=>{
+    const kind=piece.kind==='ocean'||piece.kind==='rings'?piece.kind:'world';
+    const item=spare[kind].pop()??build(kind),{mesh,u}=item;
+    const look=piece.moon?lunar:piece.look??plain,paint=kind==='rings'?golden:kind==='ocean'?{family:5}:look.paint;
+    if(kind==='world'){
+      wear(u,look);
+      // The rings have gone, and with them their shadow.
+      u.ring.value=0;
+      if(piece.moon)u.seed.value=(piece.look??plain).paint.seed+11;
+    }
+    // Belts and oceans are drawn by the clock. Stop it where the planet broke.
+    if(!moments.has(piece.wreck))moments.set(piece.wreck,time);
+    if(moments.size>40)moments.delete(moments.keys().next().value);
+    u.time.value=moments.get(piece.wreck)??time;
+    strata[paint.family](paint).forEach((value,i)=>u[['shellA','shellB','mantle','lava','depths'][i]].value.fromArray(value));
+    u.strike.value.set(...piece.wound.at,piece.wound.depth);
+    u.bruise.value.set(...(piece.bruise?.at??[0,0,0]),piece.bruise?.depth??0);
+    u.heart.value.copy(piece.heart);u.shape.value.fromArray(piece.shape);
+    const {position,cut,index}=carve(piece.cuts||[]),geometry=new T.BufferGeometry();
+    geometry.setAttribute('position',new T.Float32BufferAttribute(position,3));
+    geometry.setAttribute('cut',new T.Float32BufferAttribute(cut,3));
+    geometry.setIndex(index);
+    mesh.geometry.dispose();mesh.geometry=geometry;mesh.visible=true;
+    const local=(p,out)=>out.subVectors(p,piece.p).applyQuaternion(inverse).divideScalar(piece.size);
+    return {
+      paint(sun,eye,scale){
+        mesh.position.copy(piece.p);mesh.quaternion.copy(piece.q);mesh.scale.setScalar(piece.size);
+        inverse.copy(piece.q).conjugate();
+        u.light.value.copy(local(sun.p,at)).normalize();
+        at.add(piece.heart);u.source.value.set(at.x,at.y,at.z,sun.radius/piece.size);
+        local(eye,u.eye.value).add(piece.heart);
+        u.sunlight.value=daylight(sun);u.embers.value=piece.heat;
+        u.detail.value=detailAt(scale*piece.size/(1-piece.p.z/8));
+        // How far it has come away from its neighbours by now.
+        u.bare.value=piece.generation?1:1-Math.exp(-piece.age*piece.stray/(.3*piece.size));
+        if(piece.well)local(piece.well.p,at).normalize();else at.set(1,0,0);
+        u.strain.value.set(at.x,at.y,at.z,piece.strain);
+      },
+      release(){mesh.visible=false;mesh.geometry.dispose();spare[kind].push(item);}
+    };
+  };
+}
+
+// Gravity was all that kept a ring going round. Once the planet is gone every
+// grain carries straight on at the speed it had, so the ring opens out into a
+// widening wheel, with a dent where the blow went through it. — Claude Opus 5.6
+const loose=/* glsl */`
+  uniform float since;
+  uniform vec4 strike;
+  // Let the impact travel across the ring. The arc closest to the blow
+  // breaks into individual grains first. — GPT-6.3 Astra
+  float arrival(vec3 p){
+    return max(0.,since-.115*distance(p,strike.xyz));
+  }
+  vec3 fling(vec3 p,float chance){
+    float r=length(p.xz);
+    vec3 from=p-strike.xyz;
+    float reach=arrival(p)*strike.w;
+    float impulse=1.95/(.65+dot(from,from));
+    vec3 orbit=vec3(-p.z,0.,p.x)/r*.76*sqrt(1.65/r);
+    vec3 kick=normalize(from+.001)*impulse*(.35+1.3*chance);
+    kick.y+=(chance-.5)*(.74+impulse);
+    return p+since*orbit*(.72+.56*chance)+reach*kick;
+  }
+`;
+const looseRing=source=>opened(source)
+  // Nor is there a planet left to throw its shadow across them.
+  .replace('*smoothstep(.93,1.035,length(pos+light*t))','')+/* glsl */`
+  varying float thin;
+  void main(){skin();gl_FragColor.a*=thin;}`;
+
+export function looseRings(space){
+  const plane=new T.RingGeometry(1.17,2.34,256,14);plane.rotateX(-Math.PI/2);
+  const count=4200,seeds=new Float32Array(3*count),grains=new T.BufferGeometry();
+  const {random}=genesis(71093);
+  for(let i=0;i<seeds.length;i++)seeds[i]=random();
+  grains.setAttribute('position',new T.BufferAttribute(seeds,3));
+  const inverse=new T.Quaternion(),at=new T.Vector3();
+  const sets=[0,1].map(()=>{
+    const u={time:{value:0},detail:{value:1},sunlight:{value:1},light:v3(0,0,1),eye:v3(0,0,8),
+      source:{value:new T.Vector4()},blocker:{value:new T.Vector4()},releaseIce:{value:0},orbit:{value:0},
+      ring:{value:1},mid:v3(.5,.5,.5),pale:v3(.8,.8,.8),since:{value:0},strike:{value:new T.Vector4()},resolution:{value:1}};
+    const group=new T.Group();group.visible=false;space.add(group);
+    const sheet=source=>{
+      const mesh=new T.Mesh(plane,new T.ShaderMaterial({side:T.DoubleSide,uniforms:u,transparent:true,depthWrite:false,
+        vertexShader:loose+`varying vec3 pos;varying float thin;
+          void main(){
+            pos=position;
+            vec3 p=fling(position,.5);
+            float gone=distance(p,position);
+            // The same ice spread over more and more sky. — Claude Opus 5.6
+            float fracture=arrival(position)*(.76+.24*strike.w);
+            thin=(1.-smoothstep(0.,.42,fracture))/(1.+2.4*gone*gone);
+            gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+          }`,fragmentShader:looseRing(source)}));
+      mesh.frustumCulled=false;group.add(mesh);
+      return mesh;
+    };
+    const broad=sheet(ice),thin=sheet(hoopLight);
+    const points=new T.Points(grains,new T.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,
+      blending:T.AdditiveBlending,vertexShader:loose+`
+        uniform float ring,resolution,sunlight;
+        varying vec3 ink;
+        void main(){
+          float u=position.x,a=position.y*6.283185,seed=position.z;
+          float r=ring<0.?mix(1.6,2.02,u):mix(1.24,2.29,u);
+          vec3 ice=vec3(cos(a)*r,0.,sin(a)*r);
+          vec3 p=fling(ice,seed);
+          float glint=pow(.5+.5*sin(seed*146.+since*(2.+9.*u)),6.);
+          ink=mix(vec3(.62,.80,1.),vec3(1.,.83,.58),u)*(.07+.7*glint)*(.2+.8*sunlight)
+            *smoothstep(0.,.19,arrival(ice))*(1.-smoothstep(2.,5.4,since));
+          gl_PointSize=clamp((.8+seed+1.4*glint)*resolution,1.,5.);
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+        }`,fragmentShader:`varying vec3 ink;
+        void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(ink*exp(-dot(p,p)*13.),1.);}`}));
+    points.frustumCulled=false;group.add(points);
+    return {u,group,broad,thin,owner:null};
+  });
+  return (rings,sun,eye,scale)=>{
+    for(const set of sets)if(!rings.includes(set.owner))set.owner=null;
+    for(const ring of rings)if(!sets.some(set=>set.owner===ring)){
+      const set=sets.find(set=>!set.owner),{u}=set,paint=ring.look?.paint;
+      set.owner=ring;set.broad.visible=!paint;set.thin.visible=!!paint;
+      u.ring.value=paint?.ring??1;
+      if(paint){u.mid.value.fromArray(paint.mid);u.pale.value.fromArray(paint.pale);}
+      u.strike.value.set(...ring.strike,ring.depth);
+      set.group.quaternion.copy(ring.q);set.group.scale.setScalar(ring.size);
+    }
+    for(const {u,group,owner:ring} of sets){
+      group.visible=!!ring;
+      if(!ring)continue;
+      group.position.copy(ring.p);inverse.copy(ring.q).conjugate();
+      const local=(p,out)=>out.subVectors(p,ring.p).applyQuaternion(inverse).divideScalar(ring.size);
+      u.light.value.copy(local(sun.p,at)).normalize();
+      u.source.value.set(at.x,at.y,at.z,sun.radius/ring.size);
+      local(eye,u.eye.value);
+      const pixels=scale*ring.size/(1-ring.p.z/8);
+      u.sunlight.value=daylight(sun);u.detail.value=detailAt(pixels);
+      u.since.value=ring.age;u.releaseIce.value=ring.excited;u.resolution.value=Math.sqrt(pixels/91);
+    }
   };
 }

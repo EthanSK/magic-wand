@@ -1,5 +1,6 @@
-// Impacts, jets and hot tumbling fragments live in the same space as
-// the worlds. One bounded slot per event. No emitters survive the scene.
+// Impacts, jets and dust live in the same space as the worlds. One bounded
+// slot per event. No emitters survive the scene. The solid parts of a broken
+// world are in wreckage.mjs. This is only the flash and the grit around them.
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 import {billboard} from './worlds.mjs';
 
@@ -56,8 +57,8 @@ const plume=/* glsl */`
 
 const dustVertex=/* glsl */`
   uniform float time,energy,pixels,roll;
-  uniform bool jet;
-  uniform vec3 shift,tint;
+  uniform bool jet,struck;
+  uniform vec3 shift,tint,away,slide;
   varying vec3 ink;
   void main(){
     float a=position.x;
@@ -81,6 +82,17 @@ const dustVertex=/* glsl */`
       ink=mix(vec3(.09,.39,.94),vec3(.84,.97,1.),level);
       ink=mix(vec3(1.,.68,.32),ink,smoothstep(.12,.56,distance));
       ink*=.41*smoothstep(.0,.031,age)*(1.-smoothstep(.18,.76,age));
+    }else if(struck){
+      // Grit sprays up off the spot that was hit in a leaning cone, and on past
+      // in the direction the other world was going. A ball of sparks round the
+      // middle looked like confetti, and as though nothing had hit it. — Claude Opus 5.6
+      vec3 across=normalize(cross(away,abs(away.z)<.9?vec3(0.,0.,1.):vec3(1.,0.,0.)));
+      vec3 beside=cross(away,across);
+      float lift=fract(spread*7.31),swift=.18+1.9*speed*speed*speed;
+      vec3 path=(cos(a)*across+sin(a)*beside)*(.55+.6*spread)+away*(.25+.75*lift)+slide*(.5+1.3*lift);
+      p=path*swift*energy*(1.-exp(-2.4*t))*1.15;
+      ink=mix(vec3(1.,.30,.05),vec3(1.,.80,.46),exp(-t*7.))*(.35+1.2*exp(-t*5.));
+      ink=mix(ink,tint*.5,smoothstep(.05,.7,t)*level);
     }else{
       float r=.028+energy*scatter*(.24+speed*1.46);
       p=vec3(cos(a),sin(a),spread*.96-.48)*r;
@@ -99,57 +111,12 @@ const dustFragment=/* glsl */`
     gl_FragColor=vec4(ink*exp(-16.*dot(p,p)),1.);
   }`;
 
-function debrisRock(uniforms,random){
-  const rock=new T.IcosahedronGeometry(1,1);
-  const vertices=rock.attributes.position;
-  for(let i=0;i<vertices.count;i++){
-    const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
-    const fac=.88+.22*Math.sin(x*9+z*5+y*15);
-    vertices.setXYZ(i,fac*x,fac*y,fac*z);
-  }
-  rock.computeVertexNormals();
-  const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
-    vertexShader:`varying vec3 n;varying float intensity;
-      void main(){
-        n=normalize(mat3(modelViewMatrix)*mat3(instanceMatrix)*normal);
-        intensity=.51+.46*cos(float(gl_InstanceID)*9.12);
-        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-      }`,
-    fragmentShader:`varying vec3 n;varying float intensity;uniform float time;uniform vec3 tint;
-      void main(){
-        float light=.12+.74*max(0.,dot(normalize(n),normalize(vec3(-.52,.72,.55))));
-        float rim=pow(1.-abs(n.z),2.);
-        vec3 glow=vec3(1.,.35,.052)*exp(-time*3.2)*(intensity*1.46+rim);
-        vec3 c=light*(tint*.68+.12)+rim*tint*.23+glow;
-        gl_FragColor=vec4(c,1.-smoothstep(.51,.98,time));
-      }`});
-  const mesh=new T.InstancedMesh(rock,mat,36);
-  const chips=Array.from({length:mesh.count},()=>{
-    const angle=random()*TAU;
-    return {dir:new T.Vector3(Math.cos(angle),Math.sin(angle),random()-.5),
-      size:.019+.107*random()**2,speed:.37+random()*1.18,aspect:.35+.48*random()};
-  });
-  const tmp=new T.Object3D();
-  mesh.frustumCulled=false;
-  function fly(event,t){
-    mesh.position.copy(event.p).addScaledVector(event.v,t);
-    const distance=1-(1-t)**3;
-    chips.forEach(({dir,size,speed,aspect},i)=>{
-      tmp.position.copy(dir).multiplyScalar(.057+distance*event.energy*speed);
-      tmp.position.y-=.26*t*t;
-      tmp.rotation.set(i+t*6,t*speed*7,i+t*3);
-      tmp.scale.set(1,aspect,.5).multiplyScalar(size*(1-t*t));
-      tmp.updateMatrix();mesh.setMatrixAt(i,tmp.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate=true;
-  }
-  return {mesh,fly};
-}
-
 export function debris(space,random){
   const uniforms={time:{value:1},detail:{value:1},energy:{value:1},roll:{value:0},pixels:{value:1},
-    tint:{value:new T.Vector3()},jet:{value:false},shift:{value:new T.Vector3()}};
-  const ring=billboard(3.6,uniforms,shock);
+    tint:{value:new T.Vector3()},jet:{value:false},shift:{value:new T.Vector3()},
+    struck:{value:false},away:{value:new T.Vector3(0,0,1)},slide:{value:new T.Vector3()}};
+  // The flash of a crash is over long before the grit has settled.
+  const flash={value:1},ring=billboard(3.6,{...uniforms,time:flash},shock);
   const ejecta=billboard(8,uniforms,plume);
   const cloud=new T.BufferGeometry();
   const rays=new Float32Array(3*896);
@@ -157,20 +124,22 @@ export function debris(space,random){
   cloud.setAttribute('position',new T.BufferAttribute(rays,3));
   const dust=new T.Points(cloud,new T.ShaderMaterial({uniforms,depthWrite:false,
     transparent:true,blending:T.AdditiveBlending,vertexShader:dustVertex,fragmentShader:dustFragment}));
-  const {mesh:rock,fly}=debrisRock(uniforms,random);
-  ring.renderOrder=ejecta.renderOrder=3;dust.renderOrder=4;rock.renderOrder=3;
+  ring.renderOrder=ejecta.renderOrder=3;dust.renderOrder=4;
   dust.frustumCulled=false;
-  space.add(ring,ejecta,dust,rock);
+  space.add(ring,ejecta,dust);
   return (event,hole,roll,pixels)=>{
-    const jet=event.type==='jet',crash=event.type==='shards';
+    const jet=event.type==='jet',crash=event.type==='shards',struck=crash&&!!event.way;
     // Two holes joining fire a jet each way as the ring runs out. A star
     // going off throws a wide, slow shell of its own colour.
     const merger=event.type==='merger',nova=event.type==='nova';
-    const t=event.age/(jet?1.74:merger?2.1:nova?1.9:crash?1.05:.47);
-    dust.visible=t<1;ring.visible=t<1&&!jet;rock.visible=t<1&&crash&&!['spiral','whorl'].includes(event.kind);
+    const t=event.age/(jet?1.74:merger?2.1:nova?1.9:struck?1.7:crash?1.05:.47);
+    flash.value=struck?event.age/.4:t;
+    dust.visible=t<1;ring.visible=flash.value<1&&!jet;
     ejecta.visible=(jet||merger)&&t<1;
     if(t>=1)return;
     ejecta.position.copy(event.p);
+    uniforms.struck.value=struck;
+    if(struck){uniforms.away.value.copy(event.way);uniforms.slide.value.copy(event.slide);}
     uniforms.time.value=t;
     uniforms.pixels.value=pixels;
     uniforms.jet.value=jet;
@@ -181,9 +150,9 @@ export function debris(space,random){
     if(own)uniforms.tint.value.set(own.r,own.g,own.b);
     else if(['spiral','ocean','void'].includes(event.kind))uniforms.tint.value.set(.14,.67,1);
     else uniforms.tint.value.set(1,.74,.37);
-    ring.position.copy(event.p);ring.scale.setScalar(event.energy);
+    // Keep that flash small. It should not hide the world coming apart.
+    ring.position.copy(event.p);ring.scale.setScalar(event.energy*(struck?.5:1));
     dust.position.copy(event.p);
-    cloud.setDrawRange(0,jet||merger||nova?896:crash?470:146);
-    if(rock.visible)fly(event,t);
+    cloud.setDrawRange(0,jet||merger||nova||struck?896:crash?470:146);
   };
 }

@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.87 (298) lets you break planets apart in the Debug View. Throw one into another and watch the pieces tumble. On the Wand HUD, pull down from Zoom to zoom in and lift up to zoom out with Agentic Mouse 1.4.22 (509).
 - Receiver 1.3.86 (297) lets you set up three buttons and add the top two if you use them. Blue pulses while scrolling. Green stays on while the menu is open.
 - Receiver 1.3.85 (296) lets you ease back to slow a page, even after a pause. Flick back to reverse. Mouse click accuracy is now in More with a Debug badge.
 - Receiver 1.3.84 (295) lets you move the pointer after letting go of the HUD key. Copy and Paste stays selected until you choose to leave it. Both alternatives are in Debug.
@@ -397,7 +398,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.86 (297) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.87 (298) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

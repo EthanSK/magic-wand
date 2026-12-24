@@ -122,7 +122,7 @@ class BridgeTests(unittest.TestCase):
    self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs'} <= seen)
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('assembly.mjs',seen)
-   for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
+   for module in ['arrivals.mjs','flights.mjs','phenomena.mjs','visitors.mjs','lens.mjs','beam.mjs','orbit.mjs','cosmos.mjs','library.mjs','worlds.mjs','wreckage.mjs','flares.mjs','galaxy.mjs','finishes.mjs','vault.mjs','furnishings.mjs']:
     self.assertIn(module,seen)
    self.assertEqual(html.count('id="wand-debug-observatory-beam"'),1)
    scene=(assets/'observatory-assets.txt').read_text().splitlines()

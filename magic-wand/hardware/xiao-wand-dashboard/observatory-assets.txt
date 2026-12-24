@@ -15,6 +15,7 @@ spirals.bin
 spiral.png
 whorl.png
 flares.mjs
+wreckage.mjs
 vault.mjs
 furnishings.mjs
 furnishings.bin

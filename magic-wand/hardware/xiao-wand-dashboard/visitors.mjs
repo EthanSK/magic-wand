@@ -3,7 +3,7 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 import {visiting} from './orbit.mjs';
 import {historic} from './arrivals.mjs';
-import {tidalUniforms,tidalVertex,tidalDust} from './tides.mjs';
+import {tidalUniforms,tidalVertex,tidalDust,tidalStretch} from './tides.mjs';
 
 export function decodeVisitors(bytes){
   const src=new DataView(bytes),out={};
@@ -441,6 +441,7 @@ export function encounter(group,r,geometries,lighting,worlds){
       model.rotation.set(.14*Math.sin(.61*time),.24*Math.cos(.44*time),roll+(body.approach?.bank??0)-.29*Math.tanh(body.v.x*.3));
     }
     model.updateMatrix();
+    body.pose?.copy(model.quaternion);
     inverse.copy(model.quaternion).invert();
     u.toSky.value.getNormalMatrix(model.matrix).multiplyScalar(model.scale.x);
     const unit=model.scale.x*group.parent.scale.x;
@@ -455,5 +456,149 @@ export function encounter(group,r,geometries,lighting,worlds){
       lighting.draw(geometries[body.kind],u.star.value);
     u.time.value=time;u.energy.value=body.excited;
     tide.update(body,model,unit);dust(pixels);
+  };
+}
+
+// ---- Broken spacecraft ----
+// Rock breaks anywhere. A spacecraft comes apart where it was put together, so
+// find the panels, dishes, tanks and booms it is made of. Corners with the same
+// position belong together even when their colours or normals differ. — Claude Opus 5.6
+function assemblies(geometry){
+  const xyz=geometry.attributes.position.array,faces=geometry.index.array,count=xyz.length/3;
+  const parent=new Int32Array(count),known=new Map();
+  const grid=v=>Math.round((v+1.1)*4000);
+  for(let i=0;i<count;i++){
+    const key=(grid(xyz[3*i])*16384+grid(xyz[3*i+1]))*16384+grid(xyz[3*i+2]),twin=known.get(key);
+    parent[i]=twin??i;
+    if(twin===undefined)known.set(key,i);
+  }
+  const root=i=>{while(parent[i]!==i)i=parent[i]=parent[parent[i]];return i;};
+  for(let i=0;i<faces.length;i+=3){
+    const a=root(faces[i]);
+    parent[root(faces[i+1])]=a;parent[root(faces[i+2])]=a;
+  }
+  const parts=new Map();
+  for(let i=0;i<faces.length;i+=3){
+    const key=root(faces[i]);
+    if(!parts.has(key))parts.set(key,heap());
+    collect(parts.get(key),xyz,faces[i],faces[i+1],faces[i+2]);
+  }
+  return [...parts.values()];
+}
+const heap=()=>({min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity],faces:[]});
+function collect({min,max,faces},xyz,...corners){
+  faces.push(...corners);
+  for(const i of corners)for(let k=0;k<3;k++){
+    const v=xyz[3*i+k];
+    if(v<min[k])min[k]=v;
+    if(v>max[k])max[k]=v;
+  }
+}
+// Share those parts out between a few pieces, more of them near the blow. Only
+// a hull that spans most of the ship is torn, along the edges of its plates. — Claude Opus 5.6
+export function salvage(geometries){
+  const known=new WeakMap();
+  return (kind,plant,random)=>{
+    const geometry=geometries[kind];
+    if(!geometry?.index)return null;
+    if(!known.has(geometry))known.set(geometry,assemblies(geometry));
+    const xyz=geometry.attributes.position.array,every=geometry.index.array;
+    const seeds=plant(()=>{
+      const i=3*every[Math.floor(random()*every.length)];
+      return [xyz[i],xyz[i+1],xyz[i+2]];
+    });
+    const heaps=seeds.map(heap);
+    const nearest=(x,y,z)=>{
+      let best=0,gap=Infinity;
+      seeds.forEach((s,i)=>{const d=(s[0]-x)**2+(s[1]-y)**2+(s[2]-z)**2;if(d<gap){gap=d;best=i;}});
+      return heaps[best];
+    };
+    for(const {min,max,faces} of known.get(geometry)){
+      const whole=Math.max(max[0]-min[0],max[1]-min[1],max[2]-min[2])<.8||faces.length<240;
+      const home=nearest((min[0]+max[0])/2,(min[1]+max[1])/2,(min[2]+max[2])/2);
+      for(let i=0;i<faces.length;i+=3){
+        const [a,b,c]=[faces[i],faces[i+1],faces[i+2]],middle=k=>(xyz[3*a+k]+xyz[3*b+k]+xyz[3*c+k])/3;
+        collect(whole?home:nearest(middle(0),middle(1),middle(2)),xyz,a,b,c);
+      }
+    }
+    return heaps.filter(({faces})=>faces.length);
+  };
+}
+
+const scrapVertex=tidalStretch+/* glsl */`
+  attribute vec3 pigment,finish;
+  attribute float ambient;
+  uniform vec3 heart;
+  uniform vec4 strike;
+  varying vec3 shade,base,coat,pt;
+  varying float intact,ao,scorch;
+  void main(){
+    vec3 far=position-strike.xyz;
+    intact=1.;ao=ambient;shade=normal;base=pigment;coat=finish;pt=position;
+    scorch=strike.w*exp(-5.*dot(far,far));
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(stretch(position-heart),1.);
+  }`;
+const scrapFragment=hullLight.replace('void main(){','void hull(){')+/* glsl */`
+  varying float scorch;
+  uniform float embers,bare;
+  void main(){
+    hull();
+    // Now that it is open we can see in. There is no paint on the inside. A
+    // dish is a single sheet and shows its back all along, so ease this in or
+    // it changes colour in one frame.
+    if(!gl_FrontFacing){
+      vec3 raw=vec3(dot(gl_FragColor.rgb,vec3(.3,.5,.2)))*vec3(.46,.44,.42);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,raw,bare);
+    }
+    float hot=1.3*scorch-1.2*(1.-embers);
+    gl_FragColor.rgb=gl_FragColor.rgb*(1.-.8*min(1.,scorch))
+      +vec3(1.1,.36,.06)*smoothstep(.05,.6,hot)+vec3(.1,.5,.3)*smoothstep(.5,1.1,hot);
+  }`;
+
+// Every piece draws its own triangles of the one hull, so breaking a ship
+// copies no corners and it looks exactly as it did a moment before. — Claude Opus 5.6
+export function brokenShips(space,geometries,lighting){
+  const spare=[],inverse=new T.Quaternion(),turn=new T.Matrix4(),towards=new T.Vector3();
+  function build(){
+    const u={time:{value:0},energy:{value:0},strength:{value:0},embers:{value:1},bare:{value:0},
+      sky:{value:lighting.sky},depthMap:{value:lighting.depth},shadowMatrix:{value:lighting.matrix},
+      shadows:{value:false},toSky:{value:new T.Matrix3()},
+      eye:{value:new T.Vector3()},star:{value:new T.Vector3()},well:{value:new T.Vector3()},
+      ocean:{value:new T.Vector4()},rings:{value:new T.Vector4()},
+      heart:{value:new T.Vector3()},strike:{value:new T.Vector4()},strain:{value:new T.Vector4(1,0,0,0)}};
+    const mesh=new T.Mesh(new T.BufferGeometry(),new T.ShaderMaterial({uniforms:u,side:T.DoubleSide,
+      vertexShader:scrapVertex,fragmentShader:scrapFragment}));
+    mesh.frustumCulled=false;mesh.visible=false;space.add(mesh);
+    return {mesh,u};
+  }
+  spare.push(build());
+  // The corners are shared with the whole ship. Let go of them first, or
+  // clearing up one piece would take them away from everything else. — Claude Opus 5.6
+  function clear(geometry){
+    for(const name of Object.keys(geometry.attributes))geometry.deleteAttribute(name);
+    geometry.dispose();
+  }
+  return piece=>{
+    const item=spare.pop()??build(),{mesh,u}=item,geometry=new T.BufferGeometry();
+    for(const [name,attribute] of Object.entries(geometries[piece.kind].attributes))geometry.setAttribute(name,attribute);
+    geometry.setIndex(piece.faces);
+    clear(mesh.geometry);mesh.geometry=geometry;mesh.visible=true;
+    u.heart.value.copy(piece.heart);u.strike.value.set(...piece.wound.at,piece.wound.depth);
+    const local=(p,out)=>out.subVectors(p,piece.p).applyQuaternion(inverse).divideScalar(piece.size);
+    return {
+      paint(sun,eye,scale,time,hole){
+        mesh.position.copy(piece.p);mesh.quaternion.copy(piece.q);mesh.scale.setScalar(piece.size);
+        inverse.copy(piece.q).conjugate();
+        u.toSky.value.setFromMatrix4(turn.makeRotationFromQuaternion(piece.q));
+        local(eye,u.eye.value).add(piece.heart);
+        local(sun.p,u.star.value).add(piece.heart);
+        local(hole.p,u.well.value).add(piece.heart);
+        u.strength.value=sun.lit??(sun.phase==='gone'?0:sun.scale);
+        u.time.value=time;u.embers.value=piece.heat;u.bare.value=1-Math.exp(-3*piece.age);
+        if(piece.well)local(piece.well.p,towards).normalize();else towards.set(1,0,0);
+        u.strain.value.set(towards.x,towards.y,towards.z,piece.strain);
+      },
+      release(){mesh.visible=false;clear(mesh.geometry);spare.push(item);}
+    };
   };
 }

@@ -111,3 +111,11 @@ stars. Check a bright star beside the lens during a cast and after it slows.
 Changing the live sky alone leaves the old loading image visible on small
 screens with reduced motion. Export the matching still with
 `scripts/render_observatory.py` and check the native header too.
+
+## 2026-12-24 · Check a crash after pieces start turning
+
+An uneven piece can spin faster after turning even when its angular momentum
+stays the same. Check speed after updating its orientation and just after a
+second break. The repeated impact test in `../../tests/wreckage.test.mjs`
+checks both cases. In WebGL, break a planet and a spacecraft on screen as well.
+The header can load without drawing the materials used only for broken faces.

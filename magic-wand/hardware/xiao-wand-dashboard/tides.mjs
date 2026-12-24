@@ -160,6 +160,16 @@ export const tidalVertex=/* glsl */`
     return vec4(section.xyz+section.w*swing(twist,p-outward*s),section.w);
   }`;
 
+// A piece of a broken world is too small to need a whole stream. Draw it out
+// towards the hole and squeeze it across, more and more as it goes in. — Claude Opus 5.6
+export const tidalStretch=/* glsl */`
+  uniform vec4 strain;
+  vec3 stretch(vec3 p){
+    vec3 along=strain.xyz*dot(strain.xyz,p);
+    return along*(1.+strain.w)+(p-along)/(1.+.55*strain.w);
+  }
+`;
+
 // Render hot material stripped off the original body. A small spread in
 // launch depth gives neighbouring filaments different speeds. Reuse one
 // cloud per world and the same trajectories as the breaking surface.

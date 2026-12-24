@@ -1,10 +1,10 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
 import {jumpLight,historic} from './arrivals.mjs';
 import {deepSky} from './phenomena.mjs';
-import {encounter} from './visitors.mjs';
+import {encounter,salvage,brokenShips} from './visitors.mjs';
 import {universe,aimPoint,halfHeight,visiting} from './orbit.mjs';
 import {tidalUniforms,tidalVertex} from './tides.mjs';
-import {celestial,wanderer,grain,solid} from './worlds.mjs';
+import {celestial,wanderer,brokenWorlds,looseRings,grain,solid} from './worlds.mjs';
 import {debris} from './flares.mjs';
 import {galaxy} from './galaxy.mjs';
 
@@ -395,7 +395,7 @@ function visitors(space){
 }
 
 export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,seed){
-  const sim=universe(firstPass,seed),space=new T.Group(),aim=new T.Vector3();
+  const sim=universe(firstPass,seed,salvage(guests)),space=new T.Group(),aim=new T.Vector3();
   const lamps=brightStars();skyScene.add(lamps.stars);
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
   const distant=new T.Group();
@@ -432,6 +432,10 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
   });
   const jump=jumpLight(space);
   const flares=sim.flares.map(()=>debris(space,random));
+  // Ethan wants a crash to leave "realistic parts that are in physics
+  // objects". Each piece in the simulation has one mesh here while it lasts.
+  const ruin=brokenWorlds(space,maps),scrap=brokenShips(space,guests,lighting);
+  const ringsAdrift=looseRings(space),wreckage=new Map();
   const field=starfield(distant,random),visit=visitors(distant);
   const event=deepSky(distant,random,firstPass);
   // No reticle chasing the nearest world. The light at the end of the
@@ -507,6 +511,13 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
       const well=event.source?.axis?event.source:blackHole;
       flares[i](event,well.p,well.axis.roll,height);
     });
+    // Hand back the meshes of the pieces that have gone before taking any more.
+    for(const [piece,view] of wreckage)if(piece.phase!=='orbit'){view.release();wreckage.delete(piece);}
+    for(const piece of sim.pieces){
+      if(!wreckage.has(piece))wreckage.set(piece,(piece.faces?scrap:ruin)(piece,time));
+      wreckage.get(piece).paint(sun,eye,scale,time,blackHole);
+    }
+    ringsAdrift(sim.rings,sun,eye,scale);
     const grip=sim.grip;
     if(lastBody&&lastBody.phase!=='orbit'){lastBody=null;brightness=0;}
     if(cast&&selected&&lastBody!==selected){

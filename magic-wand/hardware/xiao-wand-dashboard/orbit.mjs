@@ -1,10 +1,11 @@
 // Ethan's "drag it right and it actually goes right". Camera and pointer use
 // the same aperture, in world units at the centre of the orbital plane.
-import {Vector3} from '../../../docs/lib/three-0.185.1/three.module.min.js';
+import {Vector3,Quaternion} from '../../../docs/lib/three-0.185.1/three.module.min.js';
 
 import {planEntry,approach,genesis} from './arrivals.mjs';
 import {flightAt,waypoint} from './flights.mjs';
 import {intersectsTide,tidalStream,advanceTide} from './tides.mjs';
+import {wreckage} from './wreckage.mjs';
 
 export const step=1/120;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -41,6 +42,10 @@ const layout=[
 // arrivals.mjs whenever its occupant is swallowed, smashed or moves on.
 const crowd=['world','world','world','world','star','cloud','cloud'];
 const calm=.33; // Resting size of the big hole.
+// How fast a square hit has to be to break the lighter world. — Claude Opus 5.6
+const breaking=3.15;
+// Galaxies come apart as stars and stars blow up. Anything else is solid. — Claude Opus 5.6
+const crumbles=b=>!['spiral','whorl','star','sun'].includes(b.kind);
 
 // Play-scale gravity, collisions and throws use the same fixed step even on
 // a slow display. All particles and bodies are recycled. — GPT-6.3 Astra
@@ -48,14 +53,18 @@ const calm=.33; // Resting size of the big hole.
 // Without a seed this is the original seven bodies, exactly as before. The
 // live sky passes one, which adds the generated crowd, a second black hole
 // that comes to find the first, and a new identity for each return.
-export function universe(firstPass=0,seed=null){
+//
+// `dismantle` takes a spacecraft apart into its own panels and tanks. The
+// meshes live with the picture, so a test can leave it out. The picture also
+// keeps `pose` up to date, so a world breaks the way up it was being shown. — Claude Opus 5.6
+export function universe(firstPass=0,seed=null,dismantle=null){
   const make=([kind,mass,radius,x,y,z,vx,vy])=>({
-    kind,mass,radius,p:new Vector3(x,y,z),v:new Vector3(vx,vy,.06),spin:new Vector3(),
+    kind,mass,radius,p:new Vector3(x,y,z),v:new Vector3(vx,vy,.06),spin:new Vector3(),pose:new Quaternion(),moon:null,
     home:new Vector3(x,y,z),wake:new Vector3(),excited:0,hit:0,scale:1,breakup:null,phase:'orbit',elapsed:0,entry:new Vector3()
   });
   const bodies=layout.map(make);
   const visitor=bodies.at(-1);
-  visitor.phase='waiting';visitor.scale=0;
+  visitor.phase='waiting';visitor.scale=0;visitor.hull=true;
   const hole=bodies.find(b=>b.kind==='void');
   const fate=seed===null?null:genesis(seed),wells=[hole];
   let rogue=null,merger=null,patience=0,lastHover=null,hull=null;
@@ -99,28 +108,37 @@ export function universe(firstPass=0,seed=null){
   const flares=Array.from({length:9},()=>({p:new Vector3(),v:new Vector3(),age:2,energy:0}));
   let eventIndex=0,held=null,lit=null,lastCast=null,carry=0,throwTime=0,clock=0;
   let excluded=null,gripAge=0;
+  // Pieces of broken worlds have their own dice, so a crash never changes
+  // which planet the engine deals next.
+  const rubble=wreckage(genesis((seed??firstPass)+20983).random,{dismantle,feed:well=>burst(well,'jet',.42)});
   function nearest(aim){
     let best=null,score=Infinity;
-    for(const body of bodies){
-      if(body.phase!=='orbit'||body.scale<.16)continue;
+    function consider(body,wide,spare,handicap){
+      if(body.phase!=='orbit'||body.scale<.16)return;
       const z=1-body.p.z/8;
       const distance=Math.hypot(body.p.x/z-aim.x,body.p.y/z-aim.y);
-      const broad=body.kind==='rings'||body.kind==='whorl'||body.kind==='spiral'||body===visitor||gas(body);
-      const reach=body.radius*(broad?1.56:1.09)/z+.12;
+      const reach=body.radius*wide/z+spare;
       if(body===excluded){
         if(distance>reach+.16)excluded=null;
-        continue;
+        return;
       }
-      // A world in front of a nebula is what the hand is pointing at.
-      const d=distance/reach,rank=gas(body)?d+.7:d;
+      const d=distance/reach,rank=d+handicap;
       if(d<1&&rank<score){best=body;score=rank;}
     }
+    for(const body of bodies){
+      const broad=body.kind==='rings'||body.kind==='whorl'||body.kind==='spiral'||body===visitor||gas(body);
+      // A world in front of a nebula is what the hand is pointing at.
+      consider(body,broad?1.56:1.09,.12,gas(body)?.7:0);
+    }
+    // Catch a loose piece and throw it like anything else. A whole world
+    // under the same hand comes first.
+    for(const piece of rubble.pieces)if(piece.age>.2)consider(piece,1.2,.06,.25);
     return best;
   }
   function burst(b,type,energy){
     const f=flares[eventIndex++%flares.length];
     f.p.copy(b.p);f.v.copy(b.v).multiplyScalar(.17).clampLength(0,1.2);
-    f.age=0;f.energy=energy;f.type=type;f.kind=b.kind;f.source=b;f.look=b.look;
+    f.age=0;f.energy=energy;f.type=type;f.kind=b.kind;f.source=b;f.look=b.look;f.way=f.slide=null;
     return f;
   }
   function remove(b,phase,well=hole){
@@ -209,6 +227,7 @@ export function universe(firstPass=0,seed=null){
       b.v.addScaledVector(delta,1.5/(.5+delta.lengthSq()));
       b.hit=Math.max(b.hit,.3);
     }
+    rubble.blast(centre,1.7);
   }
   // The second hole. It circles for a while, long enough to catch and throw,
   // then its path tightens round the first one.
@@ -239,8 +258,9 @@ export function universe(firstPass=0,seed=null){
     }else{
       b.scale=0;
       if(b===visitor){b.phase='waiting';b.approach=null;arrival=1.35;return;}
-      if(b.elapsed<(b.breakup?1.28:.68))return;
-      b.breakup=null;
+      // Leave time to watch the pieces go before anything takes its place.
+      if(b.elapsed<(b.breakup?1.28:fate&&b.smashed?2.6:.68))return;
+      b.breakup=null;b.smashed=false;
       if(fate){
         // Something else comes instead. A star that was blown apart leaves
         // a small, fast remnant behind.
@@ -295,27 +315,52 @@ export function universe(firstPass=0,seed=null){
     b.p.addScaledVector(normal, depth*inverseB/sum);
     const approaching=impulse.subVectors(a.v,b.v).dot(normal);
     if(approaching<=0)return;
-    const bounce=1.74*approaching/sum;
+    // Gentle contacts bounce and light glancing ones trade spin. A fast, square
+    // hit breaks the lighter world, preserving the one in the grip for a second
+    // strike. Scraping past at high speed counts for less than driving straight
+    // in, but it can still tear one side off.
+    const sliding=Math.sqrt(Math.max(0,impulse.lengthSq()-approaching*approaching));
+    const blow=approaching+(approaching>1.1?.3*sliding:0);
+    const weak=held===a?b:held===b?a:a.mass<b.mass?a:b,strong=weak===a?b:a;
+    const breaks=blow>breaking,solid=breaks&&crumbles(weak);
+    // Thrown hard enough, two worlds of about the same weight destroy each other.
+    const both=solid&&strong!==held&&crumbles(strong)&&blow>breaking*(1+1.1*strong.mass/weak.mass);
+    const before=solid?[a.v.clone(),b.v.clone()]:null;
+    // Breaking uses up most of the rebound.
+    const rebound=solid?.34:.74,bounce=(1+rebound)*approaching/sum;
     a.v.addScaledVector(normal,-bounce*inverseA);
     b.v.addScaledVector(normal, bounce*inverseB);
     if(approaching>.68){
       const energy=clamp(.28+approaching*.105,.38,1.35);
       a.hit=b.hit=energy;
+      // Two surfaces dragging on each other turn both worlds the same way.
       cross.crossVectors(normal,impulse).clampLength(0,5);
-      a.spin.addScaledVector(cross,-inverseA);b.spin.addScaledVector(cross,inverseB);
-      // Glancing encounters trade spin. A fast, square hit breaks the
-      // lighter world, preserving the one in the grip for a second strike.
-      if(approaching>3.15){
-        const broken=held===a?b:held===b?a:a.mass<b.mass?a:b;
-        // A star does not crumble into rocks. It goes off.
-        const star=!!fate&&(broken.kind==='star'||broken.kind==='sun');
-        const event=burst(broken,star?'nova':'shards',energy);
-        broken.exploded=star;
-        if(broken.kind==='spiral'||broken.kind==='whorl'){
-          // Keep the impact independent of the bounded ring of flash events.
-          broken.breakup={energy,axis:normal.clone().multiplyScalar(broken===a?-1:1),velocity:event.v.clone()};
+      a.spin.addScaledVector(cross,-inverseA);b.spin.addScaledVector(cross,-inverseB);
+      if(breaks){
+        const way=normal.clone(),loss=(.5*approaching**2*(1-rebound**2)+.08*sliding**2)/sum;
+        const slide=impulse.clone().addScaledVector(way,-approaching).multiplyScalar(1/(approaching+sliding));
+        for(const broken of both?[weak,strong]:[weak]){
+          const push=broken===a?-1:1;
+          // A star does not crumble into rocks. It goes off.
+          const star=!!fate&&(broken.kind==='star'||broken.kind==='sun');
+          const event=burst(broken,star?'nova':'shards',energy);
+          broken.exploded=star;
+          if(broken.kind==='spiral'||broken.kind==='whorl'){
+            // Keep the impact independent of the bounded ring of flash events.
+            broken.breakup={energy,axis:way.clone().multiplyScalar(push),velocity:event.v.clone()};
+          }
+          if(star)rubble.blast(broken.p,1.5*energy,.7);
+          if(crumbles(broken)){
+            // The flash and the dust come from the spot that was struck. The
+            // dust sprays back off it and on past, the way it was going.
+            event.way=way.clone().multiplyScalar(-push);event.slide=slide.clone().multiplyScalar(push);
+            event.p.addScaledVector(event.way,broken.radius*broken.scale);
+            broken.spin.clampLength(0,7);broken.smashed=true;
+            rubble.smash(broken,{way:way.clone().multiplyScalar(push),slide:event.slide,loss:both?loss/2:loss,
+              power:clamp(blow/breaking,1,4.5),was:before[broken===a?0:1]},held);
+          }
+          remove(broken,'gone');
         }
-        remove(broken,'gone');
       }else burst(a,'bounce',energy).p.addScaledVector(normal,a.radius);
     }
   }
@@ -412,6 +457,19 @@ export function universe(firstPass=0,seed=null){
       }
     }
     if(merger)inspiral();
+    if(held?.shard){
+      // The same spring as for a world. A splinter weighs next to nothing, so
+      // treat it as a little heavier or it would jitter in the hand.
+      gripAge+=step;
+      const k=129/Math.max(.3,held.mass)*smooth(Math.min(1,gripAge/.23));
+      held.v.addScaledVector(delta.subVectors(target,held.p),k*step);
+      held.v.multiplyScalar(Math.exp(-1.09*Math.sqrt(k)*step));
+      rubble.twist(held,cross.set(-held.v.y,held.v.x,trailVelocity.z).multiplyScalar(step*2.9));
+    }
+    rubble.advance(step,{bodies,open,height},held);
+    // Swallowed or burnt up in the hand. The beam stays free, as for a world.
+    if(held?.shard&&held.phase!=='orbit'){excluded=held.well;held=null;}
+    if(lit?.shard&&lit.phase!=='orbit')lit=null;
     if(hole.quake!==undefined){
       hole.quake+=step;
       hole.radius+=(calm-hole.radius)*(1-Math.exp(-step*.2));
@@ -447,10 +505,19 @@ export function universe(firstPass=0,seed=null){
         b.v.addScaledVector(impulse,.55*near/(.5+b.mass));
         b.spin.x-=1.6*near*impulse.y;b.spin.y+=1.6*near*impulse.x;
       }
+      if(impulse.lengthSq()>1e-7)for(const b of rubble.pieces){
+        const z=1-b.p.z/8,x=b.p.x/z-aim.x,y=b.p.y/z-aim.y;
+        const near=Math.exp(-(x*x+y*y)/(.05+1.6*b.radius*b.radius));
+        if(near<.01)continue;
+        b.v.addScaledVector(impulse,.7*near/(.5+b.mass));
+        rubble.twist(b,cross.set(-impulse.y,impulse.x,0).multiplyScalar(3*near));
+      }
       lastHover.copy(aim);
     }else lastHover=new Vector3().copy(aim);
   }
   return {bodies,flares,nearest,wells,
+    // What is left of anything that has been smashed.
+    pieces:rubble.pieces,rings:rubble.rings,
     // Where two circling holes have got to, for the ripples they send out.
     get merger(){return merger&&{angle:merger.angle,sense:merger.sense,strength:Math.min(1,merger.age/fuse)};},
     get caught(){return held;},
@@ -466,6 +533,7 @@ export function universe(firstPass=0,seed=null){
           delta.subVectors(b.p,aim);
           b.v.addScaledVector(delta,1.65/(.56+delta.lengthSq()));
         }
+        rubble.blast(aim,1.65);
       }
       if(!held&&(first||cast?.held)){
         const candidate=nearest(aim);
