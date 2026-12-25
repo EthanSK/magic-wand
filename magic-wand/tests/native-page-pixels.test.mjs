@@ -140,6 +140,46 @@ do {
     for i in 1...35 {let now=1+Double(i)/100;h.sample(x:120,y:0,now:now);h.tick(now)}
     expect(h.nativeScroll.active && !h.posted.isEmpty,"sideways native gesture stays active")
 }
+// A fast release and re-press must match a clean start reading for reading.
+// Within one hold, deliberate repeat flicks should still build up speed.
+do {
+    for sign in [-1.0,1.0] {
+        for interval in [0.001,0.035,0.110,0.295,0.56] {
+            let c=WandHeldScroll(),fresh=WandHeldScroll()
+            func begin(_ h:WandHeldScroll,_ at:Double) {
+                h.hasFinePageScroll=true;h.hasScrollDirectionLock=true
+                h.hasScrollBrake=true;h.hasRelativeBrake=true
+                h.begin(now:at,sustain:true,resolving:true,hasContextualMouseHold:true)
+                _=h.setTarget(scrollable:true,now:at,confirmedPage:true)
+            }
+            func advance(_ h:WandHeldScroll,_ now:Double,_ rate:Double)->Int32 {
+                h.confirmHeld(now:now)
+                _=h.sample(y:rate*sign,dt:0.01,now:now)
+                return h.continuation(now:now).y
+            }
+            begin(c,0)
+            for i in 1...35 {_=advance(c,Double(i)/100,i<21 ? 78:0)}
+            let first=abs(c.sustained.velocityY)
+            for i in 36...55 {_=advance(c,Double(i)/100,85)}
+            expect(abs(c.sustained.velocityY)>first && first>0,"repeat boost inside one hold")
+            _=c.finishPage(now:0.55,duration:0.55)
+            _=c.end(now:0.55)
+            expect(c.sustained.velocityY==0 && c.continuation(now:0.551).y==0,"immediate stop")
+            let next=0.55+interval
+            begin(c,next);begin(fresh,next)
+            for i in 1...60 {
+                let at=next+Double(i)/100,rate:Double=i<12 ? 0:9
+                let y=advance(c,at,rate),baseline=advance(fresh,at,rate)
+                expect(y==baseline && c.sustained.velocityY==fresh.sustained.velocityY,"fresh per-press rate and output")
+            }
+            expect(c.sustained.velocityY*sign>0 && abs(c.sustained.velocityY)<first,"separate slower press")
+            expect(c.restartPageAfterLostRelease(now:next+0.61),"press count proves a missing up")
+            expect(c.sustained.velocityY==0 && c.sustained.referenceSpeed==0 && c.continuation(now:next+0.63).y==0,"no inherited motion")
+            for i in 1...35 {_=advance(c,next+0.64+Double(i)/100,-14)}
+            expect(c.sustained.velocityY*sign<0,"fresh stroke chooses its own direction")
+        }
+    }
+}
 // Tiny straight attempts can finish before the hold qualifies. The first
 // emitted line should depend on the stroke, not on where a timer fell.
 for hz in [100.0,104,167,208,416] {
@@ -626,6 +666,68 @@ for sign in [-1.0,1.0] {
  let base=forward31(false,false)
  expect(base==forward31(false,true) && base==forward31(true,true) && base==forward31(true,false),"31 forward stays the same")
 }
+for v in [0,1,2,99] {
+ let h=WandHeldScroll()
+ h.resizeVersion=v
+ expect(h.usesResizeCursor==(v != 1),"resize")
+ h.notificationVersion=v
+ h.begin(now:0,scrollable:false,sustain:false,hasContextualMouseHold:true)
+ h.claimBanner()
+ let swipe=(v != 1 && v != 2)
+ expect(h.bannerSwipe==swipe && h.reversesBanner==(v==2),"banner")
+ h.notificationVersion=99
+ expect(h.bannerSwipe==swipe && h.reversesBanner==(v==2),"banner in flight")
+ _=h.end(now:1)
+ expect(!h.bannerSwipe && !h.reversesBanner,"banner release")
+ h.begin(now:2,scrollable:false)
+ h.claimBanner();h.reset()
+ expect(!h.bannerSwipe && !h.reversesBanner,"banner cancel")
+ let d=WandDwellClick(fastStops:true)
+ d.autoClickVersion=v;d.follow(true)
+ d.move(dx:0,dy:0,now:0,eligible:true)
+ for i in 1...8 {d.move(dx:6,dy:0,now:Double(i)*0.01,eligible:true)}
+ for i in 9...11 {d.move(dx:0,dy:0,now:Double(i)*0.01,eligible:true)}
+ expect(d.tick(now:0.111)==(v != 1),"brisk stop")
+ expect(d.tick(now:0.3)==(v==1),"single stop")
+ d.autoClickVersion=42
+ expect(!d.tick(now:0.7) && d.nextDue==nil,"no stale actions")
+ let smooth=WandSustainedScroll()
+ smooth.hasSmoothing=false;smooth.hasSmoothPageScroll=true;smooth.smoothPageVersion=v
+ for i in 1...22 {
+  smooth.sample(x:0,y:90,dt:0.005)
+  _=smooth.tick(now:Double(i)*0.005)
+ }
+ expect(smooth.velocityY>0 && smooth.sentPixels==(v==1),"vertical wheel vs pixels \\(v)")
+ let horizontal=WandSustainedScroll()
+ horizontal.hasSmoothing=false;horizontal.hasSmoothPageScroll=true;horizontal.smoothPageVersion=v
+ for i in 1...20 {horizontal.sample(x:100,y:0,dt:0.005);_=horizontal.tick(now:Double(i)*0.005)}
+ expect(horizontal.nativeSwipe && !horizontal.sentPixels,"native swipe")
+}
+
+// V1 (292) requires a fast flick. V2 (295) widens the range but loses
+// braking at rest. V3 (296) requires 45°/s to reverse. Later versions
+// accept a lighter burst. One explicit earlier brake owns the reversal.
+for sign in [-1.0,1.0] {
+    func oldBrake(_ version:Int,_ start:Double,_ rate:Double,_ pause:Double)->(Bool,Double){
+        let page=WandSustainedScroll()
+        page.hasScrollBrake=true;page.hasConfirmedPage=true;page.hasSmoothing=false
+        page.brakeVersion=version
+        var time=0.0
+        func stroke(_ value:Double,_ duration:Double){
+            for _ in 0..<Int(duration*200) {
+                time+=0.005;page.sample(x:0,y:sign*value,dt:0.005,now:time);_=page.tick(now:time)
+            }
+        }
+        page.reset();stroke(start,0.25);stroke(0,pause)
+        let armed=page.canBrake
+        stroke(-rate,0.4)
+        return (armed,sign*page.velocityY)
+    }
+    expect(!oldBrake(1,17.2,10,0).0 && oldBrake(2,17.2,10,0).0,"first and second brake arming")
+    expect(!oldBrake(2,95,10,0.4).0 && oldBrake(3,95,10,0.4).0,"only early versions lose braking after a pause")
+    expect(oldBrake(3,95,38,0.4).1>0 && oldBrake(0,95,38,0.4).1<0,"earlier 45 degree threshold")
+    expect(oldBrake(0,95,38,0.4)==oldBrake(99,95,38,0.4),"unknown does not select an earlier brake")
+}
 // A 31-degree/s return can be a flick or a brake, depending on the start.
 for hz in [100.0,167,208,416] {
  for sign in [-1.0,1.0] {
@@ -658,7 +760,7 @@ for hz in [100.0,167,208,416] {
       go(-4.0,1/hz);ticks+=1
       let v=sign*s.velocityY
       expect(v<=before+0.00001,"braking cannot speed up")
-      if before<4 {expect(before-v<0.09,"continuous turn at zero")}
+      if before<4 {expect(before-v<=4*8*log(2.0)/1.6/hz+1e-8,"one sample of the quicker slope at most")}
       before=v
      }
      expect(before<=0 && before > -0.09,"continued travel crosses smoothly")
@@ -676,6 +778,31 @@ for hz in [100.0,167,208,416] {
     }
    }
   }
+ }
+}
+// Same recorded input for both revisions. Uneven gentle movement
+// includes a dip below 1°/s and a tiny contrary reading every 50 ms.
+for hz in [100.0,167,208,416] {
+ for sign in [-1.0,1.0] {
+  func cross(_ version:Int,_ uneven:Bool)->Double {
+   let page=WandSustainedScroll()
+   page.hasConfirmedPage=true;page.hasScrollBrake=true;page.hasRelativeBrake=true
+   page.relativeBrakeVersion=version;page.hasScrollDirectionLock=true
+   page.hasNativeScrollCurve=false;page.hasSmoothing=false
+   page.reset()
+   for i in 1...Int(8*hz) {
+    let time=Double(i)/hz
+    let step=i%Int((hz/20).rounded())
+    let rate = time<0.25 ? 17.2:(time<0.6 ? 0.0:uneven && step==0 ? 0.2:uneven && step==1 ? -0.7:-2.0)
+    page.sample(x:0,y:rate*sign,dt:1/hz,now:time)
+    _=page.tick(now:time)
+    if page.velocityY*sign<0 {return time}
+   }
+   return 8
+  }
+  let previous=cross(1,false),latest=cross(0,false)
+  expect(latest+0.55<previous && latest==cross(99,false),"quicker through zero at 2 degrees per second")
+  expect(cross(0,true)<7 && cross(1,true)==8,"tiny dips should not repeatedly recharge recoil")
  }
 }
 // Whole wheel lines used to stutter near zero. Test the actual transport

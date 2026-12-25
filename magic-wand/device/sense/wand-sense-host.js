@@ -35,7 +35,17 @@
     TOUCH_LIGHT[key] = TOUCH_LIGHT[key].map(function (channel) { return channel / 255; });
   });
 
+  // Immutable comparison colours in historical order. The generated
+  // current palette above stays the sole owner of ordinary layered feedback.
+  var EARLIER_TOUCH_LIGHTS = [{"touch": [0, 78, 180], "touchAndPress": [0, 235, 121], "press": [103, 0, 224]}, {"touch": [0, 192, 0], "touchAndPress": [0, 201, 244], "press": [103, 0, 224]}, {"touch": [0, 201, 244], "touchAndPress": [0, 0, 170], "press": [28, 0, 170]}];
+  EARLIER_TOUCH_LIGHTS.forEach(function (palette) {
+    Object.keys(palette).forEach(function (key) {
+      palette[key] = palette[key].map(function (channel) { return channel / 255; });
+    });
+  });
+
   function create(G, native) {
+    var priorTouch;
     var timers = {}, nextTimer = 1, dead = false, booting = true, bootErrors = 0;
     var override; // Device-aligned reading time while one telemetry frame is applied.
     var previousMask = 0, mousePressAt;
@@ -271,6 +281,12 @@
       // owns the tip colour. During voice capture red always keeps its phase.
       var extra = corner.indexOf("top-") === 0 ? CORNER_LIGHT[corner] : cue;
       if (drawing && !voice) return drawing;
+      // Older colours needed the whole RGB lamp. Only use them for a
+      // solitary touch or press. Other channels always own their feedback.
+      if (priorTouch && touchLightEnabled && !drawing && !extra && !voice && !scrolling &&
+          !pending && !menu && !request && !corner && (click || padTouched)) {
+        return click ? (padTouched ? priorTouch.touchAndPress : priorTouch.press) : priorTouch.touch;
+      }
       if (extra && !drawing && !scrolling && !menu) {
         if (!voice) return extra;
         if (cue) { green = Math.max(green, extra[1]); blue = Math.max(blue, extra[2]); }
@@ -313,8 +329,10 @@
     // Ethan's "hovering" means actual pad contact. The receiver has already
     // checked freshness. The existing logical mouse bit supplies the switch,
     // independent of scroll classification, pointer follow and action pause.
-    function touchLight(enabled, touched) {
+    function touchLight(enabled, touched, version) {
       if (dead) return;
+      priorTouch = Number.isInteger(version) && version >= 1 && version <= EARLIER_TOUCH_LIGHTS.length ?
+        EARLIER_TOUCH_LIGHTS[version - 1] : undefined;
       touchLightEnabled = !!enabled && !!G.wandHasTouchFollow;
       padTouched = touchLightEnabled && !!touched;
       if (touchLightEnabled) stopClickLight();

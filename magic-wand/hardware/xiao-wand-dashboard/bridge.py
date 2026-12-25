@@ -603,6 +603,15 @@ class ActionControl:
                 'resetValues':{key:settings['resetValues'][key] for key in keys if isinstance(trials,list) and key in trials and isinstance(settings.get('resetValues'),dict) and type(settings['resetValues'].get(key)) in (bool,int)},
                 'sessionOnly':[key for key in keys if isinstance(trials,list) and key in trials],
                 'sessionSelectable':[key for key in keys if key in settings.get('sessionSelectable',[key for key in keys if key not in unavailable])]}
+            # Only the running receiver can advertise a real preview.
+            # Never reconstruct a list from a browser preference or build ID.
+            menus=settings.get('previews')
+            if isinstance(menus,dict):
+                result['settings']['previews']={owner:{'key':menu['key'],'labels':menu['labels']}
+                    for owner,menu in menus.items() if owner in keys and isinstance(menu,dict)
+                    and menu.get('key') in keys and menu['key'].endswith('Version')
+                    and isinstance(menu.get('labels'),list) and 2<=len(menu['labels'])<=32
+                    and all(isinstance(label,str) and 0<len(label)<=100 for label in menu['labels'])}
             choices=settings.get('sensorRates')
             if 'sensorRate' in keys and isinstance(choices,list):
                 result['sensorRates']=[hz for hz in choices[:8] if type(hz) is int and 1<=hz<=1000]
@@ -713,6 +722,10 @@ class ActionControl:
                     return 409,{'confirmed':False,'reason':'Battery history unavailable.'}
             elif not reset and (setting not in controls.get('sessionSelectable',controls.get('sessionSupported',[]))):
                 return 409,{'confirmed':False,'reason':controls.get('unavailable',{}).get(setting,'This flag has no session switch in the running receiver.')}
+            if not reset and setting.endswith('Version'):
+                rows=next((m['labels'] for m in controls.get('previews',{}).values() if m['key']==setting),[])
+                if type(enabled) is not int or not 0<=enabled<len(rows):
+                    return 400,{'confirmed':False,'reason':'Choose a listed version or Latest.'}
             if not reset and setting=='sensorRate' and (type(enabled) is not int or enabled not in (state.get('features') or {}).get('sensorRates',[])):
                 return 400,{'confirmed':False,'reason':'Choose one of the listed sensor rates.'}
             info=self.support.stat()
@@ -808,6 +821,8 @@ def parse_feature_post(headers,body,port):
     if not isinstance(value,dict) or not isinstance(value.get('setting'),str) or not SESSION_KEY.fullmatch(value['setting']):return 400,'shape'
     if set(value)=={'setting','enabled'} and type(value['enabled']) is bool:return 200,value
     # The receiver owns the list of supported trials and validates membership.
+    if set(value)=={'setting','value'} and value['setting'].endswith('Version') and type(value['value']) is int and 0<=value['value']<32:
+        return 200,{'setting':value['setting'],'enabled':value['value']}
     if set(value)=={'setting','value'} and value['setting']=='sensorRate' and type(value['value']) is int and 1<=value['value']<=1000:return 200,{'setting':'sensorRate','enabled':value['value']}
     if set(value)=={'setting','value'} and value['setting']=='maximumPointerStepMilliseconds' and type(value['value']) is int and 1<=value['value']<=50:return 200,{'setting':value['setting'],'enabled':value['value']}
     return 400,'shape'

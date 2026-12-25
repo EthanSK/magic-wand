@@ -26,7 +26,8 @@ let revision = SHA256.hash(data: Data(bridge.utf8)).map { String(format: "%02x",
 
 // Receiver state the extracted senseLine reads. Gesture state changes only when
 // the program's output is handled on a later turn, as in the receiver.
-final class Flag { var active = false, dragging = false, hasNativeMouseDrag=false; let sustained=WandSustainedScroll(); var requestedVerticalRate: Double { sustained.velocityY } }
+final class Flag { func restartPageAfterLostRelease(now:Double)->Bool {false}
+ var active = false, dragging = false, hasNativeMouseDrag=false; let sustained=WandSustainedScroll(); var requestedVerticalRate: Double { sustained.velocityY } }
 final class Router { var mouseButtonHeld = false }
 final class Shot { var ownsPointer = false }
 final class Dwell { var following = false }

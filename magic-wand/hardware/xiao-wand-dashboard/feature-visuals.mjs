@@ -168,6 +168,7 @@ export const graphGuides={
   'scroll-brake':['Hand speed and page speed','Flick down, then ease back up. Look for Braking as the page slows down.'],
   'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
+  'pointer-trail':['Fast sweep, quiet aim','Try a wide sweep, a careful adjustment and a click. The readout follows your input. Look at the desktop pointer to see the light.'],
   'press-point':['Click where you aimed','Press once on a small button. If your hand shifts, the tap still uses the spot you pressed. Compare with Mouse click accuracy.'],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
   'desk-calibration':["Desk check and gyro readings","Rest the Wand on the desk. Leave the pad and buttons alone while the receiver checks the offsets."],
@@ -183,7 +184,7 @@ export const graphGuides={
   'scroll-direction-lock':["When sideways movements are ignored","Start vertically, then wobble sideways. Watch the lock and the count of ignored strokes. Release to start a sideways swipe."],
   'smooth-page':["Slow movement while scrolling","Hold and move slowly. Look for smaller steps on the page."],
   'smoothing':["Your hand and the pointer","Turn sharply and stop. Check how closely the pointer follows your hand."],
-  'stillness':["When the pointer stays still","Hold your aim, then move slowly. Look for hand movement with no pointer travel. Several settings can keep the pointer still."],
+  'stillness':["What gets through","Move slowly left, then let your hand wobble up and down. Compare the pointer with the hand trace. A clear turn should take you in a new direction."],
   'filtering':["Which pointer controls are active","Direct uses the individual pointer controls. Filtered replaces them with its own settings."],
   'scroll-smoothing':["Turn speed and scroll speed","Hold and change speed quickly. Compare your hand speed with the scroll target."],
   'pad-free-double':["Two clicks off the pad","Click twice on the black strip just above the pad, within 300 ms. Look for two presses without touching the pad."],
@@ -261,6 +262,7 @@ function observe(id,rows,r){
       return [hits.toLocaleString()+' of '+r.intervals.toLocaleString()+' '+action,
         (hits*100/r.intervals).toLocaleString(undefined,{maximumSignificantDigits:3})+'% · Biggest gap '+val('longest')+' · Used '+val('used')];
     }
+    case 'pointer-trail':return [pointer,button];
     case 'press-point':return [button, pointer+' · '+taps()];
     case 'op1-aim':return r.shift==null?[button,'Waiting for a measured tap.']:
       ['Last shift '+val('shift'),'Average '+val('mean')+' over '+count(r.clicks,'tap','taps')];
@@ -278,7 +280,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
-    case 'stillness':return [pointer,hand+' · '+following+' · The receiver doesn’t report which movements it rejected.'];
+    case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
     case 'fractional-steps':return [pointer,hand+' · Fractions left over between steps aren’t reported.'];
     case 'acceleration':return [hand,pointer+' · Compare the same turn at different speeds.'];

@@ -2,7 +2,12 @@
 
 The main cards include pointer and drag controls, the current scrolling curve
 and features that can delay movement. Use ? for an explanation or click
-a chart to see the input up close. Only a switch changes a setting.
+a chart to see the input up close. The switch controls On and Off. A version menu compares earlier
+behaviours without changing that switch. Latest is always the starting
+point. A preview lasts across a page reload or Wand reconnect. Choose
+Latest, reset overrides or restart the Receiver to finish comparing.
+When you preview an earlier brake, it controls reversals until you switch
+the brake back to Latest. Your separate gradual reversal choice is kept.
 Open More Feature Flags to search by name or effect.
 Show descriptions expands their explanations without changing any settings.
 Every card has a native-owned session switch, its selected value and compiled app

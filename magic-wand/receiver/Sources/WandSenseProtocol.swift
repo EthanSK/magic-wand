@@ -374,10 +374,14 @@ struct WandSenseSession {
     struct Step: Equatable { let mask: Int; let synthetic: Bool }
     private var lastSeq: UInt32?, lastArrival: Double?, lastPresses: [UInt32]?
     private var masked = 0, lastWire = 0
+    // Two down reports may straddle a lost release. The hardware counter
+    // advances on a real press. It must never create a synthetic mouse click.
+    private(set) var renewedMouseHold=false
     private(set) var rejected = 0, restoredPresses = 0, droppedPresses = 0
     mutating func reset() { self = WandSenseSession() }
     static let liveGap = 0.25
     mutating func accept(_ f: WandSenseFrame, arrival: Double) -> [Step]? {
+        renewedMouseHold=false
         if let s = lastSeq {
             let delta = f.seq &- s
             guard delta != 0, delta < 0x8000_0000 else { rejected += 1; return nil }
@@ -389,6 +393,8 @@ struct WandSenseSession {
         if first { masked = f.wire }
         masked &= f.wire // A release always unmasks that channel.
         if let before = lastPresses, !first {
+            renewedMouseHold = live && lastWire==1 && f.wire==1 && masked==0 &&
+                f.presses[0] &- before[0] == 1
             for channel in 0..<3 {
                 let bit = 1 << channel, gained = f.presses[channel] &- before[channel]
                 guard gained > 0, gained < 0x8000_0000 else { continue }

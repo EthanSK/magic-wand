@@ -122,12 +122,15 @@ final class WandVirtualPuck {
         guard !dead else {return}
         _ = api?.invokeMethod("cornerLight", withArguments:[position])
     }
+    var touchLightVersion=0
+    private var shownTouchVersion=0
     private var shownTouch: Bool?
     func showTouch(_ touched: Bool) {
         let contact = touchLightEnabled ? touched : nil
-        guard !dead, contact != shownTouch else { return }
+        guard !dead, contact != shownTouch || shownTouchVersion != touchLightVersion else { return }
+        shownTouchVersion=touchLightVersion
         shownTouch = contact
-        _ = api?.invokeMethod("touchLight", withArguments: [touchLightEnabled, touched])
+        _ = api?.invokeMethod("touchLight", withArguments: [touchLightEnabled, touched, touchLightVersion])
     }
 
     /// Outside the contact display, a sent click briefly acknowledges in blue.

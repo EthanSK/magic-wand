@@ -461,3 +461,40 @@ for hz in [104,167,208,416] {
         precondition(!s.continuingAim && s.active)
     }
 }
+
+// Full signed travel on the established line, even when an uneven
+// lateral wobble dominates total distance. Never synthesize lost steps.
+for hz in [104,167,208,416] {
+    let dt=1/Double(hz)
+    for sign in [-1.0,1.0] {
+        var s=WandPostClickStillness()
+        for _ in 0..<hz/6 {_=s.permits(x:sign*0.5,y:0,seconds:dt,fastSpeed:2)}
+        var signed=0.0,side=0.0
+        for i in 0..<hz {
+            let x=sign*0.006,y=i%2==0 ? 0.23:-0.23
+            _=s.permits(x:x,y:y,seconds:dt,fastSpeed:2)
+            precondition(s.continuingAim,"slow travel masked by crosswise shake")
+            let point=s.aimedStep(x:x,y:y)
+            signed+=point.0*dt;side+=abs(point.1)*dt
+        }
+        precondition(abs(signed-sign*0.006)<0.0001 && side<0.01)
+        for _ in 0..<hz/6 {_=s.permits(x:0,y:0,seconds:dt,fastSpeed:2)}
+        precondition(!s.continuingAim)
+        s.reset();precondition(!s.continuingAim)
+    }
+}
+
+// A fast press alone never counts as deliberate travel on Latest.
+// The old 200 ms and 300 ms behaviours are explicit comparisons only.
+for version in [0,1,2,99] {
+    var g=WandRecenterGesture()
+    _=g.edge(down:true,now:0);_=g.edge(down:false,now:0.1)
+    precondition((g.tapGuard(at:0.35,dragging:false,version:version) != nil) == (version != 1))
+    _=g.edge(down:true,now:0.36)
+    let press=g.tapGuard(at:0.37,dragging:true,version:version)
+    precondition((press==nil)==(version==1))
+    var run=WandTapGuard.Displacement()
+    var blocked=false
+    for _ in 0..<20 {blocked=run.blocks(press,x:2,y:0,dt:0.005,version:version)}
+    precondition(blocked==(version==2),"older repeat press requires more distance")
+}

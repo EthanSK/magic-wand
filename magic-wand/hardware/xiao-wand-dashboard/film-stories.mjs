@@ -2,6 +2,13 @@
 // Each beat pairs a caption with a hand action and the effect to illustrate.
 // These are examples, never the live setting, measured motion or a saved result.
 export const stories = {
+  'pointer-trail': [
+    ['Move quickly across the screen.', 'point', 'aim'],
+    ['Watch the light follow your path.', 'point', 'aim'],
+    ['Slow down to aim at a word.', 'slow', 'aim'],
+    ['Tap to see a small ripple.', 'click', 'click'],
+    ['Scroll to see the direction.', 'scroll', 'scroll'],
+  ],
   'press-point': [
     ['Aim at a small button.', 'point', 'aim'],
     ['Press the mouse switch to mark that spot.', 'click', 'contact'],

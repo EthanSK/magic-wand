@@ -307,6 +307,13 @@ summary:hover { color:var(--accent) }
 .feature-chip .feature-description { display:none; margin-top:9px }
 .feature-flags-compact.expanded .feature-description { display:block }
 .feature-parameter { grid-area:parameter; margin-top:9px; font-size:13px }
+.version-control:not([hidden]) { display:flex; gap:7px; flex-wrap:wrap; align-items:center; min-width:0; max-width:100%; color:var(--muted) }
+.version-control select { border:1px solid #3f596d; border-radius:8px; padding:5px 6px; min-width:0; max-width:100%; font:inherit; font-size:12px; color:#d9eaf7; background:#0f1c29; cursor:pointer; }
+.version-control select:focus-visible { outline:2px solid #8ff6eb; outline-offset:2px }
+.version-control.previewing, .version-control.previewing select { color:#f2dcff; border-color:#b795f9 }
+.version-control select:disabled { cursor:default; opacity:0.65 }
+.compact-version select {max-width:clamp(80px,14vw,185px)}
+.compact-version span {display:none}
 .feature-parameter input[type=number] { max-width:72px; margin-left:6px; padding:4px 8px }
 .feature-processing { color:var(--sub); font-size:14px }
 .feature-processing ul { padding:10px 20px 0; max-width:85ch; line-height:1.6 }

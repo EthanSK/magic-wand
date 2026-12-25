@@ -123,10 +123,13 @@ struct WandScreenJolts {
     var enabled=false {didSet { if oldValue != enabled {reset()} }}
     private var start: Double?
     private var pressing=false
+    // Release comparison only. Keep the press edge independent.
+    var releaseVersion=0 {didSet {if oldValue != releaseVersion {reset()}}}
+    private var distance=0.0
     private var firstMove: Double?
     private(set) var ignored=0
     var armed:Bool { start != nil }
-    mutating func reset() { start=nil;firstMove=nil }
+    mutating func reset() { start=nil;firstMove=nil;distance=0 }
     mutating func edge(pressing:Bool,at now:Double) {
         reset()
         guard enabled,now.isFinite else{return}
@@ -144,8 +147,16 @@ struct WandScreenJolts {
         // burst by angle instead of letting a large distance bypass it.
         // Straight up gets all 16 ms, 30 degrees gets 8, 45 gets none.
         let side=abs(Double(x))
-        guard vertical > side*(pressing ? 1.5 : 1) else {reset();return true}
-        let share=pressing ? 1 : (vertical*vertical-side*side)/(vertical*vertical+side*side)
+        let legacy = !pressing && (releaseVersion==1 || releaseVersion==2)
+        guard vertical > side*(pressing || releaseVersion==1 ? 1.5 : 1) else {reset();return true}
+        if legacy {
+            // V1 counts eight points. V2 spends the same budget faster off-axis.
+            let length=hypot(side,vertical)
+            let weight=releaseVersion==1 ? 1 : (vertical*vertical-side*side)/(length*length)
+            distance+=length/weight
+            guard distance<=8 else {reset();return true}
+        }
+        let share=pressing || legacy ? 1 : (vertical*vertical-side*side)/(vertical*vertical+side*side)
         if firstMove==nil {firstMove=now}
         guard now-(firstMove ?? now)<0.016*share else {reset();return true}
         ignored &+= 1

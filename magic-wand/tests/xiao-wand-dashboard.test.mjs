@@ -672,7 +672,7 @@ test('Automatic calibration is a More session control showing confirmed desk che
 });
 
 test('Default-on comes first within main, More and old controls, independently of current selection',()=>{
- const keys=['clickAtPress','steadyAim','gyroRotation','buttonJoltGuard','holdingStillDetection','nativeTripleClick','longGapProtection','finePageScroll','tinyShakeSmoothing','flickScroll'];
+ const keys=['clickAtPress','pointerTrail','steadyAim','gyroRotation','buttonJoltGuard','holdingStillDetection','nativeTripleClick','longGapProtection','finePageScroll','tinyShakeSmoothing','flickScroll'];
  const defaults=Object.fromEntries(keys.map(k=>[k,!['steadyAim','holdingStillDetection','finePageScroll','flickScroll'].includes(k)]));
  const settings={defaults,values:{...defaults},sessionSupported:keys,sessionSelectable:keys};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -689,6 +689,7 @@ test('Default-on comes first within main, More and old controls, independently o
  assert(!flags.find(f=>f.id==='fine-page').older);
  assert(flags.find(f=>f.id==='fine-page').large);
  assert.equal(flags[0].id,'press-point');
+ assert(flags.find(f=>f.id==='pointer-trail').large);
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert(!app.includes("card.addEventListener('click'"));
  assert(app.includes("button.addEventListener('click',()=>toggleFeature(node.flag))"));
@@ -1239,4 +1240,23 @@ test('The same-direction curve and opposite-motion brake report separate live ch
  assert.match(row('scroll-brake').reason,/connects/);
  actions.available=false;
  assert.equal(linkedState(row('scroll-brake')),'Unknown');
+});
+
+test('preview menus are session metadata, never another switch or a browser fallback',()=>{
+  const settings={values:{relativeScrollBrake:true,scrollBrake:true,brakeVersion:1},defaults:{relativeScrollBrake:true,scrollBrake:true,brakeVersion:0},
+    sessionSupported:['relativeScrollBrake','scrollBrake','brakeVersion'],sessionSelectable:['relativeScrollBrake','scrollBrake','brakeVersion'],
+    previews:{scrollBrake:{key:'brakeVersion',labels:['First brake','Current brake']}}};
+  const view=()=>receiverFeatures({available:true,connected:true,ready:true,pointerPath:'direct',features:{device:'sense',controlVersion:3,touchFollow:{required:true},settings}}).flags;
+  const controls=view();
+  assert.equal(controls.filter(row=>row.version).length,1);
+  assert.equal(controls.find(row=>row.id==='scroll-brake').version.choice,'V1');
+  const relative=controls.find(row=>row.id==='relative-brake');
+  assert.equal(relative.selected,true);assert.equal(relative.state,'inactive');assert.match(relative.reason,/Latest/);
+  settings.values.brakeVersion=0;
+  assert.equal(view().find(row=>row.id==='relative-brake').state,'on');
+  assert.equal(view().find(row=>row.id==='scroll-brake').version.choice,'Latest');
+  settings.values.brakeVersion=999;
+  assert.equal(view().filter(row=>row.version).length,0);
+  delete settings.previews;
+  assert.equal(view().filter(row=>row.version).length,0);
 });

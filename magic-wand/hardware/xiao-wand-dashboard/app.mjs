@@ -870,6 +870,45 @@ function liveSample(now,firmware){
 }
 // One setting, one receiver receipt. The preview and the live view both
 // follow the same card even if a different window changes the session.
+// The card and enlarged view read the same session receipt. Do not
+// cache a choice in the tab or write a preview when building the menu.
+function versionControl(container,getFlag,compact=false){
+  const field=document.createElement('label'),picker=document.createElement('select'),detail=document.createElement('span');
+  field.className='version-control'+(compact?' compact-version':' feature-parameter');
+  field.append(picker,detail);container.append(field);
+  picker.addEventListener('change',()=>{
+    const flag=getFlag(),menu=flag.version;
+    if(!menu)return;
+    const v=Number(picker.value);
+    picker.value=String(menu.value);
+    if(v!==menu.value)toggleFeature({canToggle:menu.allowed,label:flag.name+' · '+(v?'V'+v:'Latest'),parameterSetting:menu.key,parameterValue:v});
+  });
+  picker.addEventListener('pointerdown',()=>hideFeatureHint());
+  bindFeatureHint(picker,()=>{
+    const flag=getFlag(),m=flag.version;
+    if(!m)return [];
+    return [m.summary,'Preview an earlier version without changing On or Off. All Debug windows share this choice. Reload keeps it. Reset overrides or restart the Receiver to return to Latest.',
+      ...m.labels.map((label,i)=>(i+1===m.labels.length?'Latest':'V'+(i+1))+' · '+label),
+      !m.allowed?'Release the buttons and connect the Wand to compare versions.':''].filter(Boolean);
+  });
+  return ()=>{
+    const flag=getFlag(),m=flag.version;
+    field.hidden=!m;
+    if(!m)return;
+    const signature=JSON.stringify([m.key,m.labels,compact]);
+    if(picker.dataset.menu!==signature){
+      const option=(i,label)=>new Option(label,String(i));
+      picker.replaceChildren(option(0,'Latest · V'+m.labels.length),
+        ...m.labels.slice(0,-1).map((label,i)=>option(i+1,'V'+(i+1)+' · '+label)));
+      picker.dataset.menu=signature;
+    }
+    picker.setAttribute('aria-label','Version of '+flag.name);
+    picker.setAttribute('aria-description',m.summary+'. Preview for this Receiver session only.');
+    picker.value=String(m.value);picker.disabled=featureBusy||featureUnknown||!m.allowed;
+    field.classList.toggle('previewing',m.value>0);
+    detail.textContent=m.value?'This session':'';
+  };
+}
 let dialogBinding;
 function dialogControl(node,header,close){
   let button=header.querySelector('.dialog-switch');
@@ -879,11 +918,17 @@ function dialogControl(node,header,close){
     header.insertBefore(button,close);
   }
   dialogBinding={node,button};
+  if(!header.syncVersion){
+    header.syncVersion=versionControl(header,()=>dialogBinding.node.flag,true);
+    header.insertBefore(header.lastElementChild,button);
+  }
+  dialogBinding.syncVersion=header.syncVersion;
   button.onclick=()=>toggleFeature(node.flag);
   refreshDialogControl();
 }
 function refreshDialogControl(){
   if(!dialogBinding)return;
+  dialogBinding.syncVersion();
   const {node,button}=dialogBinding,selected=node.button.getAttribute('aria-pressed');
   button.setAttribute('aria-label',node.button.getAttribute('aria-label'));
   if(selected===null)button.removeAttribute('aria-pressed');
@@ -1371,6 +1416,8 @@ function renderFeatures(now){
     trial.classList.toggle('differs',!trial.hidden&&typeof flag.defaultValue==='boolean'&&selected!==flag.defaultValue);
     reason.textContent=flag.state==='inactive'&&hasSelection?'Inactive'+(flag.selected&&view.live&&flag.reason?' · '+flag.reason:''):'';
     button.setAttribute('aria-description',[baseline.textContent,trial.textContent,...help.slice(1)].filter(Boolean).join('. '));
+    if(flag.version&&!node.syncVersion)node.syncVersion=versionControl(card,()=>node.flag);
+    node.syncVersion?.();
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
   renderDelay(view);

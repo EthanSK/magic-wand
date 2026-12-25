@@ -135,6 +135,7 @@ extension WandReceiver {
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
                                   hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
         if booted {
+            virtual.touchLightVersion=touchLightVersion
             virtual.touchLightEnabled = pointerInputPolicy.requiresTouch && debugControlFlags[.touchLight] == true
             virtual.setRecordingBrightness(recordingBrightness)
             virtual.setLayeredRecording(pointerInputPolicy.requiresTouch && debugControlFlags[.layeredRecording] == true)
@@ -297,6 +298,9 @@ extension WandReceiver {
                                              "pointerPath":pointerPath,"lateDropped":lateDropped]]
             }
             guard let steps = senseSession.accept(frame, arrival: arrival) else { return }
+            if senseSession.renewedMouseHold && heldScroll.restartPageAfterLostRelease(now:arrival) {
+                log("SCROLL_RESTART", "fresh press while page held")
+            }
             if frame.gyro != nil { experiment.received(readings: frame.count) }
             let time = senseClock.align(micros: frame.micros, arrival: arrival)
             let began=ProcessInfo.processInfo.systemUptime

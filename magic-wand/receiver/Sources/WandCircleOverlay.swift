@@ -39,13 +39,24 @@ struct WandStroke {
     var rgb:Int=0x00FFFF
     var offset:Double=0
     var selection:CGRect?
+    var pointOffset:Int?
+    // Original 828-colour point-index formula. Evaluate at acceptance of
+    // the batch. Never repaint previous tiles or change screenshot bounds.
+    static func pointHue(_ start:Int,_ index:Int,_ span:Int)->Int {
+        let count=max(1,span)
+        return (start+min(300,count*2)+index*828/count)%828
+    }
+    private static let oldColors=(0..<828).map { NSColor(calibratedHue:CGFloat($0)/828,saturation:138.0/250,brightness:250.0/255,alpha:1) }
     let id=UUID()
     static let empty=Self(points:[],start:nil)
     // Distance from the start, never the final point count. Extending a
     // doodle cannot move or recolour anything already drawn. — GPT-6.3 Astra
     static func hue(_ start:Int,_ distance:Double)->Int {(start+Int(distance/2))%360}
     private static let colors=(0..<360).map { NSColor(calibratedHue:CGFloat($0)/360,saturation:138.0/250,brightness:250.0/255,alpha:1) }
-    func color(_ distance:Double)->NSColor {
+    func color(_ distance:Double,index:Int=0)->NSColor {
+        if let start,let pointOffset {
+            return Self.oldColors[Self.pointHue(start,pointOffset+index,pointOffset+points.count-1)]
+        }
         if let start {return Self.colors[Self.hue(start,distance)]}
         return NSColor(srgbRed:CGFloat(rgb>>16)/255,green:CGFloat((rgb>>8)&255)/255,blue:CGFloat(rgb&255)/255,alpha:1)
     }
@@ -124,7 +135,7 @@ private final class WandInkView:NSView {
             if let tangent,let tip {segment(tangent,tip,tipColor)}
             tangent=nil
         }
-        for point in ink.points.dropFirst() {
+        for (index,point) in ink.points.dropFirst().enumerated() {
             let b=local(point),dx=b.x-a.x,dy=b.y-a.y
             let length=hypot(dx,dy)
             guard length>0 else{continue}
@@ -132,14 +143,14 @@ private final class WandInkView:NSView {
             let start=tangent == nil ? 0:radius
             let end=length-radius
             func along(_ d:CGFloat)->CGPoint {CGPoint(x:a.x+dx*d/length,y:a.y+dy*d/length)}
-            if let tangent {segment(tangent,along(start),ink.color(distance),via:a)}
+            if let tangent {segment(tangent,along(start),ink.color(distance,index:index),via:a)}
             if end>start {
                 let n=ink.start == nil ? 1 : max(1,Int(ceil((end-start)/6)))
                 var previous=along(start)
                 for i in 1...n {
                     let d=start+(end-start)*CGFloat(i)/CGFloat(n)
                     let p=along(d)
-                    segment(previous,p,ink.color(distance+d))
+                    segment(previous,p,ink.color(distance+d,index:index))
                     previous=p
                 }
             }
@@ -147,7 +158,7 @@ private final class WandInkView:NSView {
             distance+=length;a=b
         }
         for p in [tip,a].compactMap({$0}) {setNeedsDisplay(CGRect(x:p.x-12,y:p.y-12,width:24,height:24))}
-        tip=a;tipColor=ink.color(distance)
+        tip=a;tipColor=ink.color(distance,index:ink.points.count-1)
     }
     override func draw(_ dirtyRect:NSRect) {
         NSColor.clear.setFill();dirtyRect.fill(using:.copy)
@@ -343,11 +354,21 @@ final class WandCircleOverlay {
         }
         return queue
     }()
+    var rainbowVersion=0
     private var nextHue=Int.random(in:0..<360)
     func start(at origin:CGPoint,displays:[CGRect],rainbow:Bool,showsCursor:Bool,preview:Bool,rgb:Int,light:@escaping (Int?)->Void)->WandCircleTrace? {
-        let hue=rainbow ? nextHue:nil
+        let indexed=rainbow && rainbowVersion==1
+        var acceptedPoints=0,tipIndex=0
+        let hue=rainbow ? (indexed ? Int.random(in:0..<828):nextHue):nil
         if rainbow {nextHue=(nextHue+137)%360}
-        var lastLamp=hue.map{WandStroke.lamp($0,0)} ?? rgb
+        func lampHue(_ start:Int,_ distance:Double)->Int {
+            if indexed {
+                let phase=WandStroke.pointHue(start,tipIndex,tipIndex)
+                return WandStroke.lamp(phase*360/828,0)
+            }
+            return WandStroke.lamp(start,distance)
+        }
+        var lastLamp=hue.map{lampHue($0,0)} ?? rgb
         var lastChange=ProcessInfo.processInfo.systemUptime
         light(lastLamp)
         var acceptedLength=0.0
@@ -365,7 +386,7 @@ final class WandCircleOverlay {
                 }
             } else {cursor.finish()}
             light(nil)
-            let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength,selection:preview ? bounds:nil)
+            let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength,selection:preview ? bounds:nil,pointOffset:indexed ? acceptedPoints:nil)
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
@@ -385,15 +406,17 @@ final class WandCircleOverlay {
         }
         if let hue {
             path.progress={distance,now in
+                if indexed {tipIndex+=1}
                 guard now-lastChange>=0.2 else{return}
-                let lamp=WandStroke.lamp(hue,distance)
+                let lamp=lampHue(hue,distance)
                 if lamp != lastLamp {lastLamp=lamp;lastChange=now;light(lamp)}
             }
         }
         path.paint={ [weak self,weak path] points,offset,total in
             guard let self,self.paintSlot.wait(timeout:.now()) == .success else{return false}
             acceptedLength=total
-            let batch=WandStroke(points:points,start:hue,rgb:rgb,offset:offset,selection:preview ? path?.bounds:nil)
+            let batch=WandStroke(points:points,start:hue,rgb:rgb,offset:offset,selection:preview ? path?.bounds:nil,pointOffset:indexed ? acceptedPoints:nil)
+            if indexed {acceptedPoints+=max(0,points.count-1)}
             DispatchQueue.main.async {
                 defer {self.paintSlot.signal()}
                 self.ink=batch;self.render()
@@ -542,3 +565,396 @@ enum WandScreenshotFile {
         return nil
     }
 }
+
+import AppKit
+import QuartzCore
+
+/// Ethan: "some kind of liquidy material hitting the screen ... around the pointer
+/// ... leaving a trail as I move it ... it can die down while we're doing like slow,
+/// accurate, precise movement". Fast travel lays liquid on glass. It slides on past
+/// a turn, pulls tight, necks into beads and dries within half a second.
+///
+/// Points are global Quartz points (y down). Any thread may call in. The caller only
+/// does a little arithmetic under a lock, and drawing happens on the main thread.
+/// Call `reset()` before a Wand screenshot, and before dropping this object.
+/// — Claude Opus 5.6
+final class WandPointerTrail {
+    private enum Style { case move, drag, scroll }
+    private enum Event {
+        case move(CGPoint, velocity: CGVector, strength: CGFloat, broke: Bool, dragging: Bool)
+        case click(CGPoint)
+        case scroll(CGPoint, way: CGVector, strength: CGFloat)
+    }
+    private struct Node { var p: CGPoint, v: CGVector; let half: CGFloat, travel: CGFloat; var age = 0.0; let start: Bool }
+    private struct Drop { var p: CGPoint, v: CGVector; let radius: CGFloat; var age = 0.0; let life: Double }
+
+    // Shared with the input thread, always under the lock.
+    private let lock = NSLock()
+    private var inbox: [Event] = []
+    private var posted = false, awake = false
+    private var lastPoint = CGPoint.zero, lastAt = 0.0, lastScroll = 0.0
+    private var pace: CGFloat = 0, flowX: CGFloat = 0, flowY: CGFloat = 0
+
+    // Main thread only.
+    private var glass: [Glass] = [], active = 0, timer: Timer?
+    private var nodes: [Node] = [], drops: [Drop] = [], ring: (at: CGPoint, age: Double)?
+    private var head = CGPoint.zero, laid = CGPoint.zero, heading = CGVector.zero, course: CGVector?
+    private var energy: CGFloat = 0, travel: CGFloat = 0, shed: CGFloat = 0, residue: CGFloat = 0
+    private var style = Style.move, open = false, blank = true, clock = 0.0, quiet = 0.0
+
+    init() {}
+    deinit { timer?.invalidate() }
+
+    func move(to point: CGPoint, dragging: Bool) {
+        let now = ProcessInfo.processInfo.systemUptime, memory = 0.045
+        lock.lock(); defer { lock.unlock() }
+        let wait = max(0, now - lastAt), dx = point.x - lastPoint.x, dy = point.y - lastPoint.y
+        let distance = hypot(dx, dy)
+        // A pause, a recentre or another mouse is not a stroke across the screen.
+        let broke = wait > 0.15 || distance > 420
+        // A fading sum, not distance / time: Bluetooth can deliver two moves at once.
+        let keep = broke ? 0 : CGFloat(exp(-wait / memory)), add = broke ? 0 : 1 / CGFloat(memory)
+        pace = pace * keep + distance * add
+        flowX = flowX * keep + dx * add; flowY = flowY * keep + dy * add
+        lastPoint = point; lastAt = now
+        let strength = Self.ease(pace, 800, 2800)
+        // Careful aiming never even wakes the main thread.
+        guard strength > 0 || awake else { return }
+        send(.move(point, velocity: CGVector(dx: flowX, dy: flowY), strength: strength, broke: broke, dragging: dragging))
+    }
+    func click(at point: CGPoint) {
+        lock.lock(); defer { lock.unlock() }
+        send(.click(point))
+    }
+    func scroll(at point: CGPoint, x: Double, y: Double) {
+        let now = ProcessInfo.processInfo.systemUptime, size = hypot(x, y)
+        lock.lock(); defer { lock.unlock() }
+        guard size > 0, size.isFinite, now - lastScroll >= 0.05 else { return }
+        lastScroll = now
+        // Steps can be lines or pixels, so compress the size and trust the direction.
+        send(.scroll(point, way: CGVector(dx: x / size, dy: y / size), strength: CGFloat(size / (size + 12))))
+    }
+    func reset() {
+        lock.lock()
+        inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0
+        lock.unlock()
+        if Thread.isMainThread { clear() } else { DispatchQueue.main.async { [weak self] in self?.clear() } }
+    }
+    private func send(_ event: Event) {
+        if inbox.count >= 128 { inbox.removeFirst(64) }
+        inbox.append(event)
+        guard !awake, !posted else { return }
+        posted = true
+        DispatchQueue.main.async { [weak self] in self?.wake() }
+    }
+
+    private func wake() {
+        let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        lock.lock()
+        posted = false; awake = !still
+        if still { inbox.removeAll() }
+        lock.unlock()
+        guard !still, timer == nil else { return }
+        if glass.isEmpty { glass = [Glass(), Glass()]; glass.forEach { $0.colour(Self.palette(style), fade: false) } }
+        clock = ProcessInfo.processInfo.systemUptime; quiet = 0
+        // A plain timer. A display link can pause for a covered window and leave a streak stuck.
+        let next = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in self?.tick() }
+        timer = next
+        RunLoop.main.add(next, forMode: .common)
+        tick()
+    }
+    private func sleep() {
+        lock.lock()
+        let more = !inbox.isEmpty
+        if !more { awake = false }
+        lock.unlock()
+        guard !more else { return }
+        timer?.invalidate(); timer = nil
+        glass.forEach { $0.clear(); $0.panel.orderOut(nil) }
+    }
+    private func clear() {
+        nodes.removeAll(); drops.removeAll(); ring = nil; open = false; energy = 0; blank = true
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        glass.forEach { $0.clear() }
+        sleep()
+        CATransaction.commit(); CATransaction.flush()
+    }
+    private func tick() {
+        let now = ProcessInfo.processInfo.systemUptime, dt = min(max(0, now - clock), 0.04)
+        clock = now
+        lock.lock(); let events = inbox; inbox.removeAll(keepingCapacity: true); lock.unlock()
+        CATransaction.begin(); CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        energy *= CGFloat(exp(-dt / 0.09))
+        events.forEach(take)
+        flow(dt)
+        let empty = nodes.isEmpty && drops.isEmpty && ring == nil
+        if !(empty && blank) { draw() }
+        blank = empty; quiet = empty ? quiet + dt : 0
+        if quiet > 0.4 { sleep() }
+    }
+
+    private func take(_ event: Event) {
+        switch event {
+        case let .move(p, velocity, strength, broke, dragging):
+            head = p; energy = strength
+            if broke || strength == 0 { open = false }
+            guard strength > 0 else { return }
+            tint(dragging ? .drag : .move)
+            lay(p, velocity, dragging)
+        case let .click(p):
+            // A hollow splash. The thing being clicked stays visible in the middle,
+            // and quick clicks restart one ring instead of stacking up.
+            head = p; ring = (p, 0)
+            fling(5, from: p, along: CGVector(dx: 1, dy: 0), spread: .pi, speed: 170, size: 2.6, life: 0.32, clear: 13)
+        case let .scroll(p, way, strength):
+            // Beads run with the page on either side of the pointer, never over the text it is on.
+            head = p; tint(.scroll)
+            let side: CGFloat = Bool.random() ? 1 : -1, off = side * CGFloat.random(in: 20...32)
+            let from = CGPoint(x: p.x - way.dy * off, y: p.y + way.dx * off)
+            fling(1, from: from, along: way, spread: 0.12, speed: 180 + 300 * strength, size: 2 + 2.4 * strength, life: 0.4, clear: 0)
+        }
+    }
+    private func lay(_ p: CGPoint, _ velocity: CGVector, _ dragging: Bool) {
+        let step = Self.gap(p, laid)
+        if open && step < 7 { return }
+        let start = !open
+        if start { course = nil } else {
+            let way = CGVector(dx: (p.x - laid.x) / step, dy: (p.y - laid.y) / step)
+            travel += step
+            if let old = course, old.dx * way.dx + old.dy * way.dy < 0.7, energy > 0.35 {
+                // The pointer turned but the liquid did not: it flies off along the old line.
+                fling(3, from: laid, along: old, spread: 0.45, speed: 520 * energy, size: 4, life: 0.5, clear: 6)
+            } else if travel - shed > 90, energy > 0.5 {
+                shed = travel
+                let side: CGFloat = Bool.random() ? 1 : -1
+                let out = CGVector(dx: way.dx * 0.6 - way.dy * side, dy: way.dy * 0.6 + way.dx * side)
+                fling(1, from: laid, along: out, spread: 0.3, speed: 200 * energy, size: 3, life: 0.45, clear: 5)
+            }
+            course = way; heading = way
+        }
+        open = true; laid = p
+        // Dragging pulls a thinner, longer thread so the thing being dragged stays readable.
+        nodes.append(Node(p: p, v: CGVector(dx: velocity.dx * 0.1, dy: velocity.dy * 0.1),
+                          half: (dragging ? 4.2 : 6) * energy, travel: travel, start: start))
+        if nodes.count > 72 { nodes.removeFirst(nodes.count - 72) }
+    }
+    private func fling(_ count: Int, from p: CGPoint, along way: CGVector, spread: CGFloat, speed: CGFloat,
+                       size: CGFloat, life: Double, clear: CGFloat) {
+        for _ in 0..<count {
+            let turn = CGFloat.random(in: -spread...spread), c = cos(turn), s = sin(turn)
+            let x = way.dx * c - way.dy * s, y = way.dx * s + way.dy * c
+            let push = speed * CGFloat.random(in: 0.5...1)
+            drops.append(Drop(p: CGPoint(x: p.x + x * clear, y: p.y + y * clear), v: CGVector(dx: x * push, dy: y * push),
+                              radius: size * CGFloat.random(in: 0.55...1), life: life * Double.random(in: 0.7...1)))
+        }
+        if drops.count > 28 { drops.removeFirst(drops.count - 28) }
+    }
+    private func flow(_ dt: Double) {
+        let t = CGFloat(dt), grip = CGFloat(exp(-9 * dt)), slip = CGFloat(exp(-6 * dt))
+        // Slowing down to aim dries the glass sooner.
+        let dry = dt * (1 + 1.6 * Double(1 - energy)) / (style == .drag ? 0.55 : 0.4)
+        for i in nodes.indices {
+            nodes[i].age += dry
+            nodes[i].p.x += nodes[i].v.dx * t; nodes[i].p.y += nodes[i].v.dy * t
+            nodes[i].v.dx *= grip; nodes[i].v.dy *= grip
+        }
+        // Surface tension draws each bend tight.
+        if nodes.count > 2 {
+            for i in 1..<(nodes.count - 1) where !nodes[i].start && !nodes[i + 1].start {
+                let middle = Self.middle(nodes[i - 1].p, nodes[i + 1].p)
+                nodes[i].p.x += (middle.x - nodes[i].p.x) * 0.1; nodes[i].p.y += (middle.y - nodes[i].p.y) * 0.1
+            }
+        }
+        while let old = nodes.first, old.age >= 1 {
+            nodes.removeFirst()
+            guard old.travel - residue > 60, old.half > 2.5 else { continue }
+            residue = old.travel // The film breaks and leaves a bead behind.
+            drops.append(Drop(p: old.p, v: .zero, radius: old.half * 0.34, life: 0.45))
+        }
+        for i in drops.indices {
+            drops[i].age += dt / drops[i].life
+            drops[i].p.x += drops[i].v.dx * t
+            drops[i].p.y += drops[i].v.dy * t + 14 * t * CGFloat(drops[i].age) // Then it creeps down the glass.
+            drops[i].v.dx *= slip; drops[i].v.dy *= slip
+        }
+        drops.removeAll { $0.age >= 1 }
+        if let r = ring { ring = r.age + dt / 0.32 >= 1 ? nil : (r.at, r.age + dt / 0.32) }
+    }
+
+    private func draw() {
+        settleGlass()
+        let body = CGMutablePath(), glint = CGMutablePath()
+        var arc: CGFloat = 0, halves = [CGFloat](repeating: 0, count: nodes.count)
+        for i in nodes.indices.reversed() {
+            let n = nodes[i], age = CGFloat(n.age)
+            if i + 1 < nodes.count, !nodes[i + 1].start { arc += Self.gap(n.p, nodes[i + 1].p) }
+            let neck = 1 - 0.7 * age * (0.5 + 0.5 * sin(n.travel * 0.085))
+            // It thins out instead of fading, and always parts around the pointer tip.
+            let reach = 1 - Self.ease(arc, 260, 460), clear = Self.ease(Self.gap(n.p, head), 16, 70)
+            halves[i] = n.half * (1 - age * age) * neck * reach * clear
+        }
+        var run: [(p: CGPoint, half: CGFloat)] = []
+        func finish() {
+            if run.count > 1 {
+                Self.ribbon(run, 1, .zero, into: body)
+                Self.ribbon(run, 0.2, CGVector(dx: -0.3, dy: -0.42), into: glint)
+            }
+            run.removeAll()
+        }
+        for i in nodes.indices {
+            if nodes[i].start || halves[i] < 0.35 { finish() }
+            if halves[i] >= 0.35 { run.append((nodes[i].p, halves[i])) }
+        }
+        finish()
+        for d in drops {
+            let age = CGFloat(d.age), r = d.radius * (1 - age * age * age) * Self.ease(Self.gap(d.p, head), 6, 26)
+            guard r > 0.4 else { continue }
+            Self.blob(d.p, r, d.v, into: body)
+            Self.blob(CGPoint(x: d.p.x - 0.28 * r, y: d.p.y - 0.34 * r), 0.3 * r, .zero, into: glint)
+        }
+        var splash: (path: CGPath, age: CGFloat)?
+        if let r = ring {
+            let age = CGFloat(r.age), radius = 9 + 19 * (1 - (1 - age) * (1 - age)), path = CGMutablePath()
+            Self.loop((0..<18).map { (i: Int) -> CGPoint in
+                let a = CGFloat(i) * .pi / 9, wide = radius * (1 + 0.05 * sin(3 * a))
+                return CGPoint(x: r.at.x + cos(a) * wide, y: r.at.y + sin(a) * wide)
+            }, into: path)
+            splash = (path, age)
+        }
+        for pane in glass where pane.live { pane.show(body, glint, splash) }
+    }
+    /// A small pane follows the action instead of covering a display. Moving a window with
+    /// liquid on it can tear, so a second, empty pane is moved and they swap in one commit.
+    /// On another display both stay, because macOS may not draw one window across two.
+    private func settleGlass() {
+        let front = glass[active], near = CGRect(x: head.x - 90, y: head.y - 90, width: 180, height: 180)
+        if front.live, front.screen.insetBy(dx: -1.5, dy: -1.5).contains(head),
+           front.frame.contains(near.intersection(front.screen)) { return }
+        let displays = NSScreen.screens
+        guard let top = displays.first?.frame.maxY else { return }
+        func quartz(_ r: CGRect) -> CGRect { CGRect(x: r.minX, y: top - r.maxY, width: r.width, height: r.height) }
+        func away(_ s: NSScreen) -> CGFloat {
+            let r = quartz(s.frame)
+            return hypot(max(r.minX - head.x, 0, head.x - r.maxX), max(r.minY - head.y, 0, head.y - r.maxY))
+        }
+        guard let display = displays.min(by: { away($0) < away($1) }) else { return }
+        let screen = quartz(display.frame), w = min(1000, screen.width), h = min(1000, screen.height)
+        if front.live {
+            if front.screen == screen { front.clear() }
+            active = 1 - active
+        }
+        let x = min(max(head.x - heading.dx * 170 - w / 2, screen.minX), screen.maxX - w)
+        let y = min(max(head.y - heading.dy * 170 - h / 2, screen.minY), screen.maxY - h)
+        glass[active].place(CGRect(x: x, y: y, width: w, height: h), on: screen, top: top, scale: display.backingScaleFactor)
+    }
+    private func tint(_ next: Style) {
+        guard next != style else { return }
+        style = next
+        glass.forEach { $0.colour(Self.palette(next), fade: true) }
+    }
+    /// Close to the Wand's own lights: cyan to move, deep blue to press and drag, aqua to scroll.
+    private static func palette(_ style: Style) -> [CGColor] {
+        func c(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat) -> CGColor { CGColor(srgbRed: r, green: g, blue: b, alpha: a) }
+        switch style {
+        case .move: return [c(1, 1, 1, 0.78), c(0.70, 0.95, 1, 0.52), c(0, 0.79, 0.96, 0.48), c(0.55, 0.66, 0.80, 0.52), c(1, 1, 1, 0.62)]
+        case .drag: return [c(0.92, 0.95, 1, 0.78), c(0.50, 0.66, 1, 0.56), c(0.16, 0.26, 0.95, 0.52), c(0.48, 0.40, 0.90, 0.52), c(0.90, 0.92, 1, 0.62)]
+        case .scroll: return [c(1, 1, 1, 0.76), c(0.66, 1, 0.94, 0.52), c(0, 0.88, 0.82, 0.48), c(0.48, 0.74, 0.80, 0.50), c(1, 1, 1, 0.60)]
+        }
+    }
+
+    private static func gap(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+    private static func middle(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+    private static func ease(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat {
+        let t = min(1, max(0, (x - from) / (to - from)))
+        return t * t * (3 - 2 * t)
+    }
+    private static func loop(_ points: [CGPoint], into path: CGMutablePath) {
+        guard points.count > 2, let last = points.last else { return }
+        path.move(to: middle(last, points[0]))
+        for i in points.indices { path.addQuadCurve(to: middle(points[i], points[(i + 1) % points.count]), control: points[i]) }
+        path.closeSubpath()
+    }
+    // Ribbons and beads wind the same way, so overlapping liquid joins instead of cutting holes.
+    private static func ribbon(_ line: [(p: CGPoint, half: CGFloat)], _ share: CGFloat, _ shift: CGVector, into path: CGMutablePath) {
+        var left: [CGPoint] = [], right: [CGPoint] = []
+        for i in line.indices {
+            let a = line[max(0, i - 1)].p, b = line[min(line.count - 1, i + 1)].p, long = max(gap(a, b), 0.001)
+            let h = line[i].half, nx = (a.y - b.y) / long * h * share, ny = (b.x - a.x) / long * h * share
+            let x = line[i].p.x + shift.dx * h, y = line[i].p.y + shift.dy * h
+            left.append(CGPoint(x: x + nx, y: y + ny)); right.append(CGPoint(x: x - nx, y: y - ny))
+        }
+        loop(left + right.reversed(), into: path)
+    }
+    private static func blob(_ p: CGPoint, _ r: CGFloat, _ v: CGVector, into path: CGMutablePath) {
+        let speed = hypot(v.dx, v.dy), tail = 1 + min(1.6, speed / 160)
+        let x = speed > 1 ? v.dx / speed : 1, y = speed > 1 ? v.dy / speed : 0
+        loop((0..<8).map { (i: Int) -> CGPoint in
+            let a = -CGFloat(i) * .pi / 4, c = cos(a)
+            let along = c * r * (c < 0 ? tail : 1), across = sin(a) * r / sqrt(tail)
+            return CGPoint(x: p.x + x * along - y * across, y: p.y + y * along + x * across)
+        }, into: path)
+    }
+
+    private final class Glass {
+        let panel = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 8, height: 8), styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: true)
+        private let world = CALayer(), body = CAGradientLayer(), mask = CAShapeLayer()
+        private let shade = CAShapeLayer(), rim = CAShapeLayer(), glint = CAShapeLayer(), ring = CAShapeLayer()
+        private(set) var frame = CGRect.null, screen = CGRect.null, live = false
+
+        init() {
+            panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
+            panel.ignoresMouseEvents = true; panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false
+            panel.animationBehavior = .none; panel.level = .statusBar
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+            // Some newer capture tools ignore this, so the Wand's own screenshots also need reset().
+            panel.sharingType = .none
+            panel.setAccessibilityElement(false); panel.setAccessibilityHidden(true)
+            let view = NSView(frame: .zero)
+            view.layer = CALayer(); view.wantsLayer = true
+            panel.contentView = view
+            view.layer?.addSublayer(world)
+            world.setAffineTransform(CGAffineTransform(scaleX: 1, y: -1)) // Quartz points work as they are.
+            // A crisp contact shadow keeps the liquid visible on a white page without a blur.
+            shade.fillColor = CGColor(srgbRed: 0, green: 0.07, blue: 0.16, alpha: 0.2)
+            shade.position = CGPoint(x: 0.8, y: 2)
+            body.startPoint = .zero; body.endPoint = CGPoint(x: 1, y: 1)
+            body.locations = [0, 0.28, 0.52, 0.78, 1]; body.mask = mask
+            rim.fillColor = nil; rim.lineWidth = 0.8
+            rim.strokeColor = CGColor(srgbRed: 0.88, green: 0.98, blue: 1, alpha: 0.6)
+            glint.fillColor = CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 0.9)
+            ring.fillColor = nil; ring.strokeColor = CGColor(srgbRed: 0.25, green: 0.84, blue: 0.98, alpha: 0.85)
+            for layer in [shade, body, rim, glint, ring] as [CALayer] { world.addSublayer(layer) }
+        }
+        func place(_ area: CGRect, on screen: CGRect, top: CGFloat, scale: CGFloat) {
+            frame = area; self.screen = screen; live = true
+            panel.setFrame(CGRect(x: area.minX, y: top - area.maxY, width: area.width, height: area.height), display: false)
+            world.position = CGPoint(x: -area.minX, y: area.maxY)
+            for layer in [shade, body, mask, rim, glint, ring] as [CALayer] { layer.contentsScale = scale }
+            if !panel.isVisible { panel.orderFrontRegardless() }
+        }
+        func show(_ liquid: CGPath, _ light: CGPath, _ splash: (path: CGPath, age: CGFloat)?) {
+            let box = liquid.isEmpty ? CGRect.zero : liquid.boundingBoxOfPath.insetBy(dx: -2, dy: -2)
+            body.isHidden = liquid.isEmpty; body.frame = box // Only this small box is masked.
+            mask.position = CGPoint(x: -box.minX, y: -box.minY); mask.path = liquid
+            shade.path = liquid; rim.path = liquid; glint.path = light
+            ring.path = splash?.path
+            if let age = splash?.age { ring.lineWidth = 2.6 * (1 - age); ring.opacity = Float(1 - age * age) }
+        }
+        func clear() {
+            live = false; body.isHidden = true
+            for layer in [shade, mask, rim, glint, ring] { layer.path = nil }
+        }
+        func colour(_ colours: [CGColor], fade: Bool) {
+            if fade, live {
+                let change = CABasicAnimation(keyPath: "colors")
+                change.fromValue = body.presentation()?.colors ?? body.colors
+                change.duration = 0.18
+                body.add(change, forKey: "tint")
+            }
+            body.colors = colours
+        }
+    }
+}
+extension WandPointerTrail: WandPointerFeedback {}

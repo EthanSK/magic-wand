@@ -109,6 +109,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var writingButtons = WandWritingButtons()
     var handwriting: WandWritingSession?
     let screenshot=WandScreenshotGesture()
+    var touchLightVersion=0
     let circleOverlay=WandCircleOverlay()
     var screenshotTimer:Timer?
     let motionFilter=WandMotionFilter()
@@ -131,6 +132,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
+    private lazy var trail=WandPointerTrail()
     var nativeScroll=WandNativeScrollGesture()
     let calibrationFeedback=WandNavigationFeedback()
     let aimFeedback=WandNavigationFeedback()
@@ -558,7 +560,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
@@ -573,8 +575,29 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
         hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
+        // Read only from this Receiver session. Always write zero on
+        // reset as well as startup, even for a switch that is currently off.
+        // Switching a flag never chooses a historical implementation.
+        let previousDwell=dwell.autoClickVersion
+        motionFilter.stillnessVersion=settings.sessionNumber(.stillnessVersion,otherwise:0)
+        motionFilter.filteringVersion=settings.sessionNumber(.filteringVersion,otherwise:0)
+        motionFilter.orientation.upwardAimVersion=settings.sessionNumber(.upwardAimVersion,otherwise:0)
+        pointerInputPolicy.jolts.releaseVersion=settings.sessionNumber(.releaseVersion,otherwise:0)
+        heldScroll.earlyScrollVersion=settings.sessionNumber(.earlyScrollVersion,otherwise:0)
+        heldScroll.sustained.nativeCurveVersion=settings.sessionNumber(.nativeCurveVersion,otherwise:0)
+        motionFilter.clickVersion=settings.sessionNumber(.clickVersion,otherwise:0)
+        heldScroll.sustained.brakeVersion=settings.sessionNumber(.brakeVersion,otherwise:0)
+        heldScroll.sustained.relativeBrakeVersion=settings.sessionNumber(.relativeBrakeVersion,otherwise:0)
+        dwell.autoClickVersion=settings.sessionNumber(.autoClickVersion,otherwise:0)
+        heldScroll.sustained.smoothPageVersion=settings.sessionNumber(.smoothPageVersion,otherwise:0)
+        heldScroll.resizeVersion=settings.sessionNumber(.resizeVersion,otherwise:0)
+        heldScroll.notificationVersion=settings.sessionNumber(.notificationVersion,otherwise:0)
+        touchLightVersion=settings.sessionNumber(.touchLightVersion,otherwise:0)
+        circleOverlay.rainbowVersion=settings.sessionNumber(.rainbowVersion,otherwise:0)
+        if previousDwell != dwell.autoClickVersion {scheduleDwell()}
         if let virtual=senseVirtual, pointerInputPolicy.requiresTouch {
             virtual.setLayeredRecording(debugControlFlags[.layeredRecording] == true)
+            virtual.touchLightVersion=touchLightVersion
             virtual.touchLightEnabled = debugControlFlags[.touchLight] == true
             virtual.showTouch(pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime))
         }
@@ -623,6 +646,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true)
         heldScroll.clickAtPress = debugControlFlags[.clickAtPress] == true
+        if isSense && debugControlFlags[.pointerTrail] == true {
+            WandPointerEffects.sink=trail
+        } else if let sink=WandPointerEffects.sink {
+            sink.reset()
+            WandPointerEffects.sink=nil
+        }
         heldScroll.hasRelativeBrake = debugControlFlags[.relativeScrollBrake] == true
         controls.resumesAfterAdjustment=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.resumeHUDSelection] == true
         if !controls.resumesAfterAdjustment {pointerInputPolicy.resumesSelection=false}
@@ -2000,7 +2029,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // AppKit runs in parallel with the normal target probe. Only a
         // known resize cursor at the original press can overrule it, before
         // motion has been committed to scrolling or dragging. — GPT-6.3 Astra
-        let study=contextual && resize && hasNativeDragging ? WandResizeObservation():nil
+        let study=contextual && resize && hasNativeDragging && heldScroll.usesResizeCursor ? WandResizeObservation():nil
         if let study {
             resizeCounts["attempted",default:0]+=1
             DispatchQueue.main.async { [weak self] in
@@ -2021,7 +2050,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             }
         } else {
-            let reason = !contextual ? "otherMode":!resize ? "off":"dragOff"
+            let reason = !contextual ? "otherMode":!resize ? "off":!hasNativeDragging ? "dragOff":"accessibilityOnly"
             resizeCounts["skipped."+reason,default:0]+=1
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
@@ -2062,7 +2091,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if applied && drags && contextual && options.notifications && options.swipeBanners,
                    probe.bundleIdentifier=="com.apple.notificationcenterui",
                    probe.roles.contains(where:WandHoldTarget.notificationSubroles.contains) {
-                    self.heldScroll.bannerSwipe=true
+                    self.heldScroll.claimBanner()
                 }
                 if let study {
                     study.targetTime=study.micros();study.targetApplied=applied
@@ -2111,7 +2140,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let notificationCenter=probe.bundleIdentifier=="com.apple.notificationcenterui"
         var beamButton=false
         var current:AXUIElement?=hit
-        for _ in 0..<24 {
+        // Codex can wrap a scrollable area in over 24 generic groups.
+        // 31 roles reached the web area in local checks. Spend only the
+        // original background budget, stop at the first decisive role, and
+        // never delay input for a result. Unknown still permits scrolling.
+        let depthLimit=probe.bundleIdentifier=="com.openai.codex" ? 32:24
+        for _ in 0..<depthLimit {
             guard let item=current else{return finished("no-parent")}
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
             guard remaining>0 else{return finished("budget")}
@@ -2218,6 +2252,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard let level = row[kCGWindowLayer as String] as? Int, level >= 0,
                   (row[kCGWindowAlpha as String] as? Double ?? 1) > 0,
                   let pid = row[kCGWindowOwnerPID as String] as? pid_t,
+                  // Our transparent trail can be over the edge. It never owns a resize.
+                  !(pid == getpid() && level == CGWindowLevelForKey(.statusWindow)),
                   let bounds = row[kCGWindowBounds as String] as? [String: Any],
                   let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
             return .init(owner: pid, frame: frame)
@@ -2276,6 +2312,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
+        defer { if let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) } }
         if heldScroll.lastStepWasFine {
             // Keep diagonal page movement in one precise, unphased event.
             guard let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:x==0 ? 1:2,
@@ -2412,6 +2449,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
     func invalidatePointerMotion(padContactChanged:Bool=false) {
+        if !padContactChanged {WandPointerEffects.sink?.reset()}
         // A pad edge invalidates queued movement, but it isn't a release
         // of the mechanical switch. A thumb can land halfway through tap one.
         // Keep clicks steady still checks travel and the actual click location.
@@ -2711,6 +2749,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
             experiment.postedPointerEvent()
+            if !screenshot.ownsPointer {
+                WandPointerEffects.sink?.move(to:newPoint,dragging:buttons != 0)
+            }
         }
         movementCount += 1
         if movementCount == 1 || movementCount % 100 == 0 { log("MOVEMENT_REPORTS_POSTED", movementCount, "events", pointerEventsPosted) }
@@ -2962,7 +3003,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Scrolling and resolved single-hold drag targets always win.
         let repeatCandidate=pointerDrag && heldScroll.hasNativeMouseDrag && hasContextualMouseHold
         let tapGuard=pointerInputPolicy.hasNativeMouseDrag && (!heldScroll.active || repeatCandidate) ?
-            recenterGesture.tapGuard(at:sampledAt,dragging:pointerDrag):nil
+            recenterGesture.tapGuard(at:sampledAt,dragging:pointerDrag,version:motionFilter.clickVersion):nil
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
             resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
@@ -3023,7 +3064,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true);transition(to:1,at:heldScrollAnchor ?? deliveryPoint ?? .zero)}
                 if heldScroll.dragging {
                     let point=deliveryPoint ?? currentPointerOrigin()
-                    let moved=postPointerMove(dx:sample.x,dy:sample.y,from:point)
+                    let moved=postPointerMove(dx:heldScroll.reversesBanner ? -sample.x:sample.x,dy:sample.y,from:point)
                     if deliveryPoint != nil {deliveryPoint=moved}
                 }
             }
@@ -3216,6 +3257,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if op1Tap,button == .left,down,let event {
                 let sent=ProcessInfo.processInfo.systemUptime
                 WandInputTiming.shared.postedTap(at:sent)
+                WandPointerEffects.sink?.click(at:point)
                 if let result=op1Aim?.posted(event.location,at:sent) {
                     aimFeedback.showClickAim(result)
                 }

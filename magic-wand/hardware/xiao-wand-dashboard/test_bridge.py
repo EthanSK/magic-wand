@@ -348,6 +348,31 @@ class BridgeTests(unittest.TestCase):
   self.assertNotIn('hours',json.dumps(a.state()),'no runtime is invented')
  def trial_status(self):
   return {'pid':4242,'actionsPaused':False,'ready':True,'connected':True,'recording':False,'updatedAt':'2026-12-10T20:00:00Z','settings':{'sessionSupported':['pointerSmoothing'],'values':{'pointerSmoothing':True,'private':'secret'},'unavailable':{},'sessionOnly':[]}}
+ def test_preview_menu_from_running_controller_only(self):
+  status=self.trial_status()
+  keys=['pointerFiltering','filteringVersion']
+  status['settings'].update(sessionSupported=keys,sessionSelectable=keys,previews={
+    'pointerFiltering':dict(key='filteringVersion',labels=['First filter','Current filter']),
+    'unknown':dict(key='filteringVersion',labels=['New','Unknown'])},
+    values=dict(pointerFiltering=False,filteringVersion=0))
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text());request.unlink()
+   self.assertEqual(value['scope'],'session')
+   selected=value['settings']['filteringVersion']
+   status['settings']['values']['filteringVersion']=selected
+   status['settingsRequest']={'id':value['id'],'applied':['filteringVersion'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  for bad in [2,-1,True,'1']:
+   self.assertEqual(a.trial('filteringVersion',bad)[0],400)
+  for i in [1,0]:
+   code,result=a.trial('filteringVersion',i)
+   self.assertEqual(code,200)
+   flags=result['state']['features']['settings']
+   self.assertEqual(flags['values'],dict(pointerFiltering=False,filteringVersion=i))
+   self.assertEqual(list(flags['previews']),['pointerFiltering'])
  def test_sensor_rate_trial_only_from_native_list(self):
   status=self.trial_status()
   status['settings'].update(sessionSupported=['sensorRate'],sessionSelectable=['sensorRate'],sensorRates=[104,208,416],values={'sensorRate':416})
