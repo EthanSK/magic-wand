@@ -350,9 +350,39 @@ timing.aim(still:true,tap:true,subpixel:true)
 timing.aim(still:true,tap:false,subpixel:false)
 timing.aim(still:false,tap:false,subpixel:true)
 timing.aim(still:false,tap:false,subpixel:false)
+timing.droppedJolt()
 let heldOnly=timing.delay(at:121)!
-precondition(heldOnly==["events":0,"stillnessHeld":1,"tapHeld":1,"belowPixel":1,"otherZero":1])
+precondition(heldOnly==["events":0,"stillnessHeld":1,"tapHeld":1,"belowPixel":1,"otherZero":1,"joltDrops":1])
 timing.posted(start:120.003,end:120.004,immediate:true)
 let mixedDelay=timing.delay(at:121)!
 precondition(mixedDelay["events"]==1 && mixedDelay["tapHeld"]==1 && abs(mixedDelay["max"]!-4)<0.001)
 precondition(timing.delay(at:130)==nil)
+
+// Only real release-to-post pairs count. Neither a hand's press time nor
+// time spent moving the pointer contributes to the Mac's click delay.
+timing.reset()
+timing.received(at:140,started:140.0002)
+timing.recognisedTap(duration:nil,at:140.001);timing.postedTap(at:140.002)
+timing.recognisedTap(duration:0,at:140.001);timing.postedTap(at:140.002)
+timing.recognisedTap(duration:0.1,at:140.001);timing.postedTap(at:140.0005)
+timing.recognisedTap(duration:0.1,at:140.001) // failed event creation
+timing.delivered(seconds:0.002)
+timing.postedTap(at:140.004)
+precondition(timing.delay(at:141)==nil)
+timing.received(at:141,started:141.0002)
+timing.recognisedTap(duration:0.13,at:141.001);timing.postedTap(at:141.0015)
+timing.postedTap(at:141.002) // duplicate
+timing.delivered(seconds:0.003)
+let clickOnly=timing.delay(at:142)!
+precondition(clickOnly["events"]==0 && clickOnly["max"]==nil && clickOnly["clicks"]==1)
+timing.received(at:142,started:142.001)
+timing.recognisedTap(duration:0.17,at:142.003);timing.postedTap(at:142.0045)
+timing.posted(start:142.006,end:142.007,immediate:true)
+timing.delivered(seconds:0.008)
+let withClicks=timing.delay(at:143)!
+precondition(withClicks["events"]==1 && withClicks["clicks"]==2)
+for (key,ms) in ["press":150.0,"recognise":2.0,"dispatch":1.0,"max":7.0] {
+    precondition(abs(withClicks[key]!-ms)<0.001)
+}
+precondition(timing.delay(at:151)?["clicks"]==1 && timing.delay(at:152)==nil)
+timing.reset();precondition(timing.delay(at:143)==nil)

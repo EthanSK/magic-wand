@@ -2680,7 +2680,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Older non-touch devices retain their existing HUD ownership.
         guard pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD) else{return point}
         if pointerInputPolicy.jolts.armed && !hudSession && !screenshot.ownsPointer &&
-            !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) {return point}
+            !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) {
+            WandInputTiming.shared.droppedJolt()
+            return point
+        }
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
         let point=delivery.point
@@ -2700,7 +2703,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let event=Self.mouseMovementEvent(buttons:buttons,from:point,to:newPoint) {
             let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
-            WandInputTiming.shared.posted(start:start,end:ProcessInfo.processInfo.systemUptime,immediate:immediate)
+            // The ordinary movement average excludes drags and pen strokes.
+            WandInputTiming.shared.posted(start:start,end:ProcessInfo.processInfo.systemUptime,
+                immediate:immediate && buttons==0 && !screenshot.ownsPointer)
             pointerOrigin.moved(from:point,to:newPoint,now:ProcessInfo.processInfo.systemUptime)
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
@@ -2858,6 +2863,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if manualTap && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer && AXIsProcessTrusted() {
             // No double-click delay: the existing physical-time double/triple
             // recogniser follows this release and keeps its recenter/screenshot.
+            WandInputTiming.shared.recognisedTap(duration:physicalDuration,at:ProcessInfo.processInfo.systemUptime)
             let point=currentPointerOrigin()
             transition(to:1,at:point,op1Tap:true);transition(to:0,at:point)
             senseVirtual?.clickLight();log("MANUAL_TAP_CLICK")
@@ -3199,7 +3205,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Compare only the point sent for an accepted physical tap. Exclude
             // native drags, shortcuts, automatic clicks and failed event creation.
             if op1Tap,button == .left,down,let event {
-                if let result=op1Aim?.posted(event.location,at:ProcessInfo.processInfo.systemUptime) {
+                let sent=ProcessInfo.processInfo.systemUptime
+                WandInputTiming.shared.postedTap(at:sent)
+                if let result=op1Aim?.posted(event.location,at:sent) {
                     aimFeedback.showClickAim(result)
                 }
             }

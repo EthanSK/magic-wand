@@ -210,12 +210,20 @@
   </div>
   <details class="delay-budget" id="delay-budget">
     <summary>
-      <span class="delay-heading"><strong>Pointer delay</strong>Hand to screen · Not measured</span>
-      <span class="delay-reading">Receiver average <strong id="delay-total">—</strong></span>
-      <span class="delay-reading">Slowest move <strong id="delay-peak">—</strong></span>
-      <span class="delay-info"><span id="delay-status">Waiting for movement</span><span>See breakdown</span></span>
+      <span class="delay-heading">Receiver delay <span id="delay-status">Waiting for the Receiver</span><span class="delay-more">See breakdown</span></span>
+      <span class="delay-main">
+        <span class="delay-reading">Pointer movement <strong id="delay-total">—</strong>Reading received → move sent</span>
+        <span class="delay-reading">Physical click <strong id="delay-click">—</strong>Release received → click sent</span>
+        <span class="delay-reading">Button held <strong id="delay-press">—</strong>Press → release</span>
+      </span>
+      <span class="delay-context" id="delay-context" hidden>
+        <span><b>Movement</b> · <span id="delay-motion-note"></span></span>
+        <span><b>Taps</b> · <span id="delay-click-note"></span></span>
+      </span>
+      <span class="delay-limit">Total hand-to-screen delay isn’t measured.</span>
     </summary>
-    <p id="delay-scope"><b>While moving</b> · From a reading arriving on your Mac to the Receiver sending the move. This excludes the Wand, connection and display.</p>
+    <p id="delay-scope">The Receiver measures its work on your Mac. It can’t time the sensor, connection, app or display. The settings below can overlap, so their times don’t add up.</p>
+    <h3>Pointer movement</h3>
     <div class="delay-parts">
       <span>Waiting on the Mac <b id="delay-queue">—</b></span>
       <span>Processing input <b id="delay-process">—</b></span>
@@ -223,18 +231,28 @@
     </div>
     <p id="delay-window"></p>
     <p><b>When you start</b> · A tiny move can take several readings to register. Time before the first move isn’t measured.</p>
-    <div id="delay-counts" hidden>
-      <h3>Readings with no pointer movement · Last 10 seconds</h3>
+    <ul id="delay-movement-effects"></ul>
+    <h3>Physical click</h3>
+    <p id="delay-click-window"></p>
+    <div class="delay-parts">
+      <span>Release received → tap recognised <b id="delay-recognise">—</b></span>
+      <span>Tap recognised → click sent <b id="delay-dispatch">—</b></span>
+    </div>
+    <p>Button held is the time your finger spent pressing. A short tap can click before the hold threshold. Ignored movement never plays back.</p>
+    <ul id="delay-click-effects"></ul>
+    <details id="delay-counts" hidden>
+      <summary>Readings with no pointer movement · Last 10 seconds</summary>
       <div class="delay-parts">
         <span>Held as wobble <b id="delay-still">—</b></span>
         <span>Held for clicks <b id="delay-taps">—</b></span>
+        <span hidden>Jolts discarded <b id="delay-jolts">—</b></span>
         <span>Under one pixel <b id="delay-pixels">—</b></span>
         <span>Other <b id="delay-other">—</b></span>
       </div>
-    </div>
+    </details>
     <details id="delay-by-action">
-      <summary>Delays by action</summary>
-      <p>Some waits overlap. Click and scroll timings don’t add to ordinary pointer movement.</p>
+      <summary>Other actions</summary>
+      <p>Automatic clicks and scroll speed changes have their own timings.</p>
       <ul id="delay-effects"></ul>
     </details>
   </details>

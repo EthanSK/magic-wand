@@ -19,6 +19,9 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(a.features(mixed)['pointerDelay'],{**delay,**counts})
   held=dict(status,pointerDelay={'events':0,**counts})
   self.assertEqual(a.features(held)['pointerDelay'],held['pointerDelay'])
+  onlyJolts=dict.fromkeys(['events',*counts],0)
+  onlyJolts['joltDrops']=5
+  self.assertEqual(a.features(dict(status,pointerDelay=onlyJolts))['pointerDelay'],onlyJolts)
   for bad in [dict(events=0,stillnessHeld=5),dict.fromkeys(['events',*counts],0),
               {**held['pointerDelay'],'max':0},{**held['pointerDelay'],'tapHeld':True},
               {**held['pointerDelay'],'belowPixel':-1},{**held['pointerDelay'],'otherZero':100001}]:
@@ -31,6 +34,21 @@ class BridgeTests(unittest.TestCase):
   a.wall=lambda:stamp+8
   self.assertNotIn('pointerDelay',a.features(status))
   self.assertNotIn('pointerDelay',a.features(held))
+ def test_physical_tap_needs_both_mac_stages_but_no_pointer_move(self):
+  status=dict(updatedAt='2026-12-10T20:00:00Z',connected=True,ready=True,actionsPaused=False)
+  stamp=calendar.timegm(time.strptime(status['updatedAt'],'%Y-%m-%dT%H:%M:%SZ'))
+  a=ActionControl(wall=lambda:stamp+1)
+  click=dict(events=0,clicks=4,press=143.7,recognise=0.5,dispatch=0.12)
+  self.assertEqual(a.features(dict(status,pointerDelay={**click,'other':8}))['pointerDelay'],click)
+  both=dict(click,events=2,queue=0.2,process=0.1,post=0.05,max=1.2)
+  self.assertEqual(a.features(dict(status,pointerDelay=both))['pointerDelay'],both)
+  for k,v in [('clicks',True),('clicks',0),('dispatch',-1),('press',0),('recognise',float('nan'))]:
+   self.assertNotIn('pointerDelay',a.features(dict(status,pointerDelay={**click,k:v})))
+   self.assertNotIn('clicks',a.features(dict(status,pointerDelay={**both,k:v}))['pointerDelay'])
+  for change in [dict(connected=False),dict(ready=False),dict(actionsPaused=True)]:
+   self.assertNotIn('pointerDelay',a.features({**status,'pointerDelay':click,**change}))
+  a.wall=lambda:stamp+8
+  self.assertNotIn('pointerDelay',a.features(dict(status,pointerDelay=click)))
  def test_pose_metadata_leaves_raw_signals_alone(self):
   raw=dict(packet(),micros=4294967295,poseAxes='nypxpz',priorUp=[0,0,-1])
   self.assertEqual(validate(raw),raw)

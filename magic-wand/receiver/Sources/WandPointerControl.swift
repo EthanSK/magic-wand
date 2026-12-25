@@ -1183,6 +1183,21 @@ struct WandTapGuard:Equatable {
     let repeating:Bool
     struct Displacement {
         private var anchor:Double?,dx=0.0,dy=0.0,largest=0.0,escaped=false
+        // A second press can be the start of a very small selection. Look
+        // for continuous progress, including when it starts after a bump.
+        // No timer, no speed escape and no replay of the protected travel.
+        private var runX=0.0,runY=0.0,path=0.0,peak=0.0
+        private mutating func fineDrag(_ a:Double,_ b:Double)->Bool {
+            let step=hypot(a,b)
+            if step>0.10 || a*runX+b*runY < 0 {
+                runX=0;runY=0;path=0;peak=0
+            }
+            // One abrupt kick must not count as a head start.
+            guard step<=0.10 else{return false}
+            runX+=a;runY+=b;path+=step;peak=max(peak,step)
+            let net=hypot(runX,runY)
+            return net>=0.18 && net>=path*0.86 && peak<=net*0.26
+        }
         mutating func blocks(_ state:WandTapGuard?,x:Double,y:Double,dt:Double)->Bool {
             guard let state else { self=Self();return false }
             if anchor != state.anchor {self=Self();anchor=state.anchor}
@@ -1195,7 +1210,8 @@ struct WandTapGuard:Equatable {
             // The release-bump test can span just over seven degrees.
             // A press already owns selection, so a smaller reach is enough.
             let distance=state.repeating ? 2.4:8.0
-            escaped=reach>=distance && reach-largest>=distance*0.5
+            escaped=(state.repeating && fineDrag(a,b)) ||
+                (reach>=distance && reach-largest>=distance*0.5)
             return !escaped
         }
     }
@@ -3817,17 +3833,19 @@ final class WandInputTiming {
         var second=0,callbacks=0,frames=0,readings=0,raw=0,posts=0
         var gapMS=0.0,queueMS=0.0,batchMS=0.0,relativeAgeMS=0.0,frameMS=0.0,postMS=0.0,scanMS=0.0
         var longestPostGapMS=0.0,touchFrames=0,buttonFrames=0
-        var stillnessHeld=0,belowPixel=0,tapHeld=0,otherZero=0
+        var stillnessHeld=0,belowPixel=0,tapHeld=0,otherZero=0,joltDrops=0
         var immediate=0, waitSum=0.0, workSum=0.0, sendSum=0.0, slowestMS=0.0
+        var taps=0, pressSum=0.0, recogniseSum=0.0, dispatchSum=0.0
     }
     // Ethan's total is for ONE path, from the Mac callback through the
     // return from CGEvent.post. Never add unrelated worst cases. A timer
     // tick, an old buffered step and a new report are not interchangeable.
     private var delivery:(arrival:Double,started:Double)?
+    private var recognised:(held:Double,at:Double)?
     private var bucket=Window(),lastCallback:Double?,lastPost:Double?
     private(set) var history=[Window]()
     var publish:(([Window])->Void)?
-    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;delivery=nil;history=[]}
+    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;delivery=nil;recognised=nil;history=[]}
     func received(at arrival:Double,started:Double) {
         let second=Int(started)
         if bucket.callbacks>0 && second != bucket.second {
@@ -3839,11 +3857,11 @@ final class WandInputTiming {
         bucket.second=second;bucket.callbacks+=1
         if let lastCallback {bucket.gapMS=max(bucket.gapMS,1000*(arrival-lastCallback))}
         lastCallback=arrival
-        delivery=(arrival,started)
+        delivery=(arrival,started);recognised=nil
         bucket.queueMS=max(bucket.queueMS,1000*(started-arrival))
     }
     func delivered(seconds:Double) {
-        delivery=nil
+        delivery=nil;recognised=nil
         bucket.batchMS=max(bucket.batchMS,1000*seconds)
     }
     func frame(readings:Int,age:Double,elapsed:Double,touch:Bool,button:Bool) {
@@ -3864,6 +3882,26 @@ final class WandInputTiming {
         else {bucket.otherZero+=1}
     }
     func scan(seconds:Double){bucket.scanMS=max(bucket.scanMS,seconds*1000)}
+    // A screen jolt is dropped after the aim filter produced a real step.
+    func droppedJolt(){bucket.joltDrops+=1}
+    // A physical tap clicks on release. The hand's press duration and
+    // the Mac's work on that release are different clocks. Never add an
+    // assumed transport time or the hold threshold to either measurement.
+    func recognisedTap(duration:Double?,at time:Double) {
+        recognised=nil
+        // A press recovered from the board counter has duration zero.
+        guard let duration,duration.isFinite,duration>0,let d=delivery,
+              d.arrival.isFinite,d.arrival<=d.started,d.started<=time else{return}
+        recognised=(duration,time)
+    }
+    func postedTap(at end:Double) {
+        defer {recognised=nil}
+        guard let tap=recognised,let d=delivery,tap.at<=end,end.isFinite else{return}
+        bucket.taps+=1
+        bucket.pressSum+=1000*tap.held
+        bucket.recogniseSum+=1000*(tap.at-d.arrival)
+        bucket.dispatchSum+=1000*(end-tap.at)
+    }
     func posted(start:Double,end:Double,immediate:Bool=false) {
         bucket.posts+=1;bucket.postMS=max(bucket.postMS,(end-start)*1000)
         if let lastPost {bucket.longestPostGapMS=max(bucket.longestPostGapMS,(end-lastPost)*1000)}
@@ -3880,23 +3918,30 @@ final class WandInputTiming {
     func delay(at now:Double)->[String:Double]? {
         let second=Int(now)
         var n=0.0,wait=0.0,work=0.0,send=0.0,peak=0.0
-        var still=0,tap=0,pixel=0,other=0
+        var still=0,tap=0,pixel=0,other=0,jolts=0
+        var clicks=0.0,press=0.0,recognise=0.0,dispatch=0.0
         func add(_ b:Window) {
             guard b.second<=second,b.second>second-10 else{return}
             still+=b.stillnessHeld;tap+=b.tapHeld;pixel+=b.belowPixel;other+=b.otherZero
+            jolts+=b.joltDrops
+            clicks+=Double(b.taps);press+=b.pressSum;recognise+=b.recogniseSum;dispatch+=b.dispatchSum
             n+=Double(b.immediate);wait+=b.waitSum;work+=b.workSum;send+=b.sendSum
             peak=max(peak,b.slowestMS)
         }
         add(bucket)
         for b in history.suffix(9) {add(b)}
-        guard n>0 || still+tap+pixel+other>0 else{return nil}
+        guard n>0 || clicks>0 || still+tap+pixel+other+jolts>0 else{return nil}
         // A reading that produced no pointer event is a count, not a
         // duration. Do not report a made-up zero millisecond latency.
         var result=["events":n,"stillnessHeld":Double(still),"tapHeld":Double(tap),
-                    "belowPixel":Double(pixel),"otherZero":Double(other)]
+                    "belowPixel":Double(pixel),"otherZero":Double(other),"joltDrops":Double(jolts)]
         if n>0 {
             result["queue"]=wait/n;result["process"]=work/n
             result["post"]=send/n;result["max"]=peak
+        }
+        if clicks>0 {
+            result["clicks"]=clicks;result["press"]=press/clicks
+            result["recognise"]=recognise/clicks;result["dispatch"]=dispatch/clicks
         }
         return result
     }

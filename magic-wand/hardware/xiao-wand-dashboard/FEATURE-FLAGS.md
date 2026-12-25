@@ -114,11 +114,13 @@ If a temporary choice differs from the default, the card highlights
 **Ease back to slow down** works separately. Flick down and keep holding.
 Ease back up a little, right away or after a pause. The page keeps going
 down. Move farther back to keep slowing down. Hold still to keep that speed.
-Only a firm flick up reverses this scroll. Let go to start a new one.
+With **Reverse gradually or quickly** on, keep easing up to pass through
+a stop and gradually reverse. Match your first stroke to reverse quickly.
+With that option off, a firm flick up reverses this scroll. Let go to start a new one.
 Direct scrolling follows your hand instead and bypasses both speed controls.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
-behaviour. **Fine scroll steps** starts off. **Draw to screenshot** starts on.
+behaviour. **Fine scroll steps** starts on in More. **Draw to screenshot** starts on.
 On a confirmed scroll area, a steady vertical stroke can qualify early even
 at low speed. A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
 steps at up to ten lines per second. Apps can interpret wheel and pixel events

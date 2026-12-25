@@ -1273,32 +1273,47 @@ function renderOffset(zero){
   const direction={zero:'No offset.',toward:'Toward you.',away:'Away from you.',arrow:'The arrow shows the offset direction.'}[kind];
   biasTip.textContent=(zero.saved?'Saved':'Current')+' gyro offset · board axes (°/s)\n'+degrees+'\n'+direction+' The view subtracts these rates from the raw readings. The charts stay raw.';
 }
-controlHint(document.querySelector('#delay-budget > summary'),'See what the Receiver measured and which readings didn’t move the pointer.');
-controlHint(document.querySelector('#delay-by-action > summary'),'See when each setting can add a delay and which waits overlap.');
+controlHint(document.querySelector('#delay-budget > summary'),'Compare movement and click timings. See which settings can slow movement and which waits overlap.');
+controlHint(document.querySelector('#delay-counts > summary'),'See how often the pointer stayed still. These counts can’t tell you how long a move took.');
+controlHint(document.querySelector('#delay-by-action > summary'),'See timings for scrolling and automatic clicks.');
 let delaySource,delayLive,delayEffects;
 function renderDelay(view){
   if(actions===delaySource&&view.live===delayLive)return;
   delaySource=actions;delayLive=view.live;
   const result=delayBreakdown(actions,view);
-  setLabel('delay-total',result.average??'—');setLabel('delay-peak',result.peak??'—');
-  setLabel('delay-status',result.average?'Last 10 seconds':result.total);
+  const {click}=result,ready=view.live&&!actions.paused;
+  setLabel('delay-total',result.average??'—');
+  setLabel('delay-click',click?.average??'—');setLabel('delay-press',click?.held??'—');
+  setLabel('delay-recognise',click?.recognise??'—');setLabel('delay-dispatch',click?.dispatch??'—');
+  setLabel('delay-status',ready?'Averages · Last 10 seconds':result.total);
+  $('delay-context').hidden=!ready;
+  setLabel('delay-motion-note',result.motionNote);setLabel('delay-click-note',result.clickNote);
+  setLabel('delay-click-window',click?`${click.count} short ${click.count===1?'tap':'taps'} sent on release. Drags and automatic clicks are excluded.`:
+    ready?'No recent tap measured. Press and release the mouse button once.':result.total);
   setLabel('delay-window',result.sample);
   $('delay-counts').hidden=!result.counts;
+  $('delay-jolts').parentElement.hidden=result.jolts===null;
+  if(result.jolts!==null)setLabel('delay-jolts',String(result.jolts));
   if(result.counts)['still','taps','pixels','other'].forEach((id,i)=>setLabel('delay-'+id,String(result.counts[i])));
   ['queue','process','post'].forEach((part,i)=>setLabel('delay-'+part,result.parts[i]));
   // Don't rebuild links on telemetry updates. A reader may be hovering or using Tab.
-  const key=JSON.stringify(result.effects);
+  const key=JSON.stringify([ready,result.effects]);
   if(key===delayEffects)return;
   delayEffects=key;
-  const list=$('delay-effects');
-  list.replaceChildren(...result.effects.map(({id,time,relationship})=>{
+  const row=id=>{
+    const {time,relationship}=result.effects.find(e=>e.id===id);
     const item=document.createElement('li'),detail=document.createElement('span');
     const when=view.flags.find(f=>f.id===id)?.delay?.when;
     detail.textContent=[when,time,relationship].filter(Boolean).join(' · ');
     item.append(flagLink(id,false),detail);
     return item;
-  }));
-  if(!result.effects.length)list.textContent=view.live?'No timing settings are active.':'Connect to see active settings.';
+  };
+  for(const [group,ids] of Object.entries(result.groups)){
+    const list=$(group==='other'?'delay-effects':'delay-'+group+'-effects');
+    list.replaceChildren(...ids.map(row));
+    list.hidden=!ids.length;
+  }
+  $('delay-by-action').hidden=!result.groups.other.length;
 }
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;

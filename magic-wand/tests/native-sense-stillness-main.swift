@@ -214,7 +214,7 @@ for hz in [104,167,208,416] {
         for i in 1...Int(190000/us) {
             let at=Double(i*us)/1e6
             let delta=move(0.17+at,speed==0 ? (i==1 ? 400:0):speed,true)
-            if at*speed<2.399 {precondition(delta==0)}
+            if at*speed<0.179 {precondition(delta==0)}
             moved=moved || delta != 0
         }
         precondition(moved == (speed>0))
@@ -226,6 +226,28 @@ for hz in [104,167,208,416] {
         precondition(g.tapGuard(at:0.671,dragging:false)==nil)
         precondition(move(0.68,0)==0,"no catch-up")
     }
+ }
+}
+// A small selection used to lose up to 2.4 degrees. No fixed delay:
+ // at 2 degrees per second we should see movement within a tenth of a second.
+for hz in [104,167,208,416] {
+ let dt=1/Double(hz)
+ let held=WandTapGuard(anchor:1,repeating:true)
+ for sign in [-1.0,1] {
+    var drag=WandTapGuard.Displacement(),bump=drag,still=drag,between=drag
+    let lifted=WandTapGuard(anchor:2,repeating:false)
+    var first:Double?
+    for i in 1...Int(0.21/dt) {
+        let dy=i%2==1 ? 0.7 : -0.7
+        let blocked=drag.blocks(held,x:sign*2,y:dy,dt:dt)
+        if !blocked && first==nil {first=Double(i)*dt}
+        precondition(bump.blocks(held,x:i==1 ? sign*400:0,y:0,dt:dt))
+        precondition(still.blocks(held,x:sign*dy*12,y:dy*5,dt:dt))
+        precondition(between.blocks(lifted,x:sign*2,y:dy,dt:dt))
+    }
+    precondition(first != nil && first! <= 0.101)
+    precondition(drag.blocks(lifted,x:0,y:0,dt:dt))
+    precondition(!drag.blocks(nil,x:0,y:0,dt:dt))
  }
 }
 for gap in [0.070,0.199,0.200,0.201,0.299,0.300,0.301] {

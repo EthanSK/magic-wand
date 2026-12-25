@@ -217,7 +217,7 @@ const experiments={
   "pulse-speed":"Scroll slowly, then quickly. Recording and scrolling can pulse independently on the same light.",
   "better-taps":"Lift between taps. The pointer centres as soon as you lift the second time. Two short aiming touches can do this by accident.",
   "relative-brake":"Try the same return after a slow start and a fast one. It can reverse the first and slow the second.",
-  'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. Match your starting speed to reverse if Match your first stroke to reverse is on. Otherwise flick back firmly. A sideways swipe still goes to the app.',
+  'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. With Reverse gradually or quickly on, keep easing back to turn slowly or match your starting speed to turn quickly. Otherwise flick back firmly. A sideways swipe still goes to the app.',
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
   'native-curve':'Flick twice in the same direction. The second boost builds over 80 ms. Pause your hand, then move slowly the same way to slow down. Turn this off for the whole boost at once.',
   'op1-aim':'Tap a small target and check the distance in the pop-up. This measures movement without correcting it. Turn it off to stop measuring.',
@@ -274,6 +274,8 @@ const updatedAt=new Map([
   [1797992258,'smooth-page','Kept sideways swipes available.'],
   [1798045745,'single-resize','Added the resize arrow check.'],
   [1798158058,'native-curve','Off by default. The opposite-direction brake works independently.'],
+  [1798160041,'fine-page','On by default to smooth out very slow scrolling.'],
+  [1798160041,'jolt','A steady second press can start a small selection sooner.'],
   [1798158250,'relative-brake','Keep easing back through a stop to change direction gradually.'],
   [1798158240,'stillness','Follow the distance you cover, even when your speed varies.'],
   [1798046822,'native-curve','A slower stroke can slow down a fast scroll.'],
@@ -495,7 +497,8 @@ const decisionHistory=Object.freeze({
   ],
   "fine-page": [
     "12 Dec 2026 · Started on to make slow scrolling feel less jerky.",
-    "13 Dec 2026 · Changed the default to off. Smooth scrolling was already handling the small steps."
+    "13 Dec 2026 · Changed the default to off. Smooth scrolling was already handling the small steps.",
+    "25 Dec 2026 · Back on by default. At very low speeds the page moved in jumps while Smooth scrolling was off."
   ],
   "circle-shot": [
     "12 Dec 2026 · Kept drawing on to use the top-left key for screenshots without a triple-click."
@@ -657,7 +660,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "touchToMove": "Off lets the pointer follow your hand without touching the pad. The black strip then can’t hold it still before and after a scroll.",
   "touchToAimHUD": "Off lets you aim while holding the HUD button without touching the pad. Touch and click in the open HUD can still require touch after release.",
   "nativeDragging": "Hold on a resize arrow or a control that can’t scroll to drag it. On a page, tap then hold to drag. Off prevents a hold from dragging. It does not change pointer speed.",
-  "heldScrolling": "A tap still clicks. Hold to scroll on a page, or tap then hold to drag. If the Accessibility API confirms there’s no scrolling here, a hold drags instead. If the Mac can’t identify the target, the Wand keeps scrolling available after 220 ms. Shorter presses can still click. Without Accessibility permission the Wand can’t reliably control other apps. Off lets you drag on a scrollable page.",
+  "heldScrolling": "This decides what holding the button does. To slow down or turn around, see Ease back to slow down. A tap still clicks. Hold to scroll on a page, or tap then hold to drag. If the Accessibility API confirms there’s no scrolling here, a hold drags instead. If the Mac can’t identify the target, you can still scroll after 220 ms. A missing reply, a timeout or too many nested controls all count as unknown. Shorter presses can still click. Without Accessibility permission the Wand can’t reliably control other apps. Off lets you drag on a scrollable page.",
   "flickScroll": "Only Control V1 uses this gesture. V2 and V3 use the mouse button.",
   "quietMouseHold": "Touch to move takes priority. Lift your finger to stop the pointer.",
   "tapToClick": "Off means you click with the mouse button yourself.",
@@ -678,7 +681,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
   "nativeScrollCurve": "This only changes speed in the same direction. Moving back uses a separate switch. A second flick adds speed over 80 ms. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
   "smoothPageScroll": "Turning this on switches off Speed up or slow down in the same direction. With both off, the Wand applies the full boost immediately. For smaller steps at low speed, try Fine scroll steps.",
-  "finePageScroll": "More steps when moving slowly. Fast movement and sideways swipes stay the same.",
+  "finePageScroll": "At two lines a second, whole lines can arrive half a second apart. After the first line, the Wand sends up to ten smaller pixel steps per line at the same speed. The app decides how to display them. Fast scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Off uses your line colour from Settings. Previous strokes keep their original colour.",
   "circleScreenshot": "You can draw an open shape. The screenshot includes everything between the four outermost points.",
   "automaticCalibration": "Checks all three directions while resting. Off keeps your last calibration.",
@@ -701,7 +704,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "fractionalPointer": "Off drops the fraction left after each movement. Very small moves can disappear.",
   "longGapProtection": "On counts at most 25 ms of a 50 ms gap at the usual limit. That can shorten a steady move. Off counts the full gap, which can overshoot if your speed changed. Neither waits for a reading.",
   "dropJoltGuard": "On release, a sharp kick straight up is ignored for up to 16 ms, a kick at 30° for 8 ms and a sideways move for none. Keep clicks steady handles the longer pause between taps. Up means up on screen, even when you twist the Wand. It never delays the drop.",
-  "buttonJoltGuard": "After each tap the pointer stays put for up to 300 ms. The start of a repeat press is protected for up to 220 ms. Move about 8° to break out between taps, or 2.4° while holding a repeat press to start a drag sooner. Holding still detection handles tiny movements while aiming. Better double tap detection only helps you centre the pointer. A single sharp jolt is ignored. Off lets you drag immediately.",
+  "buttonJoltGuard": "After each tap the pointer stays put for up to 300 ms. The start of a repeat press is protected for up to 220 ms. Between taps, move about 8° to take control. On the next press, a short, steady movement can start a fine drag from where you are. The Wand discards the first tiny movement so the pointer won’t jump. Holding still detection handles tiny movements while aiming. Better double tap detection only helps you centre the pointer. A single sharp jolt is ignored. Off lets you drag immediately.",
   "swapBottomKeys": "Off restores the bottom-left HUD and bottom-right Agent Flow buttons."
 };
 
@@ -730,17 +733,36 @@ export function delayBreakdown(actions,view){
   const data=view.live&&!actions.paused&&actions.features?.pointerDelay;
   const keys=['queue','process','post'];
   const valid=Number.isInteger(data?.events)&&data.events>0&&[...keys,'max'].every(k=>Number.isFinite(data[k])&&data[k]>=0);
-  const effects=view.live?view.flags.filter(f=>f.state==='on'&&f.delay).sort((a,b)=>a.delay.rank-b.delay.rank).map(f=>({
+  const active=view.live&&!actions.paused?view.flags.filter(f=>f.state==='on'&&f.delay).sort((a,b)=>a.delay.rank-b.delay.rank):[];
+  const effects=active.map(f=>({
     id:f.id,time:[f.delay.badge,f.delay.contribution].filter(Boolean).join(' · '),relationship:f.delay.combines
-  })):[];
+  }));
+  // Ethan wants the flags he can feel during ordinary travel and a real
+  // click first. Automatic clicks and scroll curves run on different paths.
+  const groups={movement:[],click:[],other:[]},motion=[];
+  for(const f of active){
+    if(['smoothing','output-interpolation','filtering','playback','stillness'].includes(f.id)){
+      groups.movement.push(f.id);
+      motion.push(f.id==='stillness'?f.delay.badge+' after a stop':f.id==='smoothing'?f.delay.contribution:f.delay.badge);
+    }else if(['jolt','drop-guard','scroll'].includes(f.id))groups.click.push(f.id);
+    else groups.other.push(f.id);
+  }
+  const guard=active.find(f=>f.id==='jolt');
+  const press=Number.isSafeInteger(data?.clicks)&&data.clicks>0&&data.press>0&&
+      ['press','recognise','dispatch'].every(k=>Number.isFinite(data[k])&&data[k]>=0);
+  const click=press?{count:data.clicks,held:ms(data.press),average:ms(data.recognise+data.dispatch),
+    recognise:ms(data.recognise),dispatch:ms(data.dispatch)}:null;
   const idle=!view.live?'Waiting for the Receiver':actions.paused?'Actions paused':'Waiting for movement';
   // Held readings can explain a slow start, but don't tell us when the
   // hand started moving. Never turn their count into a time or add it here.
   const counts=['stillnessHeld','tapHeld','belowPixel','otherZero'].map(k=>data?.[k]);
   const hasCounts=(valid||data?.events===0)&&counts.every(n=>Number.isSafeInteger(n)&&n>=0);
   const average=valid?ms(data.queue+data.process+data.post):null;
-  return {effects,parts:keys.map(key=>valid?ms(data[key]):'—'),
+  return {effects,groups,click,parts:keys.map(key=>valid?ms(data[key]):'—'),
+    motionNote:motion.join(' · ')||'No active movement delay flags',
+    clickNote:guard?guard.delay.contribution:'A short tap clicks on release',
     average,peak:valid?ms(data.max):null,counts:hasCounts?counts:null,
+    jolts:hasCounts&&Number.isSafeInteger(data.joltDrops)&&data.joltDrops>=0?data.joltDrops:null,
     total:valid?average+' average':idle,
     sample:valid?`${data.events} immediate ${data.events===1?'move':'moves'} in the last 10 seconds · Slowest ${ms(data.max)}. Buffered and timed output is excluded.`:
       'Only immediate pointer moves count. A pause or a missing reading isn’t a zero.'};
@@ -768,7 +790,9 @@ export function receiverFeatures(actions,ageMs=0){
   // Ethan calls moving a flag to More "demoting". The delay remains
   // visible there. These explicit placements override general prominence.
   const demoted=new Set(movedToMore);
-  const large=new Set(["update-room","hud-aim","hud-follow-up","pulse-speed","better-taps","relative-brake",'scroll-brake','shot-preview','direct-scroll','resume-hud','hud-colours','parked-hud','scroll-direction-lock','header-drag','control-drag','notification-drag','beam-drag','early-scroll','elevation-gain','native-curve','desk-calibration','gyro-rotation','upward-aim','pad-free-double','stillness','single-resize','jolt','sensor-step-limit','filtering']);
+  // New flags start in More. A delay badge explains a cost independently
+  // of placement. Keep earlier pins, including Hold to scroll, in place.
+  const large=new Set(["smoothing","scroll","drop-guard","update-room","hud-aim","hud-follow-up","pulse-speed","better-taps","relative-brake",'scroll-brake','shot-preview','direct-scroll','resume-hud','hud-colours','parked-hud','scroll-direction-lock','header-drag','control-drag','notification-drag','beam-drag','early-scroll','elevation-gain','native-curve','desk-calibration','gyro-rotation','upward-aim','pad-free-double','stillness','single-resize','jolt','sensor-step-limit','filtering']);
   const older=new Set(['fine-page','flick','quiet-hold','output-interpolation','playback','catchup','scroll-smoothing','review-axis','inversion']);
   const playback=sense&&facts.settings?.values?.pointerPlayback===true;
   const rotation=(facts?.settings?.values?.orientationCompensation??facts?.options?.orientationCompensation)===true;
@@ -820,7 +844,7 @@ export function receiverFeatures(actions,ageMs=0){
       drag:'Keep your thumb on the pad while you select text so the pointer can move.',
       'pad-free-double':'Try two clicks on the black strip just above the pad.',
       'touch-centre':'If the light turns bright blue, you pressed hard enough to click.'
-    })[id]].filter(Boolean).join(' '),selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:!demoted.has(id)&&(!!delay||large.has(id)),older:!demoted.has(id)&&!delay&&!bad&&older.has(id),setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
+    })[id]].filter(Boolean).join(' '),selected:typeof selected==='boolean'?(inverted?!selected:selected):undefined,defaultValue:typeof baseline==='boolean'?(inverted?!baseline:baseline):undefined,inverted,note,large:!demoted.has(id)&&large.has(id),older:!demoted.has(id)&&!delay&&!bad&&older.has(id),setting,canToggle:available&&(control?.sessionSelectable??control?.sessionSupported?.filter(key=>!control.unavailable?.[key]))?.includes(setting)===true&&typeof control?.values?.[setting]==='boolean',reason,sessionOnly:control?.sessionOnly?.includes(setting)===true};
   };
   const native=sense?facts.nativeMouseDrag:undefined,touch=sense?facts.touchFollow?.required:undefined,contextual=sense&&facts.hasContextualMouseHold===true;
   const dragLabel=!live?'Hold to drag':contextual?'Tap + hold second click to drag':'Single hold to drag';
@@ -866,7 +890,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag("hud-follow-up","Keep the HUD open after Select All",facts?.settings?.values?.keepFollowUpsOpen,"Hold the HUD key, aim at Select All and release. Move in to Space and press again.",!sense),
     flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue pulses faster as you scroll faster. While recording, red follows the Agent Flow rainbow.",!sense),
     flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. Each touch can last up to 300 ms.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
-    flag("relative-brake","Match your first stroke to reverse",facts?.settings?.values?.relativeScrollBrake,"Ease up to slow a downward scroll. Keep going to scroll up slowly, or match your first stroke to reverse quickly.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
+    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Ease up to slow a downward scroll. Keep going to scroll up slowly, or match your first stroke to reverse quickly.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
     flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. Stop your hand to keep that slower speed. With matching on, keep easing up to turn gradually, or match your first stroke to turn quickly.',!pageScrolling||!touch||smooth||handScroll),
     flag('direct-scroll','Direct scrolling',facts?.settings?.values?.directScrolling,'Move the Wand to scroll. Stop your hand to stop the page. Off keeps scrolling after a flick.',!pageScrolling||!touch),
     flag('native-curve','Speed up or slow down in the same direction',facts?.settings?.values?.nativeScrollCurve,'Scrolling down? Flick down again to speed up. To slow down, keep holding, pause your hand, then move slowly down.',!pageScrolling||smooth||handScroll),

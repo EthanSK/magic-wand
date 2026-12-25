@@ -798,16 +798,20 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 /* The live number and the settings that may affect feel answer different questions. */
 .delay-budget{margin:10px 0 12px;border:1px solid #344f62;background:#101e2b;border-radius:12px;color:var(--sub);font-size:14px}
 .delay-budget summary{padding:13px 16px;color:var(--accent);font-weight:600}
-.delay-budget>summary{display:grid;grid-template-columns:auto 1.4fr 1fr 1fr 1fr;color:var(--sub);font-weight:500}
-.delay-heading strong{display:block;font-size:19px;color:var(--ink);margin-bottom:2px}
+.delay-budget>summary{display:grid;grid-template-columns:auto minmax(0,1fr);color:var(--sub);font-weight:500;gap:8px 10px}
+.delay-budget>summary>span{grid-column:2}
+.delay-heading{display:flex;gap:3px 14px;align-items:baseline;flex-wrap:wrap;color:var(--ink);font-size:18px;font-weight:650}
+#delay-status,.delay-limit{color:var(--muted);font-size:14px;font-weight:500}
+.delay-more{margin-left:auto;color:var(--accent);font-size:14px}
+.delay-budget[open] .delay-more{display:none}
+.delay-main,.delay-context{display:grid;grid-template-columns:1fr 1fr .8fr;gap:8px 18px}
+.delay-reading{background:var(--well);border-radius:8px;padding:10px 12px}
+.delay-context{grid-template-columns:1fr 1fr}
+.delay-context b{color:var(--ink)}
 .delay-budget b,.delay-reading strong{color:var(--live);font-variant-numeric:tabular-nums}
 .delay-reading strong{display:block;font-size:clamp(23px,2.5vw,32px);line-height:1.25;overflow-wrap:anywhere}
-.delay-info{text-align:right}
-.delay-info>span{display:block}
-.delay-info>span+span{color:var(--accent);margin-top:2px}
-.delay-budget[open] .delay-info>span+span{display:none}
-#delay-by-action{border-top:1px solid #32475b}
-#delay-scope b,.delay-budget p b{color:var(--ink)}
+.delay-budget details{border-top:1px solid #32475b}
+.delay-budget p b{color:var(--ink)}
 .delay-budget p,.delay-budget ul,.delay-budget h3,.delay-parts{margin:0 16px 12px;line-height:1.55}
 .delay-budget h3{margin-top:18px;margin-bottom:4px;color:#e0effa;font-size:15px}
 .delay-parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12em,100%),1fr));gap:8px}
@@ -817,12 +821,15 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .delay-budget li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;padding:8px 0;border-top:1px solid #32475b}
 .delay-budget .flag-link{justify-self:start}
 @media(max-width:840px){
-  .delay-budget>summary{grid-template-columns:auto 1fr 1fr}
-  .delay-heading{grid-column:2/-1}
-  .delay-reading:first-of-type,.delay-heading+.delay-reading{grid-column:2}
-  .delay-info{display:flex;grid-column:2/-1;justify-content:space-between;align-items:baseline;text-align:left;gap:6px;flex-wrap:wrap}
+  .delay-budget>summary>span:not(.delay-heading){grid-column:1/-1}
+  .delay-main,.delay-context{gap:6px}
   .delay-budget li{grid-template-columns:1fr;gap:2px}
   .delay-parts{grid-template-columns:repeat(auto-fit,minmax(min(9em,100%),1fr))}
+}
+@media(max-width:620px){
+  .delay-main,.delay-context{grid-template-columns:1fr}
+  .delay-reading{display:grid;grid-template-columns:1fr auto;gap:0 8px;align-items:center}
+  .delay-reading strong{grid-area:1/2/3/3}
 }
 
 /* The same family can span Pinned, More and a user's custom order.

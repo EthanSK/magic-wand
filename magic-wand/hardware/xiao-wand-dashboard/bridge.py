@@ -523,12 +523,21 @@ class ActionControl:
             fields=('stillnessHeld','tapHeld','belowPixel','otherZero')
             counts=({k:delay[k] for k in fields} if all(type(delay.get(k)) is int
                     and 0<=delay[k]<=100000 for k in fields) else {})
+            if counts and type(delay.get('joltDrops')) is int and 0<=delay['joltDrops']<=100000:
+                counts['joltDrops']=delay['joltDrops']
+            # A release can post a click even if the pointer never moved.
+            # Keep the physical press interval separate from the two Mac stages.
+            click={}
+            if (type(delay.get('clicks')) is int and 0<delay['clicks']<=100000
+                    and all(type(delay.get(k)) in (int,float) and 0<=delay[k]<=60000
+                            for k in ('press','recognise','dispatch')) and delay['press']>0):
+                click={k:delay[k] for k in ('clicks','press','recognise','dispatch')}
             if (delay['events']>0 and all(type(delay.get(k)) in (int,float)
                     and 0<=delay[k]<=60000 for k in parts)
                     and sum(delay[k] for k in parts[:3])<=delay['max']+1e-6):
-                result['pointerDelay']={**{k:delay[k] for k in ('events',*parts)},**counts}
-            elif delay['events']==0 and any(counts.values()) and not any(k in delay for k in parts):
-                result['pointerDelay']={'events':0,**counts}
+                result['pointerDelay']={**{k:delay[k] for k in ('events',*parts)},**counts,**click}
+            elif delay['events']==0 and (any(counts.values()) or click) and not any(k in delay for k in parts):
+                result['pointerDelay']={'events':0,**counts,**click}
         combined=status.get('pointerCatchupCombined')
         if type(combined) is int and 0<=combined<=2**53-1:result['pointerCatchupCombined']=combined
         early=status.get('earlyStart')
