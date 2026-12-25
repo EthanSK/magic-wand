@@ -110,8 +110,19 @@ final class Harness {
  func cancelCircleScroll(){}
  func finishScroll(){}
  func stopHUDWatchdog(){}
- func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false){holds+=1}
- func finishMouseButtonHold(now:Double,released:Bool=true){}
+ var mouseCounts=[Int64](),directDrags=0
+ func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false){
+    holds+=1
+    if pointerInputPolicy.hasNativeMouseDrag && !contextual && !explicitScroll {
+        directDrags+=1;mouseCounts.append(nativeClicks.count(down:true,at:.zero))
+    }
+ }
+ func finishMouseButtonHold(now:Double,released:Bool=true){
+    if pointerInputPolicy.hasNativeMouseDrag && released {
+        if mouseCounts.count%2==0 {mouseCounts.append(nativeClicks.count(down:true,at:.zero))}
+        mouseCounts.append(nativeClicks.count(down:false,at:.zero))
+    }
+ }
  func probeHoldTarget(at:CGPoint,token:UUID){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){}
  func receive(_ line:String,at timestamp:Double?=nil){let eventTime=timestamp ?? ProcessInfo.processInfo.systemUptime;for _ in [0] {
@@ -310,6 +321,22 @@ for follow in [false,true] {
  for _ in 0..<25 {scroll.handleRaw("10000,2680,0,5")}
  precondition(scroll.heldScroll.sustained.started,"HUD-only flag must not swallow the mouse button's scrolling stroke")
  precondition(scroll.downs==0,"scrolling emits no pointer click")
+}
+// The actual @BOTTOM route must carry the entire native sequence while
+// the wheel is visible, including the second press that can become a drag.
+for open in [false,true] {
+ let h=make(follow:true);h.pointerInputPolicy.hasNativeMouseDrag=true
+ h.hasContextualMouseHold=true;h.hasScreenshotTripleClick=false
+ h.pointerInputPolicy.requiresTouch=true
+ h.pointerInputPolicy.observe("in D4=0:10",at:ProcessInfo.processInfo.systemUptime)
+ h.hudSession=open;h.context.isActive=open;h.pointerInputPolicy.parkedHUD=open
+ for time in [20.0,20.15,20.30] {
+    h.receive("@BOTTOM 1",at:time);h.receive("@BOTTOM 0",at:time+0.07)
+ }
+ precondition(h.mouseCounts == [1,1,2,2,3,3] && h.directDrags>=1,"native triple and drag, open=\\(open) \\(h.mouseCounts)")
+ precondition(!h.pointerInputPolicy.nativeMouseOwnsButton(hudOpen:true,operating:true))
+ h.pointerInputPolicy.parkedHUD=true;h.pointerInputPolicy.touchAfterRelease=true
+ precondition(!h.pointerInputPolicy.nativeMouseOwnsButton(hudOpen:true,operating:false))
 }
 print("PASS: screenshot ownership, natural drag, cancellation and triple-click")
 `;

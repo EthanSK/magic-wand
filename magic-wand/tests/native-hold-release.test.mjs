@@ -38,7 +38,7 @@ final class Harness {
  var pointerOrigin=WandPointerOrigin();func currentPointerOrigin()->CGPoint{pointerOrigin.origin(system:CGEvent(source:nil)?.location ?? .zero,now:ProcessInfo.processInfo.systemUptime)}
  var controlVersion=WandControlVersion.scrollV2,ready=true,restoring=false,scrollActive=false,hudSession=false,flickScrollEnabled=false,heldScrollDiagnostics=false
  var physicalTapDuration:Double?=nil,physicalHoldDuration:Double?=nil;func mouseButtonPhysicalTapDuration()->Double?{physicalTapDuration};func mouseButtonPhysicalHoldDuration()->Double?{physicalHoldDuration}
- var screenshotActive=false,hudButtonHeld=false,hudButtonMouseX=0.0,hudButtonMouseSampleAt = -100.0
+ var screenshotActive=false,hudButtonHeld=false,hudEntryPress=false,pointerInHUD=false,hudButtonMouseX=0.0,hudButtonMouseSampleAt = -100.0
  var commands:[String]=[],scrollPostedX=0,scrollPostedY=0
  var clickPoints:[CGPoint]=[]
  var recordingPointerPaused=false

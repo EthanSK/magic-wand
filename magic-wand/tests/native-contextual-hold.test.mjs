@@ -16,7 +16,7 @@ const ready=pointer.includes('enum WandHoldTarget')&&source.includes('    func p
 
 test('mouse-button hold scrolls scroll areas, drags draggable targets and never drags on doubt',{skip:process.platform!=='darwin'||!ready},()=>{
  function method(name){const a=source.indexOf('    func '+name+'(');assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
- const edgeStart=source.indexOf('                    if pointerInputPolicy.hasNativeMouseDrag && (');assert(edgeStart>=0);
+ const edgeStart=source.indexOf('                    let finishingNativePress = ');assert(edgeStart>=0);
  let edgeEnd=source.indexOf('{',edgeStart)+1,edgeDepth=1;
  while(edgeDepth){if(source[edgeEnd]==='{')edgeDepth++;if(source[edgeEnd]==='}')edgeDepth--;edgeEnd++;}
  const nativeEdge=source.slice(edgeStart,edgeEnd);
@@ -493,10 +493,12 @@ for roles in [scrollArea,plainText] {
 }
 // Ethan lifts the pad to double-click. The two physical taps still post
 // exactly four edges. Touch, a stale report and the old mode preserve selection.
+for parked in [true,false] {
 for native in [true,false] {
  for kind in ["off","on","stale","touched","mixed","unknown"] {
     let h=touchWand(scrollArea),t=ProcessInfo.processInfo.systemUptime
-    h.hasScreenshotTripleClick=false;h.hasNativeTripleClick=native;h.hasPadFreeDoubleClick=kind != "off"
+    h.hasScreenshotTripleClick=false;h.hudSession=parked;h.pointerInputPolicy.parkedHUD=parked
+    h.hasNativeTripleClick=native;h.hasPadFreeDoubleClick=kind != "off"
     if kind != "unknown" { h.pointerInputPolicy.observe(kind=="touched" ? "in D4=1:1" : "in D4=0:1",at:kind=="stale" ? t-13:t) }
     for i in 0...2 {
         if i==1 && kind=="mixed" {h.pointerInputPolicy.observe("in D4=1:2",at:t)}
@@ -506,6 +508,7 @@ for native in [true,false] {
     let second:Int64=kind=="on" ? 2:1,third:Int64=native ? 3:1
     precondition(h.counts==[1,1,second,second,third,third] && h.buttons==0)
  }
+}
 }
 // A deliberate first-press page flick can beat the tap deadline. Exercise
 // the real target response, wheel timer, physical up and next click together.

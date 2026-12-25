@@ -374,7 +374,8 @@ extension WandReceiver {
                 let wasPressed=senseMouseButtonTimer.downAt != nil && senseMouseButtonTimer.upAt == nil
                 let pressed=step.mask & WandSenseButtons.mouseButton != 0
                 if pointerInputPolicy.jolts.enabled {
-                    if step.synthetic || consumed != nil || !allowReverse || hudSession || buttonCheck.active ||
+                    if step.synthetic || consumed != nil || !allowReverse ||
+                        (hudSession && !pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD)) || buttonCheck.active ||
                         step.mask & ~WandSenseButtons.mouseButton != 0 {
                         if pointerInputPolicy.jolts.armed {pointerInputPolicy.jolts.reset()}
                     } else if wasPressed != pressed {

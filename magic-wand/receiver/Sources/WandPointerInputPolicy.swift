@@ -32,6 +32,13 @@ struct WandPointerInputPolicy {
     // Ethan's reversible normal-click/drag trial; older profiles keep contextual holds.
     // Written by GPT-6.1 Sol.
     var hasNativeMouseDrag = false
+    // A visible wheel is not a mouse mode. Ethan lost double clicks because the
+    // parked HUD fell through to the old single-click path on every edge.
+    // Keep native click counts, tap-then-drag, aiming and scroll together.
+    func nativeMouseOwnsButton(hudOpen: Bool, operating: Bool) -> Bool {
+        hasNativeMouseDrag && (!hudOpen || (!operating && !usesStayOpenControls))
+    }
+
     /// Ethan: dragging should use the exact same movement as normal aiming.
     /// The current touch-pad mouse must not inherit the old one-third LOW gain.
     /// Other device/control profiles retain their deliberate held precision.

@@ -1273,7 +1273,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     // then a held second press is an immediate native press, even
                     // over a scroll area, with no target probe. Reuse the physical-
                     // time tap recogniser, never its recenter action. — Claude Opus 5.5
-                    if pointerInputPolicy.hasNativeMouseDrag && (!hudSession || (value=="0" && (heldScroll.hasNativeMouseDrag || heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold))) {
+                    let finishingNativePress = value=="0" && (heldScroll.hasNativeMouseDrag ||
+                        heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold)
+                    if pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD) || finishingNativePress {
                         if (hasNativeTripleClick || hasPadFreeDoubleClick) && !hasScreenshotTripleClick {
                             let lifted=hasPadFreeDoubleClick && pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
                             nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel,padLifted:lifted,triple:hasNativeTripleClick)
@@ -1981,7 +1983,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         finishNativeScroll(cancelled:true)
         heldScrollAnchor=deliveryPoint ?? currentPointerOrigin()
         heldTargetToken=UUID()
-        let native=pointerInputPolicy.hasNativeMouseDrag && hasNativeDragging && !hudSession && !explicitScroll && !contextual
+        let native=pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD) && hasNativeDragging && !explicitScroll && !contextual
         let explicitDrag = hasNativeDragging && !explicitScroll && (native || (!contextual && recenterGesture.isSecondPress))
         heldScroll.begin(now:now,scrollable:hasHeldScrolling && !explicitDrag,sustain:hasSustainedScrolling && controlVersion == .sustainedV3 && !native,resolving:hasHeldScrolling && !explicitDrag && !explicitScroll,hasNativeMouseDrag:native,hasExplicitMouseScroll:explicitScroll,hasContextualMouseHold:contextual)
         heldSafetyTimer?.invalidate()
@@ -2723,7 +2725,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard !recordingPointerPaused || screenshot.ownsPointer else{return point}
         // Older non-touch devices retain their existing HUD ownership.
         guard pointerInputPolicy.permitsPointer(hudOpen:hudSession, operating:hudButtonHeld || hudEntryPress || pointerInHUD, allowHeldPointer:hasPointerDuringHUD) else{return point}
-        if pointerInputPolicy.jolts.armed && !hudSession && !screenshot.ownsPointer &&
+        if pointerInputPolicy.jolts.armed && (!hudSession || pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD)) && !screenshot.ownsPointer &&
             !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) {
             WandInputTiming.shared.droppedJolt()
             return point
@@ -2815,7 +2817,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // Raw motion and physical edges own the normal mouse trial; discard
         // legacy JavaScript click/drag packets so release cannot click twice.
         // Written by GPT-6.1 Sol.
-        guard !(pointerInputPolicy.hasNativeMouseDrag && !hudSession) else{return}
+        guard !pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD) else{return}
         let values = payload.split(separator: ",", omittingEmptySubsequences: false)
         guard values.count == 3, let x = Int(values[0]), let y = Int(values[1]), let b = Int(values[2]),
               (-4095...4095).contains(x), (-4095...4095).contains(y), (0...3).contains(b), !restoring, !scrollActive, AXIsProcessTrusted() else { return }
