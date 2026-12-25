@@ -119,3 +119,16 @@ stays the same. Check speed after updating its orientation and just after a
 second break. The repeated impact test in `../../tests/wreckage.test.mjs`
 checks both cases. In WebGL, break a planet and a spacecraft on screen as well.
 The header can load without drawing the materials used only for broken faces.
+
+## 2026-12-25 · Travel through the whole tour
+
+Keep the first universe alive while visiting a zone. Compile the incoming
+scene while the previous one still responds, then check the destination
+again before swapping. Test a fast series of clicks and the return to space
+while a module is still loading. Release the discarded scene too.
+
+Visit every destination in both WebKit and Chromium. A reserved shader
+word in Glass Storm passed JavaScript checks but stopped the first frame.
+One endpoint in The Living Dark rounded just beyond one and invalidated
+the whole shelf. The geometry checks in `../../tests/observatory-zones.test.mjs`
+exercise every world after a drag. The browser still has to draw them.

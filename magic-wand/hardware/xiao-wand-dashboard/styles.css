@@ -60,7 +60,7 @@ header,.toolbar,.section-head,.card-head,.flag-tools,.flag-filter { justify-cont
   background:radial-gradient(ellipse at 0 32%,#08090d 0 7%,#dee2eb 7.4%,transparent 18%),
     radial-gradient(ellipse at 100% 66%,#101117 0 9%,#dce0e7 9.4%,transparent 21%),#fafbfe;
 }
-[data-updating-sky] .observatory { visibility:hidden }
+[data-updating-sky] .observatory,[data-updating-sky] #zone-nav { visibility:hidden }
 [data-updating-sky] header { background:linear-gradient(0deg,#07101bec,transparent 165px) }
 [data-updating-sky] body:before,[data-updating-sky] body:after { visibility:hidden }
 @media (prefers-reduced-motion:no-preference) {
@@ -99,6 +99,50 @@ header #sky-scroll svg { color:var(--gilt); width:19px; height:19px }
 header #sky-scroll:enabled:hover,header #sky-scroll:focus-visible { background:#203249; border-color:var(--gilt) }
 /* Keep the centred pill clear of Reload even with a smaller title. */
 header:has(#sky-scroll:not([hidden])) .version-line { margin-top:14px }
+/* Keep the right-hand target still across long names and changing worlds.
+   The entire middle of the scene remains a cast surface. — GPT-6.3 Astra */
+#zone-nav {
+  position:absolute; top:51px; inset-inline:calc(15px + (100% - 100vw) / 2);
+  padding-right:44px;
+  z-index:4; display:flex; gap:12px; align-items:flex-start; justify-content:space-between;
+  pointer-events:none; --zone-ink:var(--gilt);
+}
+#zone-nav svg { height:17px; width:17px; flex:none }
+#zone-nav .zone-steps,#zone-nav .zone-picker {
+  display:flex; align-items:center; flex:none; pointer-events:auto;
+  color:#fff2d7; border:1px solid #d5ae71a6; border-radius:20px;
+  background:linear-gradient(#233041ec,#0a0f18f5); box-shadow:inset 0 0 0 2px #ebcd9d11,0 2px 10px #0407126b;
+}
+#zone-nav button,#zone-nav select {
+  width:auto; min-height:36px; padding:0 14px; border:0; border-radius:20px; color:inherit;
+  background:none; cursor:pointer; font:600 13px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+#zone-nav select { appearance:none; padding-right:28px; max-width:100%; text-overflow:ellipsis }
+#zone-nav option { background:#101924; color:#fff4e2 }
+#zone-nav .zone-picker { position:relative; max-width:100%; width:max-content }
+#zone-nav .zone-picker svg { position:absolute; right:9px; color:var(--zone-ink); pointer-events:none }
+#zone-nav .zone-label { max-width:calc(100% - 210px) }
+#zone-nav output:not(:empty) {
+  display:block; width:fit-content; max-width:100%; margin:5px 0 0 4px;
+  color:#fff9f0; padding:4px 9px; background:#080e18cd; border-radius:8px;
+  font-size:13px; line-height:1.35; text-shadow:0 1px 3px #000;
+}
+#zone-nav button { display:flex; align-items:center; gap:8px }
+#zone-nav #zone-previous { width:38px; justify-content:center; padding:0 }
+#zone-nav #zone-next { position:relative }
+#zone-nav #zone-next:before { content:""; position:absolute; left:0; height:16px; border-left:1px solid #f5c77c59 }
+#zone-nav .zone-steps svg { color:var(--gilt) }
+#zone-nav button:hover:enabled,#zone-nav select:hover { background:#ffffff19 }
+#zone-nav :is(button,select):focus-visible { outline:2px solid #fff2c3; outline-offset:2px }
+#zone-nav[aria-busy] #zone-next svg { opacity:.5 }
+@media (max-width:610px) {
+  #zone-nav { inset:8px 0 auto; padding-right:0; gap:6px }
+  #zone-nav button,#zone-nav select { padding:0 9px; font-size:12px }
+  #zone-nav select { padding-right:24px }
+  #zone-nav .zone-label { max-width:calc(100% - 169px) }
+  #zone-nav #zone-next { gap:4px }
+  #zone-nav .zone-label output { width:min(74vw,310px); max-width:none; margin-left:0; font-size:12px }
+}
 /* Below the native Diagnostics switch, clear of the four brass seals. */
 header #sky-idle {
   position:absolute; top:51px; right:calc(15px + (100% - 100vw) / 2); z-index:3;

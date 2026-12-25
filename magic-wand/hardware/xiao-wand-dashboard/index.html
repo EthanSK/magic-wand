@@ -99,6 +99,23 @@
 <main>
 <header>
   <button type="button" id="wand-debug-observatory-beam" aria-label="Catch a world. Hold and drag the grip to swing it." hidden></button>
+  <nav id="zone-nav" aria-label="Explore zones" hidden>
+    <div class="zone-label">
+      <div class="zone-picker">
+        <select aria-label="Choose a zone"></select>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </div>
+      <output aria-live="polite"></output>
+    </div>
+    <div class="zone-steps">
+      <button type="button" id="zone-previous" aria-label="Go to previous zone">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <button type="button" id="zone-next">Go to next zone
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </nav>
   <button type="button" id="sky-scroll" aria-controls="debug-controls" hidden>
     Scroll down
     <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v15m-7-7 7 7 7-7"/></svg>

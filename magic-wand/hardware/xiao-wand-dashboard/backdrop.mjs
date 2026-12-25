@@ -1,3 +1,5 @@
+import {zoneNavigation} from './zone-nav.mjs';
+
 // Ethan wants the taller view to stay open. Size and animation have
 // separate lifetimes, so putting the sky to sleep cannot move the page.
 export function aperture(){
@@ -141,6 +143,13 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(nap!==null)window.clearTimeout(nap);
     nap=null;
   }
+  // A trip opens the same aperture as a cast, but must never fire a beam
+  // at the world just entered or carry over a held object. — GPT-6.3 Astra
+  let travelling=false;
+  const navigation=zoneNavigation(canvas,()=>engine,()=>{
+    beam?.cancel();pinned=false;playing=true;rest=0;travelling=true;
+    frames.clear();cancelNap();sync();
+  });
   function widen(value){
     if(value===open)return;
     open=value;dirty=true;
@@ -153,13 +162,14 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   // phase so the controls' scroll target uses the compact header geometry.
   // Clear both the last cast and the camera move. Only a new press can open it.
   scrollDown?.addEventListener?.('click',()=>{
-    beam?.cancel();door.close();approach=zoom=0;
+    navigation?.cancel();travelling=false;beam?.cancel();door.close();approach=zoom=0;
     playing=over=false;mouseY=null;cursor=drawnCursor=null;
     hover=then=0;frames.clear();widen(0);sync();
   },true);
   function stop(){
     frames.clear();cancelNap();over=false;cursor=null;mouseY=null;dirty=true;
     beam?.cancel();
+    navigation?.hide();
     if(button)button.hidden=true;
     if(idle)idle.hidden=true;
     cancelAnimationFrame(frame);frame=then=0;
@@ -182,7 +192,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     // Keep taking live frames during the dolly. At rest, request one
     // new pose per gravity step and let the compositor blend in between.
     const interval=quietSky&&(!open||zoom===1)?1000*engine.step/speed:0;
-    widen(door.update(dt,cast));
+    widen(door.update(dt,cast||travelling));travelling=false;
     // Keep the first throw legible as the header grows. A second,
     // slower dolly fills the width and stays there after release.
     if(open>.66)approach=Math.min(1,approach+dt/3.65);
@@ -215,6 +225,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         const cy=aiming?cast.y*2-1:cursor?1-(cursor.y+offset)/Math.max(1,opening)*2:y;
         engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom,cx,cy);
         if(button.hidden)button.hidden=false;
+        navigation?.show();
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
       if(offset>=opening){
@@ -232,7 +243,10 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         frames.clear();frame=requestAnimationFrame(paint);
       }
       drawnCursor=cursor;
-    }catch{fallback();}
+    }catch(error){
+      if(navigation?.recover(error)){beam?.cancel();frames.clear();frame=requestAnimationFrame(paint);}
+      else fallback();
+    }
   }
   async function sync(){
     cancelNap();
@@ -287,7 +301,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   window.addEventListener('pagehide',stop);
   window.addEventListener('pageshow',sync);
   window.addEventListener('pointermove',event=>{
-    if(!active() || pinned || event.pointerType==='touch' || offset>=opening || idle?.contains(event.target))return;
+    if(!active() || pinned || event.pointerType==='touch' || offset>=opening || navigation?.contains(event.target) || idle?.contains(event.target))return;
     cursor={x:event.clientX,y:event.clientY};
     mouseY=event.clientY;
     const dx=event.clientX-window.innerWidth*.5,dy=mouseY+window.scrollY-opening*.5;

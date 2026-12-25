@@ -14,6 +14,8 @@ import {createLens} from './lens.mjs';
 import {galaxyMaps} from './galaxy.mjs';
 import {createBeam,resonance} from './beam.mjs';
 import {fittedWand} from './assembly.mjs';
+import {tour} from './zone-tour.mjs';
+import {zones} from './zones.mjs';
 
 function randomSequence(seed) {
   return () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296;
@@ -122,7 +124,12 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
   const scene=new T.Scene(),skyScene=new T.Scene(),camera=new T.PerspectiveCamera(39,1,.12,60);
   sky.position.z=-14.6;skyScene.add(sky);
   const lighting=sunCamera(renderer,sky.material.uniforms.sky.value);
-  const planets=cosmos(scene,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,seed);
+  // The portal, cursor and fitted Wand survive every trip. The universe keeps
+  // its debris and orbits without simulating the whole trip on return. — GPT-6.3 Astra
+  const journey=tour(zones,world=>renderer.compileAsync(world,camera)),universe=new T.Group();
+  scene.add(universe);
+  const planets=cosmos(universe,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,seed);
+  let universeTime=0,previous=null,away=false;
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
   const pose=fitGrip(scene,model),point=new T.Vector3();
@@ -173,14 +180,19 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     const bottom=height-opening+shift;
     renderer.setViewport(0,bottom,width,opening);
     renderer.setScissor(0,bottom,width,opening);
-    const half=halfHeight(open,camera.aspect,hover,zoom);
+    const room=journey.room;
+    universe.visible=!room;
+    if(!room && !away)universeTime+=previous===null?time:Math.max(0,time-previous);
+    previous=time;away=!!room;
+    const half=room?Math.max(1.86,3.78/camera.aspect):halfHeight(open,camera.aspect,hover,zoom);
     camera.fov=2*Math.atan(half/8)*180/Math.PI;
     camera.updateProjectionMatrix();
     camera.position.set(.23*x,.14*y,8);
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
-    const {target,holes,kind,tone,radius,grip}=
-      planets(time,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
+    const {target,holes,kind,tone,radius,grip}=room?
+      room.update(time,cursorX,cursorY,cast,half,camera):
+      planets(universeTime,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
     const energy=absorb(time,kind,hover,cast,tone);
     pose(camera,cursorX,cursorY,point,zoom,cast);
     nova.position.copy(point);nova.position.z+=.08;
@@ -194,12 +206,13 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     flash.color.copy(energy.a);
     chamber(time,x,y,open,energy.power,flash.position,opening,cast,energy.a);
     beam(cast,point,target,radius,camera,opening,energy,grip);
-    renderer.render(skyScene,camera);
-    holes.forEach((hole,i)=>lens.draw(hole,i,width,height,bottom,opening,time));
+    renderer.render(room?.scene??skyScene,camera);
+    holes.forEach((hole,i)=>lens.draw(hole,i,width,height,bottom,opening,universeTime));
     renderer.clearDepth();
     renderer.render(scene,camera);
   }
   function dispose(){
+    journey.dispose();
     lighting.dispose();lens.dispose();
     for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
@@ -209,5 +222,5 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     for(const texture of Object.values({...maps,...finishes,...discs.maps}))texture.dispose();
     renderer.dispose();
   }
-  return {resize,draw,dispose,step};
+  return {resize,draw,dispose,step,zones,journey};
 }
