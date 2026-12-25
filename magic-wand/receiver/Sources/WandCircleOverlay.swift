@@ -602,7 +602,9 @@ final class WandPointerTrail {
     private var energy: CGFloat = 0, travel: CGFloat = 0, shed: CGFloat = 0, residue: CGFloat = 0
     private var style = Style.move, open = false, blank = true, clock = 0.0, quiet = 0.0
 
-    init() {}
+    private let single: Bool
+    private var streams = WandLightStreams()
+    init(single: Bool = false) { self.single = single }
     deinit { timer?.invalidate() }
 
     func move(to point: CGPoint, dragging: Bool) {
@@ -617,7 +619,7 @@ final class WandPointerTrail {
         pace = pace * keep + distance * add
         flowX = flowX * keep + dx * add; flowY = flowY * keep + dy * add
         lastPoint = point; lastAt = now
-        let strength = Self.ease(pace, 800, 2800)
+        let strength = single ? Self.ease(pace, 800, 2800) : Self.ease(pace, 530, 1900)
         // Careful aiming never even wakes the main thread.
         guard strength > 0 || awake else { return }
         send(.move(point, velocity: CGVector(dx: flowX, dy: flowY), strength: strength, broke: broke, dragging: dragging))
@@ -636,7 +638,7 @@ final class WandPointerTrail {
     }
     func reset() {
         lock.lock()
-        inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0
+        inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0
         lock.unlock()
         if Thread.isMainThread { clear() } else { DispatchQueue.main.async { [weak self] in self?.clear() } }
     }
@@ -673,6 +675,7 @@ final class WandPointerTrail {
         glass.forEach { $0.clear(); $0.panel.orderOut(nil) }
     }
     private func clear() {
+        streams = WandLightStreams()
         nodes.removeAll(); drops.removeAll(); ring = nil; open = false; energy = 0; blank = true
         CATransaction.begin(); CATransaction.setDisableActions(true)
         glass.forEach { $0.clear() }
@@ -685,11 +688,33 @@ final class WandPointerTrail {
         lock.lock(); let events = inbox; inbox.removeAll(keepingCapacity: true); lock.unlock()
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        energy *= CGFloat(exp(-dt / 0.09))
-        events.forEach(take)
-        flow(dt)
-        let empty = nodes.isEmpty && drops.isEmpty && ring == nil
-        if !(empty && blank) { draw() }
+        let empty: Bool
+        if single {
+            energy *= CGFloat(exp(-dt / 0.09))
+            events.forEach(take)
+            flow(dt)
+            empty = nodes.isEmpty && drops.isEmpty && ring == nil
+            if !(empty && blank) { draw() }
+        } else {
+            streams.advance(CGFloat(dt))
+            for event in events {
+                switch event {
+                case let .move(p, velocity, strength, broke, dragging):
+                    head = p
+                    let speed = max(1, hypot(velocity.dx,velocity.dy))
+                    heading = CGVector(dx:velocity.dx/speed,dy:velocity.dy/speed)
+                    streams.move(p,velocity:velocity,strength:strength,broke:broke,dragging:dragging)
+                case let .click(p): head = p; streams.click(p)
+                case let .scroll(p, way, strength): head = p; streams.scroll(p,way:way,strength:strength)
+                }
+            }
+            empty = streams.empty
+            if !(empty && blank) {
+                settleGlass()
+                let frame = streams.frame(head:head)
+                for pane in glass where pane.live { pane.show(frame) }
+            }
+        }
         blank = empty; quiet = empty ? quiet + dt : 0
         if quiet > 0.4 { sleep() }
     }
@@ -863,9 +888,9 @@ final class WandPointerTrail {
         }
     }
 
-    private static func gap(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
+    fileprivate static func gap(_ a: CGPoint, _ b: CGPoint) -> CGFloat { hypot(a.x - b.x, a.y - b.y) }
     private static func middle(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
-    private static func ease(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat {
+    fileprivate static func ease(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat {
         let t = min(1, max(0, (x - from) / (to - from)))
         return t * t * (3 - 2 * t)
     }
@@ -876,7 +901,7 @@ final class WandPointerTrail {
         path.closeSubpath()
     }
     // Ribbons and beads wind the same way, so overlapping liquid joins instead of cutting holes.
-    private static func ribbon(_ line: [(p: CGPoint, half: CGFloat)], _ share: CGFloat, _ shift: CGVector, into path: CGMutablePath) {
+    fileprivate static func ribbon(_ line: [(p: CGPoint, half: CGFloat)], _ share: CGFloat, _ shift: CGVector, into path: CGMutablePath) {
         var left: [CGPoint] = [], right: [CGPoint] = []
         for i in line.indices {
             let a = line[max(0, i - 1)].p, b = line[min(line.count - 1, i + 1)].p, long = max(gap(a, b), 0.001)
@@ -900,6 +925,11 @@ final class WandPointerTrail {
         let panel = NSPanel(contentRect: CGRect(x: 0, y: 0, width: 8, height: 8), styleMask: [.borderless, .nonactivatingPanel],
                             backing: .buffered, defer: true)
         private let world = CALayer(), body = CAGradientLayer(), mask = CAShapeLayer()
+        private var ink: WandLightStreams.Ink?
+        func show(_ frame: WandLightStreams.Frame) {
+            if ink == nil { ink = WandLightStreams.Ink(world) }
+            ink?.show(frame,scale:mask.contentsScale)
+        }
         private let shade = CAShapeLayer(), rim = CAShapeLayer(), glint = CAShapeLayer(), ring = CAShapeLayer()
         private(set) var frame = CGRect.null, screen = CGRect.null, live = false
 
@@ -943,7 +973,7 @@ final class WandPointerTrail {
             if let age = splash?.age { ring.lineWidth = 2.6 * (1 - age); ring.opacity = Float(1 - age * age) }
         }
         func clear() {
-            live = false; body.isHidden = true
+            live = false; body.isHidden = true; ink?.clear()
             for layer in [shade, mask, rim, glint, ring] { layer.path = nil }
         }
         func colour(_ colours: [CGColor], fade: Bool) {
@@ -958,3 +988,290 @@ final class WandPointerTrail {
     }
 }
 extension WandPointerTrail: WandPointerFeedback {}
+
+// The Debug sky beam (beam.mjs) is a hot core, five counter-winding strands and
+// a travelling pressure wave. Ethan wanted those streams to strike the glass and
+// throw off light. Animate the trail left by posted positions, never the pointer.
+// Keep the original single strand in the version picker for direct comparison.
+final class WandLightStreams {
+    private struct Knot {
+        var p: CGPoint
+        let normal: CGVector, distance: CGFloat, power: CGFloat, start: Bool
+        var age: CGFloat = 0
+    }
+    private struct Spark {
+        var p: CGPoint, v: CGVector, age: CGFloat = 0
+        let span: CGFloat, size: CGFloat, band: Int
+    }
+    private struct Strike {
+        let p: CGPoint, power: CGFloat, band: Int, click: Bool
+        var age: CGFloat = 0
+    }
+    private var path: [Knot] = [], sparks: [Spark] = [], strikes: [Strike] = []
+    private var travel: CGFloat = 0, phase: CGFloat = 0, since: CGFloat = 0, cooldown: CGFloat = 0
+    private var broken = true, drag = false, lit = false
+    private var direction = CGVector.zero
+    private var seed: UInt32 = 73907
+    private(set) var energy: CGFloat = 0
+    var empty: Bool { path.isEmpty && sparks.isEmpty && strikes.isEmpty }
+
+    // Use the same stroke to reproduce the animation in an offscreen replay.
+    private func random() -> CGFloat {
+        seed = seed &* 1664525 &+ 1013904223
+        return CGFloat(seed >> 8) / 16777216
+    }
+    private func emit(_ p: CGPoint, angle: CGFloat, speed: CGFloat, size: CGFloat, span: CGFloat, band: Int) {
+        sparks.append(Spark(p: p, v: CGVector(dx: cos(angle)*speed, dy: sin(angle)*speed),
+                            span: span, size: size, band: band))
+        if sparks.count > 104 { sparks.removeFirst(sparks.count - 104) }
+    }
+    private func strike(_ p: CGPoint, power: CGFloat, band: Int, heading: CGFloat, click: Bool = false) {
+        // The hot spot stays on the screen where it hit. The spray inherits the
+        // incoming direction, so turns and hard stops are readable even mid-sweep.
+        strikes.append(Strike(p: p, power: power, band: band, click: click))
+        if strikes.count > 4 { strikes.removeFirst() }
+        for i in 0..<Int(16 + 23 * power) {
+            let a = heading + (random()-0.5) * (i % 3 == 0 ? 2.0 : 6.28)
+            let kick = (0.24 + random()) * (click ? 335 : 320 + 570 * power)
+            emit(p, angle: a, speed: kick, size: 0.55 + random()*1.18, span: 0.18 + random()*0.25,
+                 band: i % 3 == 1 ? 3 : (i % 3 == 0 ? 1 : band))
+        }
+    }
+    func move(_ p: CGPoint, velocity: CGVector, strength: CGFloat, broke: Bool, dragging: Bool) {
+        if broke || strength <= 0 {
+            broken = true; energy = 0; lit = false
+            return
+        }
+        let last = path.last
+        let start = broken || last == nil || drag != dragging
+        let q = last?.p ?? p
+        let dx = p.x-q.x, dy = p.y-q.y, step = hypot(dx,dy)
+        if !start && step < 4 { return }
+        let speed = max(1, hypot(velocity.dx,velocity.dy))
+        let way = start ? CGVector(dx:velocity.dx/speed,dy:velocity.dy/speed) : CGVector(dx:dx/step,dy:dy/step)
+        let dot = direction.dx*way.dx + direction.dy*way.dy
+        if start {
+            direction = way; since = 0; lit = false
+        } else {
+            since += step; travel += step
+            let turn = dot < 0.76 && since > 52
+            if cooldown <= 0 && strength > 0.22 && (turn || (!lit && since > 46) || since > 300) {
+                strike(q, power: strength * (dragging ? 0.54 : 1),
+                       band: dragging ? 1 : (turn ? 2 : 0), heading: atan2(direction.dy,direction.dx))
+                cooldown = 0.145; since = 0; lit = true
+            } else if strength > 0.14 && random() < min(1,step/10) {
+                let out = atan2(way.dy,way.dx) + (random() < 0.5 ? -1 : 1)*(0.58+random()*1.6)
+                emit(q,angle:out,speed:90+random()*255,size:0.5+random(),span:0.18+random()*0.2,
+                     band:random() < 0.64 ? 0 : 2)
+            }
+            // Smooth the normal of the wake, especially on a pixel staircase.
+            let retain: CGFloat = dot < 0 ? 0 : exp(-step/21)
+            let x = retain*direction.dx+(1-retain)*way.dx, y = retain*direction.dy+(1-retain)*way.dy
+            let size = max(0.001,hypot(x,y))
+            direction = CGVector(dx:x/size,dy:y/size)
+        }
+        energy = strength; drag = dragging; broken = false
+        path.append(Knot(p:p,normal:CGVector(dx:-direction.dy,dy:direction.dx),distance:travel,power:strength,start:start))
+        if path.count > 144 { path.removeFirst(path.count-144) }
+    }
+    func click(_ p: CGPoint) {
+        strike(p,power:0.62,band:0,heading:phase,click:true)
+    }
+    func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat) {
+        let angle = atan2(way.dy,way.dx)
+        for side: CGFloat in [-1,1] {
+            let r = side * (17 + random()*9)
+            let start = CGPoint(x:p.x-way.dy*r,y:p.y+way.dx*r)
+            emit(start, angle:angle + (random()-0.5)*0.18,speed:230+strength*460,
+                 size:1.7+strength,span:0.31,band:side < 0 ? 0 : 1)
+        }
+    }
+    func advance(_ dt: CGFloat) {
+        cooldown -= dt; energy *= exp(-dt/0.13)
+        phase = (phase + dt*(5+energy*5)).truncatingRemainder(dividingBy:2 * .pi)
+        let dry = dt*(1.0+1.25*(1-energy))/0.50
+        for i in path.indices { path[i].age += dry }
+        path.removeAll { $0.age >= 1 || travel-$0.distance > 615 }
+        if path.isEmpty { broken = true; lit = false }
+        for i in strikes.indices { strikes[i].age += dt / 0.30 }
+        strikes.removeAll { $0.age >= 1 }
+        let decay = exp(-5*dt)
+        for i in sparks.indices {
+            sparks[i].age += dt / sparks[i].span
+            sparks[i].p.x += sparks[i].v.dx*(1-decay)/5
+            sparks[i].p.y += sparks[i].v.dy*(1-decay)/5
+            sparks[i].v.dx *= decay; sparks[i].v.dy = sparks[i].v.dy*decay + 146*dt
+        }
+        sparks.removeAll { $0.age >= 1 }
+    }
+
+    // Render all strands and particles in fixed batches. No per-spark layers,
+    // live blur, window-sized texture readbacks or display capture.
+    struct Frame {
+        let bands = (0..<4).map { _ in CGMutablePath() }
+        let white = CGMutablePath()
+        let penumbra = (0..<4).map { _ in CGMutablePath() }
+        let corona = (0..<4).map { _ in CGMutablePath() }
+        // The glow has to shrink with the light source. A fixed-width stroke
+        // leaves blunt dots and rings around the faintest tips of the spray.
+        func filament(_ line: [(CGPoint,CGFloat)], band: Int, core: CGFloat) {
+            WandPointerTrail.ribbon(line,6,.zero,into:penumbra[band])
+            WandPointerTrail.ribbon(line,2.35,.zero,into:corona[band])
+            WandPointerTrail.ribbon(line,1,.zero,into:bands[band])
+            if core > 0 { WandPointerTrail.ribbon(line,core,.zero,into:white) }
+        }
+        var blooms: [(CGPoint,CGFloat,CGFloat,Int)] = []
+        func streak(_ a: CGPoint, _ b: CGPoint, _ radius: CGFloat, band: Int, core: Bool = true) {
+            let dx = b.x-a.x, dy = b.y-a.y
+            let length = max(0.1,hypot(dx,dy)), x = dy*radius/length, y = -dx*radius/length
+            func dart(_ path: CGMutablePath, _ size: CGFloat) {
+                path.move(to:a)
+                path.addLine(to:CGPoint(x:b.x + x*size, y:b.y + y*size))
+                path.addLine(to:CGPoint(x:b.x - x*size, y:b.y - y*size))
+                path.closeSubpath()
+            }
+            dart(penumbra[band],4.6)
+            dart(corona[band],2)
+            dart(bands[band],1)
+            if core { dart(white,0.42) }
+        }
+    }
+
+    func frame(head: CGPoint) -> Frame {
+        var image = Frame()
+        var legs = Array(repeating:[(CGPoint,CGFloat)](),count:6)
+        func finish() {
+            for j in legs.indices {
+                let band = j == 0 ? (drag ? 1 : 0) : (drag ? 1+j%2 : (j-1)%3)
+                let samples = legs[j]
+                if samples.count > 1 {
+                    image.filament(samples,band:band,core:j == 0 ? 0.50 : (j%2 == 0 ? 0.28 : 0))
+                }
+                legs[j].removeAll(keepingCapacity:true)
+            }
+        }
+        // Parameterise by real path length. Equal hand travel produces the same
+        // twists at each sensor rate. The wave moves even between input frames.
+
+        for (i,k) in path.enumerated() {
+            if k.start || i == 0 { finish(); continue }
+            let previous = path[i-1]
+            let count = max(1,Int(ceil((k.distance-previous.distance)/6)))
+            for segment in 1...count {
+                let t = CGFloat(segment)/CGFloat(count)
+                let x = previous.p.x+(k.p.x-previous.p.x)*t, y = previous.p.y+(k.p.y-previous.p.y)*t
+                let nx = previous.normal.dx+(k.normal.dx-previous.normal.dx)*t
+                let ny = previous.normal.dy+(k.normal.dy-previous.normal.dy)*t
+                let s = previous.distance+(k.distance-previous.distance)*t, back = travel-s
+                let tip = WandPointerTrail.ease(hypot(x-head.x,y-head.y),10,42)
+                let tail = WandPointerTrail.ease(s-(path.first?.distance ?? 0),0,64)
+                let extent = max(0,1-k.age*k.age) * (1-WandPointerTrail.ease(back,350,605)) * tail
+                let width = tip * extent * sqrt(k.power)
+                if width < 0.025 { finish(); continue }
+                let wave = pow(max(0,cos(s*0.021-phase)),6)
+                let fraction = (s*0.021-phase)/(2*CGFloat.pi)
+                let advance = (k.distance-previous.distance)*0.021/(2*CGFloat.pi*CGFloat(count))
+                if floor(fraction) != floor(fraction-advance), width > 0.09, image.blooms.count < 3 {
+                    image.blooms.append((CGPoint(x:x,y:y),48,width*0.95,drag ? 1 : 0))
+                }
+                let fan = min(1,back/86) * (drag ? 0.58 : 1) * (0.44+0.56*width)
+                for j in 0...5 {
+                    let f = CGFloat(j)
+                    let angle = (j < 4 ? 1.0 : -1.0)*(s*(0.021+0.0019*f)-phase) + f*2.4 + 0.6*sin(s*0.035-phase+f)
+                    let radius = j == 0 ? 2.4 : (6+f*4.9+12*wave)
+                    let h = fan * radius * sin(angle)
+                    let depth = 0.70+0.30*cos(angle)
+                    let size = (j == 0 ? 2.8+wave*1.65 : (1.7-f*0.16+wave*0.85)*depth)*width
+                    legs[j].append((CGPoint(x:x+nx*h,y:y+ny*h),size))
+                }
+            }
+        }
+        finish()
+        for e in strikes {
+            let u = e.age, fade = (1-u)*(1-u)*e.power
+            let clear = WandPointerTrail.ease(WandPointerTrail.gap(e.p, head),8,34)
+            if clear > 0 && fade > 0.04 {
+                image.blooms.append((e.p,85+33*u,min(1,fade*1.65)*clear,e.band))
+                let reach = (8+83*fade)*clear
+                for side: CGFloat in [-1,1] {
+                    image.streak(CGPoint(x:e.p.x+reach*side,y:e.p.y),e.p,1.6*fade,band:e.band)
+                    image.streak(CGPoint(x:e.p.x,y:e.p.y+reach*0.48*side),e.p,1.25*fade,band:e.band)
+                }
+            }
+            // Broken shock fronts dissipate as the spray escapes the impact.
+            if !e.click && u > 0.43 { continue }
+            let r = 11 + (1-pow(1-u,3))*(e.click ? 22 : 27+31*e.power)
+            for j in 0..<3 {
+                let offset = CGFloat(j)*2.094 + u*0.55 + e.p.y*0.15
+                var points: [(CGPoint,CGFloat)] = []
+                for i in 0...12 {
+                    let t = CGFloat(i)/12, angle = offset+t*(e.click ? 2.09-u*0.82 : 1.76-3*u)
+                    let pt = CGPoint(x:e.p.x+cos(angle)*r,y:e.p.y+sin(angle)*r)
+                    let opacity: CGFloat = e.click ? (1-u)*(1.7-u) : (0.43-u)*1.8
+                    let h = sin(.pi*t)*opacity*WandPointerTrail.ease(WandPointerTrail.gap(pt,head),8,11)
+                    points.append((pt,h))
+                }
+                image.filament(points,band:e.band,core:0.24)
+            }
+        }
+        for s in sparks {
+            let fade = (1-s.age*s.age)*WandPointerTrail.ease(WandPointerTrail.gap(s.p,head),9,17)
+            if fade < 0.06 { continue }
+            let tail = min(0.049,max(0.008,s.span*s.age*0.76))
+            let start = CGPoint(x:s.p.x-s.v.dx*tail,y:s.p.y-s.v.dy*tail)
+            image.streak(start,s.p,s.size*fade,band:s.band)
+        }
+        return image
+    }
+    // Batched light passes. Reuse the paths for both the coloured halo and
+    // the white-hot filament. Only seven small spots can glow at a time.
+    final class Ink {
+        private static let colours = [0x00ccff,0x3162ff,0xb071ff,0xffb95e]
+        private let halo = colours.map { _ in CAShapeLayer() }
+        private let edge = colours.map { _ in CAShapeLayer() }
+        private let body = colours.map { _ in CAShapeLayer() }
+        private let core = CAShapeLayer()
+        private let spots = (0..<7).map { _ in CAGradientLayer() }
+        private static func colour(_ index: Int, _ alpha: CGFloat) -> CGColor {
+            let c = colours[index]
+            return CGColor(srgbRed:CGFloat(c>>16)/255,green:CGFloat((c>>8)&255)/255,blue:CGFloat(c&255)/255,alpha:alpha)
+        }
+        init(_ target: CALayer) {
+            for i in Self.colours.indices {
+                let tint = i == 0 ? 1 : i
+                halo[i].fillColor = Self.colour(tint,0.13)
+                edge[i].fillColor = Self.colour(i,0.36)
+                body[i].fillColor = Self.colour(i,0.94)
+            }
+            core.fillColor = CGColor(srgbRed:0.93,green:1,blue:1,alpha:1)
+            for layer in halo + edge + body + [core] { target.addSublayer(layer) }
+            for spot in spots {
+                spot.type = .radial; spot.startPoint = CGPoint(x:0.5,y:0.5); spot.endPoint = CGPoint(x:1,y:1)
+                spot.locations = [0,0.055,0.16,0.4,1]
+                target.addSublayer(spot)
+            }
+        }
+        func clear() {
+            for layer in halo + edge + body + [core] { layer.path = nil }
+            for spot in spots { spot.isHidden = true }
+        }
+        func show(_ image: Frame, scale: CGFloat) {
+            for i in Self.colours.indices {
+                for (layer,path) in [(halo[i],image.penumbra[i]),(edge[i],image.corona[i]),(body[i],image.bands[i])] {
+                    layer.contentsScale = scale
+                    layer.path = path.isEmpty ? nil : path
+                }
+            }
+            core.contentsScale = scale; core.path = image.white.isEmpty ? nil : image.white
+            for (i,spot) in spots.enumerated() {
+                spot.isHidden = i >= image.blooms.count
+                guard !spot.isHidden else {continue}
+                let (p,r,amount,band) = image.blooms[i]
+                spot.bounds = CGRect(x:0,y:0,width:r*2,height:r*2);spot.position = p
+                spot.opacity = Float(amount)
+                spot.colors = [CGColor(gray:1,alpha:1),CGColor(gray:1,alpha:0.95),
+                               Self.colour(band,0.86),Self.colour(band,0.35),Self.colour(band,0)]
+            }
+        }
+    }
+}

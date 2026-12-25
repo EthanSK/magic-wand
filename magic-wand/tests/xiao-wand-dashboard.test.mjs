@@ -688,7 +688,7 @@ test('Default-on comes first within main, More and old controls, independently o
  for(const key of ['jolt','stillness'])assert(flags.find(f=>f.id===key).large);
  assert(!flags.find(f=>f.id==='fine-page').older);
  assert(flags.find(f=>f.id==='fine-page').large);
- assert.equal(flags[0].id,'press-point');
+ assert.deepEqual(flags.slice(0,2).map(f=>f.id),['pointer-trail','press-point']);
  assert(flags.find(f=>f.id==='pointer-trail').large);
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert(!app.includes("card.addEventListener('click'"));
@@ -1259,4 +1259,21 @@ test('preview menus are session metadata, never another switch or a browser fall
   assert.equal(view().filter(row=>row.version).length,0);
   delete settings.previews;
   assert.equal(view().filter(row=>row.version).length,0);
+});
+
+test('the pinned pointer effect keeps its on/off choice across a V1 comparison',async()=>{
+ const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light']};
+ const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
+   previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
+ const card=()=>receiverFeatures(actions).flags.find(f=>f.id==='pointer-trail');
+ assert.equal(card().version.choice,'Latest');
+ assert(card().large && card().version.allowed);
+ assert.match(featureAge('pointer-trail',1798217040000+60000,true).note,/streams/);
+ for(const on of [false,true])for(const v of [1,0]){
+   Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
+   assert.equal(card().state,on?'on':'off');
+   assert.equal(card().version.current,menu.labels[v?0:1]);
+ }
 });

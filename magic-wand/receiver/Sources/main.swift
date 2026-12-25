@@ -133,6 +133,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
     private lazy var trail=WandPointerTrail()
+    private lazy var singleTrail=WandPointerTrail(single:true)
     var nativeScroll=WandNativeScrollGesture()
     let calibrationFeedback=WandNavigationFeedback()
     let aimFeedback=WandNavigationFeedback()
@@ -647,7 +648,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 colours: debugControlFlags[.hudColours] == true)
         heldScroll.clickAtPress = debugControlFlags[.clickAtPress] == true
         if isSense && debugControlFlags[.pointerTrail] == true {
-            WandPointerEffects.sink=trail
+            let selected = settings.sessionNumber(.pointerTrailVersion,otherwise:0) == 1 ? singleTrail : trail
+            if WandPointerEffects.sink !== selected {
+                WandPointerEffects.sink?.reset()
+                WandPointerEffects.sink=selected
+            }
         } else if let sink=WandPointerEffects.sink {
             sink.reset()
             WandPointerEffects.sink=nil

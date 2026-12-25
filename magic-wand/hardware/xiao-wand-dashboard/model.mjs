@@ -213,7 +213,7 @@ const establishedFlags=new Set((
   'circle-shot shot-cursor swap quiet-hold output-interpolation catchup hud-touch rainbow-shot review-axis inversion smooth-page sensor-step-limit'
 ).split(' '));
 const experiments={
-  'pointer-trail':'Sweep the Wand across the desktop, then aim at a word. The trail fades as you slow down. Click, drag or scroll to see the other cues.',
+  'pointer-trail':'Sweep across the screen, turn back, then aim at a word. Choose V1 to compare the single streak. Switch off to hide all pointer effects.',
   'press-point':'Try a small button. The click lands where you first pressed, even if your hand shifts a little. Switch off to use the release position.',
   'fine-page':'Compare a very slow scroll. After the first line, the Wand sends smaller movements more often. Fast scrolls stay the same.',
   'update-room':'Look for the white room when a new version of Debug View arrives. A normal reload skips it.',
@@ -275,6 +275,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798217040,'pointer-trail','Added twisting streams of light and sparks on fast turns. V1 keeps the single streak.'],
   [1797646237,'desk-calibration','Improved how the Wand checks for a resting position.'],
   [1797992258,'smooth-page','Kept sideways swipes available.'],
   [1798045745,'single-resize','Added the resize arrow check.'],
@@ -385,7 +386,7 @@ const purposes=Object.freeze({
 // Dated choices and trials are context, never a source of defaults or
 // effective state. Only the native controller can supply those values.
 const decisionHistory=Object.freeze({
-  'pointer-trail':['25 Dec 2026 · On. Try a liquid trail during fast moves. Keep slow aiming clear.'],
+  'pointer-trail':['25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
   'press-point':['25 Dec 2026 · On. Remember the press position and wait for release so a scroll or shortcut cannot accidentally click the app.'],
   "smoothing": [
     "29 Oct 2026 · Approved smoothing to steady jagged pointer movement.",
@@ -686,7 +687,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "customHUDAim": "On by default at 125%. Turn it off to use 100% without losing the percentage you saved.",
   "keepFollowUpsOpen": "On by default. A menu you already left open stays open either way.",
   "activityPulses": "On by default. Red pulses only during recording. If Agent Flow stops sharing its speed for two seconds, red goes back to a steady rhythm.",
-  "pointerTrail": "A fast sweep leaves a short streak. Slow aim stays clear. Dragging changes the trail, a tap makes a ripple and scrolling shows direction. Reduce Motion hides these effects. Drawing them costs some graphics work but never holds a click or movement.",
+  "pointerTrail": "Streams of light follow fast movements. A tap makes a ripple, dragging turns the streams blue and scrolling sends sparks along the page. Slow aiming stays clear. Reduce Motion hides the effects. The light follows the pointer without changing how it moves.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
   "relativeScrollBrake": "On by default when Ease back to slow down is on. Match your first stroke to reverse quickly, even after a pause. A slower return brakes first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
@@ -890,8 +891,8 @@ export function receiverFeatures(actions,ageMs=0){
     'Last '+aim.last.toFixed(1)+' pt · Average '+aim.mean.toFixed(1)+' pt · '+aim.samples+(aim.samples===1?' tap':' taps')+
       (aim.legacy?(Number.isFinite(aim.early)?' · From rest contact '+aim.early.toFixed(1)+' pt':' · No separate rest signal'): ' · One switch signal')+' · Less movement is better.';
   const flags=[
+    flag('pointer-trail','Liquid pointer trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand to see streams of light. Turn sharply for a burst of sparks. Slow down to aim.',!sense),
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
-    flag('pointer-trail','Liquid pointer trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand quickly to leave a trail of light. It fades as you slow down to aim.',!sense),
     flag('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Use smaller steps after the first line of a slow scroll.',!pageScrolling||smooth||handScroll),
     flag('op1-aim','Mouse click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
