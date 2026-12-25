@@ -558,7 +558,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
@@ -622,6 +622,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true)
+        heldScroll.clickAtPress = debugControlFlags[.clickAtPress] == true
         heldScroll.hasRelativeBrake = debugControlFlags[.relativeScrollBrake] == true
         controls.resumesAfterAdjustment=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.resumeHUDSelection] == true
         if !controls.resumesAfterAdjustment {pointerInputPolicy.resumesSelection=false}
@@ -2864,8 +2865,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // No double-click delay: the existing physical-time double/triple
             // recogniser follows this release and keeps its recenter/screenshot.
             WandInputTiming.shared.recognisedTap(duration:physicalDuration,at:ProcessInfo.processInfo.systemUptime)
-            let point=currentPointerOrigin()
-            transition(to:1,at:point,op1Tap:true);transition(to:0,at:point)
+            // Ethan aims on press. A down event then could activate a button
+            // before we know this is a scroll, a HUD shortcut or a screenshot.
+            // Keep the press location, post both edges there only for a tap.
+            // No warp, queued travel, extra timer or speculative mouse down.
+            let point=heldScroll.targetsPress ? (heldScrollAnchor ?? currentPointerOrigin()):currentPointerOrigin()
+            transition(to:1,at:point,op1Tap:true);transition(to:0,at:point,op1Tap:true)
             senseVirtual?.clickLight();log("MANUAL_TAP_CLICK")
         }
         // A delayed short tap is not an accepted scroll. Cancel its native
@@ -3190,10 +3195,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func transition(to next: Int, at point: CGPoint, op1Tap:Bool=false) {
         // Paused: a held native button may still be released, never pressed.
         let next = actionPause.paused ? next & buttons : next
+        let pressPoint=op1Tap && heldScroll.targetsPress ? point:nil
         var point=pointerCatchupButtonPoint(next:next) ?? point
         if next != buttons && pointerInterpolation.pending {
             point=currentPointerOrigin();cancelPointerInterpolation()
         }
+        // Drain the normal interpolation state, but never substitute a
+        // pending animation destination for an accepted tap's press point.
+        if let pressPoint {point=pressPoint}
         // Movement is posted immediately, so this edge naturally follows it.
         for (mask, button) in [(1, CGMouseButton.left), (2, CGMouseButton.right)] where buttons & mask != next & mask {
             let down = next & mask != 0

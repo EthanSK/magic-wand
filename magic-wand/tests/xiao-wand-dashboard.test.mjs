@@ -672,7 +672,7 @@ test('Automatic calibration is a More session control showing confirmed desk che
 });
 
 test('Default-on comes first within main, More and old controls, independently of current selection',()=>{
- const keys=['steadyAim','gyroRotation','buttonJoltGuard','holdingStillDetection','nativeTripleClick','longGapProtection','finePageScroll','tinyShakeSmoothing','flickScroll'];
+ const keys=['clickAtPress','steadyAim','gyroRotation','buttonJoltGuard','holdingStillDetection','nativeTripleClick','longGapProtection','finePageScroll','tinyShakeSmoothing','flickScroll'];
  const defaults=Object.fromEntries(keys.map(k=>[k,!['steadyAim','holdingStillDetection','finePageScroll','flickScroll'].includes(k)]));
  const settings={defaults,values:{...defaults},sessionSupported:keys,sessionSelectable:keys};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -686,7 +686,9 @@ test('Default-on comes first within main, More and old controls, independently o
  assert.deepEqual(flags.map(f=>f.id),rows().map(f=>f.id));
  assert(!flags.find(f=>f.id==='native-triple').large);for(const id of ['auto-click','flick','rotation','playback','output-interpolation'])assert(!flags.find(f=>f.id===id).large,id);
  for(const key of ['jolt','stillness'])assert(flags.find(f=>f.id===key).large);
- assert(flags.find(f=>f.id==='fine-page').older);
+ assert(!flags.find(f=>f.id==='fine-page').older);
+ assert(flags.find(f=>f.id==='fine-page').large);
+ assert.equal(flags[0].id,'press-point');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
  assert(!app.includes("card.addEventListener('click'"));
  assert(app.includes("button.addEventListener('click',()=>toggleFeature(node.flag))"));

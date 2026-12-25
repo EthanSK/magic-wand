@@ -2688,6 +2688,10 @@ struct WandEarlyScrollIntent {
 /// V2 changes only a mouse button hold. Short taps are still interpreted by the
 /// existing device callback; a used/long hold must never emit its old end click.
 final class WandHeldScroll {
+    // The original mouse-down position is already the scroll/drag anchor.
+    // Snapshot this choice once so changing a trial mid-gesture is harmless.
+    var clickAtPress=false
+    private(set) var targetsPress=false
     var hasFinePageScroll=false
     // Ethan's "Direct" compares hand travel with the existing flick speeds.
     // Keep the same press, target and axis decisions. Only the page's source
@@ -2833,6 +2837,7 @@ final class WandHeldScroll {
         let previous=lastPage
         reset()
         if let previous,now>=previous.time,now-previous.time<=0.55 {recentPageSign=previous.sign}
+        targetsPress=clickAtPress && hasContextualMouseHold && !hasNativeMouseDrag && !hasExplicitMouseScroll
         self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag
         self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now
         self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain

@@ -168,6 +168,7 @@ export const graphGuides={
   'scroll-brake':['Hand speed and page speed','Flick down, then ease back up. Look for Braking as the page slows down.'],
   'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
+  'press-point':['Click where you aimed','Press once on a small button. If your hand shifts, the tap still uses the spot you pressed. Compare with Mouse click accuracy.'],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
   'desk-calibration':["Desk check and gyro readings","Rest the Wand on the desk. Leave the pad and buttons alone while the receiver checks the offsets."],
   'gyro-rotation':["When gravity can help","Hold steady for 40 ms. Gravity can help if you turn slower than 12° per second and the force stays between 0.96 and 1.04 g."],
@@ -260,6 +261,7 @@ function observe(id,rows,r){
       return [hits.toLocaleString()+' of '+r.intervals.toLocaleString()+' '+action,
         (hits*100/r.intervals).toLocaleString(undefined,{maximumSignificantDigits:3})+'% · Biggest gap '+val('longest')+' · Used '+val('used')];
     }
+    case 'press-point':return [button, pointer+' · '+taps()];
     case 'op1-aim':return r.shift==null?[button,'Waiting for a measured tap.']:
       ['Last shift '+val('shift'),'Average '+val('mean')+' over '+count(r.clicks,'tap','taps')];
     case 'desk-calibration':return [phases[r.phase]??'No desk reading',r.zero?r.saved?'Using saved offsets':'Using unsaved offsets':'Waiting for offsets'];

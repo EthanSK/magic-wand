@@ -407,6 +407,17 @@ class BridgeTests(unittest.TestCase):
   def restarted(root):
    status=self.trial_status();status['pid']=9999;(root/'status.json').write_text(json.dumps(status))
   root,a=self.actions(self.trial_status(),receiver=restarted);self.assertEqual(a.trial('pointerSmoothing',False,.1)[1]['outcome'],'unknown')
+ def test_debug_includes_controls_after_the_original_64(self):
+  status=self.trial_status()
+  keys=[f'trial{n}' for n in range(65)]+['clickAtPress','finePageScroll']
+  status['settings'].update(sessionSupported=keys,sessionSelectable=keys,sessionOnly=keys,
+      values={key:True for key in keys},defaults={key:False for key in keys})
+  _,a=self.actions(status)
+  settings=a.features(status)['settings']
+  for field in ('sessionSupported','sessionSelectable','sessionOnly'):
+   self.assertEqual(settings[field],keys)
+  self.assertTrue(settings['values']['clickAtPress'])
+  self.assertFalse(settings['defaults']['finePageScroll'])
  def test_op1_trial_and_readback_use_the_same_setting_name(self):
   status=self.trial_status()
   keys=['op1Aim','1op','op1.aim','op-1','A'*65]

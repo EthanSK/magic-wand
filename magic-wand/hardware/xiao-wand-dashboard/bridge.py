@@ -595,7 +595,7 @@ class ActionControl:
                     and 0<=row['comparedSeconds']<=row['activeSeconds']]
         settings=status.get('settings')
         if isinstance(settings,dict) and isinstance(settings.get('sessionSupported'),list):
-            keys=[key for key in settings['sessionSupported'][:64] if isinstance(key,str) and SESSION_KEY.fullmatch(key)]
+            keys=[key for key in settings['sessionSupported'][:128] if isinstance(key,str) and SESSION_KEY.fullmatch(key)]
             values=settings.get('values',{});unavailable=settings.get('unavailable',{});trials=settings.get('sessionOnly',[])
             result['settings']={'sessionSupported':keys,'values':{key:values[key] for key in keys if isinstance(values,dict) and type(values.get(key)) in (bool,int)},
                 'defaults':{key:settings['defaults'][key] for key in keys if isinstance(settings.get('defaults'),dict) and type(settings['defaults'].get(key)) in (bool,int)},

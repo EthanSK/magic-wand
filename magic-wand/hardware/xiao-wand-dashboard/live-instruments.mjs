@@ -126,6 +126,7 @@ const scrollTarget=timeline(speed,vertical,button,sideways);
 const recipes={
   ...pointerRecipes({box,text,line,disc,ring,xAt,num,bool,colours,ink,muted,cyan,gold,calm,lavender,edge,GAP,WINDOW,QUIET_SPEED,QUIET_FORCE}),
   'sensor-step-limit':[[gaps,'intervals','limited','over','longest','limit','used']],
+  'press-point':timeline(button,travel,touch),
   'op1-aim':[[aimDistance,'shift','mean','clicks']],
   'pad-free-double':timeline(button,touch,travel),
   'native-triple':timeline(button,travel,touch),

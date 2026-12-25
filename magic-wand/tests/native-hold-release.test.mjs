@@ -231,6 +231,32 @@ _=draggingClick.heldScroll.setTarget(scrollable:false,now:100.01);_=draggingClic
 draggingClick.physicalTapDuration=0.1;draggingClick.finishMouseButtonHold(now:100.4)
 precondition(draggingClick.downs==0 && draggingClick.downs==0,"even a delayed short-duration report cannot click after native dragging")
 
+// Press position belongs only to a completed contextual tap. Use a
+// different delivery point at release, including very short physical taps.
+for enabled in [true,false] {
+ for duration in [0.001,0.059,0.074,0.105,0.219] {
+  let held=Harness();held.manualClickExperiment=true;held.dwell.follow(true)
+  held.heldScroll.clickAtPress=enabled
+  let aim=CGPoint(x:414.25,y:389.5)
+  held.deliveryPoint=aim
+  held.beginMouseButtonHold(now:100,following:true,contextual:true)
+  precondition(held.downs==0)
+  held.heldScroll.clickAtPress = !enabled
+  held.deliveryPoint=CGPoint(x:426,y:401)
+  held.physicalTapDuration=duration
+  held.finishMouseButtonHold(now:100.32)
+  precondition(held.downs==1 && held.buttons==0 && (held.clickPoints.first==aim)==enabled)
+  held.finishMouseButtonHold(now:100.4)
+  precondition(held.downs==1)
+ }
+ for consumed in [true,false] {
+  let held=Harness();held.manualClickExperiment=true;held.dwell.follow(true)
+  held.heldScroll.clickAtPress=enabled
+  held.beginMouseButtonHold(now:100,following:true,contextual:true)
+  held.finishMouseButtonHold(now:consumed ? 100.03:100.35,released:!consumed)
+  precondition(held.downs==0 && held.buttons==0,"no stray tap on cancel or scroll")
+ }
+}
 // The manual-click experiment changes only an ordinary pointer tap/quiet hold.
 for physical:Double? in [nil,0.12] {
  let manual=Harness();manual.manualClickExperiment=true;manual.dwell.follow(true)

@@ -19,6 +19,7 @@ final class Event {
  let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
 enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
 final class Harness {
+ let heldScroll=WandHeldScroll()
  var op1Aim:WandClickAim?
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
@@ -97,6 +98,18 @@ edge.tickPointerInterpolation(now:1.0011)
 edge.transition(to:0,at:p(113))
 edge.tickPointerInterpolation(now:1.002)
 precondition(Array(Harness.events.suffix(2)).map{$0.kind} == ["drag","up"] && Harness.events.last?.to == p(109))
+// A pending interpolation can neither move the accepted physical tap
+// nor play its residual motion after both click edges. — GPT-6.3 Astra
+let aimed=Harness();Harness.events=[]
+aimed.heldScroll.clickAtPress=true
+aimed.heldScroll.begin(now:0,hasContextualMouseHold:true)
+_=aimed.queueInterpolatedPointerMove(dx:10,dy:0,now:0)
+aimed.tickPointerInterpolation(now:0.001)
+aimed.transition(to:1,at:p(100),op1Tap:true)
+aimed.transition(to:0,at:p(100),op1Tap:true)
+aimed.tickPointerInterpolation(now:0.005)
+precondition(Harness.events.map{$0.kind} == ["move","down","up"])
+precondition(Harness.events.suffix(2).allSatisfy{$0.to == p(100)})
 // Native gates cancel instead of replaying when reopened; no idle timer survives.
 for gate in 0..<6 {
  let g=Harness();Harness.events=[]

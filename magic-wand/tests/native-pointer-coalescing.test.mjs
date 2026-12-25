@@ -1,5 +1,6 @@
 // Fresh input stays immediate. Ethan's later request permits net output only for overdue movement already delivered together.
 import test from 'node:test';
+import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -31,6 +32,7 @@ final class Event {
 }
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
 final class Harness {
+ let heldScroll=WandHeldScroll()
  var op1Aim:WandClickAim?
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
@@ -203,7 +205,7 @@ print("PASS: fresh immediate input; late net movement, edges, clamping, HUD and 
  const dir=mkdtempSync(join(tmpdir(),'wand-pointer-coalescing-'));
  try {
   writeFileSync(join(dir,'main.swift'),code);
-  const S=f=>new URL('../receiver/Sources/'+f,import.meta.url).pathname;
+  const S=f=>fileURLToPath(new URL('../receiver/Sources/'+f,import.meta.url));
   const built=spawnSync('swiftc',['-Onone',S('WandRunLoop.swift'),S('WandPointerCatchup.swift'),S('WandPointerInputPolicy.swift'),S('WandActionPause.swift'),S('WandClickAim.swift'),S('WandPointerControl.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});

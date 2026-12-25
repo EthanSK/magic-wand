@@ -37,6 +37,13 @@ Turn Gyro rotation off to compare the previous gravity-only calculation.
 Pointing straight up or down leaves no reliable gravity reference for roll.
 Neither setting changes pointer acceleration or how the pointer stops at screen edges.
 
+**Click where I pressed** remembers the spot under the pointer when you
+press the mouse switch. Release to click there. A scroll, drag or shortcut
+still gets the whole gesture. Turn it off to use the release position.
+**Keep clicks steady** is separate. It helps you hit the same target again.
+**Mouse click accuracy** measures the distance from press to posted click.
+With press targeting on, a reading of zero can simply mean both points matched.
+
 **Holding still detection** keeps the pointer in place when your hand moves
 back and forth around one spot. A clear stroke starts movement again.
 Turn it off to let small movements through. Pointer filtering uses a

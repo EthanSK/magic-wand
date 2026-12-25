@@ -2,6 +2,13 @@
 // Each beat pairs a caption with a hand action and the effect to illustrate.
 // These are examples, never the live setting, measured motion or a saved result.
 export const stories = {
+  'press-point': [
+    ['Aim at a small button.', 'point', 'aim'],
+    ['Press the mouse switch to mark that spot.', 'click', 'contact'],
+    ['Your hand might wobble as you lift your thumb.', 'release', 'jitter'],
+    ['The click goes to the spot you marked.', 'click', 'click'],
+    ['If you scroll instead, nothing gets clicked.', 'scroll', 'scroll'],
+  ],
   'hud-aim': [
     ["Hold the bottom left button to open the menu.", "bottom-left", "hud"],
     ["With the new setting, a smaller movement reaches the same item.", "point", "hud"],

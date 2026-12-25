@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.94 (305) can click the spot where you pressed, while keeping scrolls and shortcuts free of extra clicks. Fine scroll steps is back in Pinned.
 - Receiver 1.3.93 (304) separates click and movement timing, recognises fine selection drags and uses smaller steps for slow scrolling by default.
 - Receiver 1.3.92 (303) adds HUD sensitivity, Select All follow-up, adjustable scroll reversal, steadier repeat clicks, longer touch taps, a new update scene and speed-sensitive lights.
 - Receiver 1.3.91 (302) shows which way to move to slow a scroll and which switches you changed for this session. Scroll down closes the expanded sky.
@@ -404,7 +405,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.93 (304) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
+Receiver 1.3.94 (305) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 24 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
