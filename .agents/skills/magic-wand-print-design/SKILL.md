@@ -1,6 +1,6 @@
 ---
 name: magic-wand-print-design
-description: Revise Magic Wand printable hardware, CAD, assembly previews and Bambu projects while preserving the helix, tapered silhouette, both handed grips and tested interfaces. Use the requirements catalog before changes and audit actual sliced holes, supports and likely snap points before finishing.
+description: Revise Magic Wand printable hardware, CAD, assembly previews and Bambu projects, including prototype engraving and clean manufacturer exports. Preserve the helix, tapered silhouette, both handed grips and tested interfaces. Use the requirements catalog before changes and audit the actual slice.
 ---
 
 # Magic Wand print design
@@ -32,6 +32,16 @@ User-corrected — 2026-12-22. “Use Opus from now on until I say otherwise” 
 - Check the exported assembly and actual sliced paths independently of the authoring calculations. Cover holes, supports, likely snap points, the viewer, packaging and publication through their existing workflows. Consolidate measured failures, correct the source and rerun every affected check. Skip ceremonial reviews.
 
 Read [user-preferences.md](user-preferences.md) only when an unsettled design or model-authoring choice needs the original preference context.
+
+## Development engraving
+
+User-requested — 2026-12-25. Follow [development-design-mark](../model-user-requirements/catalog/all.json) from the next Wand build. “So I know which model did the recent design.”
+
+- For development prints, engrave the verified design model and version on each independently testable design. Take the latest geometry author's identity from the actual design run. A reviewer, slicer, reprint or print operator doesn't change that credit. Keep attribution with the revision source and derive the short text and plate record from it. Include the part revision when space permits. Preserve distinct credits on mixed plates. Never guess a model from a default. If unknown, use the revision and flag the missing credit.
+- Start from the clean parametric solid. For a flat face, [development_mark.variant](scripts/development_mark.py) takes the unmarked Manifold solid with the outward normal along +Z, `build="development"`, `label`, `center=(x,y,z)` on the face and `backing_mm` for the necessary remaining solid wall. Transform back before export. Use the [paired output tests](tests/test_development_mark.py) when revising the helper.
+- A face-up trial with the R134 A1 mini settings (0.4 mm nozzle, 0.2 mm layers) resolved 4 mm capitals at 0.8 mm pitch and the compact `GPT 6.3` at 3 mm high (`pitch=.6`), both 0.4 mm deep. This is slice evidence only. Recheck for the actual material, surface and orientation.
+- Prefer a visible unloaded face away from skin, sliding fits, wires, clips and stress points. Shorten the label or split it across lines before shrinking strokes. For tiny or thin parts with no safe face, mark their existing removable pad or runner where feasible and record which parts it identifies. Otherwise flag the omission. Keep the working part strong. Inspect the marked mesh, remaining walls and actual extrusions across every lettering layer for readable text, including decimal points and orientation.
+- For **any manufacturer build**, including samples, generate from the same unmarked source with `build="manufacturer"` or bypass the cut altogether. Never send the marked prototype archive. Reopen the outgoing geometry, drawings, previews and any supplied slice. Check against the clean solid for no letters or recesses, including on disposable helpers. Keep development files out of the handoff.
 
 ## Prototype holder priorities
 

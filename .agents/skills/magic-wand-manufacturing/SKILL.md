@@ -9,6 +9,8 @@ Turn a checked Wand design into a repeatable, inspectable build without treating
 
 ## Continuous improvement
 
+Where installed, read and follow Skill Factory’s shared guidance in `references/continuous-improvement.md`.
+
 Potentially improve this skill as part of using it, but don't add every finding. When Ethan explicitly requests generic behavior or clearly expresses an interest in how this skill should work normally, favor a small same-task update to the existing guidance for that general case. His statement establishes his preference: no repeated examples, reproduced failure or explicit “save this” request is needed. Preserve his wording, conditions and scope; don't turn ordinary curiosity, hypothetical questions or task-only requests into lasting defaults. Follow existing destination and approval rules.
 
 For agent-discovered findings, make a quick judgment: is this verified lesson likely to be useful again frequently enough, save meaningful repeated work, or prevent a serious future mistake? Its expected benefit must justify the extra instructions and maintenance. Assume agents are capable and getting better; skip routine advice they can reasonably work out and isolated incident facts. When an improvement has credible future value, err on the side of a concise useful update without a lengthy audit or waiting for another failure. This filters agent-initiated learning, not Ethan's explicit requested instructions or preferences.
@@ -63,6 +65,8 @@ Choose the next stage from current evidence and the actual requested quantity; d
 For assembly and QA, cover the complete Wand rather than PCB assembly alone: supplied parts, printing and cleanup, mechanical retention, protected battery and wiring, programming, pairing/calibration, functional checks and packaging as applicable. Use the wiring owner's unpowered checks before an authorised powered test. The carbon frame is not electrical insulation; inspect the actual solder, leads and insulating barrier through the assembly routes. Firmware programming and live acceptance belong to the private installation workflow, never this public checkout.
 
 ## Sourcing brief and production handoff
+
+Before preparing any supplier or manufacturer files, even for a prototype, read and follow [Development engraving](../magic-wand-print-design/SKILL.md#development-engraving). Verify the actual outgoing package is free of development marks.
 
 For an actual sourcing or handoff task, prepare only the relevant items in the existing plan/package:
 

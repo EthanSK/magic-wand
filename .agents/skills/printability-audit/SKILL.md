@@ -11,6 +11,8 @@ For a Magic Wand model, invoke [model-user-requirements](../model-user-requireme
 
 ## Continuous improvement
 
+Where installed, read and follow Skill Factory’s shared guidance in `references/continuous-improvement.md`.
+
 Preserve explicit user requirements during the same task. Keep verified reusable checks and failure prevention here or in the owning component's LEARNINGS.md; distinguish measured causes from hypotheses and physical acceptance from CAD or slicing results. Refine existing guidance instead of accumulating incident recaps, and keep conditional detail in the linked checklist. Preserve unrelated edits; exclude private prompts, paths, logs and credentials. Mark agent-discovered material additions Self-improved with date, reason and evidence; do not label user-requested rules that way. Validate changed skills and exercise affected checks before finishing.
 
 ## Skill usage announcement
@@ -31,6 +33,7 @@ User-requested — 2026-11-08: improve speed; “whittle it down to useful requi
 
 **Required delivery checks**, batched through established checkers:
 
+- For Wand builds, read and follow [Development engraving](../magic-wand-print-design/SKILL.md#development-engraving) before accepting a print file. Check the correct credit in the prototype's sliced paths or its absence in manufacturing files.
 - Exact meshes, complete build list, orientations, printer/material and effective per-object settings.
 - Actual first-layer attachment, floating starts, broad overhangs/bridges and thin features.
 - Every working opening and complete loading/removal route against all actual bead types, including supports, interfaces, transition, brim, raft and CAD helpers. Reject empty/misplaced scans; cleanup-dependent spaces remain obstructed until cleanup.
