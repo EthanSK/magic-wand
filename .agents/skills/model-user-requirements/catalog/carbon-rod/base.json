@@ -123,7 +123,7 @@
   {
     "id": "normal-plate-speed",
     "status": "active",
-    "text": "Use the usual carbon-rod plate speeds from R114 and the original R116. Treat slower retry settings as a one-off for the requested run. Preserve appropriate adhesion, local support and cooling when returning to the normal speeds.",
+    "text": "Use the usual carbon-rod plate speeds from R114 and the original R116 for daytime work. The slower R116 retry was a one-off. For overnight runs, follow the current print workflow’s speed and reliability preference. Preserve appropriate adhesion, local support and cooling when returning to the normal speeds.",
     "supersedes": [
       "r116-slower-cradle-trial"
     ]
