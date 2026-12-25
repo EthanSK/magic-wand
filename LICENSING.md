@@ -62,6 +62,14 @@ to Ethan's covered Magic Wand designs or products.
   `SOURCES.md` in the component or former root for provenance, including the
   Agentic Mouse import. Its original terms describe the imported version.
 
+## Contributions and credit
+
+GitHub identifies the author of each pull request. Submitting a change,
+having it accepted or receiving credit does not by itself give a contributor
+ownership of the Magic Wand app as a whole. It also does not transfer the
+contributor's rights in their own work to Ethan. See [section 5](LICENSE)
+and the exclusions above.
+
 ## Licence version
 
 This is a custom source-available licence. The public [LICENSE](LICENSE) is
