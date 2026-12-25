@@ -12,7 +12,12 @@
   {
     "id": "two-key-battery",
     "status": "active",
-    "text": "Mount the existing horizontal battery on the touch-facing side, carried on rails at the top of the DFRobot holder by the hinge. Keep the black press area uncovered, the button free to move and return, and the plug and three wires clear. Retain and release the cell without squeezing it. Check the mass position relative to the rod axis."
+    "text": "Mount the existing horizontal battery on the touch-facing side, carried on rails at the top of the DFRobot holder by the hinge. Keep the black press area uncovered, the button free to move and return, and the plug and three wires clear. Retain and release the cell without squeezing it. Check the mass position relative to the rod axis. Keep the good sliding fit across a range of pack lengths. Bring the fixed end closer, omit the loose battery pin and lower the rails only as far as the full working travel and wiring allow."
+  },
+  {
+    "id": "r133-cell-fit",
+    "status": "evidence",
+    "text": "R133 hand fit. The battery did not reach the far end, the sliding friction felt good and the loose stop fell out. The fitted length is unmeasured. The catalogue length alone did not predict the fit."
   },
   {
     "id": "two-key-grove",

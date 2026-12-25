@@ -1,6 +1,12 @@
 {
-  "current": "r133",
+  "current": "r134",
   "versions": [
+    {
+      "id": "r134",
+      "label": "R134 \u00b7 Lower battery rails",
+      "guide": "../../carbon-rod-holders-r134-low-rails/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r133",
       "label": "R133 \u00b7 Battery above the touchpad",

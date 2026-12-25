@@ -12,9 +12,14 @@ const finish = m => m.steps.at(-1).samples.at(-1);
 const rest = m => {
   const {grip_sleeve,...other} = finish(m);
   // Later battery positions must be the same on all six complete rods.
-  if (process.argv[4] === '--reposition-cell') {
+  if (['--open-end','--reposition-cell'].includes(process.argv[4])) {
+    const noStop = process.argv[4] === '--open-end';
+    if (noStop) {
+      if (m === previous) delete other.keys_gate;
+      assert.ok(!('keys_gate' in other));
+    }
     const current = finish(components.whole.views.whole);
-    for (const part of ['keys_battery', 'keys_gate']) {
+    for (const part of noStop ? ['keys_battery'] : ['keys_battery','keys_gate']) {
       assert.ok(current[part] && other[part]);
       if (m === previous) other[part] = current[part];
     }

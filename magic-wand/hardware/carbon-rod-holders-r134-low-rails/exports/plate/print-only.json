@@ -1,0 +1,21 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "e111e4a7cf4a212f602202cdce4bb1f326b1bb25b48249f350c20f02c3ee5bb7",
+  "file": "R134-Lower-Battery-Rails-A1-mini-PETG-print-only.3mf",
+  "sha256": "ce3750e01c3d826f8e711fc5a3ba4bca679d609bf66c571440768438ac16fb1b",
+  "gcode_sha256": "3585bd32a5c03560cbf8a56a9086e92b27fa4c0a336734f6cf854a148e0b3bed",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "Pin_Clip",
+    "Pin_Clip_Spare"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "47e4222e6f1dd5e860e5758ba41159c245d7dd9bee7ec2cd6df7be130aaea408",
+    "layout.frame.json": "a3c888beccf6c584ac99e7f0498919117878f92514c5d772bcd42f156699ea5a"
+  }
+}
