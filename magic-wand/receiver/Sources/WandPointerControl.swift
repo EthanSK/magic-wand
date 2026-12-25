@@ -4322,7 +4322,38 @@ protocol WandPointerFeedback: AnyObject {
     func move(to point:CGPoint,dragging:Bool)
     func click(at point:CGPoint)
     func scroll(at point:CGPoint,x:Double,y:Double)
+    func endScrollFeedback()
     func reset()
+}
+/// Time the CPU cost of submitting held-scroll events, separately from the
+/// animated feedback. This ends when post returns. It cannot measure when
+/// another app handled input or the display refreshed. No coordinates or
+/// app names, no blocking a real event to update a statistic. — GPT-6.3 Astra
+final class WandScrollTiming {
+    static let shared = WandScrollTiming()
+    struct Sample: Encodable {
+        var second = 0, posts = 0
+        var totalPostMs = 0.0, maxPostMs = 0.0
+    }
+    private let lock = NSLock()
+    private var ring = [Sample](repeating:Sample(),count:60)
+    func posted(since start: Double) {
+        let end = ProcessInfo.processInfo.systemUptime
+        guard lock.try() else { return }
+        defer { lock.unlock() }
+        let second = Int(end), i = second % ring.count
+        if ring[i].second != second { ring[i] = Sample(second: second) }
+        let cost = (end - start) * 1000
+        ring[i].posts += 1
+        ring[i].totalPostMs += cost
+        ring[i].maxPostMs = max(ring[i].maxPostMs, cost)
+    }
+    func recent(at now: Double) -> [Sample] {
+        lock.lock()
+        let values = ring.filter { $0.posts > 0 && Int(now) - $0.second < 60 }
+        lock.unlock()
+        return values.sorted { $0.second < $1.second }
+    }
 }
 enum WandPointerEffects {
     static weak var sink:WandPointerFeedback?

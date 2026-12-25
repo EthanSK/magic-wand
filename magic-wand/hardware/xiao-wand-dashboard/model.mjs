@@ -1,6 +1,6 @@
 // Hardware-independent wire protocol and display state. No device access.
 // Read by app.mjs and the dashboard tests. — author unverified; GPT-6.1 Sol
-import {INPUT_LIGHTS,TOUCH_LIGHT_COPY,SENSE_CONTROL_ROLES,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
+import {INPUT_LIGHTS,TOUCH_LIGHT_COPY,SENSE_CONTROL_ROLES,directWiring,senseRolePin,sensePinRole,sensePositionPin} from './control-roles.mjs';
 export {senseRolePin,sensePinRole};
 // A reading describes contact, not the LED output. Recording or another
 // mode may own the light, and a missing report is never an inferred lift.
@@ -32,26 +32,28 @@ export function firmwareNumber(packet) {
 // so only the visible pin label depends on the firmware. BUTTONS keeps the original
 // three-switch pins because pin-plan.json and firmware 13 still use them.
 const direct=SENSE_CONTROL_ROLES.directWired;
-export const directWiring=firmware=>firmware>=direct.minimumFirmware ? direct : null;
+export {directWiring};
 export function inputColour(name){
   const rgb=INPUT_LIGHTS[name];
   return Array.isArray(rgb)?'#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join(''):null;
 }
 export function positionsForFirmware(positions,firmware,calibration=null){
-  if(!directWiring(firmware))return positions;
+  const direct=directWiring(firmware);
+  if(!direct)return positions;
   const keys=Object.keys(direct.positions),allowed=new Set(Object.values(direct.positions));
   const selected=Object.keys(calibration??{});
   const lower=selected.length===2&&selected.includes('bottom-left')&&selected.includes('bottom-right');
   const valid=(lower||selected.length===keys.length)&&selected.every(k=>keys.includes(k)&&allowed.has(calibration[k]))&&
     new Set(Object.values(calibration)).size===selected.length;
-  if(!positions&&!valid)return positions;
+  const pair=firmware>=SENSE_CONTROL_ROLES.twoKeyGrip.minimumFirmware;
+  if(!positions&&!valid&&!pair)return positions;
   return Object.fromEntries(keys.map(position=>{
-    const pin=valid?calibration[position]??null:direct.positions[position];
+    const pin=valid?calibration[position]??null:pair&&position.startsWith('top-')?null:direct.positions[position];
     return [position,{pin,fitted:!!pin,hasCurrentAssignment:true,evidence:pin?'user-identified':'unassigned',minimumFirmware:direct.minimumFirmware}];
   }));
 }
 export const buttonPin = (button, firmware) => directWiring(firmware)
-  ? ({thumb:direct.mouse,index:direct.positions['top-left'],middle:direct.positions['bottom-left']})[button.key]
+  ? ({thumb:direct.mouse,index:directWiring(firmware).positions['top-left'],middle:directWiring(firmware).positions['bottom-left']})[button.key]
   : button.key==='middle' && firmware>=17 ? 'D2' : button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
 // The firmware to label pins for. Packets say it directly. With no packet (wand
 // asleep, or the page opened before the first one), a received pin report is
@@ -217,7 +219,7 @@ const establishedFlags=new Set((
 const experiments={
   'slow-aim':'Move slowly toward a small target. Compare how far the pointer gets with this on and off.',
   'move-hud':'Drag a card to an empty part of your screen. Double-click the HUD to return it to the bottom.',
-  'pointer-trail':'Try a sweep and a slow, precise adjustment. Choose V2 for the moving streams or V1 for the single streak. Settings lets you mix the latest effects.',
+  'pointer-trail':'Draw several big circles in the same direction. Watch the trail build. Stop and let it fade. During recording the blue turns to lava. Choose V3 to compare the original anchored streams.',
   'press-point':'Try a small button. The click lands where you first pressed, even if your hand shifts a little. Switch off to use the release position.',
   'fine-page':'Compare a very slow scroll. After the first line, the Wand sends smaller movements more often. Fast scrolls stay the same.',
   'update-room':'Look for the white room when a new version of Debug View arrives. A normal reload skips it.',
@@ -252,6 +254,7 @@ export function experimentHelp(id,label,note){
   return experiments[id]||('Try '+label+' with the switch on and off. '+(note||'')+' Change it back if the result feels worse.');
 }
 const accessibility={
+  'pointer-trail':'Checks the scroll bar while scrolling to see if the page has reached its limit. If the app doesn’t share a range, the lines keep showing the Wand’s input. No page text or images are read.',
   'header-drag':'Checks the window around the press, including its title bar and window controls.',
   'control-drag':'Reads the type of control under the pointer. A slider or scroll bar can take priority over the page.',
   'single-resize':'Looks for handles or edges while the Wand checks the resize arrow. Either can start a drag. The Wand doesn’t wait for both answers.',
@@ -279,6 +282,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798239701,'pointer-trail','Blue streams build up as you circle. The trail turns to lava during recording.'],
   [1798234880,'pointer-trail','The streams stay where you drew them. Adjust individual effects in Settings.'],
   [1797646237,'desk-calibration','Improved how the Wand checks for a resting position.'],
   [1797992258,'smooth-page','Kept sideways swipes available.'],
@@ -392,7 +396,7 @@ const purposes=Object.freeze({
 // Dated choices and trials are context, never a source of defaults or
 // effective state. Only the native controller can supply those values.
 const decisionHistory=Object.freeze({
-  'pointer-trail':['25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
+  'pointer-trail':['25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
   'press-point':['25 Dec 2026 · On. Remember the press position and wait for release so a scroll or shortcut cannot accidentally click the app.'],
   "smoothing": [
     "29 Oct 2026 · Approved smoothing to steady jagged pointer movement.",
@@ -698,7 +702,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "activityPulses": "On by default. Red pulses only during recording. If Agent Flow stops sharing its speed for two seconds, red goes back to a steady rhythm.",
   "slowAimRecovery":"With Holding still detection on, keep aiming slowly in one direction. The pointer can cover a little of the distance it missed at the start. It stops when you do. Turn this off if you overshoot small targets.",
   "movableHUD":"Drag the Wand menu with the mouse. It remembers where you put it. Double-click to go back above Agent Flow. Off lets clicks pass through to the app behind it.",
-  "pointerTrail":"Drag for a stronger trail. Red embers mean Agent Flow is recording. Touch the pad to add blue. Scroll faster for a longer spray. Choose a preset in Settings. Reduce Motion hides these effects.",
+  "pointerTrail":"Drag for a stronger trail. While recording, the fire sits above the pointer. Blue waves show scroll input. When the app reports the end of a scroll area, the speed lines fade. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
   "relativeScrollBrake": "On by default when Ease back to slow down is on. Speed up on the way back to reverse quickly. The Wand compares your movement with your first stroke, even after a pause. On Latest, a steady rise towards that speed can turn the page a little sooner. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
@@ -1041,7 +1045,8 @@ export const REPLACEMENT_INPUTS = [
 ];
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
 export const inputsForFirmware = (firmware,observedRest=null) => {
-  if(directWiring(firmware))return [
+  const direct=directWiring(firmware);
+  if(direct)return [
     {pin:direct.mouse,group:'click',name:'Mouse button',trace:`Click ${direct.mouse}`,source:'report',active:direct.mousePressed,colour:'#78b9fa'},
     {pin:direct.touch,group:'touch',name:'Touchpad',trace:`Touch ${direct.touch}`,source:'report',active:1,colour:'#c9a7f5'},
     ...Object.values(direct.positions).map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),

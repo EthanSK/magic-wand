@@ -7,7 +7,10 @@
 // Wand Receiver on the Mac (receiver/Sources/WandVirtualPuck.swift). Nothing is
 // uploaded on connection; this sketch is the whole device program.
 //
-// Wiring (physical presses checked 2026-10-29): Button 1 left D10 = middle
+// Firmware 29 uses the two lower keys, mouse and touch by default. The
+// optional upper inputs remain pulled high for four-key setup. Use the
+// generated wiring below. Earlier builds had different labels. — GPT-6.3 Astra
+// Historical wiring (physical presses checked 2026-10-29): Button 1 left D10 = middle
 // finger = Middle (HUD/review); Button 2 centre D8 = thumb = Bottom (mouse);
 // Button 3 right D9 = index finger = Top (speech). Each
 // switch goes to GND; internal pull-ups, pressed = LOW. Wire channel order is
@@ -89,12 +92,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
 // 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-28";
-static const uint32_t FIRMWARE_NUMBER = 28;
+static const char FIRMWARE[] = "wand-sense-29";
+static const uint32_t FIRMWARE_NUMBER = 29;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;28";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;29";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -163,13 +166,13 @@ static uint32_t verifySince = 0;
 // Generated from replacement-keys.json by control_roles_build.py.
 static const uint8_t MOUSE_BUTTON_PIN = D2;
 static const uint8_t TOUCH_PIN = D0;
-static const uint8_t TOP_LEFT_PIN = D8;
-static const uint8_t TOP_RIGHT_PIN = D6;
-static const uint8_t BOTTOM_LEFT_PIN = D7;
-static const uint8_t BOTTOM_RIGHT_PIN = D9;
+static const uint8_t TOP_LEFT_PIN = D6;
+static const uint8_t TOP_RIGHT_PIN = D8;
+static const uint8_t BOTTOM_LEFT_PIN = D9;
+static const uint8_t BOTTOM_RIGHT_PIN = D7;
 static const bool MOUSE_ACTIVE_HIGH = true;
 static const char TOUCH_STAMP[] = "t0";
-#define WAND_PROBES {D2, "D2"}, {D0, "D0"}, {D8, "D8"}, {D6, "D6"}, {D7, "D7"}, {D9, "D9"}
+#define WAND_PROBES {D2, "D2"}, {D0, "D0"}, {D6, "D6"}, {D8, "D8"}, {D9, "D9"}, {D7, "D7"}
 // END GENERATED SENSE WIRING
 static bool activeHigh(uint8_t pin) { return pin == MOUSE_BUTTON_PIN && MOUSE_ACTIVE_HIGH; }
 struct Button {

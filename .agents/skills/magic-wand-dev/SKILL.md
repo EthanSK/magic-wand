@@ -86,6 +86,8 @@ Until Ethan says otherwise, use Opus without him asking for “implementing all 
 
 When a HUD interaction is removed or turned off, follow every path it changed. Check normal clicks, double and triple clicks, dragging and scrolling with Home and Current app left open as well as closed. Only an active menu interaction should take those inputs away.
 
+For every new Wand animation and every pointer trail change, “do like a performance pass every time we implement” with Opus and Astra. Reuse the relevant session on the existing subscription. For the trail compare ordinary movement, fast sweeps repeated circles, scrolling with and without sparks, and monitor crossings before and after under the same conditions. Check frame-time spikes, gaps and idle work. Investigate regressions and improve what you can without slowing the pointer. Report what you measured, keeping visual frame costs separate from actual input-to-pointer latency. User-requested — 2026-12-25.
+
 ## Final request check
 
 Ethan: “At the end of finishing work, you explicitly do a pass to make sure everything I asked for got done.” Before finishing, reread the original requests and every interruption, including corrections, handoffs and work done with Opus or other agents. Keep one checklist. For each question, give the answer. For each action, trace it to the actual change and the result of checking it. Check what was installed, what was observed on the physical Wand and what remains unverified separately. Finish missing work before reporting, or name the exact blocker. A subagent’s completion message alone is not verification.

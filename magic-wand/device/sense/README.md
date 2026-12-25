@@ -3,6 +3,22 @@
 A separate hardware profile for the **original Seeed XIAO nRF52840 Sense** wand. The Puck.js
 profile, its firmware and its installed program are unchanged and remain the default.
 
+## Two-key grip
+
+Use firmware 29 with Receiver 1.3.100 or later for a new two-key build.
+Read the printed D labels on the original Sense. The left key (HUD) closes
+D9 to ground. The right key (speech) closes D7 to ground. Leave Swap off.
+The normally closed OP1 switch runs from D2 to ground and opens on press.
+Use D0 for the DFRobot touch signal. Leave D6 and D8 open for the two-key build.
+To fit upper keys later, use D6 at top left and D8 at top right and include
+the upper keys in button setup. Check buttons before using the new build.
+
+The [input profile](../../hardware/xiao-wand-dashboard/replacement-keys.json)
+owns the wiring. The two-key defaults follow a working calibrated grip.
+Verify the actual fit and contacts on each new board. Keep existing firmware
+28 builds on their own layout. Saved layouts apply only to their board and
+firmware version. A manual swap is independent of calibration.
+
 ## Wake with one click
 
 Firmware 28 is for the direct-wired layout in the [input profile](../../hardware/xiao-wand-dashboard/replacement-keys.json).

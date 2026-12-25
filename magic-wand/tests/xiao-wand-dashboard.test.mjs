@@ -747,7 +747,7 @@ test('Sensor rate shows the actual and requested rates separately and qualifies 
 });
 
 test('direct wiring routes all four keys plus the normally closed mouse and touch pad',()=>{
- for(const version of [28,29]){
+ for(const version of [28]){
   const pins=new PinReports(version);pins.keyPositions={};
   const idle={D2:0,D0:0,D8:1,D6:1,D7:1,D9:1};
   const levels=Object.fromEntries(Object.entries(idle).map(([k,level])=>[k,{level,changes:0}]));
@@ -1160,7 +1160,7 @@ test('More remembers demotion order independently of switches, and saved pins ig
  for(const i of [-1,NaN,1.2,pins.length])assert.deepEqual(movePin(pins,0,i),pins);
  assert.equal(flags.find(f=>f.id==='notification-drag').large,true);
  assert.deepEqual(flags.filter(f=>f.accessibility).map(f=>f.id).sort(),
-  ['beam-drag','control-drag','drag','early-scroll','header-drag','notification-drag','scroll','single-resize']);
+  ['beam-drag','control-drag','drag','early-scroll','header-drag','notification-drag','pointer-trail','scroll','single-resize']);
 });
 
 test('the measured delay adds matching stages only and links active timing choices',async()=>{
@@ -1263,7 +1263,7 @@ test('preview menus are session metadata, never another switch or a browser fall
 
 test('the pinned pointer effect keeps its on/off choice across a V1 comparison',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1271,9 +1271,31 @@ test('the pinned pointer effect keeps its on/off choice across a V1 comparison',
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(featureAge('pointer-trail',1798234880000+60000,true).note,/streams/);
- for(const on of [false,true])for(const v of [1,2,0]){
+ for(const on of [false,true])for(const v of [1,2,3,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
-   assert.equal(card().version.current,menu.labels[v?v-1:2]);
+   assert.equal(card().version.current,menu.labels[v?v-1:3]);
+ }
+});
+
+test('the two-key grip needs no manual flip and still supports four-key setup',async()=>{
+ const {positionsForFirmware,directWiring}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const {senseRolePin}=await import('../hardware/xiao-wand-dashboard/control-roles.mjs');
+ const pair={'bottom-left':'D9','bottom-right':'D7'};
+ const four={...pair,'top-left':'D6','top-right':'D8'};
+ const assigned=(v,setup)=>Object.fromEntries(Object.entries(positionsForFirmware({},v,setup)).filter(([,a])=>a.fitted).map(([p,a])=>[p,a.pin]));
+ assert.deepEqual(assigned(28),{'bottom-left':'D7','bottom-right':'D9','top-left':'D8','top-right':'D6'});
+ for (const fw of [29,30]){
+   assert.deepEqual(assigned(fw),pair);
+   assert.deepEqual(assigned(fw,{'bottom-left':'D6'}),pair);
+   assert.deepEqual(assigned(fw,four),four);
+   assert.deepEqual(assigned(fw,directWiring(28).positions),directWiring(28).positions);
+   assert.equal(senseRolePin('hud',fw),'D9');
+   assert.equal(senseRolePin('speech',fw),'D7');
+   assert.equal(senseRolePin('hud',fw,true),'D7');
+   assert.equal(senseRolePin('speech',fw,true),'D9');
+   assert.equal(clickState(1,null,fw),'Pressed');
+   for(const [key,pin] of Object.entries({thumb:'D2',index:'D6',middle:'D9'}))
+     assert.equal(buttonPin(BUTTONS.find(b=>b.key===key),fw),pin);
  }
 });

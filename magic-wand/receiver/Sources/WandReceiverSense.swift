@@ -538,9 +538,15 @@ private final class WandTimingFile {
         let written=Date().timeIntervalSince1970,uptime=ProcessInfo.processInfo.systemUptime
         DispatchQueue.global(qos:.utility).async { [self] in
             defer {slot.signal()}
-            struct Snapshot:Encodable {let written,uptime:Double;let windows:[WandInputTiming.Window]}
+            struct Snapshot:Encodable {
+                let written,uptime:Double
+                let windows:[WandInputTiming.Window]
+                let trail:[WandTrailTiming.Sample]
+                let scroll:[WandScrollTiming.Sample]
+            }
             do {
-                let data=try JSONEncoder().encode(Snapshot(written:written,uptime:uptime,windows:history))
+                let data=try JSONEncoder().encode(Snapshot(written:written,uptime:uptime,windows:history,
+                    trail:WandTrailTiming.shared.recent(at:uptime),scroll:WandScrollTiming.shared.recent(at:uptime)))
                 try data.write(to:support.appendingPathComponent("input-timing.json"),options:.atomic)
             } catch {log("INPUT_TIMING_WRITE_FAILED")}
         }

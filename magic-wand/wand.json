@@ -12,16 +12,17 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.99",
-    "receiverBuild": "310",
+    "receiver": "1.3.100",
+    "receiverBuild": "311",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
     "agenticMouseBuild": "509",
     "persistentImage": "full-20261025a",
-    "senseFirmware": 28
+    "senseFirmware": 29
   },
   "status": [
+    "Receiver 1.3.100 (311) builds up the pointer trail as you draw circles. Recording turns the trail to lava. Blue waves show scroll attempts even at the edge of a page. Firmware 29 uses the new two-key grip. Existing Wands can stay on 28.",
     "Receiver 1.3.99 (310) keeps the trail where you drew it. Choose a preset in Settings and mix the effects. Speed up on the way back to reverse a scroll sooner. Slow aim can recover the first few points as you keep moving. With the latest Agentic Mouse, drag the Wand menu out of the way or double-click to put it back.",
     "Receiver 1.3.98 (309) keeps normal double-clicks, triple-clicks and tap-then-drag working when the Home or Current app menu stays open.",
     "Receiver 1.3.97 (308) adds streams of light to the pointer trail. Sweep the Wand quickly and turn to scatter sparks. Slow down to aim. Choose V1 in Debug to compare the original streak.",

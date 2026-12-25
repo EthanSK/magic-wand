@@ -67,7 +67,15 @@ def artifacts():
     boundary = direct["minimumFirmware"]
     if not roles["minimumFirmware"] < boundary <= wand["versions"]["senseFirmware"]:
         raise ValueError("Invalid direct-wired firmware boundary")
+    # The two-key grip changes the corners, never the OP1 or touch circuit.
+    # Firmware 28 still needs its own uncalibrated mapping. — GPT-6.3 Astra
+    grip = keys["twoKeyGrip"]
+    if not boundary < grip["minimumFirmware"] <= wand["versions"]["senseFirmware"]:
+        raise ValueError("Invalid two-key firmware boundary")
     positions = direct["positions"]
+    if (set(grip["positions"]) != set(positions) or
+            set(grip["positions"].values()) != set(positions.values())):
+        raise ValueError("Two-key grip needs each corner pin exactly once")
     if set(positions) != set(keys["positions"]):
         raise ValueError("Missing direct-wired key position")
     # Ethan's “two wires” are the press contact and common ground. The extra
@@ -80,7 +88,7 @@ def artifacts():
     overrides = keys.get("firmwarePinOverrides", {})
     role_overrides = {version: {role: changes[position] for role, position in roles["positions"].items() if position in changes}
                       for version, changes in overrides.items()}
-    data = {"minimumFirmware": roles["minimumFirmware"], "positions": roles["positions"], "directWired": direct,
+    data = {"minimumFirmware": roles["minimumFirmware"], "positions": roles["positions"], "directWired": direct, "twoKeyGrip": grip,
             "mouse": {field: mouse[field] for field in ("press", "rest", "optionalRestFromFirmware")},
             "physicalPins": {position:entry["pin"] for position,entry in keys["positions"].items()}, "firmwarePinOverrides": overrides}
     dependencies = {d["name"]: d["url"] for d in wand["dependencies"]}
@@ -90,13 +98,18 @@ def artifacts():
           "// Electrical channels stay unchanged; these are the user's semantic roles.\n"
           f"export const SENSE_CONTROL_ROLES = {json.dumps(data, ensure_ascii=False, indent=2)};\n"
           f"export const KEY_LINKS = {json.dumps(links, indent=2)};\n"
+          "const twoKey = {...SENSE_CONTROL_ROLES.directWired, ...SENSE_CONTROL_ROLES.twoKeyGrip};\n"
+          "export function directWiring(firmware) {\n"
+          "  if (firmware >= twoKey.minimumFirmware) return twoKey;\n"
+          "  return firmware >= SENSE_CONTROL_ROLES.directWired.minimumFirmware ? SENSE_CONTROL_ROLES.directWired : null;\n"
+          "}\n"
           "export function senseRolePin(role, firmware, swapped=false) {\n"
           "  if (!(firmware >= SENSE_CONTROL_ROLES.minimumFirmware)) return null;\n"
           "  if (swapped) role = role === 'hud' ? 'speech' : role === 'speech' ? 'hud' : role;\n"
           "  return sensePositionPin(SENSE_CONTROL_ROLES.positions[role], firmware);\n"
           "}\n"
           "export function sensePositionPin(position, firmware) {\n"
-          "  if (firmware >= SENSE_CONTROL_ROLES.directWired.minimumFirmware) return SENSE_CONTROL_ROLES.directWired.positions[position] ?? null;\n"
+          "  const wiring = directWiring(firmware); if (wiring) return wiring.positions[position] ?? null;\n"
           "  return SENSE_CONTROL_ROLES.firmwarePinOverrides[firmware]?.[position] ?? SENSE_CONTROL_ROLES.physicalPins[position] ?? null;\n"
           "}\n"
           "export function sensePinRole(pin, firmware, swapped=false) {\n"
@@ -107,6 +120,7 @@ def artifacts():
              '    static let rolePositions = [' + ', '.join(f'"{role}":"{position}"' for role,position in roles["positions"].items()) + ']',
              f'    static let previousContacts = ("{mouse["press"]}", "{mouse["rest"]}")',
              f"    static let directFirmware = {boundary}",
+             f'    static let twoKeyFirmware = {grip["minimumFirmware"]}',
              f'    static let directMouse = "{direct["mouse"]}", directTouch = "{direct["touch"]}"',
              f'    static let mouseRest = {1-direct["mousePressed"]}',
              "    static func pin(_ requestedRole: String, firmware: Int, swapped: Bool = false) -> String? {",
@@ -114,7 +128,7 @@ def artifacts():
              '        let role = swapped ? (requestedRole == "hud" ? "speech" : requestedRole == "speech" ? "hud" : requestedRole):requestedRole']
     swift += ["        if firmware >= directFirmware {", "            switch role {"]
     for role, position in roles["positions"].items():
-        swift.append(f'            case "{role}": return "{positions[position]}"')
+        swift.append(f'            case "{role}": return firmware >= twoKeyFirmware ? "{grip["positions"][position]}" : "{positions[position]}"')
     swift += ["            default: return nil", "            }", "        }"]
     for version, changes in sorted(role_overrides.items(), key=lambda row: int(row[0])):
         for role, pin in changes.items():
@@ -132,8 +146,9 @@ def artifacts():
               f"        return {reported_pin}", "    }",
               "    static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {",
               "        if firmware >= directFirmware {", "            return ["]
-    for position, pin in positions.items():
-        swift.append(f'                ("{pin}", "{position.replace("-", " ").title()}", 1),')
+    for position in positions:
+        role = next(role for role, pos in roles["positions"].items() if pos == position)
+        swift.append(f'                (pin("{role}", firmware: firmware)!, "{position.replace("-", " ").title()}", 1),')
     swift += ['                (directMouse, "Mouse button", mouseRest),',
               '                (directTouch, "Touch pad", 0)', "            ]", "        }",
               "        var inputs: [(pin:String,label:String,rest:Int)] = ["]
@@ -167,4 +182,4 @@ def artifacts():
     a, b = source.index(start), source.index(end) + len(end)
     source = source[:a] + start + "\n" + "\n".join(swift) + "\n" + end + source[b:]
     return {ROOT / "hardware/xiao-wand-dashboard/control-roles.mjs": js, protocol: source,
-            **direct_firmware(direct), **sense_lights(wand)}
+            **direct_firmware({**direct, **grip}), **sense_lights(wand)}

@@ -21,6 +21,16 @@ export const SENSE_CONTROL_ROLES = {
     "touch": "D0",
     "evidence": "Labelled 19 December input sequence. The mouse switch opens on press. No separate rest wire."
   },
+  "twoKeyGrip": {
+    "minimumFirmware": 29,
+    "positions": {
+      "top-left": "D6",
+      "top-right": "D8",
+      "bottom-left": "D9",
+      "bottom-right": "D7"
+    },
+    "evidence": "The confirmed working grip used the calibrated layout with the swap off. Only the lower keys are assigned until four-key setup. The new board still needs a physical check."
+  },
   "mouse": {
     "press": "D0",
     "rest": "D7",
@@ -43,13 +53,18 @@ export const KEY_LINKS = {
   "speech": "https://ethansk.github.io/AgentFlow/",
   "screen": "https://support.apple.com/en-gb/guide/mac-help/mchl592e5686/mac"
 };
+const twoKey = {...SENSE_CONTROL_ROLES.directWired, ...SENSE_CONTROL_ROLES.twoKeyGrip};
+export function directWiring(firmware) {
+  if (firmware >= twoKey.minimumFirmware) return twoKey;
+  return firmware >= SENSE_CONTROL_ROLES.directWired.minimumFirmware ? SENSE_CONTROL_ROLES.directWired : null;
+}
 export function senseRolePin(role, firmware, swapped=false) {
   if (!(firmware >= SENSE_CONTROL_ROLES.minimumFirmware)) return null;
   if (swapped) role = role === 'hud' ? 'speech' : role === 'speech' ? 'hud' : role;
   return sensePositionPin(SENSE_CONTROL_ROLES.positions[role], firmware);
 }
 export function sensePositionPin(position, firmware) {
-  if (firmware >= SENSE_CONTROL_ROLES.directWired.minimumFirmware) return SENSE_CONTROL_ROLES.directWired.positions[position] ?? null;
+  const wiring = directWiring(firmware); if (wiring) return wiring.positions[position] ?? null;
   return SENSE_CONTROL_ROLES.firmwarePinOverrides[firmware]?.[position] ?? SENSE_CONTROL_ROLES.physicalPins[position] ?? null;
 }
 export function sensePinRole(pin, firmware, swapped=false) {

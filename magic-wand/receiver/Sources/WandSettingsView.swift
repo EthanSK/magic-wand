@@ -494,10 +494,10 @@ private struct WandTrailRack: View {
     var body: some View {
         let version = model.state.number(.pointerTrailVersion)
         let reason = model.state.unavailableReason(.trailMix)
-        let locked = reason != nil || version != 0
+        let locked = reason != nil || version == 1 || version == 2
         let now = reading
         VStack(alignment: .leading, spacing: 12) {
-            if version != 0 { earlierVersion(version) }
+            if version == 1 || version == 2 { earlierVersion(version) }
             if reduceMotion {
                 WandSettingNotes(reason: "Reduce Motion is on, so the trail is hidden. Your mix is ready for when you turn it off.", error: nil)
             }

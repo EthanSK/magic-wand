@@ -6,7 +6,7 @@ import Foundation
 /// Firmware 28 moves bottom right to D9. The top-left channel stays independent.
 /// Older layouts retain their existing wire speech channel. — GPT-6.1 Sol
 struct WandSenseSpeechButtons {
-    enum Pin: String { case d5 = "D5", d6 = "D6", d9 = "D9" }
+    enum Pin: String { case d5 = "D5", d6 = "D6", d7 = "D7", d9 = "D9" }
     let bottomRightPin: Pin
     var hasBottomRightKey = false
     var hasWireSpeech: Bool { !hasBottomRightKey || bottomRightPin == .d5 }
@@ -84,6 +84,17 @@ struct WandSenseKeyLayout {
     let positions: [String:String]
     let firmware: Int
     static let lower:Set<String>=["bottom-left","bottom-right"]
+    // The new grip already works in this orientation with Swap off.
+    // Use the same key routing as a calibrated pair, without saving a
+    // calibration or enabling the optional top shortcuts. — GPT-6.3 Astra
+    static func factoryLayout(firmware: Int) -> Self? {
+        guard firmware >= WandSenseControlRoles.twoKeyFirmware else { return nil }
+        var pins: [String:String] = [:]
+        for (role, position) in WandSenseControlRoles.rolePositions where lower.contains(position) {
+            pins[position] = WandSenseControlRoles.pin(role, firmware: firmware)
+        }
+        return Self(firmware: firmware, positions: pins, includeTop: false)
+    }
     var usesTopKeys:Bool {Set(positions.keys) != Self.lower}
     init?(firmware: Int, positions: [String:String], includeTop:Bool=true) {
         let allowed=Set(WandSenseControlRoles.rolePositions.keys.compactMap {
@@ -178,7 +189,7 @@ struct WandSenseRoleRouter {
     }
     var hasHeldControls: Bool {mouseSteersHUD || mouseClaimed || appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
     init(firmware: Int = 0, swapped: Bool = false, layout:WandSenseKeyLayout? = nil) {
-        self.layout=layout?.firmware == firmware ? layout:nil
+        self.layout = layout?.firmware == firmware ? layout : WandSenseKeyLayout.factoryLayout(firmware: firmware)
         self.firmware=firmware
         hasSwappedControls=swapped
         let pin=WandSenseControlRoles.reportedKeyPin(firmware:firmware)

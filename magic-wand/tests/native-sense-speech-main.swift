@@ -107,7 +107,7 @@ precondition(originalLayout.appHUDSteps("in D8=0:1",at:0.01).isEmpty)
 
 // The new loom moves all six signals. Verify both bottom-key assignments
 // without dispatching a recording or invoking a real screenshot.
-for number in [28,100] {
+for number in [28] {
  for swapped in [false,true] {
     var r=WandSenseRoleRouter(firmware:number,swapped:swapped)
     precondition(r.speechPin == (swapped ? "D7":"D9") && r.hudPin == (swapped ? "D9":"D7"))
@@ -316,4 +316,63 @@ do {
  let full=WandSenseKeyLayout(firmware:28,positions:both.merging(["top-left":"D6","top-right":"D8"]){a,_ in a})!
  try full.save(in:root,board:id)
  precondition(WandSenseKeyLayout.read(in:root,board:id,firmware:28)?.usesTopKeys==true)
+}
+
+// Firmware 29 starts from the physical two-key grip. No personal file or
+// manual swap is needed, and a four-key calibration can opt in. — GPT-6.3 Astra
+do {
+    let fields = "in D9=1:0 D7=1:0 D8=1:0 D6=1:0"
+    let pair = ["bottom-left":"D9","bottom-right":"D7"]
+    let four = pair.merging(["top-left":"D6","top-right":"D8"]) { a, _ in a }
+    precondition(WandSenseRoleRouter(firmware:28).layout == nil)
+    precondition(WandSenseRoleRouter(firmware:100).layout?.positions == pair)
+    precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:29) == .d7)
+    let older = WandSenseKeyLayout(firmware:28,positions:four)!
+    precondition(WandSenseRoleRouter(firmware:29,layout:older).layout?.positions == pair)
+    for swapped in [false,true] {
+        for pin in ["D9","D7"] {
+            func freshPair() -> WandSenseRoleRouter {
+                var r = WandSenseRoleRouter(firmware:29,swapped:swapped)
+                precondition(r.layout?.positions == pair && r.layout?.checkInputs().count == 4)
+                _ = r.keySteps(fields,at:0)
+                for unused in ["D6","D8"] {
+                    precondition(r.keySteps("in \(unused)=0:1",at:0.01).isEmpty)
+                }
+                precondition(r.frame(6)==0)
+                return r
+            }
+            var normal = freshPair()
+            let isLeft = pin == "D9"
+            let expected = isLeft != swapped ? 2:4
+            precondition(normal.keySteps("in \(pin)=0:1",at:1).map(\.mask) == [expected])
+            precondition(normal.frame(4)==expected)
+            precondition(normal.keySteps("in \(pin)=1:2",at:1.1).map(\.mask)==[0])
+            for mouseFirst in [false,true] {
+                var r = freshPair()
+                if mouseFirst { _=r.frame(1,at:1,allowShortcut:true) }
+                _=r.keySteps("in \(pin)=0:1",at:1.01,allowReverse:true)
+                if !mouseFirst { _=r.frame(1,at:1.03,allowShortcut:true) }
+                precondition(r.mouseClaimed && r.circleDown != isLeft && r.lastHUDWasApp==isLeft)
+                _=r.keySteps("in \(pin)=1:2",at:1.12)
+                precondition(r.frame(0)==0 && !r.mouseClaimed)
+            }
+        }
+    }
+    let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+    defer {try? FileManager.default.removeItem(at:root)}
+    let id="0123456789abcdef"
+    try older.save(in:root,board:id)
+    precondition(WandSenseKeyLayout.read(in:root,board:id,firmware:29)==nil)
+    try WandSenseKeyLayout(firmware:29,positions:four)!.save(in:root,board:id)
+    let restored=WandSenseKeyLayout.read(in:root,board:id,firmware:29)
+    precondition(restored?.positions == four && restored?.checkInputs().count==6)
+    precondition(WandSenseKeyLayout.read(in:root,board:"0123456789abcdee",firmware:29)==nil)
+    precondition(WandSenseKeyLayout.read(in:root,board:id,firmware:28)?.positions == four)
+    for pin in ["D6","D8"] {
+        var r=WandSenseRoleRouter(firmware:29,layout:restored)
+        _=r.keySteps(fields,at:0)
+        _=r.keySteps("in \(pin)=0:1",at:1)
+        precondition(r.circleDown == (pin=="D6") && r.lastHUDWasApp == (pin=="D8"))
+    }
 }

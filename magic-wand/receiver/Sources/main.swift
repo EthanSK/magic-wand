@@ -132,7 +132,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
-    private lazy var trail=WandPointerTrail()
+    private lazy var trail=WandPointerTrail(readRange: WandScrollRange.Probe().read)
+    private lazy var anchoredTrail=WandPointerTrail(charged:false)
     private lazy var singleTrail=WandPointerTrail(single:true)
     private lazy var travellingTrail=WandPointerTrail(travelling:true)
     var trailMix = WandTrailMix()
@@ -450,7 +451,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandInputLane.shared.async { [weak self] in
                 guard let self, self.lastActivePID != pid else { return }
                 self.lastActivePID = pid
-                if self.trailAllowed && WandPointerEffects.sink === self.trail { self.trail.switchedApp() }
+                if self.trailAllowed { (WandPointerEffects.sink as? WandPointerTrail)?.switchedApp() }
             }
         }
         lastTrusted = AXIsProcessTrusted()
@@ -886,9 +887,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true,
-                                powder: enabled && preview == 0 ? trailMix.hud : 0,
+                                powder: enabled && (preview == 0 || preview == 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true)
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : trail) : nil
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : trail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
@@ -897,8 +898,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
 
     private func refreshTrailPresence() {
-        guard WandPointerEffects.sink === trail else {return}
-        trail.configure(allowed:trailAllowed, recording:recording.isRecording,
+        guard let active = WandPointerEffects.sink as? WandPointerTrail else {return}
+        active.configure(allowed:trailAllowed, recording:recording.isRecording,
                         touching:pointerInputPolicy.touched == true, mix:trailMix)
     }
 
@@ -2015,6 +2016,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// at the same existing hold decision. Previously beginBottomHold.
     var hasContextualMouseHold:Bool {isSense && pointerInputPolicy.hasNativeMouseDrag && controlVersion.usesHeldScroll && hasHeldScrolling}
     func beginMouseButtonHold(now:Double,following:Bool?=nil,explicitScroll:Bool=false,contextual:Bool=false) {
+        WandPointerEffects.sink?.endScrollFeedback()
         scrollFollowBefore=following ?? dwell.following
         finishNativeScroll(cancelled:true)
         heldScrollAnchor=deliveryPoint ?? currentPointerOrigin()
@@ -2345,7 +2347,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if y == 0 {postNativeScroll(x:x,y:0,at:point);return}
         finishNativeScroll(cancelled:true)
-        for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
+        let events=Self.wheelEvents(x:x,y:y,at:point)
+        for event in events {
+            let start=ProcessInfo.processInfo.systemUptime
+            event.post(tap:.cghidEventTap)
+            WandScrollTiming.shared.posted(since:start)
+        }
+        if !events.isEmpty, let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
     }
     /// Smooth scrolling uses pixels for fine travel and wheel events for
     /// fast movement. Classify by the full stroke, before rounding deltas.
@@ -2355,16 +2363,24 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard x != 0 || y != 0 else{return}
         if heldScroll.sustained.velocityY == 0 {postHeldScroll(x:x,y:y,at:point);return}
         finishNativeScroll(cancelled:true)
-        defer { if let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) } }
         if heldScroll.lastStepWasFine {
             // Keep diagonal page movement in one precise, unphased event.
             guard let event=CGEvent(scrollWheelEvent2Source:nil,units:.pixel,wheelCount:x==0 ? 1:2,
                                     wheel1:y,wheel2:x,wheel3:0) else{return}
             if let point {event.location=point}
+            let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
+            WandScrollTiming.shared.posted(since:start)
+            if let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
             return
         }
-        for event in Self.wheelEvents(x:x,y:y,at:point) {event.post(tap:.cghidEventTap)}
+        let events=Self.wheelEvents(x:x,y:y,at:point)
+        for event in events {
+            let start=ProcessInfo.processInfo.systemUptime
+            event.post(tap:.cghidEventTap)
+            WandScrollTiming.shared.posted(since:start)
+        }
+        if !events.isEmpty, let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
     }
     /// A clear early flick owns this press, including its later up.
     /// Clear all tap recognizers now, before any physical-release ordering.
@@ -2388,7 +2404,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard !actionPause.paused else{finishNativeScroll(cancelled:true);return}
         let beginning = !nativeScroll.active
         if let event=nativeScroll.update(x:x,y:y,at:point ?? currentPointerOrigin(),banner:heldScroll.bannerSwipe && heldScroll.dragging) {
+            let start=ProcessInfo.processInfo.systemUptime
             event.post(tap:.cghidEventTap)
+            WandScrollTiming.shared.posted(since:start)
+            if let point { WandPointerEffects.sink?.scroll(at:point,x:Double(x),y:Double(y)) }
             if beginning {log("NATIVE_SCROLL_BEGIN")}
         }
     }

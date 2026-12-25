@@ -579,13 +579,61 @@ import QuartzCore
 /// Call `reset()` before a Wand screenshot, and before dropping this object.
 /// — Claude Opus 5.6
 final class WandPointerTrail {
+    // Only the newest live trail samples the app. Read at most eight times
+    // a second while scrolling, with a single request in flight. A stale,
+    // missing or unsupported range falls back to the original feedback.
+    // All fields here share the inbox lock. — GPT-6.3 Astra
+    typealias RangeReader = (CGPoint, Bool, UInt) -> WandScrollRange?
+    private let readRange: RangeReader?
+    private let wheelQueue = DispatchQueue(label:"wand.trail.range",qos:.utility)
+    private var rangeBusy = false, wheelBlocked = false
+    private var rangeDue = 0.0, rangeExpires = 0.0, nextProbe = 0.0
+    private var wheelAnchor = CGPoint.zero, wheelDirection = 0, wheelEpoch: UInt = 0
+    private func forgetRange() {
+        wheelEpoch &+= 1
+        wheelBlocked=false; rangeDue=0; rangeExpires=0; wheelDirection=0
+    }
+    func endScrollFeedback() {
+        guard charged else { return }
+        lock.lock(); defer { lock.unlock() }
+        forgetRange()
+        lastWheel=0; lastScroll=0; scrollPower=0
+    }
+    private func showSpeedLines(_ p: CGPoint, x: Double, y: Double, now: Double, gap: Double) -> Bool {
+        guard charged, let readRange else { return true }
+        let vertical = abs(y) >= abs(x)
+        let positive = (vertical ? y : x) > 0
+        let direction = (vertical ? 1 : 2) * (positive ? 1 : -1)
+        if gap > 0.25 || direction != wheelDirection || Self.gap(p,wheelAnchor) > 5 {
+            forgetRange()
+            wheelAnchor=p; wheelDirection=direction
+        }
+        if !rangeBusy && now >= max(nextProbe,rangeDue) {
+            rangeBusy=true; nextProbe=now+0.125
+            let epoch=wheelEpoch
+            wheelQueue.async { [weak self] in
+                let range=readRange(p,vertical,epoch)
+                WandTrailTiming.shared.probed(known:range != nil)
+                guard let self else { return }
+                self.lock.lock(); defer { self.lock.unlock() }
+                self.rangeBusy=false
+                guard epoch==self.wheelEpoch else { return }
+                self.wheelBlocked=range?.blocked(positive:positive) ?? false
+                self.rangeExpires=now+0.25
+                if range == nil { self.rangeDue=now+0.6 }
+            }
+        }
+        return !wheelBlocked || now >= rangeExpires
+    }
+
+
     private enum Style { case move, drag, scroll }
     private enum Event {
         case move(CGPoint, velocity: CGVector, strength: CGFloat, broke: Bool, dragging: Bool)
         case click(CGPoint)
         case presence(Bool, Bool, WandTrailMix)
         case puff
-        case scroll(CGPoint, way: CGVector, strength: CGFloat)
+        case scroll(CGPoint, way: CGVector, strength: CGFloat, travelling: Bool)
     }
     private struct Node { var p: CGPoint, v: CGVector; let half: CGFloat, travel: CGFloat; var age = 0.0; let start: Bool }
     private struct Drop { var p: CGPoint, v: CGVector; let radius: CGFloat; var age = 0.0; let life: Double }
@@ -593,6 +641,7 @@ final class WandPointerTrail {
     // Shared with the input thread, always under the lock.
     private let lock = NSLock()
     private var inbox: [Event] = []
+    private var queuedFrom = 0.0, dropped = 0
     private var posted = false, awake = false
     private var lastPoint = CGPoint.zero, lastAt = 0.0, lastScroll = 0.0
     private var sweepX = 0.0, sweepY = 0.0, scrollPower = 0.0, lastWheel = 0.0
@@ -618,10 +667,13 @@ final class WandPointerTrail {
     private var displayTop: CGFloat = 0
     private var motionObserver: NSObjectProtocol?
     private var layoutObserver: NSObjectProtocol?
-    init(single: Bool = false, travelling: Bool = false) {
+    private let charged: Bool
+    init(single: Bool = false, travelling: Bool = false, charged: Bool = true, readRange: RangeReader? = nil) {
+        self.charged = charged && !single && !travelling
+        self.readRange = readRange
         self.single = single
         anchored = !single && !travelling
-        streams = WandLightStreams(anchored: !single && !travelling)
+        streams = WandLightStreams(anchored: !single && !travelling, charged: self.charged)
     }
 
     func configure(allowed: Bool, recording: Bool, touching: Bool, mix: WandTrailMix) {
@@ -663,7 +715,7 @@ final class WandPointerTrail {
         let wait = max(0, now - lastAt), dx = point.x - lastPoint.x, dy = point.y - lastPoint.y
         let distance = hypot(dx, dy)
         // A pause, a recentre or another mouse is not a stroke across the screen.
-        let broke = wait > 0.15 || distance > 420
+        let broke = wait > 0.15 || distance > (charged && wait < 0.055 ? 850 : 420)
         // A fading sum, not distance / time: Bluetooth can deliver two moves at once.
         let keep = broke ? 0 : CGFloat(exp(-wait / memory)), add = broke ? 0 : 1 / CGFloat(memory)
         pace = pace * keep + distance * add
@@ -703,17 +755,19 @@ final class WandPointerTrail {
         guard !anchored || (allowed && mix.scroll > 0 && !reducedMotion), size > 0, size.isFinite else {return}
         // A stream of single-pixel ticks can be fast. Measure the distance
         // from every tick before limiting visual emissions to 30 per second.
+        let gap = max(0, now - lastWheel)
         if anchored {
-            let gap = max(0, now - lastWheel)
             scrollPower = (gap > 0.18 ? 0 : scrollPower * exp(-gap / 0.08)) + size
             lastWheel = now
         }
         guard now - lastScroll >= (anchored ? 1.0/30 : 0.05) else {return}
         lastScroll = now
         let amount = anchored ? scrollPower : size
-        send(.scroll(point, way: CGVector(dx:x / size, dy:y / size), strength: CGFloat(amount / (amount + 12))))
+        send(.scroll(point, way: CGVector(dx:x / size, dy:y / size), strength: CGFloat(amount / (amount + 12)),
+                     travelling: showSpeedLines(point,x:x,y:y,now:now,gap:gap)))
     }
     private func discard() {
+        forgetRange()
         inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0; painting = false
         scrollPower = 0; lastWheel = 0; sweepX = 0; sweepY = 0
     }
@@ -726,6 +780,14 @@ final class WandPointerTrail {
     }
     private func send(_ event: Event) {
         if anchored && reducedMotion {return}
+        if inbox.isEmpty { queuedFrom = CACurrentMediaTime() }
+        if charged && inbox.count >= 24 {
+            // Pressure is visual only. Keep the latest position and the
+            // control edges. Never play a backlog of old mouse moves.
+            if let i = inbox.firstIndex(where:{ if case .move = $0 {return true}; return false }) {
+                inbox.remove(at:i); dropped += 1
+            }
+        }
         if inbox.count >= 128 { inbox.removeFirst(64) }
         if anchored && !awake && !posted { inbox.append(.presence(recording, touching, mix)) }
         inbox.append(event)
@@ -751,7 +813,9 @@ final class WandPointerTrail {
         clock = ProcessInfo.processInfo.systemUptime; quiet = 0
         // A plain timer. A display link can pause for a covered window and leave a streak stuck.
         let hz = anchored ? min(120, max(60, NSScreen.screens.map { $0.maximumFramesPerSecond }.max() ?? 60)) : 60
-        let next = Timer(timeInterval: 1.0 / Double(hz), repeats: true) { [weak self] _ in self?.tick() }
+        interval = 1.0 / Double(hz)
+        lastWork = clock
+        let next = Timer(timeInterval: interval, repeats: true) { [weak self] _ in self?.tick() }
         timer = next
         RunLoop.main.add(next, forMode: .common)
         tick()
@@ -766,7 +830,7 @@ final class WandPointerTrail {
         glass.forEach { $0.clear(); $0.panel.orderOut(nil) }
     }
     private func clear() {
-        streams = WandLightStreams(anchored: anchored)
+        streams = WandLightStreams(anchored: anchored, charged: charged)
         burning = false; onPad = false
         nodes.removeAll(); drops.removeAll(); ring = nil; open = false; energy = 0; blank = true
         CATransaction.begin(); CATransaction.setDisableActions(true)
@@ -774,12 +838,30 @@ final class WandPointerTrail {
         sleep()
         CATransaction.commit(); CATransaction.flush()
     }
+    private var interval = 1.0 / 60.0, lastWork = 0.0
     private func tick() {
-        let now = ProcessInfo.processInfo.systemUptime, dt = min(max(0, now - clock), anchored ? 0.75 : 0.04)
+        let now = ProcessInfo.processInfo.systemUptime, gap = max(0, now - clock)
+        let dt = min(gap, anchored ? 0.75 : 0.04)
+        let started = CACurrentMediaTime()
+        lock.lock()
+        // Only the flame continues once the stroke has dried. Repaint it
+        // at roughly 30 Hz, but always process new input on the next tick.
+        let idleFire = charged && burning && inbox.isEmpty && now - lastWork > 0.9
+        let cadence = idleFire ? max(interval, (1.0/30 / interval).rounded() * interval) : interval
+        if idleFire && gap + interval * 0.25 < cadence { lock.unlock(); return }
         clock = now
-        lock.lock(); let events = inbox; inbox.removeAll(keepingCapacity: true); lock.unlock()
+        if !inbox.isEmpty { lastWork = now }
+        let events = inbox, age = inbox.isEmpty ? 0 : max(0, started - queuedFrom), skipped = dropped
+        dropped = 0
+        inbox = []
+        lock.unlock()
+        var scrolling = false, edge = false, panels = 0
         CATransaction.begin(); CATransaction.setDisableActions(true)
-        defer { CATransaction.commit() }
+        defer {
+            CATransaction.commit()
+            WandTrailTiming.shared.record(queue:age,prepare:CACurrentMediaTime()-started,gap:gap,cadence:cadence,idle:idleFire,
+                                          panels:panels,skipped:skipped,scrolling:scrolling,edge:edge)
+        }
         let empty: Bool
         if single {
             energy *= CGFloat(exp(-dt / 0.09))
@@ -813,14 +895,27 @@ final class WandPointerTrail {
                     heading = CGVector(dx:velocity.dx/speed,dy:velocity.dy/speed)
                     streams.move(p,velocity:velocity,strength:strength,broke:broke,dragging:dragging)
                 case let .click(p): head = p; streams.click(p)
-                case let .scroll(p, way, strength): head = p; streams.scroll(p,way:way,strength:strength)
+                case let .scroll(p, way, strength, travelling):
+                    scrolling = true; edge = !travelling
+                    head = p; streams.scroll(p,way:way,strength:strength,travelling:travelling)
                 }
             }
             empty = streams.empty
             if !(empty && blank) {
-                if anchored { settleAnchoredGlass(now: now) } else { settleGlass() }
                 let frame = streams.frame(head:head)
-                for pane in glass where pane.live { pane.show(frame) }
+                // An old screen can remain open briefly to finish a tail.
+                // Do not rasterise the whole new scene a second time there.
+                // Keep both halves alive when the paint straddles the seam.
+                let bounds = charged && displays.count > 1 ? frame.extent : nil
+                if anchored { settleAnchoredGlass(now: now, paint: bounds) } else { settleGlass() }
+                for pane in glass where pane.live {
+                    if let bounds, !pane.screen.intersects(bounds) {
+                        pane.eraseInk()
+                    } else {
+                        pane.show(frame)
+                        panels += 1
+                    }
+                }
             }
         }
         blank = empty; quiet = empty ? quiet + dt : 0
@@ -862,8 +957,10 @@ final class WandPointerTrail {
     // The old moving 1000pt panes could retract an entire tail on a quick
     // reversal. Keep a fixed Quartz transform per active display instead.
     // Draw only shape paths. Never make a screen-sized bitmap or mask.
-    private func settleAnchoredGlass(now: Double) {
-        for display in displays where display.rect.insetBy(dx:-85,dy:-85).contains(head) {
+    private func settleAnchoredGlass(now: Double, paint: CGRect? = nil) {
+        for display in displays {
+            let needed = paint.map { display.rect.intersects($0) } ?? display.rect.insetBy(dx:-85,dy:-85).contains(head)
+            guard needed else { continue }
             if let pane = glass.first(where: { $0.live && $0.screen == display.rect }) {
                 pane.lastSeen = now; continue
             }
@@ -891,7 +988,7 @@ final class WandPointerTrail {
             // and quick clicks restart one ring instead of stacking up.
             head = p; ring = (p, 0)
             fling(5, from: p, along: CGVector(dx: 1, dy: 0), spread: .pi, speed: 170, size: 2.6, life: 0.32, clear: 13)
-        case let .scroll(p, way, strength):
+        case let .scroll(p, way, strength, _):
             // Beads run with the page on either side of the pointer, never over the text it is on.
             head = p; tint(.scroll)
             let side: CGFloat = Bool.random() ? 1 : -1, off = side * CGFloat.random(in: 20...32)
@@ -1086,7 +1183,12 @@ final class WandPointerTrail {
         private let world = CALayer(), body = CAGradientLayer(), mask = CAShapeLayer()
         var lastSeen = 0.0
         private var ink: WandLightStreams.Ink?
+        private var painted = false
+        func eraseInk() {
+            if painted { ink?.clear(); painted = false }
+        }
         func show(_ frame: WandLightStreams.Frame) {
+            painted = true
             if ink == nil { ink = WandLightStreams.Ink(world) }
             ink?.show(frame,scale:mask.contentsScale)
         }
@@ -1119,7 +1221,8 @@ final class WandPointerTrail {
         }
         func place(_ area: CGRect, on screen: CGRect, top: CGFloat, scale: CGFloat) {
             frame = area; self.screen = screen; live = true
-            panel.setFrame(CGRect(x: area.minX, y: top - area.maxY, width: area.width, height: area.height), display: false)
+            let target = CGRect(x: area.minX, y: top - area.maxY, width: area.width, height: area.height)
+            if panel.frame != target { panel.setFrame(target, display: false) }
             world.position = CGPoint(x: -area.minX, y: area.maxY)
             for layer in [shade, body, mask, rim, glint, ring] as [CALayer] { layer.contentsScale = scale }
             if !panel.isVisible { panel.orderFrontRegardless() }
@@ -1149,6 +1252,139 @@ final class WandPointerTrail {
 }
 extension WandPointerTrail: WandPointerFeedback {}
 
+/// Aggregate only. The timing file writer collects these once per snapshot.
+/// No coordinates, window names or screen contents. The timer gap describes
+/// the effect and cannot tell us when the display showed a mouse event.
+/// — GPT-6.3 Astra
+final class WandTrailTiming {
+    static let shared = WandTrailTiming()
+    struct Sample: Encodable {
+        var second = 0, lateFrames = 0, idleFrames = 0
+        var frames = 0, multiDisplay = 0, skippedMoves = 0, gapsOver25ms = 0
+        var scrollFrames = 0, edgeFrames = 0, probes = 0, knownRanges = 0
+        var maxQueueMs = 0.0, maxPrepareMs = 0.0, maxGapMs = 0.0, totalPrepareMs = 0.0
+    }
+    private let lock = NSLock()
+    private var history = [Sample](repeating:Sample(),count:60)
+    // Input diagnostics use uptime seconds. Sample only active seconds, with
+    // no positions, no page details, and no new disk writes or timers.
+    private func update(_ action: (inout Sample) -> Void) {
+        guard lock.try() else { return }
+        defer { lock.unlock() }
+        let second = Int(ProcessInfo.processInfo.systemUptime), i = second % history.count
+        if history[i].second != second { history[i] = Sample(second:second) }
+        action(&history[i])
+    }
+    func record(queue: Double, prepare: Double, gap: Double, cadence: Double, idle: Bool, panels: Int, skipped: Int, scrolling: Bool, edge: Bool) {
+        update { sample in
+            if idle { sample.idleFrames += 1 }
+            if gap > cadence * 1.5 { sample.lateFrames += 1 }
+            sample.frames += 1
+            if panels > 1 { sample.multiDisplay += 1 }
+            if scrolling { sample.scrollFrames += 1 }
+            if edge { sample.edgeFrames += 1 }
+            sample.skippedMoves += skipped
+            sample.maxQueueMs = max(sample.maxQueueMs, queue * 1000)
+            sample.maxPrepareMs = max(sample.maxPrepareMs, prepare * 1000)
+            sample.totalPrepareMs += prepare * 1000
+            sample.maxGapMs = max(sample.maxGapMs, gap * 1000)
+            if !idle && gap > 0.025 { sample.gapsOver25ms += 1 }
+        }
+    }
+    func probed(known: Bool) {
+        update { sample in
+            sample.probes += 1
+            if known { sample.knownRanges += 1 }
+        }
+    }
+    func recent(at now: Double) -> [Sample] {
+        lock.lock()
+        let result = history.filter { ($0.frames > 0 || $0.probes > 0) && Int(now) - $0.second < 60 }
+        lock.unlock()
+        return result.sorted { $0.second < $1.second }
+    }
+}
+
+
+/// Scroll events tell us what the Wand asked for. Only an app's own scroll
+/// range can tell us it hit the end. Never hold back the real wheel events or
+/// inspect page text or screenshots to drive an animation. — GPT-6.3 Astra
+struct WandScrollRange {
+    let minimum, maximum, value: Double
+    func blocked(positive: Bool) -> Bool {
+        guard minimum.isFinite && maximum.isFinite && value.isFinite,
+              minimum <= value, value <= maximum else { return false }
+        // Positive Quartz deltas travel up/left, toward the minimum.
+        return positive ? value == minimum : value == maximum
+    }
+
+    /// Owned only by one trail's serial worker. Re-reading the same bar
+    /// avoids walking up the app's Accessibility tree on every scroll pulse.
+    final class Probe {
+        fileprivate var bar: AXUIElement?
+        fileprivate var epoch: UInt = 0
+        fileprivate var expires = 0.0
+        func read(at point: CGPoint, vertical: Bool, epoch: UInt) -> WandScrollRange? {
+            WandScrollRange.read(at: point, vertical: vertical, epoch: epoch, cache: self)
+        }
+    }
+    private static func read(at point: CGPoint, vertical: Bool, epoch: UInt, cache: Probe) -> Self? {
+        guard AXIsProcessTrusted() else { return nil }
+        let deadline = CACurrentMediaTime() + 0.024
+        func prepare(_ item: AXUIElement) -> Bool {
+            let left = deadline - CACurrentMediaTime()
+            guard left > 0.001 else { return false }
+            AXUIElementSetMessagingTimeout(item, Float(min(0.009,left)))
+            return true
+        }
+        func element(_ object: CFTypeRef?) -> AXUIElement? {
+            guard let object, CFGetTypeID(object) == AXUIElementGetTypeID() else { return nil }
+            return (object as! AXUIElement)
+        }
+        func range(_ bar: AXUIElement) -> Self? {
+            guard prepare(bar) else { return nil }
+            var reply: CFArray?
+            let fields = [kAXValueAttribute,kAXMinValueAttribute,kAXMaxValueAttribute] as CFArray
+            guard AXUIElementCopyMultipleAttributeValues(bar,fields,[],&reply) == .success,
+                  let row = reply as? [NSNumber], row.count == 3 else { return nil }
+            return Self(minimum:row[1].doubleValue,maximum:row[2].doubleValue,value:row[0].doubleValue)
+        }
+        if epoch == cache.epoch, CACurrentMediaTime() < cache.expires, let bar = cache.bar,
+           let result = range(bar) { return result }
+        cache.bar = nil
+        guard CACurrentMediaTime() < deadline else { return nil }
+        let system=AXUIElementCreateSystemWide()
+        var hit: AXUIElement?
+        // A timeout on the system-wide element would change the entire
+        // receiver's Accessibility policy, including its real click probes.
+        // Keep the single worker busy until this hit returns. Late replies
+        // fail the deadline check below, without waiting on the input thread.
+        guard AXUIElementCopyElementAtPosition(system,Float(point.x),Float(point.y),&hit) == .success else { return nil }
+        let barKey = vertical ? kAXVerticalScrollBarAttribute : kAXHorizontalScrollBarAttribute
+        var item = hit
+        for _ in 0..<32 {
+            guard let current=item, prepare(current) else { return nil }
+            // One IPC per ancestor. Stop at the nearest scroll area, so an
+            // outer window at its limit can't silence a moving inner list.
+            var reply: CFArray?
+            let fields = [kAXRoleAttribute,barKey,kAXParentAttribute] as CFArray
+            guard AXUIElementCopyMultipleAttributeValues(current,fields,[],&reply) == .success,
+                  let row = reply as? [AnyObject], row.count == 3 else { return nil }
+            let role = row[0] as? String
+            if let bar=element(row[1]) {
+                guard let result = range(bar) else { return nil }
+                cache.bar = bar; cache.epoch = epoch; cache.expires = CACurrentMediaTime() + 1
+                return result
+            }
+            if role == kAXScrollAreaRole || role == kAXWindowRole || role == kAXApplicationRole { return nil }
+            item=element(row[2])
+        }
+        return nil
+    }
+}
+
+
+
 // The Debug sky beam (beam.mjs) is a hot core, five counter-winding strands and
 // a travelling pressure wave. Ethan wanted those streams to strike the glass and
 // throw off light. Animate the trail left by posted positions, never the pointer.
@@ -1177,7 +1413,7 @@ final class WandLightStreams {
     // of V2, untouched, for the version picker.
     private let painted: WandPaintedLight?
     var mix = WandTrailMix() { didSet { painted?.mix = mix } }
-    init(anchored: Bool = false) { painted = anchored ? WandPaintedLight() : nil }
+    init(anchored: Bool = false, charged: Bool = false) { painted = anchored ? WandPaintedLight(charged: charged) : nil }
     var empty: Bool { painted?.empty ?? (path.isEmpty && sparks.isEmpty && strikes.isEmpty) }
 
     /// The current presence. Call it on a change, and when an idle pointer is somewhere new.
@@ -1254,8 +1490,8 @@ final class WandLightStreams {
         if let painted { painted.click(p); return }
         strike(p,power:0.62,band:0,heading:phase,click:true)
     }
-    func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat) {
-        if let painted { painted.scroll(p, way: way, strength: strength); return }
+    func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true) {
+        if let painted { painted.scroll(p, way: way, strength: strength, travelling: travelling); return }
         let angle = atan2(way.dy,way.dx)
         for side: CGFloat in [-1,1] {
             let r = side * (17 + random()*9)
@@ -1299,6 +1535,25 @@ final class WandLightStreams {
             WandPointerTrail.ribbon(line,1,.zero,into:bands[band])
             if core > 0 { WandPointerTrail.ribbon(line,core,.zero,into:white) }
         }
+        var extent: CGRect {
+            var rect = CGRect.null
+            for i in 0...6 {
+                let ink = tube(i)
+                if !ink.halo.isEmpty { rect = rect.union(ink.halo.boundingBox) }
+                if !ink.body.isEmpty { rect = rect.union(ink.body.boundingBox) }
+                if !ink.edge.isEmpty { rect = rect.union(ink.edge.boundingBox) }
+            }
+            if !white.isEmpty { rect = rect.union(white.boundingBox) }
+            if !heat.isEmpty { rect = rect.union(heat.boundingBox) }
+            for (p,r,_,_) in blooms + glows {
+                rect = rect.union(CGRect(x:p.x-r,y:p.y-r,width:r*2,height:r*2))
+            }
+            return rect.insetBy(dx:-2-margin,dy:-2-margin)
+        }
+        // V4 only. A kept layer still shows its last path, so leave it alone. `margin` allows for
+        // that light in `extent`. The same serial twice is the same picture: nothing to send.
+        // — Claude Opus 5.6
+        var deep = false, keepsHalo = false, keepsEdge = false, margin: CGFloat = 0, serial = 0
         var blooms: [(CGPoint,CGFloat,CGFloat,Int)] = []
         // The recording fire: lava red, orange and gold, with its own warm core.
         // V2 never fills these, so its layers stay empty.
@@ -1425,6 +1680,10 @@ final class WandLightStreams {
         // The last three are the recording fire, drawn over the cool light so
         // that gold sits inside orange, and orange inside red.
         private static let colours = [0x00ccff,0x3162ff,0xb071ff,0xffb95e,0xff2a12,0xff7a18,0xffd04a]
+        /// V4. Ethan: "the dark blue should be a bit stronger", and "slightly less purple, make it
+        /// a bit more masculine ... just slightly". The older versions keep the colours above.
+        private static let steel = [0x00bcff,0x1a4aff,0x8a6cff,0xffb95e,0xff2a12,0xff7a18,0xffd04a]
+        private var deep = false, seen = 0
         private let halo = colours.map { _ in CAShapeLayer() }
         private let edge = colours.map { _ in CAShapeLayer() }
         private let body = colours.map { _ in CAShapeLayer() }
@@ -1433,17 +1692,21 @@ final class WandLightStreams {
         private let mist = (0..<7).map { _ in CAGradientLayer() }
         // A gradient only needs new colours when its band changes.
         private var spotBands = [Int](repeating: -1, count: 7), mistBands = [Int](repeating: -1, count: 7)
-        private static func colour(_ index: Int, _ alpha: CGFloat) -> CGColor {
-            let c = colours[index]
+        private func colour(_ index: Int, _ alpha: CGFloat) -> CGColor {
+            let c = (deep ? Self.steel : Self.colours)[index]
             return CGColor(srgbRed:CGFloat(c>>16)/255,green:CGFloat((c>>8)&255)/255,blue:CGFloat(c&255)/255,alpha:alpha)
         }
-        init(_ target: CALayer) {
+        private func paint() {
             for i in Self.colours.indices {
                 let tint = i == 0 ? 1 : i
-                halo[i].fillColor = Self.colour(tint,0.13)
-                edge[i].fillColor = Self.colour(i,0.36)
-                body[i].fillColor = Self.colour(i,0.94)
+                halo[i].fillColor = colour(tint,deep ? 0.17 : 0.13)
+                edge[i].fillColor = colour(i,deep && i == 1 ? 0.5 : 0.36)
+                body[i].fillColor = colour(i,0.94)
+                spotBands[i] = -1; mistBands[i] = -1
             }
+        }
+        init(_ target: CALayer) {
+            paint()
             core.fillColor = CGColor(srgbRed:0.93,green:1,blue:1,alpha:1)
             heat.fillColor = CGColor(srgbRed:1,green:0.97,blue:0.84,alpha:1)
             for cloud in mist {
@@ -1459,6 +1722,7 @@ final class WandLightStreams {
             }
         }
         func clear() {
+            seen = 0
             for layer in halo + edge + body + [core,heat] { layer.path = nil }
             for spot in spots + mist { spot.isHidden = true }
         }
@@ -1472,10 +1736,13 @@ final class WandLightStreams {
             layer.path = path
         }
         func show(_ image: Frame, scale: CGFloat) {
+            if image.serial != 0 && image.serial == seen { return }
+            seen = image.serial
+            if image.deep != deep { deep = image.deep; paint() }
             for i in Self.colours.indices {
                 let tube = image.tube(i)
-                Self.lay(tube.halo, on: halo[i], scale)
-                Self.lay(tube.edge, on: edge[i], scale)
+                if !image.keepsHalo { Self.lay(tube.halo, on: halo[i], scale) }
+                if !image.keepsEdge { Self.lay(tube.edge, on: edge[i], scale) }
                 Self.lay(tube.body, on: body[i], scale)
             }
             Self.lay(image.white, on: core, scale)
@@ -1490,7 +1757,7 @@ final class WandLightStreams {
                 guard spotBands[i] != band else {continue}
                 spotBands[i] = band
                 spot.colors = [CGColor(gray:1,alpha:1),CGColor(gray:1,alpha:0.95),
-                               Self.colour(band,0.86),Self.colour(band,0.35),Self.colour(band,0)]
+                               colour(band,0.86),colour(band,0.35),colour(band,0)]
             }
             for (i,cloud) in mist.enumerated() {
                 let shown = i < image.glows.count
@@ -1501,7 +1768,7 @@ final class WandLightStreams {
                 cloud.opacity = Float(amount)
                 guard mistBands[i] != band else {continue}
                 mistBands[i] = band
-                cloud.colors = [Self.colour(band,0.5),Self.colour(band,0.28),Self.colour(band,0.09),Self.colour(band,0)]
+                cloud.colors = [colour(band,0.5),colour(band,0.28),colour(band,0.09),colour(band,0)]
             }
         }
     }
@@ -1519,6 +1786,15 @@ final class WandLightStreams {
 /// The colours follow the Wand's own light. Blue is a hand on the pad, red is recording,
 /// and both at once are two strands wound round each other. Recording alone is a small
 /// fire with no blue in it. — Claude Opus 5.6
+///
+/// `charged` is V4: recording is striped lava with no blue in it unless he scrolls, broad loops
+/// build a spell, and a fast scribble stays joined. Without it every formula below is V3's, for the version picker.
+///
+/// V4 is also built to be cheap. Core Animation puts the layers together on the GPU, but every
+/// path that changes is built here, copied to the window server and filled again there. So the
+/// price is how many layers change, how much screen each covers and how many points it has.
+/// V4 shares one glow and one rim between the colours of a family, takes turns redrawing them,
+/// keeps loose sparks out of both, and spends fewer, bolder strands. — Claude Opus 5.6
 fileprivate final class WandPaintedLight {
     typealias Frame = WandLightStreams.Frame
     private typealias Lanes = SIMD8<Double>
@@ -1535,10 +1811,12 @@ fileprivate final class WandPaintedLight {
         let core: CGFloat
         /// 0 is the bare strand, 1 adds a rim and 2 a wide glow.
         let coat: Int
+        /// 0 is smooth light. Above 0 it is lava, lumpy by this much, and it never winds.
+        let grit: CGFloat
         init(_ band: Int, _ girth: CGFloat, _ reach: CGFloat, swell: CGFloat = 0, turn: CGFloat = 0.021, lean: CGFloat = 0,
-             from: CGFloat = -1, haste: CGFloat = 1, core: CGFloat = 0, coat: Int = 0) {
+             from: CGFloat = -1, haste: CGFloat = 1, core: CGFloat = 0, coat: Int = 0, grit: CGFloat = 0) {
             self.band = band; self.girth = girth; self.reach = reach; self.swell = swell; self.turn = turn; self.lean = lean
-            self.from = from; self.haste = haste; self.core = core; self.coat = coat
+            self.from = from; self.haste = haste; self.core = core; self.coat = coat; self.grit = grit
         }
     }
     private static let weaves: [[Fibre]] = [
@@ -1571,11 +1849,56 @@ fileprivate final class WandPaintedLight {
          Fibre(6, 1.2, 27, swell: 11, turn: -0.0286, lean: 2, from: 0.25, haste: 1.3, core: 0.3),
          Fibre(2, 1.2, 27, swell: 11, turn: -0.0286, lean: 5.1416, from: 0.25)]
     ]
+    /// V4. Ethan: "the red ones should have a different vibe, like ... lava stripes, burn marks
+    /// going along them. Just looks too even". Two mirrored strands could only ever match, so
+    /// fire is now one lumpy river with a broken seam of gold in it. The river cools before its
+    /// slice ends, which leaves the burn marks showing.
+    ///
+    /// Then: "It should actually just probably just be red, fire, lava mode during recording".
+    /// So a recording streak has no blue strand at all, touched or not. — Claude Opus 5.6
+    private static let lava: [Fibre] = [
+        Fibre(4, 5.4, 0, haste: 1.3, coat: 2, grit: 1),
+        Fibre(4, 2.0, 15, from: 0, haste: 1.25, grit: 0.9),
+        Fibre(5, 2.3, 1.8, haste: 1.55, grit: 0.8),
+        Fibre(5, 1.6, 22, from: 0.12, haste: 1.4, grit: 1),
+        Fibre(6, 1.25, 1.4, haste: 2, core: 0.6, grit: 1)
+    ]
+    /// Five strands each, where V3 has six. Deep blue has two of them, and they are thicker.
+    private static let brews: [[Fibre]] = [
+        [Fibre(0, 2.9, 2.4, core: 0.5, coat: 2),
+         Fibre(1, 2.7, 12, swell: 12, turn: 0.0229, lean: 2.4, from: -0.12, coat: 1),
+         Fibre(1, 2.0, 19, swell: 12, turn: -0.0267, lean: 4.8, from: 0.1),
+         Fibre(0, 1.45, 25, swell: 12, turn: 0.0267, lean: 7.2, from: 0.2, core: 0.3),
+         Fibre(2, 1.25, 30, swell: 10, turn: -0.0305, lean: 12, from: 0.34)],
+        [Fibre(0, 5.6, 2.4, haste: 1.15, coat: 2),
+         Fibre(1, 4.3, 2.4, core: 0.6),
+         Fibre(1, 2.4, 15, swell: 17, turn: 0.026, lean: 2.4, haste: 1.1, coat: 1),
+         Fibre(0, 1.8, 23, swell: 17, turn: -0.031, lean: 5.4, from: -0.1, core: 0.4),
+         Fibre(2, 1.4, 32, swell: 13, turn: 0.034, lean: 8.4, from: 0.3)],
+        lava, lava
+    ]
     private static let up: CGFloat = -1.5708, circle: CGFloat = 6.2832
+    // Each earned loop draws the next figure. Its shape, colours, points and inner figure repeat
+    // at different rates, so the spell keeps changing long after it is at full strength.
+    private static let figures = [0, 3, 1, 4, 2], rings: [CGFloat] = [1.16, 0.66, 1.38, 0.9, 1.6]
+    private static let charmed = [(0, 1), (1, 0), (0, 2), (1, 2), (0, 1)]
+    private static let embered = [(5, 6), (4, 6), (6, 5), (5, 4), (6, 4)]
 
+    /// A place on the way round a loop, and how far he had turned by then.
+    private struct Mark { let p: CGPoint, spun: CGFloat }
+    /// One figure of the spell. It opens round the loop that earned it, turns there and fades.
+    private struct Rune {
+        let p: CGPoint, radius: CGFloat, power: CGFloat, turn: CGFloat, spin: CGFloat, span: CGFloat
+        /// `inner` is a second figure inside the first, or -1.
+        let form: Int, inner: Int, points: Int, band: Int, mate: Int
+        var age: CGFloat = 0
+    }
     private struct Bead {
         let p: CGPoint, normal: CGVector, side: Lanes, girth: Lanes
         let mood: Mood, start: Bool, travel: CGFloat, life: CGFloat
+        /// V4's soft wide passes leave this one out. It is settled when the slice is laid, so
+        /// their outline never shifts as the far end dries.
+        let spare: Bool
         var age: CGFloat = 0
     }
     private struct Mote {
@@ -1611,7 +1934,7 @@ fileprivate final class WandPaintedLight {
         var age: CGFloat = 0
         static let span: CGFloat = 0.6
     }
-    private struct Slice { let p: CGPoint, half: CGFloat, core: CGFloat }
+    private struct Slice { let p: CGPoint, half: CGFloat, core: CGFloat; var spare = false }
 
     var mix = WandTrailMix()
     private(set) var energy: CGFloat = 0
@@ -1622,17 +1945,41 @@ fileprivate final class WandPaintedLight {
     private var travel: CGFloat = 0, origin: CGFloat = 0, since: CGFloat = 0, charge: CGFloat = 0
     private var cooldown: CGFloat = 0, gap: CGFloat = 0, lit = false, flip = false
     // Slices laid since the last step still need their exact ages.
+    private static let sliceLimit = 175
     private var dated = 0, lastStep: CGFloat = 0
     private var recording = false, touching = true, hearth = CGPoint.zero
     private var kindle: CGFloat = 0, pulse: CGFloat = 0, stir: CGFloat = 0
     private var fuel: CGFloat = 0, ash: CGFloat = 0, haze: CGFloat = 0
-    private var line: [Slice] = [], rim: [CGVector] = []
+    private var line: [Slice] = [], rim: [CGVector] = [], few: [Int] = []
     private var seed: UInt32 = 40961
+
+    // V4 only from here. The brush remembers its strength, so a slow corner cannot thin a fast stroke.
+    private let charged: Bool, loom: [[Fibre]]
+    private var held: CGFloat = 0, inked: CGFloat = 0, bent: CGFloat = 0
+    /// Recent distance, fading over 0.12 s. Divided by that, it is the speed.
+    private var tempo: CGFloat = 0
+    // `wind` is how far he has turned one way lately, and `spell` counts the loops earned.
+    private var track: [Mark] = [], bearing = CGVector.zero, spun: CGFloat = 0, wind: CGFloat = 0
+    private var spell: CGFloat = 0, rest: CGFloat = 0, nextRune: CGFloat = 1, stage = 0
+    private var eye = CGPoint.zero, loop: CGFloat = 0, sense: CGFloat = 1, runes: [Rune] = []
+    // Whether this frame redraws the rims and the glows. V3 always does.
+    private var rims = true, auras = true, drawn = 0, slices = 0
+    private var kept: Frame?, stale: CGFloat = 0, widest: CGFloat = 0
+    /// How many times wider than the strand its rim and its glow are.
+    private static let rimShare: CGFloat = 2.25, auraShare: CGFloat = 5.2
+
+    init(charged: Bool = false) {
+        self.charged = charged
+        loom = charged ? WandPaintedLight.brews : WandPaintedLight.weaves
+    }
+
+    /// How strong the spell is, 0 to 1. It always climbs, and never quite arrives.
+    private var might: CGFloat { charged && spell > 0.5 ? 1 - exp((0.5 - spell) / 4.5) : 0 }
 
     /// A live fire is never empty. Once recording ends, its last embers decide.
     var empty: Bool {
         !recording && beads.isEmpty && motes.isEmpty && strikes.isEmpty && flames.isEmpty
-            && glows.isEmpty && fronts.isEmpty && bolts.isEmpty && puffs.isEmpty
+            && glows.isEmpty && fronts.isEmpty && bolts.isEmpty && puffs.isEmpty && runes.isEmpty
     }
 
     private func random() -> CGFloat {
@@ -1644,17 +1991,36 @@ fileprivate final class WandPaintedLight {
     private static func gain(_ level: Int) -> CGFloat { level <= 0 ? 0 : (level == 1 ? 0.6 : (level == 2 ? 1 : 1.5)) }
     private static func ease(_ x: CGFloat, _ from: CGFloat, _ to: CGFloat) -> CGFloat { WandPointerTrail.ease(x, from, to) }
     private static func middle(_ a: CGPoint, _ b: CGPoint) -> CGPoint { CGPoint(x: (a.x + b.x) / 2, y: (a.y + b.y) / 2) }
+    /// The signed turn from one direction to the next. Positive is clockwise on the screen.
+    private static func veer(_ a: CGVector, _ b: CGVector) -> CGFloat {
+        atan2(a.dx * b.dy - a.dy * b.dx, a.dx * b.dx + a.dy * b.dy)
+    }
+    // Lava's roughness is a function of distance along the path, never of time or the frame, so
+    // a stripe keeps its shape and place for its whole life. Nothing has to be stored for it.
+    private static func grain(_ i: Int, _ salt: Int) -> CGFloat {
+        var x = UInt32(truncatingIfNeeded: i) &* 374761393 &+ UInt32(truncatingIfNeeded: salt) &* 668265263
+        x = (x ^ (x >> 13)) &* 1274126177
+        return CGFloat((x ^ (x >> 16)) & 0xffff) / 65535
+    }
+    /// Smooth noise from -1 to 1, with one bump for each whole step of `x`.
+    private static func rough(_ x: CGFloat, _ salt: Int) -> CGFloat {
+        let cell = floor(x), t = x - cell, i = Int(cell)
+        let a = grain(i, salt), b = grain(i + 1, salt)
+        return 2 * (a + (b - a) * t * t * (3 - 2 * t)) - 1
+    }
 
-    /// A loose spark's colour. Fire has no blue in it until there is a hand on the pad.
+    /// A loose spark's colour. Fire has no blue in it until there is a hand on the pad, and in V4
+    /// none at all. V4 keeps to two colours, because one stray spark stretches its whole layer.
     private func tone() -> Int {
         let r = random()
+        if charged { return recording ? (r < 0.6 ? 5 : 6) : (r < 0.6 ? 0 : 1) }
         if recording, !touching || random() < 0.5 { return r < 0.5 ? 5 : (r < 0.8 ? 6 : 4) }
         return r < 0.52 ? 0 : (r < 0.72 ? 1 : (r < 0.87 ? 2 : 3))
     }
     /// A burst's main colour and its partner's.
     private func pair(click: Bool) -> (Int, Int) {
-        guard recording else { return !click && dragging ? (1, 0) : (0, 2) }
-        guard touching else { return (5, 6) }
+        guard recording else { return !click && dragging ? (1, 0) : (0, charged ? 1 : 2) }
+        guard touching, !charged else { return (5, 6) }
         flip.toggle()
         return flip ? (0, 5) : (5, 0)
     }
@@ -1665,11 +2031,11 @@ fileprivate final class WandPaintedLight {
         // New flames burn here. Those already lit finish where they were.
         hearth = p; touching = pad
         guard now != recording else { return }
-        recording = now; kindle = 0; pulse = 0; haze = 0; ash = 0; fuel = now ? 3 : 0
+        recording = now; kindle = 0; pulse = 0; haze = 0; ash = 0; fuel = now ? (charged ? 2 : 3) : 0
         guard now, mix.recording > 0 else { return }
-        for _ in 0..<9 {
+        for _ in 0..<(charged ? 5 : 9) {
             let x: CGFloat = p.x + 4 + between(-9, 9)
-            fling(.ember, CGPoint(x: x, y: p.y + 14), angle: Self.up + between(-1.1, 1.1), speed: between(70, 190),
+            fling(.ember, CGPoint(x: x, y: p.y + (charged ? -12 : 14)), angle: Self.up + between(-1.1, 1.1), speed: between(70, 190),
                   size: between(0.8, 1.7), span: between(0.6, 1.1), band: random() < 0.6 ? 5 : 6)
         }
     }
@@ -1678,94 +2044,252 @@ fileprivate final class WandPaintedLight {
         hearth = p; stir = max(stir, strength)
         if now && !dragging { lit = false } // Taking hold earns its own burst.
         dragging = now
+        // The last gesture has gone from the screen, so its spell has too.
+        if spell > 0, beads.isEmpty, runes.isEmpty { dispel() }
         guard strength > 0, !broke, let from = pen else {
             // A pause, a recentre or careful aiming lifts the brush. The paint stays.
             energy = broke ? 0 : max(0, strength)
             pen = broke || strength > 0 ? p : nil
             way = .zero; since = 0; lit = false
+            track.removeAll(keepingCapacity: true); bearing = .zero
+            if broke { wind = 0 }
             return
         }
         let dx = p.x - from.x, dy = p.y - from.y, step = hypot(dx, dy)
-        guard step >= 3 else { return }
+        // V4 skips crumbs at speed, so frequent reports cannot spend the whole budget on one inch.
+        guard step >= (charged ? 3 + min(7, tempo / 26) : 3) else { return }
         energy = strength
         let zeal = Self.gain(now ? mix.drag : mix.movement)
-        let power = now ? 0.3 + 0.7 * strength : strength
         let chord = CGVector(dx: dx / step, dy: dy / step), fresh = way == .zero
         let dot = fresh ? 1 : way.dx * chord.dx + way.dy * chord.dy
+        if charged { tempo += step; gather(p, zeal: zeal) }
+        let might = self.might
+
+        // Ethan: "if I move it around really fast, I see some gaps in the trails". Three things
+        // made them. The speed dips at every bend, which switched the outer strands off and on:
+        // now strength fades instead, and runs evenly from one report to the next. A sharp
+        // reversal began again from a thin point: now the strands go round the corner. Late
+        // reports squeezed their ages into one frame: see `date`. Only real strokes are joined.
+        // A jump still arrives as `broke` and lifts the brush. — Claude Opus 5.6
+        let raw: CGFloat = now ? 0.3 + 0.7 * strength : strength
+        held = charged && !fresh ? max(raw, held * exp(-step / 260)) : raw
+        // A spell only lends its strength to a moving hand. Aiming straight after one stays fine.
+        let power: CGFloat = charged ? min(1, held + 0.7 * might * Self.ease(tempo / 0.12, 60, 360)) : raw
+        let tail = charged && !fresh ? inked : power
+        // Faint wiggles keep the old way. Wrapping each of those would only cost slices.
+        let flows = charged && !fresh && inked > 0.12
+        let hairpin = flows && dot < 0 && travel - bent > 20
         // Doubling back starts a new streak at the corner. Bending the old one would
         // fold it over itself. Any softer turn stays one curve.
-        let begins = fresh || dot < 0
-        let old = begins ? chord : way, incoming = fresh ? chord : way
+        let begins = fresh || (dot < 0 && !hairpin)
+        let old = begins || hairpin ? chord : way, incoming = fresh ? chord : way
         // Smooth the direction, especially over a slow pixel staircase.
         let keep = exp(-step / 21)
-        let nx = keep * old.dx + (1 - keep) * chord.dx, ny = keep * old.dy + (1 - keep) * chord.dy
+        // A chord lags behind the curve it cuts. Lean ahead on long ones, so quick loops are round.
+        let lead: CGFloat = charged && dot > 0.3 ? 0.4 * Self.ease(step, 14, 40) : 0
+        let nx: CGFloat = keep * old.dx + (1 - keep) * chord.dx + lead * (chord.dx - old.dx)
+        let ny: CGFloat = keep * old.dy + (1 - keep) * chord.dy + lead * (chord.dy - old.dy)
         let long = max(0.001, hypot(nx, ny)), new = CGVector(dx: nx / long, dy: ny / long)
-        let next: Mood = recording ? (touching ? .both : .fire) : (now ? .surge : .cool)
-        if begins { origin = travel }
+        let next: Mood = recording ? (touching && !charged ? .both : .fire) : (now ? .surge : .cool)
+        if begins && !flows { origin = travel }
 
         let starts = begins || next != mood || beads.isEmpty
         mood = next
-        let width = sqrt(power * zeal) * (now && recording ? 1.35 : 1)
-        let base: CGFloat = next == .both ? 0.42 : 0.2
-        let spread = base + (1 - base) * power
-        let wear: CGFloat = next == .cool ? 0.36 + 0.24 * power : 0.52 + 0.32 * power
-        let life = wear * (0.7 + 0.3 * zeal)
-        let fibres = Self.weaves[next.rawValue]
+        let hot = charged && recording
+        func lasting(_ force: CGFloat) -> CGFloat {
+            let wear: CGFloat = next == .cool ? 0.36 + 0.24 * force : 0.52 + 0.32 * force
+            // Burn marks outlive the lava. A spell's loops stay long enough to lie over each other.
+            let longer: CGFloat = hot ? 1.25 + 0.5 * might : 1 + 0.8 * might
+            return wear * (0.7 + 0.3 * zeal) * longer
+        }
+        let fibres = loom[next.rawValue]
+        func bead(_ at: CGPoint, _ normal: CGVector, _ s: CGFloat, _ force: CGFloat, start: Bool) {
+            let width: CGFloat = sqrt(force * zeal) * (now && recording ? 1.35 : 1) * (1 + 0.55 * might)
+            let base: CGFloat = next == .both || hot ? 0.42 : 0.2
+            let spread: CGFloat = (base + (1 - base) * force) * (1 + 0.35 * might)
+            let beat = cos(s * 0.021), high = max(0, beat)
+            let swell = high * high * high * high * high * high
+            let taper = Self.ease(s - origin, 0, 46), fan = min(1, (s - origin) / 70) * spread
+            // Recording light swells where touch light rests, as the Wand's lamp does.
+            let warm = 0.97 + 0.35 * beat, chill = 0.94 - 0.3 * beat
+            // The river's bed wanders with no rhythm at all.
+            let bed: CGFloat = hot ? 9 * Self.rough(s / 61, 1) + 3.5 * Self.rough(s / 22, 2) : 0
+            var side = Lanes(repeating: 0), girth = Lanes(repeating: 0)
+            for (j, f) in fibres.enumerated() {
+                let joined = Self.ease(force, f.from, f.from + 0.24)
+                if f.grit > 0 {
+                    let own = s + CGFloat(j) * 311
+                    let lump: CGFloat = 0.36 * Self.rough(own / 33, 5) + 0.24 * Self.rough(own / 13, 7)
+                    var g: CGFloat = f.girth * max(0.26, 0.74 + f.grit * lump) * width * joined
+                    // The gold seam inside the river comes and goes.
+                    if j > 0, f.reach < 4 { g *= Self.ease(Self.rough(own / 41, 9), -0.6, -0.2) }
+                    side[j] = Double(fan * (bed + f.reach * Self.rough(own / 24, 3)))
+                    girth[j] = Double(g * (0.3 + 0.7 * taper))
+                    continue
+                }
+                let angle = f.turn * s + f.lean + 0.6 * sin(s * 0.035 + f.turn * 90)
+                let main = f.reach < 4
+                let depth: CGFloat = main ? 1 + 0.45 * swell : 0.7 + 0.3 * cos(angle) + 0.4 * swell
+                var g: CGFloat = f.girth * depth * width * joined
+                g *= j < 2 ? 0.3 + 0.7 * taper : taper
+                if next == .both { g *= f.band > 3 ? warm : chill }
+                side[j] = Double(fan * (f.reach + f.swell * swell) * sin(angle))
+                girth[j] = Double(g)
+            }
+            slices += 1
+            beads.append(Bead(p: at, normal: normal, side: side, girth: girth, mood: next, start: start, travel: s, life: lasting(force),
+                              spare: charged && slices % 2 == 0))
+        }
         func lay(_ t: CGFloat, start: Bool) {
             // A Hermite curve between two real positions, with both directions already known.
             let t2 = t * t, t3 = t2 * t
             let a = (t3 - 2 * t2 + t) * step, b = 3 * t2 - 2 * t3, c = (t3 - t2) * step
             let x: CGFloat = from.x + dx * b + old.dx * a + new.dx * c, y: CGFloat = from.y + dy * b + old.dy * a + new.dy * c
             let normal = CGVector(dx: -(old.dy + (new.dy - old.dy) * t), dy: old.dx + (new.dx - old.dx) * t)
-            let s = travel + step * t, beat = cos(s * 0.021), high = max(0, beat)
-            let swell = high * high * high * high * high * high
-            let taper = Self.ease(s - origin, 0, 46), fan = min(1, (s - origin) / 70) * spread
-            // Recording light swells where touch light rests, as the Wand's lamp does.
-            let warm = 0.97 + 0.35 * beat, chill = 0.94 - 0.3 * beat
-            var side = Lanes(repeating: 0), girth = Lanes(repeating: 0)
-            for (j, f) in fibres.enumerated() {
-                let angle = f.turn * s + f.lean + 0.6 * sin(s * 0.035 + f.turn * 90)
-                let main = f.reach < 4
-                let depth: CGFloat = main ? 1 + 0.45 * swell : 0.7 + 0.3 * cos(angle) + 0.4 * swell
-                var g: CGFloat = f.girth * depth * width * Self.ease(power, f.from, f.from + 0.24)
-                g *= j < 2 ? 0.3 + 0.7 * taper : taper
-                if next == .both { g *= f.band > 3 ? warm : chill }
-                side[j] = Double(fan * (f.reach + f.swell * swell) * sin(angle))
-                girth[j] = Double(g)
-            }
-            beads.append(Bead(p: CGPoint(x: x, y: y), normal: normal, side: side, girth: girth, mood: next, start: start, travel: s, life: life))
+            bead(CGPoint(x: x, y: y), normal, travel + step * t, tail + (power - tail) * t, start: start)
         }
-        let count = min(48, max(1, Int(ceil(step / (8 + 4 * strength)))))
-        if starts { lay(0, start: true) }
+        // A long quick step needs fewer slices for each point travelled, and a full trail fewer still.
+        let pitch: CGFloat = charged ? 11 + min(12, step * 0.13) + (beads.count > 90 ? 5 : 0) : 8 + 4 * strength
+        let count = min(48, max(1, Int(ceil(step / pitch))))
+        if starts {
+            lay(0, start: true)
+        } else if hairpin {
+            // Swing the brush round on the spot. Each strand draws its own arc about the corner.
+            let facing = atan2(way.dy, way.dx), swing = Self.veer(way, chord), parts = max(2, Int(ceil(abs(swing) / 0.5)))
+            for i in 1...parts {
+                let angle = facing + swing * CGFloat(i) / CGFloat(parts)
+                bead(from, CGVector(dx: -sin(angle), dy: cos(angle)), travel, tail, start: false)
+            }
+            bent = travel
+        }
         for i in 1...count { lay(CGFloat(i) / CGFloat(count), start: false) }
+        inked = power
 
         // Each crest of the weave leaves a soft light where it was laid.
         let turns = CGFloat(0.021 / (2 * Double.pi)), crest = floor((travel + step) * turns)
-        if crest > floor(travel * turns), power > 0.2, glows.count < 5 {
-            let along = min(step, max(0, crest / turns - travel))
+        if crest > floor(travel * turns), power > 0.2, glows.count < (charged ? 4 : 5) {
+            let along = min(step, max(0, crest / turns - travel)), shade = charged && !recording ? 1 : pair(click: false).0
             glows.append(Glow(p: CGPoint(x: from.x + chord.dx * along, y: from.y + chord.dy * along), from: 34 + 14 * power, to: 46 + 20 * power,
-                              amount: min(1, 0.75 * power * zeal), band: pair(click: false).0, span: life * 0.95, breathes: false))
+                              amount: min(1, 0.75 * power * zeal), band: shade, span: lasting(power) * 0.95,
+                              breathes: might > 0.15))
         }
         travel += step; since += step; pen = p; way = new
 
-        let turned = dot < 0.76 && since > 52
+        // Every bend of a tight loop would burst, and that strobes. Loops earn figures instead.
+        let turned = dot < 0.76 && since > 52 && might < 0.15
         if cooldown <= 0, (turned && strength > 0.24) || (!lit && since > 46 && strength > 0.34) {
-            burst(from, power: min(1, power * (lit ? 0.9 : 0.75)), zeal: zeal, heading: atan2(incoming.dy, incoming.dx), click: false)
+            // Ethan: "Sometimes I feel like it gets ahead". It was the sparks. In V4 a new stroke
+            // throws them back the way it came, and a turn throws them on along the old way.
+            let facing: CGFloat = atan2(incoming.dy, incoming.dx), away: CGFloat = charged && !turned ? 3.1416 : 0
+            burst(from, power: min(1, power * (lit ? 0.9 : 0.75)), zeal: zeal, heading: facing + away, click: false)
             cooldown = now ? 0.15 : 0.22; since = 0; lit = true
-        } else if power > 0.16, random() < min(1, step / 15) * zeal {
+        } else if power > 0.16, random() < min(1, step / (charged ? 34 : 15)) * zeal {
             let side: CGFloat = random() < 0.5 ? -1 : 1, forward: CGFloat = atan2(chord.dy, chord.dx)
-            let push: CGFloat = 0.45 + 0.55 * power
-            fling(.spark, from, angle: forward + side * between(0.5, 2), speed: between(90, 340) * push,
+            let push: CGFloat = (0.45 + 0.55 * power) * (charged ? 0.8 : 1)
+            let turn: CGFloat = charged ? between(1.7, 2.9) : between(0.5, 2)
+            fling(.spark, from, angle: forward + side * turn, speed: between(90, 340) * push,
                   size: between(0.5, now ? 1.9 : 1.4), span: between(0.24, 0.56), band: tone())
         }
-        if recording, random() < min(1, step / 30) * Self.gain(mix.recording) {
+        if recording, random() < min(1, step / (charged ? 60 : 30)) * Self.gain(mix.recording) {
             fling(.ember, from, angle: Self.up + between(-1, 1), speed: between(30, 110),
                   size: between(0.7, 1.6), span: between(0.55, 1.05), band: random() < 0.6 ? 5 : 6)
         }
-        if now {
-            charge += step
-            if charge > 64 { charge = random() * 26; bolt(from, along: incoming, power: power) }
+        // Dragging throws forks of power, and so does a spell once it is well under way.
+        let forks: CGFloat = (now ? 1 : 0) + 0.9 * max(0, might - 0.25)
+        if forks > 0 {
+            charge += step * forks
+            if charge > (charged ? 92 : 64) { charge = random() * 26; bolt(from, along: incoming, power: power) }
         }
+        if might > 0.08, random() < min(1, step / 60) * (0.3 + 0.7 * might) { stoke(p, might) }
+    }
+
+    // MARK: The spell
+
+    /// Ethan: "if I'm like going roughly in circles. Like I'm building up a spell that's getting
+    /// more and more intense ... That just keeps growing and growing and growing".
+    ///
+    /// Add up how far he has turned. Bends to the left and right cancel, so only going round
+    /// counts, and either way round will do. The first half turn is never paid for, which
+    /// leaves ordinary arcs alone. A loop must also be broad and brisk: shaking the Wand, tiny
+    /// circles and carefully drawn ones earn nothing. — Claude Opus 5.6
+    private func gather(_ p: CGPoint, zeal: CGFloat) {
+        guard let last = track.last else { track.append(Mark(p: p, spun: spun)); return }
+        let dx = p.x - last.p.x, dy = p.y - last.p.y, far = hypot(dx, dy)
+        guard far >= 14 else { return }
+        let aim = CGVector(dx: dx / far, dy: dy / far), before = bearing
+        bearing = aim
+        guard before != .zero else { track.append(Mark(p: p, spun: spun)); return }
+        let bend = Self.veer(before, aim)
+        guard abs(bend) < 2.4 else {
+            // Straight back the way he came is a scribble, not a loop.
+            wind = 0
+            track.removeAll(keepingCapacity: true); track.append(Mark(p: p, spun: spun))
+            return
+        }
+        spun += bend
+        track.append(Mark(p: p, spun: spun))
+        // Keep one full turn. That is the loop he is on, however rough or lopsided.
+        while track.count > 3, abs(spun - track[0].spun) > Self.circle || track.count > 72 { track.removeFirst() }
+        if wind * bend < 0 {
+            // Unwinding goes twice as fast, so changing direction soon counts again.
+            let side: CGFloat = bend < 0 ? -1 : 1
+            wind += side * (abs(bend) + min(abs(bend), abs(wind) / 2))
+        } else { wind += bend }
+        let over = abs(wind) - 2.8
+        guard over > 0 else { return }
+        sense = wind > 0 ? 1 : -1; wind = 2.8 * sense
+
+        var low = p, high = p
+        for m in track {
+            low.x = min(low.x, m.p.x); low.y = min(low.y, m.p.y)
+            high.x = max(high.x, m.p.x); high.y = max(high.y, m.p.y)
+        }
+        let wide = high.x - low.x, tall = high.y - low.y
+        let broad = Self.ease(min(wide, tall), 40, 80), brisk = Self.ease(tempo / 0.12, 240, 640)
+        let earned: CGFloat = min(over, 1.5) / Self.circle * broad * brisk
+        guard earned > 0.0005 else { return }
+        spell = min(9999, spell + earned); rest = 0
+        eye = CGPoint(x: (low.x + high.x) / 2, y: (low.y + high.y) / 2); loop = min(320, (wide + tall) / 4)
+        guard spell >= nextRune else { return }
+        nextRune = spell + 1 - 0.3 * might
+        conjure(zeal)
+    }
+    private func dispel() {
+        spell = 0; wind = 0; rest = 0; stage = 0; nextRune = 1
+    }
+
+    /// Every loop leaves one figure where it was drawn: rings, spirals, stars, ticks, petals.
+    /// Early ones are single and close in. Later ones are wider, last longer, overlap and hold a
+    /// second figure turning against the first. Three at most, with a limit on their size, because
+    /// every layer they use is filled again across their whole width. A new one waits for room,
+    /// so none is ever cut short. They swell in and thin out, and nothing flashes. — Claude Opus 5.6
+    private func conjure(_ zeal: CGFloat) {
+        defer { stage += 1 }
+        guard runes.count < 3 else { return }
+        let might = self.might, lap = stage / 5, form = Self.figures[stage % 5]
+        let growth: CGFloat = 1 + 0.22 * log(1 + spell / 4)
+        let pairs = recording ? Self.embered : Self.charmed
+        let (band, mate) = pairs[(stage + lap) % 5]
+        let power: CGFloat = min(1.6, 0.6 + 0.55 * might + 0.1 * log(1 + spell / 10)) * sqrt(zeal)
+        let speed: CGFloat = (0.9 + 1.3 * might) * (stage % 2 == 0 ? 1 : -0.7)
+        runes.append(Rune(p: eye, radius: min(270, max(36, loop * Self.rings[stage % 5] * growth)), power: power,
+                          turn: between(0, Self.circle), spin: sense * speed, span: 1.1 + 0.9 * might,
+                          form: form, inner: lap > 0 ? (form + 1 + lap % 4) % 5 : -1, points: 5 + stage * 3 % 8,
+                          band: band, mate: mate))
+        guard glows.count < 5 else { return }
+        glows.append(Glow(p: eye, from: loop * 0.5, to: min(240, loop * 1.1), amount: 0.25 + 0.35 * might, band: band,
+                          span: 1.2, breathes: true))
+    }
+    /// Light is drawn in from outside the loop and curls round its middle. Some is thrown clear.
+    private func stoke(_ p: CGPoint, _ might: CGFloat) {
+        let round = between(0, Self.circle), far = min(300, loop * between(1.1, 1.45))
+        let start = CGPoint(x: eye.x + cos(round) * far, y: eye.y + sin(round) * far)
+        fling(.gust, start, angle: round + 3.1416 - sense * between(0.35, 0.75), speed: min(900, far * 3.3),
+              size: between(0.9, 1.5) + 0.7 * might, span: between(0.4, 0.6), band: tone())
+        guard random() < might * 0.6 else { return }
+        // Outward and a little back, so it leaves the loop without running ahead of the pointer.
+        fling(.spark, p, angle: atan2(p.y - eye.y, p.x - eye.x) - sense * between(0.2, 1), speed: between(140, 400),
+              size: between(0.8, 2), span: between(0.35, 0.7), band: tone())
     }
 
     func click(_ p: CGPoint) {
@@ -1775,14 +2299,36 @@ fileprivate final class WandPaintedLight {
 
     /// Lines run with the page on both sides of the pointer and leave the lane it is in clear.
     /// Faster scrolling sends more of them, further, behind stronger fronts.
-    func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat) {
+    ///
+    /// Ethan: the trailing lines should stop "once you reach the end, even though it can still
+    /// keep having those like blue wavy things". `travelling` is false when the page has not
+    /// moved, and then only the fronts go out. — Claude Opus 5.6
+    func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true) {
         let zeal = Self.gain(mix.scroll), across = CGVector(dx: -way.dy, dy: way.dx)
         guard zeal > 0 else { return }
         hearth = p
         let forward: CGFloat = atan2(way.dy, way.dx), pace: CGFloat = 270 + 820 * strength
         let reach: CGFloat = 24 + 34 * strength, bulk: CGFloat = 0.7 + 0.3 * zeal
+        if charged {
+            // Ethan: "Sparks causing so much lag, especially sometimes on scroll". A hard scroll sent
+            // up to thirteen lines thirty times a second, each drawn four times over. Now it sends
+            // two to four, each one shape, starting beside the pointer rather than in front of it.
+            // Always blue, so a scroll still reads as a scroll while the fire burns. — Claude Opus 5.6
+            for i in 0..<(travelling ? min(4, 2 + Int(1.5 * strength * zeal)) : 0) {
+                let r = random(), side: CGFloat = i % 2 == 0 ? 1 : -1
+                let off: CGFloat = 15 + r * sqrt(r) * reach, lane = side * off, behind = between(0, 24)
+                let x: CGFloat = p.x + across.dx * lane - way.dx * behind, y: CGFloat = p.y + across.dy * lane - way.dy * behind
+                fling(.gust, CGPoint(x: x, y: y), angle: forward + lane * 0.0016, speed: pace * (1.1 - 0.006 * off) * between(0.75, 1.2),
+                      size: (between(1.3, 2.3) + 1.1 * strength) * bulk, span: between(0.24, 0.4), band: random() < 0.55 ? 0 : 1)
+            }
+            guard gap <= 0, strength > (travelling ? 0.2 : 0.05), fronts.count < 3 else { return }
+            // At the end of a page only these go out, and gently.
+            gap = 0.12
+            fronts.append(Front(p: p, way: way, power: min(1, strength * (0.7 + 0.3 * zeal)) * (travelling ? 1 : 0.6), band: 1))
+            return
+        }
         let count: CGFloat = (2.4 + 6.5 * strength) * zeal
-        for i in 0..<max(2, Int(count)) {
+        for i in 0..<(travelling ? max(2, Int(count)) : 0) {
             let r = random(), side: CGFloat = i % 2 == 0 ? 1 : -1
             let off: CGFloat = 15 + r * sqrt(r) * reach, lane = side * off, ahead = between(5, 21)
             // The lines nearest the pointer run fastest.
@@ -1792,7 +2338,8 @@ fileprivate final class WandPaintedLight {
             fling(.gust, CGPoint(x: x, y: y), angle: forward + lane * 0.0016, speed: speed,
                   size: size * bulk, span: between(0.32, 0.56), band: tone())
         }
-        if gap <= 0, strength > 0.2, fronts.count < 6 {
+        // At the end of a page the fronts are the only sign left, so a gentle try shows one too.
+        if gap <= 0, strength > (travelling ? 0.2 : 0.05), fronts.count < 6 {
             gap = 0.065
             fronts.append(Front(p: p, way: way, power: min(1, strength * (0.7 + 0.3 * zeal)), band: pair(click: true).0))
         }
@@ -1801,15 +2348,15 @@ fileprivate final class WandPaintedLight {
     /// Ethan: "maybe something when I switch app, like a little puff explosion animation."
     func puff(_ p: CGPoint) {
         let zeal = Self.gain(mix.puff)
-        guard zeal > 0, puffs.count < 3 else { return }
+        guard zeal > 0, puffs.count < (charged ? 2 : 3) else { return }
         hearth = p
         // Violet and gold by default. Blue only joins with a hand on the pad.
-        let bands = recording ? (touching ? [5, 0, 6, 1] : [5, 6, 4, 6]) : (touching ? [2, 0, 3, 1] : [2, 3, 2, 3])
+        let bands = recording ? (touching && !charged ? [5, 0, 6, 1] : [5, 6, 4, 6]) : (touching ? [2, 0, 3, 1] : [2, 3, 2, 3])
         let size = sqrt(zeal)
         puffs.append(Puff(p: p, size: size, spin: between(0, Self.circle), bands: bands))
         glows.append(Glow(p: p, from: 16, to: 62 * size, amount: 0.9, band: bands[0], span: 0.44, breathes: false))
         glows.append(Glow(p: p, from: 24, to: 88 * size, amount: 0.65, band: bands[1], span: 0.56, breathes: false))
-        for i in 0..<Int(26 * zeal) {
+        for i in 0..<Int((charged ? 14 : 26) * zeal) {
             fling(.powder, p, angle: between(0, Self.circle), speed: between(120, 520) * size, size: between(0.8, 2.1),
                   span: between(0.32, 0.6), band: bands[i % bands.count])
         }
@@ -1819,14 +2366,25 @@ fileprivate final class WandPaintedLight {
 
     /// Full is full. Dropping an older spark to make room is a visible blink.
     private func fling(_ kind: Kind, _ p: CGPoint, angle: CGFloat, speed: CGFloat, size: CGFloat, span: CGFloat, band: Int) {
-        guard motes.count < 150 else { return }
+        guard motes.count < (charged ? 64 : 150) else { return }
         motes.append(Mote(p: p, v: CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed),
                           kind: kind, band: band, size: size, span: span, sway: between(0, Self.circle)))
     }
     private func burst(_ p: CGPoint, power: CGFloat, zeal: CGFloat, heading: CGFloat, click: Bool) {
-        guard strikes.count < 5 else { return }
+        guard strikes.count < (charged ? 3 : 5) else { return }
         let (band, mate) = pair(click: click)
         strikes.append(Strike(p: p, power: power, band: band, mate: mate, click: click))
+        if charged {
+            // The flash and the rings carry the hit. A few sparks are enough, none against `heading`.
+            let few: CGFloat = click ? 7 : 5 + 8 * power, kick: CGFloat = click ? 240 : 200 + 300 * power
+            for i in 0..<Int(few * zeal) {
+                let turn: CGFloat = click ? between(-3.14, 3.14) : (i % 3 == 0 ? between(-0.8, 0.8) : between(-1.8, 1.8))
+                let cool: Int = i % 3 == 1 ? 3 : (i % 3 == 0 ? 1 : 0)
+                fling(.spark, p, angle: heading + turn, speed: between(0.3, 1.2) * kick,
+                      size: between(0.7, 1.8), span: between(0.26, 0.55), band: recording ? tone() : cool)
+            }
+            return
+        }
         let count: CGFloat = click ? 15 : 12 + 22 * power, push: CGFloat = click ? 280 : 280 + 470 * power
         for i in 0..<Int(count * zeal) {
             // A third of the spray keeps the way it came, so a turn reads as one.
@@ -1838,16 +2396,16 @@ fileprivate final class WandPaintedLight {
     }
     /// A short fork of power off a drag.
     private func bolt(_ p: CGPoint, along way: CGVector, power: CGFloat) {
-        guard bolts.count < 7 else { return }
+        guard bolts.count < (charged ? 4 : 7) else { return }
         let side: CGFloat = random() < 0.5 ? -1 : 1
-        let forward: CGFloat = atan2(way.dy, way.dx), angle = forward + side * between(0.7, 1.6), joint = 7 + 8 * power
+        let forward: CGFloat = atan2(way.dy, way.dx), angle = forward + side * between(0.7, 1.6), joint = 7 + 8 * power + 12 * might
         var at = p, points = [p]
         for _ in 0..<5 {
             let bend = angle + between(-0.9, 0.9), reach = joint * between(0.7, 1.3)
             at = CGPoint(x: at.x + cos(bend) * reach, y: at.y + sin(bend) * reach)
             points.append(at)
         }
-        let band = recording ? (touching && random() < 0.5 ? 0 : 6) : (random() < 0.6 ? 0 : 2)
+        let band = recording ? (!charged && touching && random() < 0.5 ? 0 : 6) : (random() < 0.6 ? 0 : (charged ? 1 : 2))
         bolts.append(Bolt(points: points, width: 1.1 + 1.1 * power, band: band))
     }
 
@@ -1861,6 +2419,7 @@ fileprivate final class WandPaintedLight {
         // One swell every two seconds, like the Wand's recording light.
         let breath: CGFloat = cos(pulse * CGFloat.pi)
         let heat: CGFloat = kindle * (0.82 + 0.18 * breath) * sqrt(zeal)
+        if charged { hover(dt, heat: heat, zeal: zeal); return }
         let calm: CGFloat = 1 - 0.8 * min(1, stir)
         fuel = min(9, fuel + dt * 22 * calm)
         while fuel >= 1 {
@@ -1888,19 +2447,63 @@ fileprivate final class WandPaintedLight {
                               span: 0.95, breathes: true))
         }
     }
+    /// V4. Ethan: the idle fire "is actually a bit distracting ... Maybe it can be a bit higher up
+    /// or like come out of the top of the mouse so you can still see the bottom bit and see where
+    /// it will point". So it stands clear of the tip. Nothing is drawn on the arrow or on what it
+    /// points at, and the flames are smaller, slower and never blue. — Claude Opus 5.6
+    private func hover(_ dt: CGFloat, heat: CGFloat, zeal: CGFloat) {
+        // On the move the river is the fire.
+        let calm: CGFloat = 1 - 0.95 * min(1, 2.5 * stir)
+        fuel = min(3, fuel + dt * 9 * calm)
+        while fuel >= 1 {
+            fuel -= 1
+            let x = between(-8, 8), out = abs(x) / 8
+            let tall: CGFloat = between(15, 25) * (1 - 0.35 * out), wide = between(2.8, 4.4)
+            flames.append(Flame(p: CGPoint(x: hearth.x + 1 + x, y: hearth.y - 8 - 2 * out), tall: tall * heat, wide: wide * (0.6 + 0.4 * heat),
+                                lean: between(-0.2, 0.2), sway: between(0, Self.circle), span: between(0.55, 0.85), blue: false))
+        }
+        ash = min(3, ash + dt * 4 * zeal * (0.3 + 0.7 * calm))
+        while ash >= 1 {
+            ash -= 1
+            fling(.ember, CGPoint(x: hearth.x + between(-7, 9), y: hearth.y - between(10, 18)), angle: Self.up + between(-0.45, 0.45),
+                  speed: between(30, 72), size: between(0.8, 1.4), span: between(0.55, 0.95), band: random() < 0.6 ? 5 : 6)
+        }
+        haze -= dt
+        if haze <= 0, glows.count < 4 {
+            haze = 0.47
+            glows.append(Glow(p: CGPoint(x: hearth.x + 1, y: hearth.y - 21), from: 24, to: 30, amount: 0.5 * heat, band: random() < 0.4 ? 5 : 4,
+                              span: 0.94, breathes: true))
+        }
+    }
 
     // MARK: Time
 
     func advance(_ dt: CGFloat) {
         lastStep = min(dt, 0.06)
         cooldown -= dt; gap -= dt; energy *= exp(-dt / 0.13); stir *= exp(-dt / 0.2)
+        if charged {
+            stale += dt
+            // Strength carries through a corner, but not into slow aiming over a target.
+            held *= exp(-dt / 0.16)
+            tempo *= exp(-dt / 0.12); wind *= exp(-dt / 1.2); rest += dt
+            // Hold a spell through a rough patch, then let it go within a second or two.
+            if rest > 0.3, spell > 0 {
+                spell *= exp(-dt / 0.55); nextRune = min(nextRune, spell + 1)
+                if spell < 0.05 { dispel() }
+            }
+            for i in runes.indices { runes[i].age += dt }
+            runes.removeAll { $0.age >= $0.span }
+        }
         // A very long sweep dries from its far end sooner, instead of being cut.
-        let spare = beads.count - 130
+        // V4's slices are further apart, so fewer reach as far. It dries the excess fast enough that
+        // the hard limit is a last resort.
+        let spare = beads.count - (charged ? 105 + Int(30 * might) : 130)
+        let rush: CGFloat = charged ? 7 : 2, ramp: CGFloat = charged ? 50 : 40
         for i in beads.indices {
-            let hurry = i < spare ? 1 + 2 * min(1, CGFloat(spare - i) / 40) : 1
+            let hurry = i < spare ? 1 + rush * min(1, CGFloat(spare - i) / ramp) : 1
             beads[i].age += dt * hurry
         }
-        var gone = max(0, beads.count - 210)
+        var gone = max(0, beads.count - (charged ? Self.sliceLimit : 210))
         while gone < beads.count, beads[gone].age >= beads[gone].life { gone += 1 }
         if gone > 0 { beads.removeFirst(gone) }
         dated = beads.count
@@ -1945,23 +2548,59 @@ fileprivate final class WandPaintedLight {
         guard dated < beads.count, lastStep > 0, let end = beads.last?.travel else { return }
         let begin = beads[max(0, dated - 1)].travel, span = end - begin
         guard span > 0 else { return }
-        for i in dated..<beads.count { beads[i].age = lastStep * (end - beads[i].travel) / span }
+        // Bluetooth can miss two frames and then deliver three reports at once. The slice before
+        // them knows how long that took. Start from its age, or the strands jump sideways there.
+        let joins = charged && dated > 0 && !beads[dated].start
+        let since = joins ? min(0.12, max(lastStep, beads[dated - 1].age)) : lastStep
+        for i in dated..<beads.count { beads[i].age = since * (end - beads[i].travel) / span }
     }
 
     // MARK: Drawing
 
+    /// Only the idle fire is left.
+    private var resting: Bool {
+        charged && recording && beads.isEmpty && strikes.isEmpty && fronts.isEmpty && bolts.isEmpty && puffs.isEmpty && runes.isEmpty
+            && motes.allSatisfy { $0.kind == .ember }
+    }
+
+    /// V4 draws less often where that cannot be seen. A small idle fire needs 30 pictures a second,
+    /// not 120. Otherwise the rim and the glow take turns. Only light that stays where it was laid
+    /// has either, so waiting one frame can only show at its newest, thinnest end. Everything that
+    /// flies, turns or spreads is a bare shape, and borrows its softness from the gradients,
+    /// which have no path to send or fill. — Claude Opus 5.6
     func frame() -> Frame {
+        let resting = self.resting
+        if resting, stale < 0.024, let kept { return kept }
+        // The timer ages old paint before consuming input. A burst of
+        // coalesced moves can still arrive between that trim and drawing.
+        // Keep the head of the new stroke and bound this frame too.
+        if charged && beads.count > Self.sliceLimit {
+            let excess = beads.count - Self.sliceLimit
+            beads.removeFirst(excess)
+            dated = max(0, dated - excess)
+        }
         var image = Frame()
         date()
+        if charged {
+            stale = 0; drawn += 1
+            // The last picture has to clear both.
+            let whole = resting || empty
+            rims = whole || drawn % 2 == 0; auras = whole || drawn % 2 == 1
+            image.deep = true; image.serial = drawn
+            image.keepsEdge = !rims; image.keepsHalo = !auras
+        }
         drawStreaks(image)
+        // Allow for whichever is waiting its turn, or a second display would lose it every other frame.
+        if charged { image.margin = widest * (auras ? (rims ? 0 : Self.rimShare) : Self.auraShare) }
         for b in bolts {
             let left = 1 - b.age / Bolt.span, last = CGFloat(b.points.count)
             for (i, p) in b.points.enumerated() {
                 let half = b.width * (1 - CGFloat(i) / last) * left * left
                 line.append(Slice(p: p, half: half, core: half * 0.5))
             }
-            dress(b.band, coat: 2, core: true, sharp: true, in: image)
+            dress(b.band, coat: charged ? 1 : 2, core: true, sharp: true, in: image)
         }
+        let coat = charged ? 0 : 2
         for e in strikes {
             let u = e.age / Strike.span, left = 1 - u, fade = left * left * e.power
             image.blooms.append((e.p, 46 + 28 * e.power + 22 * u, min(1, fade * 1.35), e.band))
@@ -1978,19 +2617,31 @@ fileprivate final class WandPaintedLight {
             let sweep: CGFloat = e.click ? 1.9 - 0.6 * u : 1.7 - 1.2 * u, thick = 1.7 * left * left * (0.5 + 0.5 * e.power)
             for j in 0..<3 {
                 let begin = CGFloat(j) * 2.094 + e.p.y * 0.15
-                arc(e.p, r, 0, from: begin, sweep: sweep, half: thick, steps: 8)
-                dress(j == 1 ? e.mate : e.band, coat: 2, core: true, in: image)
+                arc(e.p, r, 0, from: begin, sweep: sweep, half: thick, steps: charged ? 6 : 8)
+                dress(j == 1 ? e.mate : e.band, coat: coat, core: true, in: image)
             }
         }
         for f in fronts {
             let u = f.age / Front.span, left = 1 - u, out = 1 - left * left * left
             let wide = 30 + 26 * f.power, ahead = 30 + (34 + 130 * f.power) * out
             for i in 0...8 {
-                let k = CGFloat(i) / 4 - 1, side = k * wide, along = ahead - 0.42 * wide * k * k
+                let k = CGFloat(i) / 4 - 1, side = k * wide
+                // Ethan calls these the "blue wavy things", so V4's have a ripple running along them.
+                let ripple: CGFloat = charged ? 3.2 * sin(k * 5 - f.age * 13) : 0
+                let along: CGFloat = ahead - 0.42 * wide * k * k + ripple
                 let half: CGFloat = (0.9 + 1.7 * f.power) * (1 - k * k) * left
                 let x: CGFloat = f.p.x + f.way.dx * along - f.way.dy * side
                 let y: CGFloat = f.p.y + f.way.dy * along + f.way.dx * side
                 line.append(Slice(p: CGPoint(x: x, y: y), half: half, core: half * 0.3))
+            }
+            if charged {
+                // Cyan, deep blue inside it, then white, in layers the lava never touches.
+                measure()
+                skin(1.7, into: image.tube(0).body); skin(1.05, into: image.tube(1).body); skin(1, core: true, into: image.white)
+                line.removeAll(keepingCapacity: true)
+                let mid = CGPoint(x: f.p.x + f.way.dx * ahead, y: f.p.y + f.way.dy * ahead)
+                image.glows.append((mid, wide * 1.15, 0.7 * f.power * left, 1))
+                continue
             }
             dress(f.band, coat: 2, core: true, in: image)
         }
@@ -2001,12 +2652,13 @@ fileprivate final class WandPaintedLight {
             for k in 0..<6 {
                 let begin = f.spin + CGFloat(k) * 1.0472
                 arc(f.p, (9 + 41 * out) * f.size, 0.2, from: begin, sweep: 1.0, half: thick, steps: 6)
-                dress(f.bands[k % 2], coat: 2, core: true, in: image)
+                dress(f.bands[k % 2], coat: coat, core: true, in: image)
                 guard k % 2 == 0 else { continue }
                 arc(f.p, (5 + 25 * out) * f.size, 0.3, from: begin + 0.6, sweep: 1.7, half: thick * 0.6, steps: 7)
-                dress(f.bands[2], coat: 1, core: false, in: image)
+                dress(f.bands[2], coat: charged ? 0 : 1, core: false, in: image)
             }
         }
+        for r in runes { draw(r, in: image) }
         for f in flames { draw(f, in: image) }
         for m in motes { draw(m, in: image) }
         for g in glows {
@@ -2015,31 +2667,139 @@ fileprivate final class WandPaintedLight {
             let shine = g.breathes ? swell : flare, r: CGFloat = g.from + (g.to - g.from) * (1 - left * left)
             image.glows.append((g.p, r, min(1, g.amount * shine), g.band))
         }
+        if charged { kept = resting ? image : nil }
         return image
     }
 
     private func drawStreaks(_ image: Frame) {
+        widest = 0
         guard beads.count > 1 else { return }
-        for j in 0..<6 {
-            var fibre = Self.weaves[0][j]
+        for j in loom[0].indices {
+            var fibre = loom[0][j], seam: (p: CGPoint, s: CGFloat)?
             for i in beads.indices {
                 let bead = beads[i]
                 if bead.start || i == 0 {
                     dress(fibre.band, coat: fibre.coat, core: fibre.core > 0, in: image)
-                    fibre = Self.weaves[bead.mood.rawValue][j]
+                    fibre = loom[bead.mood.rawValue][j]; seam = nil
                 }
                 // Age alone. It arrives within a few frames, holds, and thins to nothing.
                 let u = bead.age / bead.life, x = min(1, u * fibre.haste), left = 1 - x * x * (3 - 2 * x)
-                let half = CGFloat(bead.girth[j]) * left * min(1, 0.4 + bead.age / 0.045)
+                // V4 opens from almost nothing, so the light always comes to a point behind the arrow.
+                let dawn: CGFloat = charged ? 0.06 + bead.age / 0.05 : 0.4 + bead.age / 0.045
+                let half = CGFloat(bead.girth[j]) * left * min(1, dawn)
+                let open = min(1, bead.age / 0.05), out = CGFloat(bead.side[j]) * open * (2 - open)
+                let at = CGPoint(x: bead.p.x + bead.normal.dx * out, y: bead.p.y + bead.normal.dy * out)
+                if j == 0, fibre.grit > 0 {
+                    // Before the check below, because burn marks outlast the lava that made them.
+                    if let seam { sear(seam.p, at, from: seam.s, to: bead.travel, girth: CGFloat(bead.girth[0]), half: half, u: u, in: image) }
+                    seam = (at, bead.travel)
+                }
                 guard half > 0.03 else {
                     dress(fibre.band, coat: fibre.coat, core: fibre.core > 0, in: image)
                     continue
                 }
-                let open = min(1, bead.age / 0.05), out = CGFloat(bead.side[j]) * open * (2 - open)
-                line.append(Slice(p: CGPoint(x: bead.p.x + bead.normal.dx * out, y: bead.p.y + bead.normal.dy * out),
-                                  half: half, core: half * fibre.core * max(0, 1 - u)))
+                widest = max(widest, half)
+                line.append(Slice(p: at, half: half, core: half * fibre.core * max(0, 1 - u), spare: bead.spare))
             }
             dress(fibre.band, coat: fibre.coat, core: fibre.core > 0, in: image)
+        }
+    }
+    /// The marks on one stretch of the lava river: cracks cut through to the dull crust, slanted
+    /// orange and gold stripes, and scorches beside it that smoulder after the rest has cooled.
+    /// About one every 23 points, unevenly spaced. — Claude Opus 5.6
+    private func sear(_ a: CGPoint, _ b: CGPoint, from s0: CGFloat, to s1: CGFloat, girth: CGFloat, half: CGFloat, u: CGFloat,
+                      in image: Frame) {
+        let dx = b.x - a.x, dy = b.y - a.y, long = hypot(dx, dy)
+        guard s1 > s0, long > 0.5 else { return }
+        let way = CGVector(dx: dx / long, dy: dy / long), red = image.tube(4), cell: CGFloat = 23
+        let scorch: CGFloat = min(1, 0.2 + 3 * u) * (1 - Self.ease(u, 0.62, 1)), heat: CGFloat = 1 - Self.ease(u, 0.2, 0.64)
+        for k in Int(floor(s0 / cell))...Int(floor(s1 / cell)) {
+            let s: CGFloat = (CGFloat(k) + 0.8 * Self.grain(k, 21)) * cell
+            guard s > s0, s <= s1 else { continue }
+            let t = (s - s0) / (s1 - s0), x = a.x + dx * t, y = a.y + dy * t
+            let pick = Self.grain(k, 22), size = 0.55 + 0.9 * Self.grain(k, 23), side: CGFloat = Self.grain(k, 24) < 0.5 ? -1 : 1
+
+            if rims {
+                let off: CGFloat = side * girth * (0.8 + 0.8 * pick), run: CGFloat = 6 + 12 * size, flick: CGFloat = off + side * 4 * size
+                let heel = CGPoint(x: x - way.dy * off - way.dx * run, y: y + way.dx * off - way.dy * run)
+                let toe = CGPoint(x: x - way.dy * flick + way.dx * run, y: y + way.dx * flick + way.dy * run)
+                Self.leaf(heel, toe, (0.9 + 0.55 * girth * size) * scorch, into: red.edge)
+            }
+
+            guard half > 1.2, pick < 0.85 else { continue }
+            // Straight across the river plus some slant, so one half-width always spans one bank.
+            let lean: CGFloat = 2.2 * (Self.grain(k, 25) - 0.5)
+            let cross = CGVector(dx: (way.dx * lean - way.dy) * half, dy: (way.dy * lean + way.dx) * half)
+            if pick < 0.45 {
+                Self.leaf(CGPoint(x: x - cross.dx * 0.84, y: y - cross.dy * 0.84), CGPoint(x: x + cross.dx * 0.84, y: y + cross.dy * 0.84),
+                          (0.9 + 1.1 * size) * min(1, half / 3), cut: true, into: red.body)
+            } else if heat > 0.05 {
+                let gold = pick > 0.67, tube = image.tube(gold ? 6 : 5), lick: CGFloat = side * (1.1 + 0.7 * size)
+                let root = CGPoint(x: x - cross.dx * 0.7 * side, y: y - cross.dy * 0.7 * side)
+                let tip = CGPoint(x: x + cross.dx * lick, y: y + cross.dy * lick), thick: CGFloat = (0.7 + 1.1 * size) * heat
+                Self.leaf(root, tip, thick, into: tube.body)
+                if gold { Self.leaf(root, tip, thick * 0.5, into: tube.core) }
+            }
+        }
+    }
+    private func draw(_ r: Rune, in image: Frame) {
+        let u = r.age / r.span, left = 1 - u, level = Self.ease(u, 0, 0.16) * (1 - Self.ease(u, 0.5, 1))
+        guard level > 0.03 else { return }
+        // Bare shapes, drawn a little heavier than when each had a rim and a glow of its own.
+        let size = r.radius * (1.04 - 0.2 * left * left * left), half = 2.4 * r.power * level, angle = r.turn + r.spin * r.age
+        // Spiral arms trail behind the way they turn.
+        let lag: CGFloat = r.spin > 0 ? -1 : 1
+        trace(r.form, r.p, size, points: r.points, at: angle, lag: lag, half: half, r.band, r.mate, image)
+        guard r.inner >= 0 else { return }
+        trace(r.inner, r.p, size * 0.58, points: r.points, at: -angle, lag: -lag, half: half * 0.7, r.mate, r.band, image)
+    }
+    private func trace(_ form: Int, _ p: CGPoint, _ r: CGFloat, points n: Int, at angle: CGFloat, lag: CGFloat, half: CGFloat,
+                       _ band: Int, _ mate: Int, _ image: Frame) {
+        switch form {
+        case 0: // A broken ring, and a finer one inside turning against it.
+            let count = 3 + n % 3, gap = Self.circle / CGFloat(count)
+            for i in 0..<count {
+                let begin = CGFloat(i) * gap
+                arc(p, r, 0, from: angle + begin, sweep: gap * 0.74, half: half, steps: 8)
+                dress(band, coat: 0, core: true, in: image)
+                arc(p, r * 0.87, 0, from: begin - angle * 1.4, sweep: gap * 0.5, half: half * 0.55, steps: 5)
+                dress(mate, coat: 0, core: false, in: image)
+            }
+        case 1: // A star, each point joined to one further round.
+            let hop = max(2, n * 2 / 5), gap = Self.circle / CGFloat(n), tube = image.tube(band)
+            for i in 0..<n {
+                let a = angle + CGFloat(i) * gap, b = a + CGFloat(hop) * gap
+                let from = CGPoint(x: p.x + cos(a) * r, y: p.y + sin(a) * r), to = CGPoint(x: p.x + cos(b) * r, y: p.y + sin(b) * r)
+                Self.leaf(from, to, half, into: tube.body)
+                Self.leaf(from, to, half * 0.4, into: tube.core)
+            }
+        case 2: // Petals.
+            let gap = Self.circle / CGFloat(n)
+            for i in 0..<n {
+                arc(p, r * 0.56, 0.78, from: angle + CGFloat(i) * gap, sweep: gap, half: half, steps: 6)
+                dress(i % 2 == 0 ? band : mate, coat: 0, core: true, in: image)
+            }
+        case 3: // Spiral arms.
+            let count = 2 + n % 4, gap = Self.circle / CGFloat(count)
+            for i in 0..<count {
+                for k in 0...8 {
+                    let t = CGFloat(k) / 8, a: CGFloat = angle + CGFloat(i) * gap + lag * 2.4 * t, far: CGFloat = r * (0.22 + 0.84 * t)
+                    let thick: CGFloat = half * 5.2 * t * (1 - t)
+                    line.append(Slice(p: CGPoint(x: p.x + cos(a) * far, y: p.y + sin(a) * far), half: thick, core: thick * 0.3))
+                }
+                dress(i % 2 == 0 ? band : mate, coat: 0, core: true, in: image)
+            }
+        default: // Long and short ticks round two half rings.
+            let count = n * 2, gap = Self.circle / CGFloat(count)
+            for i in 0..<count {
+                let a = angle + CGFloat(i) * gap, x = cos(a) * r, y = sin(a) * r, far: CGFloat = i % 2 == 0 ? 1.16 : 1.04
+                spike(CGPoint(x: p.x + x * far, y: p.y + y * far), CGPoint(x: p.x + x * 0.94, y: p.y + y * 0.94), half * 0.9,
+                      i % 2 == 0 ? band : mate, image)
+            }
+            for i in 0..<2 {
+                arc(p, r * 0.9, 0, from: CGFloat(i) * 3.1416 - angle, sweep: 2.8, half: half * 0.6, steps: 10)
+                dress(mate, coat: 0, core: false, in: image)
+            }
         }
     }
     private func draw(_ f: Flame, in image: Frame) {
@@ -2048,15 +2808,18 @@ fileprivate final class WandPaintedLight {
         guard wide > 0.12 else { return }
         for k in 0...6 {
             let t = CGFloat(k) / 6
-            let sway: CGFloat = sin(f.sway + t * 2.8 - f.age * 11), lick = sway * 4.2 * t
+            let sway: CGFloat = sin(f.sway + t * 2.8 - f.age * (charged ? 7 : 11)), lick = sway * (charged ? 3 : 4.2) * t
             let x: CGFloat = f.p.x + f.lean * tall * t * t + lick, y: CGFloat = f.p.y - 9 * u * u - tall * t
-            let half: CGFloat = wide * (1 - t) * (0.55 + 1.5 * t)
+            // V4's stand in the open, where a flat foot would show. They come to a point below too.
+            let half: CGFloat = wide * (1 - t) * (charged ? 0.12 + 2.3 * t : 0.55 + 1.5 * t)
             line.append(Slice(p: CGPoint(x: x, y: y), half: half, core: 0))
         }
         measure()
         // Red outside, orange within, gold at the heart. The heart goes out first.
         let skinTube = image.tube(f.blue ? 1 : 4)
-        skin(4.2, into: skinTube.halo); skin(1.7, into: skinTube.edge); skin(1, into: skinTube.body)
+        if !charged { skin(4.2, into: skinTube.halo) }
+        if rims { skin(1.7, into: skinTube.edge) }
+        skin(1, into: skinTube.body)
         if f.blue {
             skin(0.4 * left, into: skinTube.core)
         } else {
@@ -2077,6 +2840,8 @@ fileprivate final class WandPaintedLight {
         // Its tail never reaches back past the place it left.
         let tail = max(1.7 * r, speed * min(trail, m.age * 0.76)), a = CGPoint(x: m.p.x - x * tail, y: m.p.y - y * tail)
         let tube = image.tube(m.band)
+        // V4: one shape each. Sparks roam furthest, so four apiece stretched every layer there is.
+        if charged { Self.tear(a, m.p, r * 1.15, into: tube.body); return }
         Self.tear(a, m.p, r, into: tube.body)
         Self.tear(a, m.p, r * 2.1, into: tube.edge)
         // Every hot ember glows red, whatever its own heat.
@@ -2095,7 +2860,7 @@ fileprivate final class WandPaintedLight {
     private func spike(_ tip: CGPoint, _ foot: CGPoint, _ r: CGFloat, _ band: Int, _ image: Frame) {
         guard r > 0.05 else { return }
         let tube = image.tube(band)
-        Self.tear(tip, foot, r * 4.2, into: tube.halo); Self.tear(tip, foot, r * 2, into: tube.edge)
+        if !charged { Self.tear(tip, foot, r * 4.2, into: tube.halo); Self.tear(tip, foot, r * 2, into: tube.edge) }
         Self.tear(tip, foot, r, into: tube.body); Self.tear(tip, foot, r * 0.45, into: tube.core)
     }
 
@@ -2106,8 +2871,20 @@ fileprivate final class WandPaintedLight {
         guard line.count > 1 else { return }
         measure()
         let tube = image.tube(band)
-        if coat > 1 { skin(5.6, sharp: sharp, into: tube.halo) }
-        if coat > 0 { skin(2.25, sharp: sharp, into: tube.edge) }
+        if charged {
+            // One glow and one rim for all the blues, and one of each for the fire, where every
+            // colour had its own. Both are soft, so every other slice will do.
+            let family = image.tube(band > 3 ? 4 : 1), aura = coat > 1 && auras, edge = coat > 0 && rims
+            if aura || edge {
+                few.removeAll(keepingCapacity: true)
+                for i in line.indices where !line[i].spare || i == 0 || i == line.count - 1 { few.append(i) }
+                if aura { skin(Self.auraShare, sharp: sharp, soft: true, into: family.halo) }
+                if edge { skin(Self.rimShare, sharp: sharp, soft: true, into: family.edge) }
+            }
+        } else {
+            if coat > 1 { skin(5.6, sharp: sharp, into: tube.halo) }
+            if coat > 0 { skin(2.25, sharp: sharp, into: tube.edge) }
+        }
         skin(1, sharp: sharp, into: tube.body)
         if core { skin(1, core: true, sharp: sharp, into: tube.core) }
     }
@@ -2117,30 +2894,45 @@ fileprivate final class WandPaintedLight {
         for i in line.indices {
             let a = line[max(0, i - 1)].p, b = line[min(last, i + 1)].p
             let dx = b.x - a.x, dy = b.y - a.y, long = max(0.001, hypot(dx, dy))
+            // At the tip of a hairpin slices can share one point. With no side of its own, the
+            // strand would pinch shut there, so it keeps the last.
+            if charged, long < 0.02, let side = rim.last { rim.append(side); continue }
             rim.append(CGVector(dx: -dy / long, dy: dx / long))
         }
     }
     /// Out along one side, then home along the other.
-    private func corner(_ i: Int, _ share: CGFloat, _ core: Bool) -> CGPoint {
-        let out = i < line.count, slice = line[out ? i : 2 * line.count - 1 - i], n = rim[out ? i : 2 * line.count - 1 - i]
+    private func corner(_ i: Int, _ share: CGFloat, _ core: Bool, _ soft: Bool) -> CGPoint {
+        let count = soft ? few.count : line.count, out = i < count, k = out ? i : 2 * count - 1 - i
+        let at = soft ? few[k] : k, slice = line[at], n = rim[at]
         let h = (core ? slice.core : slice.half) * (out ? share : -share)
         return CGPoint(x: slice.p.x + n.dx * h, y: slice.p.y + n.dy * h)
     }
-    private func skin(_ share: CGFloat, core: Bool = false, sharp: Bool = false, into path: CGMutablePath) {
-        let total = line.count * 2
+    private func skin(_ share: CGFloat, core: Bool = false, sharp: Bool = false, soft: Bool = false, into path: CGMutablePath) {
+        let total = (soft ? few.count : line.count) * 2
         guard total > 2, share > 0.01 else { return }
-        var here = corner(0, share, core)
+        var here = corner(0, share, core, soft)
         if sharp {
             path.move(to: here)
-            for i in 1..<total { path.addLine(to: corner(i, share, core)) }
+            for i in 1..<total { path.addLine(to: corner(i, share, core, soft)) }
         } else {
-            path.move(to: Self.middle(corner(total - 1, share, core), here))
+            path.move(to: Self.middle(corner(total - 1, share, core, soft), here))
             for i in 1...total {
-                let next = corner(i % total, share, core)
+                let next = corner(i % total, share, core, soft)
                 path.addQuadCurve(to: Self.middle(here, next), control: here)
                 here = next
             }
         }
+        path.closeSubpath()
+    }
+    /// A slim leaf from `a` to `b`. It winds like all the other light. `cut` winds it backwards,
+    /// which opens a hole where it lies on a single layer, so it must stay inside that shape.
+    private static func leaf(_ a: CGPoint, _ b: CGPoint, _ r: CGFloat, cut: Bool = false, into path: CGMutablePath) {
+        guard r > 0.04 else { return }
+        let dx = b.x - a.x, dy = b.y - a.y, long = max(0.1, hypot(dx, dy)), k: CGFloat = (cut ? -2 : 2) * r / long
+        let m = middle(a, b)
+        path.move(to: a)
+        path.addQuadCurve(to: b, control: CGPoint(x: m.x - dy * k, y: m.y + dx * k))
+        path.addQuadCurve(to: a, control: CGPoint(x: m.x + dy * k, y: m.y - dx * k))
         path.closeSubpath()
     }
     /// A drop with a fine tail at `a` and a round head at `b`.

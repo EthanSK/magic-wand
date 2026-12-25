@@ -142,6 +142,7 @@ enum WandSenseControlRoles {
     static let rolePositions = ["speech":"bottom-right", "hud":"bottom-left", "circleScreenshot":"top-left", "appHUD":"top-right"]
     static let previousContacts = ("D0", "D7")
     static let directFirmware = 28
+    static let twoKeyFirmware = 29
     static let directMouse = "D2", directTouch = "D0"
     static let mouseRest = 0
     static func pin(_ requestedRole: String, firmware: Int, swapped: Bool = false) -> String? {
@@ -149,10 +150,10 @@ enum WandSenseControlRoles {
         let role = swapped ? (requestedRole == "hud" ? "speech" : requestedRole == "speech" ? "hud" : requestedRole):requestedRole
         if firmware >= directFirmware {
             switch role {
-            case "speech": return "D9"
-            case "hud": return "D7"
-            case "circleScreenshot": return "D8"
-            case "appHUD": return "D6"
+            case "speech": return firmware >= twoKeyFirmware ? "D7" : "D9"
+            case "hud": return firmware >= twoKeyFirmware ? "D9" : "D7"
+            case "circleScreenshot": return firmware >= twoKeyFirmware ? "D6" : "D8"
+            case "appHUD": return firmware >= twoKeyFirmware ? "D8" : "D6"
             default: return nil
             }
         }
@@ -173,10 +174,10 @@ enum WandSenseControlRoles {
     static func checkInputs(firmware: Int) -> [(pin:String,label:String,rest:Int)] {
         if firmware >= directFirmware {
             return [
-                ("D8", "Top Left", 1),
-                ("D6", "Top Right", 1),
-                ("D7", "Bottom Left", 1),
-                ("D9", "Bottom Right", 1),
+                (pin("circleScreenshot", firmware: firmware)!, "Top Left", 1),
+                (pin("appHUD", firmware: firmware)!, "Top Right", 1),
+                (pin("hud", firmware: firmware)!, "Bottom Left", 1),
+                (pin("speech", firmware: firmware)!, "Bottom Right", 1),
                 (directMouse, "Mouse button", mouseRest),
                 (directTouch, "Touch pad", 0)
             ]

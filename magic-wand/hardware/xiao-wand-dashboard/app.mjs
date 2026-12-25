@@ -232,6 +232,10 @@ function configureInputs(firmware){
   const profileKey=JSON.stringify([positions,firmware,observedRestPin,touchSignalOnly,hasCurrentKeyMap]);
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
+  if(replacement){
+    const pair=wiring&&positions&&Object.values(positions).filter(p=>p.fitted).length===2;
+    setLabel('pin-summary',pair?'XIAO nRF52840 Sense · two keys, mouse button and touchpad':'XIAO nRF52840 Sense · four keys, mouse button and touchpad');
+  }
   const touchPin=inputsForFirmware(firmware,observedRestPin).find(i=>i.group==='touch').pin;
   $('touch-heading').textContent=`Touchpad · ${touchPin}`;
   $('common-wire').textContent=wiring?'GND · Keys LOW, mouse button HIGH':'GND · active LOW';
@@ -1440,7 +1444,7 @@ function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   renderFeatures(now);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
-  setLabel('pin-summary',firmware>=15?'XIAO nRF52840 Sense · four keys, mouse button and touchpad':`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
+  if(firmware<15)setLabel('pin-summary',`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
   const hideLegacy=firmware>=15||(localMode&&firmware===null);
   document.querySelector('.buttons').hidden=hideLegacy;
   $('count-note').hidden=hideLegacy||!localMode;

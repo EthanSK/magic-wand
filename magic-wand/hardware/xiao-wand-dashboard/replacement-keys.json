@@ -68,6 +68,16 @@
       "bottom-right": "D5"
     }
   },
+  "twoKeyGrip": {
+    "minimumFirmware": 29,
+    "positions": {
+      "top-left": "D6",
+      "top-right": "D8",
+      "bottom-left": "D9",
+      "bottom-right": "D7"
+    },
+    "evidence": "The confirmed working grip used the calibrated layout with the swap off. Only the lower keys are assigned until four-key setup. The new board still needs a physical check."
+  },
   "directWired": {
     "minimumFirmware": 28,
     "positions": {
