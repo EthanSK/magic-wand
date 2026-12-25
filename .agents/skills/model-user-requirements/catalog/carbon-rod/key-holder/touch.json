@@ -27,7 +27,7 @@
   {
     "id": "dfrobot-clip-preload",
     "status": "active",
-    "text": "Revise the retaining clips together with the touch-board posts so the fitted board is held snugly without wobble, while remaining removable and avoiding PCB stress. Retain the current successful post height."
+    "text": "Keep the board securely seated on the posts with removable clips and no PCB stress. Preserve the successful post height. Accept a little board movement if tightening the fit would make the click harder."
   },
   {
     "id": "r70-touch-board-play",
@@ -147,7 +147,7 @@
   {
     "id": "touch-limit-side-play",
     "status": "active",
-    "text": "Keep the snug, low-wobble guidance around the OP1, with the slightest extra room on each side to ease rubbing. Preserve the deep engagement, light click, long oval, current height, shorter plug clearance, return, service opening and compatibility with the fitted hardware."
+    "text": "Prioritise a light, reliable click and free return over eliminating the last bit of sideways play. Keep the slight relief around the OP1 switch. Future versions should feel no harder to press than R133 on the same switch. Do not add drag to compensate for movement of the DFRobot board on its posts. Preserve deep engagement, the long oval, current height, shorter plug clearance, service opening and fitted hardware compatibility."
   },
   {
     "id": "r119-old-op1-play",
@@ -197,6 +197,6 @@
   {
     "id": "snug-switch-fit-report",
     "status": "evidence",
-    "text": "The close guides felt snug and reduced DFRobot movement. The click felt slightly harder. The fitted revision, force change and cause of friction were not measured."
+    "text": "The close guides felt snug and reduced DFRobot movement. The user found the click slightly too hard on the fitted tighter assembly and could accept residual play. Its exact revision and the source of the extra resistance are unconfirmed. R133 was still printing at the time of this report."
   }
 ]
