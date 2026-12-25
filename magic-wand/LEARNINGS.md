@@ -28,6 +28,10 @@ and the pin report produces just one action. Keep the default wiring for
 other boards. A pin level can stay high during desk rest, so check the
 actual touch reading independently of motion. — 2026-12-23
 
+## A menu left open can still break ordinary clicks
+
+In Receiver 308, checking only whether the HUD was visible sent an ordinary press through the legacy single-click path. An off-pad triple click produced counts 1, 1, 1. The same replay produces 1, 2, 3 when the native mouse owns a passive menu. Keep the press, release and duplicate legacy events on the same ownership decision. The contextual hold and screenshot tests replay these paths without posting to the desktop.
+
 ## Calibration and movement in Debug
 
 The desktop pointer subtracts the saved gyro offset in mounted axes. The

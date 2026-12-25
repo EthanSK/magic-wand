@@ -134,6 +134,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let heldScroll=WandHeldScroll()
     private lazy var trail=WandPointerTrail()
     private lazy var singleTrail=WandPointerTrail(single:true)
+    private lazy var travellingTrail=WandPointerTrail(travelling:true)
+    var trailMix = WandTrailMix()
+    private var trailActivation: NSObjectProtocol?
+    private var lastActivePID: pid_t?
     var nativeScroll=WandNativeScrollGesture()
     let calibrationFeedback=WandNavigationFeedback()
     let aimFeedback=WandNavigationFeedback()
@@ -209,6 +213,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var actionPause=WandActionPause()
     var pointerInputPolicy=WandPointerInputPolicy() {
         didSet {
+            if oldValue.touched != pointerInputPolicy.touched { refreshTrailPresence() }
             if hudSession && (oldValue.parkedHUD != pointerInputPolicy.parkedHUD ||
                 oldValue.resumesSelection != pointerInputPolicy.resumesSelection ||
                 oldValue.touchAfterRelease != pointerInputPolicy.touchAfterRelease ||
@@ -434,6 +439,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.senseVirtual?.setPulseRate(voice:true,rate:rate)
         }
         recording.start()
+        // Only an actual foreground change triggers the puff. Don't poll
+        // the frontmost process or ask Accessibility on the input path.
+        trailActivation = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  app.activationPolicy == .regular else { return }
+            let pid = app.processIdentifier
+            WandInputLane.shared.async { [weak self] in
+                guard let self, self.lastActivePID != pid else { return }
+                self.lastActivePID = pid
+                if self.trailAllowed && WandPointerEffects.sink === self.trail { self.trail.switchedApp() }
+            }
+        }
         lastTrusted = AXIsProcessTrusted()
         setupOptionsMenu()
         refreshFeatureFlags()
@@ -549,6 +568,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// do not refresh click ownership before its virtual program boots. — GPT-6.1 Sol
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
+        trailMix = WandTrailMix(rawValue: saved[WandSetting.trailMix.rawValue] as? Int ?? WandTrailMix().rawValue)
         screenshotLineColor=WandLineColour(rawValue:saved[WandSetting.screenshotLineColor.rawValue] as? Int ?? 0)?.rawValue ?? WandLineColour.cyan.rawValue
         let aim = saved[WandSetting.hudAimSensitivity.rawValue] as? Int
         hudAimSensitivity = aim.flatMap { WandPointerSensitivity.percentRange.contains($0) ? $0 : nil } ?? WandSetting.standardHUDAim
@@ -561,7 +581,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
@@ -580,6 +600,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // reset as well as startup, even for a switch that is currently off.
         // Switching a flag never chooses a historical implementation.
         let previousDwell=dwell.autoClickVersion
+        motionFilter.hasSlowAimRecovery=debugControlFlags[.slowAimRecovery] == true
         motionFilter.stillnessVersion=settings.sessionNumber(.stillnessVersion,otherwise:0)
         motionFilter.filteringVersion=settings.sessionNumber(.filteringVersion,otherwise:0)
         motionFilter.orientation.upwardAimVersion=settings.sessionNumber(.upwardAimVersion,otherwise:0)
@@ -643,20 +664,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
             endScreenshot(reason:"circle disabled",contextActive:false)
         }
-        controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
-                                followUps: debugControlFlags[.keepFollowUpsOpen] == true,
-                                colours: debugControlFlags[.hudColours] == true)
         heldScroll.clickAtPress = debugControlFlags[.clickAtPress] == true
-        if isSense && debugControlFlags[.pointerTrail] == true {
-            let selected = settings.sessionNumber(.pointerTrailVersion,otherwise:0) == 1 ? singleTrail : trail
-            if WandPointerEffects.sink !== selected {
-                WandPointerEffects.sink?.reset()
-                WandPointerEffects.sink=selected
-            }
-        } else if let sink=WandPointerEffects.sink {
-            sink.reset()
-            WandPointerEffects.sink=nil
-        }
+        refreshTrail()
         heldScroll.hasRelativeBrake = debugControlFlags[.relativeScrollBrake] == true
         controls.resumesAfterAdjustment=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.resumeHUDSelection] == true
         if !controls.resumesAfterAdjustment {pointerInputPolicy.resumesSelection=false}
@@ -867,7 +876,34 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let title=menuTitle.update(ready:ready,paused:actionPause.paused,saveFailed:saveFailed) else{return}
         DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title=title }
     }
+    private var trailAllowed: Bool {
+        isSense && ready && !restoring && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer && !deskSleep.sleeping
+    }
+
+    func refreshTrail() {
+        let enabled = isSense && debugControlFlags[.pointerTrail] == true
+        let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
+        controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
+                                followUps: debugControlFlags[.keepFollowUpsOpen] == true,
+                                colours: debugControlFlags[.hudColours] == true,
+                                powder: enabled && preview == 0 ? trailMix.hud : 0,
+                                movable: isSense && debugControlFlags[.movableHUD] == true)
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : trail) : nil
+        if WandPointerEffects.sink !== selected {
+            WandPointerEffects.sink?.reset()
+            WandPointerEffects.sink = selected
+        }
+        refreshTrailPresence()
+    }
+
+    private func refreshTrailPresence() {
+        guard WandPointerEffects.sink === trail else {return}
+        trail.configure(allowed:trailAllowed, recording:recording.isRecording,
+                        touching:pointerInputPolicy.touched == true, mix:trailMix)
+    }
+
     func status() {
+        refreshTrailPresence()
         refreshConnectionTitle()
         let traceState=reviewTrace.status
         let firmwareStatus: [String: Any] = isSense ? senseUpdateStatus : [:]
@@ -2456,7 +2492,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
     func invalidatePointerMotion(padContactChanged:Bool=false) {
-        if !padContactChanged {WandPointerEffects.sink?.reset()}
+        if !padContactChanged {
+            WandPointerEffects.sink?.reset()
+            // Resolve after the owning gesture updates its state. The recording
+            // flame must resume after a recenter, never inside a screenshot.
+            WandInputLane.shared.async { [weak self] in self?.refreshTrailPresence() }
+        }
         // A pad edge invalidates queued movement, but it isn't a release
         // of the mechanical switch. A thumb can land halfway through tap one.
         // Keep clicks steady still checks travel and the actual click location.
@@ -3011,8 +3052,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let repeatCandidate=pointerDrag && heldScroll.hasNativeMouseDrag && hasContextualMouseHold
         let tapGuard=pointerInputPolicy.hasNativeMouseDrag && (!heldScroll.active || repeatCandidate) ?
             recenterGesture.tapGuard(at:sampledAt,dragging:pointerDrag,version:motionFilter.clickVersion):nil
+        // Only an ordinary free pointer can recover a slow start. Sharing
+        // the raw feed with the HUD, a drag or a scroll must not give the
+        // next aim any distance that belonged to that gesture.
+        let freeAim = v[3]&1 == 0 && buttons==0 && !heldScroll.active && !pointerRouter.mouseButtonHeld
+            && !flickScroll.active && !hudSession && !hudButtonHeld && !hudEntryPress && !pointerInHUD
+            && !recordingPointerPaused && !pointerInputPolicy.jolts.armed
+            && (!pointerInputPolicy.requiresTouch || pointerInputPolicy.allowsPointer(at:now))
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
-            resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard) else{return}
+            resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard,freeAim:freeAim) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
         // Held Switch App moves straight forward and back with real left/right
         // HIGH motion, reversals included. Ethan removed its circular latch:

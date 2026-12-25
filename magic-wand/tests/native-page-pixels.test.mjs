@@ -780,6 +780,63 @@ for hz in [100.0,167,208,416] {
   }
  }
 }
+func reverseRamp(_ hz:Double,_ sign:Double,_ initial:Double,_ version:Int, kind:Int=0,_ enabled:Bool=true)->(Double,Double,Double) {
+ let s=WandSustainedScroll()
+ s.hasConfirmedPage=true;s.hasScrollBrake=true;s.hasRelativeBrake=enabled
+ s.relativeBrakeVersion=version;s.hasNativeScrollCurve=false;s.hasScrollDirectionLock=true;s.hasSmoothing=false
+ s.reset()
+ var now=0.0
+ func feed(_ rate:Double) {
+   now+=1/hz;s.sample(x:0,y:sign*rate,dt:1/hz,now:now)
+   let step=s.tick(now:now)
+   expect(step.0==0,"a vertical turn must not navigate sideways")
+ }
+ for _ in 0..<Int(0.25*hz) {feed(initial)}
+ for _ in 0..<Int(0.15*hz) {feed(-initial*0.25)}
+ if kind==4 {
+   for _ in 0..<Int(8*hz) {
+     feed(-2)
+     if s.velocityY*sign < -0.1 {break}
+   }
+ }
+ var target = -1.0, first = -1.0
+ for i in 1...Int(0.46*hz) {
+    let t=Double(i)/hz
+    let rate:Double
+    switch kind {
+    case 1: rate=initial*0.90
+    case 5: rate=i==1 ? 120:2
+    case 6: rate=initial*0.25
+    case 2: rate=i<=max(1,Int(hz*0.01)) ? 120:2
+    case 3: rate=initial*0.50
+    default: rate=initial*min(1.7,0.25+3*t)
+    }
+    feed(-rate)
+    if s.velocityY*sign<0 && first<0 {first=t}
+    if s.velocityY*sign < -0.85*s.linesPerSecond(peak:initial) && target<0 {target=t}
+ }
+ return(first,target,s.velocityY*sign)
+}
+// A steady return still brakes through zero. When it accelerates we
+// should turn sooner and regain ordinary speed, even past that crossing.
+for hz in [100.0,167,208,416] {
+ for sign in [-1.0,1.0] {
+  for start in [8.0,17.2,60] {
+   func replay(_ version:Int,_ kind:Int,_ enabled:Bool=true)->(Double,Double,Double) {
+    reverseRamp(hz,sign,start,version,kind:kind,enabled)
+   }
+   let now=replay(0,0),prior=replay(2,0)
+   expect(now.0>0 && now.0<=prior.0 && now.1>0 && now.1<=0.26,"speed up to reverse without a crawl")
+   if start<60 {expect(prior.0-now.0>=0.04,"an accelerating return should turn sooner")}
+   expect(now==replay(99,0) && replay(0,0,false)==replay(2,0,false),"unknown is latest, off stays off")
+   for steady in [1,3,6] {expect(replay(0,steady)==replay(2,steady),"a steady return keeps the original braking curve")}
+   expect(replay(0,5).0<0,"a single spike is insufficient")
+   expect(replay(0,2)==replay(2,2),"an abrupt flick must not gain an earlier turn from acceleration")
+   let crossed=replay(0,4)
+   expect(crossed.1>0 && crossed.1<=0.26 && replay(2,4).1<0,"normal speed after a slow turn")
+  }
+ }
+}
 // Same recorded input for both revisions. Uneven gentle movement
 // includes a dip below 1°/s and a tiny contrary reading every 50 ms.
 for hz in [100.0,167,208,416] {

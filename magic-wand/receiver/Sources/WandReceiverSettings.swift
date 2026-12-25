@@ -26,7 +26,7 @@ extension WandReceiver: WandSettingsOwner {
             touchToMove: pointerInputPolicy.touchGateEnabled, nativeDragging: hasNativeDragging, heldScrolling: hasHeldScrolling,
             pointerAcceleration: motionFilter.hasPointerAcceleration, heldScrollSmoothing: heldScroll.sustained.hasSmoothing,
             quietMouseHold: quietMouseHoldChoice, controlFlags:debugControlFlags,
-            screenshotLineColor: screenshotLineColor, hudAimSensitivity: hudAimSensitivity, recordingBrightness: recordingBrightness,
+            trailMix: trailMix.rawValue, screenshotLineColor: screenshotLineColor, hudAimSensitivity: hudAimSensitivity, recordingBrightness: recordingBrightness,
             maximumPointerStepMilliseconds:Int((motionFilter.maximumPointerStep*1000).rounded()),
             batteryHistory: batteryHistory.enabled, sensorRateBaseline:experiment.baselineHz,canSetSensorRate:ready && !restoring && experiment.canChangeRate && !senseUpdate.flow.busy && !senseUpdate.preparation.busy,
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
@@ -57,6 +57,10 @@ extension WandReceiver: WandSettingsOwner {
             refreshFeatureFlags(); log("CONTROL_VERSION", version)
         case (.maximumPointerStepMilliseconds, .number(let milliseconds)):
             try options.setValue(setting.rawValue, milliseconds);refreshFeatureFlags()
+        case (.trailMix,.number(let bits)):
+            try options.setValue(setting.rawValue, bits)
+            trailMix = WandTrailMix(rawValue: bits)
+            refreshTrail()
         case (.screenshotLineColor,.number(let rgb)):
             try options.setValue(setting.rawValue,rgb)
             screenshotLineColor=rgb
@@ -79,7 +83,7 @@ extension WandReceiver: WandSettingsOwner {
         case (.pointerFiltering, .flag(let tuned)):
             try options.setValue("sensePointer", tuned ? WandPointerPath.tuned.rawValue : WandPointerPath.direct.rawValue)
             refreshFeatureFlags(); log("OPTION_CHANGED", "sensePointer", motionFilter.path.rawValue)
-        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.touchLight, .flag(let enabled)), (.layeredRecording, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.nativeScrollCurve, .flag(let enabled)),(.scrollDirectionLock, .flag(let enabled)), (.smoothPageScroll, .flag(let enabled)), (.finePageScroll, .flag(let enabled)), (.circleScreenshot, .flag(let enabled)), (.rainbowScreenshot, .flag(let enabled)), (.customHUDAim, .flag(let enabled)), (.keepFollowUpsOpen, .flag(let enabled)), (.activityPulses, .flag(let enabled)), (.updateRoom, .flag(let enabled)), (.betterDoubleTap, .flag(let enabled)), (.relativeScrollBrake, .flag(let enabled)), (.clickAtPress, .flag(let enabled)), (.pointerTrail, .flag(let enabled)), (.hudColours, .flag(let enabled)), (.parkedHUDTouch, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)), (.dropJoltGuard, .flag(let enabled)), (.resumeHUDSelection, .flag(let enabled)), (.directScrolling, .flag(let enabled)), (.scrollBrake, .flag(let enabled)),
+        case (.swapBottomKeys, .flag(let enabled)), (.verticalInversion, .flag(let enabled)), (.touchRecenter, .flag(let enabled)), (.touchLight, .flag(let enabled)), (.layeredRecording, .flag(let enabled)), (.hudRightClick, .flag(let enabled)), (.screenshotTripleClick, .flag(let enabled)), (.nativeScrollCurve, .flag(let enabled)),(.scrollDirectionLock, .flag(let enabled)), (.smoothPageScroll, .flag(let enabled)), (.finePageScroll, .flag(let enabled)), (.circleScreenshot, .flag(let enabled)), (.rainbowScreenshot, .flag(let enabled)), (.movableHUD,.flag(let enabled)), (.slowAimRecovery,.flag(let enabled)), (.customHUDAim, .flag(let enabled)), (.keepFollowUpsOpen, .flag(let enabled)), (.activityPulses, .flag(let enabled)), (.updateRoom, .flag(let enabled)), (.betterDoubleTap, .flag(let enabled)), (.relativeScrollBrake, .flag(let enabled)), (.clickAtPress, .flag(let enabled)), (.pointerTrail, .flag(let enabled)), (.hudColours, .flag(let enabled)), (.parkedHUDTouch, .flag(let enabled)), (.pointerDuringHUD, .flag(let enabled)), (.sustainedScroll, .flag(let enabled)), (.fractionalPointer, .flag(let enabled)), (.longGapProtection, .flag(let enabled)), (.buttonJoltGuard, .flag(let enabled)), (.dropJoltGuard, .flag(let enabled)), (.resumeHUDSelection, .flag(let enabled)), (.directScrolling, .flag(let enabled)), (.scrollBrake, .flag(let enabled)),
              (.touchToMove, .flag(let enabled)), (.nativeDragging, .flag(let enabled)), (.heldScrolling, .flag(let enabled)),
              (.pointerAcceleration, .flag(let enabled)), (.heldScrollSmoothing, .flag(let enabled)), (.quietMouseHold, .flag(let enabled)),
              (.flickScroll, .flag(let enabled)), (.orientationCompensation, .flag(let enabled)),

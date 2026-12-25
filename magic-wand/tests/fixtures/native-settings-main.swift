@@ -36,6 +36,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.orientationCompensation, .flag(let enabled)): settingsFacts.orientationCompensation = enabled
         case (.reviewAxisGestures, .flag(let enabled)): settingsFacts.reviewAxisGestures = enabled
         case (.wandGuide, .flag(let enabled)): settingsFacts.wandGuide = enabled
+        case (.trailMix,.number(let value)): settingsFacts.trailMix=value
         case (.screenshotLineColor,.number(let value)): settingsFacts.screenshotLineColor=value
         case (.hudAimSensitivity,.number(let value)): settingsFacts.hudAimSensitivity=value
         case (.recordingBrightness,.number(let value)): settingsFacts.recordingBrightness=value
@@ -47,7 +48,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.customHUDAim,.flag(let value)), (.keepFollowUpsOpen,.flag(let value)), (.activityPulses,.flag(let value)), (.updateRoom,.flag(let value)), (.betterDoubleTap,.flag(let value)), (.relativeScrollBrake,.flag(let value)), (.clickAtPress,.flag(let value)), (.pointerTrail,.flag(let value)), (.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.movableHUD,.flag(let value)), (.slowAimRecovery,.flag(let value)), (.customHUDAim,.flag(let value)), (.keepFollowUpsOpen,.flag(let value)), (.activityPulses,.flag(let value)), (.updateRoom,.flag(let value)), (.betterDoubleTap,.flag(let value)), (.relativeScrollBrake,.flag(let value)), (.clickAtPress,.flag(let value)), (.pointerTrail,.flag(let value)), (.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -70,6 +71,10 @@ func mode(_ url: URL) -> Int { ((try? FileManager.default.attributesOfItem(atPat
 
 // Ethan's current saved values: Sense, V3, Flick to scroll saved on, rotation on,
 // nods off, direct pointer, Tap to click on, standard gain.
+for value in WandTrailMix.valid {
+    precondition(WandTrailMix(rawValue:value).rawValue == value)
+}
+precondition(WandTrailMix(rawValue:-1) == WandTrailMix() && WandTrailMix(rawValue:4096) == WandTrailMix())
 let current = WandSettingsFacts(isSense: true, controlVersion: .sustainedV3, flickScroll: true,
                                 orientationCompensation: true, reviewAxisGestures: false, pointerFiltering: false,
                                 tapToClick: true, pointerGain: 1.1725, wandGuide: false,
@@ -314,10 +319,10 @@ print("PASS: experiment Tap to click")
 // The latest compiled defaults are independent of a user's saved/session values.
 for key in [WandSetting.nativeScrollCurve,.parkedHUDTouch,.hudColours,.resumeHUDSelection,.directScrolling,.pointerDuringHUD,.pointerFiltering,.pointerSmoothing,.pointerCatchup,.pointerPlayback,.pointerOutputInterpolation,.heldScrollSmoothing,.swapBottomKeys,.rainbowScreenshot,.screenshotCursor] {precondition(state.defaults[key.rawValue] as? Bool == false)}
 precondition(state.defaults[WandSetting.smoothPageScroll.rawValue] as? Bool == false)
-for key in [WandSetting.earlyScroll,.finePageScroll,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .scrollBrake,.holdingStillDetection,.scrollDirectionLock,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
+for key in [WandSetting.earlyScroll,.finePageScroll,.movableHUD, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .scrollBrake,.holdingStillDetection,.scrollDirectionLock,.touchLight,.layeredRecording,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.debugBeamDrag,.elevationGain,.padFreeDoubleClick,.touchToMove,.fractionalPointer] {precondition(state.defaults[key.rawValue] as? Bool == true)}
 precondition(state.defaults["longGapProtection"] as? Bool == false)
 precondition(state.defaults["notificationDrag"] as? Bool == true && state.defaults["reverseBannerDrag"] == nil)
-for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.screenshotCursor,.screenshotPreview,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection,.directScrolling,.scrollBrake] {
+for key in [WandSetting.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,.automaticCalibration,.singleHoldResize,.nativeTripleClick,.op1Aim,.screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.pointerPlayback,.rainbowScreenshot,.gyroRotation,.upwardAim,.headerDrag,.controlDrag,.notificationDrag,.debugBeamDrag,.earlyScroll,.elevationGain,.padFreeDoubleClick,.screenshotCursor,.screenshotPreview,.circleScreenshot,.movableHUD, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection,.directScrolling,.scrollBrake] {
  let owner=FakeOwner(current),control=WandSettingsController(owner:owner)
  for choice in [true,false,true] {try control.change(key,.flag(choice),scope:.session);precondition(control.state.flag(key)==choice)}
  precondition(owner.saved.isEmpty)
@@ -403,6 +408,15 @@ precondition(menuTitle.update(ready:true,paused:true) == "Connected · Wand acti
 precondition(menuTitle.update(ready:false,paused:true) == "Connecting…")
 
 // A saved light change cannot disturb the motion or session controls.
+let mixOwner=FakeOwner(current),mixControl=WandSettingsController(owner:mixOwner)
+precondition(mixControl.state.number(.trailMix)==WandTrailMix().rawValue)
+for bits in [0,7,4095,2730] {
+ try mixControl.change(.trailMix,.number(bits))
+ precondition(mixControl.state.number(.trailMix)==bits)
+}
+for bits in [-1,4096] {
+ expectError(.invalid(.trailMix),{try mixControl.change(.trailMix,.number(bits))},"invalid mix")
+}
 let lightOwner=FakeOwner(current), lightControl=WandSettingsController(owner:lightOwner)
 precondition(lightControl.state.number(.recordingBrightness)==WandRecordingLight.defaultPeak)
 precondition(lightControl.state.defaults["recordingBrightness"] as? Int == WandRecordingLight.defaultPeak)

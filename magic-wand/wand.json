@@ -12,8 +12,8 @@
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.98",
-    "receiverBuild": "309",
+    "receiver": "1.3.99",
+    "receiverBuild": "310",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
@@ -22,6 +22,7 @@
     "senseFirmware": 28
   },
   "status": [
+    "Receiver 1.3.99 (310) keeps the trail where you drew it. Choose a preset in Settings and mix the effects. Speed up on the way back to reverse a scroll sooner. Slow aim can recover the first few points as you keep moving. With the latest Agentic Mouse, drag the Wand menu out of the way or double-click to put it back.",
     "Receiver 1.3.98 (309) keeps normal double-clicks, triple-clicks and tap-then-drag working when the Home or Current app menu stays open.",
     "Receiver 1.3.97 (308) adds streams of light to the pointer trail. Sweep the Wand quickly and turn to scatter sparks. Slow down to aim. Choose V1 in Debug to compare the original streak.",
     "Receiver 1.3.96 (307) adds 20 zones to the Debug View. Click Go to next zone in the top right, or choose a zone by name. Drag gas into a star, steer a moon through the asteroids or tip rain off a leaf.",

@@ -159,6 +159,8 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
+  'move-hud':['Moving the menu','Drag a card with your mouse. Double-click it to reset.'],
   'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
   'hud-follow-up':['What stays open','Release on Select All. The menu should stay open when the key goes up.'],
   'pulse-speed':['What drives the light','Watch the blue pulse while changing page speed. A button press alone doesn’t confirm recording.'],
@@ -280,7 +282,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
-    case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
+    case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
     case 'fractional-steps':return [pointer,hand+' · Fractions left over between steps aren’t reported.'];
     case 'acceleration':return [hand,pointer+' · Compare the same turn at different speeds.'];
@@ -335,7 +337,7 @@ function observe(id,rows,r){
     }
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
-    case 'hud-aim':case 'hud-follow-up':
+    case 'move-hud':case 'hud-aim':case 'hud-follow-up':
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];
     case 'resume-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];
     case 'parked-hud':return [hud+' · '+touch,button+' · '+pointer];

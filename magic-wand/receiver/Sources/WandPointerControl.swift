@@ -994,13 +994,14 @@ enum WandPointerPath: String {
 /// bounded 60 ms recent direction window. The short stop hold fits that bound
 /// at 104 Hz; larger movement releases immediately. A short memory of turns
 /// only decides how sure to be about a slow start. Never emit stored vectors,
-/// sum them into a cursor jump or replay them on release.
+/// sum them into a cursor jump or replay them on release. The one exception
+/// Ethan approved is WandSlowAimRecovery, which has its own switch.
 struct WandPostClickStillness {
     private(set) var active=false
     private(set) var coherentMotion=false
     private(set) var coherentDirection=false
     private(set) var continuingAim=false
-    private var aimDirection=(x:0.0,y:0.0)
+    private(set) var aimDirection=(x:0.0,y:0.0)
     private var projectedAxis:(x:Double,y:Double)?
     // Ethan wants the full signed step along the aim line, even when a
     // larger sideways wobble masks it. Only suppress a component that
@@ -1257,6 +1258,69 @@ struct WandAimSteadying {
     }
 }
 
+/// Ethan, on slow aiming: "catch up what was missed in that direction in
+/// hindsight now that we know it's confident ... they were probably trying to
+/// move it before". Holding still detection hides the first moments of a slow
+/// start. Once it is sure of the direction, give that small distance back.
+/// It never arrives as a jump: each real step forward grows by up to half
+/// until the distance is repaid. If the hand stops or turns, or a quarter of a
+/// second passes, the rest is forgotten. Nothing is ever sent on its own.
+/// — Claude Opus 5.6
+struct WandSlowAimRecovery {
+    /// Seconds. Only movement hidden this recently belongs to this start.
+    static let memory=0.12
+    /// Seconds after the start in which the distance may still be repaid.
+    static let repayment=0.25
+    /// Filter units a second. Slower than this is drift, the same floor the
+    /// tuned path uses for intent. Drift is neither repaid nor sped up.
+    static let aiming=0.45
+    /// cos 40° and tan 40°, the turn that ends a stroke in the stillness check.
+    static let sameWay=0.766,sideways=0.84
+    /// The most a step can grow by, and the most one start can repay in points.
+    static let boost=0.5,limit=8.0
+    private var recent:[(x:Double,y:Double,rateX:Double,rateY:Double,seconds:Double,hidden:Bool)]=[]
+    private var span=0.0
+    private var line:(x:Double,y:Double)?
+    private var owed=0.0,age=0.0
+    mutating func reset(){recent.removeAll(keepingCapacity:true);span=0;line=nil;owed=0;age=0}
+    /// A slow reading before the direction is certain. `x` and `y` are its
+    /// step in points, before the vertical gain and the axis signs. A step the
+    /// pointer already took only shows that the movement was unbroken.
+    mutating func remember(x:Double,y:Double,rateX:Double,rateY:Double,seconds:Double,hidden:Bool) {
+        if line != nil {reset()}
+        recent.append((x:x,y:y,rateX:rateX,rateY:rateY,seconds:seconds,hidden:hidden));span+=seconds
+        while span>Self.memory,!recent.isEmpty {span-=recent.removeFirst().seconds}
+    }
+    /// Work back from the start while the hand was already going this way.
+    /// Sideways wobble cancels and is never repaid. If the hidden movement was
+    /// really heading somewhere else, there is nothing to give back.
+    private mutating func begin(_ aim:(x:Double,y:Double)) {
+        var ahead=0.0,across=0.0
+        for step in recent.reversed() {
+            guard step.rateX*aim.x+step.rateY*aim.y>=Self.aiming else{break}
+            guard step.hidden else{continue}
+            ahead+=step.x*aim.x+step.y*aim.y
+            across+=step.y*aim.x-step.x*aim.y
+        }
+        reset()
+        line=aim
+        if ahead>0 && abs(across)<=Self.sideways*ahead {owed=min(Self.limit,ahead)}
+    }
+    /// The extra distance for a step the pointer is taking now, in the same
+    /// units as that step. Zero unless the hand is really moving this way.
+    mutating func extra(x:Double,y:Double,rateX:Double,rateY:Double,seconds:Double,aim:(x:Double,y:Double))->(x:Double,y:Double) {
+        if line==nil {begin(aim)}
+        guard let way=line,owed>0 else{return (0,0)}
+        age+=seconds
+        let ahead=rateX*way.x+rateY*way.y
+        guard age<=Self.repayment,ahead>0,aim.x*way.x+aim.y*way.y>=Self.sameWay else{owed=0;return (0,0)}
+        guard ahead>=Self.aiming,ahead>=Self.sameWay*hypot(rateX,rateY) else{return (0,0)}
+        let amount=min(owed,Self.boost*max(0,x*way.x+y*way.y))
+        owed-=amount
+        return (way.x*amount,way.y*amount)
+    }
+}
+
 /// Ethan's repeat-click protection is optional. The switch can start a
 /// selection and still be a short second tap. Claim the click immediately,
 /// but ignore hand bumps until the tap ends or the hand moves far enough.
@@ -1346,6 +1410,10 @@ final class WandMotionFilter {
     var filteringVersion=0 {didSet {if oldValue != filteringVersion {reset()}}}
     var stillnessVersion=0 {didSet {if oldValue != stillnessVersion {reset()}}}
     private var steadying=WandAimSteadying()
+    /// Needs Holding still detection on its latest version. Switching it
+    /// forgets everything, so neither choice can release an old step.
+    var hasSlowAimRecovery=false {didSet {if oldValue != hasSlowAimRecovery {reset()}}}
+    private var slowAim=WandSlowAimRecovery()
     // Keep smoothing's blocked contribution out of future pointer steps.
     // The shared signal still feeds HUD movement and click evidence.
     private var tapTravel=WandTapGuard.Displacement()
@@ -1353,9 +1421,11 @@ final class WandMotionFilter {
     private var blockedX=0.0,blockedY=0.0
     func holdAfterAutomaticClick(){
         guard path == .direct || hasSenseFiltering else{return}
-        postClickStillness.arm();directX=0;directY=0
+        postClickStillness.arm();slowAim.reset();directX=0;directY=0
     }
     func cancelPostClickHold(){
+        // A touch, recentre or shortcut boundary counts even while moving.
+        slowAim.reset()
         guard postClickStillness.active else{return}
         postClickStillness.reset();directX=0;directY=0
     }
@@ -1393,8 +1463,11 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){steadying.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
-    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil)->Result? {
+    func reset(){steadying.reset();slowAim.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    /// `freeAim`: nothing but the bare pointer owns this reading. Pass false for
+    /// a mouse button, scroll, flick, open HUD or lifted thumb. It only affects
+    /// slow aim recovery, which this filter cannot rule out by itself.
+    func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil,freeAim:Bool=true)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
         if resetState {reset()}
@@ -1496,8 +1569,26 @@ final class WandMotionFilter {
             directX+=pointerX*step*gain*v[11]*noiseScale
             directY+=pointerY*step*gain*v[3]*v[12]*noiseScale
         } else {
-            // Discard resting motion; no catch-up when the hand starts again.
+            // Discard resting motion; no catch-up when the hand starts again,
+            // apart from the small forward part of a slow start below.
             directX=0;directY=0;steadying.reset()
+        }
+        // Slow aim recovery adds to a step the pointer is already taking. It
+        // cannot start one, and scroll, HUD and click evidence never see it.
+        // Whole-step output loses slow travel to rounding, not to stillness.
+        let latestStillness=hasDirectPointerStillnessRejection && stillnessVersion==0 && applyStillness && !held
+        let unguarded=freeAim && tapGuard==nil && blockedX==0 && blockedY==0 && (hasFractionalPointer || filtering)
+        let slowAiming=smoothSpeed<v[5] && dt<=Self.directMaxStep
+        let hiddenJolt=share==0 && speed>=v[5]
+        if !hasSlowAimRecovery || !latestStillness || !unguarded || !slowAiming || hiddenJolt {
+            slowAim.reset()
+        } else if continuing {
+            let more=slowAim.extra(x:pointerX*step*gain,y:pointerY*step*gain,rateX:smoothX,rateY:smoothY,
+                seconds:dt,aim:postClickStillness.aimDirection)
+            directX+=more.x*v[11];directY+=more.y*v[3]*v[12]
+        } else {
+            slowAim.remember(x:pointerX*step*gain,y:pointerY*step*gain,rateX:smoothX,rateY:smoothY,
+                seconds:dt,hidden:share==0)
         }
         let directCountX=Int(directX.rounded(.towardZero)),directCountY=Int(directY.rounded(.towardZero))
         directX-=Double(directCountX);directY-=Double(directCountY)
@@ -2261,17 +2352,72 @@ final class WandSustainedScroll {
     private static let halfSpeedDegrees=1.6
     private var returnTravel=0.0,returnPeakStep=0.0,returnAllowance=0.0
     private var flickTravel=0.0,flickPeakStep=0.0
+    // Ethan: "If I start accelerating and I surpass, I don't know, the initial
+    // scroll speed, it should start scrolling the other direction a bit sooner."
+    // A return that is clearly speeding up towards the first stroke's speed is
+    // already a turn. A steady return, however long, still only brakes. This
+    // reads past readings alone: no timer, and it never holds a reading back.
+    // V1 and V2 keep waiting for the full matching flick. — Claude Opus 5.6
+    private var turnsSooner:Bool {hasRelativeBrake && !(1...2).contains(relativeBrakeVersion) && brakeVersion != 3}
+    private struct Climb {
+        private var rate=0.0,pace=0.0,low=0.0,jump=0.0,seconds=0.0,reference=0.0
+        private var near=0.0,largest=0.0,nearSeconds=0.0
+        private(set) var travel=0.0
+        mutating func observe(rate next:Double,step:Double,dt:Double,reference target:Double) {
+            // Falling away ends the climb, including straight after a knock.
+            guard rate>0,next>=0.7*rate else {
+                self=Climb();rate=next;pace=next;low=next;travel=step
+                return
+            }
+            // Only a recent rise counts. A return that levelled off is steady.
+            let fade=exp(-dt/0.2)
+            jump=max(jump*fade,next-rate)
+            low=min(next,next-(next-low)*fade)
+            pace+=(next-pace)*(1-exp(-dt/0.03))
+            rate=next;reference=target;seconds+=dt;travel+=step
+            // Close to the first stroke's speed, and at this rate of climb
+            // about to reach it. Once it is faster, that is enough.
+            let soon=max(next,next+1.5*(next-pace))
+            if target>0,next>=0.75*target,soon>=target {
+                near+=step;largest=max(largest,step);nearSeconds+=dt
+            } else {near=0;largest=0;nearSeconds=0}
+        }
+        /// A knock gets there in one leap, or is over within 17 ms. A real
+        /// climb is spread over several readings and keeps covering distance.
+        func isClear(travel needed:Double,over minimum:Double)->Bool {
+            guard seconds>=minimum,nearSeconds>=0.017,near-largest>=needed else{return false}
+            let rise=rate-low
+            return rise>=0.25*reference && jump<=0.5*rise
+        }
+    }
+    private var climb=Climb(),turnReference=0.0
     private var reverseFlick:Bool {
         // Don't let a single bad sample on a long, gentle return count as
         // a flick. The normal stroke still has to clear its recoil check.
-        flickTravel>=tuning.changeTravel && flickTravel-flickPeakStep>=0.5*tuning.changeTravel
+        if flickTravel>=tuning.changeTravel && flickTravel-flickPeakStep>=0.5*tuning.changeTravel {return true}
+        return climb.isClear(travel:0.25*tuning.changeTravel,over:tuning.minimumSeconds)
+    }
+    /// The page has already eased through zero, and the hand is now asking for
+    /// a normal scroll that way. Carry on as an ordinary stroke from the speed
+    /// it has, with no first-line step and no travel paid twice.
+    private func quickenTurn(y:Double,dt:Double) {
+        let travel=max(climb.travel,flickTravel)-abs(y)*dt
+        buildingReverse=false;moving=false;stroking=true;leaning=false
+        directionX=0;directionY=velocityY<0 ? -1:1
+        outputX=0;outputY=directionY
+        strokeX=0;strokeY=directionY*max(0,travel);peak=max(0,rateY*directionY)
+        base=abs(velocityY);settling=true;keepOutput=false;establishingReference=true
+        if (hasNativeScrollCurve || hasSmoothPageScroll) && lastPageSpeed>0 {rise=(lastPageSpeed,0)}
+        // Still the same return, so it counts as a new speed, not a new stroke.
+        summary.speedChanges+=1
+        apply()
     }
     private func clearReturn() {
         returnDuration=0;dipSeconds=0;reverseDebt=0;isBraking=false;returnTravel=0;returnPeakStep=0;flickTravel=0;flickPeakStep=0
-        returnPace=0;fastReturn=false
+        returnPace=0;fastReturn=false;climb=Climb()
     }
     private func endBrake() {
-        brakeQuiet=0;preciseReturn=false;buildingReverse=false
+        brakeQuiet=0;preciseReturn=false;buildingReverse=false;turnReference=0
         canBrake=false;referenceSpeed=0;establishingReference=false;clearReturn()
     }
     private func observeReturn(x:Double,y:Double,dt:Double) {
@@ -2300,6 +2446,7 @@ final class WandSustainedScroll {
             // the same distance on return. Noise cannot ratchet across zero.
             let signed=buildingReverse ? y*velocityY : -y*velocityY
             if rate<1 || (signed<=0 && rate<min(referenceSpeed,4)) {
+                climb=Climb()
                 dipSeconds+=dt
                 if dipSeconds<=0.04 {
                     if signed<=0 {reverseDebt+=rate*dt}
@@ -2319,13 +2466,24 @@ final class WandSustainedScroll {
                 velocityY=copysign(max(prior,next),velocityY)
                 referenceSpeed=max(referenceSpeed,rate)
                 summary.peakRate=max(summary.peakRate,abs(velocityY))
+                if turnsSooner {
+                    // Judge against the stroke this return set out to reverse,
+                    // never the small speed at which the page crossed zero.
+                    let step=rate*dt-paid
+                    climb.observe(rate:rate,step:step,dt:dt,reference:turnReference)
+                    if turnReference>0 && rate+1e-8>=turnReference {
+                        flickTravel+=step;flickPeakStep=max(flickPeakStep,step)
+                    } else {flickTravel=0;flickPeakStep=0}
+                }
                 return
             }
-            buildingReverse=false
+            buildingReverse=false;climb=Climb();flickTravel=0;flickPeakStep=0
         }
         guard y*velocityY<0,rate>=1,abs(x)<=(directionLocked ? rate : tuning.axisSnap*rate)
             else {clearReturn();return}
         let step=rate*dt-paid
+        // The brake below still sees every reading until the turn is clear.
+        if turnsSooner {climb.observe(rate:rate,step:step,dt:dt,reference:referenceSpeed)}
         // Compare against recent samples only. The very first reading of
         // a flick counts and a modest dip no longer discards its travel.
         let attack = !isBraking || rate>=max(Self.reversalThreshold,1.5*returnPace)
@@ -2373,9 +2531,12 @@ final class WandSustainedScroll {
                     buildingReverse=true
                     outputY = -outputY
                     fractionY=0;initialY=0;moving=false;stroking=false
-                    establishingReference=false;referenceSpeed=rate
+                    establishingReference=false;turnReference=referenceSpeed;referenceSpeed=rate
                     summary.directionChanges+=1
+                    // The hand may still be speeding up as the page turns.
+                    let rising=climb
                     clearReturn()
+                    climb=rising
                 }
                 // Retain the last sign exactly at zero so no residual can
                 // re-arm the normal first-stroke impulse on the next tick.
@@ -2441,7 +2602,10 @@ final class WandSustainedScroll {
         if averaging && hasSmoothing {let a=1-exp(-dt/tuning.smoothing);rateX+=a*(x-rateX);rateY+=a*(y-rateY)}
         else {rateX=x;rateY=y;averaging=true}
         let speed=hypot(rateX,rateY)
-        if buildingReverse {return}
+        if buildingReverse {
+            guard reverseFlick else{return}
+            quickenTurn(y:y,dt:dt)
+        }
         if stroking {
             continueStroke(x:x,y:y,dt:dt,speed:speed)
             if stroking {return}

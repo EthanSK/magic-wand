@@ -140,7 +140,7 @@ through their build/check commands; never claim an illustration is physical veri
 
 ## UX and model changes
 
-- Ethan: “anything that is not UX taste related you implement yourself because Opus is taking too long.” Codex implements functional behaviour, bug fixes, tests and installation. Use Opus only for UX taste decisions, such as visual composition and style; routine behaviour and mechanical UI implementation stay with Codex. This replaces the broader Opus-for-UX implementation rule. User-requested — 2026-10-31.
+- For new user experience work, follow [Magic Wand development](../.agents/skills/magic-wand-dev/SKILL.md#new-user-experience-work) for implementation and review. User-requested — 2026-12-25.
 - For CAD/model changes, follow [magic-wand-print-design](../.agents/skills/magic-wand-print-design/SKILL.md) for the current model-author and allowance preferences, including reasoning through how Ethan holds the wand. Keep that skill as the source of truth rather than maintaining another model default here. The final independent [printability audit](../.agents/skills/printability-audit/SKILL.md) remains required. User-requested — 2026-11-09.
 
 ## Current contextual hold and sleep behaviour

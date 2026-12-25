@@ -80,6 +80,12 @@ For wand HUD controls, navigation, presentation, wording or lifecycle, read [the
 
 For soldering, wiring identification or XIAO replacement, use [Magic Wand Wiring and Soldering](../magic-wand-wiring/SKILL.md) before proposing connections.
 
+## New user experience work
+
+Until Ethan says otherwise, use Opus without him asking for “implementing all new user experience related things”, including how movement and gestures feel. Use the existing subscription and session guidance. Codex reviews the code, tests it afterwards and owns delivery. Keep technical fixes with Codex and follow the project wording preference below. User-requested — 2026-12-25.
+
+When a HUD interaction is removed or turned off, follow every path it changed. Check normal clicks, double and triple clicks, dragging and scrolling with Home and Current app left open as well as closed. Only an active menu interaction should take those inputs away.
+
 ## Final request check
 
 Ethan: “At the end of finishing work, you explicitly do a pass to make sure everything I asked for got done.” Before finishing, reread the original requests and every interruption, including corrections, handoffs and work done with Opus or other agents. Keep one checklist. For each question, give the answer. For each action, trace it to the actual change and the result of checking it. Check what was installed, what was observed on the physical Wand and what remains unverified separately. Finish missing work before reporting, or name the exact blocker. A subagent’s completion message alone is not verification.

@@ -16,6 +16,18 @@ export const stories = {
     ['The click goes to the spot you marked.', 'click', 'click'],
     ['If you scroll instead, nothing gets clicked.', 'scroll', 'scroll'],
   ],
+  'slow-aim': [
+    ['Rest your thumb on the touchpad.', 'point', 'aim'],
+    ['Aim slowly at a small target.', 'point', 'aim'],
+    ['Keep moving in the same direction.', 'point', 'aim'],
+    ['The pointer covers a little of the start it missed.', 'point', 'aim'],
+  ],
+  'move-hud': [
+    ['Open the Wand menu.', 'bottom-left', 'hud'],
+    ['Point at a card with the mouse.', 'point', 'hud'],
+    ['Drag it away from your work.', 'point', 'aim'],
+    ['Double-click to put it back.', 'click', 'hud'],
+  ],
   'hud-aim': [
     ["Hold the bottom left button to open the menu.", "bottom-left", "hud"],
     ["With the new setting, a smaller movement reaches the same item.", "point", "hud"],
@@ -42,7 +54,7 @@ export const stories = {
     ["Move down. The Wand remembers the speed of that stroke.", "flick", "flick"],
     ["Ease back up more slowly. The page keeps moving down, but it slows.", "scroll", "scroll"],
     ["Pause if you want. Even now, the speed to match is the one you started with.", "hold", "scroll"],
-    ["Move up as fast as your first stroke. Now the page goes up.", "reverse", "scroll"],
+    ["Speed up towards your first stroke’s pace. The page turns sooner and scrolls up.", "reverse", "scroll"],
     ["Let go. Your next scroll can start either way.", "release", "still"],
   ],
   'better-taps': [

@@ -26,6 +26,11 @@ final class Harness {
  var hasNativeDragging=true,hasHeldScrolling=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasScreenshotTripleClick=true
  var ready=true,restoring=false,scrollActive=false
+ // The continuity trace is ordinary aim. No menu, competing flick or
+ // recording owns the pointer when the receiver checks slow-start recovery.
+ var buttons=0,hudSession=false,hudButtonHeld=false,hudEntryPress=false
+ var pointerInHUD=false,recordingPointerPaused=false
+ let flickScroll=WandFlickScroll()
  var rawLastArrival=0.0,rawLastSample=0.0,hostTime=1.0
  var recorded:[WandMotionFilter.Result]=[]
  var pointerInputPolicy=WandPointerInputPolicy()

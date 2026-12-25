@@ -498,3 +498,43 @@ for version in [0,1,2,99] {
     for _ in 0..<20 {blocked=run.blocks(press,x:2,y:0,dt:0.005,version:version)}
     precondition(blocked==(version==2),"older repeat press requires more distance")
 }
+
+// Recover only what this slow start actually lost, along its confirmed
+// direction. Compare the full motion filter against the identical input
+// with recovery off and against a direct pointer with no stillness gate.
+for hz in [104,167,208,416] {
+    let dt=1/Double(hz)
+    for sign in [-1,1] {
+        func stroke(_ on:Bool,gate:Bool=true,free:Bool=true,version:Int=0)->[Int] {
+            let f=WandMotionFilter()
+            precondition(f.configure([0,0,1000,1,0.35,2,18,1.0/3,0.2,0.35,1,1,1]))
+            f.path = .direct
+            f.hasFractionalPointer=true
+            f.hasDirectPointerStillnessRejection=gate;f.stillnessVersion=version
+            f.hasSlowAimRecovery=on
+            return (0..<hz).map { i in
+                // A straight stroke from a perfectly still start loses no distance.
+                // Start with balanced crosswise shake so there is hidden motion to recover.
+                let input = i>=hz/4 && i<hz*3/4 ? sign*160 : 0
+                let noise = i<hz/4 ? (i%2==0 ? 100 : -100) : 0
+                let r=f.sample(rawX:input,rawY:noise,microseconds:Int((dt*1e6).rounded()),held:false,resetState:false,freeAim:free)!
+                return r.x*sign
+            }
+        }
+        let baseline=stroke(false),active=stroke(true),raw=stroke(false,gate:false)
+        precondition(stroke(true,gate:false)==raw && stroke(true,free:false)==baseline)
+        precondition(stroke(true,version:1)==stroke(false,version:1))
+        let off=baseline.reduce(0,+),on=active.reduce(0,+),target=raw.reduce(0,+)
+        precondition(on>off && on<=target && on-off<=8 && active.suffix(hz/5).allSatisfy{$0==0},
+                     "slow start at \(hz) produced \(on), expected more than \(off) up to \(target)")
+    }
+    for turn in [(0.0,0.0),(-1.0,0.0),(0.0,1.0)] {
+        var recovery=WandSlowAimRecovery()
+        for _ in 0..<hz/10 {recovery.remember(x:1,y:0,rateX:1,rateY:0,seconds:dt,hidden:true)}
+        let first=recovery.extra(x:0.3,y:0,rateX:1,rateY:0,seconds:dt,aim:(1,0))
+        precondition(first.x==0.15 && first.y==0)
+        let change=recovery.extra(x:turn.0,y:turn.1,rateX:turn.0,rateY:turn.1,seconds:dt,aim:turn)
+        precondition(change==(0,0))
+        precondition(recovery.extra(x:1,y:0,rateX:1,rateY:0,seconds:dt,aim:(1,0))==(0,0))
+    }
+}

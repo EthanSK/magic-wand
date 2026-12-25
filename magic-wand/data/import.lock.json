@@ -34,14 +34,14 @@
     "receiver/Sources/main.swift": {
       "importedFrom": "wand-mac-receiver.swift",
       "transform": "receiver",
-      "originalSha256": "6c66bcac15a0d68351b41d9b07e7cd84b142372f6e2d3659121b5123ac094a91",
-      "publicSha256": "6c66bcac15a0d68351b41d9b07e7cd84b142372f6e2d3659121b5123ac094a91"
+      "originalSha256": "f1dc5a5253d097c7b95a1a4afb8573dc16e1eac5d63a70eda607d9163a2c200c",
+      "publicSha256": "f1dc5a5253d097c7b95a1a4afb8573dc16e1eac5d63a70eda607d9163a2c200c"
     },
     "receiver/Sources/WandControlTransport.swift": {
       "importedFrom": "wand-control-transport.swift",
       "transform": "verbatim",
-      "originalSha256": "e8c3b96ad135367341363d81bafb2e991cdb5970ad73bad5cf3d369dcfe7ff5a",
-      "publicSha256": "e8c3b96ad135367341363d81bafb2e991cdb5970ad73bad5cf3d369dcfe7ff5a"
+      "originalSha256": "bc04a9f240bc25527fb91db7e6744239a44f943ec851c6afdec36bc1311871a0",
+      "publicSha256": "bc04a9f240bc25527fb91db7e6744239a44f943ec851c6afdec36bc1311871a0"
     },
     "receiver/Sources/WandContextListener.swift": {
       "importedFrom": "wand-context-listener.swift",
@@ -58,8 +58,8 @@
     "receiver/Sources/WandCircleOverlay.swift": {
       "importedFrom": "wand-circle-overlay.swift",
       "transform": "verbatim",
-      "originalSha256": "d680833e85cb3d79930dcdbea4ec83b83fd7f0beb814f8a4e23ebcac12d59218",
-      "publicSha256": "d680833e85cb3d79930dcdbea4ec83b83fd7f0beb814f8a4e23ebcac12d59218"
+      "originalSha256": "a28d42dd856716e894a4908ed28c08027037c805004b3dface52e7df7f5bc432",
+      "publicSha256": "a28d42dd856716e894a4908ed28c08027037c805004b3dface52e7df7f5bc432"
     },
     "receiver/Sources/WandWriting.swift": {
       "importedFrom": "wand-writing.swift",
@@ -88,8 +88,8 @@
     "receiver/Sources/WandPointerControl.swift": {
       "importedFrom": "wand-pointer-control.swift",
       "transform": "verbatim",
-      "originalSha256": "c10154e8fa71c76410b10a80e28b91114e1c837d644da6b084a8091a7c159632",
-      "publicSha256": "c10154e8fa71c76410b10a80e28b91114e1c837d644da6b084a8091a7c159632"
+      "originalSha256": "b1e2fb25c4443bc6619297b2f854d4879d5fe64c97b78e55b80c6963966b3e01",
+      "publicSha256": "b1e2fb25c4443bc6619297b2f854d4879d5fe64c97b78e55b80c6963966b3e01"
     },
     "receiver/Sources/WandBatteryHistory.swift": {
       "importedFrom": "wand-battery-history.swift",
@@ -220,8 +220,8 @@
     "receiver/Sources/WandReceiverSettings.swift": {
       "importedFrom": "wand-receiver-settings.swift",
       "transform": "verbatim",
-      "originalSha256": "781863dfff7afcd13984038596daa05969ce6b1345feb29f4d981b3018689740",
-      "publicSha256": "781863dfff7afcd13984038596daa05969ce6b1345feb29f4d981b3018689740"
+      "originalSha256": "c6bc879f119ea085e7cbe7e32184b0da3fad1108678fe676dfc806da898d959d",
+      "publicSha256": "c6bc879f119ea085e7cbe7e32184b0da3fad1108678fe676dfc806da898d959d"
     },
     "receiver/Sources/WandRunLoop.swift": {
       "importedFrom": "wand-run-loop.swift",
@@ -232,8 +232,8 @@
     "receiver/Sources/WandSettings.swift": {
       "importedFrom": "wand-settings.swift",
       "transform": "verbatim",
-      "originalSha256": "d77d938a65f0c09f906d9849167c0dcb8994d67859e421d8df8e84468c3c2787",
-      "publicSha256": "d77d938a65f0c09f906d9849167c0dcb8994d67859e421d8df8e84468c3c2787"
+      "originalSha256": "fa550662e66cf1ebcfb936da07bbcd7d8a7a1e111d454bb645740182ac3227e4",
+      "publicSha256": "fa550662e66cf1ebcfb936da07bbcd7d8a7a1e111d454bb645740182ac3227e4"
     },
     "device/sense/wand_sense/wand_sense.ino": {
       "importedFrom": "sense/wand_sense.ino",
@@ -292,8 +292,8 @@
     "receiver/Info.plist": {
       "importedFrom": "Wand Receiver.app/Contents/Info.plist",
       "transform": "verbatim",
-      "originalSha256": "52a888c3f44dda5f20e4b146ecb538ac077e35df109f0d0bde1de6c42eb6ec64",
-      "publicSha256": "52a888c3f44dda5f20e4b146ecb538ac077e35df109f0d0bde1de6c42eb6ec64"
+      "originalSha256": "e29c1557bf2544ffac2268217a9a6cb3492e8d2403d358da0da1e89709342e4f",
+      "publicSha256": "e29c1557bf2544ffac2268217a9a6cb3492e8d2403d358da0da1e89709342e4f"
     }
   }
 }

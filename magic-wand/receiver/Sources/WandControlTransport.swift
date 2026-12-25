@@ -123,8 +123,12 @@ final class WandControlTransport {
     // ahead of input or takes a sequence number from an active gesture.
     private var hudAimPercent = 100
     private var keepFollowUpsOpen = false
-    func hudPreferences(aim: Int, followUps: Bool, colours: Bool) {
-        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen
+    private var movableHUD = false
+    private var hudPowder = 0
+    func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false) {
+        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder || movableHUD != movable
+        movableHUD = movable
+        hudPowder = powder
         hudAimPercent = aim
         keepFollowUpsOpen = followUps
         if hudColours != colours { hudColours = colours }
@@ -136,7 +140,7 @@ final class WandControlTransport {
     private func sendAppearance() {
         guard let hudColours, !suspended else { return }
         _ = send(["command":"agentic_mouse_wand_control", "version":1, "phase":"appearance",
-                  "newColors":hudColours,"aimPercent":hudAimPercent,"keepFollowUpsOpen":keepFollowUpsOpen],path:agenticPath,limit:512)
+                  "newColors":hudColours,"trailIntensity":hudPowder,"movable":movableHUD,"aimPercent":hudAimPercent,"keepFollowUpsOpen":keepFollowUpsOpen],path:agenticPath,limit:512)
     }
     // A hint describes the current input state. It cannot advance a
     // gesture or hold up a press. Never generate a stream of idle packets.

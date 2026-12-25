@@ -15,7 +15,9 @@ test('reset discards pending movement and click without replaying them after the
 struct E {let p:CGPoint;func post(tap:Int){Harness.events.append(p)}}
 extension Int {static var cghidEventTap:Int {0}}
 final class Virtual {var cancelled=0;func discardPendingPointerMotion(){cancelled+=1}}
+class WandInputLane {static let shared=WandInputLane(); func async(_ action:()->Void){ action() }}
 final class Harness {
+ func refreshTrailPresence(){}
  var nativeClicks=WandNativeClicks()
  static var events:[CGPoint]=[]
  func cancelPointerInterpolation(){}

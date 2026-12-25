@@ -1263,17 +1263,17 @@ test('preview menus are session metadata, never another switch or a browser fall
 
 test('the pinned pointer effect keeps its on/off choice across a V1 comparison',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const card=()=>receiverFeatures(actions).flags.find(f=>f.id==='pointer-trail');
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
- assert.match(featureAge('pointer-trail',1798217040000+60000,true).note,/streams/);
- for(const on of [false,true])for(const v of [1,0]){
+ assert.match(featureAge('pointer-trail',1798234880000+60000,true).note,/streams/);
+ for(const on of [false,true])for(const v of [1,2,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
-   assert.equal(card().version.current,menu.labels[v?0:1]);
+   assert.equal(card().version.current,menu.labels[v?v-1:2]);
  }
 });
