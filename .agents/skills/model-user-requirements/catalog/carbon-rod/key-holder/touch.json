@@ -172,7 +172,7 @@
   {
     "id": "touch-board-slide-fit",
     "status": "active",
-    "text": "Reduce sliding of the touch board itself on the moving cradle. Check the fit of the two locating lands through the board separately from the passage through the paddle, the clip necks and the hinge. Preserve easy insertion, release and short post tips."
+    "text": "Reduce sliding of the touch board itself on the moving cradle. Check the fit of the two locating lands through the board separately from the passage through the paddle, the clip necks and the hinge. Preserve easy insertion, release and short post tips. Guide the rounded upper corners of the DFRobot board with two small projections on the moving paddle. Limit board slip without squeezing the board, covering the upper black press area, fouling the stationary frame or adding drag at the switch."
   },
   {
     "id": "touch-play-report",

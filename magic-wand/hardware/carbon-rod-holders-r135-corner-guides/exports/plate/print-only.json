@@ -1,0 +1,16 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "56e72539a8acac9b8a7896dae59f7418309d4888a2d211cc6a755c964b0f428d",
+  "file": "R135-Corner-Guides-A1-mini-PETG-print-only.3mf",
+  "sha256": "53d8c95e6f4263de413fd6027d8939c99a8c728c4ca3357dd811883c8dec7e7e",
+  "gcode_sha256": "d267e7d76eeaac7d27fb04c170380a025562e42fec4a7fef15eeec831ff7ffdd",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "21c6b2a760787fee1c8bd97d7064a4f3cd70517e5ac5a2ac5b68938021a6d999",
+    "layout.frame.json": "db3a58f6c0ca2398d59b16da69ae05d73bd6e99418a682ccae55c904df2f1539",
+    "fit.json": "d9fa22b47045c274f12acc0ea45dbec5f45d61a2d25f370182d4282e7c9156c0"
+  }
+}

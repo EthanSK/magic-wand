@@ -1,6 +1,12 @@
 {
-  "current": "r134",
+  "current": "r135",
   "versions": [
+    {
+      "id": "r135",
+      "label": "R135 \u00b7 Touch board corner guides",
+      "guide": "../../carbon-rod-holders-r135-corner-guides/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r134",
       "label": "R134 \u00b7 Lower battery rails",

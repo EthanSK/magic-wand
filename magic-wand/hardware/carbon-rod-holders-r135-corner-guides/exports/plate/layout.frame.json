@@ -1,0 +1,44 @@
+{
+  "names": [
+    "Touch_Paddle"
+  ],
+  "parts": {
+    "Touch_Paddle": {
+      "source": "../Touch_Paddle-assembly.stl",
+      "source_sha256": "a3e4963000938faaf85e8fa26a40d68f275ecece51cf9871bf337cb9f852616d",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          90.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          69.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          20.100000381469727
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "layout_sha256": "78da835d182e0202333f9aa3718e1dd25c02341134e822fccb5a7980b39e453f",
+  "parent_layout_sha256": "8ea911c135a98caee5f8cc03cfcb40231918b185a11b2449fc01ff343e4a7ec6",
+  "development": {
+    "part": "Touch_Paddle",
+    "credit": "GPT 6.3 R135",
+    "on": "Remove after printing - touch board seat pad"
+  }
+}

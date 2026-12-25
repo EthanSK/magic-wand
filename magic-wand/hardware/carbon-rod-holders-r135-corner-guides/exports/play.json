@@ -1,0 +1,66 @@
+{
+  "guide": "70137ad072df1a74c9a0322ca54c9fc65e3f37e6c8a061439289bb75d6463527",
+  "physical_fit_verified": false,
+  "fixed_post_bar": {
+    "prior": {
+      "side_mm": [
+        0.1291,
+        0.1291
+      ],
+      "toward_hinge_mm": [
+        0.1206,
+        0.1558
+      ],
+      "twist_deg": [
+        0.891,
+        0.891
+      ]
+    },
+    "current": {
+      "side_mm": [
+        0.1291,
+        0.1291
+      ],
+      "toward_hinge_mm": [
+        0.1206,
+        0.1558
+      ],
+      "twist_deg": [
+        0.891,
+        0.891
+      ]
+    }
+  },
+  "post_bar_in_cradle_mm": {
+    "prior": {
+      "x": [
+        0.09,
+        0.09
+      ],
+      "y": [
+        0.09,
+        0.09
+      ]
+    },
+    "current": {
+      "x": [
+        0.09,
+        0.09
+      ],
+      "y": [
+        0.09,
+        0.09
+      ]
+    }
+  },
+  "free_side_slide_bounds_mm": {
+    "prior": [
+      0.2191,
+      0.2191
+    ],
+    "current": [
+      0.14,
+      0.14
+    ]
+  }
+}
