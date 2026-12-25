@@ -517,10 +517,18 @@ class ActionControl:
         parts=('queue','process','post','max')
         if (age<=7 and status.get('ready') is True and status.get('connected') is True
             and status.get('actionsPaused') is False and isinstance(delay,dict)
-            and type(delay.get('events')) is int and 0<delay['events']<=100000
-            and all(type(delay.get(k)) in (int,float) and 0<=delay[k]<=60000 for k in parts)
-            and sum(delay[k] for k in parts[:3])<=delay['max']+1e-6):
-            result['pointerDelay']={k:delay[k] for k in ('events',*parts)}
+            and type(delay.get('events')) is int and 0<=delay['events']<=100000):
+            # Drops and fractional steps are counts, never additional elapsed time.
+            # They can be the only evidence in a window with no pointer posts.
+            fields=('stillnessHeld','tapHeld','belowPixel','otherZero')
+            counts=({k:delay[k] for k in fields} if all(type(delay.get(k)) is int
+                    and 0<=delay[k]<=100000 for k in fields) else {})
+            if (delay['events']>0 and all(type(delay.get(k)) in (int,float)
+                    and 0<=delay[k]<=60000 for k in parts)
+                    and sum(delay[k] for k in parts[:3])<=delay['max']+1e-6):
+                result['pointerDelay']={**{k:delay[k] for k in ('events',*parts)},**counts}
+            elif delay['events']==0 and any(counts.values()) and not any(k in delay for k in parts):
+                result['pointerDelay']={'events':0,**counts}
         combined=status.get('pointerCatchupCombined')
         if type(combined) is int and 0<=combined<=2**53-1:result['pointerCatchupCombined']=combined
         early=status.get('earlyStart')

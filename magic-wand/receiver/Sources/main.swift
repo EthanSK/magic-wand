@@ -283,8 +283,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var op1Aim:WandClickAim?
     var debugControlFlags: [WandSetting:Bool] = [:]
     var screenshotLineColor = WandLineColour.cyan.rawValue
+    var hudAimSensitivity = WandSetting.standardHUDAim
     var recordingBrightness = WandRecordingLight.defaultPeak
-    var hasTouchRecenter=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
+    var hasTouchRecenter=true, hasBetterDoubleTap=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
     var hasPointerDuringHUD=false, hasSustainedScrolling=true
     var buttonCheck=WandButtonCheck()
     var buttonCheckTimer:Timer?
@@ -425,6 +426,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         recording.onChange = {[weak self] active in
             self?.recordingChanged(active)
         }
+        recording.onOutlineSpeed = { [weak self] rate in
+            guard let self, self.ready, !self.restoring, self.debugControlFlags[.activityPulses] == true else{return}
+            self.senseVirtual?.setPulseRate(voice:true,rate:rate)
+        }
         recording.start()
         lastTrusted = AXIsProcessTrusted()
         setupOptionsMenu()
@@ -542,16 +547,23 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
         screenshotLineColor=WandLineColour(rawValue:saved[WandSetting.screenshotLineColor.rawValue] as? Int ?? 0)?.rawValue ?? WandLineColour.cyan.rawValue
+        let aim = saved[WandSetting.hudAimSensitivity.rawValue] as? Int
+        hudAimSensitivity = aim.flatMap { WandPointerSensitivity.percentRange.contains($0) ? $0 : nil } ?? WandSetting.standardHUDAim
         let peak = saved[WandSetting.recordingBrightness.rawValue] as? Int
         let brightness = peak.flatMap { WandRecordingLight.range.contains($0) ? $0 : nil } ?? WandRecordingLight.defaultPeak
         if brightness != recordingBrightness {
             recordingBrightness = brightness
             senseVirtual?.setRecordingBrightness(brightness)
         }
+        let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
+        }
+        if oldActivity==true && debugControlFlags[.activityPulses] != true {
+            senseVirtual?.setPulseRate(voice:true,rate:0)
+            senseVirtual?.setPulseRate(voice:false,rate:0)
         }
         let oldSwap=senseRoleRouter.hasSwappedControls
         senseRoleRouter.hasSwappedControls=debugControlFlags[.swapBottomKeys] == true
@@ -560,6 +572,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if oldSwap != senseRoleRouter.hasSwappedControls || oldCircle != debugControlFlags[.circleScreenshot] {guide?.refreshVisibleContent()}
         pointerInputPolicy.hasVerticalInversion=debugControlFlags[.verticalInversion] == true
         hasTouchRecenter=debugControlFlags[.touchRecenter] == true
+        hasBetterDoubleTap=debugControlFlags[.betterDoubleTap] == true
         if let virtual=senseVirtual, pointerInputPolicy.requiresTouch {
             virtual.setLayeredRecording(debugControlFlags[.layeredRecording] == true)
             virtual.touchLightEnabled = debugControlFlags[.touchLight] == true
@@ -606,7 +619,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if screenshot.isTracing && debugControlFlags[.circleScreenshot] != true {
             endScreenshot(reason:"circle disabled",contextActive:false)
         }
-        controls.hudColours = debugControlFlags[.hudColours] == true
+        controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
+                                followUps: debugControlFlags[.keepFollowUpsOpen] == true,
+                                colours: debugControlFlags[.hudColours] == true)
+        heldScroll.hasRelativeBrake = debugControlFlags[.relativeScrollBrake] == true
         controls.resumesAfterAdjustment=isSense && pointerInputPolicy.requiresTouch && debugControlFlags[.resumeHUDSelection] == true
         if !controls.resumesAfterAdjustment {pointerInputPolicy.resumesSelection=false}
         pointerInputPolicy.touchAfterRelease=debugControlFlags[.parkedHUDTouch] == true
@@ -1948,6 +1964,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 self.setCircleLight(true)
                 self.postSustainedScroll(x:units.x,y:units.y,at:self.heldScrollAnchor)
             }
+            if self.circleLight { self.updateScrollPulse(at:now) }
         }
         if native {
             transition(to:buttons | 1,at:heldScrollAnchor ?? currentPointerOrigin())
@@ -2393,8 +2410,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Ethan: double-click must never finish movements from before the reset.
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
-    func invalidatePointerMotion() {
-        nativeClicks.cancel()
+    func invalidatePointerMotion(padContactChanged:Bool=false) {
+        // A pad edge invalidates queued movement, but it isn't a release
+        // of the mechanical switch. A thumb can land halfway through tap one.
+        // Keep clicks steady still checks travel and the actual click location.
+        // Recentring, shortcuts and disconnects always break the sequence.
+        if !padContactChanged || !motionFilter.hasButtonJoltGuard {nativeClicks.cancel()}
         cancelPointerCatchup()
         cancelPointerInterpolation()
         // A fresh follow/cancel/recenter boundary must not inherit a prior click hold.
@@ -2411,9 +2432,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerDisplays=ids.prefix(Int(count)).map{CGDisplayBounds($0)}.filter{!$0.isEmpty}
         }
     }
+    private var lastPulseUpdate = -Double.infinity
+    private var lastPulseRate = -1.0
+    private func updateScrollPulse(at now:Double) {
+        // Use the existing continuation timer, never a per-IMU light packet.
+        guard debugControlFlags[.activityPulses] == true,let senseVirtual,heldScroll.active,
+              now-lastPulseUpdate>=0.05 else{return}
+        let rate = heldScroll.lightSpeed
+        guard abs(rate-lastPulseRate)>=0.5 || now-lastPulseUpdate>=0.5 else{return}
+        lastPulseUpdate=now;lastPulseRate=rate
+        senseVirtual.setPulseRate(voice:false,rate:rate)
+    }
     func setCircleLight(_ active:Bool) {
         guard circleLight != active else{return};circleLight=active
-        if !active {circleAnchor=nil}
+        if !active {circleAnchor=nil;lastPulseUpdate = -Double.infinity;lastPulseRate = -1}
         if ready && !restoring {queue("global.wandCircleScrolling="+(active ? "true":"false")+";updateLights();")}
         if active && circleTimer == nil {
             circleTimer=WandRunLoop.commonTimer(interval:0.1,repeats:true){[weak self] _ in
@@ -2914,7 +2946,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // A held gesture uses the calibrated motion directly. No pointer
         // freeze or stillness gate, including on a fresh scroll after a tap.
         let gesture=pointerDrag || (heldScroll.active && heldScroll.scrollable && !heldScroll.hasDirectScrolling)
-        let tapGuard=pointerInputPolicy.hasNativeMouseDrag && !gesture ?
+        // A second switch press starts a native drag before we can tell it
+        // from a double click. Only that ambiguous path gets tap protection.
+        // Scrolling and resolved single-hold drag targets always win.
+        let repeatCandidate=pointerDrag && heldScroll.hasNativeMouseDrag && hasContextualMouseHold
+        let tapGuard=pointerInputPolicy.hasNativeMouseDrag && (!heldScroll.active || repeatCandidate) ?
             recenterGesture.tapGuard(at:sampledAt,dragging:pointerDrag):nil
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:heldPrecision,
             resetState:v[3]&2 != 0 || sensorGap>0.25,applyStillness:!gesture,tapGuard:tapGuard) else{return}

@@ -155,7 +155,7 @@ final class Rig {
  var pointerInputPolicy=WandPointerInputPolicy(),appliedSenseTouch:Bool?
  var ready=true,restoring=false,actionPause=Pause(),pointerRouter=Router(),motionFilter=Motion(),screenshot=Shot(),dwell=Dwell()
  var rawLastArrival=1.0,rawLastSample=1.0,invalidations=0,commands:[String]=[]
- func invalidatePointerMotion(){invalidations+=1}
+ func invalidatePointerMotion(padContactChanged:Bool=false){precondition(padContactChanged);invalidations+=1}
  func performPointer(_ value:Int){}
  func queue(_ value:String){commands.append(value)}
  func status(){}

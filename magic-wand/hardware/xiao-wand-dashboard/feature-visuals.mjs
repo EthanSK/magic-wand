@@ -159,6 +159,12 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
+  'hud-follow-up':['What stays open','Release on Select All. The menu should stay open when the key goes up.'],
+  'pulse-speed':['What drives the light','Watch the blue pulse while changing page speed. A button press alone doesn’t confirm recording.'],
+  'better-taps':['Two touches, no click','Touch and lift twice. The switch should stay released.'],
+  'update-room':['Input during updates','This shows the connection to the Receiver. The white room only appears for a change of version.'],
+  'relative-brake':['Turn speed and page speed','Compare the first downward stroke with your return. A slower return should brake.'],
   'scroll-brake':['Hand speed and page speed','Flick down, then ease back up. Look for Braking as the page slows down.'],
   'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
@@ -282,6 +288,9 @@ function observe(id,rows,r){
     case 'output-interpolation':return [r.pointer==null?'No pointer rate':'Pointer '+val('pointer'),'Reports '+val('reports')+' · Sensor '+val('sensor')];
     case 'auto-click':return [pointer,hand+' · Automatic clicks aren’t reported here.'];
     case 'quiet-hold':return [button+' · '+following,pointer];
+    case 'update-room':return [val('reports')+' reports/s','A quiet sensor alone doesn’t indicate an update.'];
+    case 'pulse-speed':return [target,button+' · Agent Flow key '+val('speechKey')+' · Light speed isn’t sampled here.'];
+    case 'relative-brake':
     case 'scroll-brake':{
       const cue=r.braking?'Braking':r.brakeReady?'Ready · ease back gently':r.brakeReady==null?'No brake reading':
         !r.scrollY?'Flick up or down to start':'Start a vertical page scroll';
@@ -310,6 +319,7 @@ function observe(id,rows,r){
       return [drag+' · '+button,pointer+' · '+target+' · Check the '+targetName+' on screen.'];
     }
     case 'touch-light':return [thumbState(r.touch,r.press,r.light),'Expected from the two contacts. A recording can bring the red light back.'];
+    case 'better-taps':
     case 'touch-centre':return [taps('touch','touch','touches'),button+' · '+touch+' · Check the pointer for centring.'];
     case 'pad-free-double':return [taps(),touch+' · '+button+' · The app decides what opens.'];
     case 'native-triple':return [taps(),pointer+' · Check the selection in the app.'];
@@ -321,6 +331,7 @@ function observe(id,rows,r){
     }
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
+    case 'hud-aim':case 'hud-follow-up':
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];
     case 'resume-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];
     case 'parked-hud':return [hud+' · '+touch,button+' · '+pointer];

@@ -121,13 +121,22 @@ final class WandControlTransport {
     // The Receiver owns Ethan’s HUD colours. Resend on entry so restarting
     // Agentic Mouse cannot reset the choice. Cosmetic feedback never queues
     // ahead of input or takes a sequence number from an active gesture.
+    private var hudAimPercent = 100
+    private var keepFollowUpsOpen = false
+    func hudPreferences(aim: Int, followUps: Bool, colours: Bool) {
+        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen
+        hudAimPercent = aim
+        keepFollowUpsOpen = followUps
+        if hudColours != colours { hudColours = colours }
+        else if changed { sendAppearance() }
+    }
     var hudColours: Bool? {
         didSet { if let oldValue, hudColours != oldValue { sendAppearance() } }
     }
     private func sendAppearance() {
         guard let hudColours, !suspended else { return }
         _ = send(["command":"agentic_mouse_wand_control", "version":1, "phase":"appearance",
-                  "newColors":hudColours],path:agenticPath,limit:512)
+                  "newColors":hudColours,"aimPercent":hudAimPercent,"keepFollowUpsOpen":keepFollowUpsOpen],path:agenticPath,limit:512)
     }
     // A hint describes the current input state. It cannot advance a
     // gesture or hold up a press. Never generate a stream of idle packets.

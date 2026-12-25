@@ -54,7 +54,9 @@ final class Harness {
   func transition(to next:Int,at point:CGPoint,op1Tap:Bool=false){if next==1 && buttons==0 {clicks.append(point)};buttons=next}
  func releaseButtons(){buttons=0}
  func finishNativeScroll(cancelled:Bool){}
- func setCircleLight(_ on:Bool){}
+ var circleLight=false
+ func updateScrollPulse(at now:Double){}
+ func setCircleLight(_ on:Bool){circleLight=on}
  func postHeldScroll(x:Int32,y:Int32,at:CGPoint?){}
  func postSustainedScroll(x:Int32,y:Int32,at:CGPoint?){}
  func queue(_ text:String){}

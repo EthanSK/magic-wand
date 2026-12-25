@@ -93,6 +93,11 @@ final class WandVirtualPuck {
         return api?.invokeMethod("lightDemo", withArguments: [on])?.toBool() ?? false
     }
 
+    func setPulseRate(voice: Bool, rate: Double) {
+        guard !dead, rate.isFinite, rate >= 0 else {return}
+        _ = api?.invokeMethod("pulseRate", withArguments: [voice ? "voice" : "scroll", rate])
+    }
+
     func setRecordingBrightness(_ percent: Int) {
         guard !dead else { return }
         _ = api?.invokeMethod("recordingBrightness", withArguments: [percent])

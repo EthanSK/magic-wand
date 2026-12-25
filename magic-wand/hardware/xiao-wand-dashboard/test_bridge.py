@@ -14,11 +14,23 @@ class BridgeTests(unittest.TestCase):
   stamp=calendar.timegm(time.strptime(status['updatedAt'],'%Y-%m-%dT%H:%M:%SZ'))
   a=ActionControl(wall=lambda:stamp+2)
   self.assertEqual(a.features(status)['pointerDelay'],delay)
+  counts=dict(stillnessHeld=420,tapHeld=6,belowPixel=31,otherZero=2)
+  mixed=dict(status,pointerDelay={**delay,**counts,'extra':9})
+  self.assertEqual(a.features(mixed)['pointerDelay'],{**delay,**counts})
+  held=dict(status,pointerDelay={'events':0,**counts})
+  self.assertEqual(a.features(held)['pointerDelay'],held['pointerDelay'])
+  for bad in [dict(events=0,stillnessHeld=5),dict.fromkeys(['events',*counts],0),
+              {**held['pointerDelay'],'max':0},{**held['pointerDelay'],'tapHeld':True},
+              {**held['pointerDelay'],'belowPixel':-1},{**held['pointerDelay'],'otherZero':100001}]:
+   self.assertNotIn('pointerDelay',a.features(dict(status,pointerDelay=bad)))
+  mixed['pointerDelay']['tapHeld']=False
+  self.assertEqual(a.features(mixed)['pointerDelay'],delay)
   for k,v in [('events',0),('post',True),('max',float('nan')),('max',0.4),('queue',-1)]:
    self.assertNotIn('pointerDelay',a.features(dict(status,pointerDelay={**delay,k:v})))
   for change in [dict(connected=False),dict(ready=False),dict(actionsPaused=True)]:self.assertNotIn('pointerDelay',a.features({**status,**change}))
   a.wall=lambda:stamp+8
   self.assertNotIn('pointerDelay',a.features(status))
+  self.assertNotIn('pointerDelay',a.features(held))
  def test_pose_metadata_leaves_raw_signals_alone(self):
   raw=dict(packet(),micros=4294967295,poseAxes='nypxpz',priorUp=[0,0,-1])
   self.assertEqual(validate(raw),raw)
@@ -118,7 +130,7 @@ class BridgeTests(unittest.TestCase):
     self.assertEqual(mime,'text/javascript',name)
     pending.extend(re.findall(r"from\s+['\"]\./([^'\"]+\.mjs)['\"]",source))
     pending.extend(re.findall(dynamic,source))
-   self.assertTrue({'app.mjs','backdrop.mjs','lair.mjs'}<=seen)
+   self.assertTrue({'app.mjs','backdrop.mjs','lair.mjs','update-room.mjs'}<=seen)
    self.assertTrue({'films.mjs','film-hand.mjs','film-effects.mjs','film-stories.mjs','live-instruments.mjs','pointer-instruments.mjs','feature-visuals.mjs'} <= seen)
    self.assertIn('control-roles.mjs',seen)
    self.assertIn('battery-history.mjs',seen)

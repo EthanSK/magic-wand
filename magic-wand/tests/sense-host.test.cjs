@@ -667,6 +667,39 @@ test("Optional upper keys still acknowledge quick taps, then restore the latest 
   s.api.teardown();const n=s.lights.length;s.advance(.5);assert.equal(s.lights.length,n);
 });
 
+test("Light tempo follows the page and recording outline without restarting either phase", () => {
+  const slow=padSense(false),fast=padSense(false);
+  for(const s of [slow,fast]){
+    s.advance(.1);
+    assert.equal(s.api.pulseRate("voice",1),false);
+    assert.equal(s.api.pulseRate("scroll",22),false);
+    s.api.repl("setWandRecording(true);global.wandCircleScrolling=true;updateLights();");
+    for(const bad of [false, NaN, Infinity, -1, "2"]) assert.equal(s.api.pulseRate("voice",bad),false);
+    assert(s.api.pulseRate("voice",1));
+    assert(s.api.pulseRate("scroll",s===fast ? 90:5));
+    s.advance(.24);
+  }
+  assert.equal(rgb(slow)[0],rgb(fast)[0]);
+  assert(rgb(slow)[2]>rgb(fast)[2]+85,"fast scroll fades sooner");
+  const before=fast.lights.length;
+  assert(fast.api.pulseRate("scroll",5));
+  assert(fast.api.pulseRate("voice",2));
+  assert.equal(fast.lights.length,before,"a speed message neither writes nor restarts a pulse");
+  for(const s of [slow,fast])s.advance(.38);
+  assert(rgb(fast)[0]>rgb(slow)[0]+65,"red follows laps per second");
+  for(const s of [slow,fast]){
+    s.advance(2.4);
+    const first=rgb(s)[0];
+    s.advance(1);
+    assert(Math.abs(first+rgb(s)[0]-255*voicePulse.peakPercent/100*(1+voicePulse.floorRatio))<4,"stale outline uses the previous 2s cycle");
+    s.api.repl("setWandRecording(false);global.wandCircleScrolling=false;updateLights();");
+    s.advance(.25);
+    assert.deepEqual(rgb(s),[0,0,0]);
+    assert(!s.api.pulseRate("voice",2),"late heartbeat never lights red");
+    s.api.teardown();
+  }
+});
+
 test("Red and blue pulses run together without changing the steady HUD or each other's phase", () => {
   const s=padSense(true);s.advance(.1);const baseline=clocks(s);
   s.api.repl("setWandRecording(true);");const start=s.now;

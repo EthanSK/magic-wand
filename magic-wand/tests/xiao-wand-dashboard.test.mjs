@@ -15,7 +15,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.equal(view.flags[0].id,'native-curve');
+ assert.equal(view.flags.find(f=>!f.large).id,'native-curve');
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -770,7 +770,7 @@ test('Mouse click accuracy is an optional diagnostic in More, starts off and dis
  const settings={values:{op1Aim:false},defaults:{op1Aim:false},sessionSupported:['op1Aim'],sessionSelectable:['op1Aim']};
  const actions={available:true,ready:true,connected:true,paused:false,features:{device:'sense',hasContextualMouseHold:true,settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='op1-aim');
- assert.deepEqual(receiverFeatures(actions).flags.filter(f=>f.diagnostic).map(f=>f.id),['op1-aim']);
+ assert.deepEqual(receiverFeatures(actions).flags.filter(f=>f.diagnostic).map(f=>f.id).sort(),['op1-aim','update-room']);
  assert(flag().canToggle && !flag().large && flag().processingPath);
  assert.match(flag().diagnostic,/won’t steady your aim/);assert(flag().experiment);
  assert.equal(flag().defaultValue,false);assert.equal(flag().state,'off');
@@ -854,9 +854,9 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  const settings={values,defaults:{...values},sessionSelectable:keys,sessionSupported:keys};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const view=()=>receiverFeatures(actions).flags,row=id=>view().find(f=>f.id===id);
- assert.equal(view()[0].id,'native-curve');
+ assert(!row('native-curve').large && row('native-curve').canToggle);
  const speed=view().filter(f=>f.scrollPeers);
- assert.deepEqual(speed.map(f=>f.id).sort(),['direct-scroll','native-curve','scroll-brake','scroll-latch','smooth-page']);
+ assert.deepEqual(speed.map(f=>f.id).sort(),['direct-scroll','native-curve','relative-brake','scroll-brake','scroll-latch','smooth-page']);
  assert(row('native-curve').scrollPeers.includes('smooth-page'),'the competing curve is in More, reachable from the card');
  for(const f of speed) {
    assert.equal(view().filter(other=>other.id===f.id).length,1);
@@ -889,7 +889,7 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.equal(row('smooth-page').state,'inactive');
  assert.match(row('native-curve').reason,/Direct scrolling/);
  values.directScrolling=false;
- assert(view()[0].large && view()[0].defaultValue && view()[0].canToggle);
+ assert(row('scroll-brake').large && row('scroll-brake').defaultValue && row('scroll-brake').canToggle);
  assert(!row('desk-calibration').large);
  assert.deepEqual(view().filter(f=>f.bad).map(f=>f.id).sort(),['catchup','hud-touch','output-interpolation','rainbow-shot','smooth-page']);
  for(const f of view().filter(f=>f.bad)){assert(f.large===(!!f.delay&&!movedToMore.includes(f.id)) && !f.older && f.bad.length>20);assert.match(f.label,/^\(Bad\) /)}
@@ -949,10 +949,10 @@ test('every flag has hover help and only its effective interaction gets a timing
  assert.equal(row('native-curve').state,'inactive');
  values.directScrolling=values.smoothPageScroll=values.holdingStillDetection=false;
  assert(featureHint(row('native-curve')).some(line=>/^80 ms/.test(line)));
- assert.match(row('jolt').delay.badge,/50 .*70 ms.*200 ms.*0 ms for a drag/);
- assert.equal(row('jolt').delay.ms,200);
- assert.match(row('jolt').processingPath,/200 ms.*300 ms/);
- assert.match(row('jolt').delay.marginal,/drag ends the hold immediately/);
+ assert.match(row('jolt').delay.badge,/50 .*70 ms.*300 ms.*220 ms/);
+ assert.equal(row('jolt').delay.ms,300);
+ assert.match(row('jolt').processingPath,/300 ms.*220 ms/);
+ assert.match(row('jolt').delay.marginal,/small selection can lose/);
  assert.match(row('scroll').delay.detail,/Both start at the press/);
  assert(!row('gyro-rotation').delay);
  assert(featureHint(row('smooth-page')).includes(row('smooth-page').bad));
@@ -1140,7 +1140,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){
@@ -1222,7 +1222,8 @@ test('The same-direction curve and opposite-motion brake report separate live ch
  assert.equal(linkedState(same),'On');assert.equal(linkedState(back),'Off');
  assert(back.sessionOnly && back.defaultValue && !back.selected);
  assert.match(same.note,/pause your hand, then move slowly down/);
- assert.match(back.note,/ease the Wand up.*down more slowly.*Flick up to reverse/);
+ assert.match(back.note,/ease the Wand up.*slower speed.*keep easing up to turn gradually.*match your first stroke to turn quickly/);
+ assert.match(featureHint(back).join(' '),/through a stop/);
  assert.match(featureHint(back).join(' '),/off, moving up can reverse/);
  assert.match(switchHint(back).join(' '),/outline keeps the graph live/);
  values.scrollBrake=true;values.nativeScrollCurve=false;

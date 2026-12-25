@@ -105,6 +105,21 @@ struct WandSettingsView: View {
                     }
                 }
                 if model.state.facts.isSense {
+                    panel("Wand menu", icon: "circle.grid.3x3") {
+                        let key = WandSetting.hudAimSensitivity
+                        let reason = model.state.unavailableReason(key)
+                        let speed = model.state.number(key)
+                        toggle(.customHUDAim, "Custom HUD sensitivity", "Turn off to go back to 100% without losing your setting.")
+                        Stepper(value: Binding(get: { model.state.number(key) }, set: { model.set(key, .number($0)) }),
+                                in: WandPointerSensitivity.percentRange, step: 5) {
+                            LabeledContent("HUD sensitivity") { Text("\(speed)%").monospacedDigit() }
+                        }
+                        .disabled(reason != nil || !model.state.flag(.customHUDAim))
+                        .accessibilityValue("\(speed) percent")
+                        WandSettingDetail(text: "Higher means less wrist movement to reach an item. Your pointer, volume and zoom stay the same.")
+                        WandSettingNotes(reason: reason, error: model.errors[key])
+                        toggle(.keepFollowUpsOpen, "Stay open after Select All", "Hold to open the HUD and let go on Select All. The curved line means you can choose another item straight away.")
+                    }
                     panel("Screenshots", icon: "pencil.tip") {
                         let colour = WandSetting.screenshotLineColor
                         let reason = model.state.unavailableReason(colour)

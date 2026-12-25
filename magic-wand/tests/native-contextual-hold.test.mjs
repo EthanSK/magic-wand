@@ -88,6 +88,8 @@ final class Harness {
  func queue(_ s:String){commands.append(s)}
  func enterPointerMode(){hudSession=false}
  func resumeHUDNavigation(){}
+ var circleLight:Bool {light}
+ func updateScrollPulse(at:Double){}
  func setCircleLight(_ b:Bool){light=b}
  func performPointer(_ actions:[WandPointerRouter.Action]){
   for case let .move(dx,dy) in actions {
@@ -560,7 +562,7 @@ for roles in [scrollArea,plainText,["AXSlider"],[]] {
  precondition(!tap.commands.contains{$0.contains("setMouseFollow(false)")},"a touch-wand tap never stops follow")
 }
 
-// Freeze between taps. A native drag owns every held movement, even a flick.
+// Freeze between taps. Brief repeat presses are protected, including the native drag path.
 do {
  let h=touchWand(plainText), t=ProcessInfo.processInfo.systemUptime
  h.hasScreenshotTripleClick=false
@@ -577,14 +579,14 @@ do {
   precondition(!moves(30,start+0.12,fresh:true) && !moves(30,start+0.13) && !moves(-25,start+0.14))
  }
  precondition(h.counts==[1,1,1,1,3,3] && h.buttons==0)
- precondition(!moves(2,0.649,fresh:true) && moves(2,0.651,fresh:true),"the triple holds for 200 ms, then lets go")
+ precondition(!moves(2,0.749,fresh:true) && moves(2,0.751,fresh:true),"the triple holds for 300 ms, then lets go")
  tap(1)
  let stroke=(0..<6).map{moves(30,1.13+Double($0)*0.01,fresh:$0==0)}
  precondition(!stroke.contains(true),"a straight flick cannot escape between taps")
  h.receiveNativeEdge("1",at:t+1.2)
- precondition(h.buttons==1 && moves(2,1.21,fresh:true,down:true),"drag wins on the first sample")
- let selection=(0..<7).map{moves(30,1.22+Double($0)*0.01,down:true)}
- precondition(selection.allSatisfy{$0},"a deliberate drag never waits for a straight stroke")
+ precondition(h.buttons==1 && !moves(2,1.21,fresh:true,down:true),"a small jolt on the repeat press is blocked")
+ let selection=(0..<7).map{moves(60,1.22+Double($0)*0.01,down:true)}
+ precondition(selection.first==false && selection.last==true,"distance breaks through before the hold ends")
  h.receiveNativeEdge("0",at:t+1.29)
  precondition(!moves(30,1.33,fresh:true))
  tap(2);h.receiveNativeEdge("1",at:t+2.2)
@@ -689,6 +691,12 @@ do {
  for (start,duration) in [(0.0,0.15),(0.22,0.168),(0.485,0.088)] {
     h.receiveNativeEdge("1",at:t+start)
     h.handleRaw("10000,0,0,1",sampleTime:t+start+0.01)
+    if start>0 {
+      for i in 2...6 {
+        let bump=i==2 ? 36000 : i%2==0 ? 2680:-2680
+        h.handleRaw("10000,\(bump),0,1",sampleTime:t+start+Double(i)/100)
+      }
+    }
     h.receiveNativeEdge("0",at:t+start+duration)
     for i in 1...6 {h.handleRaw("10000,16000,0,0",sampleTime:t+start+duration+Double(i)/100)}
  }
@@ -704,6 +712,7 @@ for path in [WandPointerPath.direct,.tuned] {
  drag.receiveNativeEdge("1",at:t+0.12)
  precondition(drag.heldScroll.hasNativeMouseDrag && drag.buttons==1)
  for h in [free,drag] {h.motionFilter.path=path;h.motionFilter.hasDirectPointerSmoothing=false;h.emitted=[]}
+ drag.motionFilter.hasButtonJoltGuard=false
  free.motionFilter.hasDirectPointerStillnessRejection=false
  for i in 0..<600 {
   let x=i<400 ? Int(2600*sin(Double(i)*0.037)):0
@@ -728,7 +737,9 @@ for enabled in [false,true] {
   Harness.wheelPairs=[]
   for i in 0..<94 {
    h.handleRaw("10000,0,\\(134*rate),1",sampleTime:t+0.25+Double(i)*0.01)
-   if i == (rate==1 ? 3:0) {precondition(h.dragMoves>0,"first whole point of a native drag must get through")}
+   if !enabled && i == (rate==1 ? 3:0) {precondition(h.dragMoves>0,"with protection off the first whole point still gets through")}
+   if enabled && i==0 {precondition(h.dragMoves==0)}
+   if enabled && i == (rate==1 ? 27 : rate==20 ? 13:4) {precondition(h.dragMoves>0,"distance or held press permits real selection")}
   }
   h.receiveNativeEdge("0",at:t+1.195)
   precondition(h.downs==2 && h.buttons==0 && !h.heldScroll.active && Harness.wheelPairs.isEmpty)

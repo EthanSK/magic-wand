@@ -215,7 +215,7 @@ extension WandReceiver {
         if !eligible || pointerInputPolicy.resetTouchGesture {touchRecenter.cancel()}
         var center=false
         if let current=pointerInputPolicy.touched, let edge=pointerInputPolicy.touchEdgeTime {
-            center=touchRecenter.edge(down:current,now:edge,eligible:eligible)
+            center=touchRecenter.edge(down:current,now:edge,eligible:eligible,touchOnly:hasBetterDoubleTap)
         }
         refreshSenseTouchFollowing()
         if center {
@@ -238,7 +238,7 @@ extension WandReceiver {
         appliedSenseTouch=active
         if screenshot.isTracing || handwriting != nil {return}
         if !active {navStream.suspend();moveStream.suspend();legacyHUDStream.suspend()}
-        invalidatePointerMotion();performPointer(pointerRouter.interrupt())
+        invalidatePointerMotion(padContactChanged:true);performPointer(pointerRouter.interrupt())
         motionFilter.reset();rawLastArrival=0;rawLastSample=0
         if !screenshot.ownsPointer {dwell.follow(active);queue("setMouseFollow("+(active ? "true":"false")+");")}
         log("TOUCH_FOLLOW",active ? "ON":"OFF");status()

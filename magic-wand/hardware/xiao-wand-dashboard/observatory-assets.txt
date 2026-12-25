@@ -1,4 +1,5 @@
 lair.mjs
+update-room.mjs
 orbit.mjs
 flights.mjs
 arrivals.mjs

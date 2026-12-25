@@ -25,7 +25,7 @@ final class Rig {
  var handwriting:Bool?
  var pointerInputPolicy=WandPointerInputPolicy(),touchRecenter=WandRecenterGesture()
  var ready=true,restoring=false,actionPause=Pause(),screenshot=Shot(),heldScroll=Hold(),pointerRouter=Router(),hudSession=false,dwell=Dwell()
- var hasTouchRecenter=true
+ var hasTouchRecenter=true,hasBetterDoubleTap=true
  var centers=0,commands:[String]=[]
  var recenterSuppressButtons=false,recenterGesture=WandRecenterGesture();var pendingRecenter:Timer?
  func recenterPointer(){centers+=1;dwell.follow(true)}
@@ -37,9 +37,9 @@ final class Rig {
 }
 // Replay both kinds of delivery skew. Physical milliseconds decide the
 // gesture, and only local arrival refreshes touch. — GPT-6.3 Astra
-func replay(_ ticks:[UInt32], _ arrivals:[Double], count:UInt32 = 0, skip:Int? = nil, writing:Bool = false, shortcut:Bool = false)->Rig {
+func replay(_ ticks:[UInt32], _ arrivals:[Double], count:UInt32 = 0, skip:Int? = nil, writing:Bool = false, shortcut:Bool = false,better:Bool = true)->Rig {
  let rig=Rig();rig.pointerInputPolicy.requiresTouch=true;rig.handwriting=writing ? true : nil
- rig.senseRoleRouter.mouseClaimed=shortcut
+ rig.hasBetterDoubleTap=better;rig.senseRoleRouter.mouseClaimed=shortcut
  rig.handleSenseTouchEvent("in D4=0:\\(count) t4=\\(ticks[0] &- 900)",at:0)
  for i in ticks.indices {
   let c=count &+ UInt32(i+1+(skip.map{i >= $0 ? 2:0} ?? 0))
@@ -54,7 +54,13 @@ precondition(compressed.centers==0)
 let ticks:[UInt32]=[1000,1080,1300,1380], late=[1.0,1.08,1.6,1.61]
 precondition(replay(ticks,late).centers==1)
 precondition(replay(ticks,late,shortcut:true).centers==0,"regripping during a borrowed upper-key action cannot recenter")
-precondition(replay([1000,1220,1300,1380],late).centers==0)
+precondition(replay([1000,1268,1371,1502],late,better:false).centers==0)
+precondition(replay([1000,1220,1300,1380],late).centers==1)
+precondition(replay([1000,1268,1371,1502],late).centers==1)
+precondition(replay([1000,1300,1600,1900],[1,1.30,1.60,1.90]).centers==1)
+precondition(replay([1000,1301,1400,1500],[1,1.301,1.4,1.5]).centers==0)
+precondition(replay([1000,1100,1200,1501],[1,1.1,1.2,1.501]).centers==0)
+precondition(replay([1000,1100,1401,1500],[1,1.1,1.401,1.5]).centers==0)
 precondition(replay(ticks,late,skip:2).centers==0)
 precondition(replay(ticks,late,writing:true).centers==0,"two regrips while writing must not recenter")
 let wrap=replay(ticks.map{$0 &- 1200},late,count:UInt32.max-1)

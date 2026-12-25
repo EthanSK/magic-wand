@@ -151,8 +151,30 @@
     // tick jumps to the current phase instead of replaying old brightnesses.
     // The old fade stays available for comparison. Use one phase for both
     // options. Switching the display must not restart the recording pulse.
+    // One red pulse per Agent Flow lap, with a ceiling for Crazy Mode.
+    // The existing light clock samples both channels. Integrate the old
+    // speed before changing it so a mid-fade change never jumps or queues.
+    function beat(hz) { return { at: 0, phase: 0, base: hz, hz: hz, until: 0 }; }
+    var redBeat = beat(1000 / VOICE_PULSE.cycleMs), blueBeat = beat(1 / 0.8);
+    function startBeat(b, now) { b.at = now; b.hz = b.base; b.phase = b.until = 0; }
+    function phase(b, now) {
+      var dt = Math.max(0, now - b.at), live = Math.max(0, Math.min(now, b.until) - b.at);
+      b.phase = (b.phase + live * b.hz + (dt - live) * b.base) % 1;
+      b.at = now;
+      return b.phase;
+    }
+    function pulseRate(channel, speed) {
+      if (dead || typeof speed !== "number" || !isFinite(speed) || speed < 0) return false;
+      var voice = channel === "voice", now = native.now();
+      if (voice ? voiceStarted === undefined : channel !== "scroll" || scrollStarted === undefined) return false;
+      var b = voice ? redBeat : blueBeat;
+      phase(b, now);
+      b.hz = speed === 0 ? b.base : voice ? Math.min(2.5, speed) : Math.min(2.5, 0.42 + speed / 55);
+      b.until = now + (voice ? 2 : 1);
+      return true;
+    }
     function sampleVoice() {
-      var now = native.now(), wave = (1 + Math.cos(2 * Math.PI * (now - voiceStarted) * 1000 / VOICE_PULSE.cycleMs)) / 2;
+      var now = native.now(), wave = (1 + Math.cos(2 * Math.PI * phase(redBeat, now))) / 2;
       var ease = Math.max(0, now - voiceSampled) / 0.25;
       voiceTouch = padTouched ? Math.min(1, voiceTouch + ease) : Math.max(0, voiceTouch - ease);
       voiceSampled = now;
@@ -226,11 +248,10 @@
       updatePulseClock(moving || transient ? 16 : pulsing ? VOICE_PULSE.stepMs : 0);
       writeLight(next);
     }
-    // One light clock. The centre button pulses blue on a scroll, quicker
-    // than voice red. Starting either channel keeps the other's phase.
+    // One light clock. The centre button pulses blue with scrolling. Starting either channel keeps the other's phase.
     // The HUD stays green even after the opening key is released. — GPT-6.3 Astra
     function sampleScroll() {
-      var wave = (1 + Math.cos(2 * Math.PI * (native.now() - scrollStarted) / 0.8)) / 2;
+      var wave = (1 + Math.cos(2 * Math.PI * phase(blueBeat, native.now()))) / 2;
       scrollBlue = Math.round(255 * (0.12 + 0.74 * wave)) / 255;
     }
     // One RGB package. Left = HUD, centre = mouse, right = Agent Flow.
@@ -321,7 +342,7 @@
       if (cue && !feedbackAllowed()) clearCue();
       var voice = G.wandRecording && feedbackAllowed();
       var scrolling = mode === "scroll" && feedbackAllowed() && lightDemoTimer === undefined;
-      if (scrolling && scrollStarted === undefined) { scrollStarted = native.now(); sampleScroll(); }
+      if (scrolling && scrollStarted === undefined) { scrollStarted = native.now(); startBeat(blueBeat, scrollStarted); sampleScroll(); }
       if (!scrolling) scrollStarted = undefined;
       if (!feedbackAllowed()) mouseUntil = hudUntil = speechUntil = 0;
       if (voice) {
@@ -331,6 +352,7 @@
           speechUntil = 0; // The real pulse supersedes the request.
           if (!layered) clearCue();
           voiceStarted = voiceSampled = native.now();
+          startBeat(redBeat, voiceStarted);
           voiceTouch = 0; // Recording always announces itself in red first.
           sampleVoice();
         }
@@ -516,7 +538,7 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness, layeredRecording: layeredRecording,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness, pulseRate: pulseRate, layeredRecording: layeredRecording,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
       teardown: function () { clearCue(); updatePulseClock(0); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },

@@ -344,3 +344,15 @@ for (key,ms) in ["queue":5.0,"process":5.0,"post":1.0,"max":11.0] {
 }
 precondition(timing.delay(at:110)?["events"]==1 && timing.delay(at:111)==nil)
 timing.reset();precondition(timing.delay(at:102)==nil)
+timing.received(at:120,started:120)
+precondition(timing.delay(at:120)==nil)
+timing.aim(still:true,tap:true,subpixel:true)
+timing.aim(still:true,tap:false,subpixel:false)
+timing.aim(still:false,tap:false,subpixel:true)
+timing.aim(still:false,tap:false,subpixel:false)
+let heldOnly=timing.delay(at:121)!
+precondition(heldOnly==["events":0,"stillnessHeld":1,"tapHeld":1,"belowPixel":1,"otherZero":1])
+timing.posted(start:120.003,end:120.004,immediate:true)
+let mixedDelay=timing.delay(at:121)!
+precondition(mixedDelay["events"]==1 && mixedDelay["tapHeld"]==1 && abs(mixedDelay["max"]!-4)<0.001)
+precondition(timing.delay(at:130)==nil)

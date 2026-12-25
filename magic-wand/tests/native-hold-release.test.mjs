@@ -48,6 +48,9 @@ final class Harness {
  func queue(_ s:String){commands.append(s)}
  func enterPointerMode(){hudSession=false}
  func resumeHUDNavigation(){}
+ var circleLight:Bool{light}
+ var hasContextualMouseHold:Bool{heldScroll.hasContextualMouseHold}
+ func updateScrollPulse(at now:Double){}
  func setCircleLight(_ b:Bool){light=b}
  func performPointer(_ a:[WandPointerRouter.Action]){}
  func scheduleDwell(){}

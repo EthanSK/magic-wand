@@ -1,4 +1,5 @@
 // Compare the smooth page trial with the previous wheel output and native swipes.
+import {fileURLToPath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
@@ -7,7 +8,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 test('V3 smooth page scrolling preserves the native horizontal gesture in both modes',{skip:process.platform!=='darwin'},()=>{
- const root=new URL('../receiver/Sources/',import.meta.url).pathname;
+ const root=fileURLToPath(new URL('../receiver/Sources/',import.meta.url));
  const source=readFileSync(root+'main.swift','utf8');
  function method(name){const expression=new RegExp('    (?:static )?func '+name+'\\(');const a=source.search(expression);assert(a>=0,name);let b=source.indexOf('{',a)+1,depth=1;while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}return source.slice(a,b);}
  const a=source.indexOf('struct WandNativeScrollGesture {'),b=source.indexOf('\nfinal class WandReceiver',a);
@@ -602,6 +603,105 @@ for sign in [-1.0,1.0] {
  }
 }
 // Ethan could pause naturally, try to slow down, and get a reversal.
+// The speed of the hand, not the current page speed, owns reversal.
+// Neither reverse option may change the old 30 degree/s forward split.
+for sign in [-1.0,1.0] {
+ func forward31(_ brake:Bool,_ relative:Bool)->[Double] {
+  let page=WandSustainedScroll()
+  page.hasConfirmedPage=true;page.hasScrollBrake=brake;page.hasRelativeBrake=relative
+  page.hasNativeScrollCurve=true;page.reset()
+  var history=[Double](),time=0.0
+  for v in [95.0,0,31] {
+   for _ in 0..<60 {
+    time+=0.005;page.sample(x:0,y:sign*v,dt:0.005,now:time);_=page.tick(now:time)
+    history.append(page.velocityY)
+   }
+  }
+  return history
+ }
+ let base=forward31(false,false)
+ expect(base==forward31(false,true) && base==forward31(true,true) && base==forward31(true,false),"31 forward stays the same")
+}
+// A 31-degree/s return can be a flick or a brake, depending on the start.
+for hz in [100.0,167,208,416] {
+ for sign in [-1.0,1.0] {
+  for boost in [true,false] {
+   for start in [8.0,17.2,95.0] {
+    for pause in [0.0,0.35] {
+     let s=WandSustainedScroll()
+     s.hasConfirmedPage=true;s.hasScrollBrake=true;s.hasRelativeBrake=true
+     s.hasNativeScrollCurve=boost;s.hasScrollDirectionLock=true;s.hasSmoothing=false
+     var clock=0.0
+     func go(_ n:Double,_ seconds:Double,_ forward:Bool=false) {
+      for _ in 0..<Int((seconds*hz).rounded()){
+       clock+=1/hz;s.sample(x:0,y:sign*n,dt:1/hz,now:clock)
+       let step=s.tick(now:clock)
+       if forward {expect(Double(step.1)*sign>=0 && step.0==0,"brake stepped backwards")}
+      }
+     }
+     s.reset();go(start,0.25);go(0,pause)
+     let rate=abs(s.velocityY)
+     go(-4.0,0.43,true)
+     expect(s.velocityY*sign>0 && abs(s.velocityY)<rate && abs(s.referenceSpeed-start)<0.01,"first gentle correction slows")
+     let reduced=s.velocityY
+     go(0,0.4)
+     for _ in 0..<8 {go(1.3,0.03);go(-1.3,0.03)}
+     expect(abs(s.velocityY-reduced)<0.0001,"a pause or wiggle cannot turn the page")
+     go(-4.0,0.2,true)
+     expect(sign*s.velocityY>0 && abs(s.velocityY)<abs(reduced),"continue after a pause")
+     var before=sign*s.velocityY, ticks=0
+     while sign*s.velocityY>0 && ticks<Int(6*hz) {
+      go(-4.0,1/hz);ticks+=1
+      let v=sign*s.velocityY
+      expect(v<=before+0.00001,"braking cannot speed up")
+      if before<4 {expect(before-v<0.09,"continuous turn at zero")}
+      before=v
+     }
+     expect(before<=0 && before > -0.09,"continued travel crosses smoothly")
+     go(-4.0,0.22)
+     expect(sign*s.velocityY < -1 && sign*s.velocityY > -2,"reverse grows from continued travel")
+     let backwards=s.velocityY
+     go(0,0.24)
+     expect(abs(s.velocityY-backwards)<0.001,"holding still must not grow reverse speed")
+     s.reset(now:clock);go(start,0.25);go(-4,0.4);go(0,0.4)
+     go(-start,0.48)
+     expect(s.velocityY*sign<0,"matching the first stroke should reverse")
+     s.reset(now:clock);go(start,0.25);go(-31,0.28)
+     expect((s.velocityY*sign>0)==(start>31),"same return different reference")
+     s.reset(now:clock);go(-8,0.32);expect(s.velocityY*sign<0,"new hold starts freely")
+    }
+   }
+  }
+ }
+}
+// Whole wheel lines used to stutter near zero. Test the actual transport
+// choice with ordinary fine scrolling and same-direction easing both off.
+for sign in [-1.0,1.0] {
+ let c=WandHeldScroll()
+ c.hasFinePageScroll=false;c.hasScrollBrake=true;c.hasRelativeBrake=true
+ c.hasNativeScrollCurve=false;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
+ c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+ expect(c.setTarget(scrollable:true,now:0.03,confirmedPage:true),"confirmed page")
+ var before=0,after=0,turned=false
+ for i in 1...1500 {
+    let time=Double(i)*0.005
+    c.confirmHeld(now:time);c.settleTarget(now:time)
+    let v=i<91 ? 18.0 : -2.5
+    _=c.sample(x:0,y:sign*v,dt:0.005,now:time)
+    if i%4 != 0 {continue}
+    let step=c.continuation(now:time)
+    expect(step.x==0,"never send horizontal travel")
+    if c.sustained.velocityY*sign<0 {turned=true}
+    if step.y != 0 && abs(c.sustained.velocityY)<4 {
+       expect(c.lastStepWasFine,"use precise steps only in the slow turn")
+       expect((sign*Double(step.y)<0)==turned,"no pending step from other direction")
+       if turned {after+=1} else {before+=1}
+    }
+ }
+ expect(before>=6 && after>=6,"several smaller steps on each side of zero")
+ c.sustained.reset()
+ expect(!c.sustained.preciseReturn && !c.sustained.canBrake,"no inherited turn")
+}
 // Keep the original direction through quiet turns and fresh gentle returns.
 for hz in [100.0, 167, 208, 416] {
  for sign in [-1.0,1.0] {
@@ -618,7 +718,7 @@ for hz in [100.0, 167, 208, 416] {
       let delta=page.tick(now:time)
       delivered+=sign*Double(delta.1)
       if check && enabled {
-       expect(delta.0==0 && sign*Double(delta.1)>=0,"gentle return sent a reverse step")
+       expect(delta.0==0 && sign*Double(delta.1)>=0,"gentle return sent a reverse step at "+String(hz)+"Hz speed "+String(y)+" time "+String(time)+" smoothing "+String(smoothed))
        if delta.1 != 0 {forwardSteps+=1}
       }
      }
@@ -668,6 +768,20 @@ for hz in [100.0, 167, 208, 416] {
      expect(sign*page.velocityY>0,"a spike on a long return is not a flick")
      feed(-95,0.12)
      expect(sign*page.velocityY<0,"a flick after light braking still turns immediately")
+     page.reset(now:time);feed(17.2,0.22);feed(0,0.5)
+     feed(-34,0.075)
+     expect(sign*page.velocityY<0,"a moderate new flick should reverse without exceeding 45")
+     page.reset(now:time);feed(17.2,0.22);feed(-12,0.5,check:true)
+     // Long gentle travel and gradual acceleration can reach the minimum
+     // speed. The floor must not behave like a direction switch.
+     for i in 0..<25 {feed(-12-Double(i),0.045,check:true)}
+     feed(-36,0.16,check:true)
+     expect(sign*page.velocityY>0 && sign*page.velocityY<3,"the brake has a positive floor")
+     feed(-62,0.09)
+     expect(sign*page.velocityY<0,"an actual flick reverses after the floor")
+     page.reset(now:time);feed(17.2,0.22);feed(-10,0.35,check:true)
+     for _ in 0..<8 {feed(-34,0.01);feed(-27,0.01)}
+     expect(sign*page.velocityY<0,"a flick stays recognised through sample jitter")
      page.reset(now:time);feed(-8,0.25)
      expect(sign*page.velocityY<0,"new hold can start either way")
      page.reset(now:time);feed(95,0.22);feed(0,0.4);feed(-32,0.8,check:true)

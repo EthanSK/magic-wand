@@ -107,7 +107,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const clock=skyClock(),frames=idleFrames(canvas);
   const room=canvas.parentElement;
   let x=0,y=0,wantX=0,wantY=0,dirty=true,opening=0,offset=0;
-  const active=()=>visible && !document.hidden && !quiet.matches && !failed;
+  const active=()=>visible && !document.documentElement?.hasAttribute?.("data-updating-sky") && !document.hidden && !quiet.matches && !failed;
   const button=document.getElementById?.('wand-debug-observatory-beam');
   const beam=button&&portalCast(button,room,active,sync);
   // Ethan's circular idle button affects only this view. A deliberate
@@ -272,6 +272,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;return sync();}).observe(canvas);
   quiet.addEventListener('change',sync);
   document.addEventListener('visibilitychange',sync);
+  document.addEventListener('wand-room-change',sync);
   window.addEventListener('scroll',()=>{
     beam?.cancel();
     if(offset<opening || window.scrollY<opening){frames.clear();then=0;sync();}

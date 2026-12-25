@@ -12,6 +12,10 @@ final class WandRecordingState {
     private var owner: String?
     private(set) var isRecording = false
     var onChange: ((Bool) -> Void)?
+    // Agent Flow publishes only the speed of its visible rainbow. A speed
+    // is never permission to start recording or to turn on the red light.
+    static let outlineSpeed = "com.ethansk.voiceink.recordingOutlineSpeed.v1"
+    var onOutlineSpeed: ((Double) -> Void)?
     static let started = "com.ethansk.voiceink.recordingStarted"
     static let stopped = ["com.ethansk.voiceink.recordingStopped", "com.ethansk.voiceink.recordingStoppedPreservingPlayback"]
     init(center: NotificationCenter = DistributedNotificationCenter.default(), cache: URL, session: Session? = nil) {
@@ -29,6 +33,14 @@ final class WandRecordingState {
             isRecording=value["recording"] as? Bool ?? false
         }
         observers.append(center.addObserver(forName:Notification.Name(Self.started),object:nil,queue:.main){[weak self] _ in self?.recordingNotice(true)})
+        observers.append(center.addObserver(forName:Notification.Name(Self.outlineSpeed),object:nil,queue:.main){[weak self] note in
+            guard let number=note.userInfo?["lapsPerSecond"] as? NSNumber,
+                  CFGetTypeID(number) != CFBooleanGetTypeID() else{return}
+            let rate=number.doubleValue
+            guard rate.isFinite, rate>=0 else{return}
+            if WandInputLane.shared.isCurrent { self?.receiveSpeed(rate) }
+            else { WandInputLane.shared.async { [weak self] in self?.receiveSpeed(rate) } }
+        })
         for name in Self.stopped {
             observers.append(center.addObserver(forName:Notification.Name(name),object:nil,queue:.main){[weak self] _ in self?.recordingNotice(false)})
         }
@@ -45,6 +57,10 @@ final class WandRecordingState {
         if active && usesNativeSession {Self.agentFlowIdentity.refreshIfMissing()}
         if !WandInputLane.shared.isCurrent { WandInputLane.shared.async { self.receive(active) }; return }
         receive(active)
+    }
+    private func receiveSpeed(_ speed:Double) {
+        guard isRecording, let owner, session()==owner else{return}
+        onOutlineSpeed?(speed)
     }
     private func receive(_ active: Bool) {
         owner=session()

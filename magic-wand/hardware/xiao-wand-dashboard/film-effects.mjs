@@ -13,7 +13,7 @@ export function drawEffect(ctx,effect,t,id,action) {
   ctx.roundRect(29,96,422,337,[0,0,21,21]);
   ctx.clip();
   // Stationary beats keep their subject visible through a press or release.
-  if(effect==='still'&&['scroll-brake','direct-scroll','early-scroll','native-curve','smooth-page','scroll','scroll-latch','scroll-smoothing','fine-page','flick'].includes(id)){
+  if(effect==='still'&&['relative-brake','scroll-brake','direct-scroll','early-scroll','native-curve','smooth-page','scroll','scroll-latch','scroll-smoothing','fine-page','flick'].includes(id)){
     effect='scroll';
     action='rest';
   }
@@ -194,7 +194,7 @@ function page(c,effect,t,id,action){
   if(action==='hold')distance=id==='fine-page'?0:t*300;
   if(action==='release'||action==='rest')distance=0;
   if(id==='flick')distance*=-1;
-  if(id==='scroll-brake'){
+  if(id==='scroll-brake'||id==='relative-brake'){
     if(action==='scroll')distance=504*(t-.4*t*t);
     if(action==='hold')distance=101*t;
     if(action==='reverse')distance=-340*phase(t,.28,1);

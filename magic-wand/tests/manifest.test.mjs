@@ -88,7 +88,7 @@ test("V3 held-scroll speed range matches the native controller", () => {
   const sustained = pointer.slice(pointer.indexOf("final class WandSustainedScroll"), pointer.indexOf("final class WandHeldScroll"));
   const smooth=t.smoothPageScroll;
   assert.equal(number(/static let nativeRiseSeconds=([\d.]+)/,sustained,"native extra flick rise")*1000,t.nativeScrollCurve.extraFlickRiseMs);
-  assert.equal(t.nativeScrollCurve.default,true);
+  assert.equal(t.nativeScrollCurve.default,false);
   assert.equal(smooth.default,false);
   assert.equal(number(/static let smoothInterval=([\d.]+)/,sustained,"smooth interval")*1000,smooth.intervalMs);
   assert.equal(number(/static let wheelInterval=([\d.]+)/,sustained,"wheel interval")*1000,smooth.wheelIntervalMs);

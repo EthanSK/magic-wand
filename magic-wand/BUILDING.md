@@ -341,14 +341,14 @@ script or installed application is needed.
 
 ## Temporary update work
 
-The private installation workflow can keep an already awake wand reachable while
-preparing changes. Atomically write a same-user mode-0600 `update-work.json` in
-Wand Receiver’s Application Support directory. Its only fields are `version: 1`
-and `expiresAt`: a Unix timestamp no more than one hour ahead. Renew it to one hour from
-each wand development change or feature discussion, and periodically during
-active work. Leave the remaining hour when a reply or installation finishes;
-write zero only for an explicit end/cancel, not ordinary completion. The receiver reports
-the applied `updateWork.active` and `updateWork.expiresAt` in `status.json`.
+Ordinary development, discussion and Receiver installation leave automatic
+deep sleep enabled. If an actual device update needs an asleep Wand, ask for
+one short button press. During a transfer, the private updater can atomically
+write a same-user mode-0600 `update-work.json` in Wand Receiver’s Application
+Support directory. Use version 1 and an `expiresAt` Unix timestamp covering
+the transfer only, at most one hour ahead. Never clear another active transfer.
+When finished, set the expiry to zero and verify `updateWork.active` and
+`updateWork.expiresAt` in `status.json`.
 
 The lease survives receiver replacement, keeps normal dark idle and all input
 unchanged, and prevents automatic deep standby. Expiry or explicit end starts a

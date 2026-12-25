@@ -1,5 +1,5 @@
 // Read the agent's bounded update-work lease; it prevents automatic deep sleep
-// while changes are prepared, without changing mouse input or manual shutdown.
+// during a device transfer, without changing mouse input or manual shutdown.
 import Foundation
 import Darwin
 
@@ -11,8 +11,8 @@ struct WandUpdateWork {
     func active(at now: Double) -> Bool { now.isFinite && now < expiresAt }
 
     /// A lease survives a receiver restart, but never keeps an abandoned wand
-    /// awake indefinitely. A wand change or feature discussion renews it for one hour.
-    /// Finishing a reply leaves the remaining hour in place. Missing, expired or unsafe files mean normal sleep.
+    /// awake indefinitely. Normal development leaves automatic sleep on.
+    /// Missing, expired or unsafe files mean normal sleep.
     static func read(from url: URL, now: Double) -> Double {
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK)
         guard fd >= 0 else { return 0 }

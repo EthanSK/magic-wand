@@ -2616,7 +2616,7 @@ A passing comparison does not establish the cause of a live jump.
 
 ## Renewable development reachability (2026-11-01)
 
-The keep-awake lease is an absolute expiry, not a timer that renews itself. Ethan changed it to one hour after the latest development activity or discussion, retaining the remaining window after a reply. The parser rejects unsafe files and expiries beyond an hour; ordinary dark idle, manual standby and independent offline sleep remain. Inert tests cover the exact hour boundary, over-limit rejection, unchanged-expiry refresh and automatic expiry. This does not diagnose an unexpected power loss or wake an already-off radio.
+The keep-awake lease is an absolute expiry, not a timer that renews itself. The historical one-hour renewal after discussion was retired on 24 December. See BUILDING.md for the current transfer-only policy. The parser rejects unsafe files and expiries beyond an hour; ordinary dark idle, manual standby and independent offline sleep remain. Inert tests cover the exact hour boundary, over-limit rejection, unchanged-expiry refresh and automatic expiry. This does not diagnose an unexpected power loss or wake an already-off radio.
 
 
 ## Sensor continuity is separate from host delivery (receiver 188)

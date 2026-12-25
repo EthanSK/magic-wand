@@ -1273,12 +1273,18 @@ function renderOffset(zero){
   const direction={zero:'No offset.',toward:'Toward you.',away:'Away from you.',arrow:'The arrow shows the offset direction.'}[kind];
   biasTip.textContent=(zero.saved?'Saved':'Current')+' gyro offset · board axes (°/s)\n'+degrees+'\n'+direction+' The view subtracts these rates from the raw readings. The charts stay raw.';
 }
+controlHint(document.querySelector('#delay-budget > summary'),'See what the Receiver measured and which readings didn’t move the pointer.');
+controlHint(document.querySelector('#delay-by-action > summary'),'See when each setting can add a delay and which waits overlap.');
 let delaySource,delayLive,delayEffects;
 function renderDelay(view){
   if(actions===delaySource&&view.live===delayLive)return;
   delaySource=actions;delayLive=view.live;
   const result=delayBreakdown(actions,view);
-  setLabel('delay-total',result.total);setLabel('delay-window',result.sample);
+  setLabel('delay-total',result.average??'—');setLabel('delay-peak',result.peak??'—');
+  setLabel('delay-status',result.average?'Last 10 seconds':result.total);
+  setLabel('delay-window',result.sample);
+  $('delay-counts').hidden=!result.counts;
+  if(result.counts)['still','taps','pixels','other'].forEach((id,i)=>setLabel('delay-'+id,String(result.counts[i])));
   ['queue','process','post'].forEach((part,i)=>setLabel('delay-'+part,result.parts[i]));
   // Don't rebuild links on telemetry updates. A reader may be hovering or using Tab.
   const key=JSON.stringify(result.effects);
@@ -1287,7 +1293,8 @@ function renderDelay(view){
   const list=$('delay-effects');
   list.replaceChildren(...result.effects.map(({id,time,relationship})=>{
     const item=document.createElement('li'),detail=document.createElement('span');
-    detail.textContent=time+' · '+relationship;
+    const when=view.flags.find(f=>f.id===id)?.delay?.when;
+    detail.textContent=[when,time,relationship].filter(Boolean).join(' · ');
     item.append(flagLink(id,false),detail);
     return item;
   }));
@@ -1448,6 +1455,40 @@ let previousReader=null,actionsEpoch=0,restoring=localMode?history.state?.wandDe
 let pendingRevision=null,showedUpdateAt=0,lastEditAt=-Infinity,navigating=false;
 document.addEventListener('input',()=>{lastEditAt=performance.now()});
 const updateNotice=$('debug-update'),reloadButton=$('debug-reload'),reloadView=$('reload-view');
+// Version changes get a room of their own. No animation timer can hold
+// up navigation, a settings write or input. Repeated live samples and
+// ordinary Reload do not start it. Continue a short transition across reload.
+let finishRoom=null,roomDeadline=0,shownRevision=null;
+function showUpdateRoom(revision,until=Date.now()+4300){
+  if(!localMode||!revision||revision===shownRevision||actions?.features?.settings?.values?.updateRoom===false)return;
+  const left=Math.min(4300,until-Date.now());
+  if(!(left>0))return;
+  finishRoom?.();
+  shownRevision=revision;roomDeadline=Date.now()+left;
+  const host=document.createElement('div');
+  host.className='update-gallery';host.setAttribute('aria-hidden','true');
+  document.querySelector('.observatory')?.before(host);
+  if(!host.isConnected)return;
+  const root=document.documentElement;
+  root.setAttribute('data-updating-sky','');
+  document.dispatchEvent(new Event('wand-room-change'));
+  let dispose,done=false;
+  const close=()=>{
+    if(done)return;
+    done=true;clearTimeout(timer);
+    window.removeEventListener('pagehide',close);
+    try{dispose?.()}finally{
+      host.remove();root.removeAttribute('data-updating-sky');finishRoom=null;
+      document.dispatchEvent(new Event('wand-room-change'));
+    }
+  };
+  const timer=setTimeout(close,left);
+  window.addEventListener('pagehide',close);
+  finishRoom=close;
+  import('./update-room.mjs').then(({createUpdateRoom})=>{
+    if(!done)dispose=createUpdateRoom(host);
+  }).catch(()=>{ /* Glossy white CSS fallback. Reload must still work. */ });
+}
 const changingSettings=()=>featureBusy||actionsBusy||!!document.querySelector('dialog[open]');
 // Never write form values to the Receiver while recovering the page.
 // Each tab owns its own navigation state, including the current search.
@@ -1476,7 +1517,7 @@ async function reloadDebug(button=null){
     if(navigating||target!==pendingRevision||changingSettings()||
         (!button&&(performance.now()-lastEditAt<4000||document.querySelector(':active'))))return;
   }
-  const wandDebug={revision:target??pageRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
+  const wandDebug={updatingUntil:target?roomDeadline:0,revision:target??pageRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
     sections:Object.fromEntries([...document.querySelectorAll('details')].filter(sectionKey).map(d=>[sectionKey(d),d.open])),
     graph:document.querySelector('.graph-selected')?.dataset.feature,
     filter:$('flag-filter').value,descriptions:$('flag-descriptions').checked};
@@ -1505,7 +1546,11 @@ function refreshDebug(response){
   const revision=response.headers.get('X-Wand-Debug'),reader=response.headers.get('X-Wand-Reader');
   serverRevision=revision;lastRevisionAt=performance.now();
   const stale=pageRevision && revision && pageRevision!==revision;
-  if(stale && revision!==pendingRevision)showedUpdateAt=performance.now();
+  if(stale && revision!==pendingRevision){
+    showedUpdateAt=performance.now();
+    if(!changingSettings())showUpdateRoom(revision);
+  }
+  if(finishRoom&&actions?.features?.settings?.values?.updateRoom===false)finishRoom();
   pendingRevision=stale?revision:null;
   updateNotice.hidden=!stale;
   setBlocked(reloadView,changingSettings());setBlocked(reloadButton,changingSettings());
@@ -1533,6 +1578,7 @@ function refreshDebug(response){
 function restoreDebug(){
   if(!restoring || !localMeta || !keyPositions || !actions)return;
   const view=restoring;restoring=null;
+  if(view.updatingUntil && view.revision===pageRevision)showUpdateRoom(pageRevision,view.updatingUntil);
   // A newer version may have landed while the browser was navigating.
   const {wandDebug,wandRetry,...other}=history.state;
   if(view.revision===pageRevision)saveView(other);

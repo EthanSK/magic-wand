@@ -11,12 +11,17 @@ test('recording session changes cannot inherit an old recording; native identity
 let center=NotificationCenter()
 var owner:String?="session-one"
 let state=WandRecordingState(center:center,cache:URL(fileURLWithPath:CommandLine.arguments[1]),session:{owner})
-state.start();precondition(!state.isRecording)
+var seen:[Double]=[]
+state.onOutlineSpeed={seen.append($0)}
+func report(_ speed:Any) { center.post(name:Notification.Name(WandRecordingState.outlineSpeed),object:nil,userInfo:["lapsPerSecond": speed]) }
+state.start();report(1.0);precondition(!state.isRecording && seen.isEmpty)
 center.post(name:Notification.Name(WandRecordingState.started),object:nil);precondition(state.isRecording)
-owner="session-two";state.refresh();precondition(!state.isRecording)
+report(true);report("1");report(-1);report(Double.infinity);report(Double.nan)
+report(1.25);precondition(seen == [1.25])
+owner="session-two";report(1.2);precondition(seen == [1.25]);state.refresh();precondition(!state.isRecording)
 center.post(name:Notification.Name(WandRecordingState.started),object:nil);precondition(state.isRecording)
 center.post(name:Notification.Name(WandRecordingState.stopped[0]),object:nil);precondition(!state.isRecording)
-owner=nil;state.refresh()
+report(1);precondition(seen == [1.25]);owner=nil;state.refresh()
 center.post(name:Notification.Name(WandRecordingState.started),object:nil);precondition(!state.isRecording)
 let initial=WandRecordingState.agentFlowSession()
 let start=ProcessInfo.processInfo.systemUptime

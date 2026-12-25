@@ -188,81 +188,56 @@ do {
     print("PASS: calibrated rotation, both reversal signs, acceleration, roll, vertical, gaps, wrap and fallback")
 }
 
-// A native drag takes the first fresh step, even inside a click hold.
-// Check slow selection, ordinary travel and a sharp flick across report rates.
-// No blocked distance reappears as soon as the button goes down.
+// Physical switch time, through lifts, determines the end of a tap.
+// Equal net travel at different rates releases the pointer at the same
+// distance. Opposing bumps and a one-frame kick cannot unlock it.
 for hz in [104,167,208,416] {
- for filtering in [false,true] {
-  let us=1_000_000/hz
-  for speed in [1.5,30.0,110.0] {
-   let f=filter(),reference=filter(),g=WandRecenterGesture()
-   for m in [f,reference] {
-    m.hasDirectPointerSmoothing=false
-    if filtering {m.path = .tuned;m.hasSenseFiltering=true}
-   }
-   _=g.edge(down:true,now:0);_=g.edge(down:false,now:0.08)
-   for i in 1...Int(80000/us) {
-    let at=0.08+Double(i*us)/1e6
-    let parked=f.sample(rawX:14000,rawY:-5000,microseconds:us,held:false,resetState:false,tapGuard:g.tapGuard(at:at,dragging:false))!
-    precondition(parked.x==0 && parked.y==0)
-    _=reference.sample(rawX:14000,rawY:-5000,microseconds:us,held:false,resetState:false,tapGuard:.parked)
-   }
-   _=g.edge(down:true,now:0.17)
-   var travel=0
-   for i in 0..<Int(180000/us) {
-    let at=0.17+Double(i*us)/1e6
-    let guardState=g.tapGuard(at:at,dragging:true)
-    precondition(guardState==nil)
-    func step(_ m:WandMotionFilter,_ block:WandTapGuard?)->WandMotionFilter.Result {
-     m.sample(rawX:Int(-134*speed),rawY:0,microseconds:us,held:false,resetState:false,applyStillness:false,tapGuard:block)!
-    }
-    let a=step(f,guardState),b=step(reference,nil)
-    precondition(a.x==b.x && a.y==b.y)
-    travel+=abs(a.x)
-   }
-   precondition(travel>0)
-  }
- }
-}
-// Use physical press and sample times, independent of delivery cadence.
-// A flick cannot escape between taps. Never replay a suppressed sample,
-// even when pointer smoothing was enabled on the very last reading.
-for hz in [104,167,208,416] {
- for mode in 0...2 {
+ for mode in [0,1,2] {
     let us=1_000_000/hz
-    let f=filter(),g=WandRecenterGesture()
-    f.hasDirectPointerSmoothing=mode==1
-    f.hasDirectPointerStillnessRejection=false
-    if mode==2 {f.path = .tuned;f.hasSenseFiltering=true}
-    func move(_ at:Double,_ value:Int,_ held:Bool=false)->WandMotionFilter.Result {
-        f.sample(rawX:value,rawY:-value,microseconds:us,held:false,resetState:false,
-                 tapGuard:g.tapGuard(at:at,dragging:held))!
+    for speed in [0.0,20.0,55.0] {
+        let f=filter(),g=WandRecenterGesture()
+        f.hasDirectPointerSmoothing=mode==1
+        f.hasDirectPointerStillnessRejection=false
+        if mode==2 {f.path = .tuned;f.hasSenseFiltering=true}
+        func move(_ at:Double,_ rate:Double,_ drag:Bool=false)->Int {
+            f.sample(rawX:Int(134*rate),rawY:0,microseconds:us,held:drag,resetState:false,
+                applyStillness:!drag,tapGuard:g.tapGuard(at:at,dragging:drag))!.x
+        }
+        _=g.edge(down:true,now:0)
+        precondition(g.tapGuard(at:0.05,dragging:true)==nil)
+        _=g.edge(down:false,now:0.08)
+        for i in 1...Int(80000/us) {
+            precondition(move(0.08+Double(i*us)/1e6,i%2==0 ? -90:90)==0)
+        }
+        _=g.edge(down:true,now:0.17)
+        var moved=false
+        for i in 1...Int(190000/us) {
+            let at=Double(i*us)/1e6
+            let delta=move(0.17+at,speed==0 ? (i==1 ? 400:0):speed,true)
+            if at*speed<2.399 {precondition(delta==0)}
+            moved=moved || delta != 0
+        }
+        precondition(moved == (speed>0))
+        _=g.edge(down:false,now:0.37)
+        for i in 1...Int(299000/us) {
+            let delta=move(0.37+Double(i*us)/1e6,i==1 ? 400:0)
+            precondition(delta==0)
+        }
+        precondition(g.tapGuard(at:0.671,dragging:false)==nil)
+        precondition(move(0.68,0)==0,"no catch-up")
     }
-    _=g.edge(down:true,now:0)
-    precondition(g.tapGuard(at:0.05,dragging:true)==nil)
-    _=g.edge(down:false,now:0.08)
-    for i in 1...Int(199_900/us) {
-        let x=move(0.08+Double(i*us)/1e6,45000)
-        precondition(x.x==0 && x.y==0 && x.angularX != 0)
-    }
-    precondition(g.tapGuard(at:0.281,dragging:false)==nil)
-    for _ in 0..<40 {
-        let x=move(0.281,0)
-        precondition(x.x==0 && x.y==0,"no carry from a blocked flick")
-    }
-    precondition(move(0.39,45000).x != 0)
  }
 }
 for gap in [0.070,0.199,0.200,0.201,0.299,0.300,0.301] {
  let g=WandRecenterGesture()
  _=g.edge(down:true,now:-0.04);_=g.edge(down:false,now:0)
- precondition(g.tapGuard(at:0.199,dragging:false) == .parked)
- precondition(g.tapGuard(at:0.200,dragging:false)==nil)
+ precondition(g.tapGuard(at:0.199,dragging:false) != nil)
+ precondition(g.tapGuard(at:0.300,dragging:false)==nil)
  _=g.edge(down:true,now:gap)
  let press=g.tapGuard(at:gap+0.01,dragging:true)
- precondition(press==nil)
- precondition(g.tapGuard(at:gap+0.01,dragging:false) == (gap<=0.300 ? .parked:nil))
- precondition(g.tapGuard(at:gap+0.200,dragging:true)==nil)
+ precondition((press != nil)==(gap<=0.300))
+ precondition(g.tapGuard(at:gap+0.01,dragging:false) == (gap<=0.300 ? WandTapGuard(anchor:gap,repeating:true):nil))
+ precondition(g.tapGuard(at:gap+0.221,dragging:true)==nil)
  g.cancel()
  precondition(g.tapGuard(at:gap+0.05,dragging:true)==nil)
 }
@@ -273,12 +248,12 @@ for padUp in [true,false] {
     _=g.edge(down:true,now:t)
     click.beginEdge(down:true,now:t,travel:0,padLifted:padUp)
     counts.append(click.count(down:true,at:.zero));click.endEdge()
-    if i>0 {precondition(g.tapGuard(at:t+0.05,dragging:false) == .parked)}
+    if i>0 {precondition(g.tapGuard(at:t+0.05,dragging:false) != nil)}
     let up=t+[0.150,0.168,0.088][i]
     _=g.edge(down:false,now:up)
     click.beginEdge(down:false,now:up,travel:0,padLifted:padUp)
     counts.append(click.count(down:false,at:.zero));click.endEdge()
-    precondition(g.tapGuard(at:up+0.001,dragging:false) == .parked)
+    precondition(g.tapGuard(at:up+0.001,dragging:false) != nil)
  }
  precondition(counts == (padUp ? [1,1,2,2,3,3]:[1,1,1,1,3,3]))
 }
@@ -440,5 +415,27 @@ for hz in [104,167,208,416] {
         precondition(dropped==0,"wobble or a brief speed change interrupted sustained aim")
         for _ in 0..<hz/5 { _=s.permits(x:0,y:0,seconds:dt,fastSpeed:2) }
         precondition(!s.continuingAim,"a stop clears the direction")
+    }
+}
+
+// Fine aim continues on uneven, curved travel despite a noisy 60ms
+// window. Rest or balanced wandering has to earn a new direction.
+for hz in [104,167,208,416] {
+    let dt=1/Double(hz)
+    for sign in [-1.0,1.0] {
+        var s=WandPostClickStillness()
+        for _ in 0..<hz/6 { _=s.permits(x:sign*0.5,y:0,seconds:dt,fastSpeed:2) }
+        precondition(s.continuingAim)
+        for i in 0..<hz {
+            let angle=Double(i)*dt*Double.pi/2
+            let step=0.30+0.16*sin(34*Double(i)*dt)
+            let side=i%2==0 ? 0.40 : -0.40
+            _=s.permits(x:sign*(step*cos(angle)-side*sin(angle)),y:step*sin(angle)+side*cos(angle),seconds:dt,fastSpeed:2)
+            precondition(s.continuingAim,"uneven curve at \(hz) sample \(i)")
+        }
+        for i in 0..<hz/3 { _=s.permits(x:i%2==0 ? 0.35:-0.35,y:0,seconds:dt,fastSpeed:2) }
+        precondition(!s.continuingAim && s.active)
+        for _ in 0..<hz/4 { _=s.permits(x:0,y:0,seconds:dt,fastSpeed:2) }
+        precondition(!s.continuingAim && s.active)
     }
 }

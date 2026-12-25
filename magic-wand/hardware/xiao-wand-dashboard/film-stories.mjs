@@ -2,6 +2,48 @@
 // Each beat pairs a caption with a hand action and the effect to illustrate.
 // These are examples, never the live setting, measured motion or a saved result.
 export const stories = {
+  'hud-aim': [
+    ["Hold the bottom left button to open the menu.", "bottom-left", "hud"],
+    ["With the new setting, a smaller movement reaches the same item.", "point", "hud"],
+    ["At one hundred and twenty five percent, you move your wrist a fifth less.", "slow", "hud"],
+    ["Open Wand Settings to change the sensitivity. Switch this off for the original feel.", "point", "hud"],
+    ["Your normal pointer speed stays the same.", "release", "still"],
+  ],
+  'hud-follow-up': [
+    ["Hold the menu button. Keep it down as you aim.", "bottom-left", "hud"],
+    ["Find Select All, just outside Space. The little curved line means the menu can stay open.", "point", "hud"],
+    ["Let go on Select All. Your text is selected, and the menu stays open.", "release", "hud"],
+    ["Move in a little to highlight Space.", "slow", "hud"],
+    ["Press the menu button again to replace the selection with a space.", "bottom-left", "hud"],
+  ],
+  'pulse-speed': [
+    ["Hold the mouse button and start scrolling.", "hold", "light"],
+    ["A slow blue pulse means the page is moving slowly.", "scroll", "light"],
+    ["Flick again. As the page speeds up, the blue pulse gets faster.", "flick", "light"],
+    ["During voice recording, red follows the speed of the rainbow around your screen.", "release", "light"],
+    ["Scroll while you record and both colours share the same light.", "hold", "light"],
+  ],
+  'relative-brake': [
+    ["First, turn on Ease back to slow down. Then hold the mouse button over a page.", "hold", "still"],
+    ["Move down. The Wand remembers the speed of that stroke.", "flick", "flick"],
+    ["Ease back up more slowly. The page keeps moving down, but it slows.", "scroll", "scroll"],
+    ["Pause if you want. Even now, the speed to match is the one you started with.", "hold", "scroll"],
+    ["Move up as fast as your first stroke. Now the page goes up.", "reverse", "scroll"],
+    ["Let go. Your next scroll can start either way.", "release", "still"],
+  ],
+  'better-taps': [
+    ["To centre your pointer, tap the pad twice without clicking the switch.", "point", "pointer"],
+    ["Each touch can now last up to three tenths of a second.", "touch", "contact"],
+    ["Lift your thumb. Touch again within three tenths of a second.", "lift", "contact"],
+    ["When you lift again, the pointer centres right away. If you do that accidentally while aiming, try the shorter limit.", "touch", "centre"],
+  ],
+  'update-room': [
+    ["When a new version of Debug View arrives, watch the background.", "rest", "still"],
+    ["The sky gives way to a white room. That tells you the view is updating.", "still", "still"],
+    ["You can still use the controls. The animation adds no waiting time.", "point", "pointer"],
+    ["After the update, the sky returns. Turn this switch off if you prefer a quieter change.", "rest", "still"],
+  ],
+
   'scroll-direction-lock': [
     ['Hold the mouse button over a page.', 'hold', 'still'],
     ['Move up or down to start scrolling.', 'scroll', 'scroll'],
@@ -14,7 +56,7 @@ export const stories = {
     ['Flick down to scroll quickly.', 'flick', 'flick'],
     ['Ease back up to slow the page, even after a pause.', 'scroll', 'scroll'],
     ['Hold still to keep the lower speed.', 'hold', 'scroll'],
-    ['Flick up firmly to reverse.', 'reverse', 'scroll'],
+    ['Match your starting speed to reverse, or flick firmly if matching is off.', 'reverse', 'scroll'],
     ['Release to stop.', 'release', 'still'],
   ],
   'direct-scroll': [
@@ -127,7 +169,7 @@ export const stories = {
     ['Aim at a small button and hold the Wand steady.', 'point', 'aim'],
     ['Press the mouse button. Your hand may shift slightly.', 'click', 'jitter'],
     ['Small bumps around the click get filtered out.', 'release', 'still'],
-    ['After each tap the pointer stays still for 200 ms.', 'double', 'click'],
+    ['Each tap restarts a hold of up to 300 ms.', 'double', 'click'],
     ['Hold the next press and move steadily to select text.', 'drag', 'drag'],
   ],
   'sensor-step-limit': [

@@ -40,6 +40,33 @@ precondition(!timer.isValid && h.dwellTimer==nil && h.dwell.following)
 precondition(!h.dwell.tick(now:100) && h.senseVirtual?.cancelled==1)
 let centre=CGPoint(x:500,y:400);Harness.events.append(centre);h.settleRecenteredCursor(at:centre)
 precondition(Harness.events==[centre,centre],"no stale point after the centre")
+// A short first press, pad contact, then two more quick presses. The second
+// press already posts down as a possible selection. Exercise lifts both
+// during that press and between presses, without delaying either mouse edge.
+func triplet(protect:Bool, extraEdges:Bool=false, reset:Bool=false, moved:Bool=false)->[Int64] {
+ let h=Harness();h.motionFilter.hasButtonJoltGuard=protect
+ var counts:[Int64]=[]
+ for (i,t) in [0.059,0.074,0.105].enumerated() {
+    let now=Double(i)*0.18
+    let location=CGPoint(x:(moved && i==2) ? 6:0,y:0)
+    h.nativeClicks.beginEdge(down:true,now:now,travel:0)
+    if i==1 {counts.append(h.nativeClicks.count(down:true,at:location))}
+    h.nativeClicks.endEdge()
+    if i==0 || extraEdges {h.invalidatePointerMotion(padContactChanged:true)}
+    h.nativeClicks.beginEdge(down:false,now:now+t,travel:0)
+    if i != 1 {counts.append(h.nativeClicks.count(down:true,at:location))}
+    counts.append(h.nativeClicks.count(down:false,at:location))
+    h.nativeClicks.endEdge()
+    if extraEdges {h.invalidatePointerMotion(padContactChanged:true)}
+    if reset && i==1 {h.invalidatePointerMotion()}
+ }
+ return counts
+}
+precondition(triplet(protect:true)==[1,1,1,1,3,3])
+precondition(triplet(protect:true,extraEdges:true)==[1,1,1,1,3,3])
+precondition(triplet(protect:false).last==1)
+precondition(triplet(protect:true,reset:true).last==1)
+precondition(triplet(protect:true,moved:true).last==1)
 `,['WandPointerControl.swift']);
  const recenter=method('recenterPointer');assert(recenter.indexOf('invalidatePointerMotion()')<recenter.indexOf('CGWarpMouseCursorPosition'));
  const end=method('endScreenshot');assert(end.indexOf('transition(to:')<end.indexOf('invalidatePointerMotion()'),'finish the final drag before cancellation');
