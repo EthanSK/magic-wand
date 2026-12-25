@@ -1,6 +1,12 @@
 {
-  "current": "r135",
+  "current": "r136",
   "versions": [
+    {
+      "id": "r136",
+      "label": "R136 \u00b7 Two keys and removable battery rails",
+      "guide": "../../carbon-rod-holders-r136-open-frame/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r135",
       "label": "R135 \u00b7 Touch board corner guides",

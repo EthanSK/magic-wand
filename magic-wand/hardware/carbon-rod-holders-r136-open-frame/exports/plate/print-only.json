@@ -1,0 +1,24 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "c421d4ad62264f2af303523651ecb59d6caf72ced8175bf210ba44374d904b6c",
+  "file": "R136-Open-Frame-and-Guided-Paddle-A1-mini-PETG-print-only.3mf",
+  "sha256": "5df7c941d216d5e0319ccb679d193a4082ad66df722b8e476f962c1926bc4c59",
+  "gcode_sha256": "d1936895fb1dff15f241dbb59e7aa5368e7463d6dd2293da20e90d81293ff726",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Battery_Rails",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "2a2e0fb70e18ccebbdeda4feb6fb3a713f05ee03f856f45e9a95f4b584facd61",
+    "layout.frame.json": "1510111cd0d5ed2874f1c764068fe3c18d52483982cc37d8b79963f680cab897",
+    "fit.json": "a0eff8945dd91cdbfd5607eb8bb45e60fe5d345a3c006b8584ee9e613c924fb2"
+  }
+}

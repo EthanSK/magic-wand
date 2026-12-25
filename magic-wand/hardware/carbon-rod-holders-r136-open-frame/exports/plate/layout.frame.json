@@ -1,0 +1,373 @@
+{
+  "parent_layout_sha256": "38ddd0c91afd886690543b08fcddf33f4cf47a8ba09a20100e54f5611f29d1a2",
+  "guided_layout_sha256": "78da835d182e0202333f9aa3718e1dd25c02341134e822fccb5a7980b39e453f",
+  "names": [
+    "Long_Hinge_Holder",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Touch_Paddle",
+    "Battery_Rails"
+  ],
+  "parts": {
+    "Long_Hinge_Holder": {
+      "source": "../key-carrier.stl",
+      "source_sha256": "9ed4eeb483bd57b47be09becf336a117e526ca912b3697504b486a311834a91a",
+      "assembly_to_machine": [
+        [
+          0.0,
+          0.0,
+          -1.0,
+          116.5
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          40.3
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          42.05017852783203
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "DFR_Post_Bar": {
+      "adhesion_panel": {
+        "size": [
+          32,
+          18
+        ],
+        "ties": [
+          [
+            0,
+            -1
+          ]
+        ],
+        "tie_width": 2.0
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          156.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          102.61000000000001
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          17.90999984741211
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r125-board-clips/exports/DFR_Post_Bar-assembly.stl",
+      "source_sha256": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3"
+    },
+    "Hinge_Pin": {
+      "pad_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          152.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.7
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          152.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          100.7
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -15.069999694824219
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../Hinge_Pin-assembly.stl",
+      "source_sha256": "f94be050c26a34506f452ef999c4404d5978a8c59c5408c55ec4692420a8d7b4"
+    },
+    "Pin_Clip": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          74.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.49000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6000000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "donor_object_id": "803"
+    },
+    "Pin_Clip_Spare": {
+      "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+      "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+      "assembly_to_machine": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          93.75
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          144.49000024795532
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.6000000238418579
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "donor_layout_sha256": "8c42a1fd435f6ed0c7303e2915ce10680ec8b3c5a576bc7444bfbc39872082b7",
+      "donor_object_id": "805"
+    },
+    "DFR_Clip_Left": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4,
+        "clip_mouth": [
+          0,
+          -1
+        ]
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          159.75
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          176.32999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r132-open-clips/exports/DFR_Clip_Left-assembly.stl",
+      "source_sha256": "71ea8663cdee4b834ec716f6df54015ac2400a6606f3c7bcceaf036e18c98a87"
+    },
+    "DFR_Clip_Right": {
+      "adhesion_panel": {
+        "size": [
+          13.0,
+          13.0
+        ],
+        "ties": [
+          [
+            0,
+            1
+          ]
+        ],
+        "tie_width": 1.4,
+        "clip_mouth": [
+          0,
+          -1
+        ]
+      },
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          161.25
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          176.32999999999998
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          22.299999237060547
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "source": "../../../carbon-rod-holders-r132-open-clips/exports/DFR_Clip_Right-assembly.stl",
+      "source_sha256": "9b4ff6e75047d0cf5395a34e9276402a4f52860d0c7aedb5e092815c35b380db"
+    },
+    "Touch_Paddle": {
+      "source": "../Touch_Paddle-assembly.stl",
+      "source_sha256": "f1f05dbdef011365e0955991fd992c3dc32bbb2dcf6f7203035f0ad9f55d7d62",
+      "assembly_to_machine": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          91.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          103.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          20.100000381469727
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    },
+    "Battery_Rails": {
+      "source": "../Battery_Rails-assembly.stl",
+      "source_sha256": "4007a45e9b0bda05264644e4998a094d3c4ba9700871b7d0090120a5d02de270",
+      "assembly_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          44.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          77.5
+        ],
+        [
+          0.0,
+          -1.0,
+          0.0,
+          42.05
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "development": {
+    "credit": "GPT 6.3 R136",
+    "on": [
+      "Hinge edge pad",
+      "Remove after printing - touch board seat pad"
+    ],
+    "build": "development"
+  },
+  "layout_sha256": "6403f435a530928b93ae627d59f7d808f3ee5b871fb125f31e89d0d57dc45276"
+}

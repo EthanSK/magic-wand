@@ -47,7 +47,7 @@
   {
     "id": "two-key-keep-strength",
     "status": "active",
-    "text": "Cut away unused upper-row material while preserving the previous fit, hand clearance and strength of the remaining parts. Avoid speculative holes in the XIAO or other holders where they could make printing unreliable."
+    "text": "Cut away unused upper-row material, including the large triangular panels above both keys. Open the area immediately to the right of the left key slot below its existing holes where possible while preserving the previous fit, hand clearance and strength of the remaining parts. Avoid speculative holes in the XIAO or other holders where they could make printing unreliable."
   },
   {
     "id": "two-key-long-hinge",
@@ -57,5 +57,30 @@
       "two-key-pivot",
       "two-key-board-pivot"
     ]
+  },
+  {
+    "id": "two-key-open-frame-pair",
+    "status": "active",
+    "text": "For the next two-key trial, pair the lighter fixed carrier with the moving DFRobot paddle with the R135 corner guides. Check both on the same plate with the new longer hinge pin and touch-board fittings."
+  },
+  {
+    "id": "two-key-rail-stop",
+    "status": "active",
+    "text": "On the two-key holder replace the lift bar, its ears and the hanging loops with a rigid stop on the battery support. Minimise upward motion from a sticky thumb without loading the switch at rest. Keep the full downstroke, free release, existing corner guides, high pivot and a clear service path. Lower the cell only where safe. Support both corners at the blind end and the short pack at the mouth with a closer fit. Keep the pouch, protection circuit and leads clear of all moving loads."
+  },
+  {
+    "id": "r134-corner-sag",
+    "status": "evidence",
+    "text": "The inserted pack barely catches the edge of the lower shelf. The corner described as upper left when viewed from underneath and rotated a quarter turn clockwise sags toward the paddle. Check the corners at both ends. Dimensions and amount of sag are unknown."
+  },
+  {
+    "id": "two-key-finger-pin",
+    "status": "active",
+    "text": "Reach the outer sides of the two-key hinge with the pin so a fingertip can start insertion and ejection without a separate tool. Preserve the clip, full hinge travel and easy handling without a snagging projection."
+  },
+  {
+    "id": "r134-paddle-tilt",
+    "status": "evidence",
+    "text": "The fitted paddle appears to tilt. Check roll, yaw and unwanted lift with the overhead stops throughout off-centre presses and release. Distinguish flex, hinge play and the board sliding on its seat. A reduction in physical tilt is unverified."
   }
 ]

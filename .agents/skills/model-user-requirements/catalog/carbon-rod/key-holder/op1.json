@@ -270,5 +270,10 @@
     "id": "op1-lower-guide-relief",
     "status": "active",
     "text": "Relieve the lower guide slightly. Reduce unnecessary hole play where it actually locates the board. Keep pin access, solder and contact clearance, full post insertion and click alignment."
+  },
+  {
+    "id": "op1-retainers-hold",
+    "status": "evidence",
+    "text": "Current two-key assembly with the R134 carrier design. The mouse-switch board retainers seem to stay in place in hand use. Exact fitted revision mix and long-term retention are unverified. Preserve this interface independently of the touch board clips."
   }
 ]

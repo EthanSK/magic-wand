@@ -1,0 +1,19 @@
+{
+  "assembly": "acb5daf59f14f1c1b237927781dd740d09395ef939e5adff29ac3ee8baa0497e",
+  "first_contacts_mm": {
+    "axial -1": 0.15,
+    "axial 1": 0.15,
+    "lift at toes": 0.2,
+    "rear withdrawal": 0.3502,
+    "pin vertical": 0.4004
+  },
+  "rail_slide_gap_mm": 0.11,
+  "perturbed_stations": 72,
+  "minimum_clearances_mm": {
+    "rail seated low": 0.1428243903001487,
+    "pin": 0.24590664822510772,
+    "clip": 0.30986188963001104,
+    "carrier": 0.12919130845467744
+  },
+  "real_retention_verified": false
+}
