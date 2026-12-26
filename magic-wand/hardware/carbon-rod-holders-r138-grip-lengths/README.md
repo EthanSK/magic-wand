@@ -14,7 +14,7 @@ The [R131 grips](../carbon-rod-holders-r131-grip-trials/README.md) have differen
 
 Read the size on the removable foot before peeling it off. Release the cooled part at the base. Support the sleeve while trimming any residual film flush with the rounded underside. The finished grip is free of lettering. For a loose piece, count the rests and measure the sleeve length.
 
-Slide it up the lower end of the rod, with the upturned rest below the little finger. Keep cables outside. Stop if it binds. Turn the smooth side towards the palm. Try the shorter matched pair first, then compare the same number of rests at the other lengths. Check the reach to the keys and black press area, letting go, finger pressure underneath, and whether the sleeve turns unintentionally during use. Recheck the thin sections and contact after repeated fitting.
+Slide it up the lower end of the rod, with the upturned rest below the little finger. Keep cables outside. Stop if it binds. Turn the smooth side towards the palm. Try opposite lengths and rest counts first when available. As the set fills out, hold one feature constant to isolate the effect of the other. Check the reach to the keys and black press area, letting go, finger pressure underneath, and whether the sleeve turns unintentionally during use. Recheck the thin sections and contact after repeated fitting.
 
 ## Verification
 
