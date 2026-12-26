@@ -1,6 +1,12 @@
 {
-  "current": "r136",
+  "current": "r137",
   "versions": [
+    {
+      "id": "r137",
+      "label": "R137 \u00b7 Two keys and fixed battery rails",
+      "guide": "../../carbon-rod-holders-r137-integrated/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r136",
       "label": "R136 \u00b7 Two keys and removable battery rails",

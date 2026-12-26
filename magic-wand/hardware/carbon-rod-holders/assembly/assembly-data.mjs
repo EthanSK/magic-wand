@@ -246,10 +246,55 @@ export function assemblyComponents(guide, combineKeys = false) {
     }
     component.defaultView = viewId;
   }
+  if (combineKeys) groupFittedControls(components);
   return components;
 }
 
+// Ethan checks the two-key holder in his hand. Start with the fitted part,
+// then let him see the battery slide in the same frame. The build sequence
+// and whole rod still start from their original unassembled CAD poses.
+function groupFittedControls(components) {
+  const { keys, press, battery } = components;
+  const fitted = press?.views.press;
+  const insert = battery?.views.battery;
+  const remove = battery?.views.battery_removal;
+  if (!keys?.views.dfr || !fitted || !insert || !remove ||
+      Object.keys(battery.views).length !== 2 || Object.keys(press.views).length !== 1 ||
+      !fitted.actors.carrier?.file || !fitted.actors.battery?.file || fitted.actors.battery.file !== insert.actors.battery?.file ||
+      fitted.actors.carrier.file !== insert.actors.carrier?.file ||
+      Object.keys(fitted.actors).filter(id => /^keycap_\d+$/.test(id)).length !== 2) return;
+
+  const rest = fitted.steps[0].samples[0];
+  const path = [...remove.steps, ...insert.steps];
+  if (path.length !== 2 || !same(rest.battery, path[0].samples[0].battery) ||
+      !same(rest.battery, path[1].samples.at(-1).battery) ||
+      !same(path[0].samples.at(-1).battery, path[1].samples[0].battery) ||
+      path.some(step => step.samples.some(pose => !pose.battery ||
+        posesDiffer({ ...pose, battery: rest.battery }, path[0].samples[0])))) return;
+
+  keys.label = 'Keys and battery';
+  keys.defaultView = 'press';
+  keys.views = {
+    press: { ...fitted, label: 'Fitted keys and touchpad' },
+    battery: {
+      ...fitted, label: 'Remove and refit the battery', note: insert.note,
+      frameBounds: undefined, frameTravel: ['battery'],
+      steps: path.map(step => ({ ...step, samples: step.samples.map(pose =>
+        ({ ...rest, battery: pose.battery })) })),
+    },
+    ...keys.views,
+  };
+  delete components.battery;
+  delete components.press;
+}
+
 export function selectAssemblyComponent(components, requestedComponent, requestedView, combineKeys = false) {
+  // Keep existing battery, removal and press bookmarks usable after grouping.
+  if (!components.battery && components.keys?.views.battery &&
+      (requestedComponent === 'battery_removal' ||
+       (requestedComponent === 'keys' && requestedView === 'battery_removal'))) {
+    return { component: 'keys', view: 'battery' };
+  }
   // Grouped guides previously used component=key to mean the assembled Keys.
   const id = combineKeys && requestedComponent === 'key' ? 'keys' : requestedComponent;
   if (Object.hasOwn(components, id)) {

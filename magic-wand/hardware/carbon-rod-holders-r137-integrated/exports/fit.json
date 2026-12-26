@@ -1,0 +1,212 @@
+{
+  "guide": "63db7ad4cb2539a10bb7e178dd856610ace063608983631272cad3ef5fcb7d6d",
+  "physical_fit_verified": false,
+  "hinge_mm": {
+    "click_end_to_button": 15.0268,
+    "button_to_top": 45.8697,
+    "button_to_axis": 41.7195,
+    "upper_edge_to_axis": 10.3495,
+    "electrode_end_to_axis": 31.6495
+  },
+  "solid_petg_g": {
+    "r136": {
+      "battery_frame_and_hinge": 3.48727,
+      "finger_and_rod": 1.51841,
+      "switch_banks": 1.70549,
+      "braces": 0.39326,
+      "central_deck": 3.11182,
+      "holder": 10.21626,
+      "paddle": 2.13958
+    },
+    "r137": {
+      "battery_frame_and_hinge": 3.15702,
+      "finger_and_rod": 1.44498,
+      "switch_banks": 1.6647,
+      "braces": 0.33619,
+      "central_deck": 2.96985,
+      "holder": 9.57274,
+      "paddle": 2.07651
+    }
+  },
+  "retained": {
+    "mirror_error_guard_mm3": 0.0,
+    "mirror_error_bottom_mm3": 1e-06,
+    "rod": {
+      "before_diameter_mm": {
+        "9.01": 8.2689,
+        "9.3": 7.7591,
+        "9.6": 7.7584,
+        "10.0": 7.7581,
+        "12.2": 7.7591,
+        "15.0": 7.7958,
+        "20.0": 7.7991,
+        "29.06": 8.271,
+        "29.3": 7.9957,
+        "29.6": 7.9958,
+        "31.0": 7.9945,
+        "32.0": 7.9977,
+        "32.4": 8.2476,
+        "32.8": 8.548,
+        "34.0": 8.5478,
+        "36.0": 8.8777
+      },
+      "after_diameter_mm": {
+        "9.01": 8.3545,
+        "9.3": 7.9808,
+        "9.6": 7.758,
+        "10.0": 7.758,
+        "12.2": 7.7591,
+        "15.0": 7.7958,
+        "20.0": 7.7991,
+        "29.06": 8.3121,
+        "29.3": 8.0529,
+        "29.6": 7.8755,
+        "31.0": 7.8746,
+        "32.0": 7.8758,
+        "32.4": 8.2222,
+        "32.8": 8.548,
+        "34.0": 8.5478,
+        "36.0": 8.8777
+      },
+      "split_mm": [
+        1.2775,
+        1.2775
+      ],
+      "slip_torque_tested": false
+    },
+    "contact_error_mm3": 3e-06,
+    "board_play_per_side_mm": [
+      0.14,
+      0.14
+    ]
+  },
+  "op1": {
+    "r136": {
+      "0_plug": 0.43524,
+      "1_plug": 1.5,
+      "2_plug": 1.5,
+      "3_plug": 0.245,
+      "3_housing": 0.495,
+      "left_corner": 0.245,
+      "left_mouth": 0.245,
+      "right_corner": 0.245,
+      "right_mouth": 0.245
+    },
+    "r137": {
+      "0_plug": 0.63704,
+      "1_plug": 1.5,
+      "2_plug": 1.5,
+      "3_plug": 0.245,
+      "3_housing": 0.495,
+      "left_corner": 0.295,
+      "left_mouth": 0.445,
+      "right_corner": 0.445,
+      "right_mouth": 0.445
+    }
+  },
+  "battery": {
+    "lengths_mm": {
+      "22": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1558,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 3.7615,
+          "entrance front roof": 3.122,
+          "entrance rear bed": 4.013,
+          "entrance rear roof": 3.3001
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -3.4
+      },
+      "23": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1558,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 5.7614,
+          "entrance front roof": 5.122,
+          "entrance rear bed": 6.013,
+          "entrance rear roof": 5.2996
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -2.4
+      },
+      "24": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1558,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 7.5049,
+          "entrance front roof": 7.0906,
+          "entrance rear bed": 7.6214,
+          "entrance rear roof": 7.2459
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -1.4
+      },
+      "25": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1558,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 7.7989,
+          "entrance front roof": 7.5732,
+          "entrance rear bed": 7.796,
+          "entrance rear roof": 7.5401
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -0.4
+      },
+      "26": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1558,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 5.799,
+          "entrance front roof": 5.634,
+          "entrance rear bed": 5.799,
+          "entrance rear roof": 5.634
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": 0.6
+      },
+      "27": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1558,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 3.799,
+          "entrance front roof": 3.634,
+          "entrance rear bed": 3.799,
+          "entrance rear roof": 3.634
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": 1.6
+      }
+    },
+    "wire_corridor_mm": 0.71,
+    "pack_measured": false,
+    "pack_minima_mm": {
+      "cap": 1.41834,
+      "sensor": 1.49949,
+      "gravity_plug": 1.84,
+      "connector": 2.0,
+      "sensor_lead": 1.09,
+      "pin_clip": 2.0,
+      "hinge_pin": 2.0,
+      "carrier": 0.21
+    },
+    "slot_mm": [
+      12.3,
+      4.32
+    ]
+  },
+  "motion": "bb7017bc12048318867b95436c864074f95cdcaaf97fb0a7f25f7619f7daac57"
+}

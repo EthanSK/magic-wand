@@ -1,0 +1,58 @@
+{
+  "web_mm": 1.5173,
+  "cross_sections": 96,
+  "board_to_cut_mm": 3.03,
+  "usb_to_cut_mm": 5.511,
+  "previous": {
+    "model_g": 3.00869,
+    "total_g": 6.29,
+    "features_g": {
+      "Bottom surface": 0.0092,
+      "Bridge": 0.01127,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.00253,
+      "Gap infill": 0.00097,
+      "Inner wall": 1.73707,
+      "Internal solid infill": 0.11285,
+      "Outer wall": 1.05129,
+      "Overhang wall": 0.00793,
+      "Prime tower": 3.2083,
+      "Sparse infill": 0.00961,
+      "Top surface": 0.06597
+    },
+    "fitted": {
+      "XIAO_Rod_Holder": "7c627cdf10efb1c2fe57618eec7b520f9abf08378c50614fca801c8b9437b6b7"
+    }
+  },
+  "new": {
+    "model_g": 2.99543,
+    "total_g": 6.28,
+    "features_g": {
+      "Bottom surface": 0.00364,
+      "Custom": 0.07252,
+      "Gap infill": 0.00108,
+      "Inner wall": 1.76207,
+      "Internal solid infill": 0.09162,
+      "Outer wall": 1.06667,
+      "Overhang wall": 0.00793,
+      "Prime tower": 3.2083,
+      "Top surface": 0.06242
+    },
+    "fitted": {
+      "XIAO_Rod_Holder": "7dd2d6761948d69622c1718fc87d8f7f73ea212822e777d48744f1f06008072a"
+    }
+  },
+  "openings": [
+    {
+      "min_printed_radius_mm": 1.1675,
+      "min_tracks": 3,
+      "layers": 12
+    },
+    {
+      "min_printed_radius_mm": 1.166,
+      "min_tracks": 3,
+      "layers": 12
+    }
+  ],
+  "saving_g": 0.01326
+}

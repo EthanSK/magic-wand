@@ -1,0 +1,56 @@
+{
+  "r136": {
+    "model_g": 11.56908,
+    "total_g": 19.96,
+    "features_g": {
+      "Bottom surface": 0.00144,
+      "Bridge": 0.0938,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.01143,
+      "Gap infill": 0.00184,
+      "Inner wall": 6.94479,
+      "Internal solid infill": 0.4485,
+      "Outer wall": 3.61009,
+      "Overhang wall": 0.15631,
+      "Prime tower": 6.40991,
+      "Sparse infill": 0.08952,
+      "Support": 1.72858,
+      "Support interface": 0.11641,
+      "Support transition": 0.06309,
+      "Top surface": 0.21134
+    },
+    "fitted": {
+      "Long_Hinge_Holder": "9ed4eeb483bd57b47be09becf336a117e526ca912b3697504b486a311834a91a",
+      "Touch_Paddle": "f1f05dbdef011365e0955991fd992c3dc32bbb2dcf6f7203035f0ad9f55d7d62",
+      "Hinge_Pin": "f94be050c26a34506f452ef999c4404d5978a8c59c5408c55ec4692420a8d7b4",
+      "Battery_Rails": "4007a45e9b0bda05264644e4998a094d3c4ba9700871b7d0090120a5d02de270"
+    }
+  },
+  "r137": {
+    "model_g": 11.01814,
+    "total_g": 19.14,
+    "features_g": {
+      "Bottom surface": 0.0059,
+      "Bridge": 0.09363,
+      "Custom": 0.07252,
+      "Floating vertical shell": 0.00705,
+      "Gap infill": 0.00204,
+      "Inner wall": 6.5744,
+      "Internal solid infill": 0.59697,
+      "Outer wall": 3.36594,
+      "Overhang wall": 0.14634,
+      "Prime tower": 6.40991,
+      "Sparse infill": 0.00968,
+      "Support": 1.48255,
+      "Support interface": 0.10498,
+      "Support transition": 0.05668,
+      "Top surface": 0.21619
+    },
+    "fitted": {
+      "Long_Hinge_Holder": "f18489c3dd43ca567962ad437fe3bb486297559c3ee38951930efa592a126158",
+      "Touch_Paddle": "241bdfaae49ff6bcd68a4d3157d993c13aab26e18c951c5e82a7d1694e552e4b",
+      "Hinge_Pin": "f94be050c26a34506f452ef999c4404d5978a8c59c5408c55ec4692420a8d7b4"
+    }
+  },
+  "saving_g": 0.5509
+}

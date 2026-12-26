@@ -5,6 +5,7 @@ from zipfile import ZipFile
 from xml.etree import ElementTree as ET
 from hashlib import sha256
 import itertools
+import plate136
 import sys
 import numpy as np
 
@@ -21,9 +22,9 @@ from design111 import PIVOT
 def clean(rows,roles):
     omit=[i for i,r in enumerate(roles) if r.startswith(('Support','Brim','Skirt','Raft','Prime tower'))]
     return rows[~np.isin(rows[:,5],omit)].astype(float)
-def openings(rows,roles,frame):
+def openings(rows,roles,frame,guide=NEW):
     """Check the printed hinge, clip holes and switch walls. — GPT-6.3 Astra"""
-    scene=Scene(NEW,'pin_hinge')
+    scene=Scene(guide,'pin_hinge')
     x,y,z=old.local(rows,frame)
     r,h=rows[:,3]/2,rows[:,4]/2
     geometry=~np.isin(rows[:,5],[i for i,n in enumerate(roles) if n.startswith(('Support','Brim','Skirt','Raft'))])
@@ -83,14 +84,14 @@ def saddle(rows,roles,frame):
     return dict(axle_radius_mm=round(float(hole.min()),4),cell_path_samples=int(track.sum()),seats=seats)
 
 
-def guided(rows,roles,frame,folder):
+def guided(rows,roles,frame,folder,guide=NEW):
     body=clean(rows,roles)
-    result=dict(openings_mm=openings(rows,roles,frame),guides=details(body,frame,folder))
+    result=dict(openings_mm=openings(rows,roles,frame,guide),guides=details(body,frame,folder))
     shift=deepcopy(frame)
     shift['assembly_to_machine'][2][3]-=RISE
     above=body[body[:,7]>RISE+.001].copy()
     above[:,7]-=RISE
-    old.model.NEW=NEW
+    old.model.NEW=guide
     result['oval']=oval(above,shift,folder/'oval.png')
     result['reach']=old.engagement(above,shift)
     result['rails']=old.rails(above,shift,folder/'rail-sections.png')
@@ -127,14 +128,14 @@ def spring_check(rows,frame):
     return data
 
 
-def holder(v,roles,ids,parts,folder):
+def holder(v,roles,ids,parts,folder,*,inspect=inspect_holder,diamonds=DIAMONDS,reference=SOURCE):
     result={}
     for kind,p in paths(v,roles,ids[CARRIER],parts[CARRIER]):
-        result[kind]=inspect_holder(p,kind)
+        result[kind]=inspect(p,kind)
         if kind=='part':
             x,y,z,r=p.T
             core=(z>7.)&(z<11.2)
-            for px,py in DIAMONDS:
+            for px,py in diamonds:
                 assert not (core&(np.hypot(x-px,y-py)<.57+r)).any()
             for side in (-1,1):
                 assert not (core&(np.hypot(x-side*16.5,y-11.4)<1.34+r)).any()
@@ -144,7 +145,7 @@ def holder(v,roles,ids,parts,folder):
     x,y,z=board_coords(carrier,parts[CARRIER])
     # Keep the working mouse switch locator holes and compare with both
     # prior sliced post diameters. Neither post is a DFRobot clip.
-    reference=read(SOURCE.parent/'checks.json')['primary']['holder']
+    reference=read(reference.parent/'checks.json')['primary']['holder']
     for name,(px,py) in zip(('OP1_Rounded_End_Post','OP1_Connector_End_Post'),post.EYES):
         dx,dy=np.asarray(post.b.board_matrix())[:2,:2]@np.vstack((x-px,y-py))
         sel=(abs(dy)<.15)&(z>7.78)&(z<8.90)
@@ -172,7 +173,7 @@ def holder(v,roles,ids,parts,folder):
     return result
 
 
-def section(file,cfg,frame):
+def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder):
     folder=file.parent
     native=read(file.with_suffix('.native.json'))
     assert native['archive_sha256']==sha(file) and native['return_code']==0
@@ -184,19 +185,19 @@ def section(file,cfg,frame):
             (folder/n).write_bytes(z.read('Metadata/'+n))
         import json
         config=json.loads(z.read(checks.PROFILE))
-    checks.native_plate(xml,NAMES)
+    checks.native_plate(xml,recipe.NAMES)
     assert config['printer_model']=='Bambu Lab A1 mini' and config['nozzle_diameter']==['0.4']
     assert config['curr_bed_type']=='Textured PEI Plate' and config['filament_type']==['PETG']
     assert config['nozzle_temperature']==['245'] and config['textured_plate_temp']==['60']
     assert config['extruder_offset']==['0x0']
     assert all(config[k]==cfg[k] for k in ('filament_colour','enable_prime_tower','timelapse_type'))
     raw,ids=program(file)
-    assert set(ids)==set(NAMES)
+    assert set(ids)==set(recipe.NAMES)
     machine=folder/'machine.json'
-    checks.audit(file,LAYOUT,machine,expected=set(NAMES))
+    checks.audit(file,recipe.LAYOUT,machine,expected=set(recipe.NAMES))
     tested=read(machine)
     assert tested['machine']['passed'] and tested['archive_sha256']==sha(file)
-    assert set(tested['parts'])==set(NAMES)
+    assert set(tested['parts'])==set(recipe.NAMES)
     tower=checks.measure(file)
     assert tower['minimum_other_part_gap_first_two_layers_mm']>2
     assert all(not j['unbacked_islands'] for j in tower['root_joints'])
@@ -217,10 +218,11 @@ def section(file,cfg,frame):
     print('Foot',foot,flush=True)
     assert foot['islands']==1 and foot['largest_connected_mm2']>2550
     assert foot['holder_with_pads_mm2']>2000 and foot['y_span_mm']>60
-    record['carrier_pads']=check_pads(v,roles,ids[CARRIER],parts[CARRIER],TIES)
-    record['holder']=holder(v,roles,ids,parts,folder)
-    record['saddle']=saddle(body(RAILS),roles,parts[RAILS])
-    record['guided']=guided(body(PADDLE),roles,parts[PADDLE],folder)
+    record['carrier_pads']=check_pads(v,roles,ids[CARRIER],parts[CARRIER],recipe.TIES)
+    record['holder']=review(v,roles,ids,parts,folder)
+    if RAILS in ids:
+        record['saddle']=saddle(body(RAILS),roles,parts[RAILS])
+    record['guided']=guided(body(PADDLE),roles,parts[PADDLE],folder,guide)
     bounds={}
     for obj in xml.findall('plate/object'):
         name=obj.get('name')
@@ -232,7 +234,7 @@ def section(file,cfg,frame):
         bounds[name]=[(p[:,:2]-p[:,3:4]/2).min(0),(p[:,:2]+p[:,3:4]/2).max(0)]
     assert record['parts'][CARRIER]['second_layer_join_mm2']>2000
     gaps={f'{a} / {b}':round(float(np.linalg.norm(np.maximum(0,
-        np.maximum(bounds[a][0]-bounds[b][1],bounds[b][0]-bounds[a][1])))),3) for a,b in itertools.combinations(NAMES,2)}
+        np.maximum(bounds[a][0]-bounds[b][1],bounds[b][0]-bounds[a][1])))),3) for a,b in itertools.combinations(recipe.NAMES,2)}
     print('Closest',min(gaps.items(),key=lambda t:t[1]),flush=True)
     assert min(gaps.values())>1.
     record['full_width_gaps']=gaps
@@ -240,48 +242,51 @@ def section(file,cfg,frame):
     return record
 
 
-def verify_plate(work):
-    frame=read(LAYOUT.with_suffix('.frame.json'))
-    assert frame['names']==NAMES and frame['layout_sha256']==sha(LAYOUT)
-    assert frame['parent_layout_sha256']==sha(SOURCE) and frame['guided_layout_sha256']==sha(GUIDED)
-    assert read(OUT/'fit.json')['guide']==sha(NEW)
-    assert set(read(NEW)['print_components']['keys'])-set(NAMES)=={'OP1_Rounded_End_Post','OP1_Connector_End_Post'} and set(NAMES)<=set(read(NEW)['print_components']['keys'])
+def verify_plate(work,*,recipe=plate136,guide=NEW,review=holder):
+    directory=guide.parent
+    frame=read(recipe.LAYOUT.with_suffix('.frame.json'))
+    assert frame['names']==recipe.NAMES and frame['layout_sha256']==sha(recipe.LAYOUT)
+    assert frame['parent_layout_sha256']==sha(recipe.SOURCE)
+    if hasattr(recipe,'GUIDED'):
+        assert frame['guided_layout_sha256']==sha(recipe.GUIDED)
+    assert read(directory/'fit.json')['guide']==sha(guide)
+    assert set(read(guide)['print_components']['keys'])-set(recipe.NAMES)=={'OP1_Rounded_End_Post','OP1_Connector_End_Post'} and set(recipe.NAMES)<=set(read(guide)['print_components']['keys'])
     for entry in frame['parts'].values():
-        assert entry['source_sha256']==sha(PLATE/entry['source'])
-    with ZipFile(LAYOUT) as layout:
+        assert entry['source_sha256']==sha(recipe.PLATE/entry['source'])
+    with ZipFile(recipe.LAYOUT) as layout:
         bands=ET.fromstring(layout.read(checks.LAYERS))
-    assert len(bands)==len(NAMES)
+    assert len(bands)==len(recipe.NAMES)
     for obj in bands:
         custom=[tuple(round(float(x),5) for x in (r.get('min_z'),r.get('max_z'),opt.text))
                 for r in obj for opt in r.findall("option[@opt_key='layer_height']")
                 if abs(float(opt.text)-.2)>.0001]
         assert custom==[(1.6,1.74,.14),(1.74,2.,.26)],custom
-    checks.NAMES=verify118.NAMES=NAMES
-    cfg=checks.check_layout(LAYOUT,FIXTURES)
-    baseline=verify118.motion_settings(LAYOUT)
-    report=dict(frame=frame,guide=sha(NEW),physical_fit_verified=False)
+    checks.NAMES=verify118.NAMES=recipe.NAMES
+    cfg=checks.check_layout(recipe.LAYOUT,recipe.FIXTURES)
+    baseline=verify118.motion_settings(recipe.LAYOUT)
+    report=dict(frame=frame,guide=sha(guide),physical_fit_verified=False)
     for phase in ('primary','reopened'):
         file=work/phase/'Complete.gcode.3mf'
         assert verify118.motion_settings(file,baseline['profile'])==baseline
-        report[phase]=section(file,cfg,frame)
-    for name in NAMES:
+        report[phase]=section(file,cfg,frame,recipe=recipe,guide=guide,review=review)
+    for name in recipe.NAMES:
         a,b=[report[t]['parts'][name] for t in ('primary','reopened')]
         assert a['layers']==b['layers']
         for field in ['contact_mm2','second_layer_join_mm2','with_brim_mm2']:
             assert abs(a[field]-b[field])<max(.5,.02*a[field]),(name,field,a,b)
-    save(PLATE/'checks.json',report)
-    files=[PLATE/'checks.json',LAYOUT.with_suffix('.frame.json'),OUT/'fit.json']
-    out=checks.package(work/'primary/Complete.gcode.3mf',PLATE/KIT,set(NAMES),files)
-    receipt=read(PLATE/'print-only.json')
+    save(recipe.PLATE/'checks.json',report)
+    files=[recipe.PLATE/'checks.json',recipe.LAYOUT.with_suffix('.frame.json'),directory/'fit.json']
+    out=checks.package(work/'primary/Complete.gcode.3mf',recipe.PLATE/recipe.KIT,set(recipe.NAMES),files)
+    receipt=read(recipe.PLATE/'print-only.json')
     assert receipt['sha256']==sha(out)
     assert receipt['reviewed_reports_sha256']=={f.name:sha(f) for f in files}
     with ZipFile(out) as z:
         assert z.testzip() is None
         objs=ET.fromstring(z.read('Metadata/slice_info.config')).findall('plate/object')
-        assert sorted(o.get('name') for o in objs)==sorted(NAMES)
+        assert sorted(o.get('name') for o in objs)==sorted(recipe.NAMES)
         assert all(o.get('skipped')=='false' for o in objs)
         assert sha256(z.read('Metadata/plate_1.gcode')).hexdigest()==report['primary']['gcode_sha256']
-    print('Checked',len(NAMES),sha(out),flush=True)
+    print('Checked',len(recipe.NAMES),sha(out),flush=True)
 
 
 if __name__=='__main__':

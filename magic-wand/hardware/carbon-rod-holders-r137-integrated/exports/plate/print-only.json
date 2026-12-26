@@ -1,0 +1,23 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "4e4695c83fad5e29beaa7599c32e6d22bf85b07f23e1dfa9d3448218e80392e5",
+  "file": "R137-Integrated-Rails-and-Touch-Paddle-A1-mini-PETG-print-only.3mf",
+  "sha256": "9a007758a5eba7581382cfafbf0b40a042143fdf198ddf5bec37c1d642b4db7b",
+  "gcode_sha256": "a318b3b679532f9b026a916b16af0f5c3918ee37d8feec7ef17125dae093acb1",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "4387fc490c7a531d6923a7d5ef056fe5f4062e90f11ba0b76888824053bd42cf",
+    "layout.frame.json": "4d2ce9106f6850851aa3a8ac1e608fa4ce26409bda76e99f6f997c28548d2493",
+    "fit.json": "9e39b8e11e1f7fbfc31cc759376102741d49626eb85a8eb023eada65faff7734"
+  }
+}
