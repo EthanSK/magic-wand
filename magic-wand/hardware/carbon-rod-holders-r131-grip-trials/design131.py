@@ -21,7 +21,7 @@ NEW = OUT / 'assembly-guide.json'
 LABEL = 'R131 · Grip trials'
 
 
-def export(name, body, length, top):
+def export(name, body, length, top, *, out=OUT):
     assert len(body.decompose()) == 1
     xyz = np.array(body.bounding_box()).reshape(2,3)
     assert abs(xyz[0,2]) < .001 and abs(xyz[1,2] - length) < .001
@@ -31,7 +31,7 @@ def export(name, body, length, top):
     r110.tight(name,placed)
     # Use the name of the original actor for the first trial, so the existing
     # guide derivation also verifies which component was replaced.
-    dest = OUT / name / 'Lower_Grip-assembly.stl'
+    dest = out / name / 'Lower_Grip-assembly.stl'
     dest.parent.mkdir(exist_ok=True)
     r108.save(dest, placed)
     mesh = trimesh.load_mesh(dest, process=True)
@@ -43,16 +43,16 @@ def export(name, body, length, top):
     radius = np.linalg.norm(vertices[:,(0,2)],axis=1)
     assert 3.87 < min(radius) < 3.97 and max(radius) < 40
     assert abs(mesh.bounds[1,1]-top) < .002
-    return dict(file=dest.relative_to(OUT).as_posix(),sha256=sha(dest),upright=transform.tolist(),
+    return dict(file=dest.relative_to(out).as_posix(),sha256=sha(dest),upright=transform.tolist(),
                 length_mm=length, volume_mm3=round(float(mesh.volume),3), box_mm=xyz.round(3).tolist(),
                 max_radius_mm=round(float(max(radius)),4), bore_radius_mm=round(float(min(radius)),4),
                 windows=int(body.genus()-1), triangles=int(len(mesh.faces)))
 
 
-def module(template, spec, meta, top):
+def module(template, spec, meta, top, *, label=LABEL):
     mod = deepcopy(template)
     mod['actors']['sleeve'].update(file=spec['file'],label=meta['label'])
-    mod.update(status=LABEL,note=meta['cue'])
+    mod.update(status=label,note=meta['cue'])
     bound = int(np.ceil(spec['max_radius_mm']))+3
     for step in mod['steps']:
         pos = [s['sleeve'][7] for s in step['samples']]
@@ -94,12 +94,13 @@ def generate():
                             physical_fit_verified=False))
 
 
-def check_assembly():
-    guide=read(NEW)
-    assert sha(PRIOR)==guide['sources']['parent_guide_sha256']
+def check_assembly(path=NEW, parent=PRIOR):
+    out=path.parent
+    guide=read(path)
+    assert sha(parent)==guide['sources']['parent_guide_sha256']
     for file,digest in guide['sources']['meshes_sha256'].items():
-        assert sha(OUT/file)==digest
-    view=json.loads(subprocess.check_output(['node',HERE/'verify-views.mjs',PRIOR,NEW],text=True))
+        assert sha(out/file)==digest
+    view=json.loads(subprocess.check_output(['node',HERE/'verify-views.mjs',parent,path],text=True))
     # Recompute the lowest occupied Y of every other seated component. The
     # grip travels up to this position. Turning on Y cannot alter the gap.
     extents={}
@@ -107,7 +108,7 @@ def check_assembly():
         if key in ('morphs','grip_sleeve'):
             continue
         actor=view['actors'][key]
-        points=[trimesh.load_mesh(OUT/actor[k],process=False).vertices
+        points=[trimesh.load_mesh(out/actor[k],process=False).vertices
                 for k in ('file','morphFile') if k in actor]
         for g in [actor.get('geometry',{}),*actor.get('morphGeometries',[])]:
             if 'vertices' in g:
@@ -121,7 +122,7 @@ def check_assembly():
     gaps={}
     for item in guide['gripTrials']:
         mod=item.get('module',guide['modules']['grip'])
-        lo,hi=trimesh.load_mesh(OUT/mod['actors']['sleeve']['file'],process=False).bounds[:,1]
+        lo,hi=trimesh.load_mesh(out/mod['actors']['sleeve']['file'],process=False).bounds[:,1]
         samples=np.array([s['sleeve'] for step in mod['steps'] for s in step['samples']]).reshape(-1,3,4)
         assert np.allclose(samples[:,1,:3],[0,1,0]) and np.allclose(samples[:,[0,2],3],0)
         assert np.allclose(np.linalg.det(samples[:,:,:3]),1.)
@@ -131,7 +132,7 @@ def check_assembly():
         assert gap>=2.,(low,gap)
         gaps[item['id']]=round(gap,4)
     return dict(steps=view['steps'],rod_y=rod,closest=low,clearance_mm=gaps,
-                hinge=verify(NEW),rotation_deg=180)
+                hinge=verify(path),rotation_deg=180)
 
 
 if __name__=='__main__':

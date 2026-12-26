@@ -31,7 +31,8 @@ const check = (component,view) => {
   return components[component].views[view];
 };
 const old = assemblyComponents(parent,true).grip.views;
-assert.ok(old['hold-original'] && old.grip);
+const first = parent.gripTrials?.[0]?.id ?? 'original';
+assert.ok(old['hold-'+first] && old.grip);
 assert.equal(components.grip.defaultView,'hold-'+guide.gripTrials[0].id);
 const seen = new Set();
 for (const [i,spec] of guide.gripTrials.entries()) {

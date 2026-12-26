@@ -1,0 +1,119 @@
+{
+  "schema": "optional-parts-1",
+  "fixture": "qualification.3mf",
+  "fixture_sha256": "c86dba220b5644ed9e6413dd0b8fbf0b49dd7b4a5f4adcc965d8b26d066cc789",
+  "qualification": "checks.json",
+  "qualification_sha256": "a245b2ec79a4f267dd67723a4dd22dda9c76388a0fb0d8fb6759db5b85091534",
+  "profile": "e243e1beba072361934c4a3ef85d37cda5c1f17675689771a7596d8d317837f5",
+  "sliced": "ae78bc3f96926a0db9eeff5c20b66756ee599e859ad1717eda93b25487f8276e",
+  "items": {
+    "R138_3x85": {
+      "file": "R138_3x85/Lower_Grip-assembly.stl",
+      "sha256": "3900e264fb7be04c8a76c933929e4408057f74ab920d8881d09ece3b3a409901",
+      "verified": true,
+      "height_mm": 85.0,
+      "rests": 3,
+      "toe_degrees": 43.53,
+      "label": "GPT6.3 R138 3X85",
+      "envelope": [
+        -18.6,
+        -23.1,
+        28.7,
+        23.1
+      ],
+      "gap_mm": 6.0,
+      "grams": 16,
+      "seconds": 7820
+    },
+    "R138_4x85": {
+      "file": "R138_4x85/Lower_Grip-assembly.stl",
+      "sha256": "1f0ff0f765131ce9596a5496da42ee2b334146850b82ba2283cbf7062832cdea",
+      "verified": true,
+      "height_mm": 85.0,
+      "rests": 4,
+      "toe_degrees": 43.53,
+      "label": "GPT6.3 R138 4X85",
+      "envelope": [
+        -18.6,
+        -23.1,
+        28.7,
+        23.1
+      ],
+      "gap_mm": 6.0,
+      "grams": 16,
+      "seconds": 7820
+    },
+    "R138_3x97": {
+      "file": "R138_3x97/Lower_Grip-assembly.stl",
+      "sha256": "fe9e4333a741aac2e517c83d8dfc30d5a528148c2a97b3eaa9b6132f982e6dd0",
+      "verified": true,
+      "height_mm": 97.0,
+      "rests": 3,
+      "toe_degrees": 43.53,
+      "label": "GPT6.3 R138 3X97",
+      "envelope": [
+        -18.6,
+        -23.1,
+        28.7,
+        23.1
+      ],
+      "gap_mm": 6.0,
+      "grams": 18,
+      "seconds": 8924
+    },
+    "R138_4x97": {
+      "file": "R138_4x97/Lower_Grip-assembly.stl",
+      "sha256": "e6898fb44a21e333e51f45e5e1ae175d036251b9af8411b5b250232dfb691c94",
+      "verified": true,
+      "height_mm": 97.0,
+      "rests": 4,
+      "toe_degrees": 43.53,
+      "label": "GPT6.3 R138 4X97",
+      "envelope": [
+        -18.6,
+        -23.1,
+        28.7,
+        23.1
+      ],
+      "gap_mm": 6.0,
+      "grams": 18,
+      "seconds": 8924
+    },
+    "R138_3x109": {
+      "file": "R138_3x109/Lower_Grip-assembly.stl",
+      "sha256": "4a054d7196e3908632613073b90d4b498c23806793c64f1ac968ed755b6e9831",
+      "verified": true,
+      "height_mm": 109.0,
+      "rests": 3,
+      "toe_degrees": 43.53,
+      "label": "GPT6.3 R138 3X109",
+      "envelope": [
+        -18.6,
+        -23.1,
+        28.7,
+        23.1
+      ],
+      "gap_mm": 6.0,
+      "grams": 20,
+      "seconds": 10028
+    },
+    "R138_4x109": {
+      "file": "R138_4x109/Lower_Grip-assembly.stl",
+      "sha256": "5350c4e3328fbe460dfdeb8c882b43767ad9c728011feb55dc1f84fc105b66e8",
+      "verified": true,
+      "height_mm": 109.0,
+      "rests": 4,
+      "toe_degrees": 43.53,
+      "label": "GPT6.3 R138 4X109",
+      "envelope": [
+        -18.6,
+        -23.1,
+        28.7,
+        23.1
+      ],
+      "gap_mm": 6.0,
+      "grams": 20,
+      "seconds": 10028
+    }
+  }
+}

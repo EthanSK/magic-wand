@@ -1,0 +1,343 @@
+{
+  "guide": "7c813346627adb6688a71e5a3c9ad63288b539a7a1f6afd15a7ce3e5036b0ebd",
+  "grips": {
+    "R138_3x85": {
+      "file": "R138_3x85/Lower_Grip-assembly.stl",
+      "sha256": "3900e264fb7be04c8a76c933929e4408057f74ab920d8881d09ece3b3a409901",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 85.0,
+      "volume_mm3": 5026.912,
+      "box_mm": [
+        [
+          -8.149,
+          -7.908,
+          0.0
+        ],
+        [
+          28.01,
+          7.908,
+          85.0
+        ]
+      ],
+      "max_radius_mm": 28.1399,
+      "bore_radius_mm": 3.9187,
+      "windows": 53,
+      "triangles": 264418,
+      "rests": 3,
+      "toe_degrees": 43.53,
+      "projection_mm": 20.4,
+      "underside_past_48deg_mm2": 52.51
+    },
+    "R138_4x85": {
+      "file": "R138_4x85/Lower_Grip-assembly.stl",
+      "sha256": "1f0ff0f765131ce9596a5496da42ee2b334146850b82ba2283cbf7062832cdea",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          105.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 85.0,
+      "volume_mm3": 5282.337,
+      "box_mm": [
+        [
+          -8.149,
+          -7.908,
+          0.0
+        ],
+        [
+          28.01,
+          7.908,
+          85.0
+        ]
+      ],
+      "max_radius_mm": 28.1399,
+      "bore_radius_mm": 3.9187,
+      "windows": 53,
+      "triangles": 270232,
+      "rests": 4,
+      "toe_degrees": 43.53,
+      "projection_mm": 20.4,
+      "underside_past_48deg_mm2": 53.72
+    },
+    "R138_3x97": {
+      "file": "R138_3x97/Lower_Grip-assembly.stl",
+      "sha256": "fe9e4333a741aac2e517c83d8dfc30d5a528148c2a97b3eaa9b6132f982e6dd0",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          117.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 97.0,
+      "volume_mm3": 5402.378,
+      "box_mm": [
+        [
+          -8.149,
+          -7.908,
+          0.0
+        ],
+        [
+          28.01,
+          7.908,
+          97.0
+        ]
+      ],
+      "max_radius_mm": 28.1399,
+      "bore_radius_mm": 3.9178,
+      "windows": 53,
+      "triangles": 284904,
+      "rests": 3,
+      "toe_degrees": 43.53,
+      "projection_mm": 20.4,
+      "underside_past_48deg_mm2": 48.05
+    },
+    "R138_4x97": {
+      "file": "R138_4x97/Lower_Grip-assembly.stl",
+      "sha256": "e6898fb44a21e333e51f45e5e1ae175d036251b9af8411b5b250232dfb691c94",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          117.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 97.0,
+      "volume_mm3": 5658.955,
+      "box_mm": [
+        [
+          -8.149,
+          -7.908,
+          0.0
+        ],
+        [
+          28.01,
+          7.908,
+          97.0
+        ]
+      ],
+      "max_radius_mm": 28.1399,
+      "bore_radius_mm": 3.9178,
+      "windows": 53,
+      "triangles": 290972,
+      "rests": 4,
+      "toe_degrees": 43.53,
+      "projection_mm": 20.4,
+      "underside_past_48deg_mm2": 49.1
+    },
+    "R138_3x109": {
+      "file": "R138_3x109/Lower_Grip-assembly.stl",
+      "sha256": "4a054d7196e3908632613073b90d4b498c23806793c64f1ac968ed755b6e9831",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          129.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 109.0,
+      "volume_mm3": 5855.025,
+      "box_mm": [
+        [
+          -8.149,
+          -7.905,
+          0.0
+        ],
+        [
+          28.01,
+          7.905,
+          109.0
+        ]
+      ],
+      "max_radius_mm": 28.1416,
+      "bore_radius_mm": 3.9178,
+      "windows": 73,
+      "triangles": 316492,
+      "rests": 3,
+      "toe_degrees": 43.53,
+      "projection_mm": 20.4,
+      "underside_past_48deg_mm2": 58.69
+    },
+    "R138_4x109": {
+      "file": "R138_4x109/Lower_Grip-assembly.stl",
+      "sha256": "5350c4e3328fbe460dfdeb8c882b43767ad9c728011feb55dc1f84fc105b66e8",
+      "upright": [
+        [
+          -1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          129.9
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "length_mm": 109.0,
+      "volume_mm3": 6108.654,
+      "box_mm": [
+        [
+          -8.149,
+          -7.905,
+          0.0
+        ],
+        [
+          28.01,
+          7.905,
+          109.0
+        ]
+      ],
+      "max_radius_mm": 28.1416,
+      "bore_radius_mm": 3.9178,
+      "windows": 73,
+      "triangles": 321854,
+      "rests": 4,
+      "toe_degrees": 43.53,
+      "projection_mm": 20.4,
+      "underside_past_48deg_mm2": 59.99
+    }
+  },
+  "assembly": {
+    "steps": 76,
+    "rod_y": [
+      -325.0,
+      175.0
+    ],
+    "closest": "keys_carrier",
+    "clearance_mm": {
+      "3x85": 2.0537,
+      "4x85": 2.0537,
+      "3x97": 2.0537,
+      "4x97": 2.0537,
+      "3x109": 2.0537,
+      "4x109": 2.0537
+    },
+    "hinge": {
+      "click_end_to_button": 15.0268,
+      "button_to_top": 45.8697,
+      "button_to_axis": 41.7195,
+      "upper_edge_to_axis": 10.3495,
+      "electrode_end_to_axis": 31.6495
+    },
+    "rotation_deg": 180
+  },
+  "designer": "GPT 6.3",
+  "physical_fit_verified": false
+}

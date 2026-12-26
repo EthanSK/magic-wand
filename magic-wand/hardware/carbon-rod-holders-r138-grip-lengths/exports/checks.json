@@ -1,0 +1,497 @@
+{
+  "guide": "7c813346627adb6688a71e5a3c9ad63288b539a7a1f6afd15a7ce3e5036b0ebd",
+  "layout": "c86dba220b5644ed9e6413dd0b8fbf0b49dd7b4a5f4adcc965d8b26d066cc789",
+  "reopen_max_change": {
+    "R138_3x85": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "R138_4x85": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "R138_3x97": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "R138_4x97": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "R138_3x109": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "R138_4x109": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "physical_fit_verified": false,
+  "primary": {
+    "gcode": "eab7556423be952dbc07234e8dd3f4fd5f1aee630ba09edc476f36c49273399b",
+    "weight": {
+      "model_g": 38.43307,
+      "total_g": 53.29,
+      "features_g": {
+        "Bottom surface": 2.10926,
+        "Bridge": 0.34433,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.75249,
+        "Gap infill": 0.00738,
+        "Inner wall": 15.00082,
+        "Internal solid infill": 1.65181,
+        "Outer wall": 15.32626,
+        "Overhang wall": 0.00021,
+        "Prime tower": 14.78455,
+        "Sparse infill": 1.65799,
+        "Top surface": 1.5825
+      }
+    },
+    "sections": {
+      "R138_3x85": {
+        "layers": 425,
+        "first_body_join_mm2": 1334.09,
+        "least_join_mm2": 15.44,
+        "bore_min_radius_mm": 3.8929,
+        "smallest_middle_radius_mm": 4.0726,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 52.36,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 10.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.36,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 3X85",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.04845,
+            "ring": 1.12668,
+            "middle": 1.04036
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_4x85": {
+        "layers": 425,
+        "first_body_join_mm2": 1334.13,
+        "least_join_mm2": 17.79,
+        "bore_min_radius_mm": 3.8929,
+        "smallest_middle_radius_mm": 4.0726,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 51.38,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 10.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.31,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 4X85",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.04845,
+            "ring": 1.12668,
+            "middle": 1.04036
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_3x97": {
+        "layers": 485,
+        "first_body_join_mm2": 1334.08,
+        "least_join_mm2": 14.94,
+        "bore_min_radius_mm": 3.8876,
+        "smallest_middle_radius_mm": 4.0762,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 54.41,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 12.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.31,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 3X97",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.13676,
+            "ring": 1.15993,
+            "middle": 1.03627
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_4x97": {
+        "layers": 485,
+        "first_body_join_mm2": 1334.07,
+        "least_join_mm2": 17.18,
+        "bore_min_radius_mm": 3.8877,
+        "smallest_middle_radius_mm": 4.0762,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 53.53,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 12.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.31,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 4X97",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.13676,
+            "ring": 1.15993,
+            "middle": 1.03627
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_3x109": {
+        "layers": 545,
+        "first_body_join_mm2": 1334.27,
+        "least_join_mm2": 16.07,
+        "bore_min_radius_mm": 3.8891,
+        "smallest_middle_radius_mm": 4.0737,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 53.52,
+        "visible_regions": 73,
+        "windows": 73,
+        "longest_opening_mm": 10.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.25,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.528,
+        "credit": "GPT6.3 R138 3X109",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.18139,
+            "ring": 1.08548,
+            "middle": 1.18322
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_4x109": {
+        "layers": 545,
+        "first_body_join_mm2": 1334.26,
+        "least_join_mm2": 17.96,
+        "bore_min_radius_mm": 3.8891,
+        "smallest_middle_radius_mm": 4.0737,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 52.79,
+        "visible_regions": 73,
+        "windows": 73,
+        "longest_opening_mm": 10.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.28,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.528,
+        "credit": "GPT6.3 R138 4X109",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.18139,
+            "ring": 1.08548,
+            "middle": 1.18322
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      }
+    }
+  },
+  "reopened": {
+    "gcode": "eab7556423be952dbc07234e8dd3f4fd5f1aee630ba09edc476f36c49273399b",
+    "weight": {
+      "model_g": 38.43307,
+      "total_g": 53.29,
+      "features_g": {
+        "Bottom surface": 2.10926,
+        "Bridge": 0.34433,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.75249,
+        "Gap infill": 0.00738,
+        "Inner wall": 15.00082,
+        "Internal solid infill": 1.65181,
+        "Outer wall": 15.32626,
+        "Overhang wall": 0.00021,
+        "Prime tower": 14.78455,
+        "Sparse infill": 1.65799,
+        "Top surface": 1.5825
+      }
+    },
+    "sections": {
+      "R138_3x85": {
+        "layers": 425,
+        "first_body_join_mm2": 1334.09,
+        "least_join_mm2": 15.44,
+        "bore_min_radius_mm": 3.8929,
+        "smallest_middle_radius_mm": 4.0726,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 52.36,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 10.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.36,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 3X85",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.04845,
+            "ring": 1.12668,
+            "middle": 1.04036
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_4x85": {
+        "layers": 425,
+        "first_body_join_mm2": 1334.13,
+        "least_join_mm2": 17.79,
+        "bore_min_radius_mm": 3.8929,
+        "smallest_middle_radius_mm": 4.0726,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 51.38,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 10.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.31,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 4X85",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.04845,
+            "ring": 1.12668,
+            "middle": 1.04036
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_3x97": {
+        "layers": 485,
+        "first_body_join_mm2": 1334.08,
+        "least_join_mm2": 14.94,
+        "bore_min_radius_mm": 3.8876,
+        "smallest_middle_radius_mm": 4.0762,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 54.41,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 12.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.31,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 3X97",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.13676,
+            "ring": 1.15993,
+            "middle": 1.03627
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_4x97": {
+        "layers": 485,
+        "first_body_join_mm2": 1334.07,
+        "least_join_mm2": 17.18,
+        "bore_min_radius_mm": 3.8877,
+        "smallest_middle_radius_mm": 4.0762,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 53.53,
+        "visible_regions": 53,
+        "windows": 53,
+        "longest_opening_mm": 12.8,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.31,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.532,
+        "credit": "GPT6.3 R138 4X97",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.13676,
+            "ring": 1.15993,
+            "middle": 1.03627
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_3x109": {
+        "layers": 545,
+        "first_body_join_mm2": 1334.27,
+        "least_join_mm2": 16.07,
+        "bore_min_radius_mm": 3.8891,
+        "smallest_middle_radius_mm": 4.0737,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 53.52,
+        "visible_regions": 73,
+        "windows": 73,
+        "longest_opening_mm": 10.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.25,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.528,
+        "credit": "GPT6.3 R138 3X109",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.18139,
+            "ring": 1.08548,
+            "middle": 1.18322
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      },
+      "R138_4x109": {
+        "layers": 545,
+        "first_body_join_mm2": 1334.26,
+        "least_join_mm2": 17.96,
+        "bore_min_radius_mm": 3.8891,
+        "smallest_middle_radius_mm": 4.0737,
+        "first_layer_reach_mm": 28.569,
+        "maximum_radius_mm": 28.133,
+        "open_pct": 52.79,
+        "visible_regions": 73,
+        "windows": 73,
+        "longest_opening_mm": 10.2,
+        "full_rings": 21,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "surface_finishes": [],
+        "foot_area_mm2": 1707.28,
+        "peel_thickness_mm": 0.2,
+        "min_rim_clearance_mm": 2.528,
+        "credit": "GPT6.3 R138 4X109",
+        "gauges": {
+          "ratios_16x22": {
+            "little": 1.18139,
+            "ring": 1.08548,
+            "middle": 1.18322
+          },
+          "guaranteed_gauge_mm": [
+            15.8,
+            21.725
+          ],
+          "full_gauge_clear": true
+        }
+      }
+    }
+  }
+}

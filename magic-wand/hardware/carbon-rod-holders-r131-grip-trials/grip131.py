@@ -70,6 +70,7 @@ class Grip:
         self.cells = [end + row * step for row, _, _ in risers]
         # Broader roots meet the lower crossings on the long-pitch comb.
         self.comb = key == 'comb'
+        self.root_margin = 1. if self.comb else 1.3
         self.shelves = [(z, CLIMB, half, tip, 5.7 if self.comb else 6.35) for z, (_, half, tip) in zip(self.cells, risers)]
         self.shelves += [flat] if flat else []
         self.reach = max(s[3] for s in self.shelves)
@@ -89,7 +90,7 @@ class Grip:
         for cell in self.cells:
             # A filled diamond carries each climbing rest. It starts on a
             # crossing and widens along two strands, so it needs no support.
-            fill = 4. * (1. - abs(degrees(atan2(y, x))) / g.HALF - abs(z - cell) / self.step) + (1. if self.comb else 1.3)
+            fill = 4. * (1. - abs(degrees(atan2(y, x))) / g.HALF - abs(z - cell) / self.step) + self.root_margin
             skin = b.SHOULDER + b.SWELL * sin(pi * z / self.length) ** 2
             added.append(b.rounded(fill, skin - r, b.OUTER_EDGE))
         if not self.cells:
