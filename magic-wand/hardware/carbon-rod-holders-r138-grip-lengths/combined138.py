@@ -87,12 +87,28 @@ def check_r137(work, offer):
     checks.NAMES = verify118.NAMES = config.NAMES
     settings = checks.check_layout(layout, config.FIXTURES)
     motion = verify118.motion_settings(layout)
+    from tracks137 import study
+    original_sections = read(plate.OUT / 'sections.json')
+    baseline = read(original.parent / 'checks.json')
     report = dict(layout=sha(layout), main=sha(original))
     for phase in ('primary', 'reopened'):
         archive = work / phase / 'Complete.gcode.3mf'
         assert verify118.motion_settings(archive, motion['profile']) == motion
         data = fixed.section(archive, settings, frame, recipe=config,
                              guide=plate.NEW, review=plate.review)
+        # Tower growth is expected. Compare the deposited rail, bearing,
+        # key-window and attachment sections with the same native pass
+        # on the normal job. A changed result needs its own review.
+        reference = baseline[phase]
+        for name in plate.recipe.NAMES:
+            assert data['parts'][name] == reference['parts'][name], name
+        for field in ('carrier_foot', 'carrier_pads', 'guided'):
+            assert data[field] == reference[field], field
+        sections = study(archive)
+        before = original_sections[phase]
+        assert before['archive'] == reference['archive']
+        assert sections == {**before, 'archive': data['archive']}
+        data['main_sections'] = sections
         data['sections'] = appended_sections(offer, archive, config.NAMES)
         data['weight'] = count(archive)
         report[phase] = data
