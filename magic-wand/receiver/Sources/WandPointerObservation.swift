@@ -13,10 +13,13 @@ final class WandPointerObservation {
     init(ownerPID:Int64=Int64(getpid()),onExternal:@escaping (CGEvent)->Void) {
         self.ownerPID=ownerPID;self.onExternal=onExternal
     }
+    // Take the light off a stationary mouse too. These events only give
+    // up the visual effect. The pointer itself still uses movement alone.
+    private static let observed:[CGEventType] = [.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged,
+                                                 .leftMouseDown,.rightMouseDown,.otherMouseDown,.scrollWheel]
     func start()->Bool {
         guard CGPreflightListenEventAccess() else{return false}
-        let types:[CGEventType]=[.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged]
-        let mask=types.reduce(CGEventMask(0)){$0 | (CGEventMask(1)<<$1.rawValue)}
+        let mask=Self.observed.reduce(CGEventMask(0)){$0 | (CGEventMask(1)<<$1.rawValue)}
         guard let tap=CGEvent.tapCreate(tap:.cgSessionEventTap,place:.headInsertEventTap,options:.listenOnly,
             eventsOfInterest:mask,callback:{ _,type,event,context in
                 if let context {Unmanaged<WandPointerObservation>.fromOpaque(context).takeUnretainedValue().receive(type,event)}
@@ -40,7 +43,7 @@ final class WandPointerObservation {
     // Internal so inert fixtures can check filtering without installing an event tap.
     func receive(_ type:CGEventType,_ event:CGEvent) {
         if type == .tapDisabledByTimeout {if let tap {CGEvent.tapEnable(tap:tap,enable:true)};return}
-        guard type == .mouseMoved || type == .leftMouseDragged || type == .rightMouseDragged || type == .otherMouseDragged,
+        guard Self.observed.contains(type),
               event.getIntegerValueField(.eventSourceUnixProcessID) != ownerPID,let copy=event.copy() else{return}
         lock.lock();let isStopped=stopped;lock.unlock()
         guard !isStopped else{return}

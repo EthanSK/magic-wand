@@ -159,7 +159,140 @@ extension WandPointerTrail {
 WandPointerTrail(charged:false).anchoredReplay()
 WandPointerTrail(expanding:false).anchoredReplay()
 WandPointerTrail().anchoredReplay()
+extension WandPointerTrail {
+    func testLift() {
+        let p=CGPoint(x:480,y:220)
+        func frame(_ n:Int=1) {
+            for _ in 0..<n {
+                replayTime+=1.0/120
+                if !awake && posted {wake()} else if awake {tick()}
+            }
+        }
+        func pad(_ down:Bool, recording:Bool=true, valid:Double=12.5, allowed:Bool=true) {
+            configure(allowed:allowed, recording:recording, touching:down, mix:.init(),
+                      liftedUntil: down ? 0 : replayTime+valid)
+        }
+        pad(false);frame(12)
+        precondition(!awake && timer == nil && !posted,"a mic alone has no pointer")
+        pad(true); move(to:p,dragging:false); frame(150)
+        precondition(!burning && !awake)
+        pad(false,valid:0); frame()
+        precondition(!posted && !awake,"unknown pad contact")
+        pad(false); frame(140)
+        precondition(awake && burning && head==p && !streams.empty)
+        var paints=0
+        for _ in 0..<120 {
+            let before=clock
+            frame();if clock != before {paints+=1}
+        }
+        precondition(paints==30,"idle jet updates at 30 Hz")
+        pad(true); frame();precondition(!burning && onPad)
+        frame(220);precondition(!awake && streams.empty && timer==nil)
+        pad(false);frame(8);precondition(burning)
+        pad(false,recording:false);frame();precondition(!burning)
+        frame(220);precondition(!awake && timer==nil)
+        pad(false,valid:0.08);frame(3);precondition(burning)
+        frame(240);precondition(!awake && !burning,"stale touch reading")
+        pad(false);frame(12); externalPointer(at:replayTime);frame()
+        precondition(!awake && !burning && streams.empty && wandPoint==nil)
+        pad(true);pad(false);frame(30)
+        precondition(!awake && !posted,"a pad edge cannot reclaim another mouse")
+        click(at:p);frame();precondition(burning)
+        externalPointer(at:replayTime);frame()
+        scroll(at:p,x:0,y:12);frame();precondition(burning)
+        pad(false,allowed:false);frame()
+        pad(false);frame(240);precondition(!awake && wandPoint==nil)
+        pad(true);move(to:p,dragging:false);pad(false);externalPointer(at:replayTime);frame()
+        precondition(!awake && timer==nil && !posted,"handover before wake")
+        reduced=true;click(at:p);frame();precondition(!awake && !burning)
+        reduced=false;reset()
+    }
+}
+WandPointerTrail(jet:true).testLift()
 extension WandPaintedLight {
+    func testLiftAndAim(_ hz:Int) {
+        let p=CGPoint(x:700,y:180),dt=1/CGFloat(hz)
+        status(recording:true,touching:true,at:p)
+        for _ in 0..<hz {advance(dt)}
+        precondition(empty && !emitting && thrust==0)
+        for i in 0...40 {
+            advance(dt)
+            move(CGPoint(x:100+i*15,y:180),strength:1,broke:i==0,dragging:false)
+        }
+        let trail=frame()
+        precondition(!beads.isEmpty && beads.allSatisfy{$0.mood == .fire})
+        for i in 0..<4 {precondition(trail.tube(i).body.isEmpty)}
+        status(recording:true,touching:false,at:p)
+        var lit=false
+        for _ in 0..<hz/5 { advance(dt);lit = lit || !flames.isEmpty }
+        precondition(lit && emitting && thrust>0.7 && nozzle==p)
+        for _ in 0..<hz*2 {advance(dt)}
+        let fire=frame()
+        precondition(beads.isEmpty && !fire.extent.isNull && !fire.tube(6).body.isEmpty)
+        precondition(motes.allSatisfy{$0.band>=4 && $0.p.y<p.y})
+        status(recording:true,touching:true,at:p)
+        precondition(!emitting)
+        for _ in 0...hz/16 {advance(dt)}
+        precondition(thrust==0)
+        for _ in 0..<hz {advance(dt)}
+        precondition(empty)
+    }
+    // Assess the actual lap and emitted strokes. Equal energy should light
+    // a much smaller space on a tight spiral than on a broad one.
+    func testStorm(_ hand:CGFloat,hot:Bool,x:CGFloat,y:CGFloat,rotation:CGFloat) {
+        let center=CGPoint(x:-430,y:245)
+        status(recording:hot,touching:true,at:center,emitting:false)
+        let c=cos(rotation),s=sin(rotation)
+        var first:CGFloat=0, peak:CGFloat=0, far:CGFloat=0
+        var bursts=0, bursting=false, seeds=Set<Int>()
+        for i in 0...576 {
+            let a=hand * CGFloat(i) * .pi / 24
+            let u=x*cos(a),v=y*sin(a)
+            let p=CGPoint(x:center.x+u*c-v*s,y:center.y+u*s+v*c)
+            advance(1.0/120)
+            move(p,strength:0.72,broke:i==0,dragging:false)
+            let big=echoes.contains{$0.big}
+            if big && !bursting {bursts+=1}
+            bursting=big
+            if i==96 {first=storm}
+            peak=max(peak,storm)
+            if i%12==0 {
+                _=frame()
+                precondition(arcs.count<=12 && echoes.count<=3 && lap.count<=160)
+                for z in arcs {
+                    precondition((z.band>3)==hot)
+                    seeds.insert(z.seed)
+                    let dx=z.b.x-center.x,dy=z.b.y-center.y
+                    let across=(dx*c+dy*s)/x,along=(dy*c-dx*s)/y
+                    precondition(hypot(across,along)<1.6,"outward leap escaped drawn oval")
+                    far=max(far,abs(across))
+                }
+            }
+        }
+        precondition(first<0.2 && peak>0.65 && bursts>=2 && seeds.count>=8 && far>0.78)
+        precondition(abs(footprint.major-x)<3 && abs(footprint.minor-y)<3)
+        precondition(hypot(eye.x-center.x,eye.y-center.y)<3)
+        let size=footprint.major
+        move(CGPoint(x:6600,y:1),strength:1,broke:false,dragging:false)
+        precondition(spell==0 && footprint.major==size,"one stray point cannot enlarge the loop")
+        move(center,strength:0,broke:true,dragging:false)
+        for _ in 0..<360 {advance(1.0/120)}
+        precondition(empty && spell==0 && lap.isEmpty)
+    }
+    func testCooling() {
+        for i in 0...42 {
+            advance(1.0/120)
+            move(CGPoint(x:100+i*13,y:180),strength:1,broke:i==0,dragging:false)
+        }
+        _=frame()
+        let fixed=beads.map{$0.p},first=glints
+        advance(0.04);_=frame()
+        precondition(!first.isEmpty && first.contains{$0>0.05} && glints != first)
+        precondition(Array(fixed.suffix(beads.count))==beads.map{$0.p},"shimmer must not move the path")
+        for _ in 0..<240 {advance(1.0/120)}
+        precondition(empty)
+    }
+
     func testExpansion(_ sign: CGFloat, _ hz: Int, rough: Bool) {
         let steps = hz / 2
         var peaks = [CGFloat](), widths = [Double](), signature = Set<Int>()
@@ -196,6 +329,16 @@ extension WandPaintedLight {
         precondition(spell >= 3)
         move(.zero,strength:0,broke:true,dragging:false)
         precondition(might == 0 && lap.isEmpty)
+    }
+    func testSparseSquare() {
+        // At three turns a second a 60 Hz stream can cut all four corners.
+        for i in 0...200 {
+            let a=CGFloat(i)*CGFloat.pi/10
+            let x=cos(a), y=sin(a), r=40/max(abs(x),abs(y))
+            advance(1.0/60)
+            move(CGPoint(x:r*x,y:r*y),strength:0.7,broke:i==0,dragging:false)
+            precondition(storm==0 && spell==0)
+        }
     }
     func testOtherPaths() {
         for i in 0...720 {
@@ -280,6 +423,27 @@ extension WandPointerTrail {
         precondition(!sendWheel(5,0.05))
         reset()
     }
+    func testMissingRange() {
+        configure(allowed:true,recording:false,touching:true,mix:.init())
+        let origin=CGPoint(x:280,y:90)
+        func lines(_ dx:Double,_ dy:Double,_ time:Double,_ point:CGPoint?=nil)->Bool {
+            replayTime+=time
+            scroll(at:point ?? origin,x:dx,y:dy)
+            wheelQueue.sync {}
+            guard case let .scroll(_,_,_,travelling)?=inbox.last else {fatalError()}
+            return travelling
+        }
+        precondition(lines(-8,0,0.5))
+        precondition(!lines(-8,0,0.04))
+        precondition(lines(8,0,0.04),"horizontal reversal")
+        precondition(lines(0,8,0.15))
+        precondition(!lines(0,8,0.04))
+        precondition(lines(0,8,0.04,CGPoint(x:290,y:90)),"target changed")
+        precondition(lines(0,8,0.15))
+        precondition(lines(0,8,0.04),"no range must not hide the lines")
+        endScrollFeedback()
+        reset()
+    }
     func testCrossing() {
         let left=CGRect(x:-900,y:0,width:900,height:600), right=CGRect(x:0,y:0,width:900,height:600)
         displays=[(left,2),(right,1)]
@@ -319,6 +483,18 @@ for sign:CGFloat in [-1,1] {
 WandPaintedLight(charged:true,expanding:true).testLargeLoops()
 WandPaintedLight(charged:true,expanding:true).testOtherPaths()
 WandPaintedLight(charged:true,expanding:true).testFire()
+for hz in [60,120] {WandPaintedLight(charged:true,expanding:true,jet:true).testLiftAndAim(hz)}
+WandPaintedLight(charged:true,expanding:true,jet:true).testCooling()
+WandPaintedLight(charged:true,expanding:true,jet:true).testOtherPaths()
+WandPaintedLight(charged:true,expanding:true,jet:true).testSparseSquare()
+for sign:CGFloat in [-1,1] {
+    for hot in [false,true] {
+        for (major,minor,tilt) in [(25,25,0.0),(175,175,0.0),(160,54,-0.73)] {
+            WandPaintedLight(charged:true,expanding:true,jet:true).testStorm(sign,hot:hot,
+                x:CGFloat(major),y:CGFloat(minor),rotation:tilt)
+        }
+    }
+}
 WandPaintedLight(charged:true,expanding:true).testEdge()
 WandPaintedLight(charged:true,expanding:true).testBurst()
 WandPaintedLight(charged:true).testBurst()
@@ -328,6 +504,22 @@ for (value,up,down) in [(0.0,true,false),(1.0,false,true),(0.42,false,false),(-1
     let bar=WandScrollRange(minimum:0,maximum:1,value:value)
     precondition(bar.blocked(positive:true)==up && bar.blocked(positive:false)==down)
 }
+// An app can report just its normalized bar value, or a full range.
+// Missing information never makes a target look blocked by itself.
+let top:[AnyObject]=[NSNumber(value:0),NSNull(),NSNull()]
+precondition(WandScrollRange.reported(top,normalized:false)==nil)
+precondition(WandScrollRange.reported(top,normalized:true)!.blocked(positive:true))
+let bottom:[AnyObject]=[NSNumber(value:1),NSNull(),NSNull()]
+precondition(WandScrollRange.reported(bottom,normalized:true)!.blocked(positive:false))
+precondition(WandScrollRange.reported([NSNull(),NSNull(),NSNull()],normalized:true)==nil)
+precondition(WandScrollRange.reported([NSNumber(value:5),NSNumber(value:0),NSNumber(value:12)],normalized:true)!.blocked(positive:false)==false)
+for sign in [1.0,-1.0] {
+    var motion=WandScrollRange.Motion()
+    for _ in 0..<8 {motion.observe(8);precondition(!motion.stopped)}
+    motion.observe(8+sign);motion.observe(8+sign);precondition(!motion.stopped)
+    motion.observe(8+sign);precondition(motion.stopped)
+    motion.observe(8+sign*1.25);precondition(!motion.stopped)
+}
 var probes=0
 let fakeEdges=WandPointerTrail(readRange:{ _,vertical,_ in
     precondition(vertical);probes+=1
@@ -335,6 +527,13 @@ let fakeEdges=WandPointerTrail(readRange:{ _,vertical,_ in
 })
 fakeEdges.testBoundaries()
 precondition(probes==2)
+var rangeRequests=0
+WandPointerTrail(jet:true,readRange:{ _,vertical,_ in
+    rangeRequests+=1
+    guard rangeRequests<3 else {return nil}
+    return WandScrollRange(minimum:0,maximum:1,value:vertical ? 0:1)
+}).testMissingRange()
+precondition(rangeRequests==3)
 WandPointerTrail().testCrossing()
 let fast=WandPointerTrail()
 fast.testBacklog()

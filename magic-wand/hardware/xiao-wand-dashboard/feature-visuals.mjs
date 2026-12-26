@@ -159,6 +159,7 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'free-aim':['A fine correction','Move slowly, then turn slightly. Watch the pointer travel as you line up the last few points.'],
   'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
   'move-hud':['Moving the menu','Drag a card with your mouse. Double-click it to reset.'],
   'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
@@ -282,7 +283,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
-    case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
+    case 'free-aim':case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
     case 'fractional-steps':return [pointer,hand+' · Fractions left over between steps aren’t reported.'];
     case 'acceleration':return [hand,pointer+' · Compare the same turn at different speeds.'];

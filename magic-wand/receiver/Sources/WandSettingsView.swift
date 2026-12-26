@@ -107,7 +107,7 @@ struct WandSettingsView: View {
                 if model.state.facts.isSense {
                     panel("Pointer trail", icon: "sparkles") {
                         toggle(.pointerTrail, "Show trail",
-                               "Move the Wand to leave a trail of light. It turns to fire while recording. Using your mouse or trackpad clears it.")
+                               "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
                         if model.state.flag(.pointerTrail) { WandTrailRack(model: model) }
                     }
                     panel("Wand menu", icon: "circle.grid.3x3") {

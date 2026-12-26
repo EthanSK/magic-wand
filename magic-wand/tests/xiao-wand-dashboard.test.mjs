@@ -1261,9 +1261,23 @@ test('preview menus are session metadata, never another switch or a browser fall
   assert.equal(view().filter(row=>row.version).length,0);
 });
 
-test('the pinned pointer effect keeps its on/off choice from V1 through V4 and back to Latest',async()=>{
+test('fine aim and slow start recovery use separate live choices and share the stillness requirement',()=>{
+ const keys=['freeAimCorrections','slowAimRecovery'];
+ const values={freeAimCorrections:true,slowAimRecovery:false,stillnessVersion:0};
+ const settings={values,defaults:{...values},sessionSupported:keys,sessionSelectable:keys};
+ const facts={device:'sense',controlVersion:3,directPointerStillnessRejection:true,settings,pointerFiltering:false};
+ const cards=()=>receiverFeatures({available:true,ready:true,connected:true,pointerPath:'direct',features:facts}).flags.filter(x=>keys.includes(x.setting));
+ assert.deepEqual(cards().map(x=>x.state),['on','off']);
+ assert(cards().every(x=>!x.large && x.experiment && x.canToggle));
+ Object.assign(values,{freeAimCorrections:false,slowAimRecovery:true});
+ assert.deepEqual(cards().map(x=>x.state),['off','on']);
+ values.stillnessVersion=5;
+ assert(cards().every(x=>x.state==='inactive' && /latest/i.test(x.reason)));
+});
+
+test('the pinned pointer effect keeps its on/off choice from V1 through V5 and back to Latest',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1271,10 +1285,10 @@ test('the pinned pointer effect keeps its on/off choice from V1 through V4 and b
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(featureAge('pointer-trail',1798234880000+60000,true).note,/streams/);
- for(const on of [false,true])for(const v of [1,2,3,4,0]){
+ for(const on of [false,true])for(const v of [1,2,3,4,5,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
-   assert.equal(card().version.current,menu.labels[v?v-1:4]);
+   assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);
  }
 });
 

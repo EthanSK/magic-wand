@@ -301,8 +301,9 @@ for hz in [104.0,208,416] {
 // after the hand has had time to show that it is only wandering. High gain
 // keeps whole-pixel rounding from hiding a leak. — Claude Opus 5.6
 struct Trace {var kept=0,raw=0}
-func compare(_ hz:Double,from:Double,to:Double,_ rate:(Double)->(Double,Double))->Trace {
+func compare(_ hz:Double,from:Double,to:Double,corrections:Bool=false,_ rate:(Double)->(Double,Double))->Trace {
     let gated=WandMotionFilter(),open=WandMotionFilter()
+    gated.hasFreeAimCorrections=corrections
     for f in [gated,open] {precondition(f.configure([0,0,1000,1,0.35,2,18,1.0/3,0.2,0.35,1,1,1]));f.path = .direct}
     open.hasDirectPointerStillnessRejection=false
     var trace=Trace()
@@ -323,6 +324,7 @@ for hz in [20.0,33,104,208,416] {
         ("small sway 2 Hz",0.25,{(0.6*sin(turn*2*$0),0)}),
         ("diagonal sway 2 Hz",0.25,{(0.9*sin(turn*2*$0),0.9*sin(turn*2*$0))}),
         ("slower sway 1.5 Hz",0.5,{(sin(turn*1.5*$0),0)}),
+        ("loop 4 Hz",0.5,{(0.6*sin(turn*4*$0),0.6*cos(turn*4*$0))}),
         ("loop 1.5 Hz",0.5,{(0.8*sin(turn*1.5*$0),0.8*cos(turn*1.5*$0))}),
         ("uneven loop 2 Hz",0.5,{(0.9*sin(turn*2*$0),0.6*cos(turn*2*$0))})
     ]
@@ -331,6 +333,8 @@ for hz in [20.0,33,104,208,416] {
     for (name,limit,rate) in wanders where hz>=100 || !name.contains("10 Hz") {
         let trace=compare(hz,from:1.5,to:6.5,rate)
         let allowed=hz>=100 ? limit:0.6
+        let fine=compare(hz,from:1.5,to:6.5,corrections:true,rate)
+        precondition(fine.raw==trace.raw && Double(fine.kept)<=Double(fine.raw)*allowed,"fine aim: \(name) at \(hz) Hz kept \(fine.kept) of \(fine.raw)")
         print("wander",name,hz,trace.kept,trace.raw)
         precondition(trace.raw>40 && Double(trace.kept)<=Double(trace.raw)*allowed,"\(name) at \(hz) Hz kept \(trace.kept) of \(trace.raw)")
     }
@@ -537,4 +541,68 @@ for hz in [104,167,208,416] {
         precondition(change==(0,0))
         precondition(recovery.extra(x:1,y:0,rateX:1,rateY:0,seconds:dt,aim:(1,0))==(0,0))
     }
+}
+
+// Once the start is over, recovery must not steer the pointer. Compare
+// identical corrections, with and without alternating sideways shake.
+for hz in [104,167,208,416] {
+    func turn(_ y:Int,_ noise:Int,_ recover:Bool,_ gate:Bool=true,_ corrections:Bool=false,_ version:Int=0)->(Int,Int) {
+        let f=WandMotionFilter()
+        precondition(f.configure([0,0,1000,1,0.35,2,18,1.0/3,0.2,0.35,1,1,1]))
+        f.path = .direct
+        f.hasFractionalPointer=true
+        f.hasDirectPointerStillnessRejection=gate
+        f.hasSlowAimRecovery=recover
+        f.hasFreeAimCorrections=corrections;f.stillnessVersion=version
+        var dx=0,dy=0
+        for i in -hz/4..<(hz / 2 * 2) {
+            let r=f.sample(rawX:50,rawY:i<0 ? 0:y+(i%2==0 ? noise : -noise),microseconds:Int((1e6/Double(hz)).rounded()),held:false,resetState:false,freeAim:true)!
+            if i>=0 {dx+=r.x;dy+=r.y}
+        }
+        return (dx,dy)
+    }
+    for sign in [-1,1] {
+        let y=4*sign
+        let direct=turn(y,0,false,false)
+        precondition(direct.1*sign>=9)
+        precondition(turn(y,23,false,true,true)==direct,"carry the actual diagonal through shake")
+        precondition(turn(0,23,false,true,true).1==0,"no sideways creep")
+        precondition(turn(y,23,true,true,true)==turn(y,23,true),"the two experiments must not stack")
+        for revision in 1...5 {
+            precondition(turn(y,23,false,true,true,revision)==turn(y,23,false,true,false,revision))
+        }
+        for recover in [false,true] {
+            precondition(turn(y,0,recover)==direct)
+            precondition(abs(turn(0,23,recover).1)<=1)
+            precondition(turn(y,23,recover)==turn(y,23,false))
+            precondition(turn(12*sign,23,recover).1*sign>0)
+        }
+    }
+}
+
+// A tremor that starts after a quiet spell can look like a sudden deliberate
+// correction. Compare it to a straight start from the very same quiet hand.
+for hz in [104,167,208,416] {
+    func firstStep(corrections:Bool,rotation:Int)->Int? {
+        let f=WandMotionFilter()
+        precondition(f.configure([0,0,1000,1,0.35,2,18,1.0/3,0.2,0.35,1,1,1]))
+        f.path = .direct;f.hasFractionalPointer=true
+        f.hasFreeAimCorrections=corrections;f.hasDirectPointerStillnessRejection=true
+        for i in 0..<(hz*2) {
+            let t=Double(i)/Double(hz)
+            var x=0,y=0
+            if t<0.25 {y=i%2==0 ? 6:-6}
+            else if t<1.25 {
+                if rotation==0 {x=50}
+                else {x=rotation*Int(60*sin(8*Double.pi*t));y=Int(60*cos(8*Double.pi*t))}
+            }
+            let step=f.sample(rawX:x,rawY:y,microseconds:Int((1e6/Double(hz)).rounded()),held:false,resetState:false,freeAim:true)!
+            if step.x != 0 || step.y != 0 {return i}
+        }
+        return nil
+    }
+    for direction in [-1,1] {
+        precondition(firstStep(corrections:true,rotation:direction)==nil,"a circular tremor cannot earn a start")
+    }
+    precondition(firstStep(corrections:true,rotation:0)! < firstStep(corrections:false,rotation:0)!)
 }

@@ -132,7 +132,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
-    private lazy var trail=WandPointerTrail(readRange: WandScrollRange.Probe().read)
+    private lazy var trail=WandPointerTrail(jet:true, readRange: WandScrollRange.Probe(trackContent:true).read)
+    private lazy var lapTrail=WandPointerTrail(readRange: WandScrollRange.Probe().read)
     private lazy var figureTrail=WandPointerTrail(expanding:false, readRange: WandScrollRange.Probe().read)
     private lazy var anchoredTrail=WandPointerTrail(charged:false)
     private lazy var singleTrail=WandPointerTrail(single:true)
@@ -215,7 +216,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var actionPause=WandActionPause()
     var pointerInputPolicy=WandPointerInputPolicy() {
         didSet {
-            if oldValue.touched != pointerInputPolicy.touched { refreshTrailPresence() }
+            if oldValue.touched != pointerInputPolicy.touched || oldValue.touchedAt != pointerInputPolicy.touchedAt {
+                refreshTrailPresence()
+            }
             if hudSession && (oldValue.parkedHUD != pointerInputPolicy.parkedHUD ||
                 oldValue.resumesSelection != pointerInputPolicy.resumesSelection ||
                 oldValue.touchAfterRelease != pointerInputPolicy.touchAfterRelease ||
@@ -584,7 +587,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
@@ -603,6 +606,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // reset as well as startup, even for a switch that is currently off.
         // Switching a flag never chooses a historical implementation.
         let previousDwell=dwell.autoClickVersion
+        motionFilter.hasFreeAimCorrections=debugControlFlags[.freeAimCorrections] == true
         motionFilter.hasSlowAimRecovery=debugControlFlags[.slowAimRecovery] == true
         motionFilter.stillnessVersion=settings.sessionNumber(.stillnessVersion,otherwise:0)
         motionFilter.filteringVersion=settings.sessionNumber(.filteringVersion,otherwise:0)
@@ -891,7 +895,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 colours: debugControlFlags[.hudColours] == true,
                                 powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true)
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : trail) : nil
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : trail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
@@ -901,8 +905,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
 
     private func refreshTrailPresence() {
         guard let active = WandPointerEffects.sink as? WandPointerTrail else {return}
+        // Unknown contact is not a lift. Let even a stationary flame expire
+        // if the board stops sending its normal touch heartbeat.
+        let lifted = pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
+        let until = lifted ? (pointerInputPolicy.touchedAt ?? 0) + WandPointerInputPolicy.touchLifetime : 0
         active.configure(allowed:trailAllowed, recording:recording.isRecording,
-                        touching:pointerInputPolicy.touched == true, mix:trailMix)
+                        touching:pointerInputPolicy.touched == true, mix:trailMix, liftedUntil:until)
     }
 
     func status() {
@@ -2748,7 +2756,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         log("POINTER_OWNERSHIP_OBSERVER","AppKit fallback")
         DispatchQueue.main.async { [weak self] in
             guard let self else{return}
-            let mask:NSEvent.EventTypeMask=[.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged]
+            let mask:NSEvent.EventTypeMask=[.mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged,
+                                              .leftMouseDown,.rightMouseDown,.otherMouseDown,.scrollWheel]
             self.pointerGlobalMonitor=NSEvent.addGlobalMonitorForEvents(matching:mask){[weak self] event in
                 WandInputLane.shared.async {self?.observeExternalPointer(event)}
             }
@@ -2768,6 +2777,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // A late callback from before the Wand stroke must not erase it.
         let time = event.timestamp > 0 && event.timestamp <= now ? event.timestamp : now
         (WandPointerEffects.sink as? WandPointerTrail)?.externalPointer(at:time)
+        // A stationary click or wheel takes the light away but does not
+        // change the position used for the next real cursor movement.
+        switch event.type {
+        case .mouseMoved,.leftMouseDragged,.rightMouseDragged,.otherMouseDragged: break
+        default: return
+        }
         guard pointerOrigin.externalMovement(at:event.timestamp,now:now) else{return}
         // Bounded check for installed review: real mouse input, never the wand.
         if now-pointerExternalLoggedAt>=2 {

@@ -16,6 +16,12 @@ export const stories = {
     ['The click goes to the spot you marked.', 'click', 'click'],
     ['If you scroll instead, nothing gets clicked.', 'scroll', 'scroll'],
   ],
+  'free-aim': [
+    ['Move slowly towards a small button.', 'point', 'aim'],
+    ['Ease sideways to line up with its edge.', 'point', 'aim'],
+    ['Your pointer follows the turn as you make it.', 'point', 'aim'],
+    ['Stop on the button. No extra distance gets added.', 'point', 'aim'],
+  ],
   'slow-aim': [
     ['Rest your thumb on the touchpad.', 'point', 'aim'],
     ['Aim slowly at a small target.', 'point', 'aim'],

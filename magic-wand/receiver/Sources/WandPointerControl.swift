@@ -1046,6 +1046,8 @@ struct WandPostClickStillness {
     private var strokeDistance=0.0
     private var previousRate:(x:Double,y:Double)?
     private var turns:[(at:Double,distance:Double,x:Double,y:Double)]=[]
+    /// The same three turns in a second that need clearer evidence below.
+    var wandering:Bool {turns.count>=3}
     /// A click does not steady the hand, so it keeps the wander memory.
     mutating func arm(){projectedAxis=nil;active=true;coherentMotion=false;coherentDirection=false;continuingAim=false;aimDirection=(0,0);quietFor=0;samples.removeAll(keepingCapacity:true);duration=0}
     mutating func reset(){arm();active=false;forgetWander()}
@@ -1321,6 +1323,99 @@ struct WandSlowAimRecovery {
     }
 }
 
+/// Ethan tried slow aim recovery and wanted it off, with "another feature flag
+/// that actually is what I want". So this never gives distance back later. It
+/// lets the real current step through when the hand is clearly aiming, sooner
+/// than holding still detection can be sure of it:
+/// - A turn straight after slow aiming keeps moving while the new direction
+///   settles, so easing back onto a target doesn't stick for 60 ms.
+/// - A small movement that stands out from the hand's own recent shake starts
+///   after about 25 ms.
+/// It only answers yes or no for this reading. It stores no pointer distance,
+/// steers nothing and waits for nothing. Clicks and rest keep their own
+/// evidence. Three turns in a second is a wander, and it steps aside.
+/// — Claude Opus 5.6
+struct WandFreeAim {
+    /// Seconds of movement that must agree before it counts as a new aim.
+    private static let glance=0.023
+    /// The longest a turn may continue on the strength of the aim before it.
+    private static let carry=0.06
+    /// Filter units a second. Slower starts wait for the usual evidence.
+    private static let aiming=0.25
+    private var recent:[(x:Double,y:Double,seconds:Double,aimed:Bool)]=[]
+    private var span=0.0
+    // Mean squared speed of the hand while it is not aiming. It learns only
+    // from readings that have left `recent`, so a start can't hide itself.
+    private var shake=0.0,watched=0.0
+    private var aimedFor=0.0,trust=0.0
+    private var leading=false,netX=0.0,netY=0.0,path=0.0
+    mutating func reset() {
+        recent.removeAll(keepingCapacity:true);span=0;shake=0;watched=0
+        aimedFor=0;trust=0;leading=false;netX=0;netY=0;path=0
+    }
+    private mutating func learn(_ speed:Double,seconds:Double) {
+        watched+=seconds
+        shake+=(speed*speed-shake)*max(1-exp(-seconds/0.25),seconds/watched)
+    }
+    /// The last few readings, if they agree on a direction and are still going
+    /// that way. One reading can't supply most of it: a knock is not an aim.
+    private func freshRun(x:Double,y:Double)->(x:Double,y:Double,path:Double,pace:Double)? {
+        guard recent.count>=3,span>=Self.glance else{return nil}
+        var sx=0.0,sy=0.0,travel=0.0,largest=0.0
+        for step in recent {
+            let length=hypot(step.x,step.y)
+            sx+=step.x;sy+=step.y;travel+=length;largest=max(largest,length)
+        }
+        let net=hypot(sx,sy)
+        guard net>=0.8*travel,largest<=0.55*travel,x*sx+y*sy>=0.5*net*net/span else{return nil}
+        return (sx,sy,travel,net/span)
+    }
+    /// `confident` and `wandering` come from the stillness check for the same
+    /// reading. This can only add to its answer.
+    mutating func admits(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool,wandering:Bool)->Bool {
+        guard seconds>0 else{return false}
+        let speed=hypot(x,y),fast=speed>=max(0.01,fastSpeed)
+        let aimed=confident && !wandering
+        recent.append((x:x*seconds,y:y*seconds,seconds:seconds,aimed:aimed || fast));span+=seconds
+        while recent.count>3 && span-recent[0].seconds>=Self.glance {
+            let old=recent.removeFirst();span-=old.seconds
+            if !old.aimed {learn(hypot(old.x,old.y)/old.seconds,seconds:old.seconds)}
+        }
+        let fade=exp(-seconds/0.06)
+        netX=netX*fade+x*seconds;netY=netY*fade+y*seconds;path=path*fade+speed*seconds
+        // A quick move already passes, and its recoil hasn't earned a turn.
+        if fast || wandering {aimedFor=0;trust=0;leading=false;return false}
+        if aimed {
+            // A brief moment of confidence earns only a brief turn.
+            aimedFor=min(2*Self.carry,aimedFor+seconds);trust=0.5*aimedFor;leading=false
+            return true
+        }
+        let carried=trust>0
+        trust=max(0,trust-seconds)
+        if trust==0 {aimedFor=0}
+        if leading {
+            // Shake cancels itself out and a stopped hand fades away.
+            leading=hypot(netX,netY)>=0.5*path && path>=0.3*Self.aiming*0.06
+        } else if let run=freshRun(x:x,y:y),run.pace>=Self.aiming {
+            // A small circular tremor can also outrun a quiet hand.
+            // Demand a straight start for early entry only. Once aiming
+            // is clear, a turn need not follow that line. — GPT-6.3 Astra
+            let standsOut=watched>=0.15 && run.pace>=2.5*shake.squareRoot() &&
+                recent.allSatisfy {
+                    let along=$0.x*run.x+$0.y*run.y
+                    // Within about ten degrees either way. This distinguishes
+                    // a straight start from the first arc of a small tremor.
+                    return along >= 0.2*run.pace*run.path*$0.seconds &&
+                        abs($0.x*run.y-$0.y*run.x) <= 0.176*along
+                }
+            if carried || standsOut {
+                leading=true;netX=run.x;netY=run.y;path=run.path
+            }
+        }
+        return leading || carried
+    }
+}
+
 /// Ethan's repeat-click protection is optional. The switch can start a
 /// selection and still be a short second tap. Claim the click immediately,
 /// but ignore hand bumps until the tap ends or the hand moves far enough.
@@ -1414,6 +1509,11 @@ final class WandMotionFilter {
     /// forgets everything, so neither choice can release an old step.
     var hasSlowAimRecovery=false {didSet {if oldValue != hasSlowAimRecovery {reset()}}}
     private var slowAim=WandSlowAimRecovery()
+    /// Small corrections in any direction: the real current step, never pulled
+    /// onto the earlier aim line. Needs Holding still detection on its latest
+    /// version, and slow aim recovery off. Switching it forgets everything.
+    var hasFreeAimCorrections=false {didSet {if oldValue != hasFreeAimCorrections {reset()}}}
+    private var freeCorrections=WandFreeAim()
     // Keep smoothing's blocked contribution out of future pointer steps.
     // The shared signal still feeds HUD movement and click evidence.
     private var tapTravel=WandTapGuard.Displacement()
@@ -1421,11 +1521,11 @@ final class WandMotionFilter {
     private var blockedX=0.0,blockedY=0.0
     func holdAfterAutomaticClick(){
         guard path == .direct || hasSenseFiltering else{return}
-        postClickStillness.arm();slowAim.reset();directX=0;directY=0
+        postClickStillness.arm();slowAim.reset();freeCorrections.reset();directX=0;directY=0
     }
     func cancelPostClickHold(){
         // A touch, recentre or shortcut boundary counts even while moving.
-        slowAim.reset()
+        slowAim.reset();freeCorrections.reset()
         guard postClickStillness.active else{return}
         postClickStillness.reset();directX=0;directY=0
     }
@@ -1463,10 +1563,11 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){steadying.reset();slowAim.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    func reset(){steadying.reset();slowAim.reset();freeCorrections.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
     /// `freeAim`: nothing but the bare pointer owns this reading. Pass false for
     /// a mouse button, scroll, flick, open HUD or lifted thumb. It only affects
-    /// slow aim recovery, which this filter cannot rule out by itself.
+    /// slow aim recovery and free aim corrections, which this filter cannot rule
+    /// out by itself.
     func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil,freeAim:Bool=true)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
@@ -1551,7 +1652,18 @@ final class WandMotionFilter {
         // Outside a coherent intentional stroke, retain the old 2-to-4-unit
         // quiet knee instead of passing a one-frame noise spike at full gain.
         let knee=max(0,min(1,(smoothSpeed-v[5])/max(0.01,v[5])))
-        let continuing = applyStillness && !held && postClickStillness.continuingAim
+        let aiming = applyStillness && !held && postClickStillness.continuingAim
+        let latestStillness=hasDirectPointerStillnessRejection && stillnessVersion==0 && applyStillness && !held
+        // Free aim corrections can only admit this reading's own step. Turning
+        // them off, or any other owner of the reading, leaves `aiming` alone.
+        let corrects=hasFreeAimCorrections && !hasSlowAimRecovery && latestStillness && !filtering && rejectsWobble && freeAim &&
+            tapGuard==nil && blockedX==0 && blockedY==0
+        var continuing=aiming
+        if corrects && dt<=Self.directMaxStep {
+            let admitted=freeCorrections.admits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],
+                confident:aiming,wandering:postClickStillness.wandering)
+            continuing=aiming || admitted
+        } else {freeCorrections.reset()}
         let noiseScale = !rejectsWobble || held || !applyStillness || postClickStillness.coherentDirection || continuing ? 1:knee*knee*(3-2*knee)
         // Direct page travel uses the same evidence of rest as aiming,
         // before pointer acceleration, fractional rounding or screen scaling.
@@ -1563,7 +1675,10 @@ final class WandMotionFilter {
                 let steadied=steadying.apply(x:x,y:y,seconds:dt,fade:blend*blend*(3-2*blend))
                 pointerX=steadied.x;pointerY=steadied.y
             } else {steadying.reset()}
-            if continuing && !filtering && rejectsWobble {
+            // The aim line hides a small correction across it, because a wobble
+            // over the top looks the same for 60 ms. With corrections on, keep
+            // the whole step. A balanced wobble adds up to nothing by itself.
+            if continuing && !filtering && rejectsWobble && !corrects {
                 (pointerX,pointerY)=postClickStillness.aimedStep(x:pointerX,y:pointerY)
             }
             directX+=pointerX*step*gain*v[11]*noiseScale
@@ -1576,7 +1691,6 @@ final class WandMotionFilter {
         // Slow aim recovery adds to a step the pointer is already taking. It
         // cannot start one, and scroll, HUD and click evidence never see it.
         // Whole-step output loses slow travel to rounding, not to stillness.
-        let latestStillness=hasDirectPointerStillnessRejection && stillnessVersion==0 && applyStillness && !held
         let unguarded=freeAim && tapGuard==nil && blockedX==0 && blockedY==0 && (hasFractionalPointer || filtering)
         let slowAiming=smoothSpeed<v[5] && dt<=Self.directMaxStep
         let hiddenJolt=share==0 && speed>=v[5]
