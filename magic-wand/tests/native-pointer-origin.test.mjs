@@ -40,6 +40,7 @@ test('separate rapid batches continue from the wand\'s own last move, never a st
  assert(observe.includes('NSEvent.addGlobalMonitorForEvents')&&observe.includes('NSEvent.addLocalMonitorForEvents'),'global and local passive monitors');
  assert.match(observe,/addLocalMonitorForEvents\(matching:mask\)\{\[weak self\] event in\s+WandInputLane\.shared\.async \{self\?\.observeExternalPointer\(event\)\}\s+return event/,'the passive local monitor hands observation to the input owner and returns every event unchanged');
  const external=method('observeExternalPointer');
+ assert.match(external,/getpid\(\).*?else\{return\}[\s\S]*?externalPointer\(at:time\)[\s\S]*?guard pointerOrigin\.externalMovement/,'clear the effects for other mice even if the Wand has no recent movement');
  assert(external.includes('.eventSourceUnixProcessID')&&external.includes('getpid()'),'the wand\'s own posted events never end its ownership');
  assert(external.includes('let now=ProcessInfo.processInfo.systemUptime')&&external.includes('externalMovement(at:event.timestamp,now:now)'),'NSEvent.timestamp shares the systemUptime clock');
  assert(!external.includes('cg.timestamp')&&!external.includes('.timestamp)/'),'never a raw CGEvent timestamp, which can use another clock');

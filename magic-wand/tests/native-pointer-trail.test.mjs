@@ -98,14 +98,53 @@ extension WandPointerTrail {
         precondition(streams.energy>0.9 && pane.frame==origin)
         drain()
         precondition(timer==nil && !awake && streams.empty)
-        switchedApp();frame();precondition(!streams.empty)
-        drain();precondition(timer==nil)
-        mode(false,true);frame()
-        for _ in 0..<220 {frame()}
-        precondition(awake && !streams.empty && burning && !onPad)
-        mode(true,true);frame(4);precondition(onPad && burning)
-        mode(false,false);drain()
-        precondition(timer==nil && !awake && streams.empty)
+        // Keyboard, regular mouse and microphone activity never wake the trail.
+        switchedApp(); frame()
+        mode(false,true); drain()
+        mode(true,true); drain()
+        precondition(!awake && !posted && timer == nil && streams.empty)
+        frame(4); precondition(onPad && burning && head == p)
+        for _ in 0..<20 {frame(8)}
+        externalPointer(at:replayTime - 0.01) // late report from the preceding mouse stroke
+        precondition(awake && burning)
+        externalPointer(at:replayTime); frame()
+        precondition(!awake && timer == nil && streams.empty && inbox.isEmpty && !burning)
+        for _ in 0..<60 {externalPointer(at:replayTime); frame()}
+        precondition(!posted && !awake)
+        // Returning to the Wand cannot draw a line across the handover.
+        frame(260); precondition(burning && head == p && pace == 0)
+        for _ in 0..<21 {move(to:p,dragging:false);frame()}
+        precondition(!burning)
+        drain(); precondition(!awake && timer == nil && streams.empty)
+        click(at:p);frame();precondition(!burning && !streams.empty)
+        for _ in 0..<24 {
+            externalPointer(at:replayTime)
+            frame(6)
+            precondition(burning && head == p && pace == 0)
+        }
+        frame(4); mode(false,true); frame(); precondition(!burning)
+        drain()
+        mode(true,true)
+        move(to:p,dragging:true)
+        precondition(posted)
+        externalPointer(at:replayTime); frame()
+        precondition(timer == nil && !awake && !posted && inbox.isEmpty)
+        mode(true,false);frame(5);frame(18);mode(true,true);frame()
+        precondition(!burning,"starting a recording cannot relight the last stroke")
+        frame(-7,drag:true);precondition(burning)
+        mode(true,false); frame();precondition(!burning)
+        drain()
+        // Clicks, scrolling and HUD actions don't depend on a previous move.
+        click(at:p); switchedApp(); switchedApp()
+        precondition(inbox.count == 2)
+        frame();precondition(head == p && !streams.empty)
+        externalPointer(at:replayTime)
+        scroll(at:p,x:0,y:30);frame();precondition(!streams.empty)
+        externalPointer(at:replayTime);frame();precondition(!awake && streams.empty)
+        hudAction();externalPointer(at:replayTime);switchedApp();precondition(!posted)
+        hudAction();replayTime+=0.6;switchedApp();precondition(!posted)
+        hudAction();switchedApp();frame();precondition(!streams.empty)
+        drain();precondition(timer==nil && !awake && streams.empty)
         mode(true,true,WandTrailMix(rawValue:0))
         switchedApp();click(at:p);scroll(at:p,x:0,y:30)
         for _ in 0..<16 {frame(-30,drag:true)}
@@ -118,6 +157,7 @@ extension WandPointerTrail {
     }
 }
 WandPointerTrail(charged:false).anchoredReplay()
+WandPointerTrail(expanding:false).anchoredReplay()
 WandPointerTrail().anchoredReplay()
 extension WandPaintedLight {
     func testExpansion(_ sign: CGFloat, _ hz: Int, rough: Bool) {

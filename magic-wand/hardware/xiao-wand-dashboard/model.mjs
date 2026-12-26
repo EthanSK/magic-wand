@@ -282,6 +282,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798310000,'pointer-trail','Only the Wand leaves streams of light. Switching to your mouse clears them.'],
   [1798249251,'pointer-trail','The streams spread out and throw off sparks as you draw circles.'],
   [1798239701,'pointer-trail','Blue streams build up as you circle. The trail turns to lava during recording.'],
   [1798234880,'pointer-trail','The streams stay where you drew them. Adjust individual effects in Settings.'],
@@ -397,7 +398,7 @@ const purposes=Object.freeze({
 // Dated choices and trials are context, never a source of defaults or
 // effective state. Only the native controller can supply those values.
 const decisionHistory=Object.freeze({
-  'pointer-trail':['26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
+  'pointer-trail':['26 Dec 2026 · You saw fire on your regular mouse. Recording now turns a moving Wand trail red and the fire fades when you stop.', '26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
   'press-point':['25 Dec 2026 · On. Remember the press position and wait for release so a scroll or shortcut cannot accidentally click the app.'],
   "smoothing": [
     "29 Oct 2026 · Approved smoothing to steady jagged pointer movement.",
@@ -703,7 +704,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "activityPulses": "On by default. Red pulses only during recording. If Agent Flow stops sharing its speed for two seconds, red goes back to a steady rhythm.",
   "slowAimRecovery":"With Holding still detection on, keep aiming slowly in one direction. The pointer can cover a little of the distance it missed at the start. It stops when you do. Turn this off if you overshoot small targets.",
   "movableHUD":"Drag the Wand menu with the mouse. It remembers where you put it. Double-click to go back above Agent Flow. Off lets clicks pass through to the app behind it.",
-  "pointerTrail":"Drag for a stronger trail. While recording, the fire sits above the pointer. Blue waves show scroll input. When the app reports the end of a scroll area, the speed lines fade. Adjust the effects in Settings. Reduce Motion hides them.",
+  "pointerTrail":"Drag for a stronger trail. While recording, move the Wand to leave a trail of fire. Stop and it fades. Move your mouse or use your trackpad to clear it straight away. Blue waves show scroll input. When the app reports the end of a scroll area, the speed lines fade. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
   "relativeScrollBrake": "On by default when Ease back to slow down is on. Speed up on the way back to reverse quickly. The Wand compares your movement with your first stroke, even after a pause. On Latest, a steady rise towards that speed can turn the page a little sooner. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",

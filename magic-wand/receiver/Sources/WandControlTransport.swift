@@ -179,6 +179,8 @@ final class WandControlTransport {
         outbox.append(Pending(packet:packet,queuedAt:monotonicNow()))
         flushOutbox()
     }
+    // Only a delivered HUD action can explain a subsequent app switch.
+    var onHUDAction: (() -> Void)?
     private func flushOutbox() {
         while let pending=outbox.first {
             guard monotonicNow()-pending.queuedAt<=1 else {discardPendingPersistent();return}
@@ -192,6 +194,8 @@ final class WandControlTransport {
                 }
                 return
             }
+            if let phase = pending.packet["phase"] as? String,
+               phase == "activate" || phase == "choose" || phase == "release" { onHUDAction?() }
             outbox.removeFirst()
         }
     }

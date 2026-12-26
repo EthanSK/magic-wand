@@ -441,6 +441,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.senseVirtual?.setPulseRate(voice:true,rate:rate)
         }
         recording.start()
+        controls.onHUDAction = { (WandPointerEffects.sink as? WandPointerTrail)?.hudAction() }
         // Only an actual foreground change triggers the puff. Don't poll
         // the frontmost process or ask Accessibility on the input path.
         trailActivation = NSWorkspace.shared.notificationCenter.addObserver(
@@ -2764,6 +2765,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // NSEvent.timestamp is seconds since startup, the clock of systemUptime.
         // (A raw HID-level CGEvent timestamp can use another clock; not used.)
         let now=ProcessInfo.processInfo.systemUptime
+        // A late callback from before the Wand stroke must not erase it.
+        let time = event.timestamp > 0 && event.timestamp <= now ? event.timestamp : now
+        (WandPointerEffects.sink as? WandPointerTrail)?.externalPointer(at:time)
         guard pointerOrigin.externalMovement(at:event.timestamp,now:now) else{return}
         // Bounded check for installed review: real mouse input, never the wand.
         if now-pointerExternalLoggedAt>=2 {
@@ -2817,7 +2821,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
             experiment.postedPointerEvent()
-            if !screenshot.ownsPointer {
+            if !screenshot.ownsPointer && newPoint != point {
                 WandPointerEffects.sink?.move(to:newPoint,dragging:buttons != 0)
             }
         }
