@@ -25,7 +25,7 @@
   {
     "id": "op1-board-bearing",
     "status": "active",
-    "text": "Keep the three existing socket holes in the key carrier itself. Support the OP1 board on both sides and directly under the pressed switch. With the switch removed, leave a local opening for the white connector to pass from below beside the installed rod and inside the finger guard.",
+    "text": "Keep the three existing socket holes in the key carrier itself. Support the OP1 board on both sides and directly under the pressed switch. With the switch removed, leave a local opening for the white connector to pass from below beside the installed rod and inside the finger guard. Give the through opening a little extra clearance for the printed edges along the entry path. Keep the switch seat and the working post grip intact.",
     "supersedes": [
       "op1-entry-below"
     ]
@@ -275,5 +275,10 @@
     "id": "op1-retainers-hold",
     "status": "evidence",
     "text": "Current two-key assembly with the R134 carrier design. The mouse-switch board retainers seem to stay in place in hand use. Exact fitted revision mix and long-term retention are unverified. Preserve this interface independently of the touch board clips."
+  },
+  {
+    "id": "r136-op1-entry-resistance",
+    "status": "evidence",
+    "text": "The two-key OP1 assembly just passes through the opening but takes force. Surrounding plastic may be catching. The exact obstruction and any contribution from support residue have not been measured."
   }
 ]

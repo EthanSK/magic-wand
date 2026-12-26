@@ -124,7 +124,7 @@
   {
     "id": "guard-inner-rail-return",
     "status": "active",
-    "text": "Join the arm to the top of the inner battery guard again. Keep the finger contact smooth, preserve the battery route and demonstrate the socket assembly order.",
+    "text": "Join the arm to the top of the inner battery guard again. Keep the finger contact smooth, preserve the battery route and demonstrate the socket assembly order. This connection applies to underside battery designs only.",
     "supersedes": [
       "guard-flat-below-pack"
     ]
@@ -137,6 +137,16 @@
   {
     "id": "guard-level-departure",
     "status": "active",
-    "text": "Leave the battery-side index rest at its own level and curve gradually to the existing fixed inner rail connection. Avoid a raised step at the finger. Keep the battery, plug and wired socket routes clear."
+    "text": "Leave the battery-side index rest at its own level and curve gradually to the existing fixed inner rail connection. Avoid a raised step at the finger. Keep the battery, plug and wired socket routes clear. The inner rail connection applies only to designs still carrying the battery below. Follow two-key-matched-return on top-mounted designs."
+  },
+  {
+    "id": "r136-asymmetric-edge",
+    "status": "evidence",
+    "text": "In the R136 trial the bottom left edge viewed from above felt abrupt compared with the rounded right edge. Lines stood proud on the opposite side. Whether they were part of the model, seams or support remnants is unknown."
+  },
+  {
+    "id": "two-key-matched-return",
+    "status": "active",
+    "text": "With the battery above the two-key holder, match the lower arm attachment to the left one viewed from underneath. Mirror the comfortable bottom right curve onto the bottom left viewed from above. Clear obsolete projections without sacrificing contact protection, two strong roots or wired socket access."
   }
 ]

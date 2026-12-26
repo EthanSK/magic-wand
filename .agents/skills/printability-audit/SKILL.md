@@ -1,6 +1,6 @@
 ---
 name: printability-audit
-description: Before finishing any 3D model, coupon or print project in this repository, assess actual sliced holes, supports, removal access and likely snap points independently of the CAD author. Also use after physical print failures. Keep the design and bought-part interfaces intact.
+description: Before finishing any 3D model, coupon or print project in this repository, assess actual sliced holes, supports, removal access and likely snap or collapse points independently of the CAD author. Also use after physical print failures. Keep the design and bought-part interfaces intact.
 ---
 
 # Printability audit
@@ -37,6 +37,7 @@ User-requested — 2026-11-08: improve speed; “whittle it down to useful requi
 - Exact meshes, complete build list, orientations, printer/material and effective per-object settings.
 - Actual first-layer attachment, floating starts, broad overhangs/bridges and thin features.
 - Every working opening and complete loading/removal route against all actual bead types, including supports, interfaces, transition, brim, raft and CAD helpers. Reject empty/misplaced scans; cleanup-dependent spaces remain obstructed until cleanup.
+- On every part, check whether thin walls can bend, crush or collapse during support removal, fitting and normal handling. Apply the [weak-section check](references/review-checklist.md#examine-likely-snap-points) before accepting lightening cuts.
 - Likely snap points and complete load paths: minimum sections, joint overlap, surviving bead footprints, layer direction and spring freedom. Credit actual prior-layer plastic, not unprinted mesh. Helpers also need realised vertical/sideways gaps, backing and outward removal access.
 
 **One independent coordinator assessment.** Inspect the actual source, slice and visual evidence independently of the CAD author's self-checks. Record actionable failures, evidence, missing coverage and a verdict. Assess existing measurements; run targeted probes for doubts rather than rebuilding a passing audit. After fixes, re-review only invalidated coverage. Do not add a separate model call or council pass merely to repeat this assessment.

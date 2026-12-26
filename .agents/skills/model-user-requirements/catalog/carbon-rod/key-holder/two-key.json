@@ -82,5 +82,15 @@
     "id": "r134-paddle-tilt",
     "status": "evidence",
     "text": "The fitted paddle appears to tilt. Check roll, yaw and unwanted lift with the overhead stops throughout off-centre presses and release. Distinguish flex, hinge play and the board sliding on its seat. A reduction in physical tilt is unverified."
+  },
+  {
+    "id": "r136-rail-collapse",
+    "status": "evidence",
+    "text": "On the R136 two-key trial the user reports strings around supports, a blocked battery-rail joint and collapse of the thin separate holder. The battery retention friction itself felt right. The failed cross section and cause have not been measured."
+  },
+  {
+    "id": "two-key-fixed-rails",
+    "status": "active",
+    "text": "Attach the overhead battery holder directly to the fixed two-key carrier. Remove the separate sliding rail joint. Preserve the battery’s easy sliding friction fit, supporting both ends without squeezing the cell. Check actual printed wall continuity, strength after cleanup and access to insert and remove the paddle, pin, clip, cable and pack with fixed rails. Use the R134/R135 fixed touch-side mounting as the reference. Let the rigid underside stop the paddle with only the running gap needed for return. The pack alone slides. Keep the centre clear during installation. Fit the wired touchpad and hinge first. Slide the battery across the top last. Keep any load on the rigid side supports."
   }
 ]
