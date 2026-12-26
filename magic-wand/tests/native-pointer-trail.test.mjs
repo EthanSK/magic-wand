@@ -120,6 +120,57 @@ extension WandPointerTrail {
 WandPointerTrail(charged:false).anchoredReplay()
 WandPointerTrail().anchoredReplay()
 extension WandPaintedLight {
+    func testExpansion(_ sign: CGFloat, _ hz: Int, rough: Bool) {
+        let steps = hz / 2
+        var peaks = [CGFloat](), widths = [Double](), signature = Set<Int>()
+        var peak: CGFloat = 0, width: Double = 0
+        for i in 0...steps*12 {
+            let a = sign * CGFloat(i % steps) * 2 * .pi / CGFloat(steps)
+            let radius = rough ? 150 + 9 * sin(3 * a) : 150
+            let p = CGPoint(x:410+radius*cos(a),y:320+(rough ? 0.78 : 1)*radius*sin(a))
+            advance(1 / CGFloat(hz))
+            move(p,strength:1,broke:i==0,dragging:false)
+            if i % 4 == 0 { _ = frame() }
+            precondition(lap.count <= 160 && motes.count <= 64 && runes.isEmpty)
+            guard let b = beads.last else { continue }
+            peak = max(peak,hypot(b.lift.dx,b.lift.dy))
+            width = max(width,b.girth[0])
+            if i % steps == steps/2 { signature.insert(Int(b.side[1]*10000)) }
+            if i % steps == 0 {
+                peaks.append(peak); widths.append(width); peak = 0; width = 0
+            }
+        }
+        precondition(signature.count >= 11 && spell >= 11)
+        precondition(peaks[2] > 12 && peaks[10] > peaks[2]*1.4)
+        precondition(widths[10] > widths[0]*1.25)
+        precondition(frame().violet)
+        for _ in 0..<hz*3 { advance(1 / CGFloat(hz)) }
+        precondition(empty && spell == 0 && lap.isEmpty)
+    }
+    func testLargeLoops() {
+        for i in 0...720 {
+            let angle = CGFloat(i) * .pi / 120
+            advance(1.0/120)
+            move(CGPoint(x:700+630*cos(angle),y:700+630*sin(angle)),strength:1,broke:i==0,dragging:false)
+        }
+        precondition(spell >= 3)
+        move(.zero,strength:0,broke:true,dragging:false)
+        precondition(might == 0 && lap.isEmpty)
+    }
+    func testOtherPaths() {
+        for i in 0...720 {
+            let a = CGFloat(i) * .pi / 30
+            let x = cos(a), y = sin(a), extent = max(abs(x),abs(y))
+            let shapes = [CGPoint(x:160*x,y:100*sin(2*a)),CGPoint(x:170*x/extent,y:170*y/extent),
+                          CGPoint(x:160*x,y:120*sin(7*a)),CGPoint(x:10*x,y:10*y),
+                          CGPoint(x:130*sin(a),y:0),CGPoint(x:140*x,y:140*y)]
+            let index = i / 120
+            if index >= shapes.count { break }
+            advance(1.0/120)
+            move(shapes[index],strength:1,broke:i%120==0 || (index==5 && i%30==0),dragging:false)
+            precondition(spell == 0 && lap.count <= 160 && runes.isEmpty,"charged a non-circle " + String(index) + " sample " + String(i))
+        }
+    }
     func testCircles(sign:CGFloat, jitter:Bool) {
         for i in 0...720 {
             let angle = sign * CGFloat(i) * .pi / 30
@@ -217,9 +268,19 @@ extension WandPointerTrail {
     }
 }
 for sign:CGFloat in [-1,1] {
+    for rate in [60,120,240] {
+        for uneven in [false,true] {
+            WandPaintedLight(charged:true,expanding:true).testExpansion(sign,rate,rough:uneven)
+        }
+    }
     WandPaintedLight(charged:true).testCircles(sign:sign,jitter:false)
     WandPaintedLight(charged:true).testCircles(sign:sign,jitter:true)
 }
+WandPaintedLight(charged:true,expanding:true).testLargeLoops()
+WandPaintedLight(charged:true,expanding:true).testOtherPaths()
+WandPaintedLight(charged:true,expanding:true).testFire()
+WandPaintedLight(charged:true,expanding:true).testEdge()
+WandPaintedLight(charged:true,expanding:true).testBurst()
 WandPaintedLight(charged:true).testBurst()
 WandPaintedLight(charged:true).testEdge()
 WandPaintedLight(charged:true).testFire()

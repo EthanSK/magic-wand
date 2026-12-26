@@ -219,7 +219,7 @@ const establishedFlags=new Set((
 const experiments={
   'slow-aim':'Move slowly toward a small target. Compare how far the pointer gets with this on and off.',
   'move-hud':'Drag a card to an empty part of your screen. Double-click the HUD to return it to the bottom.',
-  'pointer-trail':'Draw several big circles in the same direction. Watch the trail build. Stop and let it fade. During recording the blue turns to lava. Choose V3 to compare the original anchored streams.',
+  'pointer-trail':'Draw several big circles in the same direction. Each lap sends the streams further out. Stop to let them fade. During recording the blue turns to lava. Choose V4 to compare the old shapes.',
   'press-point':'Try a small button. The click lands where you first pressed, even if your hand shifts a little. Switch off to use the release position.',
   'fine-page':'Compare a very slow scroll. After the first line, the Wand sends smaller movements more often. Fast scrolls stay the same.',
   'update-room':'Look for the white room when a new version of Debug View arrives. A normal reload skips it.',
@@ -282,6 +282,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798249251,'pointer-trail','The streams spread out and throw off sparks as you draw circles.'],
   [1798239701,'pointer-trail','Blue streams build up as you circle. The trail turns to lava during recording.'],
   [1798234880,'pointer-trail','The streams stay where you drew them. Adjust individual effects in Settings.'],
   [1797646237,'desk-calibration','Improved how the Wand checks for a resting position.'],
@@ -396,7 +397,7 @@ const purposes=Object.freeze({
 // Dated choices and trials are context, never a source of defaults or
 // effective state. Only the native controller can supply those values.
 const decisionHistory=Object.freeze({
-  'pointer-trail':['25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
+  'pointer-trail':['26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
   'press-point':['25 Dec 2026 · On. Remember the press position and wait for release so a scroll or shortcut cannot accidentally click the app.'],
   "smoothing": [
     "29 Oct 2026 · Approved smoothing to steady jagged pointer movement.",

@@ -133,6 +133,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
     private lazy var trail=WandPointerTrail(readRange: WandScrollRange.Probe().read)
+    private lazy var figureTrail=WandPointerTrail(expanding:false, readRange: WandScrollRange.Probe().read)
     private lazy var anchoredTrail=WandPointerTrail(charged:false)
     private lazy var singleTrail=WandPointerTrail(single:true)
     private lazy var travellingTrail=WandPointerTrail(travelling:true)
@@ -887,9 +888,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true,
-                                powder: enabled && (preview == 0 || preview == 3) ? trailMix.hud : 0,
+                                powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true)
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : trail) : nil
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : trail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected

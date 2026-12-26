@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.101 (312) makes the pointer trail spread out and throw off sparks as you draw circles. Choose V4 in Debug to bring back the shapes.
 - Receiver 1.3.100 (311) builds up the pointer trail as you draw circles. Recording turns the trail to lava. Blue waves show scroll attempts even at the edge of a page. Firmware 29 uses the new two-key grip. Existing Wands can stay on 28.
 - Receiver 1.3.99 (310) keeps the trail where you drew it. Choose a preset in Settings and mix the effects. Speed up on the way back to reverse a scroll sooner. Slow aim can recover the first few points as you keep moving. With the latest Agentic Mouse, drag the Wand menu out of the way or double-click to put it back.
 - Receiver 1.3.98 (309) keeps normal double-clicks, triple-clicks and tap-then-drag working when the Home or Current app menu stays open.
@@ -411,7 +412,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.100 (311) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 25 December 2026.
+Receiver 1.3.101 (312) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 26 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.
