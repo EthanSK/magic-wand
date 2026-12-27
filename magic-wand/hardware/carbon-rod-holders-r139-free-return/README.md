@@ -2,7 +2,7 @@
 
 [Fit the holder and paddle](../carbon-rod-holders/assembly/?version=r139&component=keys) ·
 [Fit the XIAO](../carbon-rod-holders/assembly/?version=r139&component=xiao) ·
-[Plate contents](exports/plate/kit.json)
+[Plate contents](exports/supported/kit.json)
 
 The fitted R137 paddle could stay pressed down against the plastic
 under the battery rails. R139 trims the two inclined shoulders on the
@@ -13,7 +13,10 @@ stop load in the model.
 
 ## What is on this plate
 
-The full [editable layout](exports/plate/layout.3mf) includes 15 pieces.
+For a future R139 build, use the [supported layout](exports/supported/layout.3mf)
+and its [matching print file](exports/supported/R139-Backed-Entry-Full-Wand-A1-mini-PETG-print-only.3mf).
+The [original layout](exports/plate/layout.3mf) records the first run.
+Both contain the same 15 pieces, including one spare.
 The ten-piece holder set has one frame with integral rails, one paddle,
 one two-post bar, the two rectangular DFRobot clips, **both OP1 board
 plugs**, one hinge pin, its centre clip and a spare centre clip. The
@@ -25,6 +28,26 @@ reads the matching assembly. It counts real labelled parts and checks
 their deposited walls in the primary slice, the reopened slice and the
 final file. The two OP1 plugs have different ends. Both are separate
 objects. Never substitute an earlier partial plate for a complete kit.
+
+## Removable backing
+
+The edge near the rod grip split looked rough on camera. The first
+arc and the edge of the deck above the opening both project beyond the
+plastic below. The [comparison](exports/supported/backing.json) measures
+the projected tracks in two local windows. A long path can curve or turn
+back on itself, so its length is not a straight bridge span.
+
+The revised layout extends the removable foot under the open arc and
+adds a local support under the deck. Both leave a 0.20 mm release gap.
+The [two slice checks](exports/supported/checks.json) include the split,
+bore and route out of the window. The added plastic comes off. The
+installed meshes and their positions match the first layout. Separation,
+surface finish and any effect on the grip still need a physical test.
+
+Before assembly, cut the four ties on the wide foot. Ease the backing
+towards the build plate without spreading the split. Lift the deck
+support through the open key side while the frame is empty. Inspect the
+opening and the rod grip for loose strands and cracks before fitting.
 
 ## Fit and service
 
@@ -86,7 +109,8 @@ shift together. Their frequency and physical fit are unknown.
 ## Rebuild and verify
 
 Use the [CAD environment](../carbon-rod-holders-r124-lower-grip/#rebuild-and-check)
-and the project geometry budget. Use a fresh external work directory.
+and the project geometry budget. Use separate fresh external
+directories for `WORK` and `BACKING_WORK`.
 Run these from the R139 directory. Only register the revision while
 making it current.
 
@@ -101,10 +125,15 @@ python3 design139.py --register
 python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check \
   exports/plate/*-print-only.3mf --guide exports/assembly-guide.json \
   --receipt exports/plate/kit.json
+python3 backing139.py "$BACKING_WORK"
+python3 contact139.py "$BACKING_WORK"
+python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check \
+  exports/supported/*-print-only.3mf --guide exports/assembly-guide.json \
+  --receipt exports/supported/kit.json
 ```
 
-The [cross sections](exports/sections.json) include rails, hinge holes,
-key openings and the removable supports. The [packaging checks](exports/plate/print-only.json)
+The [cross sections](exports/supported/sections.json) include rails, hinge holes,
+key openings and the removable supports. The [packaging checks](exports/supported/print-only.json)
 bind the final machine program to the primary native slice. Check the
 actual selected file, preview, printer and material again before use.
 Neither the model nor the slice establishes physical acceptance.

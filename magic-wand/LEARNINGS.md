@@ -268,6 +268,14 @@ and check the labelled wall paths in the selected file. The
 [complete kit test](../.agents/skills/magic-wand-print-design/tests/test_key_kit.py)
 rejects that exact eight-piece plate as a complete key holder.
 
+A connected layer can still start a long contour over air. Check where
+the first tracks under a split ring or an open deck actually land. Include
+their width, the vertical release gap and the direction the support has
+to come out. In the [R139 comparison](hardware/carbon-rod-holders-r139-free-return/exports/supported/backing.json)
+the first rod arc had no direct backing. A split extension on the waste
+pad backed every sampled centre on that arc in both slices. A physical
+peel test is still needed.
+
 ## Tiny corrections across a shake and the real cursor in a drawn selection
 
 In the 243 direct path, the quiet gate compared net travel to total travel

@@ -1,0 +1,35 @@
+{
+  "original": {
+    "sha256": "a6dd2c99ff20ad60753276909b75a344c34eb1adf445efd907756ececa072658",
+    "seconds": 19109,
+    "grams": 26.14
+  },
+  "prior_paths": {
+    "rod": {
+      "area_mm2": 36.588,
+      "backed_fraction": 0.2132,
+      "centred_fraction": 0.2332,
+      "max_free_path_mm": 33.473,
+      "max_free_end_mm": 14.923,
+      "arc_direct_fraction": 0.0
+    },
+    "deck": {
+      "area_mm2": 71.212,
+      "backed_fraction": 0.0,
+      "centred_fraction": 0.0,
+      "max_free_path_mm": 64.555,
+      "max_free_end_mm": 64.555
+    }
+  },
+  "supported": {
+    "sha256": "eae6af5ca6686aca050cfc7157557573225ab0d4d641f1451b44bdfc152305f8",
+    "seconds": 19379,
+    "grams": 26.6
+  },
+  "unchanged_installed_meshes": true,
+  "physical_test": false,
+  "checks_sha256": "fd424a212eebdfe8c6d63e1fab7e723033f87c04325ac7f7f2a013297c03f2b9",
+  "sections_sha256": "56e85483a3b595e78cba0086f2c306ae01362520cdac7591e96ecd44aaab4376",
+  "pitch_mm": 0.02,
+  "centreline_step_mm": 0.05
+}

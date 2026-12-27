@@ -64,8 +64,19 @@ def verify_base(offer):
     """Reject a partial or stale base before asking Studio for either pass. GPT-6.3 Astra."""
     import audit136 as fixed
     import audit139 as plate
-    original = Path(offer['layout'])
-    if original.resolve() != plate.recipe.LAYOUT.resolve():
+    import backing139
+    original = Path(offer['layout']).resolve()
+    if original == backing139.LAYOUT.resolve():
+        # Reuse the verified print aids only with their own matching native passes.
+        evidence = read(original.parent / 'backing.json')
+        parent = plate.recipe.LAYOUT.parent
+        assert evidence['original']['sha256'] == sha(parent / plate.recipe.KIT)
+        assert evidence['supported']['sha256'] == offer['slice_sha256']
+        assert evidence['unchanged_installed_meshes'] is True
+        for report in ('checks', 'sections'):
+            assert evidence[report + '_sha256'] == sha(original.parent / (report + '.json'))
+        assert backing139.unchanged(original) == backing139.unchanged(plate.recipe.LAYOUT)
+    elif original != plate.recipe.LAYOUT.resolve():
         raise ValueError('This reference combination requires the complete R139 kit')
     frame = read(original.with_suffix('.frame.json'))
     assert frame['layout_sha256'] == offer['layout_sha256'] == sha(original)
@@ -111,14 +122,19 @@ def check_complete(work, offer, *, generate=False):
     settings = checks.check_layout(layout, config.FIXTURES)
     motion = verify118.motion_settings(layout)
     from tracks137 import study
-    original_sections = read(plate.OUT / 'sections.json')
+    if original.resolve() == plate.recipe.LAYOUT.resolve():
+        review = plate.review
+    else:
+        import contact139
+        review = contact139.review
+    original_sections = read(original.resolve().parent / 'sections.json')
     baseline = read(original.parent / 'checks.json')
     report = dict(layout=sha(layout), main=sha(original))
     for phase in ('primary', 'reopened'):
         archive = work / phase / 'Complete.gcode.3mf'
         assert verify118.motion_settings(archive, motion['profile']) == motion
         data = fixed.section(archive, settings, frame, recipe=config,
-                             guide=plate.NEW, review=plate.review, extras=extra)
+                             guide=plate.NEW, review=review, extras=extra)
         # Tower growth is expected. Compare the deposited rail, bearing,
         # key-window and attachment sections with the same native pass
         # on the normal job. A changed result needs its own review.
@@ -127,6 +143,8 @@ def check_complete(work, offer, *, generate=False):
             assert data['parts'][name] == reference['parts'][name], name
         for field in ('carrier_foot', 'carrier_pads', 'guided'):
             assert data[field] == reference[field], field
+        if 'print_support' in reference['holder']:
+            assert data['holder']['print_support'] == reference['holder']['print_support']
         sections = study(archive,layout,plate.NEW)
         before = original_sections[phase]
         assert before['archive'] == reference['archive']

@@ -1,0 +1,30 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "ac727a655062eb158936284ac39ec31ac69b097928c3f93417d4749fe51ba13f",
+  "file": "R139-Backed-Entry-Full-Wand-A1-mini-PETG-print-only.3mf",
+  "sha256": "eae6af5ca6686aca050cfc7157557573225ab0d4d641f1451b44bdfc152305f8",
+  "gcode_sha256": "152c7ee18ab04f68bb25adb20306a13e0ca98b02afbc934a1950f3d65840938f",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cable_Clip_12_Wire",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "fd424a212eebdfe8c6d63e1fab7e723033f87c04325ac7f7f2a013297c03f2b9",
+    "layout.frame.json": "a8b3abf1c9755abcd8a9fcd2506645cc5bd1178ed2326e1a11ab26151b2f31d5",
+    "fit.json": "51609d66311c961ae4338b93d31585f16ebca661102ccab73b061dfc21c5982d"
+  }
+}
