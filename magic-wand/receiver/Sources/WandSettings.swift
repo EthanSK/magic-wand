@@ -98,7 +98,7 @@ enum WandSetting: String, CaseIterable {
     // a concrete behaviour, never a build, a date or an old saved value.
     // This overlay is process-local and cannot be written to preferences.
     // — GPT-6.3 Astra
-    case stillnessVersion, freeAimVersion, filteringVersion, upwardAimVersion, releaseVersion, earlyScrollVersion, nativeCurveVersion, clickVersion, brakeVersion, relativeBrakeVersion, autoClickVersion, smoothPageVersion, resizeVersion, notificationVersion, finePageVersion, activityVersion, touchLightVersion, rainbowVersion, pointerTrailVersion
+    case stillnessVersion, freeAimVersion, filteringVersion, upwardAimVersion, releaseVersion, earlyScrollVersion, nativeCurveVersion, clickVersion, brakeVersion, relativeBrakeVersion, autoClickVersion, smoothPageVersion, resizeVersion, notificationVersion, finePageVersion, shortcutVersion, activityVersion, touchLightVersion, rainbowVersion, pointerTrailVersion
     static let previews:[WandSetting:(owner:WandSetting,labels:[String])]=[
         .stillnessVersion: (.holdingStillDetection, ["Straight restart", "Reject wandering", "Follow slow movement", "Start through wobble", "Follow uneven curves", "Keep tiny steps along your aim"]),
         .freeAimVersion: (.freeAimCorrections, ["Small corrections", "Follow a slow turn", "Count small movements"]),
@@ -115,6 +115,7 @@ enum WandSetting: String, CaseIterable {
         .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
         .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Short flick in the old direction", "Short flick in the opposite direction"]),
         .finePageVersion: (.finePageScroll, ["Full first line", "Fine first step"]),
+        .shortcutVersion: (.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts"]),
         .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
         .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks"]),
@@ -249,7 +250,7 @@ struct WandSettingsState: Equatable {
         switch setting {
         case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
         case .batteryHistory: return .flag(facts.batteryHistory)
-        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return .number(0)
+        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return .number(0)
         case .sensorRate: return .number(facts.sensorRateBaseline)
         case .maximumPointerStepMilliseconds: return .number(facts.maximumPointerStepMilliseconds)
         case .touchToMove: return .flag(facts.touchToMove)
@@ -293,7 +294,7 @@ struct WandSettingsState: Equatable {
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
         switch setting {
-        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Use the version menu in Debug."
+        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Use the version menu in Debug."
         case .sensorRate: return "Use the session buttons in Debug."
         case .swapBottomKeys:
             if facts.roleButtonHeld { return "Release both bottom keys first." }
@@ -391,7 +392,7 @@ struct WandSettingsState: Equatable {
         guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
         let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
         switch setting {
-        case .controlVersion, .hudAimSensitivity, .pointerSensitivity, .recordingBrightness, .trailMix, .trailLength, .screenshotLineColor, .maximumPointerStepMilliseconds, .sensorRate, .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion:
+        case .controlVersion, .hudAimSensitivity, .pointerSensitivity, .recordingBrightness, .trailMix, .trailLength, .screenshotLineColor, .maximumPointerStepMilliseconds, .sensorRate, .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion:
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
@@ -433,7 +434,7 @@ struct WandSettingsState: Equatable {
             case .trailLength: value=WandTrailMix().length
             case .screenshotLineColor: value=WandLineColour.cyan.rawValue
             case .recordingBrightness: value=WandRecordingLight.defaultPeak
-            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: value=0
+            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: value=0
             case .sensorRate: value=facts.sensorRateBaseline
             case .maximumPointerStepMilliseconds: value=25
             case .tapToClick: value=facts.isSense && facts.touchOnly != nil
@@ -638,7 +639,7 @@ enum WandSettingError: Error, Equatable {
         switch self {
         case .invalid(let setting):
             switch setting {
-            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Choose a listed version or Latest."
+            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Choose a listed version or Latest."
             case .controlVersion: return "Use 1, 2 or 3."
             case .sensorRate: return "Choose one of the listed sensor rates."
             case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."

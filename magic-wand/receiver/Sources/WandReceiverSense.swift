@@ -513,7 +513,11 @@ extension WandReceiver {
             let fromParkedMouse=senseRoleRouter.mouseSteersHUD
             for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut,
                     allowReverse:selectedReviewMode == nil && !writingPair,writingPair:writingPair,
-                    writingSpeechFirst:heldShortcuts && writingMayShoot && !writingButtons.drawing && !writingPair) {
+                    writingSpeechFirst:heldShortcuts && writingMayShoot && !writingButtons.drawing && !writingPair,
+                    heldMouse:heldShortcuts && selectedReviewMode == nil && !buttonCheck.active,
+                    shortcutVersion:shortcutVersion,
+                    committed:buttons != 0 || heldScroll.dragging || nativeScroll.active ||
+                        heldScroll.wheelTicks > 0 || scrollActive) {
                 if key.cancelMouse {
                     // End the mouse hold before either upper-key action sees
                     // the pointer. The receiver treats this edge as a cancel.

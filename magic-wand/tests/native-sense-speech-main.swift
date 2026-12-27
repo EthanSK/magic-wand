@@ -219,19 +219,31 @@ for swapped in [true,false] {
     }
     for (pin,app) in [("D9",true),("D7",false)] {
         for enabled in [true,false] {
-            for delay in [0.0,0.079,0.080,0.081,0.23,2.75] {
-                for mouseUp in [true,false] {
+            for delay in [0.0,0.079,0.080,0.081,0.23,0.30,0.50,2.75] {
+                for version in [0,1,2] {
+                    for committed in [false,true] {
+                        for mouseUp in [true,false] {
+                            var r=fresh()
+                            _=r.frame(1,at:1,allowShortcut:true,heldShortcuts:enabled)
+                            _=r.frame(1,at:1+delay,allowShortcut:true,heldShortcuts:enabled)
+                            let result=r.keySteps("in \(pin)=0:1",at:1+delay,allowReverse:true,
+                                heldMouse:enabled,shortcutVersion:version,committed:committed)
+                            let paired = !enabled || version==2 ? delay<=0.08 : version==1 || !committed
+                            precondition(result.count==1 && result[0].cancelMouse==paired && r.mouseClaimed==paired)
+                            precondition(result[0].app==(app && paired) && result[0].circle==(!app && paired))
+                            if !paired {precondition(result[0].mask & 1 == 1)}
+                            if mouseUp {_=r.frame(0,at:4)}
+                            _=r.keySteps("in \(pin)=1:2",at:4.05)
+                            precondition(r.frame(0,at:4.10)==0 && !r.mouseClaimed && !r.hasHeldControls)
+                        }
+                    }
+                }
+                for cancel in [true,false] {
                     var r=fresh()
-                    _=r.frame(1,at:1,allowShortcut:true,heldShortcuts:enabled)
-                    _=r.frame(1,at:1+delay,allowShortcut:true,heldShortcuts:enabled)
-                    let result=r.keySteps("in \(pin)=0:1",at:1+delay,allowReverse:true)
-                    let paired=delay<=0.08
-                    precondition(result.count==1 && result[0].cancelMouse==paired && r.mouseClaimed==paired)
-                    precondition(result[0].app==(app && paired) && result[0].circle==(!app && paired))
-                    if !paired {precondition(result[0].mask & 1 == 1)}
-                    if mouseUp {_=r.frame(0,at:4)}
-                    _=r.keySteps("in \(pin)=1:2",at:4.05)
-                    precondition(r.frame(0,at:4.10)==0 && !r.mouseClaimed && !r.hasHeldControls)
+                    _=r.frame(1,at:0,allowShortcut:true,heldShortcuts:true)
+                    if cancel {r.cancelPendingShortcut()} else {_=r.frame(0,at:0.01)}
+                    let separate=r.keySteps("in \(pin)=0:1",at:1+delay,heldMouse:true)
+                    precondition(separate.count==1 && !r.mouseClaimed && !separate[0].cancelMouse)
                 }
             }
         }
@@ -421,6 +433,91 @@ for swapped in [false,true] {
             }
         }
     }
+}
+do {
+    // In Draw to Text there is no speech timer. Cancel just that down if a
+    // mouse press subsequently takes over. Never send an up or a HUD command.
+    var r=WandSenseRoleRouter(firmware:28,layout:WandSenseKeyLayout(firmware:28,positions:["bottom-left":"D9","bottom-right":"D7"],includeTop:false)!)
+    _=r.keySteps("in D9=1:0 D7=1:0",at:0)
+    precondition(r.keySteps("in D7=0:1",at:1,allowShortcut:false,writingSpeechFirst:true).map(\.mask)==[4])
+    precondition(r.pendingSpeech==nil && r.speechDown)
+    transport.suspended=false;packets=[]
+    precondition(transport.speech(down:true))
+    precondition(r.frame(1,at:7,allowShortcut:true,heldShortcuts:true)==0 && r.circleDown)
+    transport.cancelSpeechPress()
+    precondition(transport.speech(down:false))
+    precondition(packets.map{$0["phase"] as? String} == ["down","cancel"])
+    precondition(packets.allSatisfy{$0["source"] as? String=="wand"})
+    transport.cancelSpeechPress()
+    precondition(transport.speech(down:true) && transport.speech(down:false))
+    precondition(packets.map{$0["phase"] as? String} == ["down","cancel","down","up"])
+}
+
+// Edges from a two-key report can precede the next motion frame.
+do {
+    let idle="in D9=1:0 D7=1:0"
+    for swapped in [false,true] {
+        func pressed(allowed:Bool=true)->WandSenseRoleRouter {
+            var r=WandSenseRoleRouter(firmware:29,swapped:swapped)
+            _=r.keySteps(idle,at:0)
+            precondition(r.frame(1,at:1,allowShortcut:allowed,heldShortcuts:true)==1,"the mouse press is never held back")
+            return r
+        }
+        for (pin,app) in [("D9",true),("D7",false)] {
+            func key(_ r:inout WandSenseRoleRouter,_ edge:String,_ time:Double,extra:String="")->[WandSenseRoleRouter.KeyStep] {
+                r.keySteps("in \(pin)=\(edge)"+extra,at:time,allowReverse:true,heldMouse:true)
+            }
+            // Pressing the key again during the same mouse press does nothing.
+            var again=pressed()
+            precondition(key(&again,"0:1",1.10)[0].cancelMouse)
+            _=key(&again,"1:2",1.15)
+            for (edge,time) in [("0:3",1.20),("1:4",1.25)] {
+                let step=key(&again,edge,time)
+                precondition(step.count==1 && step[0].mask==0 && !step[0].cancelMouse && !step[0].app && !step[0].circle)
+            }
+            precondition(again.frame(0,at:1.3)==0 && !again.hasHeldControls)
+            // The next real mouse press gets a fresh window.
+            _=again.frame(1,at:2,allowShortcut:true,heldShortcuts:true)
+            precondition(key(&again,"0:5",2.3)[0].cancelMouse && again.mouseClaimed)
+
+            // A key already down isn't a second press, even if pressed again.
+            var earlier=WandSenseRoleRouter(firmware:29,swapped:swapped)
+            _=earlier.keySteps(idle,at:0)
+            _=earlier.keySteps("in \(pin)=0:1",at:0.5)
+            _=earlier.frame(1,at:1,allowShortcut:true,heldShortcuts:true)
+            _=key(&earlier,"1:2",1.1)
+            precondition(!key(&earlier,"0:3",1.2)[0].cancelMouse && !earlier.mouseClaimed)
+
+            // A mouse button already let go is a click. Never swallow it.
+            var click=pressed()
+            precondition(!key(&click,"0:1",1.2,extra:" D2=0:2")[0].cancelMouse && !click.mouseClaimed)
+            var holding=pressed()
+            precondition(key(&holding,"0:1",1.2,extra:" D2=1:1")[0].cancelMouse)
+            var released=pressed()
+            _=released.frame(0,at:1.1)
+            precondition(!key(&released,"0:1",1.2)[0].cancelMouse && !released.mouseClaimed)
+
+            // One short key tap can arrive as a single report.
+            var tap=pressed()
+            _=tap.keySteps(idle,at:1.1)
+            let both=key(&tap,"1:2",1.2)
+            precondition(both.map(\.cancelMouse)==[true,false] && both.map(\.circle)==[!app,false] && both.last?.mask==0)
+
+            // Pausing, or a press which began while something else owned it,
+            // can't become a shortcut later.
+            var paused=pressed()
+            paused.cancelPendingShortcut()
+            precondition(!key(&paused,"0:1",1.2)[0].cancelMouse && !paused.mouseClaimed)
+            var blocked=pressed(allowed:false)
+            precondition(!key(&blocked,"0:1",1.2)[0].cancelMouse && !blocked.mouseClaimed)
+
+            // After reconnecting, the first level is never a new press.
+            var fresh=WandSenseRoleRouter(firmware:29,swapped:swapped)
+            _=fresh.frame(1,at:1,allowShortcut:true,heldShortcuts:true)
+            precondition(key(&fresh,"0:5",1.1).isEmpty && !fresh.mouseClaimed)
+        }
+    }
+    print("PASS: mouse-first shortcuts are forgiving, one per press, and never take a finished click")
 }
 do {
     // In Draw to Text there is no speech timer. Cancel just that down if a

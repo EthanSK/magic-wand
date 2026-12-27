@@ -113,7 +113,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var writingButtons = WandWritingButtons()
     var handwriting: WandWritingSession?
     let screenshot=WandScreenshotGesture()
-    var touchLightVersion=0, activityVersion=0
+    var touchLightVersion=0, activityVersion=0, shortcutVersion=0
     let circleOverlay=WandCircleOverlay()
     var screenshotTimer:Timer?
     let motionFilter=WandMotionFilter()
@@ -655,6 +655,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.resizeVersion=settings.sessionNumber(.resizeVersion,otherwise:0)
         heldScroll.notificationVersion=settings.sessionNumber(.notificationVersion,otherwise:0)
         heldScroll.finePageVersion=settings.sessionNumber(.finePageVersion,otherwise:0)
+        shortcutVersion=settings.sessionNumber(.shortcutVersion,otherwise:0)
         activityVersion=settings.sessionNumber(.activityVersion,otherwise:0)
         touchLightVersion=settings.sessionNumber(.touchLightVersion,otherwise:0)
         circleOverlay.rainbowVersion=settings.sessionNumber(.rainbowVersion,otherwise:0)

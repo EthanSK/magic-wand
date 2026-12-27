@@ -168,8 +168,9 @@ struct WandSenseRoleRouter {
     // exception: Agent Flow starts on down and cannot undo that with cancel.
     static let shortcutOverlap = 0.080
     private var reverseStart:Double?
-    // Ethan: a side button can wait for the mouse. The reverse order
-    // is a quick chord only. Repeated down reports never renew it.
+    // Ethan's "two thing click" can be slow in either order. The 80 ms
+    // speech deferral is NOT a deadline for adding a key to a held mouse.
+    // Remember only genuine presses. A cancellation invalidates the overlap.
     private var mouseStart:Double?
     // Ethan: a real lower key held first can still change jobs "no matter
     // how long it lasted". The speech timer controls only when down is sent.
@@ -268,7 +269,7 @@ struct WandSenseRoleRouter {
     // Use the existing debounced, counted input reports. Combine simultaneous
     // changes before testing a chord. Recover at most one complete short tap
     // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
-    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false) -> [KeyStep] {
+    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false, heldMouse:Bool=false, shortcutVersion:Int=0, committed:Bool=false) -> [KeyStep] {
         guard let layout,text.hasPrefix("in ") else{return []}
         var changes = [String:[Bool]]()
         for (role,position) in WandSenseControlRoles.rolePositions {
@@ -312,8 +313,21 @@ struct WandSenseRoleRouter {
             if writingSpeechFirst && wasEmpty && !mouseDown && !mouseClaimed && held == ["speech"] {
                 reverseStart=now
             }
-            let quickMouse = mouseStart.map { now >= $0 && now <= $0 + Self.shortcutOverlap } ?? false
-            if wasEmpty && mouseDown && (quickMouse || writingPair) &&
+            // V1 used the whole overlap. V2 made both mouse-first actions
+            // race speech's timer. Latest restores slow overlap until a real
+            // wheel event or drag has taken ownership. No wait for a chord.
+            let paired = mouseStart.map { start in
+                guard now >= start else { return false }
+                if shortcutVersion == 1 && heldMouse { return true }
+                if shortcutVersion == 2 || !heldMouse { return now <= start + Self.shortcutOverlap }
+                // A release reported on the key channel can arrive ahead
+                // of the matching motion frame. Respect the finished click.
+                return !committed && !text.split(separator:" ").contains {
+                    $0.hasPrefix(WandSenseControlRoles.directMouse + "=0:")
+                }
+            } ?? false
+            if shortcutVersion == 0 && heldMouse {mouseStart=nil}
+            if wasEmpty && mouseDown && (paired || writingPair) &&
                 (held.contains("hud") || held.contains("speech")) && allowShortcut {
                 mouseClaimed=true
                 switchedToAppWhileHeld=false

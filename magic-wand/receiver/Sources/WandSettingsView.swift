@@ -251,7 +251,7 @@ struct WandSettingsView: View {
             }
             if facts.isSense {
                 toggle(.heldShortcuts, "Hold a button, then click",
-                       "Hold the left button and click for Current app. Hold the right and click for a screenshot. An active recording keeps running.")
+                       "Hold the mouse button and press left for Current app or right for a screenshot. Either button can go first. Scrolling and dragging keep control.")
             }
             toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
             toggle(.reviewAxisGestures, "Nods and shakes for reviews",

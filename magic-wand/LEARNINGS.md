@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-27 — Hold either button first
+
+The short speech timer decides when to send an unpaired recording press.
+Using it as the mouse-first cutoff broke slow screenshots and Current app.
+Test a held mouse at 300 ms, 500 ms and several seconds, and check both
+release orders, an intervening release, cancellation and a real drag or
+wheel event. Crossing the scroll hold threshold alone is not a scroll.
+
 ## 2026-12-27 — Check which app owns the foreground during menu tests
 
 A native menu test in a nonactivating panel brought its helper to the
