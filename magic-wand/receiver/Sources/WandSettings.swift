@@ -101,7 +101,7 @@ enum WandSetting: String, CaseIterable {
     case stillnessVersion, freeAimVersion, filteringVersion, upwardAimVersion, releaseVersion, earlyScrollVersion, nativeCurveVersion, clickVersion, brakeVersion, relativeBrakeVersion, autoClickVersion, smoothPageVersion, resizeVersion, notificationVersion, finePageVersion, controlDragVersion, shortcutVersion, activityVersion, touchLightVersion, rainbowVersion, pointerTrailVersion
     static let previews:[WandSetting:(owner:WandSetting,labels:[String])]=[
         .stillnessVersion: (.holdingStillDetection, ["Straight restart", "Reject wandering", "Follow slow movement", "Start through wobble", "Follow uneven curves", "Keep tiny steps along your aim"]),
-        .freeAimVersion: (.freeAimCorrections, ["Small corrections", "Follow a slow turn", "Count small movements"]),
+        .freeAimVersion: (.freeAimCorrections, ["Small corrections", "Follow a slow turn", "Count small movements", "Keep slow movement going"]),
         .filteringVersion: (.pointerFiltering, ["Original pointer filter", "Reduce sideways shake"]),
         .upwardAimVersion: (.upwardAim, ["Track shaft twist", "Keep screen right in 3D"]),
         .releaseVersion: (.dropJoltGuard, ["Straight lift, 8 pt limit", "Angled lift, 8 pt limit", "Angled lift, no distance limit"]),
@@ -140,7 +140,8 @@ enum WandSetting: String, CaseIterable {
         case .finePageScroll: return false
         // Ethan wants new trials on. The stats display is opt-in on other Macs.
         // Keep the deliberate Off choices for missed motion and the HUD animation.
-        case .slowAimRecovery, .smoothHUDSelection, .spellStats: return false
+        // Ethan prefers ordinary slowdown. Keep the trial available in Main.
+        case .landingAim, .slowAimRecovery, .smoothHUDSelection, .spellStats: return false
         case .nativeScrollCurve, .hudColours, .parkedHUDTouch, .resumeHUDSelection, .longGapProtection, .directScrolling, .pointerDuringHUD, .op1Aim, .swapBottomKeys, .verticalInversion, .pointerFiltering, .pointerSmoothing, .pointerCatchup, .pointerPlayback,
              .pointerOutputInterpolation, .heldScrollSmoothing, .rainbowScreenshot, .screenshotCursor, .smoothPageScroll, .flickScroll,
              .orientationCompensation, .reviewAxisGestures, .wandGuide, .quietMouseHold: return false

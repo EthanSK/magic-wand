@@ -134,10 +134,10 @@ With that option off, a firm flick up reverses this scroll. Let go to start a ne
 Direct scrolling follows your hand instead and bypasses both speed controls.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
-behaviour. **Fine scroll steps** starts on in More. **Draw to screenshot** starts on.
+behaviour. **Fine scroll steps** starts off in Main. **Draw to screenshot** starts on.
 On a confirmed scroll area, a steady vertical stroke can qualify early even
-at low speed. A slow vertical hold in V3 keeps the first wheel line, then sends smaller pixel
-steps at up to ten lines per second. Apps can interpret wheel and pixel events
+at low speed. Latest starts a slow vertical hold with a single pixel and keeps the steps small
+at up to ten lines per second. V1 keeps the first full wheel line. Apps can interpret wheel and pixel events
 differently. The setting leaves sideways gestures and drag recognition alone.
 After Back or Forward, lift your finger to reposition the wand.
 

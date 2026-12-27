@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,2).map(f=>f.id),['nearest-hud','spell-stats']);
+ assert.deepEqual(pins.slice(0,3).map(f=>f.id),['free-aim','ink-reader','ink-exit']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,8).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,10).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -682,7 +682,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['nearest-hud','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'];
+ const recent=['free-aim','ink-reader','ink-exit','nearest-hud','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1152,7 +1152,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['hud-aim','held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){
@@ -1306,11 +1306,11 @@ test('new controls start Experimental, independent of their default, rating and 
  assert.equal(row('hud-aim').experiment,null);
  assert.equal(row('hud-aim').large,false);
  assert.match(row('hud-aim').good,/125%/);
- // The 48 already in More when accepted, plus HUD sensitivity, now have no
- // trial badge. A new unpinned control still gets one automatically.
- const newMore=['held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history'];
- assert.deepEqual(flags.filter(f=>!f.large&&f.experiment).map(f=>f.id),newMore);
- assert.equal(flags.filter(f=>!f.large&&!f.experiment&&f.id!=='hud-aim').length,48);
+ // Fine aim returns as a revised trial. All outstanding trials are in Main.
+ const backfill=['held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history','free-aim'];
+ for(const id of backfill)assert(flags.some(f=>f.id===id&&f.large&&f.experiment),id);
+ assert.deepEqual(flags.filter(f=>!f.large&&f.experiment).map(f=>f.id),[]);
+ assert.equal(flags.filter(f=>!f.large&&!f.experiment&&f.id!=='hud-aim').length,47);
  assert.match(experimentHelp('future-control','Future control','Try it.'),/Future control/);
  for(const f of flags.filter(f=>f.large)) {
    if(['scroll','smoothing','pointer-trail','press-point'].includes(f.id))assert.equal(f.experiment,null);
@@ -1386,7 +1386,10 @@ test('fine aim and slow start recovery use separate live choices and share the s
  const facts={device:'sense',controlVersion:3,directPointerStillnessRejection:true,settings,pointerFiltering:false};
  const cards=()=>receiverFeatures({available:true,ready:true,connected:true,pointerPath:'direct',features:facts}).flags.filter(x=>keys.includes(x.setting));
  assert.deepEqual(cards().map(x=>x.state),['on','off']);
- assert(cards().every(x=>!x.large && !x.experiment && x.canToggle));
+ const fine=cards().find(x=>x.setting==='freeAimCorrections');
+ const recovery=cards().find(x=>x.setting==='slowAimRecovery');
+ assert(fine.large && fine.experiment && fine.canToggle);
+ assert(!recovery.large && !recovery.experiment && recovery.canToggle);
  Object.assign(values,{freeAimCorrections:false,slowAimRecovery:true});
  assert.deepEqual(cards().map(x=>x.state),['off','on']);
  values.stillnessVersion=5;

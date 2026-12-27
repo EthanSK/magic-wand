@@ -315,8 +315,11 @@ func opened(layout:WandSenseKeyLayout?=nil,flag:Bool=true)->(Rig,WandWritingSess
 }
 let speech="D7",menu="D9",topLeft="D6"
 if #available(macOS 27, *) {
-    // Real counted reports from the HUD button in both entry modes.
+    // Real counted reports from the HUD button in both entry modes. A
+    // moving hand can leave one small dot and one very long slash. The
+    // shortcut is the two fast button presses, not the shape of the ink.
     for fromHUD in [true, false] {
+      for motions in [[0,0], [510,110], [9,140], [120,55], [380,0]] {
         let rig=Rig()
         let corners=WandSenseKeyLayout(firmware:29,positions:["top-left":"D6","top-right":"D8","bottom-left":"D9","bottom-right":"D7"])!
         rig.senseRoleRouter=WandSenseRoleRouter(firmware:29,layout:fromHUD ? nil : corners)
@@ -329,11 +332,28 @@ if #available(macOS 27, *) {
             _=rig.keys([],0.15)
         }
         let pen=rig.handwriting!
-        precondition(rig.keys([menu],1)==[0] && rig.keys([],1.08)==[0])
+        precondition(rig.keys([menu],1)==[0])
+        rig.writingButtons.noteMotion(Double(motions[0]),0)
+        precondition(rig.keys([],1.08)==[0])
         precondition(rig.handwriting === pen)
-        precondition(rig.keys([menu],1.18)==[0] && rig.keys([],1.25)==[0])
+        precondition(rig.keys([menu],1.18)==[0])
+        rig.writingButtons.noteMotion(0,-Double(motions[1]))
+        precondition(rig.keys([],1.25)==[0])
         precondition(rig.handwriting==nil && !rig.writingButtons.draining && rig.started.isEmpty)
         precondition(!pen.actions.contains(.submit))
+        precondition(rig.keys([],1.31).allSatisfy { $0 == nil || $0 == 0 })
+      }
+    }
+    for (duration, pause) in [(0.19,0.05), (0.08,0.24), (0.6,0.08)] {
+        let (rig,pen) = opened()
+        rig.debugControlFlags[.writingDoubleClickExit] = true
+        for t in [1.0, 1.0 + duration + pause] {
+            _ = rig.keys([menu],t)
+            rig.writingButtons.noteMotion(80,25)
+            rig.writingButtons.noteMotion(-80,-25)
+            _ = rig.keys([],t+duration)
+        }
+        precondition(rig.handwriting === pen && pen.actions == [.open,.down,.up,.down,.up])
     }
     // Mouse button first, then either key up first. The dot goes, the page
     // stays, and the next press writes again.

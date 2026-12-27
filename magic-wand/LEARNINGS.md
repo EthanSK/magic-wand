@@ -1,5 +1,11 @@
 # Verified lessons
 
+## 2026-12-27 — Short scroll attempts and fine corrections
+
+- Compare three independent signals when a short hold misses a scroll. A hit on an Accessibility scroll area can qualify for early scrolling. A missing or stale answer still permits ordinary scrolling. Wheel events posted to macOS cannot establish whether the app moved its content. Keep any second page lookup within the first deadline and require the same process and the same active hold.
+- Compare signed travel on a tiny curve after a clear start with the same motion from rest. The start and continuation thresholds have different jobs. Check true stops and balanced noise as well as admitted samples, since a subpixel reading can be accepted without moving a whole point.
+- An apparently valid one-word read can omit later words on the same page. Use a pause and a clear gap in the ink together. Test late dots, multiple scales and partial results. Keep a partial preview out of the Submit path.
+
 ## 2026-12-27 — Recording fire at the Mac pointer
 
 Agent Flow’s playback notifications span a microphone pause. Use the separate

@@ -1409,6 +1409,64 @@ private struct WandFineTravel {
     }
 }
 
+/// Ethan wants it "harder to stop" when fine aiming. Opening and keeping
+/// the gate open are different decisions. Work only with amounts of motion
+/// and noise, never the angle to an earlier heading. The short averages
+/// measure evidence only. No filtered or withheld movement is sent later.
+/// — GPT-6.3 Astra
+private struct WandFineMotion {
+    private var moving=false, quiet=0.0, noise=0.0
+    private var previous:(x:Double,y:Double)?
+    private var energy=0.0, peak=0.0, samples=0
+    private var recentX=0.0, recentY=0.0, travel=0.0, restless=0.0
+
+    mutating func admits(x:Double,y:Double,seconds dt:Double,
+                         fast:Double,confident:Bool,shaking:Bool)->Bool {
+        let speed=hypot(x,y)
+        // Neighbouring readings that cancel are evidence of noise. Do not
+        // let a single bump count as two observations on its way back to rest.
+        let prior=previous
+        previous=(x,y)
+        let signal=prior.map { min(speed,hypot(x+$0.x,y+$0.y)*0.5) } ?? 0
+        let keep=exp(-dt/0.025),amount=signal*dt
+        energy=energy*keep+amount
+        peak=max(peak*keep,amount)
+        samples=signal>0 ? min(samples+1,4):0
+        // Keep a scalar measure of how much a sustained tremor cancels
+        // itself. A momentary reversal while lining up a target is fine.
+        let stronger=signal>max(0.005,2*travel/0.08)
+        let fade=exp(-dt/0.08)
+        recentX=recentX*fade+x*dt;recentY=recentY*fade+y*dt
+        travel=travel*fade+speed*dt
+        let balanced=hypot(recentX,recentY)<0.42*travel
+        restless=balanced ? min(0.16,restless+dt) : max(0,restless-0.5*dt)
+        if stronger {restless=0}
+        let enter=max(0.005,2.2*noise)
+        let continuing=signal>=max(0.002,0.33*enter) && restless<0.090
+        if confident || speed>=fast*2 {
+            moving=true;quiet=0;restless=0
+        } else if moving {
+            quiet=continuing ? 0:quiet+dt
+            if quiet>=0.037 || restless>=0.090 || shaking {
+                moving=false;energy=0;peak=0;samples=0
+            }
+        } else {
+            if signal<enter || restless>=0.090 {
+                noise+=(min(0.035,signal)-noise)*(1-exp(-dt/0.18))
+            }
+            // A sudden, brisk oscillation can outrun the quiet threshold.
+            // Check the rate of change at take-off, never a desired bearing.
+            let jump=prior.map{hypot(x-$0.x,y-$0.y)} ?? speed
+            let settled=jump<=max(0.0001,speed*dt*14)
+            if settled && signal>=enter && samples>=2 && energy>=0.000115 &&
+               peak<=0.64*energy && !shaking && restless<0.045 {
+                moving=true;quiet=0
+            }
+        }
+        return moving && (speed<fast || confident)
+    }
+}
+
 /// Ethan tried slow aim recovery and wanted it off, with "another feature flag
 /// that actually is what I want". So this never gives distance back later. It
 /// lets the real current step through when the hand is clearly aiming, sooner
@@ -1444,11 +1502,17 @@ struct WandFreeAim {
     // it has led without the stillness check, and a curve at a brisker speed.
     private var shape=WandAimPath()
     private var travel=WandFineTravel()
+    private var motion=WandFineMotion()
+    mutating func moving(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool)->Bool {
+        let fast=max(0.01,fastSpeed)
+        shape.observe(x:x,y:y,seconds:seconds,quick:hypot(x,y)>=2*fast)
+        return motion.admits(x:x,y:y,seconds:seconds,fast:fast,confident:confident,shaking:shape.aimless)
+    }
     private var aimPace=0.0,leadFor=0.0,cruising=false
     mutating func reset() {
         recent.removeAll(keepingCapacity:true);span=0;shake=0;watched=0
         aimedFor=0;trust=0;leading=false;netX=0;netY=0;path=0
-        shape.reset();aimPace=0;leadFor=0;cruising=false;travel=WandFineTravel()
+        shape.reset();motion=WandFineMotion();aimPace=0;leadFor=0;cruising=false;travel=WandFineTravel()
     }
     private mutating func learn(_ speed:Double,seconds:Double) {
         watched+=seconds
@@ -1757,7 +1821,7 @@ final class WandMotionFilter {
     var hasFreeAimCorrections=false {didSet {if oldValue != hasFreeAimCorrections {reset()}}}
     /// V1 follows the first heading, V2 follows the curve and V3 also
     /// recognises short precise travel at very low speed. — GPT-6.3 Astra
-    var freeAimVersion=3 {didSet {if oldValue != freeAimVersion {reset()}}}
+    var freeAimVersion=4 {didSet {if oldValue != freeAimVersion {reset()}}}
     private var freeCorrections=WandFreeAim()
     /// Drops the Speed response sooner while a quick movement slows down. It
     /// only touches the free Sense pointer, and does nothing with Speed response
@@ -1922,7 +1986,9 @@ final class WandMotionFilter {
         var continuing=aiming
         if corrects && dt<=Self.directMaxStep {
             let admitted:Bool
-            if freeAimVersion==1 {
+            if freeAimVersion==4 || freeAimVersion==0 {
+                admitted=freeCorrections.moving(x:x,y:y,seconds:dt,fastSpeed:v[5],confident:aiming)
+            } else if freeAimVersion==1 {
                 admitted=freeCorrections.admits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],
                     confident:aiming,wandering:postClickStillness.wandering)
             } else {
@@ -3963,6 +4029,9 @@ struct WandHoldTargetProbe {
     }
     var options=Options()
     var roles:[String]=[]
+    // The owner of the original hit, never a guess from the frontmost
+    // application. Keep it transient and out of the diagnostic record.
+    var recipient:Int32?
     var bundleIdentifier:String="unknown"
     var stop:String="unavailable"
     var error:Int=0
@@ -3982,6 +4051,19 @@ struct WandHoldTargetProbe {
               milliseconds<130,roles.isEmpty || roles.first=="AXButton" else{return false}
         return ["budget","role-error","hit-error","parent-error"].contains(stop) ||
             (stop=="boundary" && roles.last=="AXWebArea" && milliseconds>=45)
+    }
+    // A busy web view sometimes answers only the second lookup. This
+    // can confirm early scrolling; it must never turn a miss into a drag.
+    var retryPageHit: Bool {
+        guard recipient != nil, bundleIdentifier != "com.apple.notificationcenterui",
+              target == .unknown, milliseconds < 56 else { return false }
+        return stop == "hit-error" || stop == "role-error" || stop == "parent-error"
+    }
+    func confirmsPage(on retry: Self) -> Bool {
+        retryPageHit && recipient == retry.recipient && retry.stop == "boundary" &&
+        retry.target == .scroll && !retry.debugBeam &&
+        retry.roles.last.map(WandHoldTarget.scrollRoles.contains) == true &&
+        (bundleIdentifier == "unknown" || bundleIdentifier == retry.bundleIdentifier)
     }
     static func isDebugBeamPage(_ url:URL?,dashboard:URL) -> Bool {
         guard let url,url.scheme==dashboard.scheme,url.port==dashboard.port,url.user==nil,url.password==nil,

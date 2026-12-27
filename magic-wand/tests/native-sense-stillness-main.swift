@@ -650,6 +650,33 @@ for (hz,oldLoss) in [(104,30),(167,48),(208,61),(416,123)] {
     func sample(_ f:WandMotionFilter,_ x:Int,_ y:Int)->WandMotionFilter.Result {
         f.sample(rawX:x,rawY:y,microseconds:us,held:false,resetState:false,freeAim:true)!
     }
+    // Fine aim after a clear start can be smaller than the evidence
+    // needed to leave rest. Test signed movement through complete curves.
+    for sign in [-1,1] {
+        let steady=pointer(4,smoothing:false),old=pointer(3,smoothing:false)
+        for _ in 0..<(hz/2) { _=sample(steady,50,0);_=sample(old,50,0) }
+        var held=0,prior=0,positiveX=0,negativeX=0,positiveY=0,negativeY=0
+        for i in 0..<(hz*7/2) {
+            let a=Double(i)*2*Double.pi*1.15/Double(hz)
+            let x=Int((6*cos(a)).rounded()),y=sign*Int((6*sin(a)).rounded())
+            let p=sample(steady,x,y)
+            if p.pointerShare==0 {held+=1}
+            if sample(old,x,y).pointerShare==0 {prior+=1}
+            positiveX+=max(0,p.x);negativeX+=min(0,p.x)
+            positiveY+=max(0,p.y);negativeY+=min(0,p.y)
+        }
+        precondition(held==0 && (hz != 416 || prior>hz*2))
+        precondition(positiveX>0 && negativeX<0 && positiveY>0 && negativeY<0)
+        for _ in 0..<(hz/2) {
+            let p=sample(steady,0,0)
+            precondition(p.x==0 && p.y==0,"no movement after a stop")
+        }
+        steady.reset()
+        for i in 0..<hz {
+            let p=sample(steady,0,sign*(i%2==0 ? 6:-6))
+            precondition(p.x==0 && p.y==0,"no movement from balanced noise")
+        }
+    }
     for sign in [-1,1] {
         for shape in ["U","S","turn","reverse"] {
             let curves=[(50,false),(50,true),(6,false),(12,false),(18,false)]

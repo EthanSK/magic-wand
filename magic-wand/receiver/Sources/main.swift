@@ -661,7 +661,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         motionFilter.hasSlowAimRecovery=debugControlFlags[.slowAimRecovery] == true
         motionFilter.stillnessVersion=settings.sessionNumber(.stillnessVersion,otherwise:0)
         let aimVersion=settings.sessionNumber(.freeAimVersion,otherwise:0)
-        motionFilter.freeAimVersion=(aimVersion==1 || aimVersion==2) ? aimVersion : 3
+        motionFilter.freeAimVersion=(1...3).contains(aimVersion) ? aimVersion : 4
         motionFilter.filteringVersion=settings.sessionNumber(.filteringVersion,otherwise:0)
         motionFilter.orientation.upwardAimVersion=settings.sessionNumber(.upwardAimVersion,otherwise:0)
         pointerInputPolicy.jolts.releaseVersion=settings.sessionNumber(.releaseVersion,otherwise:0)
@@ -2288,6 +2288,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam,
                                 notifications:contextual && options.notifications && options.swipeBanners,
                                 tracks:contextual && options.checksTracks) { [weak self] windows in
+            let started = ProcessInfo.processInfo.systemUptime
             let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options)
             // Two Chrome hits timed out before reading any roles. A blank
             // answer mustn't turn a beam drag into history navigation. Try
@@ -2295,12 +2296,29 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // the normal hold decision. No sleep, no later deadline, no
             // guessing from the previous page or a remembered screen area.
             var result=first
-            if contextual && first.retryDebugHit && first.bundleIdentifier != "com.apple.notificationcenterui" {
-                let retry=Self.holdTargetProbe(at:point,windows:windows,resize:false,contextual:true,options:options)
+            // Keep the original press and recipient. A page gets only
+            // the unused portion of the first 60 ms. The Debug button's
+            // existing recovery can use its own budget in the browser.
+            let remaining = 0.06 - (ProcessInfo.processInfo.systemUptime - started)
+            let beamRetry = first.retryDebugHit && (first.roles.first == "AXButton" ||
+                first.recipient == nil || first.bundleIdentifier == "com.google.Chrome" ||
+                first.bundleIdentifier == "com.apple.Safari" || first.bundleIdentifier == "org.mozilla.firefox")
+            if contextual && (beamRetry || (first.retryPageHit && remaining > 0.003)) &&
+                first.bundleIdentifier != "com.apple.notificationcenterui" {
+                var retryOptions = options
+                retryOptions.wholeTrack = false
+                let retry=Self.holdTargetProbe(at:point,windows:windows,resize:false,contextual:true,
+                    options:retryOptions,budget:beamRetry ? 0.06 : remaining)
                 if retry.debugBeam && retry.target == .noScroll &&
+                    first.recipient == retry.recipient &&
                     (first.bundleIdentifier=="unknown" || first.bundleIdentifier==retry.bundleIdentifier) {
                     result=retry
                     log("BOTTOM_HOLD_DEBUG_RECOVERED","id="+token.uuidString,first.stop)
+                } else if first.confirmsPage(on: retry),
+                          ProcessInfo.processInfo.systemUptime - started <= 0.06 {
+                    result=retry
+                    result.milliseconds=Int((ProcessInfo.processInfo.systemUptime-started)*1000)
+                    log("BOTTOM_HOLD_PAGE_RECOVERED","id="+token.uuidString,first.stop,String(first.error))
                 }
             }
             let probe=result
@@ -2362,6 +2380,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         guard let pid=WandProbeWindow.owner(at:point,windows:windows),
               pid != getpid() || Thread.isMainThread else { return finished("no-window") }
+        probe.recipient=pid
+        probe.bundleIdentifier=NSRunningApplication(processIdentifier:pid)?.bundleIdentifier ?? "unknown"
         if pid==getpid(), contextual, options.beam, windows.first(where:{$0.frame.contains(point)})?.debugDrag == true {
             probe.debugBeam=true
             probe.bundleIdentifier=Bundle.main.bundleIdentifier ?? "unknown"
@@ -2398,7 +2418,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             }
             if tracks,let candidate=windows.first(where:{$0.frame.contains(point)}),candidate.owner==pid,
-               let role=HoldAttributes(deadline:deadline).track(at:point,in:application,window:candidate.frame) {
+               let role=HoldAttributes(deadline:min(deadline,start+0.040)).track(at:point,in:application,window:candidate.frame) {
                 probe.bundleIdentifier=NSRunningApplication(processIdentifier:pid)?.bundleIdentifier ?? "unknown"
                 probe.roles=[role]
                 return finished("track-frame",hitResult)
@@ -2407,8 +2427,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         var owner:pid_t=0
         if AXUIElementGetPid(hit,&owner) == .success {
-            probe.bundleIdentifier=NSRunningApplication(processIdentifier:owner)?.bundleIdentifier ?? "unknown"
-        }
+            probe.recipient=owner
+            if owner != pid {probe.bundleIdentifier=NSRunningApplication(processIdentifier:owner)?.bundleIdentifier ?? "unknown"}
+        } else {probe.recipient=nil}
         let notificationCenter=probe.bundleIdentifier=="com.apple.notificationcenterui"
         var beamButton=false
         var current:AXUIElement?=hit
@@ -2432,7 +2453,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     return finished("disabled-control")
                 }
                 if probe.roles.isEmpty,WandHoldTarget.genericRoles.contains(name),
-                   let role=reader.track(at:point,in:item) {
+                   let role=HoldAttributes(deadline:min(deadline,ProcessInfo.processInfo.systemUptime+0.006)).track(at:point,in:item) {
                     probe.roles=[name,role]
                     return finished("track-child")
                 }

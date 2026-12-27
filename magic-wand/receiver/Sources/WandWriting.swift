@@ -125,9 +125,101 @@ enum WandInkReader {
     }()
     static func prepare() { _ = startup }
 
+    typealias Stroke = WandWritingPad.Stroke
+
+    // A page can be read as just its first word. A pause is ambiguous
+    // (think of dotting an i). Require clear space between bodies of ink
+    // as well. Measure the gap in letter heights, independent of zoom.
+    static func groups(_ strokes: [Stroke]) -> [[Stroke]] {
+        guard strokes.count > 1 else { return strokes.isEmpty ? [] : [strokes] }
+        let bounds = strokes.map { stroke in
+            stroke.reduce(CGRect.null) { rect, sample in
+                let p = sample.point
+                guard abs(p.x) < 1e6 && abs(p.y) < 1e6 else { return rect }
+                return rect.union(CGRect(origin: p, size: .zero))
+            }
+        }
+        let heights = bounds.filter { !$0.isNull && $0.height > 0 }.map(\.height).sorted()
+        guard heights.count > 1 else { return [strokes] }
+        let height = heights[heights.count * 2 / 3]
+        var result = [[Stroke]](), boxes = [CGRect]()
+        var lastTime: Double?
+        for (stroke, box) in zip(strokes, bounds) {
+            guard let first = stroke.first, let last = stroke.last, !box.isNull else { continue }
+            let body = box.height >= 0.3 * height
+            if !body, let index = boxes.lastIndex(where: {
+                !$0.isNull && $0.insetBy(dx: -0.22 * height, dy: -0.85 * height).intersects(box)
+            }) {
+                // A dot or cross added late belongs to the word beneath it.
+                result[index].append(stroke)
+                if index == boxes.count - 1 { lastTime = last.time }
+                continue
+            }
+            var split = false
+            if body, let previous = boxes.last, !previous.isNull, let then = lastTime,
+               first.time - then >= 1.0 {
+                let right = box.minX - previous.maxX
+                let vertical = max(box.minY - previous.maxY, previous.minY - box.maxY)
+                split = right > 0.45 * height || vertical > 0.32 * height
+            }
+            if result.isEmpty || split { result.append([]); boxes.append(.null) }
+            let i = result.count - 1
+            result[i].append(stroke)
+            if body { boxes[i] = boxes[i].union(box) }
+            lastTime = last.time
+        }
+        return result
+    }
+
+    struct Page {
+        let text: String?
+        var fallback = false
+        var incomplete: String? = nil
+    }
+
+    // Keep writing order. Never let a missing word turn a partial reading
+    // into text the user can submit. Give the whole page one final chance.
+    static func page(_ strokes: [Stroke], primary: String?,
+                     recognize: ([Stroke]) -> String?) -> Page {
+        let pieces = groups(strokes)
+        func covers(_ value: String?) -> Bool {
+            guard let value else { return false }
+            return value.split(whereSeparator: { $0.isWhitespace }).count >= max(1, pieces.count)
+        }
+        if covers(primary) { return Page(text: primary) }
+        if pieces.count < 2 { return Page(text: recognize(strokes), fallback: true) }
+        let parts = pieces.map { group in
+            recognize(group)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        }
+        if !parts.contains("") { return Page(text: parts.joined(separator: " "), fallback: true) }
+        let whole = recognize(strokes)
+        if covers(whole) { return Page(text: whole, fallback: true) }
+        let preview = parts.allSatisfy(\.isEmpty) ? nil : parts.map { $0.isEmpty ? "…" : $0 }.joined(separator: " ")
+        return Page(text: nil, fallback: true, incomplete: preview)
+    }
+
     /// Wait off the input and main threads. Give recognition its own budget
     /// after startup, so a first stroke still gets all its views.
-    static func read(_ strokes: [WandWritingPad.Stroke], weight: CGFloat = 0.08) -> String? {
+    static func readPage(_ strokes: [Stroke], primary: String?, weight: CGFloat = 0.08) -> Page {
+        var deadline: DispatchTime?
+        return page(strokes, primary: primary) { group in
+            if deadline == nil {
+                guard startup.wait(timeout: .now() + 75) == .success else {
+                    deadline = .now()
+                    return nil
+                }
+                deadline = .now() + patience
+            }
+            guard let deadline, DispatchTime.now() < deadline, !Task.isCancelled else { return nil }
+            return readGroup(group, weight: weight, before: deadline)
+        }
+    }
+
+    static func read(_ strokes: [Stroke], weight: CGFloat = 0.08) -> String? {
+        readPage(strokes, primary: nil, weight: weight).text
+    }
+
+    private static func readGroup(_ strokes: [Stroke], weight: CGFloat, before deadline: DispatchTime) -> String? {
         // A broken point would crash the bitmap size below. Drop it, keep the rest.
         let drawn = strokes.map { stroke in
             stroke.map(\.point).filter { abs($0.x) < 1e6 && abs($0.y) < 1e6 }
@@ -144,8 +236,6 @@ enum WandInkReader {
         // Keep the original vote. A second strong vote from the very same
         // outline must not end the search before the alternative has a turn.
         if joined != nil { views.insert(contentsOf: joinedLooks, at: 1) }
-        guard startup.wait(timeout: .now() + 75) == .success, !Task.isCancelled else { return nil }
-        let deadline = DispatchTime.now() + patience
         var votes: [Vote] = []
         for look in views {
             if Task.isCancelled || DispatchTime.now() >= deadline { break }
@@ -401,35 +491,49 @@ struct WandWritingButtons {
     private var fromHUD = false
     private var penDownAt: Double?
     // Ethan: "exit draw mode with a double click of the HUD button".
-    // Never hold back the pen to decide. Only two short, unaccompanied taps
-    // count, and a stroke that comes back to its start is still writing.
+    // Never hold back the pen to decide. A HUD tap can move the pen a long
+    // way. Use the cadence of two quick presses, not dot size, in that case.
     private var hudDownAt: Double?
-    private var hudTapAt: Double?
+    private struct HUDTap {
+        let down: Double, up: Double, moved: Bool
+    }
+    private var hudTap: HUDTap?
     private var hudTravel = CGPoint.zero
+    private var leftDot = false
 
     mutating func cancelExit() {
         hudDownAt = nil
-        hudTapAt = nil
+        hudTap = nil
     }
 
     mutating func noteMotion(_ x: Double, _ y: Double) {
-        guard hudDownAt != nil else { return }
+        // In a two-key chord session the HUD key is Undo. Pen motion
+        // between the keys carries no information about this shortcut.
+        guard fromHUD, hudDownAt != nil, !leftDot else { return }
         hudTravel.x += x
         hudTravel.y += y
-        if hypot(hudTravel.x, hudTravel.y) > Self.dotReach { cancelExit() }
+        leftDot = hypot(hudTravel.x, hudTravel.y) > Self.dotReach
     }
 
     mutating func exitOnDoubleClick(down: Bool, at now: Double, tapLimit: Double,
                                     interval: @autoclosure () -> Double) -> Bool {
         if down, previous == 0 {
-            if let last = hudTapAt, now < last || now - last > interval() { hudTapAt = nil }
+            if let last = hudTap, now < last.up || now - last.up > interval() { hudTap = nil }
             hudDownAt = now
             hudTravel = .zero
+            leftDot = false
         } else if !down, previous == 2, let start = hudDownAt {
             hudDownAt = nil
             guard now >= start, now - start < tapLimit else { cancelExit(); return false }
-            if hudTapAt != nil { cancelExit(); return true }
-            hudTapAt = now
+            if let first = hudTap {
+                // Dots keep the full system double-click window. If a
+                // press drew a line, require a tight pair of taps. Do not
+                // let a pause between two genuine strokes close the page.
+                let quickPair = first.up - first.down < 0.15 && now - start < 0.15 &&
+                    start - first.up <= 0.18 && now - first.down <= 0.36
+                if (!first.moved && !leftDot) || quickPair { cancelExit(); return true }
+            }
+            hudTap = HUDTap(down: start, up: now, moved: leftDot)
         }
         return false
     }
@@ -533,6 +637,9 @@ struct WandWritingPad {
     private(set) var current: Stroke = []
     private(set) var revision = 0
     private(set) var preview = ""
+    // An incomplete reading is for display only. It must never be accepted
+    // as part of the draft by Space, New line or Submit.
+    private(set) var partial: String?
     private(set) var limitReached = false
     private var count = 0
     // Only a lifted pen may leave the paper for the buttons below it.
@@ -586,12 +693,17 @@ struct WandWritingPad {
         strokes = []; current = []; count = 0; limitReached = false
         changed()
     }
-    private mutating func changed() { revision += 1; preview = "" }
-    @discardableResult mutating func accept(_ text: String?, for version: Int) -> Bool {
+    private mutating func changed() {
+        revision += 1
+        partial = nil
+        preview = ""
+    }
+    @discardableResult mutating func accept(_ text: String?, for version: Int, partial: String? = nil) -> Bool {
         guard version == revision, !strokes.isEmpty else { return false }
         // Insert text only. Never send Return or a control character.
         preview = (text ?? "").components(separatedBy: .controlCharacters.union(.whitespacesAndNewlines))
             .filter { !$0.isEmpty }.joined(separator: " ")
+        self.partial = preview.isEmpty ? partial : nil
         return true
     }
 }
@@ -909,16 +1021,16 @@ private final class WandPaper: NSView {
 
     func update(_ message: String? = nil) {
         let pad = paper.pad
-        let text = draft.text(pad.preview)
-        let waiting = !pad.strokes.isEmpty && pad.preview.isEmpty
+        let text = draft.text(pad.partial ?? pad.preview)
+        let waiting = !pad.strokes.isEmpty && pad.preview.isEmpty && pad.partial == nil
         preview.stringValue = message ?? (pad.limitReached ? "Undo or clear to make room." :
             text.isEmpty ? (waiting ? "Reading…" : "Write anywhere on this screen") :
             text.replacingOccurrences(of: "\n", with: " ↵ ") + (waiting ? " …" : ""))
         preview.toolTip = text.isEmpty ? nil : text
         shiftButton.title = draft.shifted ? "⇧ On" : "⇧ Shift"
-        spaceButton.isEnabled = !waiting && !pending && pad.current.isEmpty
+        spaceButton.isEnabled = !waiting && pad.partial == nil && !pending && pad.current.isEmpty
         lineButton.isEnabled = spaceButton.isEnabled
-        submit.isEnabled = !pending && (!text.isEmpty || !pad.strokes.isEmpty) && pad.current.isEmpty && !pad.limitReached
+        submit.isEnabled = !pending && pad.partial == nil && (!text.isEmpty || !pad.strokes.isEmpty) && pad.current.isEmpty && !pad.limitReached
         updateTip()
     }
 
@@ -1016,18 +1128,24 @@ private final class WandPaper: NSView {
                 guard alive(), !Task.isCancelled else { return }
                 guard paper.pad.revision == version else { continue }
                 var usedVision = false
-                if history?.useSecondReader == true, (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                var partial: String?
+                if history?.useSecondReader == true {
                     let strokes = paper.pad.strokes
+                    let primary = text
                     let second = await Task.detached(priority: .userInitiated) {
-                        autoreleasepool { WandInkReader.read(strokes) }
+                        autoreleasepool { WandInkReader.readPage(strokes, primary: primary) }
                     }.value
-                    if history?.useSecondReader == true { text = second; usedVision = true }
+                    if history?.useSecondReader == true {
+                        text = second.text
+                        usedVision = second.fallback
+                        partial = second.incomplete
+                    }
                 }
                 guard alive(), !Task.isCancelled else { return }
-                if !paper.pad.accept(text, for: version) { continue }
+                if !paper.pad.accept(text, for: version, partial: partial) { continue }
                 history?.save(paper.pad.strokes, result: paper.pad.preview, id: paper.pad.attempt, ticket: ticket)
                 reading = false
-                if usedVision && !paper.pad.preview.isEmpty {
+                if usedVision && (!paper.pad.preview.isEmpty || paper.pad.partial != nil) {
                     // A fallback guess never commits a pending submission
                     // sight unseen. The preview is the user's decision.
                     pending = false
@@ -1059,7 +1177,7 @@ private final class WandPaper: NSView {
     }
     @objc func commit() {
         let pad = paper.pad
-        guard !pending, alive(), pad.current.isEmpty, !pad.limitReached else { update(); return }
+        guard !pending, alive(), pad.current.isEmpty, !pad.limitReached, pad.partial == nil else { update(); return }
         if pad.preview.isEmpty && !pad.strokes.isEmpty { pending = true; read(); return }
         let result = draft.text(pad.preview)
         guard !result.isEmpty else { return }

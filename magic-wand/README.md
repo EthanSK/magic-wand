@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.115 (326) keeps small pointer movements going through slow turns. Slow down near a target is off by default. If a scroll area doesn’t answer straight away, the Receiver checks again within the same time limit. In Draw to Text, double-click the HUD button to close the page even if your hand moves. Check the preview for missing words before submitting.
 - Receiver 1.3.114 (325) can show fire at your pointer while Agent Flow records. In Agent Flow, open Settings and turn on Magic Wand fire when recording. Use Magic Trail in Wand Receiver to change the fire. A mouse or trackpad works without a Wand.
 - Receiver 1.3.113 (324) remembers the text size in Settings and Diagnostics. Press ⌘+ or ⌘− to change it and ⌘0 to reset it.
 - Receiver 1.3.112 (323) checks the whole slider track when you drag. Try the earlier HUD selection at the same sensitivity. Scroll effects start at the pointer edge. Draw circles or figure eights to explore three worlds, and turn on Show spell stats to check the frame rate.
@@ -425,7 +426,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.114 (325) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
+Receiver 1.3.115 (326) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

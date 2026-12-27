@@ -63,8 +63,51 @@ import PencilKit
         precondition(WandInkReader.cursiveAlternative([]) == nil)
     }
 
+    static func checkWordOrder() {
+        typealias Stroke = WandWritingPad.Stroke
+        for scale: CGFloat in [0.25, 0.6, 1, 2, 5] {
+            func stroke(_ t: Double, _ x: CGFloat, _ y: CGFloat = 0, width: CGFloat = 160) -> Stroke {
+                [CGPoint(x:x,y:y), CGPoint(x:x+40,y:y+80), CGPoint(x:x+width,y:y)].enumerated().map {
+                    .init(point: CGPoint(x: $1.x * scale, y: $1.y * scale), time: t+Double($0)*0.1)
+                }
+            }
+            let a = stroke(0,0), b = stroke(1.8,260)
+            let dot = [WandWritingPad.Sample(point: CGPoint(x: 300*scale,y: -10*scale), time: 4)]
+            let two = [a,b,dot]
+            let groups = WandInkReader.groups(two)
+            precondition(groups.map(\.count) == [1,2])
+            precondition(WandInkReader.groups([a,stroke(5,172)]).count == 1) // pause within a word
+            precondition(WandInkReader.groups([a,stroke(0.4,260)]).count == 1)
+            precondition(WandInkReader.groups([a,stroke(3,0,140)]).count == 2)
+            precondition(WandInkReader.groups([a,dot]).count == 1)
+            let late = [WandWritingPad.Sample(point: .zero, time: 7)]
+            precondition(WandInkReader.groups(two+[late]).map(\.count) == [2,2])
+            let page = WandInkReader.page(two, primary: "first") { group in
+                group.count == 1 ? "first" : "second"
+            }
+            precondition(page.text == "first second" && page.fallback)
+            let repeatWord = WandInkReader.page(two, primary: nil) { _ in "same" }
+            precondition(repeatWord.text == "same same")
+            let complete = WandInkReader.page(two, primary: "two words") { _ in fatalError("unnecessary backup") }
+            precondition(complete.text == "two words" && !complete.fallback)
+            let partial = WandInkReader.page(two, primary: "first") { group in group.count == 2 ? nil : "first" }
+            precondition(partial.text == nil && partial.incomplete == "first …")
+            let recovered = WandInkReader.page(two, primary: nil) { group in group.count == 3 ? "two words" : nil }
+            precondition(recovered.text == "two words")
+            var pad = WandWritingPad(), draft = WandWritingDraft()
+            pad.down(0); pad.up()
+            let revision = pad.revision
+            precondition(pad.accept(nil, for:revision, partial:partial.incomplete))
+            draft.separate(" ",pad:&pad)
+            precondition(pad.preview.isEmpty && draft.parts.isEmpty && !pad.strokes.isEmpty)
+            pad.clear()
+            precondition(pad.partial == nil && !pad.accept("late", for:revision))
+        }
+    }
+
     static func main() throws {
         checkJoinedInk()
+        checkWordOrder()
         try checkRecentAttempts()
         for first in [0, 1, 2] {
             for last in [0, 1, 2] {

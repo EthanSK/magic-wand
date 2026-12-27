@@ -78,8 +78,18 @@ final class Harness {
  static var debugPage=false,resizeEdge=false
  static var probeDelay=0.0
  static var probes=0,misses=0
+ static var pageReplies:[WandHoldTargetProbe]=[]
+ static var pageBudget=0.0
  static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
+  if !pageReplies.isEmpty {
+   if pageReplies.count==1 {
+    pageBudget=budget
+    precondition(!resize && !options.wholeTrack)
+    if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
+   }
+   return pageReplies.removeFirst()
+  }
   if misses>0 {misses-=1;return WandHoldTargetProbe(options:options,bundleIdentifier:"test.custom-list",stop:"budget",milliseconds:63)}
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
   return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:banner ? "com.apple.notificationcenterui":"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
@@ -435,6 +445,47 @@ func touchWand(_ roles:[String],delay:Double=0)->Harness {
  h.controlVersion = .sustainedV3;Harness.scriptedRoles=roles;Harness.probeDelay=delay
  precondition(h.motionFilter.configure([0,0,86.4,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,-1]))
  return h
+}
+// A failed first hit in a busy scroll area can rob a short hold of
+// early scroll. Only accept a positive hit for the very same app and PID.
+do {
+ let app="test.music"
+ func hit(_ roles:[String],_ stop:String="boundary",pid:Int32?=41,
+          bundle:String="test.music",ms:Int=3)->WandHoldTargetProbe {
+  WandHoldTargetProbe(roles:roles,recipient:pid,bundleIdentifier:bundle,stop:stop,
+    error:stop=="boundary" ? 0:-25204,milliseconds:ms)
+ }
+ let page=hit(["AXStaticText","AXScrollArea"])
+ for reason in ["hit-error","role-error","parent-error"] {
+  let miss=hit([],reason,ms:41)
+  precondition(miss.retryPageHit && miss.confirmsPage(on:page))
+  precondition(miss.confirmsPage(on:hit(["AXGroup","AXWebArea"])))
+  for other in [hit(["AXScrollArea"],pid:42),hit(["AXScrollArea"],bundle:"test.other"),
+                hit(["AXScrollArea"],pid:nil),hit(["AXScrollArea"],"budget"),
+                hit(["AXSlider","AXScrollArea"]),hit(["AXWindow"]),hit(["AXList"]),hit([],reason)] {
+   precondition(!miss.confirmsPage(on:other))
+  }
+  precondition(!hit([],reason,pid:nil).retryPageHit && !hit([],reason,ms:58).retryPageHit)
+  precondition(!hit([],reason,bundle:"com.apple.notificationcenterui").retryPageHit)
+ }
+ for (delay,cancel,expected) in [(0.0,false,true),(0.08,false,false),(0.02,true,false)] {
+  Harness.pageReplies=[hit([],"hit-error",bundle:app,ms:40),page]
+  Harness.pageBudget=0
+  let h=touchWand([],delay:delay)
+  h.holdOptions.beam=false
+  h.holdOptions.wholeTrack=true
+  let n=Harness.probes
+  h.receiveNativeEdge("1")
+  if cancel {h.receiveNativeEdge("0")}
+  wait(delay+0.055)
+  precondition(Harness.probes==n+2 && Harness.pageBudget>0 && Harness.pageBudget<=0.06)
+  precondition(h.heldScroll.sustained.hasConfirmedPage==expected)
+  if !cancel {
+   precondition(h.heldScroll.scrollable && !h.heldScroll.dragging && h.downs==0)
+   h.receiveNativeEdge("0")
+  }
+  precondition(!h.heldScroll.active && h.buttons==0)
+ }
 }
 // Compare cursor only and Accessibility without gating either result.
 do {
