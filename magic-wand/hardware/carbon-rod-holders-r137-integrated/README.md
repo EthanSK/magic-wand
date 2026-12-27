@@ -1,5 +1,8 @@
 # R137 · Two keys and fixed battery rails
 
+This archived plate omitted both OP1 board plugs. For a new build use
+the [complete holder kit check](../../../.agents/skills/magic-wand-print-design/SKILL.md#complete-key-holder-plates).
+
 [Keys and battery](../carbon-rod-holders/assembly/?version=r137&component=keys) ·
 [Sense holder](../carbon-rod-holders/assembly/?version=r137&component=xiao)
 

@@ -15,8 +15,8 @@ def minimum(table, key, d):
     table[key]=min(table.get(key, 2.), round(d,5))
 
 
-def insertion(rest):
-    s=Scene(NEW,'pin_hinge')
+def insertion(rest,guide=NEW):
+    s=Scene(guide,'pin_hinge')
     assert s.mod['steps'][17]['title']==CLICK
     assert not any('battery' in f for step in s.mod['steps'] for f in step['samples'])
     lo={}
@@ -93,9 +93,9 @@ def insertion(rest):
     return dict(stations=checks,minima_mm=lo,pack_fitted_last=True)
 
 
-def overhead(rest):
+def overhead(rest,guide=NEW,limits=(.5,1.6)):
     """Use the fixed carrier itself, with no dummy empty rail, for every test."""
-    s=Scene(NEW,'press')
+    s=Scene(guide,'press')
     frames=s.mod['steps'][0]['samples']
     assert frames[0]==frames[-1]
     stop=[]
@@ -104,7 +104,7 @@ def overhead(rest):
         block=box((min(0.,sign*15.),26.,16.7),(max(0.,sign*15.),41.,22.))
         tip=carrier^block
         angle=first_lift_extended(cap,tip)
-        assert .5<angle<1.6,angle
+        assert limits[0]<angle<limits[1],angle
         hit=cap.transform(rotate_up(angle+.3)[:3])^tip
         stop.append(dict(angle_deg=round(angle,4),contact_mm3=round(hit.volume(),5)))
         assert hit.volume()>.008
@@ -136,8 +136,8 @@ def overhead(rest):
     return dict(stops=stop,stop_variation_mm=variation,minimum_clearance_mm=gaps,frames=len(frames))
 
 
-def retention(rest):
-    s=Scene(NEW,'pin_hinge')
+def retention(rest,guide=NEW):
+    s=Scene(guide,'pin_hinge')
     p,c=rest['hinge_pin'],rest['pin_clip']
     h=rest['carrier']
     engagement={}
@@ -177,21 +177,23 @@ def retention(rest):
                 hand_tested=False)
 
 
-def test():
-    rest=installed(NEW)
-    result=dict(guide=sha(NEW),hand_fit_verified=False)
-    result['assembly']=insertion(rest)
-    result['lift']=overhead(rest)
-    result['play']=retention(rest)
-    dfr=Scene(NEW,'dfr')
+def test(guide=NEW,limits=(.5,1.6)):
+    """Use one assembly for installation, fit, travel and return. GPT-6.3 Astra."""
+    rest=installed(guide)
+    result=dict(guide=sha(guide),hand_fit_verified=False)
+    result['assembly']=insertion(rest,guide)
+    result['lift']=overhead(rest,guide,limits)
+    result['play']=retention(rest,guide)
+    dfr=Scene(guide,'dfr')
     result['plug']=op1_entry(dfr)
     result['routed_lead']=seated_lead(dfr,[rest['carrier'],rest['cap']])
     fixed=['sensor','cap','post_bar','clip_left','clip_right','gravity_plug','connector','sensor_lead']
-    result['sockets']=routes(dfr,Scene(NEW,'key'),rest,{k:rest[k] for k in fixed},entry=False)
-    result['off_centre']=check=scan(NEW,list(product([0.],[0.],[-.35,0.,.35],[-.12,0.,.12])))
+    result['sockets']=routes(dfr,Scene(guide,'key'),rest,{k:rest[k] for k in fixed},entry=False)
+    result['off_centre']=check=scan(guide,list(product([0.],[0.],[-.35,0.,.35],[-.12,0.,.12])))
     assert min(check['minima'].values())>0 and check['max_button_gap_mm']<.025,check
     print('Travel',check['minima'],flush=True)
-    save(OUT/'motion.json',result)
+    save(guide.parent/'motion.json',result)
+    return result
 
 
 if __name__=='__main__':

@@ -34,7 +34,7 @@ User-requested — 2026-11-08: improve speed; “whittle it down to useful requi
 **Required delivery checks**, batched through established checkers:
 
 - For Wand builds, read and follow [Development engraving](../magic-wand-print-design/SKILL.md#development-engraving) before accepting a print file. Check the correct credit in the prototype's sliced paths or its absence in manufacturing files.
-- Exact meshes, complete build list, orientations, printer/material and effective per-object settings.
+- Exact meshes, complete build list, orientations, printer/material and effective per-object settings. For a Wand key holder use the [complete kit check](../magic-wand-print-design/SKILL.md#complete-key-holder-plates) on the actual slices and outgoing archives.
 - Actual first-layer attachment, floating starts, broad overhangs/bridges and thin features.
 - Every working opening and complete loading/removal route against all actual bead types, including supports, interfaces, transition, brim, raft and CAD helpers. Reject empty/misplaced scans; cleanup-dependent spaces remain obstructed until cleanup.
 - On every part, check whether thin walls can bend, crush or collapse during support removal, fitting and normal handling. Apply the [weak-section check](references/review-checklist.md#examine-likely-snap-points) before accepting lightening cuts.

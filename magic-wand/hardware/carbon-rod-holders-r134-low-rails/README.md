@@ -1,5 +1,8 @@
 # R134 · Lower battery rails
 
+This archived plate omitted both OP1 board plugs. For a new build use
+the [complete holder kit check](../../../.agents/skills/magic-wand-print-design/SKILL.md#complete-key-holder-plates).
+
 [Fit the battery](../carbon-rod-holders/assembly/?version=r134&component=battery) ·
 [Press and release](../carbon-rod-holders/assembly/?version=r134&component=press) ·
 [Build the holder](../carbon-rod-holders/assembly/?version=r134&component=keys)

@@ -17,6 +17,8 @@ from audit134 import (inspect_holder,check_pads,carrier_foot,program,checks,save
 from paths118 import post,board_coords
 from audit135 import details,old,oval,RISE,axes,CX,CY
 from design111 import PIVOT
+sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'.agents/skills/magic-wand-print-design/scripts'))
+import key_kit
 
 
 def clean(rows,roles):
@@ -173,7 +175,9 @@ def holder(v,roles,ids,parts,folder,*,inspect=inspect_holder,diamonds=DIAMONDS,r
     return result
 
 
-def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder):
+def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder,only=None,extras=()):
+    # Guard both native passes and any combined trial plate. GPT-6.3 Astra.
+    kit=key_kit.check(guide,[file],scope=getattr(recipe,'SCOPE','keys'),only=only,extras=extras)
     folder=file.parent
     native=read(file.with_suffix('.native.json'))
     assert native['archive_sha256']==sha(file) and native['return_code']==0
@@ -208,7 +212,7 @@ def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder):
     assert np.max(abs(target-v[:,7]))<.001
     assert (v[:,:2]-v[:,3:4]/2).min()>0 and (v[:,:2]+v[:,3:4]/2).max()<180
     prime=v[:,5]==roles.index('Prime tower')
-    record=dict(tower=tower,tower_layers=len(np.unique(layer[prime])),gcode_sha256=sha256(raw.encode()).hexdigest(),
+    record=dict(kit=kit,tower=tower,tower_layers=len(np.unique(layer[prime])),gcode_sha256=sha256(raw.encode()).hexdigest(),
                 materials=xml.find('plate/filament').attrib,archive=sha(file),machine=tested,parts={})
     assert record['tower_layers']==layer.max()
     def body(name):
@@ -242,7 +246,7 @@ def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder):
     return record
 
 
-def verify_plate(work,*,recipe=plate136,guide=NEW,review=holder):
+def verify_plate(work,*,recipe=plate136,guide=NEW,review=holder,only=None):
     directory=guide.parent
     frame=read(recipe.LAYOUT.with_suffix('.frame.json'))
     assert frame['names']==recipe.NAMES and frame['layout_sha256']==sha(recipe.LAYOUT)
@@ -250,7 +254,10 @@ def verify_plate(work,*,recipe=plate136,guide=NEW,review=holder):
     if hasattr(recipe,'GUIDED'):
         assert frame['guided_layout_sha256']==sha(recipe.GUIDED)
     assert read(directory/'fit.json')['guide']==sha(guide)
-    assert set(read(guide)['print_components']['keys'])-set(recipe.NAMES)=={'OP1_Rounded_End_Post','OP1_Connector_End_Post'} and set(recipe.NAMES)<=set(read(guide)['print_components']['keys'])
+    # Reported by user, found and fixed by GPT-6.3 Astra. The old assertion
+    # required the two OP1 posts to be absent. Count the guide's parts instead.
+    scope=getattr(recipe,'SCOPE','keys')
+    key_kit.same(key_kit.plan(guide,scope=scope,only=only),recipe.NAMES,'assembly to recipe')
     for entry in frame['parts'].values():
         assert entry['source_sha256']==sha(recipe.PLATE/entry['source'])
     with ZipFile(recipe.LAYOUT) as layout:
@@ -268,7 +275,7 @@ def verify_plate(work,*,recipe=plate136,guide=NEW,review=holder):
     for phase in ('primary','reopened'):
         file=work/phase/'Complete.gcode.3mf'
         assert verify118.motion_settings(file,baseline['profile'])==baseline
-        report[phase]=section(file,cfg,frame,recipe=recipe,guide=guide,review=review)
+        report[phase]=section(file,cfg,frame,recipe=recipe,guide=guide,review=review,only=only)
     for name in recipe.NAMES:
         a,b=[report[t]['parts'][name] for t in ('primary','reopened')]
         assert a['layers']==b['layers']
@@ -286,6 +293,9 @@ def verify_plate(work,*,recipe=plate136,guide=NEW,review=holder):
         assert sorted(o.get('name') for o in objs)==sorted(recipe.NAMES)
         assert all(o.get('skipped')=='false' for o in objs)
         assert sha256(z.read('Metadata/plate_1.gcode')).hexdigest()==report['primary']['gcode_sha256']
+    verified=key_kit.check(guide,[out],scope=scope,only=only)
+    assert verified['plates'][0]['sha256']==receipt['sha256']
+    save(recipe.PLATE/'kit.json',verified)
     print('Checked',len(recipe.NAMES),sha(out),flush=True)
 
 

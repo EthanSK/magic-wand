@@ -1,0 +1,30 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "e139b1d1dc6de62c55f05bb88bfe8308866f01230b576d8fd2896d60e0a996b4",
+  "file": "R139-Complete-Wand-Free-Return-A1-mini-PETG-print-only.3mf",
+  "sha256": "a6dd2c99ff20ad60753276909b75a344c34eb1adf445efd907756ececa072658",
+  "gcode_sha256": "0829f79dceaa187bb56569eca354d94951ac7548c25903d84bbd002ce2d1bbff",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cable_Clip_12_Wire",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "6666be119f3ed6d166e475856e1a0f1fac41955ea2aa2fbd9f299dfe5e1c9b8b",
+    "layout.frame.json": "44cc0535fcb6c46d84b181911adab42005dfb87c0a6026033e0baaad1347ce8e",
+    "fit.json": "51609d66311c961ae4338b93d31585f16ebca661102ccab73b061dfc21c5982d"
+  }
+}

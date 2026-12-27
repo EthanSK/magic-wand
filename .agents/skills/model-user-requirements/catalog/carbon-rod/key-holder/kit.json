@@ -2,7 +2,7 @@
   {
     "id": "complete-key-kit",
     "status": "active",
-    "text": "Every plate that prints the pin-hinge key holder supplies fresh required loose fittings as separately identifiable objects: one standard hinge pin, centre clip and spare, two-post bar and both touch-board clips. Do not routinely print a second alternative-fit hinge pin. Socket backing strips are optional assembly tools; omit unnecessary duplicate strips and battery covers, and explain any included rectangular tool."
+    "text": "Every normal key-holder print, including a repeat, supplies all the printed parts needed to assemble that holder, even when unchanged. Use the matching assembly’s key kit with the correct quantities. Include both separate OP1 mouse-switch board plugs (one at the rounded end and one at the connector end), the matching touch holder, one standard hinge pin, centre clip and spare, two-post bar and both touch-board clips on the pin-hinge design. Only an explicit partial request narrows the kit. Use labelled plates if needed. Do not routinely print a second alternative-fit hinge pin. Socket backing strips are optional assembly tools; omit unnecessary duplicate strips and battery covers, and explain any included rectangular tool."
   },
   {
     "id": "separate-loose-parts",

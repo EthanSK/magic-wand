@@ -252,6 +252,22 @@ For weight comparisons use identical fixture-free scratch slices and count
 only fitted plastic. Extra perimeters can take back some of the material
 removed by holes. Three deck diamonds saved an estimated 0.041 g here.
 
+On 27 December 2026 the fitted R137 paddle stayed low under the fixed
+rails. Its CAD gap was 0.23 mm, but the enclosing edges of the two sets
+of printed lines left only 0.067 mm. Check the *pair* of faces in assembly
+coordinates. The parts print on different axes, so both line width and
+layer height matter. The [R139 comparison](hardware/carbon-rod-holders-r139-free-return/exports/tolerance.json)
+leaves 0.250 mm at the tighter stop before accounting for hinge movement.
+Pitch changes with the hinge height if the switch stays put. Side loading
+can also take up the guide clearance. Test return and lift separately on
+the fitted parts.
+
+That R137 plate also passed a check which expected both mouse-board posts
+to be missing. The assembly still showed them. Count by installed role
+and check the labelled wall paths in the selected file. The
+[complete kit test](../.agents/skills/magic-wand-print-design/tests/test_key_kit.py)
+rejects that exact eight-piece plate as a complete key holder.
+
 ## Tiny corrections across a shake and the real cursor in a drawn selection
 
 In the 243 direct path, the quiet gate compared net travel to total travel

@@ -1,0 +1,178 @@
+{
+  "guide": "3509489de018920291e054da13fc4058491304f001395b787d7bc0ddaf2698e0",
+  "hand_fit_verified": false,
+  "assembly": {
+    "stations": 184,
+    "minima_mm": {
+      "over the rails": 1.85,
+      "cap / carrier": 0.15488,
+      "connector / carrier": 1.0,
+      "gravity_plug / carrier": 1.0,
+      "sensor_lead / carrier": 1.0,
+      "post_bar / carrier": 1.0,
+      "cap / switch": 0.19203,
+      "sensor / carrier": 0.49949,
+      "clip_left / carrier": 1.0,
+      "clip_right / carrier": 1.0,
+      "cap / op1_tails": 1.0,
+      "cap / rounded_locator": 1.0,
+      "cap / connector_locator": 1.0,
+      "cap / board": 1.0,
+      "hinge_pin / carrier": 0.15,
+      "hinge_pin / cap": 0.15,
+      "hinge_pin / sensor_lead": 1.0,
+      "pin_clip / carrier": 0.4819,
+      "pin_clip / sensor_lead": 1.0,
+      "pin sweep / carrier": 0.15,
+      "pin sweep / cap": 0.15
+    },
+    "pack_fitted_last": true
+  },
+  "lift": {
+    "stops": [
+      {
+        "angle_deg": 2.0826,
+        "contact_mm3": 0.14217
+      },
+      {
+        "angle_deg": 2.0826,
+        "contact_mm3": 0.14217
+      }
+    ],
+    "stop_variation_mm": {
+      "-0.12": {
+        "angle_deg": 1.6731,
+        "end_lift_mm": 1.3213
+      },
+      "0.0": {
+        "angle_deg": 2.0823,
+        "end_lift_mm": 1.6434
+      },
+      "0.2": {
+        "angle_deg": 2.7522,
+        "end_lift_mm": 2.1699
+      }
+    },
+    "minimum_clearance_mm": {
+      "frame / thumb": 1.6,
+      "battery / thumb": 1.6,
+      "leads / thumb": 1.6,
+      "frame / cap": 0.00394,
+      "click": 0.2,
+      "battery / cap": 0.70857,
+      "leads / cap": 1.6,
+      "frame / sensor": 0.1977,
+      "battery / sensor": 0.9477,
+      "leads / sensor": 1.6,
+      "frame / gravity_plug": 1.6,
+      "battery / gravity_plug": 1.29739,
+      "leads / gravity_plug": 1.6,
+      "frame / connector": 1.6,
+      "battery / connector": 1.6,
+      "leads / connector": 1.6,
+      "frame / sensor_lead": 1.6,
+      "battery / sensor_lead": 0.77842,
+      "leads / sensor_lead": 1.6,
+      "frame / post_bar": 1.6,
+      "battery / post_bar": 1.6,
+      "leads / post_bar": 1.6,
+      "frame / clip_left": 1.6,
+      "battery / clip_left": 1.6,
+      "leads / clip_left": 1.6,
+      "frame / clip_right": 1.6,
+      "battery / clip_right": 1.6,
+      "leads / clip_right": 1.6
+    },
+    "frames": 61
+  },
+  "play": {
+    "first_contacts": {
+      "pin to clip -1": 0.15,
+      "barrel to side -1": 0.2,
+      "bearing contact volume at +0.08 -1": 0.30162,
+      "pin to clip 1": 0.15,
+      "barrel to side 1": 0.2,
+      "bearing contact volume at +0.08 1": 0.30162,
+      "diagonal play bound mm": 0.3004,
+      "pin vertical": 0.2125
+    },
+    "tilted_poses": 72,
+    "minimum_clearance_mm": {
+      "pin": 0.11205,
+      "clip": 0.30986,
+      "carrier": 0.10918,
+      "housing": 0.0333
+    },
+    "hand_tested": false
+  },
+  "plug": {
+    "Thread the white plug up from below / plug": 0.0,
+    "Thread the white plug up from below / op1_lead": 0.0,
+    "Turn the plug upright above the holder / plug": 0.0,
+    "Turn the plug upright above the holder / op1_lead": 0.0,
+    "Push the board onto the plug / plug": 0.0,
+    "Push the board onto the plug / op1_lead": 0.0,
+    "Seat the OP1 board / plug": 0.0,
+    "Seat the OP1 board / op1_wire": 0.0,
+    "Route the mouse lead / plug": 0.0,
+    "Route the mouse lead / op1_wire": 0.0
+  },
+  "routed_lead": [
+    1.6168,
+    4.0
+  ],
+  "sockets": {
+    "socket_0 / carrier": 0.04592,
+    "switch_0 / carrier": 0.93128,
+    "switch_2 / carrier": 0.93128
+  },
+  "off_centre": {
+    "poses": 189,
+    "stations": 21,
+    "full_travel_mm": 0.809,
+    "limits": {
+      "dx_mm": [
+        0.0,
+        0.0
+      ],
+      "dy_mm": [
+        0.0,
+        0.0
+      ],
+      "roll_deg": [
+        -0.35,
+        0.35
+      ],
+      "yaw_deg": [
+        -0.12,
+        0.12
+      ]
+    },
+    "minima": {
+      "rim": 0.07324,
+      "case": 0.03423,
+      "closed_block": 0.0333,
+      "contact": 0.36512,
+      "rounded_locator": 3.0648,
+      "connector_locator": 2.92556
+    },
+    "worst_case_pose": {
+      "rim": 0.07324,
+      "step": 20,
+      "travel": 0.809,
+      "dx": 0.0,
+      "dy": 0.0,
+      "roll": 0.35,
+      "yaw": -0.12,
+      "case": 0.03423,
+      "closed_block": 0.0333,
+      "button": 0.0,
+      "squeeze": 0.000154,
+      "contact": 0.4542,
+      "rounded_locator": 3.2599,
+      "connector_locator": 2.92556
+    },
+    "max_button_gap_mm": 0.00099,
+    "max_button_overlap_mm3": 0.000244
+  }
+}

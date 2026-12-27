@@ -60,19 +60,42 @@ def compare_sections(work, report):
         report.setdefault('reopen_max_change', {})[key] = change.round(5).tolist()
 
 
-def check_r137(work, offer):
-    """Reference integration for the unchanged R137 normal job only."""
+def verify_base(offer):
+    """Reject a partial or stale base before asking Studio for either pass. GPT-6.3 Astra."""
     import audit136 as fixed
-    import audit137 as plate
+    import audit139 as plate
     original = Path(offer['layout'])
-    assert original.resolve() == plate.recipe.LAYOUT.resolve()
+    if original.resolve() != plate.recipe.LAYOUT.resolve():
+        raise ValueError('This reference combination requires the complete R139 kit')
     frame = read(original.with_suffix('.frame.json'))
     assert frame['layout_sha256'] == offer['layout_sha256'] == sha(original)
     assert sha(Path(offer['source'])) == offer['slice_sha256']
     assert frame['names'] == plate.recipe.NAMES
+    assert frame['guide'] == sha(plate.NEW)
+    scope = plate.recipe.SCOPE
+    base = fixed.key_kit.check(plate.NEW,[offer['source']],scope=scope)
+    assert base == read(original.parent / 'kit.json')
+    extra = [row['id'] for row in offer['extras']]
+    required = fixed.key_kit.plan(plate.NEW,scope=scope,extras=extra)
+    fixed.key_kit.same(required, [*offer['main']['objects'], *extra], 'proposed combined kit')
     assert read(original.parent / 'print-only.json')['sha256'] == offer['slice_sha256']
     for entry in frame['parts'].values():
         assert sha(original.parent / entry['source']) == entry['source_sha256']
+    return frame
+
+
+def check_complete(work, offer, *, generate=False):
+    """Append only to an already qualified full kit. GPT-6.3 Astra."""
+    import audit136 as fixed
+    import audit139 as plate
+    frame = verify_base(offer)
+    extra = [row['id'] for row in offer['extras']]
+    if not extra:
+        raise ValueError('No spare-space fit. Keep the original plate unchanged.')
+    if generate:
+        slice_pair(work)
+    original = Path(offer['layout'])
+    scope = plate.recipe.SCOPE
     for item in offer['extras']:
         name = item['id']
         tr = read(OUT / 'fit.json')['grips'][name]['upright']
@@ -82,7 +105,7 @@ def check_r137(work, offer):
     layout = work / 'layout.3mf'
     frame['layout_sha256'] = sha(layout)
     save(layout.with_suffix('.frame.json'), frame)
-    config = SimpleNamespace(LAYOUT=layout, NAMES=frame['names'],
+    config = SimpleNamespace(LAYOUT=layout, NAMES=frame['names'], SCOPE=scope,
                              FIXTURES=plate.recipe.FIXTURES, TIES=plate.recipe.TIES)
     checks.NAMES = verify118.NAMES = config.NAMES
     settings = checks.check_layout(layout, config.FIXTURES)
@@ -95,7 +118,7 @@ def check_r137(work, offer):
         archive = work / phase / 'Complete.gcode.3mf'
         assert verify118.motion_settings(archive, motion['profile']) == motion
         data = fixed.section(archive, settings, frame, recipe=config,
-                             guide=plate.NEW, review=plate.review)
+                             guide=plate.NEW, review=plate.review, extras=extra)
         # Tower growth is expected. Compare the deposited rail, bearing,
         # key-window and attachment sections with the same native pass
         # on the normal job. A changed result needs its own review.
@@ -104,7 +127,7 @@ def check_r137(work, offer):
             assert data['parts'][name] == reference['parts'][name], name
         for field in ('carrier_foot', 'carrier_pads', 'guided'):
             assert data[field] == reference[field], field
-        sections = study(archive)
+        sections = study(archive,layout,plate.NEW)
         before = original_sections[phase]
         assert before['archive'] == reference['archive']
         assert sections == {**before, 'archive': data['archive']}
@@ -124,6 +147,4 @@ if __name__ == '__main__':
                         help='Generate the two native passes in a fresh folder first')
     args = parser.parse_args()
     proposal = read(args.offer)
-    if args.slice:
-        slice_pair(args.work)
-    check_r137(args.work, proposal)
+    check_complete(args.work, proposal, generate=args.slice)

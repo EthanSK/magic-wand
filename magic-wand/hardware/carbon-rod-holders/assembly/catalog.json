@@ -1,6 +1,12 @@
 {
-  "current": "r138",
+  "current": "r139",
   "versions": [
+    {
+      "id": "r139",
+      "label": "R139 \u00b7 Two keys and fixed battery rails",
+      "guide": "../../carbon-rod-holders-r139-free-return/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r138",
       "label": "R138 \u00b7 Three or four finger rests",

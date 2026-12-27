@@ -1,5 +1,8 @@
 # R136 · Two keys and removable battery rails
 
+This archived plate omitted both OP1 board plugs. For a new build use
+the [complete holder kit check](../../../.agents/skills/magic-wand-print-design/SKILL.md#complete-key-holder-plates).
+
 [Key assembly](../carbon-rod-holders/assembly/?version=r136&component=keys) ·
 [Press and release](../carbon-rod-holders/assembly/?version=r136&component=press) ·
 [Battery](../carbon-rod-holders/assembly/?version=r136&component=battery)

@@ -66,7 +66,7 @@
   {
     "id": "two-key-rail-stop",
     "status": "active",
-    "text": "On the two-key holder replace the lift bar, its ears and the hanging loops with a rigid stop on the battery support. Minimise upward motion from a sticky thumb without loading the switch at rest. Keep the full downstroke, free release, existing corner guides, high pivot and a clear service path. Lower the cell only where safe. Support both corners at the blind end and the short pack at the mouth with a closer fit. Keep the pouch, protection circuit and leads clear of all moving loads."
+    "text": "On the two-key holder replace the lift bar, its ears and the hanging loops with a rigid stop on the battery support. Allow slight positive upward play beyond full switch return, including print and fit variation. The rigid stops must only catch excess lift from a sticky thumb or double tap, never push the paddle down at rest. Keep the full downstroke, free release, existing corner guides, high pivot and a clear service path. Lower the cell only where safe. Support both corners at the blind end and the short pack at the mouth with a closer fit. Keep the pouch, protection circuit and leads clear of all moving loads."
   },
   {
     "id": "r134-corner-sag",
@@ -92,5 +92,10 @@
     "id": "two-key-fixed-rails",
     "status": "active",
     "text": "Attach the overhead battery holder directly to the fixed two-key carrier. Remove the separate sliding rail joint. Preserve the battery’s easy sliding friction fit, supporting both ends without squeezing the cell. Check actual printed wall continuity, strength after cleanup and access to insert and remove the paddle, pin, clip, cable and pack with fixed rails. Use the R134/R135 fixed touch-side mounting as the reference. Let the rigid underside stop the paddle with only the running gap needed for return. The pack alone slides. Keep the centre clear during installation. Fit the wired touchpad and hinge first. Slide the battery across the top last. Keep any load on the rigid side supports."
+  },
+  {
+    "id": "r137-paddle-held-down",
+    "status": "evidence",
+    "text": "On the fitted R137 the user reports the fixed plastic battery support pressing the paddle down and preventing full rise. The rectangular touch-board clips fit well. Preserve those clips. The exact contact point and force are unmeasured."
   }
 ]

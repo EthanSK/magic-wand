@@ -49,7 +49,7 @@ User-requested — 2026-11-07: think through the whole held assembly from the ac
 
 - The parent agent gathers the bought component identities, authoritative drawings, relevant earlier decisions and working-reference photos, then gives the model author the whole source-linked fit brief. Separate fitted or measured parts from catalogue assumptions, basket ideas and later orders. Inspect the photos themselves; preserve unresolved dimensions as unknown rather than certifying a generic CAD reference as the bought assembly.
 - Use the [carbon-rod catalog](../model-user-requirements/catalog/carbon-rod/) for the working fit, lightening, skin contact and assembly requirements. Inspect the complete prewired insertion and withdrawal path, the fitted finger-rest area and the loaded roots. Compare mass, remaining section and sliced paths against the last working reference.
-- Check every original or replacement key-holder plate against [complete-key-kit](../model-user-requirements/catalog/carbon-rod/key-holder/kit.json). Verify each fresh fitting by name in the actual slice sent to the printer. Use a labelled second plate if needed, identify any other reused parts and keep the full assembly in the viewer.
+- For any original or replacement key holder, follow [Complete key-holder plates](#complete-key-holder-plates) before slicing and again before Send.
 - Use the [purchased tube mesh](../../../magic-wand/hardware/carbon-rod-holders/README.md#carbon-rod-in-3d-models) for component and whole-rod views. Check retained and released poses with the correct bought geometry.
 - Check deposited plastic on both base layers and through the tower foot. Compare the [R48 wide pad](../../../magic-wand/hardware/carbon-rod-holders-r48-edge-click/README.md#wide-pad-print-retry) on heavy parts. Inspect cut points, local ties on fixed faces, brim clearance and slicer collisions. Keep wells and sliding routes open.
 - Generate the guide alongside each new model version from its actual meshes and checked motion. Register it in the [assembly catalog](../../../magic-wand/hardware/carbon-rod-holders/assembly/catalog.json), keep old versions selectable, and make the latest checked revision the default. Identify disposable print helpers separately from installed parts.
@@ -57,6 +57,14 @@ User-requested — 2026-11-07: think through the whole held assembly from the ac
 - User-requested — 2026-11-20: “always send me the link to the 3D model in the viewer.” Include a clickable viewer link to the relevant revision and component in every Magic Wand 3D-model handoff. Verify that the link renders the intended model before sending it. When only disposable print helpers change, reuse the assembly guide for the same permanent geometry.
 
 These prototype-holder priorities do not import the full Shard wand's helix or loop geometry into carbon-rod accessories. Keep the applicable design's established interfaces and ergonomic layout.
+
+## Complete key-holder plates
+
+User-corrected — 2026-12-27. “Every single time, it should print with all the components it needs.” [complete-key-kit](../model-user-requirements/catalog/carbon-rod/key-holder/kit.json) applies even to unchanged fittings. A short list of changes or an earlier plate cannot narrow the kit.
+
+- Run [key_kit.py](scripts/key_kit.py) from this skill. Use `plan --scope keys` for a holder and `plan` for the full Wand. Build from the matching assembly. The full Wand adds the XIAO assembly and cable fittings. Optional grip trials stay in the spare-space workflow. A named request for specific parts only can use repeated `--only PART` with the original request in the private record.
+- Use the same scope and guide with `check FILE.3mf [SECOND.3mf ...]` on each complete set of native slices, the reopened slices and finally the exact print-only files before Send. Use `--guide PATH` for a specific matching revision. Keep labelled split plates together in the count. Declare each approved spare-space part with `--extra PART` and still check the original plate unchanged. Never count supports, brims or a second copy of the wrong fitting.
+- Resolve every missing, skipped, empty or unexpected part. Check the guide, mapped meshes, deposited details and removal access. Save the checked receipt. Run the same check on the actual Send selection with `--receipt PATH` to compare the guide, archive and G-code hashes before sending. At finish compare the plate to that list, recording obscured or failed pieces separately.
 
 ## Printed-loop and Shard design checks
 

@@ -26,13 +26,13 @@ def inspect(p,kind):
     return result
 
 
-def review(v,roles,ids,parts,folder):
-    result=holder(v,roles,ids,parts,folder,inspect=inspect,diamonds=[],reference=recipe.SOURCE)
+def review(v,roles,ids,parts,folder,*,guide=NEW,reference=recipe.SOURCE):
+    result=holder(v,roles,ids,parts,folder,inspect=inspect,diamonds=[],reference=reference)
     rows=v[v[:,6]==ids[CARRIER]]
     frame=parts[CARRIER]
     x,y,z=board_coords(rows,frame)
     points=rows[(x>-7)&(x<10)&(y>6)&(y<24)&(z>2.5)&(z<14)].astype(float)
-    steps=read(NEW)['modules']['dfr']['steps']
+    steps=read(guide)['modules']['dfr']['steps']
     g=check_entry(points,roles,np.array(frame['assembly_to_machine']),steps,np.array(post.b.board_matrix()))
     assert g['0_plug']['part']>.49 and g['3_plug']['part']>.09 and g['3_housing']['part']>.3,g
     assert all(x['support'] is None for x in g.values()),g

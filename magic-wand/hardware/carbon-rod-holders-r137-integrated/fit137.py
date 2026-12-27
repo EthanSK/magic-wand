@@ -106,14 +106,14 @@ def connector(old,rest):
     return checks
 
 
-def pack(rest):
+def pack(rest,guide=NEW):
     # Use the old six-length sweep on the fused shape. The front, rear,
     # roof and floor datums are shared. The right outer edge has moved.
     result=cells(dict(battery_rails=rest['carrier']))
     for mm,data in result['lengths_mm'].items():
         data['projection_mm']=round(END+.25+float(mm)-EDGE,3)
-    path=Scene(NEW,'battery')
-    assert path.mod['steps'][0]['samples'][-1]['battery']==Scene(NEW,'press').mod['steps'][0]['samples'][0]['battery']
+    path=Scene(guide,'battery')
+    assert path.mod['steps'][0]['samples'][-1]['battery']==Scene(guide,'press').mod['steps'][0]['samples'][0]['battery']
     pieces={k:rest[k] for k in ('cap','sensor','gravity_plug','connector','sensor_lead','pin_clip','hinge_pin','carrier')}
     gaps={}
     for step in path.mod['steps']:

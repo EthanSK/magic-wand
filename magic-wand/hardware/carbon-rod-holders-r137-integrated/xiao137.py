@@ -50,6 +50,11 @@ def tracks(m,src,path):
     origin=np.array([90.,100.])-m[:2,:3]@centre
     v,roles,_=checks.q.extrusion_points(raw,.036)
     pts=v[(v[:,7]<2.405)&(v[:,5]!=roles.index('Prime tower'))]
+    return windows(m,origin,pts)
+
+
+def windows(m,origin,pts):
+    """Measure the USB-end openings on a fixture or a full plate. GPT-6.3 Astra."""
     heights=np.unique(pts[:,7])
     assert len(heights)==12
     stats=[]

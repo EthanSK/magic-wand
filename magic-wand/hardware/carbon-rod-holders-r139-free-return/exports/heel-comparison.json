@@ -1,0 +1,16 @@
+{
+  "previous_archive": "9a007758a5eba7581382cfafbf0b40a042143fdf198ddf5bec37c1d642b4db7b",
+  "previous": {
+    "-1": {
+      "fixed": 47.76018078625202,
+      "moving": 47.664999589324,
+      "normal_mm": 0.0673
+    },
+    "1": {
+      "fixed": 47.76017887890339,
+      "moving": 47.664999589324,
+      "normal_mm": 0.0673
+    }
+  },
+  "checks": "6666be119f3ed6d166e475856e1a0f1fac41955ea2aa2fbd9f299dfe5e1c9b8b"
+}

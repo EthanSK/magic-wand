@@ -1,0 +1,271 @@
+{
+  "guide": "3509489de018920291e054da13fc4058491304f001395b787d7bc0ddaf2698e0",
+  "checks": "6666be119f3ed6d166e475856e1a0f1fac41955ea2aa2fbd9f299dfe5e1c9b8b",
+  "physical_fit_verified": false,
+  "heel": {
+    "previous_paths_mm": 0.0673,
+    "current_paths_mm": 0.2501,
+    "stress_pose": {
+      "roll": 0.35,
+      "yaw": -0.12,
+      "dy": 0.15,
+      "dz": 0.15,
+      "old_mm": 0.0,
+      "new_mm": 0.14463,
+      "reserve_mm": 0.06463,
+      "board_mm": 0.33064
+    },
+    "maximum_model_closure_mm": 0.27537,
+    "combined_path_reserve_mm": -0.02527
+  },
+  "stable_button": [
+    {
+      "dy_and_dz_mm": 0.0,
+      "roll": -0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.39163,
+      "path_reserve_mm": 0.22173,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.0,
+      "roll": -0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.36022,
+      "path_reserve_mm": 0.19032,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.0,
+      "roll": 0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.35676,
+      "path_reserve_mm": 0.18686,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.0,
+      "roll": 0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.38817,
+      "path_reserve_mm": 0.21827,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.05,
+      "roll": -0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.33236,
+      "path_reserve_mm": 0.16246,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.05,
+      "roll": -0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.30095,
+      "path_reserve_mm": 0.13105,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.05,
+      "roll": 0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.2975,
+      "path_reserve_mm": 0.1276,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.05,
+      "roll": 0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.3289,
+      "path_reserve_mm": 0.159,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.1,
+      "roll": -0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.27309,
+      "path_reserve_mm": 0.10319,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.1,
+      "roll": -0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.24168,
+      "path_reserve_mm": 0.07178,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.1,
+      "roll": 0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.23823,
+      "path_reserve_mm": 0.06833,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.1,
+      "roll": 0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.26963,
+      "path_reserve_mm": 0.09973,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.15,
+      "roll": -0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.21381,
+      "path_reserve_mm": 0.04391,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.15,
+      "roll": -0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.1824,
+      "path_reserve_mm": 0.0125,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.15,
+      "roll": 0.35,
+      "yaw": -0.12,
+      "shoulder_mm": 0.17895,
+      "path_reserve_mm": 0.00905,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    },
+    {
+      "dy_and_dz_mm": 0.15,
+      "roll": 0.35,
+      "yaw": 0.12,
+      "shoulder_mm": 0.21035,
+      "path_reserve_mm": 0.04045,
+      "button_gap_mm": 0.0,
+      "shell_interference_mm3": 0.0
+    }
+  ],
+  "switch_first_contact": {
+    "straight": {
+      "X-": {
+        "step": 0,
+        "press_mm": 0.0,
+        "roll": 0.0,
+        "yaw": 0.0,
+        "travel_mm": {
+          "X-": 0.2141,
+          "X+": 0.2136,
+          "Y-": 0.35,
+          "Y+": 0.35
+        }
+      },
+      "X+": {
+        "step": 20,
+        "press_mm": 0.809,
+        "roll": 0.0,
+        "yaw": 0.0,
+        "travel_mm": {
+          "X-": 0.2455,
+          "X+": 0.1769,
+          "Y-": 0.35,
+          "Y+": 0.35
+        }
+      },
+      "Y-": {
+        "step": 0,
+        "press_mm": 0.0,
+        "roll": 0.0,
+        "yaw": 0.0,
+        "travel_mm": {
+          "X-": 0.2141,
+          "X+": 0.2136,
+          "Y-": 0.35,
+          "Y+": 0.35
+        }
+      },
+      "Y+": {
+        "step": 0,
+        "press_mm": 0.0,
+        "roll": 0.0,
+        "yaw": 0.0,
+        "travel_mm": {
+          "X-": 0.2141,
+          "X+": 0.2136,
+          "Y-": 0.35,
+          "Y+": 0.35
+        }
+      }
+    },
+    "including_tilt": {
+      "X-": {
+        "step": 0,
+        "press_mm": 0.0,
+        "roll": 0.35,
+        "yaw": -0.12,
+        "travel_mm": {
+          "X-": 0.1252,
+          "X+": 0.3027,
+          "Y-": 0.35,
+          "Y+": 0.335
+        }
+      },
+      "X+": {
+        "step": 20,
+        "press_mm": 0.809,
+        "roll": -0.35,
+        "yaw": 0.12,
+        "travel_mm": {
+          "X-": 0.3341,
+          "X+": 0.0928,
+          "Y-": 0.2482,
+          "Y+": 0.35
+        }
+      },
+      "Y-": {
+        "step": 20,
+        "press_mm": 0.809,
+        "roll": -0.35,
+        "yaw": 0.12,
+        "travel_mm": {
+          "X-": 0.3341,
+          "X+": 0.0928,
+          "Y-": 0.2482,
+          "Y+": 0.35
+        }
+      },
+      "Y+": {
+        "step": 0,
+        "press_mm": 0.0,
+        "roll": 0.35,
+        "yaw": -0.12,
+        "travel_mm": {
+          "X-": 0.1252,
+          "X+": 0.3027,
+          "Y-": 0.35,
+          "Y+": 0.335
+        }
+      }
+    }
+  },
+  "sampled_poses": 105,
+  "search_limit_mm": 0.35
+}

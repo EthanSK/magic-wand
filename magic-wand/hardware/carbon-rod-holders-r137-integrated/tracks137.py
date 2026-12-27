@@ -63,11 +63,11 @@ def walls(p,sign):
     return result
 
 
-def study(file):
-    parts=read(LAYOUT.with_suffix('.frame.json'))['parts']
+def study(file,layout=LAYOUT,guide=NEW):
+    parts=read(layout.with_suffix('.frame.json'))['parts']
     text,ids=program(file)
     v,roles,_=checks.q.extrusion_points(text,.05)
-    rec=dict(archive=sha(file),fit=sha(OUT/'fit.json'),guide=sha(NEW))
+    rec=dict(archive=sha(file),fit=sha(guide.parent/'fit.json'),guide=sha(guide))
     rows=material(v,roles,ids[CARRIER])
     m=np.array(parts[CARRIER]['assembly_to_machine'])
     assert np.allclose(m[2,:3],[0.,-1.,0.])
