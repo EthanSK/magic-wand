@@ -1,5 +1,6 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
-import {destinations as zones} from './zones.mjs';
+import {destinations as zones,outside} from './zones.mjs';
+import {outerStops} from './zone-nav.mjs';
 
 // Reuse one radial texture for lights within a zone. Make a fresh one on entry
 // so that no other room depends on a disposed map. — GPT-6.3 Astra
@@ -41,7 +42,7 @@ function release(scene,map){
 // The tip and picking share a camera ray even while the aperture is opening.
 // A quick click can supply both edges in one frame. Distinguish a beam's
 // visible afterglow from a button still being held. — GPT-6.3 Astra
-export function createRoom(zone,create){
+export function createRoom(zone,create,options={}){
   const scene=new T.Scene(),aim=new T.Vector3(),ray=new T.Vector3();
   const ink=new T.Color(zone.accent).convertLinearToSRGB();
   const tone={a:ink,b:ink.clone().lerp(new T.Color(1,1,1),.68),twist:1.6,flare:.33};
@@ -61,16 +62,17 @@ export function createRoom(zone,create){
     try{exhibit?.dispose?.();}finally{release(scene,map);}
   }
   try{
-    exhibit=create({scene,random,glow});
+    exhibit=create({scene,random,glow,...options});
     if(typeof exhibit?.update!=='function')throw new Error('Missing zone animation');
   }catch(error){dispose();throw error;}
   const contact={kind:'sky',tone,radius:.064,grip:1,holes:[],target:aim};
-  function update(time,x,y,cast,half,camera){
+  function update(time,x,y,cast,half,camera,rows=900){
     frame.dt=previous===null?0:Math.min(.05,Math.max(0,time-previous));
     previous=time;
     frame.time+=frame.dt;
-    frame.half=half;frame.aspect=camera.aspect;frame.camera=camera;
+    frame.half=half;frame.aspect=camera.aspect;frame.camera=camera;frame.rows=rows;
     frame.down=!!cast?.held;
+    frame.cast=cast;
     frame.pressed=!!cast&&cast!==beam&&(frame.down||cast.age===0);
     frame.released=(held||frame.pressed)&&!frame.down;
     frame.age=frame.down||frame.released?(cast?.age??frame.age):0;
@@ -85,18 +87,27 @@ export function createRoom(zone,create){
     contact.target=point?.isVector3&&Number.isFinite(point.lengthSq())&&point.z<7.8?point:aim;
     return contact;
   }
-  return {scene,update,dispose};
+  return {scene,update,dispose,
+    get stage(){return exhibit.stage??null;},
+    preview:stage=>exhibit.preview?.(stage),
+    setOuterLevels:value=>exhibit.setOuterLevels?.(value)};
 }
 
 // The first zone is Ethan's original universe. Keep its simulation frozen
 // while away. Only the most recent destination may take over the viewport,
 // including when someone rapidly clicks through a cold module cache. — GPT-6.3 Astra
-export function tour(catalogue=zones,prepare=null){
+export function tour(catalogue=zones,prepare=null,{outerLevels=false,home,seed=0}={}){
   let current=0,room=null,generation=0,closed=false,loading=null;
-  async function visit(index){
+  const entry=catalogue.indexOf(outside);
+  async function visit(index,stage=null){
     if(closed||!catalogue[index])return false;
+    if(stage&&(index!==entry||!outerStops.some(stop=>stop.key===stage)||
+      (!outerLevels&&stage!=='white')))return false;
     const token=++generation;
-    if(index===current)return true;
+    if(index===current){
+      if(stage)room.preview(stage);
+      return true;
+    }
     let next=null;
     if(index){
       const zone=catalogue[index];
@@ -107,7 +118,7 @@ export function tour(catalogue=zones,prepare=null){
       // — GPT-6.3 Astra
       if(loading)await loading;
       if(token!==generation)return false;
-      next=createRoom(zone,create);
+      next=createRoom(zone,create,index===entry?{outerLevels,home,seed}:{});
       if(prepare){
         try{
           const pending=prepare(next.scene);
@@ -117,6 +128,11 @@ export function tour(catalogue=zones,prepare=null){
         finally{loading=null;}
         if(token!==generation){next.dispose();return false;}
       }
+      if(index===entry){
+        if(stage&&stage!=='white'&&!outerLevels){next.dispose();return false;}
+        next.setOuterLevels(outerLevels);
+        if(stage&&outerLevels)next.preview(stage);
+      }
     }
     room?.dispose();
     room=next;current=index;
@@ -124,33 +140,50 @@ export function tour(catalogue=zones,prepare=null){
   }
   return {
     get current(){return current;},get room(){return room;},
+    get stage(){return room?.stage??null;},
+    get outerLevels(){return outerLevels;},
+    setOuterLevels(value){
+      outerLevels=value===true;
+      room?.setOuterLevels(outerLevels);
+    },
+    preview(stage){return visit(entry,stage);},
     visit,
     reset(){generation++;room?.dispose();room=null;current=0;},
     dispose(){closed=true;this.reset();}
   };
 }
 
-// Ethan wants to leave the universe by pulling it in. A black hole in the
-// hand and feeding it worlds both count. Short throws never accumulate time
-// in the background. Once the last world collapses it can finish on its own.
+// Ethan wants to keep playing at the current level while dragging. Only
+// holding still starts a trip, anywhere in the sky. portalCast supplies
+// screen motion between frames. Synthetic casts use the normalised point.
+export function stillPress(){
+  let beam=null,moves=0,x=0,y=0,elapsed=0;
+  return (cast,dt)=>{
+    if(!cast?.held||cast.multiple){beam=null;return 0;}
+    const moved=cast.moves!==undefined?moves!==cast.moves:Math.hypot(x-cast.x,y-cast.y)>.006;
+    if(beam!==cast||moved){
+      elapsed=beam===cast||cast.moves>0?-1.2:-.9;
+      beam=cast;moves=cast.moves;x=cast.x;y=cast.y;
+      return 0;
+    }
+    elapsed+=Math.min(.1,Math.max(0,dt));
+    return Math.max(0,elapsed);
+  };
+}
+
 export function collapseClock(){
-  let previous=null,held=0,meals=0,seen=0,fall=0;
-  return (time,down,contact,away)=>{
+  const hold=stillPress();
+  let previous=null,completed=false;
+  return (time,cast,away=false)=>{
     const dt=previous==null?0:Math.min(.1,Math.max(0,time-previous));
     previous=time;
-    if(away){held=meals=fall=0;return 0;}
-    const count=contact.swallowed||0;
-    meals+=Math.max(0,count-seen);seen=count;
-    if(!fall){
-      held=down&&contact.wellHeld?held+dt:Math.max(0,held-3*dt);
-      // Make it possible both to sustain a pull and to feed a black hole
-      // several different objects in succession, between presses.
-      if(meals>=4||held>=Math.max(2,4.5-meals*.7))fall=.001;
-    }
-    if(!fall)return Math.max(0,held-.85)*.08;
-    fall+=dt;
-    if(fall>=2.9){fall=held=meals=0;return 1;}
-    return .3+.7*fall/2.9;
+    const elapsed=hold(away?null:cast,dt);
+    if(!elapsed)completed=false;
+    if(completed)return 0;
+    // Preserve the long, quiet pull and the final fast contraction.
+    const amount=elapsed<5?.3*elapsed/5:.3+.7*(elapsed-5)/3.75;
+    completed=amount>=1;
+    return Math.min(amount,1);
   };
 }
 
@@ -159,6 +192,7 @@ export function collapseClock(){
 // appears once the last strands have fallen into it. — GPT-6.3 Astra
 export function collapseLight(seed){
   const advance=collapseClock(),layer=new T.Scene();
+  let displayed=0,last=null;
   const centre=new T.Vector3(),origin=new T.Vector3(),u={centre:{value:centre},progress:{value:0},aspect:{value:1},time:{value:0}};
   const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms:u,transparent:true,depthTest:false,depthWrite:false,
@@ -203,16 +237,20 @@ export function collapseLight(seed){
   layer.add(veil,stars);
   return {
     draw(renderer,camera,contact,cast,time,away){
-      const amount=advance(time,cast?.held,contact,away);
+      const next=advance(time,cast,away);
+      const dt=last===null?0:Math.max(0,Math.min(.1,time-last));
+      last=time;
+      displayed=away?0:Math.max(next,displayed-dt*2.25);
+      const amount=displayed;
       if(!amount)return false;
       if(amount<=.31){
-        const source=contact.wellHeld?contact.target:contact.holes[0]?.centre;
+        const source=contact.target;
         if(source)origin.copy(source).project(camera);
       }
       centre.copy(origin).multiplyScalar(1-T.MathUtils.smoothstep(amount,.31,.77));
       u.progress.value=amount;u.time.value=time;u.aspect.value=camera.aspect;
       renderer.render(layer,camera);
-      return amount===1;
+      return next===1;
     },
     dispose(){
       for(const node of layer.children){node.geometry.dispose();node.material.dispose();}

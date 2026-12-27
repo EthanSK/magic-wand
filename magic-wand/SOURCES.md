@@ -546,6 +546,27 @@ Image by NASA, Caltech/IPAC and STScI. Processing by Robert Hurt, Alyssa Pagan,
 Joseph DePasquale, Dario Fadda, Vihang Mehta and Maxime Rizzo.
 The lens, galaxies, moving stars and planets are artistic additions.
 
+The optional Deep Space recoveries are original procedural models in
+[`rocket.mjs`](hardware/xiao-wand-dashboard/rocket.mjs). The Falcon 9 stage
+deploys its four landing legs. The Super Heavy stage comes to rest on the
+tower arms. The proportions, flight paths and timing are adapted to the small
+moving worlds. References include the [Falcon User’s Guide](https://www.spacex.com/assets/media/falcon-users-guide-2025-05-09.pdf)
+and [Starship Flight 5](https://www.spacex.com/launches/starship-flight-5/).
+
+Three historical pictures appear in the rotating slide mounts. The dashboard
+ships the following files locally, with no remote requests at runtime.
+
+| Image | Source and credit |
+| --- | --- |
+| `rocket-laika.jpg` | [Poșta Română stamp commemorating Laika](https://commons.wikimedia.org/wiki/File:Posta_Romana_-_1959_-_Laika_120_B.jpg), 10 December 1957. Colectivul Dumitrana, scanned by Neozoon. The 811 × 505 revision by SyntaxTerror is listed as public domain on Wikimedia Commons. [NASA’s history of Sputnik 2](https://www.nasa.gov/history/60-years-ago-the-first-animal-in-orbit/) describes the flight. |
+| `rocket-earthrise.jpg` | NASA Johnson Space Center, [Earth above the lunar horizon](https://images.nasa.gov/details/as08-14-2383), Apollo 8, 24 December 1968, AS08-14-2383, 640 × 640 rendition. |
+| `rocket-soyuz.jpg` | NASA Johnson Space Center, [Soyuz seen from Apollo](https://images.nasa.gov/details/ast-01-056), Apollo–Soyuz Test Project, 18 July 1975, AST-01-056, 640 × 635 rendition. |
+
+The photographs follow [NASA’s guidance on images and media](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+The slide mounts, projection artwork and luminous creatures are original.
+The 4D to 6D forms project hypercubes. The later dimensions are artistic
+interpretations.
+
 Earth uses NASA Goddard’s [Blue Marble](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/)
 by Reto Stöckli and Robert Simmon for the
 [daytime surface](https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/land_shallow_topo_2048.jpg)

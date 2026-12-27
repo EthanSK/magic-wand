@@ -165,7 +165,8 @@ class BridgeTests(unittest.TestCase):
      self.assertEqual(mime,'text/javascript')
      self.assertTrue(source.strip())
    maps={n for n in scene if n.endswith('.jpg')}
-   self.assertEqual(maps,{'earth.jpg','night.jpg','clouds.jpg','roman.jpg','wood.jpg','tarnish.jpg','patina.jpg'})
+   self.assertEqual(maps,{'earth.jpg','night.jpg','clouds.jpg','roman.jpg','wood.jpg','tarnish.jpg','patina.jpg',
+                          'rocket-earthrise.jpg','rocket-soyuz.jpg','rocket-laika.jpg'})
    for name,mime in [('visitors.bin','application/octet-stream'),('spiral.png','image/png'),('whorl.png','image/png'),('spirals.bin','application/octet-stream'),('assembly.bin','application/octet-stream'),('furnishings.bin','application/octet-stream'),('library.png','image/png'),('orientation.png','image/png'),*((m,'image/jpeg') for m in maps)]:
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/{name}') as response:
      self.assertEqual(response.headers.get_content_type(),mime)

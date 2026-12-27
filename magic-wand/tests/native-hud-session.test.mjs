@@ -581,6 +581,68 @@ print("PASS: table rest cannot stop recording or dismiss open HUD")
  try {writeFileSync(join(dir,'main.swift'),code);const build=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(build.status,0,build.stderr);const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
 });
 
+test('HUD ivy is opt-in, clears live and stays out of older appearance packets', {skip:process.platform!=='darwin'},()=>{
+ const code=`import Foundation
+let transport = WandControlTransport(agenticPath:"inert")
+var packets = [[String:Any]]()
+transport.deliver = { packet, path, limit in
+    let data = try! JSONSerialization.data(withJSONObject: packet)
+    precondition(path == "inert" && data.count <= limit && limit == 512)
+    packets.append(try! JSONSerialization.jsonObject(with:data) as! [String:Any])
+    return true
+}
+func apply(_ ivy: Bool) {
+    transport.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true,natureTrail:ivy)
+}
+let original: Set<String> = ["command","version","phase","newColors"]
+let aimed = original.union(["aimPercent","keepFollowUpsOpen"])
+let movable = aimed.union(["trailIntensity","movable"])
+let smooth = movable.union(["smoothHUDSelection"])
+let nature = smooth.union(["natureTrail"])
+transport.hudApplicationChanged(build:524)
+transport.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true)
+transport.persistent("open")
+precondition(packets.first?["natureTrail"] as? Bool == false)
+apply(true); apply(true)
+transport.persistent("appSpecific")
+apply(false)
+let appearance = packets.filter{$0["phase"] as? String == "appearance"}
+precondition(appearance.count == 4 && appearance.compactMap{$0["natureTrail"] as? Bool} == [false,true,true,false])
+precondition(appearance.allSatisfy{Set($0.keys) == nature && $0["aimPercent"] as? Int == 125
+    && $0["smoothHUDSelection"] as? Bool == true && $0["trailIntensity"] as? Int == 3})
+precondition(packets.compactMap{$0["seq"] as? Int} == [1,1])
+precondition(packets.filter{$0["seq"] != nil}.allSatisfy{$0["natureTrail"] == nil})
+for (build, keys) in [(523,smooth),(522,movable),(519,movable),(518,aimed),(512,aimed),(502,original)] {
+    packets.removeAll()
+    transport.hudApplicationChanged(build:build)
+    apply(true); apply(false)
+    transport.persistent("open")
+    precondition(packets.count == 3 && packets.prefix(2).allSatisfy{Set($0.keys) == keys})
+}
+packets.removeAll()
+transport.hudApplicationChanged(build:nil)
+apply(true)
+precondition(packets.isEmpty)
+transport.hudApplicationChanged(build:525)
+precondition(packets.count == 1 && packets.last?["natureTrail"] as? Bool == true)
+transport.suspended = true
+apply(false)
+precondition(packets.count == 1)
+transport.suspended = false
+transport.persistent("appSpecific")
+precondition(packets.count == 3 && packets[1]["natureTrail"] as? Bool == false)
+`;
+ const dir=mkdtempSync(join(tmpdir(),'wand-ivy-'));
+ try {
+   const source=name=>wandSourcePath(new URL('../receiver/Sources/'+name,import.meta.url));
+   writeFileSync(join(dir,'main.swift'),code);
+   const build=spawnSync('swiftc',[source('WandRunLoop.swift'),source('WandControlTransport.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+   assert.equal(build.status,0,build.stderr);
+   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8'});
+   assert.equal(run.status,0,run.stdout+run.stderr);
+ } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
 test('receiver selection taps have independent identities after navigation and previous taps', {skip:process.platform!=='darwin'},()=>{
  const source=readFileSync(new URL('../receiver/Sources/WandControlTransport.swift',import.meta.url),'utf8');
  const start=source.indexOf('    private var persistentID');
@@ -608,6 +670,7 @@ let toggles=t.packets.filter{$0["phase"] as? String == "toggleReview"}
 precondition(toggles.count==2 && toggles[0]["id"] as! String != toggles[1]["id"] as! String,"every review toggle must have a fresh identity")
 precondition(toggles.allSatisfy{$0["seq"] as? Int == 1},"toggle sequences start independently")
 let prefs = Transport()
+prefs.hudApplicationChanged(build:523)
 prefs.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true)
 prefs.persistent("open")
 prefs.hudPreferences(aim:100,followUps:false,colours:false)
@@ -616,6 +679,7 @@ precondition(prefs.packets.compactMap{$0["keepFollowUpsOpen"] as? Bool} == [true
 precondition(prefs.packets.compactMap{$0["trailIntensity"] as? Int} == [3,0])
 precondition(prefs.packets.compactMap{$0["movable"] as? Bool} == [true,false])
 precondition(prefs.packets.compactMap{$0["smoothHUDSelection"] as? Bool} == [true,false])
+precondition(prefs.packets.allSatisfy{$0["natureTrail"] == nil})
 let ui = Transport()
 ui.hudColours = true
 ui.persistent("appSpecific")

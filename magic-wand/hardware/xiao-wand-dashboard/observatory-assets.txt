@@ -1,5 +1,6 @@
 lair.mjs
 update-room.mjs
+outer-levels.mjs
 orbit.mjs
 flights.mjs
 arrivals.mjs
@@ -8,6 +9,10 @@ tides.mjs
 beam.mjs
 lens.mjs
 cosmos.mjs
+rocket.mjs
+rocket-earthrise.jpg
+rocket-laika.jpg
+rocket-soyuz.jpg
 worlds.mjs
 galaxy.mjs
 visitors.mjs

@@ -722,6 +722,7 @@ final class WandPointerTrail {
 
     private let single: Bool
     private let anchored: Bool
+    private let cosmos = WandCosmos()
     private var streams: WandLightStreams
     // Input lane. A switch never waits on a window or a screen lookup.
     private var allowed = true, recording = false, touching = false, painting = false
@@ -766,6 +767,10 @@ final class WandPointerTrail {
     private var lastInput: Double?
     private var clearOnFrame = false
     // Main thread. Real pointer positions only. Never extrapolate a fast turn.
+    // A change of element belongs to the last real Wand point. It never
+    // animates the pointer itself or holds a click for a visual transition.
+    private var previousElement: WandTrailElement?
+    private var transfer: (from: WandTrailElement, to: WandTrailElement, at: CGPoint, time: Double)?
     private var burning = false, onPad = false
     private var displays: [(rect: CGRect, scale: CGFloat)] = []
     private var displayTop: CGFloat = 0
@@ -801,6 +806,7 @@ final class WandPointerTrail {
         lock.lock()
         let now = ProcessInfo.processInfo.systemUptime
         let wasLit = plume(at: now) != nil
+        let old = WandTrailElement.pointer(recording: self.recording, hud: self.hud, mix: self.mix)
         self.liftedUntil = liftedUntil
         self.hud = elemental && hud
         let burning = allowed && recording && mix.recording > 0 && !(stories && hud && mix.hud > 0)
@@ -832,6 +838,10 @@ final class WandPointerTrail {
         // thread is about to go to sleep, but never queue repeated heartbeats.
         if catching && !reducedMotion, let p = wandPoint, touching || now < liftedUntil {
             sparkAt = (p, now)
+            send(.plume)
+        } else if stories && allowed && mix.trailTransitions && !purge && wandPoint != nil &&
+                    (touching || now < liftedUntil) &&
+                    old != .pointer(recording: burning, hud: self.hud, mix: mix) {
             send(.plume)
         } else if (!wasLit || purge) && plume(at: now) != nil { send(.plume) }
         lock.unlock()
@@ -1039,13 +1049,16 @@ final class WandPointerTrail {
         lock.unlock()
         guard !more else { return }
         timer?.invalidate(); timer = nil
+        cosmos.clear()
         for pane in glass {
             pane.clear()
             if !preparedDisplays { pane.panel.orderOut(nil) }
         }
     }
     private func eraseTrail() {
+        cosmos.clear()
         streams = WandLightStreams(anchored: anchored, charged: charged, expanding: expanding, jet: jet, elemental: elemental, closeSpray: selection, stories: stories)
+        previousElement = nil; transfer = nil
         burning = false; onPad = false
         selectionMarks.removeAll(keepingCapacity: true)
         nodes.removeAll(); drops.removeAll(); ring = nil; open = false; energy = 0; blank = true
@@ -1139,6 +1152,10 @@ final class WandPointerTrail {
         let handover = clearOnFrame, mark = selecting, fire = fireOpacity(at: now)
         if let edge = sparkAt, now-edge.start >= 0.47 { sparkAt = nil }
         let ignition = sparkAt
+        let canChange = stories && levels.trailTransitions && allowed && !reducedMotion
+        let water = lastWheel > 0 && now - lastWheel < 0.18 && levels.scroll > 0
+        let source = canChange && (water || pad || now < liftedUntil || now - (lastInput ?? 0) < 0.2) ? wandPoint : nil
+        let element: WandTrailElement = water ? .water : .pointer(recording: red, hud: menu, mix: levels)
         clearOnFrame = false
         let pending = inbox, age = inbox.isEmpty ? 0 : max(0, started - queuedFrom), discarded = dropped
         dropped = 0
@@ -1190,10 +1207,39 @@ final class WandPointerTrail {
                 }
             }
             let selectionPath = selection ? selectionPath(mark, now: now, level: levels.drag) : nil
-            empty = streams.empty && selectionPath == nil && ignition == nil
+            if let source {
+                if let old = previousElement, old != element {
+                    // A newly confirmed recording already has its own ignition.
+                    // A quick second change replaces the unfinished arc.
+                    transfer = (element == .fire && ignition != nil) || (element == .electricity && levels.movement == 0)
+                        ? nil : (old, element, source, now)
+                }
+                previousElement = element
+            } else {
+                previousElement = nil
+                if !canChange { transfer = nil }
+            }
+            if let edge = transfer, now - edge.time >= 0.32 { transfer = nil }
+            empty = streams.empty && selectionPath == nil && ignition == nil && transfer == nil
             if !(empty && blank) {
                 if selection { streams.screens(displays) }
                 var frame = streams.frame(head:head)
+                // One off-main rendering job per cast shared by every screen.
+                // Never push a pointer event or wait for a picture on this path.
+                if levels.cinematicSpells, let sky=frame.sky, sky.mode == .fire {
+                    let c=sky.canvas, m=c.fit
+                    let width = hypot(m.a,m.b), height = hypot(m.c,m.d)
+                    let gen = Int(c.progress/24)
+                    let seed = Float((c.seed &+ gen &* 37) & 65535)/65536
+                    frame.photo=cosmos.picture(.init(lap: Float(c.progress.truncatingRemainder(dividingBy:24)),
+                        time: Float(c.time), seed: seed, turn: Float(c.direction),
+                        thread: c.thread.first ?? .zero, size:Int(min(512,max(width,height)*3))),
+                        cast:c.seed, at:now)
+                } else {cosmos.clear()}
+                if let edge = transfer {
+                    WandPaintedLight.handoff(edge.at, from: edge.from, to: edge.to,
+                                             age: CGFloat((now-edge.time)/0.32), in: &frame)
+                }
                 frame.selection = selectionPath
                 frame.fireOpacity = fire
                 if let ignition {
@@ -2021,6 +2067,9 @@ final class WandLightStreams {
     }
     struct Frame {
         var sky: Sky?
+        var photo: CGImage?
+        var ivyPoints = [CGPoint](), ivyTurns = [CGPoint]()
+        var ivyTime = 0.0
         let bands = (0..<4).map { _ in CGMutablePath() }
         let white = CGMutablePath()
         let penumbra = (0..<4).map { _ in CGMutablePath() }
@@ -2037,7 +2086,13 @@ final class WandLightStreams {
         var fireOpacity: Float = 1
         var extent: CGRect {
             var rect = selection?.boundingBox ?? .null
+            if let first = ivyPoints.first {
+                var foliage = CGRect(origin:first,size:.zero)
+                for point in ivyPoints { foliage = foliage.union(CGRect(origin:point,size:.zero)) }
+                rect = rect.union(foliage.insetBy(dx:-32,dy:-32))
+            }
             if let c = sky?.canvas {
+                if photo != nil {rect = rect.union(CGRect(x:-1,y:-1,width:2,height:2).applying(c.fit))}
                 for p in [c.night,c.pearl,c.heat,c.light,c.dark,c.glint] where !p.isEmpty { rect = rect.union(p.boundingBox) }
             }
             for i in 0...6 {
@@ -2197,7 +2252,25 @@ final class WandLightStreams {
         // Keep them below the ribbons, above the other background glow.
         private var skyLayers = [CAShapeLayer]()
         private var skyMode: WandTrailElement?
-        private func showSky(_ sky: Sky?, scale: CGFloat) {
+        private var photograph: CALayer?
+        private var ivy: WandIvy?
+        private func showSky(_ sky: Sky?, scale: CGFloat, photo:CGImage? = nil) {
+            if let photo, let sky, let world=halo.first?.superlayer {
+                let layer=photograph ?? CALayer()
+                if photograph == nil {
+                    photograph=layer
+                    layer.bounds=CGRect(x:0,y:0,width:2,height:2)
+                    world.insertSublayer(layer,below:halo[0])
+                }
+                if skyMode != nil {for item in skyLayers {item.path=nil}; skyMode=nil}
+                let fit=sky.canvas.fit
+                layer.position=CGPoint(x:fit.tx,y:fit.ty)
+                layer.setAffineTransform(CGAffineTransform(a:fit.a,b:fit.b,c:-fit.c,d:-fit.d,tx:0,ty:0))
+                layer.contents=photo
+                layer.opacity=sky.opacity
+                return
+            }
+            if photograph?.contents != nil {photograph?.contents=nil}
             guard let sky else {
                 if skyMode != nil { for layer in skyLayers {layer.path = nil}; skyMode = nil }
                 return
@@ -2265,6 +2338,7 @@ final class WandLightStreams {
         func clear() {
             seen = 0
             showSky(nil,scale:1)
+            ivy?.clear()
             if selectionLayer?.path != nil { selectionLayer?.path = nil }
             for layer in halo + edge + body + [core,heat] { layer.path = nil }
             for spot in spots + mist { spot.isHidden = true }
@@ -2304,7 +2378,11 @@ final class WandLightStreams {
             }
             if !changed && image.serial != 0 && image.serial == seen { return }
             seen = image.serial
-            showSky(image.sky,scale:scale)
+            showSky(image.sky,scale:scale,photo:image.photo)
+            if image.ivyPoints.count > 1 {
+                if ivy == nil {ivy=WandIvy()}
+                ivy?.show(points:image.ivyPoints,turn:image.ivyTurns,time:image.ivyTime,below:body[3],scale:scale)
+            } else {ivy?.clear()}
             if image.deep != deep || image.violet != violet || image.green != green {
                 deep = image.deep; violet = image.violet; green = image.green; paint()
             }
@@ -3494,9 +3572,10 @@ fileprivate final class WandPaintedLight {
         for i in 0..<count {
             let fan = CGFloat(i) - CGFloat(count-1)*0.5
             let spread = 0.12 + 0.06 * heat
-            fling(.filament, p, angle: heading + fan*spread + between(-0.04,0.04),
+            let ivy = nature && mix.natureTrail
+            fling(ivy ? .leaf : .filament, p, angle: heading + fan*spread + between(-0.04,0.04),
                   speed: (260+650*energy+180*heat)*between(0.7,1.08),
-                  size: (0.55+1.05*energy)*between(0.72,1.1),
+                  size: (ivy ? 1.8 : 1)*(0.55+1.05*energy)*between(0.72,1.1),
                   span: 0.12+0.14*energy, band: i.isMultiple(of:2) ? band : flank)
         }
         throwGap = sharp ? 0.022 : 0.055
@@ -3942,6 +4021,16 @@ fileprivate final class WandPaintedLight {
         }
         if jet { shock = blast() }
         drawStreaks(image)
+        if stories && mix.natureTrail && nature {
+            // Dated knots are already in global screen coordinates. Never
+            // connect two branches across a lift, recenter or new gesture.
+            for bead in beads.suffix(160) {
+                if bead.start || bead.mood != .vine { image.ivyPoints.removeAll(keepingCapacity:true) }
+                if bead.mood == .vine && bead.age < bead.life { image.ivyPoints.append(bead.p) }
+            }
+            image.ivyTurns = motes.compactMap { $0.kind == .leaf && $0.age < $0.span * 0.8 ? $0.p : nil }
+            image.ivyTime = Double(gale)
+        }
         // Allow for whichever is waiting its turn, or a second display would lose it every other frame.
         if charged { image.margin = widest * (auras ? (rims ? 0 : Self.rimShare) : Self.auraShare) }
         for b in bolts {
@@ -4469,6 +4558,16 @@ fileprivate final class WandPaintedLight {
             guard length > 0.5, !near(m.p, 10) else { return }
             let a = CGPoint(x:m.p.x-x*length, y:m.p.y-y*length)
             let beam = image.tube(m.band)
+            if mix.trailTransitions, m.band < 2, !nature {
+                // The recoil continues in the incoming direction. Its short
+                // branching discharge keeps the same kinks as it travels.
+                let drift = 4*r*sin(3*m.sway)
+                let b = CGPoint(x:a.x+0.4*x*length-y*drift,y:a.y+0.4*y*length+x*drift)
+                let c = CGPoint(x:a.x+0.59*x*length+y*drift,y:a.y+0.59*y*length-x*drift)
+                image.filament([(a,0.3*r),(b,r),(c,0.74*r),(m.p,0.1*r)],band:m.band,core:0.5)
+                Self.tear(b,CGPoint(x:c.x-2*y*drift,y:c.y+2*x*drift),0.5*r,into:beam.edge)
+                return
+            }
             Self.tear(a, m.p, 2.3*r, into: beam.edge)
             Self.tear(a, m.p, r, into: beam.body)
             Self.tear(Self.middle(a,m.p), m.p, 0.47*r, into: beam.core)
@@ -4967,6 +5066,48 @@ private extension WandPaintedLight {
             }
         }
         journey = sky
+    }
+
+    // The outgoing element gives the new one its impulse. A flame breaks
+    // into descending forks, water curls, a vine unwinds. Use only the
+    // incoming colour, so a stopped microphone never gets a new red cue.
+    static func handoff(_ p: CGPoint, from: WandTrailElement, to: WandTrailElement,
+                        age t: CGFloat, in image: inout Frame) {
+        guard t >= 0, t < 1, from != to else { return }
+        let curl: CGFloat
+        switch from {
+        case .fire: curl = -0.54
+        case .water: curl = 1.7
+        case .nature: curl = -1.28
+        case .electricity: curl = 0.65
+        }
+        image.serial = 0
+        let open = 1 - (1-t)*(1-t), glow = 1-ease(t,0.28,1)
+        for i in 0..<5 {
+            let q = CGFloat(i)-2
+            func site(_ r: CGFloat, _ offset: CGFloat = 0) -> CGPoint {
+                let a = q*0.51 + curl*(1-open)*(r-0.42) + offset
+                let d = 16 + (19+9*grain(i,97))*r
+                return CGPoint(x:p.x+sin(a)*d,y:p.y-cos(a)*d)
+            }
+            let tail = open*t, w = (1.2+0.55*grain(i,61))*glow
+            let a = site(tail), b = site((open+tail)/2,0.09), c = site(open+0.1)
+            switch to {
+            case .electricity:
+                let joint = site(tail+0.72*(open-tail),-0.06)
+                image.filament([(a,w*0.4),(b,w),(joint,w*0.75),(c,0.07*w)],band:i%2,core:0.55)
+                tear(b,site(open,0.17),0.52*w,into:image.tube(1).body)
+            case .nature:
+                image.filament([(a,w*0.45),(b,w),(c,w*0.2)],band:3,core:0.16)
+                leaf(b,site(open+0.28,0.18),w*1.7,into:image.tube(3).body)
+            case .water:
+                image.filament([(a,w*0.2),(b,w),(c,w*0.35)],band:0,core:0.33)
+                tear(c,site(open+0.30),w,into:image.tube(0).core)
+            case .fire:
+                tear(a,c,2.1*w,into:image.tube(4).body)
+                tear(a,b,w,into:image.tube(5).body)
+            }
+        }
     }
 
     // On confirmed recording start, a few cold filaments rush together just

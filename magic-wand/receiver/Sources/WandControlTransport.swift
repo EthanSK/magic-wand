@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Darwin
 
@@ -87,6 +88,43 @@ final class WandControlTransport {
         gestureID = nil; lastGestureID = nil
     }
 
+    // Agentic Mouse rejects a whole appearance packet for one unknown key.
+    // Look up its build on launch, never on a press or pointer movement.
+    // Keep Launch Services and bundle reads off the Wand input run loop.
+    private var hudObservers: [NSObjectProtocol] = []
+    func observeHUDApplication() {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.hudObservers.isEmpty else { return }
+            let center = NSWorkspace.shared.notificationCenter
+            let identifier = "com.ethan.agentic-mouse"
+            let refresh = { [weak self] in
+                let apps = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+                    .filter { !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == "/Applications/AgenticMouse.app" }
+                let build = apps.count == 1 ? apps[0].bundleURL.flatMap(Self.hudBuild) : nil
+                WandInputLane.shared.async { [weak self] in self?.hudApplicationChanged(build: build) }
+            }
+            for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
+                self.hudObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { note in
+                    guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                          app.bundleIdentifier == identifier else { return }
+                    refresh()
+                })
+            }
+            refresh()
+        }
+    }
+    private static func hudBuild(_ url: URL) -> Int? {
+        // Bundle caches Info.plist by URL, including across an in-place app update.
+        guard let data = try? Data(contentsOf: url.appendingPathComponent("Contents/Info.plist")),
+              let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              info["CFBundleIdentifier"] as? String == "com.ethan.agentic-mouse",
+              let value = info["CFBundleVersion"] as? String else { return nil }
+        return Int(value)
+    }
+    deinit {
+        for observer in hudObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+    }
+
     private var persistentID = UUID().uuidString
     private var persistentSequence=0
     // Associate the reply with this physical release only. Old Mouse builds
@@ -123,10 +161,20 @@ final class WandControlTransport {
     // ahead of input or takes a sequence number from an active gesture.
     private var hudAimPercent = 100
     private var keepFollowUpsOpen = false
-    private var movableHUD = false, smoothHUDSelection = false
+    private var movableHUD = false, smoothHUDSelection = false, natureTrail = false
+    private var hudApplicationBuild = 0
+    func hudApplicationChanged(build: Int?) {
+        let next = build ?? 0
+        guard next != hudApplicationBuild else { return }
+        hudApplicationBuild = next
+        if next > 0 { sendAppearance() }
+    }
     private var hudPowder = 0
-    func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false, smooth: Bool = false) {
-        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder || movableHUD != movable || smoothHUDSelection != smooth
+    func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false,
+                        smooth: Bool = false, natureTrail: Bool = false) {
+        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder ||
+            movableHUD != movable || smoothHUDSelection != smooth || (hudApplicationBuild >= 524 && self.natureTrail != natureTrail)
+        self.natureTrail = natureTrail
         smoothHUDSelection = smooth
         movableHUD = movable
         hudPowder = powder
@@ -140,8 +188,19 @@ final class WandControlTransport {
     }
     private func sendAppearance() {
         guard let hudColours, !suspended else { return }
-        _ = send(["command":"agentic_mouse_wand_control", "version":1, "phase":"appearance",
-                  "newColors":hudColours,"trailIntensity":hudPowder,"movable":movableHUD,"smoothHUDSelection":smoothHUDSelection,"aimPercent":hudAimPercent,"keepFollowUpsOpen":keepFollowUpsOpen],path:agenticPath,limit:512)
+        var packet: [String:Any] = ["command":"agentic_mouse_wand_control", "version":1,
+                                    "phase":"appearance", "newColors":hudColours]
+        if hudApplicationBuild >= 512 {
+            packet["aimPercent"] = hudAimPercent
+            packet["keepFollowUpsOpen"] = keepFollowUpsOpen
+        }
+        if hudApplicationBuild >= 519 {
+            packet["trailIntensity"] = hudPowder
+            packet["movable"] = movableHUD
+        }
+        if hudApplicationBuild >= 523 { packet["smoothHUDSelection"] = smoothHUDSelection }
+        if hudApplicationBuild >= 524 { packet["natureTrail"] = natureTrail }
+        _ = send(packet, path:agenticPath, limit:512)
     }
     // A hint describes the current input state. It cannot advance a
     // gesture or hold up a press. Never generate a stream of idle packets.

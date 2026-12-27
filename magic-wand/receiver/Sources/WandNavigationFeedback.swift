@@ -381,6 +381,26 @@ final class WandNavigationFeedback {
         guard Thread.isMainThread else {DispatchQueue.main.async {self.showClickAim(text)};return}
         showMessage(text,isClick:true)
     }
+    #if WAND_SPARKLE
+    // A restart warning needs the version and interruption in the same
+    // glance, without moving focus or blocking the cursor. — GPT-6.3 Astra
+    func showUpdate(_ text: String) {
+        guard let screen = NSScreen.main else { return }
+        let panel = self.panel ?? makePanel()
+        self.panel = panel
+        label?.stringValue = text
+        label?.lineBreakMode = .byWordWrapping
+        label?.maximumNumberOfLines = 3
+        arrow?.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
+        var frame = WandNavigationPulse.frame(in: screen.visibleFrame)
+        frame.size = NSSize(width: min(560, screen.visibleFrame.width), height: 96)
+        frame.origin.x = screen.visibleFrame.midX - frame.width / 2
+        frame.origin.y = min(screen.visibleFrame.maxY - frame.height, frame.minY + 104)
+        panel.setFrame(frame, display: true)
+        present(panel, .calibration, screen, 5)
+    }
+    #endif
+
     func showSpeechUnavailable() {
         guard Thread.isMainThread else { DispatchQueue.main.async { self.showSpeechUnavailable() }; return }
         showMessage("Agent Flow unavailable. Open it and try again.",isClick:true,unavailable:true)

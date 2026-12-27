@@ -177,37 +177,228 @@ test('leaving releases shared resources once, including maps and instances',()=>
   assert.deepEqual([...drops.values()],[1,1,1,1,1]);
 });
 
-test('hold a black hole or feed it worlds to reach the space outside, once per journey',()=>{
+test('only one still hold anywhere in the original sky can reach the white room',()=>{
   for(const rate of [24,60,120]){
-    for(const feeding of [false,true]){
-      const clock=collapseClock();
-      let trips=0,swallowed=0;
-      function advance(seconds,down,wellHeld,away=false){
-        let peak=0;
-        for(let tick=0;tick<seconds*rate;tick++){
-          time+=1/rate;
-          const progress=clock(time,down,{wellHeld,swallowed},away);
-          if(progress===1)trips++;
-          peak=Math.max(peak,progress);
-        }
-        return peak;
+    const clock=collapseClock();
+    let time=0,trips=0;
+    const cast={x:.23,y:.62,held:true};
+    function run(seconds,contact,move=()=>{},away=false){
+      let peak=0;
+      for(let tick=0;tick<seconds*rate;tick++){
+        move();
+        const progress=clock(time+=1/rate,contact,away);
+        if(progress===1)trips++;
+        peak=Math.max(peak,progress);
       }
-      let time=0;
-      assert.equal(advance(10,false,true),0,'hovering cannot open a zone');
-      assert.equal(advance(8,true,false),0,'a normal drag is not a black hole');
-      for(let i=0;i<6;i++){
-        advance(.75,true,true);advance(1,false,false);
-      }
-      assert.equal(trips,0);
-      if(feeding){
-        for(let i=0;i<4;i++){swallowed++;advance(.12,true,false);advance(.28,false,false);}
-      }else assert(advance(5,true,true)>.3);
-      assert.equal(advance(4,false,false),1,'the collapse can finish after release');
-      advance(1,false,false,true);
-      assert.equal(advance(12,false,false),0,'returning keeps the old universe without replaying the collapse');
-      assert.equal(trips,1);
+      return peak;
     }
+    assert.equal(run(12,null),0);
+    // No well or collision data enters the trip clock. Repeated throws,
+    // feeding a hole and movement between display frames cannot add up.
+    for(let i=0;i<6;i++){
+      assert.equal(run(.75,{...cast}),0);
+      run(.35,null);
+    }
+    assert.equal(run(11,cast,()=>{cast.x=.42+.16*Math.sin(time*2);}),0);
+    assert.equal(run(.85,cast),0);
+    assert.equal(run(14,cast,()=>{cast.moves=(cast.moves||0)+1;}),0);
+    assert(run(9.6,cast)>.90);
+    cast.held=false;
+    assert.equal(run(5,cast),0,'even a nearly finished seam stops at release');
+    assert.equal(trips,0);
+    const still={...cast,held:true,moves:0};
+    assert.equal(run(12,still),1);
+    assert.equal(trips,1);
+    run(2,still,()=>{},true);
+    assert.equal(run(10,null),0);
+    assert.equal(trips,1);
   }
+});
+
+import {portalCast} from '../hardware/xiao-wand-dashboard/backdrop.mjs';
+import {outerStops,zoneNavigation} from '../hardware/xiao-wand-dashboard/zone-nav.mjs';
+import {ascent} from '../hardware/xiao-wand-dashboard/outer-levels.mjs';
+
+test('screen slop ignores the sky growing under the pointer, but remembers even an out-and-back',()=>{
+  for(const [pointerType,slop] of [['mouse',6],['touch',12]]){
+    let height=200;
+    const handlers={};
+    const button={addEventListener(name,fn){handlers[name]=fn;},setPointerCapture(){},
+      hasPointerCapture:()=>true,releasePointerCapture(){}};
+    const room={getBoundingClientRect:()=>({left:0,top:0,width:900,height})};
+    const beam=portalCast(button,room,()=>true,()=>{});
+    const event={pointerType,button:0,buttons:1,pointerId:7,clientX:460,clientY:125};
+    handlers.pointerdown(event);
+    const active=beam.sample(0),initial=active.y;
+    const climb=ascent();
+    for(let tick=0;tick<400;tick++){
+      height++;
+      handlers.pointermove({...event,clientX:event.clientX+Math.sin(tick)*slop});
+      climb.update(beam.sample(16*tick),1/60);
+    }
+    assert.notEqual(active.y,initial);
+    assert.equal(active.moves,0);
+    handlers.pointermove({...event,getCoalescedEvents:()=>[{...event,clientX:event.clientX+slop+1}]});
+    assert.equal(active.moves,2);
+    for(let i=0;i<90;i++)climb.update(active,1/60);
+    assert.equal(climb.stage,'white','no late arrival after a short pause');
+    handlers.pointerdown({...event,pointerId:8,isPrimary:false});
+    for(let i=0;i<600;i++)climb.update(active,1/60);
+    assert.equal(climb.stage,'white');
+    handlers.pointerup(event);
+    assert(!beam.sample(8600).held);
+    assert.equal(beam.sample(9200),null);
+  }
+});
+
+test('the full continuous hold visits every stop in order, then rests with the beings',()=>{
+  for(const rate of [24,60,120]){
+    const path=ascent(),cast={held:true,x:.72,y:.66};
+    const seen=[path.stage];
+    let t=0;
+    for(let i=0;i<55*rate;i++){
+      t=path.update(cast,1/rate);
+      if(seen.at(-1)!==path.stage)seen.push(path.stage);
+    }
+    assert.deepEqual(seen,['white','rainbow','4d','5d','6d','7d','8d','9d','10d','11d','entities']);
+    assert.equal(t,10);
+    cast.held=false;
+    assert.equal(path.update(cast,3),10);
+  }
+});
+
+test('a drag, a brief pause or a release never advances a partially crossed seam',()=>{
+  for(const [i,stop] of outerStops.entries()){
+    const path=ascent(),cast={held:true,moves:0};
+    path.preview(stop.key);
+    let position=i;
+    function run(n,motion){
+      for(let tick=0;tick<n;tick++){
+        if(motion)cast.moves++;
+        position=path.update(cast,1/60);
+        assert.equal(path.stage,stop.key);
+      }
+    }
+    const almost=(outerStops[i+1]?.seconds||2)*60+48;
+    run(almost);
+    run(650,true);
+    run(55);run(1,true);
+    assert.equal(position,i);
+    run(almost);
+    cast.held=false;
+    run(150);
+    assert.equal(position,i);
+    cast.held=true;
+    path.update(cast,900);
+    assert.equal(path.stage,stop.key);
+  }
+});
+
+test('previews reuse the room, retain the actual sky map and disappear on a live opt-out',async()=>{
+  const image=new T.Texture({width:384,height:224});
+  let freed=0;image.addEventListener('dispose',()=>freed++);
+  const trip=tour(destinations,null,{home:()=>image}),lens=camera();
+  assert.equal(await trip.preview('entities'),false);
+  assert(await trip.preview('white'));
+  const room=trip.room;
+  assert.equal(room.scene.children.length,2);
+  const cast={held:true,age:0,x:.5,y:.5};
+  const mat=room.scene.children[0].material,u=mat.uniforms;
+  for(let i=0;i<270;i++)room.update(i/24,0,0,cast,2,lens);
+  assert.equal(trip.stage,'white');
+  assert(!mat.defines.BEYOND);
+  trip.setOuterLevels(true);
+  assert.equal(await trip.preview('12d'),false);
+  const cloud=room.scene.children[2];
+  assert(cloud.geometry.attributes.position.count<15000);
+  let time=12;
+  for(const [i,stop] of outerStops.entries()){
+    assert(await trip.preview(stop.key));
+    assert.equal(trip.room,room);
+    assert.equal(trip.stage,stop.key);
+    room.update(time+=.03,0,0,null,2,lens);
+    assert.equal(u.uHome.value,image);
+    assert.equal(u.uHomeAspect.value,384/224);
+    assert.deepEqual(u.uLevels.value.toArray(),[Math.min(1,i),Number(i>=2),
+      Math.max(4,Math.min(i+2,11)),Number(i===10)]);
+    assert.equal(cloud.visible,i>=2);
+    assert.equal(room.scene.children[1].visible,i<2);
+    assert.equal(room.scene.children.length,3);
+  }
+  cast.x=.25;
+  room.update(time+=.03,0,0,cast,2,lens);
+  assert.equal(u.uThrow.value.z,0);
+  room.update(time+=.03,0,0,null,2,lens);
+  assert(u.uThrow.value.z>0);
+  trip.setOuterLevels(false);
+  assert(!cloud.visible);
+  assert.equal(trip.stage,'white');
+  assert.equal(u.uHome.value,null);
+  assert.equal(await trip.preview('4d'),false);
+  trip.setOuterLevels(true);
+  room.update(time+=.03,0,0,null,2,lens);
+  assert.equal(u.uLevels.value.x,0);
+  let removed=0;
+  cloud.geometry.addEventListener('dispose',()=>removed++);
+  assert(await trip.visit(0));
+  trip.dispose();
+  assert.equal(removed,1);
+  assert.equal(freed,0);
+  image.dispose();
+});
+
+test('a cold preview cannot replace the original sky if the switch turns off during compilation',async()=>{
+  let finish,start;
+  const loaded=new Promise(resolve=>start=resolve);
+  const trip=tour(destinations,scene=>{
+    start(scene);
+    return new Promise(resolve=>finish=resolve);
+  },{outerLevels:true});
+  const arriving=trip.preview('11d');
+  const pending=await loaded;
+  assert(pending.children.length>0);
+  trip.setOuterLevels(false);
+  finish();
+  assert.equal(await arriving,false);
+  assert.equal(trip.current,0);
+  assert.equal(trip.room,null);
+  assert.equal(pending.children.length,0);
+  trip.dispose();
+});
+
+test('the picker lists only enabled stops and only a still press carries through to the white room',async t=>{
+  const make=()=>({
+    style:{setProperty(){}},events:{},attrs:{},
+    setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k];},
+    hasAttribute(k){return Object.hasOwn(this.attrs,k);},removeAttribute(k){delete this.attrs[k];},
+    replaceChildren(...items){this.items=items;},addEventListener(k,f){this.events[k]=f;}
+  });
+  const picker=make(),next=make(),nav=make(),calls=[];
+  const parts={'#zone-next':next,'#zone-previous':make(),select:picker,output:make()};
+  nav.querySelector=name=>parts[name];
+  const prior=globalThis.document;
+  globalThis.document={getElementById:name=>name==='zone-nav'?nav:null,createElement:make};
+  t.after(()=>{if(prior)globalThis.document=prior;else delete globalThis.document;});
+  const journey=tour(),engine={journey,zones:destinations};
+  const menu=zoneNavigation({parentElement:make()},()=>engine,held=>calls.push(held));
+  menu.show();
+  assert.equal(picker.items.length,21);
+  journey.setOuterLevels(true);menu.show();
+  assert.deepEqual(picker.items.slice(21).map(item=>item.value),outerStops.slice(1).map(s=>s.key));
+  await menu.leaveUniverse();
+  assert.deepEqual(calls,[true,true]);
+  assert.equal(picker.value,'20');
+  picker.value='8d';await picker.events.change();
+  assert.equal(calls.at(-1),false);
+  assert.equal(journey.stage,'8d');
+  await journey.preview('11d');menu.show();
+  assert.equal(picker.value,'11d');
+  journey.setOuterLevels(false);menu.show();
+  assert.equal(picker.value,'20');
+  assert.equal(picker.items.length,21);
+  await next.events.click();
+  assert.equal(picker.value,'0');
+  journey.dispose();
 });
 
 test('outside the universe moves the same black drop through the drag and releases the room on return',async()=>{
@@ -235,4 +426,85 @@ test('outside the universe moves the same black drop through the drag and releas
   assert.equal(room.scene.children.length,0);
   assert.equal(trip.room,null);
   trip.dispose();
+});
+
+import {readFileSync} from 'node:fs';
+import {genesis} from '../hardware/xiao-wand-dashboard/arrivals.mjs';
+import {cosmos} from '../hardware/xiao-wand-dashboard/cosmos.mjs';
+import {decodeSpirals} from '../hardware/xiao-wand-dashboard/galaxy.mjs';
+import {decodeVisitors,historicFleet} from '../hardware/xiao-wand-dashboard/visitors.mjs';
+import {recoveryPose} from '../hardware/xiao-wand-dashboard/rocket.mjs';
+
+test('the booster brakes to a stop with legs extended or catch arms ready before it takes load',()=>{
+  for(const heavy of [false,true]){
+    const pose=t=>recoveryPose(t,heavy);
+    assert.equal(pose(0).joint,0);
+    assert(pose(2).fall>pose(2.5).fall);
+    assert(pose(2.5).thrust>.8);
+    assert.equal(pose(2.99).joint,1);
+    assert.equal(pose(2.99).load,0);
+    for(const value of ['lean','fall','drift'])assert(Math.abs(pose(3)[value])<1e-10);
+    assert.equal(pose(4).load,1);
+    assert.equal(pose(4).thrust,0);
+  }
+});
+
+test('one enabled sky alternates the two recoveries, visits each historical print and frees every map',t=>{
+  const bytes=name=>{
+    const file=readFileSync(new URL('../hardware/xiao-wand-dashboard/'+name,import.meta.url));
+    return file.buffer.slice(file.byteOffset,file.byteOffset+file.length);
+  };
+  const archive=new Map();
+  const before=globalThis.document;
+  globalThis.document={};
+  t.after(()=>{if(before)globalThis.document=before;else delete globalThis.document;});
+  t.mock.method(T.TextureLoader.prototype,'load',(url,ready)=>{
+    // The bridge fixture verifies actual JPEG contents, offline serving and
+    // MIME types. Here we control when each local picture becomes available.
+    const name=url.split('/').at(-1);
+    assert(!archive.has(name),'each photo is loaded only once');
+    const map=new T.Texture(),entry={ready,freed:0};
+    archive.set(name,entry);
+    map.addEventListener('dispose',()=>entry.freed++);
+    return map;
+  });
+  const scene=new T.Group(),eye=new T.Vector3(0,0,8);
+  const discs={geometry:decodeSpirals(bytes('spirals.bin')),maps:{}};
+  const fleet={...decodeVisitors(bytes('visitors.bin')),...historicFleet()};
+  const journey=tour();
+  const draw=cosmos(scene,genesis(1).random,{},new T.Group(),discs,fleet,{draw:()=>false},
+    0,3,()=>journey.outerLevels);
+  const tick=time=>draw(time,0,0,null,1,740,1.6,0,eye);
+  tick(0);
+  assert.equal(scene.getObjectByName('Spaceflight'),undefined);
+  assert.equal(archive.size,0);
+  journey.setOuterLevels(true);
+  tick(.03);
+  const history=scene.getObjectByName('Spaceflight');
+  assert.deepEqual([...archive.keys()].sort(),['rocket-earthrise.jpg','rocket-laika.jpg','rocket-soyuz.jpg']);
+  const [falcon,heavy]=history.children;
+  let legs=0,arms=0;
+  falcon.traverse(node=>{if(node.name==='Landing leg')legs++;});
+  heavy.traverse(node=>{if(node.name==='Chopstick')arms++;});
+  assert.equal(legs,4);assert.equal(arms,2);
+  assert(!heavy.getObjectByName('Landing leg')&&!falcon.getObjectByName('Chopstick'));
+  const sequence=[];
+  for(let i=1;i<=85;i++){
+    if(i===14)for(const picture of archive.values())picture.ready();
+    tick(i*.5);
+    const visible=history.children.filter(node=>node.visible);
+    assert(visible.length<=1);
+    if(i===12)assert.equal(visible.length,0,'no blank slide before the photo loads');
+    if(visible.length&&visible[0].name!==sequence.at(-1))sequence.push(visible[0].name);
+  }
+  assert.deepEqual(sequence,['Falcon touchdown','Laika · Sputnik 2','Starbase catch',
+    'Earthrise · Apollo 8','Falcon touchdown','Soyuz 19 · Apollo-Soyuz','Starbase catch','Laika · Sputnik 2']);
+  journey.setOuterLevels(false);
+  tick(43);assert(!history.visible);
+  journey.setOuterLevels(true);
+  tick(43.5);assert(history.visible);
+  assert.equal(scene.getObjectByName('Spaceflight'),history);
+  scene.traverse(node=>{node.geometry?.dispose();node.material?.dispose();});
+  assert.deepEqual([...archive.values()].map(print=>print.freed),[1,1,1]);
+  journey.dispose();
 });

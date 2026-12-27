@@ -156,12 +156,19 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     if(nap!==null)window.clearTimeout(nap);
     nap=null;
   }
-  // A trip opens the same aperture as a cast, but must never fire a beam
-  // at the world just entered or carry over a held object. — GPT-6.3 Astra
+  // Only a continuous, still press carries through the opening. A trip
+  // via the picker always lets go of the previous world.
   let travelling=false,departure=null;
-  const navigation=zoneNavigation(canvas,()=>engine,()=>{
-    beam?.cancel();pinned=false;playing=true;rest=0;travelling=true;
+  const navigation=zoneNavigation(canvas,()=>engine,throughHole=>{
+    if(!throughHole)beam?.cancel();
+    pinned=false;playing=true;rest=0;travelling=true;
     frames.clear();cancelNap();sync();
+  });
+  const outerLevels=()=>canvas.wandOuterLevels?.()===true;
+  canvas.addEventListener('wand-outer-levels',()=>{
+    if(!engine)return;
+    engine.setOuterLevels?.(outerLevels());
+    frames.clear();sync();
   });
   function widen(value){
     if(value===open)return;
@@ -292,8 +299,9 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         if(!active()||token!==generation)return;
         const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'low-power'});
         if(!gl){fallback();return;}
-        const scene=await observatory(canvas,gl);
+        const scene=await observatory(canvas,gl,{outerLevels:outerLevels()});
         if(failed||token!==generation){scene.dispose();return;}
+        scene.setOuterLevels?.(outerLevels());
         engine=scene;
       }catch{if(token===generation)fallback();}
       finally{
@@ -361,7 +369,12 @@ export function portalCast(button,room,active,wake){
     if(!enabled()||owner!==null)return;
     owner=id;
     cast={x:.27,y:.68,age:0,fade:0,first:null,released:null};
-    if(event)aim(event);
+    if(event){
+      aim(event);
+      cast.stillX=event.clientX;cast.stillY=event.clientY;
+      cast.slop=event.pointerType==='touch'?12:6;
+      cast.moves=0;
+    }
     cast.startX=cast.x;cast.startY=cast.y;
     wake();
   }
@@ -375,16 +388,26 @@ export function portalCast(button,room,active,wake){
     cast=null;
   }
   button.addEventListener('pointerdown',event=>{
+    if(owner!==null&&cast&&event.isPrimary===false)cast.multiple=true;
     if(event.button!==0||event.isPrimary===false||owner!==null||!enabled()||event.ctrlKey)return;
     button.setPointerCapture(event.pointerId);
     start(event.pointerId,event);
   });
+  // Remember a turn even if it starts and ends between frames. Measure
+  // device-independent screen travel, not the expanding sky under the hand.
+  function travel(point){
+    if(Math.hypot(point.clientX-cast.stillX,point.clientY-cast.stillY)>cast.slop){
+      cast.moves++;
+      cast.stillX=point.clientX;cast.stillY=point.clientY;
+    }
+  }
   button.addEventListener('pointermove',event=>{
     if(owner!==event.pointerId)return;
     if(!(event.buttons&1)){release(owner);return;}
     // Integrate in the same frame as the visible opening. Keep the
     // click point for picking even if the first drag precedes that frame.
-    aim(event);
+    for(const point of event.getCoalescedEvents?.()||[])travel(point);
+    travel(event);aim(event);
   });
   button.addEventListener('pointerup',event=>release(event.pointerId));
   for(const name of ['pointercancel','lostpointercapture']){

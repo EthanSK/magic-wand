@@ -17,7 +17,7 @@ styles and JSON on each request, including scripts imported from other folders.
 Run `node --test tests/assembly-refresh.test.mjs` to check the reload response when a script
 changes but keeps its old modification timestamp.
 
-This is a source-only project. There’s no packaged, signed or notarised receiver, and no release.
+The local build below is for development. See [signed app updates](RECEIVER_UPDATES.md) for the release workflow.
 These steps describe the parts in this repository; they haven’t been rehearsed end to end on a
 second wand.
 

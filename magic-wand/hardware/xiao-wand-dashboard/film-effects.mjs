@@ -264,6 +264,32 @@ function capture(c,effect,t,id,action){
 
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
+  if(id==='outer-levels'||id==='cinematic-spells'){
+    const deep=id==='outer-levels';
+    dot(c,240,250,117,deep?white:'#000');
+    for(let i=0;i<30;i++){
+      const a=i*2.4+u*2,r=24+i*2.9;
+      dot(c,240+Math.cos(a)*r,250+Math.sin(a)*r*.71,deep?2+i%8:1.6,
+          deep?'hsl('+((310*u+21*i)%360)+' 78% 48%)':white);
+    }
+    dot(c,240,250,deep?21:30,deep?navy:gold);
+    if(!deep)dot(c,240,250,25*u,'#000');
+    pointer(c,240+112*Math.cos(u*6.28),250+103*Math.sin(u*6.28));
+    return;
+  }
+  if(id==='nature-trail'||id==='trail-transitions'){
+    const ivy=id==='nature-trail';
+    const x=64+338*u;
+    for(let i=0;i<=32*u;i++){
+      const at=64+i*10.55,y=252+31*Math.sin(i*.19);
+      if(ivy){
+        dot(c,at,y,6,'#26643c');
+        if(i%3===0)dot(c,at,y+(i%2?8:-8),8,'#90da74');
+      }else dot(c,at,y,2+4*Math.sin(i*.4)**2,i>16?'#ff7540':cyan);
+    }
+    pointer(c,x,252+31*Math.sin(u*6.08));
+    return;
+  }
   if(id==='landing-aim'){
     grid(c);
     const start=73,goal=371;

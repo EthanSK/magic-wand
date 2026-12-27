@@ -112,7 +112,7 @@ export function backingScale(w,h,density,viewport,buffer){
 // The seed decides everything the generation engine makes, so each visit gets
 // its own sky. Pass one to see the same sky again.
 export async function observatory(canvas,context,{firstPass=Math.floor(Math.random()*courseCount*visiting.length),
-  seed=Math.floor(Math.random()*4294967296)}={}){
+  seed=Math.floor(Math.random()*4294967296),outerLevels=false}={}){
   const [sky,model,maps,finishes,library,discs,guests]=await Promise.all([
     makeSky(),fittedWand(),planetMaps(),chamberMaps(),readFurnishings(),galaxyMaps(),readVisitors()
   ]);
@@ -126,9 +126,12 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
   const lighting=sunCamera(renderer,sky.material.uniforms.sky.value);
   // The portal, cursor and fitted Wand survive every trip. The universe keeps
   // its debris and orbits without simulating the whole trip on return. — GPT-6.3 Astra
-  const journey=tour(zones,world=>renderer.compileAsync(world,camera)),universe=new T.Group();
+  let image=null;
+  const journey=tour(zones,world=>renderer.compileAsync(world,camera),
+    {outerLevels,seed,home:()=>image?.texture}),universe=new T.Group();
   scene.add(universe);
-  const planets=cosmos(universe,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,seed);
+  const planets=cosmos(universe,randomSequence(106),maps,skyScene,discs,guests,lighting,firstPass,seed,
+    ()=>journey.outerLevels);
   let universeTime=0,previous=null,away=false;
   finishes.contact=library.contact.texture;
   const chamber=vault(scene,finishes,randomSequence(864),library);
@@ -168,6 +171,28 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     camera.aspect=width/opening;
   }
   const lens=createLens(renderer,camera),absorb=resonance(),escape=collapseLight(seed);
+  // Look back through the home drop at the actual surviving worlds. A single
+  // small GPU-only photograph per visit keeps their physics frozen. Leave
+  // the physical Wand and window in front of the scene out of the drop.
+  function homePhoto(){
+    if(!journey.stage||!journey.outerLevels){
+      image?.dispose();image=null;
+    }else if(!image){
+      const target=new T.WebGLRenderTarget(384,Math.round(384/Math.min(3,Math.max(1,camera.aspect))));
+      try{
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.render(skyScene,camera);
+        renderer.clearDepth();
+        universe.visible=true;
+        renderer.render(universe,camera);
+        image=target;
+      }finally{
+        renderer.setRenderTarget(null);
+        if(!image)target.dispose();
+      }
+    }
+  }
   function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,zoom=0,cursorX=x,cursorY=y){
     // One continuous frame, cropped at the bottom of the header. Skip it
     // entirely once the aperture has scrolled away.
@@ -181,6 +206,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     renderer.setViewport(0,bottom,width,opening);
     renderer.setScissor(0,bottom,width,opening);
     const room=journey.room;
+    homePhoto();
     universe.visible=!room;
     if(!room && !away)universeTime+=previous===null?time:Math.max(0,time-previous);
     previous=time;away=!!room;
@@ -191,7 +217,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
     const contact=room?
-      room.update(time,cursorX,cursorY,cast,half,camera):
+      room.update(time,cursorX,cursorY,cast,half,camera,opening):
       planets(universeTime,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
     const {target,holes,kind,tone,radius,grip}=contact;
     const energy=absorb(time,kind,hover,cast,tone);
@@ -215,6 +241,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
   }
   function dispose(){
     escape.dispose();journey.dispose();
+    image?.dispose();
     lighting.dispose();lens.dispose();
     for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();
@@ -224,5 +251,5 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     for(const texture of Object.values({...maps,...finishes,...discs.maps}))texture.dispose();
     renderer.dispose();
   }
-  return {resize,draw,dispose,step,zones,journey};
+  return {resize,draw,dispose,step,zones,journey,setOuterLevels:journey.setOuterLevels};
 }

@@ -753,7 +753,7 @@ controlHint($('zone-next'),'Explore the next zone. After the last numbered zone,
 controlHint(zonePicker,'Jump straight to a zone. Choose Outside the universe to explore the white space beyond the sky.');
 bindFeatureHint(skyIdle,()=>[skyIdle.getAttribute('aria-label'),'Holding the beam wakes the sky. This only affects Debug View.']);
 controlHint(beamControl,()=>zonePicker.selectedIndex>0?beamControl.getAttribute('aria-label'):
-  'Hold the mouse button and drag to swing the beam. Hold a black hole to pull in the sky. Choose Outside the universe to go straight there.');
+  'Drag to swing the beam. Hold still anywhere in the sky for about 10 seconds to leave the universe. Choose Outside the universe to go straight there.');
 // Keep help on hover, but clear the line of sight when the sky opens.
 beamControl.addEventListener('pointerdown',hideFeatureHint);
 beamControl.addEventListener('keydown',event=>{if(event.key===' ')hideFeatureHint();});
@@ -953,6 +953,9 @@ function liveUsage(now){
 // The optional sky reads the same Receiver snapshot as the cards, and only
 // while casting. No extra listener, polling, or state carried over on reconnect.
 const skyCanvas=document.querySelector('canvas[data-lair]');
+// The picker, missions and journey share the live state of the Receiver’s
+// Beyond the white room switch. A demo or an older Receiver starts without it.
+if(localMode&&skyCanvas)skyCanvas.wandOuterLevels=()=>featureNodes.get('outer-levels')?.flag.state==='on';
 if(localMode&&skyCanvas)skyCanvas.wandBeam=now=>{
   const current=actions?.available&&now-actionsReceived<3000;
   const live=current&&actions.connected&&actions.ready&&state.fresh(now)&&!actions.paused;
@@ -1488,6 +1491,7 @@ function renderFeatures(now){
   // when compiled defaults arrive or the connected controller changes.
   const main=[],more=[],older=[],bad=[];
   const updateAges=featureNodes.size!==view.flags.length;
+  const previousSky=skyCanvas?.wandOuterLevels?.();
   for(const flag of view.flags){
     const node=featureNodes.get(flag.id)??createFeatureCard(flag);node.flag=flag;visuals?.sync(node);
     const {card,label,value,baseline,note,button,trial,reason}=node;
@@ -1533,6 +1537,7 @@ function renderFeatures(now){
     node.syncVersion?.();
     if(node.input){node.input.disabled=disabled;if(document.activeElement!==node.input)node.input.value=flag.parameter.value??'';}
   }
+  if(previousSky!==skyCanvas?.wandOuterLevels?.())skyCanvas.dispatchEvent(new Event('wand-outer-levels'));
   renderDelay(view);
   if(updateAges)refreshAges();
   const reset=$('feature-reset');

@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-27 — Test the same frame on both sides of a display seam
+
+A second open overlay can rasterise the entire scene twice. Use the extent of
+the deposited light to decide which displays still need it. Share one rendered
+image between panes and reject late work when the cast ends. Measure frame
+preparation and presentation separately from event posting. Offscreen timing
+does not measure the delay someone feels at the pointer.
+
 ## 2026-12-27 — Check a cold reader and the word on screen
 
 A synthetic word can pass with a warm Vision reader even though the first

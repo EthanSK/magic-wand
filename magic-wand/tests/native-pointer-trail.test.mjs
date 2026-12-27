@@ -14,6 +14,7 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  assert.doesNotMatch(file+controller,/AXUIElementCreateSystemWide\(/);
  assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
+ const spellArt=['WandCosmos','WandIvy'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const renderer=settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
    .replaceAll('ProcessInfo.processInfo.systemUptime','replayTime')
@@ -28,6 +29,7 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
 import QuartzCore
 var replayTime = 10.0, reduced = false
 ${renderer}
+${spellArt}
 ${worlds}
 extension WandPaintedLight {
     static func testCloseSpray() {
@@ -98,6 +100,30 @@ WandPointerTrail(jet: true, elemental: true, selection: true).testRecordingPulse
 WandPointerTrail(jet: true, elemental: true).testRecordingPulse()
 
 extension WandPointerTrail {
+    func testElementChanges() {
+        var levels = WandTrailMix()
+        let p = CGPoint(x: 110,y: 220)
+        func update(_ mic:Bool,_ menu:Bool=false) {
+            configure(allowed:true,recording:mic,touching:true,mix:levels,hud:menu)
+            replayTime += 0.012
+            if !awake && posted {wake()} else if awake {tick()}
+        }
+        update(false); click(at:p); update(true); update(false)
+        precondition(transfer == nil)
+        levels.trailTransitions=true
+        update(false); click(at:p); update(false); update(true)
+        precondition(sparkAt != nil && transfer == nil)
+        update(false)
+        precondition(transfer?.from == .fire && transfer?.to == .electricity && transfer?.at == p)
+        update(false,true); precondition(transfer?.to == .nature)
+        update(true,true); precondition(transfer?.to == .nature && sparkAt == nil)
+        update(true); precondition(transfer?.to == .fire && sparkAt == nil)
+        scroll(at:p,x:0,y:6); update(true); precondition(transfer?.to == .water)
+        endScrollFeedback(); update(true); precondition(transfer?.from == .water && transfer?.to == .fire)
+        externalPointer(at: replayTime); update(false)
+        precondition(transfer == nil && previousElement == nil)
+        reset()
+    }
     func testSelection() {
         let p = CGPoint(x: 182, y: 216), q = CGPoint(x: 183, y: 216)
         func configureDrag(_ drag: Int = 2, hot: Bool = false, hud: Bool = false) {
@@ -718,6 +744,7 @@ WandPointerTrail(jet:true,readRange:{ _,vertical,_ in
 }).testMissingRange()
 precondition(rangeRequests==3)
 WandPointerTrail().testCrossing()
+WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).testElementChanges()
 let fast=WandPointerTrail()
 fast.testBacklog()
 WandPointerTrail(jet:true,elemental:true).testLateMoves()

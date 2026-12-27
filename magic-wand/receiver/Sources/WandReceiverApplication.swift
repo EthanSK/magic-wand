@@ -76,6 +76,9 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        #if WAND_SPARKLE
+        if WandAppUpdate.shared.terminateIfUpdating() { return .terminateLater }
+        #endif
         WandInputLane.shared.async { self.receiver.stop() }; return .terminateLater
     }
 
@@ -257,6 +260,9 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         let appMenu = NSMenu(title: "Wand Receiver"); appItem.submenu = appMenu
         let settings = NSMenuItem(title: "Settings…", action: #selector(showSettingsPane), keyEquivalent: ",")
         settings.target = self; appMenu.addItem(settings)
+        #if WAND_SPARKLE
+        MainActor.assumeIsolated { WandAppUpdate.shared.addItems(to: appMenu) }
+        #endif
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Quit Wand Receiver", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let viewItem = NSMenuItem(); menu.addItem(viewItem)

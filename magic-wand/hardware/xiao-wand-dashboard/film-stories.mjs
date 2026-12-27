@@ -18,6 +18,30 @@ export const stories = {
     ['The click goes to the spot you marked.', 'click', 'click'],
     ['If you scroll instead, nothing gets clicked.', 'scroll', 'scroll'],
   ],
+  'outer-levels': [
+    ['Hold the beam still in the sky.','hold','aim'],
+    ['Keep holding to cross the white room.','hold','aim'],
+    ['Watch the colours spread.','hold','aim'],
+    ['Drag to stay here and play.','point','aim'],
+  ],
+  'cinematic-spells': [
+    ['Start recording.','click','aim'],
+    ['Draw a wide circle.','point','aim'],
+    ['Circle again to gather the stars.','point','aim'],
+    ['Keep going to pull the sun in.','point','aim'],
+  ],
+  'nature-trail': [
+    ['Open the HUD.','click','aim'],
+    ['Sweep past a card.','point','aim'],
+    ['Watch leaves open along your path.','point','aim'],
+    ['Slow down to choose a card.','slow','aim'],
+  ],
+  'trail-transitions': [
+    ['Sweep the Wand.','point','aim'],
+    ['Open the HUD to turn the light green.','click','aim'],
+    ['Start recording and close the HUD.','click','aim'],
+    ['Stop recording to see blue return.','click','aim'],
+  ],
   'landing-aim': [
     ['Sweep towards a small target.', 'fast', 'aim'],
     ['Ease off as you get close.', 'point', 'aim'],

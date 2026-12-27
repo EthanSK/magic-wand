@@ -159,6 +159,10 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'outer-levels':['Beyond the white room','Hold still in the Debug sky to travel beyond the white room. Move to play where you are.'],
+  'cinematic-spells':['Cinematic fire spell','Draw circles while recording to form a sun. Keep circling to pull it into a black hole.'],
+  'nature-trail':['Ivy on the HUD','Open the HUD and move the Wand to grow ivy along its path and around the wheel.'],
+  'trail-transitions':['Trail transitions','Watch one trail turn into the next as you switch between the HUD, recording and aiming.'],
   'landing-aim':['Slowing down','Aim at a small button. Compare the pointer distance as you ease off after a fast move.'],
   'free-aim':['A fine correction','Move slowly, then turn slightly. Watch the pointer travel as you line up the last few points.'],
   'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
@@ -292,6 +296,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
+    case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'cinematic-spells':return [hand,pointer];
     case 'landing-aim':return [hand,pointer+' · Watch the last few steps as your hand slows.'];
     case 'free-aim':case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];

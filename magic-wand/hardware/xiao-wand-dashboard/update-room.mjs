@@ -1,4 +1,5 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
+import {BEYOND,beyond} from './outer-levels.mjs';
 
 // Ethan: "some weird white universe with black blobs of glue ... lava lamp ...
 // cool white silver slivers ... futuristic update room ... outside the universe".
@@ -39,6 +40,9 @@ uniform vec3 uLens; // tangent x, tangent y, size of one pixel at distance 1
 uniform vec2 uClear;
 uniform float uTime;
 int side=0;
+#ifdef BEYOND
+${BEYOND}
+#endif
 
 // Seven stretched spheres and a slow ripple, welded with a smooth union.
 float goo(vec3 p){
@@ -70,6 +74,14 @@ float studio(vec3 r){
 }
 void main(){
   vec3 ro=uCam[3].xyz,rd=normalize(mat3(uCam)*vec3(vNdc*uLens.xy,-1.));
+  #ifdef BEYOND
+  vec3 colour=vec3(0.);
+  if(uLevels.x>0.)colour=horizon(vNdc*vec2(uLens.x/uLens.y,1.));
+  // The projection has taken over. No more liquid to march through.
+  if(uLevels.y>=1.){
+    outColor=vec4(colour,1.);gl_FragDepth=1.;return;
+  }
+  #endif
   // The middle is always empty, so a ray only ever meets one side's glue.
   side=ro.x+rd.x*(ro.z+.3)/max(-rd.z,.1)<0.?0:7;
 
@@ -111,6 +123,9 @@ void main(){
   vec3 col=mix(tone*vec3(.955,.98,1.),air,1.-exp(-max(wallT-5.,0.)*.13));
   col=mix(air,col,smoothstep(.55,1.5,length(vNdc/uClear)));
   col=pow(col,vec3(.4545));
+  #ifdef BEYOND
+  col=mix(col,colour,smoothstep(.04,1.,uLevels.x));
+  #endif
 
   float depth=1.;
   if(t1>0.){
@@ -136,7 +151,12 @@ void main(){
       vec3 glue=vec3(.0025,.003,.004)+gloss*mix(vec3(1.),.7+.6*film,.22);
       glue=1.-exp(-1.25*glue);
       glue=mix(glue,air,.4*(1.-exp(-max(tb-6.,0.)*.13)));
-      col=mix(col,pow(glue,vec3(.4545)),cover);
+      glue=pow(glue,vec3(.4545));
+      #ifdef BEYOND
+      glue=interior(h,n,rd,nv,glue);
+      cover*=1.-smoothstep(.02,1.,uLevels.y);
+      #endif
+      col=mix(col,glue,cover);
       if(cover>.5){
         vec4 clip=uVP*vec4(h,1.);
         depth=clamp(.5+.5*clip.z/clip.w,0.,1.);
@@ -231,7 +251,8 @@ function gallery(scene,camera,interactive){
   const shardMaterial = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms, vertexShader: SHARD_VERTEX,
     fragmentShader: SHARD_FRAGMENT, transparent: true, depthWrite: false });
   const shards = shardGeometry(64);
-  for (const mesh of [new T.Mesh(screen, roomMaterial), new T.Mesh(shards, shardMaterial)]) {
+  const crystals=new T.Mesh(shards, shardMaterial);
+  for (const mesh of [new T.Mesh(screen, roomMaterial), crystals]) {
     mesh.frustumCulled = false;
     scene.add(mesh);
   }
@@ -360,21 +381,30 @@ function gallery(scene,camera,interactive){
   function dispose(){
     for(const item of [screen, shards, roomMaterial, shardMaterial]) item.dispose();
   }
-  return {fit,advance,paint,drag,dispose};
+  return {fit,advance,paint,drag,dispose,roomMaterial,crystals};
 }
 
 // Direct visits and arriving through a black hole enter the same scene.
 // The first sphere is the compressed sky. The smaller ones orbit it, then
 // fly apart and flow back as the Wand tugs on the liquid. — GPT-6.3 Astra
-export function create({scene}){
+export function create({scene,...options}){
   const camera=new T.PerspectiveCamera(38,1,.1,60);
   const fluid=gallery(scene,camera,true);
-  let aspect=0;
-  return {update(frame){
-    if(aspect!==frame.aspect){aspect=frame.aspect;fluid.fit(aspect,900);}
-    fluid.drag(frame);
-    return frame.aim;
-  }};
+  const path=beyond(scene,fluid.roomMaterial,fluid.crystals,options);
+  let aspect=0,rows=0;
+  return {
+    get stage(){return path.stage;},
+    setOuterLevels:path.setOuterLevels,preview:path.preview,dispose:path.dispose,
+    update(frame){
+      if(aspect!==frame.aspect||rows!==frame.rows){
+        aspect=frame.aspect;rows=frame.rows;
+        fluid.fit(aspect,rows||900);
+      }
+      fluid.drag(frame);
+      path.paint(frame);
+      return frame.aim;
+    }
+  };
 }
 
 export function createUpdateRoom(host) {

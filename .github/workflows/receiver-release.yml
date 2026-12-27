@@ -1,0 +1,118 @@
+# Checked main only. No pushes trigger builds, tests or publication.
+name: Publish Wand Receiver
+on:
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: Full main commit checked locally
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: receiver-signed-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.repository == 'EthanSK/magic-wand' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    env:
+      SPARKLE_ACCOUNT: com.ethansk.wand-receiver
+      SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+    steps:
+      - name: Require the selected, locally checked source
+        env:
+          EXPECTED: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          test "$EXPECTED" = "$GITHUB_SHA"
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(uname -m)" = arm64
+          sdk=$(xcrun --sdk macosx --show-sdk-version)
+          test "${sdk%%.*}" -ge 27
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check release identity and prior versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
+          if grep -Eq '"tag_name"[[:space:]]*:[[:space:]]*"receiver-v' "$RUNNER_TEMP/releases.json"; then
+            gh release download --pattern release.json --output "$RUNNER_TEMP/previous-release.json"
+          fi
+          python3 magic-wand/scripts/receiver_release.py plan "$RUNNER_TEMP/releases.json" > "$RUNNER_TEMP/release.json"
+          # build.py consults the pinned published viewer from Git history.
+          pin=$(cd magic-wand/scripts && python3 -c 'import assembly_publish; print(assembly_publish.RUNTIME_REV)')
+          git fetch --no-tags --depth=1 origin "$pin"
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Fetch the pinned Sparkle framework and tools together
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir Sparkle
+          curl --fail --location --retry 3 --max-time 300 --proto '=https' --proto-redir '=https' \
+            https://github.com/sparkle-project/Sparkle/releases/download/2.11.1/Sparkle-for-Swift-Package-Manager.zip -o Sparkle.zip
+          echo 'a2117a9371eae8058cee212525e16c0613b553ab068e66e70642e3b0a3ef9628  Sparkle.zip' | shasum -a 256 -c -
+          ditto -x -k Sparkle.zip Sparkle
+          test -x Sparkle/bin/sign_update
+          echo "SPARKLE_TOOLS=$RUNNER_TEMP/Sparkle/bin" >> "$GITHUB_ENV"
+      - name: Prepare isolated signing credentials
+        env:
+          APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          SPARKLE_ED25519_PRIVATE_KEY: ${{ secrets.SPARKLE_ED25519_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          bash magic-wand/scripts/prepare-hosted-signing.sh
+          [[ "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ ]]
+          echo "RELEASE_TEAM=$APPLE_TEAM_ID" >> "$GITHUB_ENV"
+      - name: Build, notarize, staple and sign the final update
+        run: bash magic-wand/scripts/package_receiver.sh
+      - name: Remove signing credentials
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -f "$RUNNER_TEMP/release-identity.p12" "$RUNNER_TEMP/release-sparkle-key"
+          if [[ -e "$RUNNER_TEMP/release-signing.keychain-db" ]]; then
+            security delete-keychain "$RUNNER_TEMP/release-signing.keychain-db"
+          fi
+      - name: Publish after checking the draft downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test -z "$(git ls-remote origin "refs/tags/$RECEIVER_TAG")"
+          cd "$RUNNER_TEMP/release"
+          export GH_REPO="$GITHUB_REPOSITORY"
+          gh release create "$RECEIVER_TAG" --draft --target "$GITHUB_SHA" \
+            --title "Wand Receiver $RECEIVER_VERSION ($RECEIVER_BUILD)" \
+            --notes "Mac app for Apple silicon. Wand firmware is separate." \
+            "$RECEIVER_ARCHIVE" appcast.xml release.json SHA256SUMS
+          gh release download "$RECEIVER_TAG" --dir "$RUNNER_TEMP/draft"
+          for asset in "$RECEIVER_ARCHIVE" appcast.xml release.json SHA256SUMS; do
+            cmp "$asset" "$RUNNER_TEMP/draft/$asset"
+          done
+          gh release edit "$RECEIVER_TAG" --draft=false --latest
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$RECEIVER_TAG" --jq .sha)" = "$GITHUB_SHA"
+          for asset in "$RECEIVER_ARCHIVE" appcast.xml release.json SHA256SUMS; do
+            url="https://github.com/$GITHUB_REPOSITORY/releases/download/$RECEIVER_TAG/$asset"
+            if [[ "$asset" = appcast.xml ]]; then url="$RECEIVER_FEED"; fi
+            for try in 1 2 3 4 5 6; do
+              if curl --fail --silent --show-error --location --max-time 120 --proto '=https' --proto-redir '=https' \
+                "$url" -o "$RUNNER_TEMP/published" && cmp "$asset" "$RUNNER_TEMP/published"; then break; fi
+              test "$try" -lt 6
+              sleep 10
+            done
+          done

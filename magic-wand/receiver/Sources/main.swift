@@ -9,6 +9,9 @@ import CryptoKit
 
 let support = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/WandReceiver")
 try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
+#if WAND_SPARKLE
+WandAppHandoff.yieldIfNeeded()
+#endif
 let diagnosticOutput = WandDiagnosticOutput(directory: support)
 func log(_ values: Any...) {
     diagnosticOutput.record(values.map { String(describing: $0) }.joined(separator: " "))
@@ -458,6 +461,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.senseVirtual?.setRecordingLevel(level)
         }
         recording.start()
+        controls.observeHUDApplication()
         controls.onHUDLight = { [weak self] phase in self?.senseVirtual?.hudLight(phase) }
         controls.onHUDAction = { (WandPointerEffects.sink as? WandPointerTrail)?.hudAction() }
         // Only an actual foreground change triggers the puff. Don't poll
@@ -607,7 +611,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .landingAim, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldExit != debugControlFlags[.writingDoubleClickExit] {
@@ -867,6 +871,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         reviewAxes.toolTip="Up/down goes next; side-to-side goes previous. Replaces review circles and flicks."
         settings.addItem(reviewAxes);reviewAxisMenuItem=reviewAxes
         let parent=NSMenuItem(title:"Options",action:nil,keyEquivalent:"");parent.submenu=settings;menu.addItem(parent)
+        #if WAND_SPARKLE
+        MainActor.assumeIsolated { WandAppUpdate.shared.addItems(to: menu) }
+        #endif
         item.menu=menu;statusItem=item
     }
     @objc func showReceiverWindow() { receiverApplication.showWindow() }
@@ -928,7 +935,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 colours: debugControlFlags[.hudColours] == true,
                                 powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
-                                smooth: isSense && debugControlFlags[.smoothHUDSelection] == true)
+                                smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && preview == 0)
         let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -943,8 +951,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // if the board stops sending its normal touch heartbeat.
         let lifted = pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
         let until = lifted ? (pointerInputPolicy.touchedAt ?? 0) + WandPointerInputPolicy.touchLifetime : 0
+        var mix = trailMix
+        if settings.sessionNumber(.pointerTrailVersion, otherwise: 0) == 0 {
+            mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
+            mix.natureTrail = debugControlFlags[.natureTrail] == true
+            mix.trailTransitions = debugControlFlags[.trailTransitions] == true
+        }
         active.configure(allowed:trailAllowed, recording:recording.isRecording,
-                        touching:pointerInputPolicy.touched == true, mix:trailMix, liftedUntil:until, hud:hudSession || context.isActive)
+                        touching:pointerInputPolicy.touched == true, mix:mix, liftedUntil:until, hud:hudSession || context.isActive)
     }
 
     func status() {
@@ -3505,10 +3519,23 @@ WandInputLane.shared.start()
 let receiver = WandInputLane.shared.sync { WandReceiver() }
 let receiverApplication = WandReceiverApplication(receiver: receiver)
 application.delegate = receiverApplication
+#if WAND_SPARKLE
+MainActor.assumeIsolated { WandAppUpdate.shared.start(receiver) }
+#endif
 signal(SIGINT, SIG_IGN); signal(SIGTERM, SIG_IGN); signal(SIGUSR1, SIG_IGN)
 let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
 let terminate = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+#if WAND_SPARKLE
+func requestAppExit() {
+    MainActor.assumeIsolated {
+        if !WandAppUpdate.shared.terminateIfUpdating() { WandInputLane.shared.async { receiver.stop() } }
+    }
+}
+interrupt.setEventHandler(handler: requestAppExit)
+terminate.setEventHandler(handler: requestAppExit)
+#else
 interrupt.setEventHandler { WandInputLane.shared.async { receiver.stop() } }; terminate.setEventHandler { WandInputLane.shared.async { receiver.stop() } }
+#endif
 let maintenanceSignal = DispatchSource.makeSignalSource(signal: SIGUSR1, queue: .main)
 maintenanceSignal.setEventHandler { WandInputLane.shared.async { receiver.maintenance() } }
 interrupt.resume(); terminate.resume(); maintenanceSignal.resume()

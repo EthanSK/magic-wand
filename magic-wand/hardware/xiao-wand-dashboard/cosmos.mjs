@@ -7,6 +7,7 @@ import {tidalUniforms,tidalVertex} from './tides.mjs';
 import {celestial,wanderer,brokenWorlds,looseRings,grain,solid} from './worlds.mjs';
 import {debris} from './flares.mjs';
 import {galaxy} from './galaxy.mjs';
+import {spaceflight} from './rocket.mjs';
 
 const TAU=2*Math.PI;
 const panel=`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -394,7 +395,7 @@ function visitors(space){
   };
 }
 
-export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,seed){
+export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPass,seed,outerLevels=()=>false){
   const sim=universe(firstPass,seed,salvage(guests)),space=new T.Group(),aim=new T.Vector3();
   const lamps=brightStars();skyScene.add(lamps.stars);
   space.position.z=-2.6;space.scale.setScalar(10.6/8);scene.add(space);
@@ -460,6 +461,10 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
   const releaseAim=new T.Vector3(),target=new T.Vector3();
   const [blackHole,rogue]=sim.wells,visible=body=>body&&body.phase!=='waiting'&&body.scale>.01;
   const centres=sim.wells.map(()=>new T.Vector3());
+  // Missions belong to this sky. Wait for the opt-in before building the
+  // vehicles or requesting the photographs. The normal scene traversal
+  // keeps owning their resources across pauses and cleans up on teardown.
+  let history=null,missions=null,missionTime=0;
   let lastBody=null,brightness=0;
   let previousTime=null;
   return (time,x,y,cast,open,height,aspect,hover,camera,zoom=0)=>{
@@ -506,6 +511,18 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
       paint(time,body,sun,pixels,companion,eye,aim,cast?1:hover);
       shine.material.uniforms.energy.value=visitor?0:(body.breakup?Math.exp(-body.elapsed*9):(body.axis?.25:.82)*body.hit)+(body===selected?.21*sim.grip:0);
     }
+    // The touchdown pad needs this frame’s actual radius and location.
+    if(outerLevels()){
+      if(!history){
+        history=new T.Group();
+        history.name='Spaceflight';
+        space.add(history);
+        missions=spaceflight(history,models);
+      }
+      if(history.visible)missionTime+=dt;
+      history.visible=true;
+      missions(missionTime,aim,hover,selected,eye);
+    }else if(history)history.visible=false;
     // A jet stays with the hole that made it, along the axis it has now.
     sim.flares.forEach((event,i)=>{
       const well=event.source?.axis?event.source:blackHole;
