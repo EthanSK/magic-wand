@@ -112,6 +112,11 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         _ = windowForPane(.diagnostics)
     }
 
+    @objc private func adjustZoom(_ item: NSMenuItem) {
+        WindowZoom.change(item.tag)
+        diagnostics?.refreshZoom()
+    }
+
     @objc private func reloadDiagnostics() {
         guard let window, window.isVisible, currentPane == .diagnostics, window.attachedSheet == nil else { return }
         pageHealth.reset()
@@ -137,6 +142,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         case .diagnostics:
             let page = diagnostics ?? WandDiagnosticsView(service: dashboardService)
             diagnostics = page
+            page.refreshZoom()
             view = page
         case .settings:
             if let settingsView {
@@ -144,7 +150,8 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
             } else {
                 let controller = WandInputLane.shared.sync { self.receiver.settings }
                 let model = WandSettingsModel(controller: controller)
-                let settings = NSHostingView(rootView: WandSettingsView(model: model))
+                let settings = NSHostingView(rootView: WandSettingsView(model: model)
+                    .windowZoom(minWidth: 530, minHeight: 285))
                 settings.sizingOptions = []
                 settingsModel = model
                 settingsView = settings
@@ -273,9 +280,17 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         diagnosticsPane.target = self; viewMenu.addItem(diagnosticsPane)
         let reload = NSMenuItem(title: "Reload Diagnostics", action: #selector(reloadDiagnostics), keyEquivalent: "r")
         reload.target = self; viewMenu.addItem(reload)
+        viewMenu.addItem(.separator())
+        for (label,key,direction) in [("Zoom In","+",1), ("Zoom In","=",1), ("Zoom Out","-",-1), ("Actual Size","0",0)] {
+            let item = viewMenu.addItem(withTitle: label, action: #selector(adjustZoom(_:)), keyEquivalent: key)
+            item.target = self
+            item.tag = direction
+            if key == "=" { item.isHidden = true; item.allowsKeyEquivalentWhenHidden = true }
+        }
         let windowItem = NSMenuItem(); menu.addItem(windowItem)
         let windowMenu = NSMenu(title: "Window"); windowItem.submenu = windowMenu
         let show = NSMenuItem(title: "Wand Receiver", action: #selector(showWindow), keyEquivalent: "0")
+        show.keyEquivalentModifierMask = [.command, .control]
         show.target = self; windowMenu.addItem(show)
         windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         NSApplication.shared.mainMenu = menu; NSApplication.shared.windowsMenu = windowMenu
@@ -367,6 +382,11 @@ enum WandResizeCursor {
 // injects a settings API or launches a browser on ordinary app activation.
 final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegate, WandDebugHitTesting {
     private let service: WandReceiverDashboard
+    // WKWebView owns diagnostics layout. Settings reads the same size through AppStorage.
+    func refreshZoom() {
+        let percent = UserDefaults.standard.object(forKey: WindowZoom.preference) as? Int ?? 100
+        browser.pageZoom = CGFloat(WindowZoom.bounded(percent)) / 100
+    }
     private let browser: WKWebView
     private let message = NSTextField(labelWithString: "Starting Diagnostics…")
     private var stopped = false

@@ -38,3 +38,13 @@ test("every settings entry point uses the shared controller", () => {
     assert.doesNotMatch(read(name), /"[^"\n]*\bwhether\b[^"\n]*"/i, `${name} UI text avoids "whether"`);
   }
 });
+
+test("Settings and Diagnostics share a text size and reserve Command-0 for reset", () => {
+  const app = readFileSync(new URL("../receiver/Sources/WandReceiverApplication.swift", import.meta.url), "utf8");
+  assert.match(app, /WandSettingsView\(model: model\)\s*\.windowZoom\(/);
+  assert.match(app, /WindowZoom\.change\(item\.tag\)\s*diagnostics\?\.refreshZoom\(\)/);
+  assert.match(app, /page\.refreshZoom\(\)\s*view = page/);
+  assert.match(app, /browser\.pageZoom = CGFloat\(WindowZoom\.bounded\(percent\)\) \/ 100/);
+  assert.match(app, /\("Actual Size","0",0\)/);
+  assert.match(app, /show\.keyEquivalentModifierMask = \[\.command, \.control\]/);
+});
