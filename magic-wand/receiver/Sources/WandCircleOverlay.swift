@@ -695,7 +695,7 @@ final class WandPointerTrail {
     private enum Style { case move, drag, scroll }
     private enum Event {
         case move(CGPoint, velocity: CGVector, strength: CGFloat, broke: Bool, dragging: Bool)
-        case impact(CGPoint, WandTrailElement)
+        case impact(CGPoint, WandTrailElement, Int = 0)
         case puff(CGPoint?)
         case plume // wake only, never carries a sampled desktop position
         case scroll(CGPoint, way: CGVector, strength: CGFloat, travelling: Bool)
@@ -781,14 +781,15 @@ final class WandPointerTrail {
     private var selecting: SelectionPoint?, selectionStroke: UInt = 0 // inbox lock
     private var selectionMarks: [SelectionPoint] = [] // display lane only
     private let charged: Bool, expanding: Bool, jet: Bool, elemental: Bool, selection: Bool
-    let stories: Bool
-    init(single: Bool = false, travelling: Bool = false, charged: Bool = true, expanding: Bool = true, jet: Bool = false, elemental: Bool = false, selection: Bool = false, stories: Bool = false, readRange: RangeReader? = nil) {
+    let stories: Bool, counted: Bool
+    init(single: Bool = false, travelling: Bool = false, charged: Bool = true, expanding: Bool = true, jet: Bool = false, elemental: Bool = false, selection: Bool = false, stories: Bool = false, counted: Bool = true, readRange: RangeReader? = nil) {
         self.charged = charged && !single && !travelling
         self.expanding = self.charged && expanding
         self.jet = self.expanding && jet
         self.elemental = self.jet && elemental
         self.selection = self.elemental && selection
         self.stories = self.selection && stories
+        self.counted = self.stories && counted
         self.readRange = readRange
         self.single = single
         anchored = !single && !travelling
@@ -934,7 +935,8 @@ final class WandPointerTrail {
         guard strength > 0 || awake || firePoint != nil || plume(at: now) != nil || selecting != nil else { return }
         send(.move(point, velocity: CGVector(dx: flowX, dy: flowY), strength: strength, broke: broke, dragging: dragging))
     }
-    func click(at point: CGPoint) {
+    func click(at point: CGPoint, count: Int64 = 1, tap: Bool = true) {
+        guard tap || (counted && count > 1) else {return}
         lock.lock(); defer { lock.unlock() }
         guard !anchored || (allowed && !reducedMotion) else {return}
         let now = ProcessInfo.processInfo.systemUptime
@@ -946,7 +948,7 @@ final class WandPointerTrail {
         selecting = nil
         if anchored && mix.puff > 0 { appAction = (now, point) }
         guard !anchored || mix.movement > 0 else {return}
-        send(.impact(point, .pointer(recording: recording, hud: hud, mix: mix)))
+        send(.impact(point, .pointer(recording: recording, hud: hud, mix: mix), counted ? Int(min(3,max(1,count))) : 0))
     }
     func scroll(at point: CGPoint, x: Double, y: Double) {
         let now = ProcessInfo.processInfo.systemUptime, size = hypot(x, y)
@@ -1181,7 +1183,7 @@ final class WandPointerTrail {
                     let speed = max(1, hypot(velocity.dx,velocity.dy))
                     heading = CGVector(dx:velocity.dx/speed,dy:velocity.dy/speed)
                     streams.move(p,velocity:velocity,strength:strength,broke:broke,dragging:dragging)
-                case let .impact(p, kind): head = p; streams.click(p, kind: kind)
+                case let .impact(p, kind, n): head = p; streams.click(p, kind: kind, count:n)
                 case let .scroll(p, way, strength, travelling):
                     scrolling = true; edge = !travelling
                     head = p; streams.scroll(p,way:way,strength:strength,travelling:travelling)
@@ -1317,7 +1319,7 @@ final class WandPointerTrail {
             guard strength > 0 else { return }
             tint(dragging ? .drag : .move)
             lay(p, velocity, dragging)
-        case let .impact(p, _):
+        case let .impact(p, _, _):
             // A hollow splash. The thing being clicked stays visible in the middle,
             // and quick clicks restart one ring instead of stacking up.
             head = p; ring = (p, 0)
@@ -1661,9 +1663,17 @@ final class WandTrailTiming {
 /// windows at the press (and the native resize margin), then scope every
 /// hit to that process. Quartz coordinates also work on secondary displays.
 /// This query runs on the existing workers, never on the input lane.
+// Only the live Debug page can identify its sky. Other local views keep
+// native Accessibility routing, and external apps never run this probe.
+@MainActor protocol WandDebugHitTesting: AnyObject {
+    func debugDrag(at point:CGPoint, reply:@escaping (Bool)->Void)
+}
+
 struct WandProbeWindow {
     let owner: pid_t
     let frame: CGRect
+    var number:Int?=nil
+    var debugDrag=false
     static func near(_ point: CGPoint, rows: [[String:Any]]? =
         CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                    kCGNullWindowID) as? [[String:Any]]) -> [Self] {
@@ -1675,7 +1685,7 @@ struct WandProbeWindow {
                   let bounds=row[kCGWindowBounds as String] as? [String:Any],
                   let frame=CGRect(dictionaryRepresentation:bounds as CFDictionary),
                   !frame.isEmpty, frame.insetBy(dx:-3,dy:-3).contains(point) else { return nil }
-            return Self(owner:pid,frame:frame)
+            return Self(owner:pid,frame:frame,number:row[kCGWindowNumber as String] as? Int)
         }
     }
     static func owner(at point:CGPoint, windows:[Self]) -> pid_t? {
@@ -1685,14 +1695,31 @@ struct WandProbeWindow {
         guard let pid=owner(at:point,windows:windows),pid != getpid() else{return nil}
         return pid
     }
-    static func inspect(at point:CGPoint, on worker:DispatchQueue, _ inspect:@escaping ([Self])->Void) {
+    static func inspect(at point:CGPoint, on worker:DispatchQueue, debug:Bool=false, _ inspect:@escaping ([Self])->Void) {
         worker.async {
             let windows=near(point)
             // Preserve Debug's drag handles and Settings' controls. Only
             // local hit tests (including the outer resize edge) use AppKit.
             let first=windows.prefix((windows.firstIndex(where:{$0.frame.contains(point)}) ?? windows.count)+1)
             if !windows.isEmpty && first.contains(where:{$0.owner == getpid()}) {
-                DispatchQueue.main.async { inspect(windows) }
+                DispatchQueue.main.async {
+                    guard debug, let index=windows.firstIndex(where:{$0.frame.contains(point)}),
+                          windows[index].owner==getpid(), let number=windows[index].number,
+                          let view=NSApp.window(withWindowNumber:number)?.contentView as? WandDebugHitTesting
+                    else { inspect(windows); return }
+                    // One asynchronous DOM hit at the actual press. Even a stalled
+                    // web process cannot queue the click or extend hold recognition.
+                    var pending=true
+                    func finish(_ hit:Bool) {
+                        guard pending else { return }
+                        pending=false
+                        var result=windows
+                        result[index].debugDrag=hit
+                        inspect(result)
+                    }
+                    DispatchQueue.main.asyncAfter(deadline:.now()+0.035) {finish(false)}
+                    view.debugDrag(at:point,reply:finish)
+                }
             } else { inspect(windows) }
         }
     }
@@ -1951,8 +1978,8 @@ final class WandLightStreams {
         path.append(Knot(p:p,normal:CGVector(dx:-direction.dy,dy:direction.dx),distance:travel,power:strength,start:start))
         if path.count > 144 { path.removeFirst(path.count-144) }
     }
-    fileprivate func click(_ p: CGPoint, kind: WandTrailElement? = nil) {
-        if let painted { painted.click(p, kind: kind); return }
+    fileprivate func click(_ p: CGPoint, kind: WandTrailElement? = nil, count: Int = 0) {
+        if let painted { painted.click(p, kind: kind, count: count); return }
         strike(p,power:0.62,band:0,heading:phase,click:true)
     }
     func scroll(_ p: CGPoint, way: CGVector, strength: CGFloat, travelling: Bool = true) {
@@ -2479,8 +2506,12 @@ fileprivate final class WandPaintedLight {
         let p: CGPoint, power: CGFloat, band: Int, mate: Int, click: Bool
         var age: CGFloat = 0
         var element: WandTrailElement?
+        var count = 0
         var seed = 0
         static let span: CGFloat = 0.42
+        var lifetime: CGFloat {
+            element == .fire && count > 0 ? 0.68 + CGFloat(seed % 9) * 0.011 : Self.span
+        }
     }
     private struct Flame {
         let p: CGPoint, tall: CGFloat, wide: CGFloat, lean: CGFloat, sway: CGFloat, span: CGFloat, blue: Bool
@@ -3324,7 +3355,7 @@ fileprivate final class WandPaintedLight {
               size: between(0.8, 2), span: between(0.35, 0.7), band: tone())
     }
 
-    func click(_ p: CGPoint, kind: WandTrailElement? = nil) {
+    func click(_ p: CGPoint, kind: WandTrailElement? = nil, count: Int = 0) {
         hearth = p
         guard elemental else {
             burst(p, power: 0.6, zeal: max(0.6, Self.gain(mix.movement)), heading: between(0, Self.circle), click: true)
@@ -3343,8 +3374,22 @@ fileprivate final class WandPaintedLight {
         // Taps should always register, even in the middle of a busy sweep.
         // Spend an old turn first, then the oldest fading impact. Same cap.
         if strikes.count >= 3 { strikes.remove(at: strikes.firstIndex { !$0.click } ?? 0) }
-        strikes.append(Strike(p: p, power: sqrt(amount), band: band, mate: mate, click: true,
-                              element: kind, seed: Int(random() * 65535)))
+        // Only the latest hit speaks for this run. No overlapping double
+        // and triple marks, even at the same point on back-to-back frames.
+        if count > 1 {
+            strikes.removeAll { $0.count > 0 && hypot($0.p.x-p.x,$0.p.y-p.y) <= 4 }
+        }
+        // Keep Ethan's inward lightning at its original strength. Only the
+        // other materials need a softer single tap under the counting arcs.
+        let scale: CGFloat
+        switch count {
+        case 1: scale = kind == .electricity ? 1 : 0.50
+        case 2: scale = kind == .electricity ? 1.04 : 0.94
+        case 3: scale = 1.14
+        default: scale = 1
+        }
+        strikes.append(Strike(p: p, power: sqrt(amount) * scale, band: band, mate: mate, click: true,
+                              element: kind, count:count, seed: Int(random() * 65535)))
     }
 
     /// Lines run with the page on both sides of the pointer and leave the lane it is in clear.
@@ -3815,7 +3860,7 @@ fileprivate final class WandPaintedLight {
         }
         motes.removeAll { $0.age >= $0.span }
         for i in strikes.indices { strikes[i].age += dt }
-        strikes.removeAll { $0.age >= Strike.span }
+        strikes.removeAll { $0.age >= $0.lifetime }
         for i in flames.indices { flames[i].age += hush && near(flames[i].p, 44) ? 6 * dt : dt }
         flames.removeAll { $0.age >= $0.span }
         for i in glows.indices { glows[i].age += dt }
@@ -4461,17 +4506,35 @@ fileprivate final class WandPaintedLight {
     /// and random seed at contact, so neither a mode change nor the next tap
     /// can rewrite a fading click. Reuse the existing paths and glow budget.
     private func impact(_ e: Strike, _ element: WandTrailElement, in image: inout Frame) {
-        let u = e.age / Strike.span, left = 1 - u, out = 1 - left * left * left
+        let u = e.age / e.lifetime, left = 1 - u, out = 1 - left * left * left
         let phase = Self.circle * Self.grain(0, e.seed), power = e.power
         let radius = 16 + (12 + 30 * out) * power, width = power * left * left
         let shine = min(1, width * 0.85)
         if image.glows.count < 7 { image.glows.append((e.p, radius * 1.6, shine, e.band)) }
 
+        if e.count > 1 {
+            // A double or triple crest, readable from frame one. The open
+            // centre leaves both the selected line and pointer tip visible.
+            let ink = element == .fire ? 6 : element == .nature ? 3 : 0
+            for index in 0..<e.count {
+                let rise = Self.ease(u,0.035 * CGFloat(index),0.66)
+                let r = 14 + 7 * CGFloat(index) + 19 * rise
+                let half = min(1.6,1.55 * power) * (1 - Self.ease(u,0.32,0.94))
+                for side: CGFloat in [-1,1] {
+                    arc(e.p,r,0.015,from:side * CGFloat.pi/2 - 0.87,sweep:1.74,half:half,steps:12)
+                    dress(ink,coat:0,core:true,sharp:true,in:image)
+                }
+            }
+        }
         if responsive, element != .electricity {
             // The click inherits the material of the gesture at contact. No
             // extra views, particles, clocks or per-click animation lifetimes.
             switch element {
             case .fire:
+                if e.count > 0 {
+                    fireImpact(e, phase:phase, in:image)
+                    return
+                }
                 // A short pressure front breaks up into jets. The leading
                 // embers rise free of the plume while the base burns away.
                 let launch = Self.ease(u, 0, 0.22)
@@ -4606,6 +4669,54 @@ fileprivate final class WandPaintedLight {
         }
     }
 
+    /// Spit short billows from the click. Only the loose embers drift up.
+    /// Use the same three flame masks as the trail, with no extra layers.
+    private func fireImpact(_ e:Strike, phase:CGFloat, in image:Frame) {
+        let t=e.age/e.lifetime
+        let opening = Self.ease(t,0,0.14)
+        let lift = Self.ease(t,0.08,1)
+        let fade = 1 - Self.ease(t,0.25,1)
+        let heat = e.power * fade
+        let count = e.count == 1 ? 3 : 4
+        for i in 0..<count {
+            let seed=Self.grain(i+22,e.seed)
+            let side=CGFloat(i)*2 / CGFloat(count-1) - 1
+            let angle=Self.up + side * 1.38 + (seed - 0.5)*0.32
+            // Grow each tongue from the point that was clicked, leaving
+            // a clear centre for the insertion point. Only its tip rises.
+            let axis=CGVector(dx:cos(angle)*(1-0.51*lift),dy:sin(angle)*(1-lift)-lift)
+            let reach=15 + 3 * opening * e.power
+            let root=CGPoint(x:e.p.x+cos(angle)*reach,y:e.p.y+sin(angle)*reach)
+            let curl=heat * (6 + 13*opening) * sin(phase+CGFloat(i)*1.8-4.4*t)
+            let h=heat * (0.42 + 0.72*opening) * (38+34*seed) * (1 + 0.36*lift)
+            let width=heat * (14+8*seed) * (0.76+0.31*opening)
+            for band in 0...2 {
+                let lane=CGFloat(band)
+                let size=1-0.31*lane
+                let path=image.tube(4+band).body
+                let w=width*size
+                let height=h*size
+                tongue(root,height,w,curl*size,along:axis,into:path)
+                let f=0.29+0.08*seed
+                let center=CGPoint(x:root.x+axis.dx*height*f-axis.dy*curl*0.2,
+                                   y:root.y+axis.dy*height*f+axis.dx*curl*0.2)
+                // The round shoulder carries the impact even as the tip cools.
+                let r=min(hypot(center.x-e.p.x,center.y-e.p.y)-12,w*(0.52+0.16*opening))
+                if r>0.25 {
+                    // Follow the winding of tongue(). Otherwise a shoulder
+                    // cuts a hole in its own flame under the nonzero fill.
+                    path.addEllipse(in:CGRect(x:center.x-r,y:center.y-r,width:2*r,height:2*r),
+                                    transform:CGAffineTransform(a:-1,b:0,c:0,d:1,tx:2*center.x,ty:0))
+                }
+            }
+            let life = min(1,t/(0.65+0.35*seed))
+            let reachY = (28+42*seed) * (2*life-life*life)
+            let fleck=CGPoint(x:root.x+cos(angle)*opening*(14+15*seed)+sin(phase+life*7)*life*5,
+                              y:root.y+sin(angle)*opening*20-reachY)
+            let ember = 2.7 * e.power * (1-life*life) * (0.8+0.2*cos(31*life+phase))
+            if ember>0.13 { Self.tear(fleck,CGPoint(x:fleck.x+3*side,y:fleck.y-5*opening),ember,into:image.heat) }
+        }
+    }
     /// Fills `line` with a tapered arc. `bulge` pushes its middle outward.
     private func arc(_ p: CGPoint, _ r: CGFloat, _ bulge: CGFloat, from begin: CGFloat, sweep: CGFloat, half: CGFloat, steps: Int) {
         for i in 0...steps {

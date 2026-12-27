@@ -192,7 +192,7 @@ for swapped in [true,false] {
             let pins=["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]
             var r=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:WandSenseKeyLayout(firmware:28,positions:pins)!)
             precondition(r.keySteps("in D9=1:0 D7=1:0 D8=1:0 D6=1:0",at:0).isEmpty)
-            precondition(r.frame(1)==1)
+            precondition(r.frame(1,at:0,allowShortcut:true)==1)
             let k=r.keySteps("in \(pin)=0:1",at:0.05)
             precondition(k.count==1 && k[0].cancelMouse && k[0].app==app && k[0].circle != app)
             precondition(k[0].mask == (app ? 2:0) && r.lastHUDWasApp==app)
@@ -218,6 +218,23 @@ for swapped in [true,false] {
         return r
     }
     for (pin,app) in [("D9",true),("D7",false)] {
+        for enabled in [true,false] {
+            for delay in [0.0,0.079,0.080,0.081,0.23,2.75] {
+                for mouseUp in [true,false] {
+                    var r=fresh()
+                    _=r.frame(1,at:1,allowShortcut:true,heldShortcuts:enabled)
+                    _=r.frame(1,at:1+delay,allowShortcut:true,heldShortcuts:enabled)
+                    let result=r.keySteps("in \(pin)=0:1",at:1+delay,allowReverse:true)
+                    let paired=delay<=0.08
+                    precondition(result.count==1 && result[0].cancelMouse==paired && r.mouseClaimed==paired)
+                    precondition(result[0].app==(app && paired) && result[0].circle==(!app && paired))
+                    if !paired {precondition(result[0].mask & 1 == 1)}
+                    if mouseUp {_=r.frame(0,at:4)}
+                    _=r.keySteps("in \(pin)=1:2",at:4.05)
+                    precondition(r.frame(0,at:4.10)==0 && !r.mouseClaimed && !r.hasHeldControls)
+                }
+            }
+        }
         for mouseUp in [true,false] {
             var r=fresh()
             let first=r.keySteps("in \(pin)=0:1",at:1,allowReverse:true)
@@ -275,12 +292,12 @@ do {
     precondition(r.frame(1,parkedHUD:false)==2 && r.frame(0)==0 && !r.hasHeldControls)
  }
  precondition(r.frame(1)==1 && r.frame(0)==0)
- precondition(r.frame(1,parkedHUD:true)==2)
+ precondition(r.frame(1,at:1.97,allowShortcut:true,parkedHUD:true)==2)
  let step=r.keySteps("in D9=0:1",at:2,allowShortcut:true)
  precondition(step.count==1 && step[0].mask==2 && step[0].app && step[0].cancelMouse)
  precondition(!r.mouseSteersHUD && r.mouseClaimed && r.frame(0)==2)
  precondition(r.keySteps("in D9=1:2",at:3).last?.mask==0)
- precondition(r.frame(1,parkedHUD:true)==2)
+ precondition(r.frame(1,at:3.97,allowShortcut:true,parkedHUD:true)==2)
  let shot=r.keySteps("in D7=0:1",at:4,allowShortcut:true)
  precondition(shot.last?.circle==true && shot.last?.mask==0)
  precondition(!r.mouseSteersHUD && r.mouseClaimed && r.frame(0)==0)

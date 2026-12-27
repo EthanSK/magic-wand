@@ -43,7 +43,28 @@ import PencilKit
         history.configure(false)
         until { !fm.fileExists(atPath: url.path) }
     }
+    // Synthetic arches with an overshoot at the left edge and a loop followed
+    // by a rising flourish. No saved handwriting or system OCR in this fixture.
+    static func checkJoinedInk() {
+        let path = [(0,0),(1,110),(6,55),(24,25),(37,75),(55,18),(76,76),
+                    (100,35),(80,48),(83,74),(91,72),(93,58),(103,37),(119,66),(122,77),(141,38)]
+        for scale in [0.5, 2.0, 10.0] {
+            let points = path.map { CGPoint(x: Double($0.0) * scale - 40, y: Double($0.1) * scale + 90) }
+            let cleaned = WandInkReader.cursiveAlternative(points)!
+            precondition(cleaned.count == 13 && cleaned.last == points[12])
+            precondition(cleaned[1].y == points[6].y && cleaned[2] == points[2])
+            var ordinary = points
+            ordinary[1].y = ordinary[6].y
+            precondition(WandInkReader.cursiveAlternative(ordinary) == nil)
+            var open = points
+            open[7].x = open[8].x
+            precondition(WandInkReader.cursiveAlternative(open)?.last == open.last)
+        }
+        precondition(WandInkReader.cursiveAlternative([]) == nil)
+    }
+
     static func main() throws {
+        checkJoinedInk()
         try checkRecentAttempts()
         for first in [0, 1, 2] {
             for last in [0, 1, 2] {

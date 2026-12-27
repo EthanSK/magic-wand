@@ -25,6 +25,7 @@ final class WandWritingHistory: @unchecked Sendable {
     init(folder: URL) { path = folder.appendingPathComponent("attempts.plist") }
     var ticket: UUID? { lock.withLock { generation } }
     func configure(_ enabled: Bool, secondReader: Bool = false) {
+        if #available(macOS 27, *), secondReader { WandInkReader.prepare() }
         lock.withLock {
             fallback = secondReader
             guard !configured || enabled != (generation != nil) else { return }
@@ -85,6 +86,7 @@ enum WandInkReader {
     // word can still be outvoted. — Claude Opus 5.6
     private struct Look {
         let passes: Int, level: Bool, upright: Bool, weight: CGFloat, margin: CGFloat
+        var cursive = false
     }
     private static let looks = [
         Look(passes: 0, level: false, upright: false, weight: 1, margin: 50),
@@ -93,18 +95,38 @@ enum WandInkReader {
         Look(passes: 30, level: true, upright: false, weight: 1, margin: 50),
         Look(passes: 4, level: true, upright: true, weight: 1.25, margin: 90)
     ]
+    private static let joinedLooks = [
+        Look(passes: 4, level: false, upright: false, weight: 1, margin: 64, cursive: true),
+        Look(passes: 12, level: false, upright: false, weight: 0.75, margin: 64, cursive: true)
+    ]
     private struct Vote { let key: String; var text: String, best: Float, support: Float }
     // A weak answer seen once is a guess, so leave it out. Stop early once two
     // pictures agree strongly. They share the same ink, so that is support for
     // a suggestion, never proof. Ethan still sees it before anything is typed.
     private static let enough: Float = 0.5, settled: Float = 1.5
-    // One reading took 31 seconds. Stop waiting after five, but let it finish
-    // on its own queue in case Vision was only loading. The queue runs one at a
-    // time, so slow readings can't pile up.
     private static let patience = 5.0
     private static let lane = DispatchQueue(label: "wand.ink.reader", qos: .userInitiated)
 
-    /// Blocks for up to `patience`, so call it off the main thread.
+    // Vision can compile a model for 30–55 seconds even after accepting CPU
+    // selection. Start once in the background when enabled. Exercise the same
+    // request with synthetic marks, never the user's ink or on-screen content.
+    private static let startup: DispatchGroup = {
+        let group = DispatchGroup()
+        lane.async(group: group) {
+            autoreleasepool {
+                let marks = (0..<5).map { n -> [CGPoint] in
+                    let x = CGFloat(n * 60)
+                    return [CGPoint(x: x, y: 10), CGPoint(x: x + 22, y: 90), CGPoint(x: x + 50, y: 0)]
+                }
+                if let image = picture(marks, weight: 0.08, margin: 50) { recognize(image) }
+            }
+        }
+        return group
+    }()
+    static func prepare() { _ = startup }
+
+    /// Wait off the input and main threads. Give recognition its own budget
+    /// after startup, so a first stroke still gets all its views.
     static func read(_ strokes: [WandWritingPad.Stroke], weight: CGFloat = 0.08) -> String? {
         // A broken point would crash the bitmap size below. Drop it, keep the rest.
         let drawn = strokes.map { stroke in
@@ -117,11 +139,22 @@ enum WandInkReader {
         }
         let step = max(whole.size / 60, length / 12000)
         let even = drawn.map { spaced($0, step: step) }
+        var views = looks
+        let joined = even.count == 1 ? cursiveAlternative(even[0]) : nil
+        // Keep the original vote. A second strong vote from the very same
+        // outline must not end the search before the alternative has a turn.
+        if joined != nil { views.insert(contentsOf: joinedLooks, at: 1) }
+        guard startup.wait(timeout: .now() + 75) == .success, !Task.isCancelled else { return nil }
         let deadline = DispatchTime.now() + patience
         var votes: [Vote] = []
-        for look in looks {
+        for look in views {
             if Task.isCancelled || DispatchTime.now() >= deadline { break }
-            var lines = look.passes == 0 ? drawn : even.map { smoothed($0, passes: look.passes) }
+            var lines: [[CGPoint]]
+            if look.cursive, let joined {
+                lines = [smoothed(joined, passes: look.passes)]
+            } else {
+                lines = look.passes == 0 ? drawn : even.map { smoothed($0, passes: look.passes) }
+            }
             if look.level {
                 let k = slope(lines)
                 lines = lines.map { $0.map { CGPoint(x: $0.x, y: $0.y - k * $0.x) } }
@@ -151,27 +184,26 @@ enum WandInkReader {
         return best.text
     }
 
-    private static func suggestions(_ image: CGImage, before deadline: DispatchTime) -> [(text: String, confidence: Float)] {
-        let request = VNRecognizeTextRequest()
+    private static func recognize(_ image: CGImage, using request: VNRecognizeTextRequest = VNRecognizeTextRequest()) {
         request.recognitionLevel = .accurate
         request.recognitionLanguages = ["en-US"]
         request.usesLanguageCorrection = true
-        let job = DispatchWorkItem {
-            // A cold Neural Engine compile took 55 seconds in Draw to Text.
-            // Use Vision's supported CPU path for these small ink images so
-            // a first word can finish within the existing deadline.
-            if #available(macOS 14, *), let devices = try? request.supportedComputeStageDevices {
-                for (stage, choices) in devices {
-                    for device in choices {
-                        if case .cpu = device {
-                            request.setComputeDevice(device, for: stage)
-                            break
-                        }
+        if #available(macOS 14, *), let devices = try? request.supportedComputeStageDevices {
+            for (stage, choices) in devices {
+                for device in choices {
+                    if case .cpu = device {
+                        request.setComputeDevice(device, for: stage)
+                        break
                     }
                 }
             }
-            _ = try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
         }
+        _ = try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+    }
+
+    private static func suggestions(_ image: CGImage, before deadline: DispatchTime) -> [(text: String, confidence: Float)] {
+        let request = VNRecognizeTextRequest()
+        let job = DispatchWorkItem { recognize(image, using: request) }
         lane.async(execute: job)
         guard job.wait(timeout: deadline) == .success else {
             job.cancel() // Only drops one that hasn't started.
@@ -208,6 +240,58 @@ enum WandInkReader {
         var size = height
         if largest > WandWritingButtons.dotReach { size = min(size, largest * 1.5) }
         return (lo, width, height, max(size, width / 40, 1))
+    }
+
+    /// Give joined-up writing a second interpretation without changing the ink.
+    /// A fast downstroke can overshoot the rest of the line. A finishing flick
+    /// after a closed loop can look like a whole extra stroke. Work in units of
+    /// letter height on evenly spaced points, regardless of screen or sample rate.
+    static func cursiveAlternative(_ points: [CGPoint]) -> [CGPoint]? {
+        guard let box = measure([points]), box.width > box.height, box.height > 0 else { return nil }
+        let h = box.height, left = box.origin.x
+        // Find the bottom turns. Ignore small reversals within a stroke.
+        var bottoms: [Int] = []
+        var turn = 0, descending = true
+        for i in points.indices.dropFirst() {
+            let dy = points[i].y - points[turn].y
+            if descending ? dy > 0 : dy < 0 { turn = i }
+            else if abs(dy) > h * 0.12 {
+                if descending { bottoms.append(turn) }
+                descending.toggle()
+                turn = i
+            }
+        }
+        guard bottoms.count >= 4, let first = bottoms.first else { return nil }
+        let levels = bottoms.dropFirst().map { points[$0].y }.sorted()
+        let base = levels[levels.count / 2]
+        let aligned = bottoms.filter { abs(points[$0].y - base) < h * 0.08 }
+        guard aligned.count >= 3, let start = aligned.first, let end = aligned.last,
+              points[end].x - points[start].x > box.width * 0.45,
+              points[first].x - left < h * 0.16, points[0].y < base - h * 0.45,
+              points[first].y - base > h * 0.18,
+              let up = (first..<start).first(where: { points[$0].y <= base }),
+              points[up].x - left < h * 0.22 else { return nil }
+        var copy = points
+        for i in 0..<up { copy[i].y = min(copy[i].y, base) }
+
+        // Only consider an upturned exit to the right of a completed loop.
+        // Compare the two sides above the loop's bottom, not the bottom itself.
+        let bottom = aligned[aligned.count - 2]
+        let before = aligned[aligned.count - 3]
+        let tip = points[points.count - 1]
+        guard tip.y < base - h * 0.12, tip.x > points[bottom].x + h * 0.2,
+              end - bottom > 3 else { return copy }
+        let entry = points[before..<bottom].suffix(80).filter {
+            $0.y < base - h * 0.18 && $0.x > points[bottom].x + h * 0.06
+        }
+        guard !entry.isEmpty else { return copy }
+        for i in (bottom+1)..<end {
+            let p = points[i]
+            guard p.y < base - h * 0.18, tip.x > p.x + h * 0.1,
+                  entry.contains(where: { hypot(p.x - $0.x, p.y - $0.y) < h * 0.06 }) else { continue }
+            return Array(copy[...i])
+        }
+        return copy
     }
 
     /// Evenly spaced points. Report times aren't used, so a late or bunched

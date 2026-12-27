@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 import SwiftUI
 
 /// The Settings pane's view of WandSettingsController, the one owner of every
@@ -77,147 +78,42 @@ final class WandSettingsModel: ObservableObject {
     }
 }
 
-/// Ethan's dark observatory settings use native controls. Each control shows
-/// what it does in a short visible line, and why it's unavailable when it is,
-/// so no tooltips are needed. Labels drop the words their section already
-/// supplies (Ethan's nested-label rule). — Claude Opus 5.5
+/// Ethan: "properly like, do like section it off", maybe "an expansion panel kind
+/// of style". Each section is a native disclosure group with a line saying how it
+/// is set, so the page can be read without opening anything. Pointer and Magic
+/// Trail start open, because he couldn't find the trail before.
+///
+/// Everything here is a saved choice. Trials stay in Debug, and a switch that
+/// Debug is trying says so. Labels drop the words their section already supplies
+/// (Ethan's nested-label rule). — Claude Opus 5.6
 struct WandSettingsView: View {
+    private enum Part { case pointer, trail, hud, buttons, screenshots, lights, integrations, help }
+
     @ObservedObject var model: WandSettingsModel
+    // Only for this visit. How the page is folded isn't a setting.
+    @State private var unfolded: Set<Part> = [.pointer, .trail]
+
+    init(model: WandSettingsModel) { self.model = model }
+
+    private var facts: WandSettingsFacts { model.state.facts }
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 16) {
-                WandSettingsConnectionRow(facts: model.state.facts)
-                let picker=model.state.facts.picker
-                if !picker.options.isEmpty {
-                    VStack(alignment:.leading, spacing:6) {
-                        HStack {
-                            Menu("Use Wand") {
-                                ForEach(picker.options,id: \.token) { item in
-                                    Button(item.label) { model.chooseWand("use."+item.token) }
-                                        .disabled(picker.blocked || !item.available || item.selected)
-                                }
-                            }.disabled(picker.locked)
-                            Menu("Default when plugged in") {
-                                ForEach(picker.options,id: \.token) { item in
-                                    Button((item.preferred ? "✓ " : "") + item.name) {
-                                        model.chooseWand((item.preferred ? "clear." : "prefer.")+item.token)
-                                    }.disabled(!item.known).help(item.preferred ? "Click again to clear the default." : "Prefer this Wand next time several are plugged in.")
-                                }
-                            }.disabled(picker.locked)
-                        }
-                        if let preferred=picker.options.first(where:{$0.preferred}) {
-                            Text("Default with several plugged in · "+preferred.name)
-                        }
-                        if !picker.note.isEmpty {Text(picker.note).foregroundStyle(.secondary)}
-                        if model.choiceFailed {Text("Couldn’t change Wands. Check the connection and try again.").foregroundStyle(.orange)}
-                    }.font(.callout)
+            VStack(spacing: 14) {
+                connection
+                pointer
+                if facts.isSense {
+                    trail
+                    hud
                 }
-                if model.state.facts.isSense {
-                    HStack(spacing: 12) {
-                        let reason = model.state.facts.recalibrationUnavailable
-                        Text(reason ?? "Leave the wand on a desk and keep the touchpad clear.")
-                            .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        Button("Recalibrate", action: model.recalibrate).disabled(reason != nil)
-                    }
-                    .padding(.horizontal, 4)
+                buttons
+                if facts.isSense {
+                    screenshots
+                    lights
                 }
-                panel("Pointer", icon: "cursorarrow.motionlines") {
-                    sensitivity
-                    toggle(.tapToClick, "Tap to click", model.state.facts.touchOnly == true ? WandTouchLightCopy.click : "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")
-                    toggle(.pointerFiltering, "Pointer filtering",
-                           "Smooths small movements and slows the pointer for fine adjustments. Turn off for direct gyro control.")
-                    if model.state.facts.touchOnly == true {
-                        Label(model.state.facts.touchToMove ? WandTouchLightCopy.move : WandTouchLightCopy.off, systemImage: "hand.point.up.left")
-                            .foregroundStyle(.secondary)
-                        toggle(.activityPulses, "Match the light to your speed", "Blue brightens as you move and pulses as you scroll. Green responds to the HUD.")
-                        toggle(.recordingLevel, "Light up as you speak", "Agent Flow shares only a volume reading. The red light and flames follow your voice when independent recording lights and Match the light to your speed are on.")
-                        toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
-                            .help(WandTouchLightCopy.note)
-                    }
-                }
-                if model.state.facts.isSense {
-                    panel("Magic Trail", icon: "sparkles") {
-                        toggle(.pointerTrail, "Show trail",
-                               "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
-                        if model.state.flag(.pointerTrail) { WandTrailRack(model: model) }
-                    }
-                    panel("Wand menu", icon: "circle.grid.3x3") {
-                        let key = WandSetting.hudAimSensitivity
-                        let reason = model.state.unavailableReason(key)
-                        let speed = model.state.number(key)
-                        toggle(.heldShortcuts, "Hold a button, then click", "Hold the left button and click for Current app. Hold the right and click for a screenshot. An active recording keeps running.")
-                        toggle(.customHUDAim, "Custom HUD sensitivity", "Turn off to go back to 100% without losing your setting.")
-                        Stepper(value: Binding(get: { model.state.number(key) }, set: { model.set(key, .number($0)) }),
-                                in: WandPointerSensitivity.percentRange, step: 5) {
-                            LabeledContent("HUD sensitivity") { Text("\(speed)%").monospacedDigit() }
-                        }
-                        .disabled(reason != nil || !model.state.flag(.customHUDAim))
-                        .accessibilityValue("\(speed) percent")
-                        .help("Raise HUD sensitivity to reach a card with less wrist movement.")
-                        WandSettingDetail(text: "Higher means less wrist movement to reach an item. Your pointer, volume and zoom stay the same.")
-                        WandSettingNotes(reason: reason, error: model.errors[key])
-                        toggle(.keepFollowUpsOpen, "Stay open after Select All", "Hold to open the HUD and let go on Select All. The curved line means you can choose another item straight away.")
-                    }
-                    panel("Screenshots", icon: "pencil.tip") {
-                        let colour = WandSetting.screenshotLineColor
-                        let reason = model.state.unavailableReason(colour)
-                        Picker("Line colour", selection: Binding(get: { model.state.number(colour) },
-                                                               set: { model.set(colour, .number($0)) })) {
-                            ForEach(WandLineColour.allCases, id: \.rawValue) { choice in
-                                Text(choice.name).tag(choice.rawValue)
-                            }
-                        }
-                        .disabled(reason != nil || model.state.flag(.rainbowScreenshot))
-                        WandSettingNotes(reason: reason, error: model.errors[colour])
-                        toggle(.rainbowScreenshot, "Rainbow line",
-                               "Change colour as you draw. Turn off to use your chosen colour. The light follows the tip unless a recording or warning takes priority.")
-                    }
-                    panel("Voice recording", icon: "mic") {
-                        let key = WandSetting.recordingBrightness
-                        let peak = model.state.number(key)
-                        let reason = model.state.unavailableReason(key)
-                        Stepper(value: Binding(get: { model.state.number(key) }, set: { model.set(key, .number($0)) }),
-                                in: WandRecordingLight.range, step: 5) {
-                            LabeledContent("Light brightness") { Text("\(peak)%").monospacedDigit() }
-                        }
-                        .disabled(reason != nil)
-                        .accessibilityLabel("Recording light brightness")
-                        .help("Set the brightest red the Wand can show while you record.")
-                        .accessibilityValue("\(peak) percent")
-                        WandSettingDetail(text: "Sets the brightest red while you record. The light stays dim in silence.")
-                        WandSettingNotes(reason: reason, error: model.errors[key])
-                    }
-                }
-                panel("Controls", icon: "switch.2") {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Picker("Version", selection: model.controlVersion) {
-                            Text("V1 · Pointer").tag(WandControlVersion.pointerV1.rawValue)
-                            Text("V2 · Hold to scroll").tag(WandControlVersion.scrollV2.rawValue)
-                            Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
-                        }
-                        .pickerStyle(.radioGroup)
-                        .help(model.state.facts.touchOnly == true ? WandTouchLightCopy.version : "Choose what happens when you hold the mouse button.")
-                        WandSettingDetail(text: model.state.facts.touchOnly == true ? WandTouchLightCopy.version : "Choose what happens when you hold the mouse button.")
-                        if model.state.facts.touchOnly == true, model.state.facts.controlVersion.usesHeldScroll,
-                           model.state.facts.touchToMove, model.state.facts.heldScrolling {
-                            Text("Scroll without moving the pointer").font(.headline)
-                            WandSettingDetail(text:WandTouchLightCopy.scrollTip)
-                        }
-                        WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
-                    }
-                    toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
-                    toggle(.orientationCompensation, "Rotation compensation",
-                           "Keeps the pointer, HUD and scrolling upright as you roll the wand.")
-                }
-                panel("Review", icon: "arrow.triangle.2.circlepath") {
-                    toggle(.reviewAxisGestures, "Nods and shakes",
-                           "Nod for the next change or shake sideways for the previous one. Replaces circles and flicks.")
-                }
-                panel("Help", icon: "questionmark.circle") {
-                    toggle(.wandGuide, "Wand Guide", "Show every wand control in a small panel at the top right.")
-                }
+                integrations
+                support
+                footer
             }
             .frame(maxWidth: 800)
             .padding(20)
@@ -230,19 +126,239 @@ struct WandSettingsView: View {
         .preferredColorScheme(.dark)
     }
 
-    private func panel<Content: View>(_ title: LocalizedStringKey, icon: String,
-                                     @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Label {
-                Text(title)
-            } icon: {
-                Image(systemName: icon).foregroundStyle(Color(red: 0.93, green: 0.78, blue: 0.58))
+    // MARK: Sections
+
+    /// Which wand this is, which one to use, and its calibration.
+    private var connection: some View {
+        VStack(spacing: 12) {
+            WandSettingsConnectionRow(facts: facts)
+            if !facts.picker.options.isEmpty { wandChoice(facts.picker) }
+            if facts.isSense {
+                let reason = facts.recalibrationUnavailable
+                HStack(spacing: 12) {
+                    Text(reason ?? "Leave the wand on a desk and keep the touchpad clear.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Recalibrate", action: model.recalibrate)
+                        .disabled(reason != nil)
+                        .help("Measure the wand at rest again. Use this if the pointer drifts.")
+                }
+                .padding(.horizontal, 4)
             }
-            .font(.system(size: 18, weight: .semibold))
-            .accessibilityAddTraits(.isHeader)
-            Divider()
-            content()
         }
+    }
+
+    private func wandChoice(_ picker: WandPicker) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Menu("Use Wand") {
+                    ForEach(picker.options, id: \.token) { item in
+                        Button(item.label) { model.chooseWand("use." + item.token) }
+                            .disabled(picker.blocked || !item.available || item.selected)
+                    }
+                }
+                .disabled(picker.locked)
+                .help("Choose which Wand moves the pointer now.")
+                Menu("Default when plugged in") {
+                    ForEach(picker.options, id: \.token) { item in
+                        Button((item.preferred ? "✓ " : "") + item.name) {
+                            model.chooseWand((item.preferred ? "clear." : "prefer.") + item.token)
+                        }
+                        .disabled(!item.known)
+                        .help(item.preferred ? "Click again to clear the default." : "Prefer this Wand next time several are plugged in.")
+                    }
+                }
+                .disabled(picker.locked)
+                .help("Choose which Wand to prefer when several are plugged in.")
+            }
+            if let preferred = picker.options.first(where: { $0.preferred }) {
+                Text("Default with several plugged in · " + preferred.name)
+            }
+            if !picker.note.isEmpty { Text(picker.note).foregroundStyle(.secondary) }
+            if model.choiceFailed {
+                Text("Couldn’t change Wands. Check the connection and try again.").foregroundStyle(.orange)
+            }
+        }
+        .font(.callout)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+    }
+
+    private var pointer: some View {
+        section(.pointer, "Pointer", icon: "cursorarrow.motionlines",
+                summary: "\(Int(model.sensitivityDraft.rounded()))% sensitivity") {
+            sensitivity
+            if facts.touchOnly == true {
+                Label(facts.touchToMove ? WandTouchLightCopy.move : WandTouchLightCopy.off, systemImage: "hand.point.up.left")
+                    .foregroundStyle(.secondary)
+            }
+            toggle(.pointerFiltering, "Pointer filtering",
+                   "Smooths small movements and slows the pointer for fine adjustments. Turn off for direct gyro control.")
+            toggle(.orientationCompensation, "Rotation compensation",
+                   "Keeps the pointer, HUD and scrolling upright as you roll the wand.")
+        }
+    }
+
+    private var trail: some View {
+        let on = model.state.flag(.pointerTrail)
+        let name = WandTrailReading(WandTrailMix(rawValue: model.state.number(.trailMix)), base: nil).title
+        return section(.trail, "Magic Trail", icon: "sparkles",
+                       summary: on ? "\(name) · \(model.state.number(.trailLength))% length" : "Off") {
+            toggle(.pointerTrail, "Show trail",
+                   "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
+            WandTrailRack(model: model, on: on)
+        }
+    }
+
+    private var hud: some View {
+        let custom = model.state.flag(.customHUDAim)
+        return section(.hud, "HUD", icon: "circle.grid.3x3",
+                       summary: "\(custom ? model.state.number(.hudAimSensitivity) : 100)% sensitivity") {
+            WandSettingSlider(model: model, setting: .hudAimSensitivity, title: "Sensitivity", name: "HUD sensitivity",
+                              detail: "Higher means less wrist movement to reach an item. Your pointer, volume and zoom stay the same.",
+                              range: WandPointerSensitivity.percentRange, step: 5, enabled: custom)
+            toggle(.customHUDAim, "Custom sensitivity", "Turn off to go back to 100% without losing your setting.")
+            toggle(.keepFollowUpsOpen, "Stay open after Select All",
+                   "Hold to open the HUD and let go on Select All. The curved line means you can choose another item straight away.")
+        }
+    }
+
+    private var buttons: some View {
+        let version: String
+        switch facts.controlVersion {
+        case .pointerV1: version = "Pointer"
+        case .scrollV2: version = "Hold to scroll"
+        case .sustainedV3: version = "Hold to continue scrolling"
+        }
+        let hold = facts.touchOnly == true ? WandTouchLightCopy.version : "Choose what happens when you hold the mouse button."
+        return section(.buttons, "Buttons and gestures", icon: "hand.tap", summary: version) {
+            toggle(.tapToClick, "Tap to click", facts.touchOnly == true ? WandTouchLightCopy.click
+                   : "Tap the mouse button to click. When off, stopping the pointer clicks automatically.")
+            VStack(alignment: .leading, spacing: 6) {
+                Picker("Hold behaviour", selection: model.controlVersion) {
+                    Text("V1 · Pointer").tag(WandControlVersion.pointerV1.rawValue)
+                    Text("V2 · Hold to scroll").tag(WandControlVersion.scrollV2.rawValue)
+                    Text("V3 · Hold to continue scrolling").tag(WandControlVersion.sustainedV3.rawValue)
+                }
+                .pickerStyle(.radioGroup)
+                .help(hold)
+                WandSettingDetail(text: hold)
+                if facts.touchOnly == true, facts.controlVersion.usesHeldScroll, facts.touchToMove, facts.heldScrolling {
+                    Text("Scroll without moving the pointer").fontWeight(.semibold)
+                    WandSettingDetail(text: WandTouchLightCopy.scrollTip)
+                }
+                WandSettingNotes(reason: nil, error: model.errors[.controlVersion])
+            }
+            if facts.isSense {
+                toggle(.heldShortcuts, "Hold a button, then click",
+                       "Hold the left button and click for Current app. Hold the right and click for a screenshot. An active recording keeps running.")
+            }
+            toggle(.flickScroll, "Flick to scroll", "In mouse mode, flick up then lower slowly to scroll up. No buttons needed.")
+            toggle(.reviewAxisGestures, "Nods and shakes for reviews",
+                   "Nod for the next change or shake sideways for the previous one. Replaces circles and flicks.")
+        }
+    }
+
+    private var screenshots: some View {
+        let colour = WandSetting.screenshotLineColor
+        let reason = model.state.unavailableReason(colour), rainbow = model.state.flag(.rainbowScreenshot)
+        let name = WandLineColour(rawValue: model.state.number(colour))?.name ?? "Cyan"
+        return section(.screenshots, "Screenshots", icon: "pencil.tip", summary: rainbow ? "Rainbow line" : "\(name) line") {
+            VStack(alignment: .leading, spacing: 6) {
+                Picker("Line colour", selection: Binding(get: { model.state.number(colour) },
+                                                         set: { model.set(colour, .number($0)) })) {
+                    ForEach(WandLineColour.allCases, id: \.rawValue) { choice in
+                        Text(choice.name).tag(choice.rawValue)
+                    }
+                }
+                .disabled(reason != nil || rainbow)
+                .help(rainbow ? "Turn off Rainbow line to use one colour." : "The colour of the line you draw around a screenshot.")
+                WandSettingNotes(reason: reason, error: model.errors[colour])
+            }
+            toggle(.rainbowScreenshot, "Rainbow line",
+                   "Change colour as you draw. Turn off to use your chosen colour. The light follows the tip unless a recording or warning takes priority.")
+        }
+    }
+
+    private var lights: some View {
+        section(.lights, "Lights", icon: "lightbulb", summary: "\(model.state.number(.recordingBrightness))% while you record") {
+            WandSettingSlider(model: model, setting: .recordingBrightness, title: "Recording brightness", name: "Recording light brightness",
+                              detail: "Sets the brightest red while you record. The light stays dim in silence.",
+                              range: WandRecordingLight.range, step: 5)
+            if facts.touchOnly == true {
+                toggle(.activityPulses, "Match the light to your speed",
+                       "Blue brightens as you move and pulses as you scroll. Green responds to the HUD.")
+                toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
+            }
+        }
+    }
+
+    /// The two apps the Wand works with. Each keeps its own settings.
+    private var integrations: some View {
+        section(.integrations, "Integrations", icon: "app.connected.to.app.below.fill", summary: "Agent Flow and Agentic Mouse") {
+            WandIntegrationRow(name: "Agent Flow", detail: "Turns what you say into text when you press the speech button.",
+                               path: "/Applications/AgentFlow.app", page: "https://ethansk.github.io/AgentFlow/")
+            if facts.touchOnly == true {
+                toggle(.recordingLevel, "Light up as you speak",
+                       "Agent Flow shares only a volume reading. The red light and flames follow your voice when independent recording lights and Match the light to your speed are on.")
+            }
+            Divider()
+            WandIntegrationRow(name: "Agentic Mouse", detail: "Shows the HUD and carries out the action you choose.",
+                               path: "/Applications/AgenticMouse.app", page: "https://ethansk.github.io/agentic-mouse/")
+        }
+    }
+
+    private var support: some View {
+        let kept = model.state.flag(.batteryHistory)
+        return section(.help, facts.isSense ? "Battery and help" : "Help", icon: "questionmark.circle",
+                       summary: facts.isSense ? (kept ? "Battery history on" : "Battery history paused") : "Wand Guide") {
+            if facts.isSense {
+                toggle(.batteryHistory, "Keep battery history",
+                       "Saves battery readings on this Mac so Debug can show how the Wand has been running. Live readings carry on when this is off.")
+            }
+            toggle(.wandGuide, "Wand Guide", "Show every wand control in a small panel at the top right.")
+        }
+    }
+
+    /// Ethan keeps saved choices and trials apart, so say which this page is.
+    private var footer: some View {
+        HStack(spacing: 12) {
+            WandSettingDetail(text: "Changes here are saved straight away. Switches in Debug are for trying things out, and go back when the Receiver restarts.")
+            Spacer(minLength: 0)
+            Button("Open Debug") {
+                NSApp.sendAction(#selector(WandReceiverApplication.showDiagnosticsPane), to: nil, from: nil)
+            }
+            .help("Try features for now, without changing your saved settings.")
+        }
+        .padding(.horizontal, 4)
+        .padding(.top, 4)
+    }
+
+    // MARK: Parts
+
+    private func section<Content: View>(_ part: Part, _ title: String, icon: String, summary: String,
+                                       @ViewBuilder content: @escaping () -> Content) -> some View {
+        let expanded = Binding<Bool>(get: { unfolded.contains(part) }, set: { show in
+            if show { _ = unfolded.insert(part) } else { _ = unfolded.remove(part) }
+        })
+        return DisclosureGroup(isExpanded: expanded) {
+            VStack(alignment: .leading, spacing: 16) {
+                Divider()
+                content()
+            }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Color(red: 0.93, green: 0.78, blue: 0.58))
+                    .frame(width: 26)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.system(size: 18, weight: .semibold)).accessibilityAddTraits(.isHeader)
+                    WandSettingDetail(text: summary)
+                }
+            }
+        }
+        .disclosureGroupStyle(WandDisclosureStyle(name: title))
         .frame(maxWidth: .infinity, alignment: .leading)
         .font(.system(size: 14))
         .padding(20)
@@ -250,17 +366,26 @@ struct WandSettingsView: View {
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12)))
     }
 
+    /// Debug can hold a different value for now. Say so beside the switch, with
+    /// the choice it will go back to.
+    private func trial(_ setting: WandSetting) -> String? {
+        guard model.state.sessionValues[setting] != nil else { return nil }
+        guard case .flag(let saved)? = model.state.resetValues[setting] else { return "Debug is trying this for now." }
+        return "Debug is trying this for now. Your saved choice is \(saved ? "On" : "Off")."
+    }
+
     private var sensitivity: some View {
         let reason = model.state.unavailableReason(.pointerSensitivity)
         let percent = Int(model.sensitivityDraft.rounded())
         return VStack(alignment: .leading, spacing: 6) {
-            LabeledContent("Sensitivity") { Text("\(percent)%").monospacedDigit() }
+            LabeledContent("Sensitivity") { Text("\(percent)%").monospacedDigit() }.fontWeight(.semibold)
             Slider(value: $model.sensitivityDraft,
                    in: Double(WandPointerSensitivity.percentRange.lowerBound)...Double(WandPointerSensitivity.percentRange.upperBound),
                    step: 5, onEditingChanged: model.sensitivityEditingChanged)
                 .labelsHidden()
                 .accessibilityLabel("Pointer sensitivity")
                 .accessibilityValue("\(percent) percent")
+                .help("Drag to change how far the pointer moves. It saves when you let go.")
             WandSettingDetail(text: "Sets how far the pointer moves when you turn the wand. Standard is 100%.")
             WandSettingNotes(reason: reason, error: model.errors[.pointerSensitivity])
         }
@@ -283,8 +408,141 @@ struct WandSettingsView: View {
                     .help(detail)
                     .disabled(reason != nil)
             }
+            WandSettingNotes(reason: reason, error: model.errors[setting], trial: trial(setting))
+        }
+    }
+}
+
+/// The native disclosure group, with the whole heading as its button. macOS only
+/// lets you click the small arrow, which is hard to hit with a wand.
+/// — Claude Opus 5.6
+private struct WandDisclosureStyle: DisclosureGroupStyle {
+    let name: String
+
+    func makeBody(configuration: Configuration) -> some View {
+        WandDisclosure(configuration: configuration, name: name)
+    }
+}
+
+private struct WandDisclosure: View {
+    let configuration: DisclosureGroupStyleConfiguration
+    let name: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let expanded = configuration.isExpanded
+        VStack(alignment: .leading, spacing: 14) {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { configuration.isExpanded.toggle() }
+            } label: {
+                HStack(spacing: 10) {
+                    configuration.label
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(expanded ? 90 : 0))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(expanded ? "Open" : "Closed")
+            .help(expanded ? "Close \(name)" : "Open \(name)")
+            // Closed content is removed, not hidden, so its preview stops too.
+            if expanded { configuration.content }
+        }
+    }
+}
+
+/// A percentage that saves once, when you let go. Arrow keys save each step.
+/// `preview` hears every position on the way, for a picture to follow.
+/// — Claude Opus 5.6
+private struct WandSettingSlider: View {
+    @ObservedObject var model: WandSettingsModel
+    let setting: WandSetting
+    let title: String, name: String, detail: String
+    let range: ClosedRange<Int>, step: Int
+    var enabled = true
+    var preview: ((Int?) -> Void)? = nil
+    @State private var draft: Double? = nil
+    @State private var editing = false
+
+    var body: some View {
+        let saved = model.state.number(setting)
+        let shown = Int((draft ?? Double(saved)).rounded())
+        let reason = model.state.unavailableReason(setting)
+        let position = Binding<Double>(get: { draft ?? Double(saved) }, set: { value in
+            if editing {
+                draft = value
+                preview?(Int(value.rounded()))
+            } else { save(value) }
+        })
+        VStack(alignment: .leading, spacing: 6) {
+            LabeledContent(title) { Text("\(shown)%").monospacedDigit() }.fontWeight(.semibold)
+            Slider(value: position, in: Double(range.lowerBound)...Double(range.upperBound), step: Double(step),
+                   onEditingChanged: { active in
+                editing = active
+                if !active, let draft { save(draft) }
+            })
+            .labelsHidden()
+            .accessibilityLabel(name)
+            .accessibilityValue("\(shown) percent")
+            .help(detail)
+            WandSettingDetail(text: detail)
             WandSettingNotes(reason: reason, error: model.errors[setting])
         }
+        .disabled(reason != nil || !enabled)
+    }
+
+    private func save(_ value: Double) {
+        let next = Int(value.rounded())
+        draft = nil
+        preview?(nil)
+        if next != model.state.number(setting) { model.set(setting, .number(next)) }
+    }
+}
+
+/// An app the Wand works with, and if it's open. Read when the section opens and
+/// when any app opens or quits, so nothing has to keep checking.
+/// — Claude Opus 5.6
+private struct WandIntegrationRow: View {
+    private enum Status { case missing, closed, running }
+
+    let name: String, detail: String, path: String, page: String
+    @State private var status = Status.closed
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: path))
+                .resizable().frame(width: 32, height: 32).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text(name).fontWeight(.semibold)
+                    Text(status == .running ? "Open" : status == .closed ? "Not open" : "Not installed")
+                        .font(.system(size: 12))
+                        .foregroundStyle(status == .running ? Color(red: 0.45, green: 0.86, blue: 0.62) : Color.secondary)
+                }
+                WandSettingDetail(text: detail)
+            }
+            Spacer(minLength: 0)
+            if status == .closed {
+                Button("Open") {
+                    NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path), configuration: NSWorkspace.OpenConfiguration())
+                }
+                .help("Open \(name) so the Wand can use it.")
+            }
+            if let page = URL(string: page) {
+                Link("About", destination: page).help("Read about \(name) in your browser.")
+            }
+        }
+        .onAppear(perform: refresh)
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in refresh() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in refresh() }
+    }
+
+    private func refresh() {
+        let running = NSWorkspace.shared.runningApplications.contains { !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == path }
+        status = running ? .running : FileManager.default.fileExists(atPath: path) ? .closed : .missing
     }
 }
 
@@ -362,8 +620,15 @@ struct WandSettingDetail: View {
 struct WandSettingNotes: View {
     let reason: String?
     let error: String?
+    var trial: String? = nil
 
     var body: some View {
+        if let trial {
+            Label(trial, systemImage: "clock.arrow.circlepath")
+                .font(.system(size: 13))
+                .foregroundStyle(Color(red: 0.93, green: 0.78, blue: 0.58))
+                .fixedSize(horizontal: false, vertical: true)
+        }
         if let reason {
             Label(reason, systemImage: "info.circle")
                 .font(.system(size: 13))
@@ -407,7 +672,18 @@ private enum WandTrailChannel: Int, CaseIterable, Identifiable {
         case .scroll: return "Scrolling"
         case .recording: return "Recording"
         case .puff: return "App switch"
-        case .hud: return "Wand menu"
+        case .hud: return "HUD"
+        }
+    }
+    /// When you'd see it, shown under the moving preview.
+    var moment: String {
+        switch self {
+        case .movement: return "As you move the pointer"
+        case .drag: return "While you hold and drag"
+        case .scroll: return "As you scroll a page"
+        case .recording: return "While you record with your thumb lifted"
+        case .puff: return "When you switch apps with the Wand"
+        case .hud: return "While the HUD is open"
         }
     }
     var tint: Color {
@@ -417,7 +693,7 @@ private enum WandTrailChannel: Int, CaseIterable, Identifiable {
         case .scroll: return Color(trail: 0x35DDD0)
         case .recording: return Color(trail: 0xFF5A32)
         case .puff: return Color(trail: 0xFFD9A3)
-        case .hud: return Color(trail: 0xB071FF)
+        case .hud: return Color(trail: 0x28E889) // The real trail turns green here.
         }
     }
 }
@@ -504,16 +780,23 @@ private struct WandTrailRun {
 
 /// Ethan: "a balance of ... freedom of customization and guided ... making sure it's
 /// always good but ... varying presets that can sort of combine ... Be inspired by
-/// VST3 plugins." The presets are the way in. Below them is one channel strip per
-/// effect, and each half of the strip can borrow from another preset. The renderer
-/// tunes all four levels, so there is no bad combination to land on.
+/// VST3 plugins." The presets are the way in. "Adjust each effect" opens one
+/// channel strip per effect, and each half of the strip can borrow from another
+/// preset. The renderer tunes all four levels, so there is no bad combination.
 ///
-/// The preview is still unless it is showing a change or was clicked. — Claude Opus 5.6
+/// Ethan first missed all of this: "you just call it trail settings". So a moving
+/// trail comes first, drawn from his own mix and length. The small pictures below
+/// it stay still unless they are showing a change. — Claude Opus 5.6
 private struct WandTrailRack: View {
     private struct Edit { let base: WandTrailPreset, mix: WandTrailMix }
 
     @ObservedObject var model: WandSettingsModel
+    let on: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // Which effect the preview shows, and a length still being dragged.
+    @State private var scene: WandTrailChannel = .movement
+    @State private var liveLength: Int? = nil
+    @State private var showsEffects = false
     // For this visit only. The saved mix always comes from the model.
     @State private var previous: WandTrailMix? = nil
     @State private var edit: Edit? = nil
@@ -531,33 +814,71 @@ private struct WandTrailRack: View {
     var body: some View {
         let version = model.state.number(.pointerTrailVersion)
         let reason = model.state.unavailableReason(.trailMix)
-        let locked = reason != nil || version == 1 || version == 2
+        let locked = !on || reason != nil || version == 1 || version == 2
         let now = reading
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             if version == 1 || version == 2 { earlierVersion(version) }
             if reduceMotion {
                 WandSettingNotes(reason: "Reduce Motion is on, so the trail is hidden. Your mix is ready for when you turn it off.", error: nil)
             }
-            VStack(spacing: 12) {
+            preview(playing: !locked)
+            VStack(alignment: .leading, spacing: 16) {
                 presets(now)
-                Stepper(value: Binding(
-                    get: { model.state.number(.trailLength) },
-                    set: { model.set(.trailLength, .number($0)) }
-                ), in: WandTrailMix.lengthRange, step: 10) {
-                    HStack {
-                        Text("Trail length")
-                        Spacer()
-                        Text("\(model.state.number(.trailLength))%").monospacedDigit()
+                WandSettingSlider(model: model, setting: .trailLength, title: "Trail length", name: "Trail length",
+                                  detail: "How long the light stays behind the pointer. Changing presets keeps this length.",
+                                  range: WandTrailMix.lengthRange, step: 10, preview: { liveLength = $0 })
+                DisclosureGroup(isExpanded: $showsEffects) {
+                    rack(now)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Adjust each effect").fontWeight(.semibold)
+                        WandSettingDetail(text: now.note ?? "Set how strong each part is, or mix two presets.")
                     }
                 }
-                .help("How long the light stays behind the pointer. Changing presets keeps this length.")
-                .accessibilityLabel("Trail length")
-                .accessibilityValue("\(model.state.number(.trailLength))%")
-                rack(now)
+                .disclosureGroupStyle(WandDisclosureStyle(name: "the effect controls"))
             }
             .disabled(locked)
             .opacity(locked ? 0.55 : 1)
-            WandSettingNotes(reason: reason, error: model.errors[.trailMix] ?? model.errors[.trailLength])
+            WandSettingNotes(reason: reason, error: model.errors[.trailMix])
+        }
+    }
+
+    // MARK: Preview
+
+    private func preview(playing: Bool) -> some View {
+        let level = mix[keyPath: scene.path]
+        let length = CGFloat(liveLength ?? model.state.number(.trailLength)) / 100
+        let shape = RoundedRectangle(cornerRadius: 12)
+        let night = LinearGradient(colors: [Color(red: 0.030, green: 0.052, blue: 0.094), Color(red: 0.010, green: 0.020, blue: 0.036)],
+                                   startPoint: .top, endPoint: .bottom)
+        return VStack(spacing: 10) {
+            WandTrailPreview(channel: scene, level: level, length: length, playing: playing && !reduceMotion)
+                .frame(height: WandTrailPreviewView.space.height)
+                .frame(maxWidth: .infinity)
+                .background(night)
+                .overlay(alignment: .bottom) {
+                    HStack {
+                        Text(scene.moment).foregroundStyle(Self.quiet)
+                        Spacer()
+                        Text(Self.levels[level]).fontWeight(.semibold).foregroundStyle(level == 0 ? Self.quiet : scene.tint)
+                    }
+                    .font(.system(size: 12))
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 10)
+                    .allowsHitTesting(false)
+                }
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(Color.white.opacity(0.10)))
+                .opacity(playing ? 1 : 0.55)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(scene.title) preview")
+                .accessibilityValue("\(Self.levels[level]). \(scene.moment).")
+            Picker("Preview", selection: $scene) {
+                ForEach(WandTrailChannel.allCases) { channel in Text(channel.title).tag(channel) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .help("Choose which effect to look at. This doesn’t change your trail.")
         }
     }
 
@@ -571,7 +892,10 @@ private struct WandTrailRack: View {
         guard mix == next else { return } // Not saved. The note below says why.
         previous = before
         edit = Edit(base: was.chosen ?? was.edited ?? WandTrailPreset.nearest(to: before), mix: next)
-        play(WandTrailChannel.allCases.filter { next[keyPath: $0.path] != before[keyPath: $0.path] }, from: before)
+        let changed = WandTrailChannel.allCases.filter { next[keyPath: $0.path] != before[keyPath: $0.path] }
+        // Show what was just changed, unless the preview is already on it.
+        if !changed.contains(scene), let first = changed.first { scene = first }
+        play(changed, from: before)
     }
     private func undoChange() {
         guard let last = previous else { return }
@@ -622,6 +946,7 @@ private struct WandTrailRack: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .help("Use \(preset.name). \(preset.detail). Your trail length stays the same.")
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
@@ -648,14 +973,14 @@ private struct WandTrailRack: View {
         return VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(now.title).font(.system(size: 14, weight: .semibold)).lineLimit(1).layoutPriority(1)
-                if let note = now.note {
-                    Text(note).font(.system(size: 12)).foregroundStyle(Self.quiet).lineLimit(1)
-                }
                 Spacer(minLength: 8)
-                if previous != nil { Button("Undo", action: undoChange).fixedSize() }
+                if previous != nil {
+                    Button("Undo", action: undoChange).fixedSize().help("Go back to the mix before your last change.")
+                }
                 Button("Reset to Standard") { apply(WandTrailMix()) }
                     .fixedSize()
                     .disabled(mix == WandTrailMix())
+                    .help("Set all six effects to Standard. Your trail length stays the same.")
             }
             .controlSize(.small)
             .padding(.horizontal, 14)
@@ -707,7 +1032,8 @@ private struct WandTrailRack: View {
         }
         .buttonStyle(.plain)
         .allowsHitTesting(!reduceMotion)
-        .accessibilityLabel("Play preview")
+        .help("Click to play all six effects.")
+        .accessibilityLabel("Play all six effects")
         .accessibilityHidden(reduceMotion)
     }
 
@@ -729,6 +1055,7 @@ private struct WandTrailRack: View {
                 .labelsHidden()
                 .controlSize(.small)
                 .tint(channel.tint)
+                .help("\(channel.title). \(channel.moment). Choose Off, Subtle, Standard or Strong.")
                 .accessibilityLabel(channel.title)
                 .accessibilityValue(Self.levels[level])
             Text(Self.levels[level])
@@ -756,6 +1083,7 @@ private struct WandTrailRack: View {
         .controlSize(.small)
         .font(.system(size: 12))
         .fixedSize()
+        .help("Take \(channels.map { $0.title }.joined(separator: ", ")) from one preset and leave the rest alone.")
         .frame(maxWidth: .infinity)
     }
 
@@ -773,9 +1101,450 @@ private struct WandTrailRack: View {
             Button("Open Debug") {
                 NSApp.sendAction(#selector(WandReceiverApplication.showDiagnosticsPane), to: nil, from: nil)
             }
+            .help("Go to the version menu for the trail.")
         }
         .padding(12)
         .background(Color(red: 0.93, green: 0.78, blue: 0.58).opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+// MARK: - Moving preview
+
+/// Ethan: "Core animation as well on the settings page ... Have trail animation for
+/// trails setting section so it's ... easy, you know what it's talking about."
+/// This is a picture of the trail, drawn from the chosen effect, its level and the
+/// trail length. It never touches the real renderer or the pointer.
+///
+/// Core Animation plays it, so the app runs no timer and draws no frames. All
+/// movement is taken off as soon as nobody can see it: section closed, scrolled
+/// away, window covered or closed, trail off. Reduce Motion shows the same picture
+/// standing still. — Claude Opus 5.6
+private struct WandTrailPreview: NSViewRepresentable {
+    let channel: WandTrailChannel, level: Int, length: CGFloat, playing: Bool
+
+    func makeNSView(context: Context) -> WandTrailPreviewView { WandTrailPreviewView(frame: .zero) }
+    func updateNSView(_ view: WandTrailPreviewView, context: Context) {
+        view.show(WandTrailPreviewView.Look(channel: channel, level: level, length: length), playing: playing)
+    }
+    static func dismantleNSView(_ view: WandTrailPreviewView, coordinator: ()) { view.stop() }
+}
+
+private final class WandTrailPreviewView: NSView {
+    struct Look: Equatable { let channel: WandTrailChannel, level: Int, length: CGFloat }
+    /// The scene is drawn at one size, with y going up, and scaled to fit.
+    static let space = CGSize(width: 640, height: 172)
+
+    private let stage = CALayer()
+    // One clock for the life of the view. Moving a slider changes the light
+    // without sending the pointer back to where it started.
+    private let epoch = CACurrentMediaTime()
+    private var look: Look?, playing = false
+    private var drawn: (look: Look, live: Bool, scale: CGFloat)?
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        stage.bounds = CGRect(origin: .zero, size: Self.space)
+        layer?.addSublayer(stage)
+        setAccessibilityElement(false)
+    }
+    required init?(coder: NSCoder) { nil }
+
+    func show(_ look: Look, playing: Bool) {
+        self.look = look
+        self.playing = playing
+        refresh()
+    }
+    func stop() {
+        playing = false
+        unwatch()
+        refresh()
+    }
+
+    // Only a picture. Clicks and scrolling belong to the page.
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+    override func layout() { super.layout(); refresh() }
+    override func setFrameSize(_ size: NSSize) { super.setFrameSize(size); needsLayout = true }
+    override func viewDidHide() { super.viewDidHide(); refresh() }
+    override func viewDidUnhide() { super.viewDidUnhide(); refresh() }
+    override func viewDidChangeBackingProperties() { super.viewDidChangeBackingProperties(); refresh() }
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        unwatch()
+        if let window {
+            watch(NSWindow.didChangeOcclusionStateNotification, window)
+            if let page = enclosingScrollView?.contentView { watch(NSView.boundsDidChangeNotification, page) }
+        }
+        needsLayout = true
+        refresh()
+    }
+
+    // Told by the window and the page, so nothing has to keep checking.
+    private static let signals = [NSWindow.didChangeOcclusionStateNotification, NSView.boundsDidChangeNotification]
+    @objc private func surroundingsChanged(_ note: Notification) { refresh() }
+    private func watch(_ name: Notification.Name, _ object: AnyObject) {
+        NotificationCenter.default.addObserver(self, selector: #selector(surroundingsChanged(_:)), name: name, object: object)
+    }
+    private func unwatch() {
+        for name in Self.signals { NotificationCenter.default.removeObserver(self, name: name, object: nil) }
+    }
+
+    private var onScreen: Bool {
+        guard let window, window.occlusionState.contains(.visible), !isHiddenOrHasHiddenAncestor else { return false }
+        return !visibleRect.isEmpty
+    }
+
+    private func refresh() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let fit = min(bounds.width / Self.space.width, bounds.height / Self.space.height)
+        if fit > 0 {
+            stage.position = CGPoint(x: bounds.midX, y: bounds.midY)
+            // SwiftUI's own layers count down the page. Ask rather than assume,
+            // or the flames would burn downwards.
+            stage.setAffineTransform(CGAffineTransform(scaleX: fit, y: stage.contentsAreFlipped() ? -fit : fit))
+        }
+        guard let look else { return }
+        let live = playing && onScreen, scale = window?.backingScaleFactor ?? 2
+        if let drawn, drawn.look == look, drawn.live == live, drawn.scale == scale { return }
+        drawn = (look: look, live: live, scale: scale)
+        stage.sublayers = nil
+        WandTrailScene(look: look, live: live, epoch: epoch, scale: scale, stage: stage).draw()
+    }
+}
+
+/// Builds one picture. Every layer is placed where the still picture wants it.
+/// When `live`, a loop that starts from that same place is added on top.
+/// — Claude Opus 5.6
+private struct WandTrailScene {
+    let look: WandTrailPreviewView.Look, live: Bool, epoch: CFTimeInterval, scale: CGFloat
+    let stage: CALayer
+
+    // The colours of the real trail, from WandPaintedLight.
+    private static let ice = 0x00BCFF, blue = 0x2A5CFF, violet = 0x8A6CFF
+    private static let leaf = 0x28E889, forest = 0x16BA73, lime = 0xB4FF7E
+    private static let lava = 0xFF2A12, orange = 0xFF7A18, gold = 0xFFD04A, purple = 0xB071FF
+    private static let centre = CGPoint(x: 320, y: 96)
+
+    func draw() {
+        switch look.channel {
+        case .movement: flight([Self.ice, Self.blue, Self.violet], weight: 1)
+        case .drag: flight([Self.blue, Self.ice, Self.violet], weight: 1.5, carries: true)
+        case .scroll: scroll()
+        case .recording: fire()
+        case .puff: burst()
+        case .hud:
+            menu()
+            flight([Self.leaf, Self.forest, Self.lime], weight: 1)
+        }
+    }
+
+    // MARK: Pointer in flight
+
+    /// A figure of eight, cut into equal steps so the pointer keeps an even pace.
+    private struct Lap {
+        let points: [CGPoint], length: CGFloat
+
+        init(steps: Int) {
+            let fine: [CGPoint] = (0...1440).map { i in
+                let turn = 2 * CGFloat.pi * CGFloat(i) / 1440
+                return CGPoint(x: 320 + 214 * sin(turn), y: 98 + 44 * sin(2 * turn))
+            }
+            var along: [CGFloat] = [0]
+            for i in 1..<fine.count { along.append(along[i - 1] + hypot(fine[i].x - fine[i - 1].x, fine[i].y - fine[i - 1].y)) }
+            let total = along[along.count - 1]
+            var even: [CGPoint] = [], k = 0
+            for i in 0..<steps {
+                let want = total * CGFloat(i) / CGFloat(steps)
+                while along[k + 1] < want { k += 1 }
+                let part = (want - along[k]) / max(0.0001, along[k + 1] - along[k])
+                even.append(CGPoint(x: fine[k].x + (fine[k + 1].x - fine[k].x) * part, y: fine[k].y + (fine[k + 1].y - fine[k].y) * part))
+            }
+            points = even
+            length = total
+        }
+        /// `lap` counts laps, so 1.25 is the same place as 0.25.
+        func at(_ lap: CGFloat, off: CGFloat = 0) -> CGPoint {
+            let n = points.count, place = (lap - floor(lap)) * CGFloat(n)
+            let i = Int(place) % n, part = place - floor(place)
+            let a = points[i], b = points[(i + 1) % n]
+            let dx = b.x - a.x, dy = b.y - a.y, long = max(0.0001, hypot(dx, dy))
+            return CGPoint(x: a.x + dx * part - dy / long * off, y: a.y + dy * part + dx / long * off)
+        }
+    }
+    private static let lap = Lap(steps: 160)
+    private static let lapTime = 3.8
+
+    /// A pointer drawing the trail behind it. The path is two laps long, so the
+    /// light can slide along it and loop without a seam.
+    private func flight(_ colours: [Int], weight: CGFloat, carries: Bool = false) {
+        let lap = Self.lap, level = look.level
+        let start: CGFloat = 0.17 // Where the still picture holds the pointer.
+        let reach = min(0.45, 205 * look.length / lap.length)
+        let bright: CGFloat = [0, 0.55, 0.8, 1][level], thick = weight * (0.9 + 0.2 * CGFloat(level))
+
+        for strand in 0..<[0, 1, 3, 4][level] {
+            // Whole waves per lap, winding opposite ways, so each strand meets its own end.
+            let waves = CGFloat(strand % 2 == 0 ? 6 + strand : -(7 + strand))
+            let swing: CGFloat = strand == 0 ? 1.5 : 3 + 2.3 * CGFloat(strand)
+            let line = CGMutablePath()
+            for step in 0...320 {
+                let place = start - reach + CGFloat(step) / 160
+                let turn = 2 * CGFloat.pi * waves * place + CGFloat(strand) * 1.9
+                let p = lap.at(place, off: swing * sin(turn))
+                if step == 0 { line.move(to: p) } else { line.addLine(to: p) }
+            }
+            // The oldest light is thin and faint. Shorter, stronger strokes build up to the pointer.
+            let colour = colours[strand % colours.count]
+            if strand == 0 {
+                stroke(line, colour, width: 9 * thick, alpha: 0.13 * bright, share: 0.8, reach: reach)
+                stroke(line, colour, width: 1.6 * thick, alpha: 0.55 * bright, share: 0.66, reach: reach)
+            }
+            stroke(line, colour, width: thick, alpha: 0.32 * bright, share: 1, reach: reach)
+            stroke(line, colour, width: 2 * thick, alpha: 0.9 * bright, share: 0.34, reach: reach)
+            if strand == 0 { stroke(line, 0xFFFFFF, width: 0.9 * thick, alpha: 0.85 * bright, share: 0.24, reach: reach) }
+        }
+
+        // Sparks light as the pointer passes and drift off the line as they fade.
+        let life = min(0.4, 0.1 + 0.13 * look.length)
+        for i in 0..<[0, 5, 11, 20][level] {
+            let place = noise(i * 3 + 5), side: CGFloat = i % 2 == 0 ? 1 : -1
+            let home = lap.at(place, off: side * 4), away = lap.at(place, off: side * (10 + 20 * noise(i * 3 + 6)))
+            let gone = start - place, age = gone - floor(gone), part = min(1, age / life)
+            let spark = dot(1.1 + 1.3 * noise(i * 3 + 7), colours[i % colours.count])
+            spark.position = CGPoint(x: home.x + (away.x - home.x) * part, y: home.y + (away.y - home.y) * part)
+            spark.opacity = Float(1 - part)
+            stage.addSublayer(spark)
+            loop(spark, "opacity", [1, 0, 0], at: [0, Double(life), 1], over: Self.lapTime, phase: Double(age))
+            loop(spark, "position", [home, away, away], at: [0, Double(life), 1], over: Self.lapTime, phase: Double(age))
+        }
+
+        let rider = CALayer()
+        rider.position = lap.at(start)
+        if carries { rider.addSublayer(tile(CGRect(x: 7, y: -33, width: 36, height: 25), colours[0], lit: level > 0)) }
+        rider.addSublayer(arrow())
+        stage.addSublayer(rider)
+        let stops: [CGPoint] = (0...160).map { lap.at(start + CGFloat($0) / 160) }
+        loop(rider, "position", stops, over: Self.lapTime)
+    }
+
+    private func stroke(_ line: CGPath, _ colour: Int, width: CGFloat, alpha: CGFloat, share: CGFloat, reach: CGFloat) {
+        let light = shape(line)
+        light.fillColor = nil
+        light.strokeColor = ink(colour, alpha)
+        light.lineWidth = width
+        light.lineCap = .round
+        light.lineJoin = .round
+        let tail = reach * (1 - share) / 2, head = reach / 2
+        light.strokeStart = tail
+        light.strokeEnd = head
+        stage.addSublayer(light)
+        loop(light, "strokeStart", [tail, tail + 0.5], over: Self.lapTime)
+        loop(light, "strokeEnd", [head, head + 0.5], over: Self.lapTime)
+    }
+
+    /// The open HUD, faint behind the green trail.
+    private func menu() {
+        for i in 0..<5 {
+            let x: CGFloat = Self.centre.x + CGFloat(i - 2) * 92 - 27
+            stage.addSublayer(tile(CGRect(x: x, y: 71, width: 54, height: 54), Self.leaf, lit: i == 2 && look.level > 0))
+        }
+    }
+
+    // MARK: Scrolling, recording and switching
+
+    /// Drops of light run with the page, either side of a pointer that stays put.
+    private func scroll() {
+        let level = look.level, tall = (13 + 6 * CGFloat(level)) * (0.5 + 0.5 * look.length)
+        for i in 0..<(2 * [0, 3, 5, 8][level]) {
+            let side: CGFloat = i % 2 == 0 ? 1 : -1, lane = CGFloat(i / 2)
+            let x = Self.centre.x + side * (24 + 12 * lane + 7 * noise(i + 3)), fan = side * (6 + 10 * noise(i + 9))
+            let from = CGPoint(x: x, y: 158), to = CGPoint(x: x + fan, y: 34)
+            let phase = noise(i + 21), part = 0.18 + 0.5 * phase
+            let drop = CAGradientLayer()
+            drop.bounds = CGRect(x: 0, y: 0, width: 2.2 + 0.5 * CGFloat(level), height: tall)
+            drop.cornerRadius = drop.bounds.width / 2
+            drop.startPoint = CGPoint(x: 0.5, y: 1)
+            drop.endPoint = CGPoint(x: 0.5, y: 0)
+            let colour = i % 3 == 0 ? Self.blue : Self.ice
+            drop.colors = [ink(colour, 0), ink(colour, 0.95)]
+            drop.position = CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part)
+            stage.addSublayer(drop)
+            let period = 0.95 + 0.6 * Double(noise(i + 33))
+            loop(drop, "position", [from, to], over: period, phase: Double(part))
+            loop(drop, "opacity", [0, 1, 1, 0], at: [0, 0.18, 0.7, 1], over: period, phase: Double(part))
+        }
+        if level > 0 {
+            // A soft wave leaves the pointer ahead of the drops.
+            let arc = CGMutablePath()
+            arc.addArc(center: CGPoint(x: 0, y: 26), radius: 30, startAngle: .pi * 1.22, endAngle: .pi * 1.78, clockwise: false)
+            let wave = shape(arc)
+            wave.fillColor = nil
+            wave.strokeColor = ink(Self.ice, 0.3 + 0.2 * CGFloat(level))
+            wave.lineWidth = 2
+            wave.lineCap = .round
+            wave.position = CGPoint(x: Self.centre.x, y: 62)
+            stage.addSublayer(wave)
+            loop(wave, "position", [CGPoint(x: Self.centre.x, y: 74), CGPoint(x: Self.centre.x, y: 40)], over: 1.1, phase: 0.35)
+            loop(wave, "opacity", [0, 1, 0], over: 1.1, phase: 0.35)
+        }
+        place(arrow(), at: CGPoint(x: Self.centre.x - 5, y: Self.centre.y + 8))
+    }
+
+    /// Flames stand on the pointer while a recording runs, with embers above them.
+    private func fire() {
+        let level = look.level, root = CGPoint(x: Self.centre.x, y: 60), tall: CGFloat = [0, 38, 62, 88][level]
+        if level > 0 {
+            let heat = CAGradientLayer()
+            heat.type = .radial
+            heat.colors = [ink(Self.lava, 0.5), ink(Self.lava, 0.16), ink(Self.lava, 0)]
+            heat.startPoint = CGPoint(x: 0.5, y: 0.5)
+            heat.endPoint = CGPoint(x: 1, y: 1)
+            heat.bounds = CGRect(x: 0, y: 0, width: 120 + 50 * level, height: 90 + 24 * level)
+            place(heat, at: CGPoint(x: root.x, y: root.y + tall * 0.3))
+            loop(heat, "opacity", [1, 0.72, 0.95, 0.78, 1], over: 1.3)
+        }
+        for i in 0..<(level == 0 ? 0 : 2 * level + 1) {
+            let aside = CGFloat(i - level), fall = 1 - 0.68 * abs(aside) / (CGFloat(level) + 0.6)
+            let height = tall * fall * (0.84 + 0.16 * noise(i + 5)), at = CGPoint(x: root.x + aside * 11, y: root.y)
+            let period = 0.75 + 0.5 * Double(noise(i + 11)), phase = Double(noise(i + 17))
+            flame(at, CGSize(width: 17 + 3 * CGFloat(level), height: height), [Self.orange, Self.lava, Self.lava], period, phase)
+            flame(at, CGSize(width: 9 + 2 * CGFloat(level), height: height * 0.56), [Self.gold, Self.orange, Self.orange], period * 0.8, phase)
+        }
+        for i in 0..<[0, 6, 12, 20][level] {
+            let aside = (noise(i + 31) - 0.5) * 2, climb = (40 + 52 * noise(i + 41)) * (0.65 + 0.35 * min(1.6, look.length))
+            let from = CGPoint(x: root.x + aside * 22, y: root.y + 14)
+            let to = CGPoint(x: root.x + aside * 58, y: min(164, root.y + 14 + climb))
+            let part = noise(i + 51), ember = dot(1 + 1.2 * noise(i + 61), i % 3 == 0 ? Self.gold : Self.orange)
+            ember.opacity = Float(1 - part)
+            place(ember, at: CGPoint(x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part))
+            let period = 1.1 + 0.9 * Double(noise(i + 71))
+            loop(ember, "position", [from, to], over: period, phase: Double(part))
+            loop(ember, "opacity", [0, 1, 0], at: [0, 0.15, 1], over: period, phase: Double(part))
+        }
+        place(arrow(), at: CGPoint(x: root.x - 5, y: root.y + 5))
+    }
+
+    private func flame(_ root: CGPoint, _ size: CGSize, _ colours: [Int], _ period: Double, _ phase: Double) {
+        let w = size.width, h = size.height, outline = CGMutablePath()
+        outline.move(to: CGPoint(x: w / 2, y: h))
+        outline.addQuadCurve(to: CGPoint(x: w * 0.88, y: h * 0.17), control: CGPoint(x: w * 1.02, y: h * 0.44))
+        outline.addQuadCurve(to: CGPoint(x: w * 0.12, y: h * 0.17), control: CGPoint(x: w * 0.5, y: -h * 0.12))
+        outline.addQuadCurve(to: CGPoint(x: w / 2, y: h), control: CGPoint(x: -w * 0.02, y: h * 0.44))
+        let body = CAGradientLayer()
+        body.bounds = CGRect(origin: .zero, size: size)
+        body.anchorPoint = CGPoint(x: 0.5, y: 0) // It grows from its root.
+        body.startPoint = CGPoint(x: 0.5, y: 0)
+        body.endPoint = CGPoint(x: 0.5, y: 1)
+        body.colors = [ink(colours[0], 0.85), ink(colours[1], 0.6), ink(colours[2], 0.05)]
+        let cut = shape(outline)
+        cut.fillColor = ink(0xFFFFFF)
+        body.mask = cut
+        place(body, at: root)
+        loop(body, "transform.scale.y", [1, 0.74, 1.1, 0.86, 1], over: period, phase: phase)
+        loop(body, "transform.scale.x", [1, 1.1, 0.92, 1.05, 1], over: period, phase: phase)
+        loop(body, "transform.rotation.z", [0, 0.07, -0.05, 0.03, 0], over: period * 2, phase: phase)
+    }
+
+    /// The app you land on pops, and light flies off it.
+    private func burst() {
+        let level = look.level, period = 2.3, end = min(0.62, 0.24 + 0.17 * Double(look.length))
+        let reach: CGFloat = [0, 40, 54, 68][level]
+        if level > 0 {
+            let ring = shape(CGPath(ellipseIn: CGRect(x: -reach, y: -reach, width: 2 * reach, height: 2 * reach), transform: nil))
+            ring.fillColor = nil
+            ring.strokeColor = ink(Self.purple, 0.9)
+            ring.lineWidth = 1.6
+            ring.opacity = 0.35
+            ring.transform = CATransform3DMakeScale(0.8, 0.8, 1)
+            place(ring, at: Self.centre)
+            loop(ring, "transform.scale", [0.4, 1, 1], at: [0, end * 0.7, 1], over: period, eases: true)
+            loop(ring, "opacity", [0.9, 0, 0], at: [0, end * 0.7, 1], over: period)
+        }
+        for ringOf in 0..<(level == 0 ? 0 : 3) {
+            let copies = CAReplicatorLayer(), count = [0, 7, 10, 15][level]
+            copies.bounds = CGRect(x: 0, y: 0, width: 200, height: 200)
+            copies.instanceCount = count
+            copies.instanceTransform = CATransform3DMakeRotation(2 * .pi / CGFloat(count), 0, 0, 1)
+            copies.setAffineTransform(CGAffineTransform(rotationAngle: CGFloat(ringOf) * 0.7))
+            let near: CGFloat = 124, far = 100 + reach * (0.72 + 0.24 * CGFloat(ringOf))
+            let powder = dot(2.1 - 0.4 * CGFloat(ringOf), ringOf == 1 ? Self.gold : Self.purple)
+            powder.position = CGPoint(x: near + (far - near) * 0.7, y: 100)
+            powder.opacity = 0.8
+            copies.addSublayer(powder)
+            place(copies, at: Self.centre)
+            loop(powder, "position", [CGPoint(x: near, y: 100), CGPoint(x: far, y: 100), CGPoint(x: far, y: 100)],
+                 at: [0, end, 1], over: period, eases: true)
+            loop(powder, "opacity", [1, 0, 0], at: [0, end, 1], over: period)
+        }
+        let app = CALayer()
+        app.addSublayer(tile(CGRect(x: -24, y: -24, width: 48, height: 48), Self.purple, lit: level > 0))
+        place(app, at: Self.centre)
+        if level > 0 { loop(app, "transform.scale", [0.86, 1.07, 1, 1], at: [0, 0.07, 0.16, 1], over: period) }
+        place(arrow(), at: CGPoint(x: Self.centre.x + 6, y: Self.centre.y - 4))
+    }
+
+    // MARK: Pieces
+
+    private func loop(_ layer: CALayer, _ key: String, _ values: [Any], at times: [Double]? = nil,
+                      over period: Double, phase: Double = 0, eases: Bool = false) {
+        guard live else { return }
+        let motion = CAKeyframeAnimation(keyPath: key)
+        motion.values = values
+        motion.keyTimes = times?.map { NSNumber(value: $0) }
+        if eases { motion.timingFunctions = (1..<values.count).map { _ in CAMediaTimingFunction(name: .easeOut) } }
+        motion.duration = period
+        motion.repeatCount = .infinity
+        motion.beginTime = epoch - phase * period
+        layer.add(motion, forKey: key)
+    }
+    private func place(_ layer: CALayer, at point: CGPoint) {
+        layer.position = point
+        stage.addSublayer(layer)
+    }
+    /// Zero-sized, so its path is measured from the layer's own position.
+    private func shape(_ path: CGPath) -> CAShapeLayer {
+        let layer = CAShapeLayer()
+        layer.path = path
+        layer.contentsScale = scale
+        return layer
+    }
+    private func dot(_ radius: CGFloat, _ colour: Int) -> CALayer {
+        let layer = CALayer()
+        layer.bounds = CGRect(x: 0, y: 0, width: 2 * radius, height: 2 * radius)
+        layer.cornerRadius = radius
+        layer.backgroundColor = ink(colour)
+        return layer
+    }
+    private func tile(_ box: CGRect, _ colour: Int, lit: Bool) -> CAShapeLayer {
+        let corner = min(box.width, box.height) * 0.28
+        let layer = shape(CGPath(roundedRect: box, cornerWidth: corner, cornerHeight: corner, transform: nil))
+        layer.fillColor = ink(lit ? colour : 0xFFFFFF, lit ? 0.18 : 0.04)
+        layer.strokeColor = ink(lit ? colour : 0xFFFFFF, lit ? 0.85 : 0.18)
+        layer.lineWidth = 1.2
+        return layer
+    }
+    private func arrow() -> CAShapeLayer {
+        let outline = CGMutablePath()
+        outline.addLines(between: [CGPoint(x: 0, y: 0), CGPoint(x: 0, y: -15), CGPoint(x: 3.5, y: -11.8), CGPoint(x: 5.9, y: -17),
+                                   CGPoint(x: 8.1, y: -16), CGPoint(x: 5.9, y: -10.9), CGPoint(x: 10.6, y: -10.9)])
+        outline.closeSubpath()
+        let layer = shape(outline)
+        layer.fillColor = ink(0x05080D)
+        layer.strokeColor = ink(0xFFFFFF)
+        layer.lineWidth = 1.2
+        layer.lineJoin = .round
+        return layer
+    }
+    private func ink(_ hex: Int, _ alpha: CGFloat = 1) -> CGColor {
+        CGColor(srgbRed: CGFloat((hex >> 16) & 255) / 255, green: CGFloat((hex >> 8) & 255) / 255, blue: CGFloat(hex & 255) / 255, alpha: alpha)
+    }
+    /// The same scatter every time, so nothing reshuffles while a slider moves.
+    private func noise(_ n: Int) -> CGFloat {
+        let v = sin(Double(n) * 12.9898) * 43758.5453
+        return CGFloat(v - floor(v))
     }
 }
 
@@ -785,7 +1554,7 @@ private struct WandTrailRack: View {
 /// under the pointer. `progress` 1 is the resting picture. — Claude Opus 5.6
 private enum WandTrailStage {
     private static let ice = Color(trail: 0x00CCFF), blue = Color(trail: 0x3162FF), violet = Color(trail: 0xB071FF)
-    private static let gold = Color(trail: 0xFFB95E), cream = Color(trail: 0xFFE3B8)
+    private static let gold = Color(trail: 0xFFB95E), cream = Color(trail: 0xFFE3B8), leaf = Color(trail: 0x28E889)
     private static let orange = Color(trail: 0xFF7A24), lava = Color(trail: 0xF02A10)
 
     private struct Sweep {
@@ -867,15 +1636,15 @@ private enum WandTrailStage {
                 let fall: CGFloat = 5 * noise(i + 43) * u
                 let x: CGFloat = new.midX + far * cos(angle) + carry
                 let y: CGFloat = new.midY + far * sin(angle) + fall
-                dot(light, at: CGPoint(x: x, y: y), radius: 0.5 + 0.7 * noise(i + 47), colour: i % 4 == 0 ? .white : violet,
+                dot(light, at: CGPoint(x: x, y: y), radius: 0.5 + 0.7 * noise(i + 47), colour: i % 4 == 0 ? .white : leaf,
                     alpha: Double((1 - 0.6 * noise(i + 23)) * u))
             }
             for i in 0..<(count / 3) {
                 let x = old.maxX + (new.minX - old.maxX) * noise(i + 61)
-                dot(light, at: CGPoint(x: x, y: mid.y + (noise(i + 67) - 0.5) * 11), radius: 0.7, colour: violet, alpha: 0.6 * Double(u))
+                dot(light, at: CGPoint(x: x, y: mid.y + (noise(i + 67) - 0.5) * 11), radius: 0.7, colour: leaf, alpha: 0.6 * Double(u))
             }
-            tile(context, old, violet, lit: false)
-            tile(context, new, violet, lit: lit)
+            tile(context, old, leaf, lit: false)
+            tile(context, new, leaf, lit: lit)
         }
     }
 

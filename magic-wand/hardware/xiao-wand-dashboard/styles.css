@@ -898,6 +898,12 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
   color:#9bdbd7;font-size:12px;line-height:1.65
 }
 
+.feature-status .impact-badge {
+  min-height:27px; padding:3px 9px; border-radius:99px; border:1px solid #5082a7;
+  background:#102d44; color:#bfe6ff; font:inherit; font-weight:600; cursor:help
+}
+.feature-status .impact-badge[data-impact="Behaviour"] { border-color:#987849; background:#342719; color:#ffe1a9 }
+.feature-status .impact-badge:is(:focus-visible,:hover,[data-pinned]) { outline:1px solid currentColor; outline-offset:1px }
 .debug-badge{border:1px solid #57dcc2;border-radius:99px;padding:.18em .68em;background:#083d3b;color:#b4fff0;font-weight:650;cursor:help}
 .trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
 

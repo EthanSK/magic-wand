@@ -26,7 +26,8 @@ final class Harness {
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}
  let aimFeedback=Feedback()
  var nativeClicks=WandNativeClicks()
- static var events:[Posted]=[]
+ static var events:[Posted]=[],counts:[Int64]=[]
+ static var testsCounts=false
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
  func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
@@ -44,7 +45,7 @@ final class Harness {
  func currentPointerOrigin()->CGPoint {external ?? pointerOrigin.origin(system:CGPoint(x:100,y:100),now:ProcessInfo.processInfo.systemUptime)}
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Event? {Event(.init(kind:buttons & 1 != 0 ? "drag":"move",from:from,to:to))}
  static func mouseButtonEvent(button:CGMouseButton,down:Bool,at:CGPoint,clickCount:Int64)->Event? {
-  precondition(clickCount==1,"interpolated movement cannot create a multi-click")
+  if testsCounts {counts.append(clickCount)} else {precondition(clickCount==1,"interpolated movement cannot create a multi-click")}
   return Event(.init(kind:down ? "down":"up",from:at,to:at))
  }
  ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','transition'].map(method).join('\n')}
@@ -154,6 +155,44 @@ core.enqueue(from:p(100),target:p(110),buttons:0,now:Double.nan)
 precondition(!core.pending)
 core.enqueue(from:p(100),target:p(110),buttons:0,now:0);core.cancel()
 precondition(core.next(at:0.001,buttons:0) == nil)
+// The crest belongs to the real posted count. A drag may still be held
+// when it appears. No pre-emptive preview, duplicate on release or extra down.
+final class ClickWitness:WandPointerFeedback {
+ var counts=[Int64]()
+ func click(at point:CGPoint,count:Int64,tap:Bool) {
+  precondition(Harness.events.last?.kind=="down" && Harness.counts.last==count)
+  precondition(tap == (count==1))
+  counts.append(count)
+ }
+ func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?){}
+ func endSelection(){}
+ func scroll(at point:CGPoint,x:Double,y:Double){}
+ func endScrollFeedback(){}
+ func reset(){}
+}
+let witness=ClickWitness(),sequence=Harness()
+WandPointerEffects.sink=witness
+Harness.events=[];Harness.testsCounts=true
+func press(_ down:Bool,_ time:Double,_ event:Int?,_ tap:Bool=false) {
+ sequence.nativeClicks.beginEdge(down:down,now:time,travel:0,padLifted:true)
+ if let event {sequence.transition(to:event,at:p(100),op1Tap:tap)}
+ if tap {sequence.transition(to:0,at:p(100),op1Tap:true)}
+ sequence.nativeClicks.endEdge()
+}
+press(true,0,nil)
+precondition(witness.counts.isEmpty)
+press(false,0.06,1,true)
+press(true,0.12,1)
+precondition(witness.counts==[1,2] && sequence.buttons==1)
+press(false,0.19,0)
+press(true,0.25,1)
+precondition(witness.counts==[1,2,3] && sequence.buttons==1)
+press(false,0.35,0)
+precondition(Harness.counts==[1,1,2,2,3,3])
+press(true,0.43,nil);press(false,0.6,nil)
+press(true,0.7,1);press(false,0.9,0)
+precondition(witness.counts==[1,2,3] && Harness.counts.suffix(2)==[1,1])
+WandPointerEffects.sink=nil
 print("PASS: default off, exact deltas, retargeting bound, stale discard, native click/drag, guards and cancellation")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-interpolation-'));

@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.107 (318) shows two or three arcs when you double-click or triple-click. Keep clicks steady now releases the pointer after 200 ms. Double and triple clicks still have 300 ms. Preview Magic Trail in Settings. Slow down near a target starts off. Draw to Text gets the second reader ready in advance and checks joined letters again. Smooth HUD selection only animates the highlight.
 - Receiver 1.3.106 (317) protects the pointer when scrolling through Settings or taking a screenshot. Hold either button for as long as you like before clicking. The left opens Current app and the right takes a screenshot. Double-click the HUD button to leave Draw to Text. A second reader on your Mac can check your writing.
 - Small movements count sooner. Fine scroll steps is off by default. Turn it on to try a smaller first step. A short flick moves a notification further. Choose a length for Magic Trail. Keep circling to summon a storm, a forest with the HUD open or a solar system while recording. The red light and flames can follow your voice. In Debug View, choose Outside the universe to explore the white room. Firmware 30 adds a red, green and blue startup light.
 - Receiver 1.3.104 (315) lets you choose a connected Wand and set a default for USB. Drag a HUD card with the Wand, follow a slow curve or build up light with loose circles and quick sweeps. The Agentic Mouse HUD and Agent Flow icons fit their rings in Debug View.
@@ -417,7 +418,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.106 (317) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
+Receiver 1.3.107 (318) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -41,9 +41,13 @@ export function handPose(id,i,t){
     default:if(corners.includes(action))p.key=action;
   }
   if(id==='smooth-hud'){
-    p.key='bottom-left';
-    p.pitch=10+(i===1?5*u:i===2?5+12*u:i===3?17:0);
-    p.yaw=i===1?-5*u:i===2?-5*(1-u):i===3?Math.sin(8*t):0;
+    // Use the exact same hand motion before and after. Only the outline changes.
+    p.key='bottom-left';p.pitch=i===0?10+17*u:27;
+    p.yaw=i%2?4*Math.sin(Math.PI*u):0;
+  }
+  if(id==='landing-aim'){
+    p.touch=1;p.yaw=[-16+23*u,7+6*u,13+2*u,15][i];
+    p.pitch=10;
   }
   if(id==='held-shortcuts'){
     if(i<3)p.key='bottom-left';

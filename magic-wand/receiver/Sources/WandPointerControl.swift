@@ -1584,12 +1584,79 @@ struct WandFreeAim {
     }
 }
 
+/// Ethan: "Drop it more aggressively ... Because starting movement is fine.
+/// There's no accuracy. But stopping a movement is probably pointer related."
+/// So a quick movement that is now slowing down gives up its extra speed sooner
+/// than the Speed response would on its own, by half at the most. It answers
+/// with a share of this reading's own step. There is no wait, no tail and
+/// nothing to replay. What it must leave alone:
+/// - Setting off, speeding up and any steady speed. The share is exactly 1
+///   until the hand is well below the speed it recently carried.
+/// - Broad travel. Full speed stays full. The share eases in below it, so the
+///   gain never steps.
+/// - Slow aiming and small corrections. Only a real sweep counts. A knock is
+///   too short to matter and a shake cancels itself out.
+/// - Picking up again. Speeding up gives the usual speed back straight away.
+/// It reads speed alone, so every direction feels the same.
+/// — Claude Opus 5.6
+struct WandLandingAim {
+    /// The most it can take away from the Speed response.
+    static let depth=0.5
+    /// Seconds. How long a sweep still counts as the one now landing. Crawling
+    /// on towards something is back at its usual speed soon after.
+    static let memory=0.5
+    /// Seconds of movement that must agree before it counts as a sweep.
+    static let carry=0.1
+    /// Filter units a second. Speeding up again by this much, or by half again
+    /// from a faster low, ends the landing.
+    static let pickUp=2.0
+    private var meanX=0.0,meanY=0.0,peak=0.0,low=0.0
+    mutating func reset(){meanX=0;meanY=0;peak=0;low=0}
+    private static func ease(_ value:Double)->Double {
+        let u=max(0,min(1,value))
+        return u*u*(3-2*u)
+    }
+    /// `blend` is where the Speed response already sits, 0 slow to 1 broad.
+    /// `broad` is the speed at which it reaches full.
+    mutating func share(x:Double,y:Double,seconds:Double,blend:Double,broad:Double,
+                        currentX:Double,currentY:Double)->Double {
+        // A tiny correction after stopping or turning across the target is a
+        // fresh start. The slower evidence vector can still point straight on
+        // for several reports. Leave already accepted fractions alone.
+        let along=currentX*meanX+currentY*meanY
+        if (currentX==0 && currentY==0) || (along<=0 && (meanX != 0 || meanY != 0)) {
+            reset()
+            return 1
+        }
+        let speed=hypot(x,y),follow=1-exp(-seconds/Self.carry)
+        meanX+=follow*(x-meanX);meanY+=follow*(y-meanY)
+        let carried=hypot(meanX,meanY)
+        peak=max(carried,peak*exp(-seconds/Self.memory))
+        guard speed<peak,broad>0 else{low=speed;return 1}
+        low=min(low,speed)
+        let climb=(speed-low)/max(Self.pickUp,0.5*low)
+        guard climb<1 else{
+            // A new movement. The old sweep must not make it feel heavy.
+            if carried>speed {meanX*=speed/carried;meanY*=speed/carried}
+            peak=min(carried,speed);low=speed
+            return 1
+        }
+        let slowed=Self.ease((1-speed/peak-0.2)/0.4)
+        let sweep=Self.ease((peak/broad-0.45)/0.65)
+        return 1-Self.depth*slowed*sweep*(1-Self.ease(climb))*(1-Self.ease(blend))
+    }
+}
+
 /// Ethan's repeat-click protection is optional. The switch can start a
 /// selection and still be a short second tap. Claim the click immediately,
 /// but ignore hand bumps until the tap ends or the hand moves far enough.
 /// Real scrolls and independently recognised drags never enter this path.
 struct WandTapGuard:Equatable {
-    static let seconds=WandTripleClick.window
+    // Ethan wants the pointer back after 200 ms. The remaining 100 ms
+    // still count towards a double or triple click if the aim stays put.
+    static func afterRelease(version:Int) -> Double {
+        version == 2 || version == 3 ? WandTripleClick.window : 0.20
+    }
     let anchor:Double
     let repeating:Bool
     struct Displacement {
@@ -1692,6 +1759,11 @@ final class WandMotionFilter {
     /// recognises short precise travel at very low speed. — GPT-6.3 Astra
     var freeAimVersion=3 {didSet {if oldValue != freeAimVersion {reset()}}}
     private var freeCorrections=WandFreeAim()
+    /// Drops the Speed response sooner while a quick movement slows down. It
+    /// only touches the free Sense pointer, and does nothing with Speed response
+    /// off. No distance is stored, so switching it needs no full reset.
+    var hasLandingAim=false {didSet {if oldValue != hasLandingAim {landing.reset()}}}
+    private var landing=WandLandingAim()
     // Keep smoothing's blocked contribution out of future pointer steps.
     // The shared signal still feeds HUD movement and click evidence.
     private var tapTravel=WandTapGuard.Displacement()
@@ -1699,11 +1771,11 @@ final class WandMotionFilter {
     private var blockedX=0.0,blockedY=0.0
     func holdAfterAutomaticClick(){
         guard path == .direct || hasSenseFiltering else{return}
-        postClickStillness.arm();slowAim.reset();freeCorrections.reset();directX=0;directY=0
+        postClickStillness.arm();slowAim.reset();freeCorrections.reset();landing.reset();directX=0;directY=0
     }
     func cancelPostClickHold(){
         // A touch, recentre or shortcut boundary counts even while moving.
-        slowAim.reset();freeCorrections.reset()
+        slowAim.reset();freeCorrections.reset();landing.reset()
         guard postClickStillness.active else{return}
         postClickStillness.reset();directX=0;directY=0
     }
@@ -1741,11 +1813,11 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){steadying.reset();slowAim.reset();freeCorrections.reset();tapTravel.forgetFineTravel();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    func reset(){steadying.reset();slowAim.reset();freeCorrections.reset();landing.reset();tapTravel.forgetFineTravel();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
     /// `freeAim`: nothing but the bare pointer owns this reading. Pass false for
     /// a mouse button, scroll, flick, open HUD or lifted thumb. It only affects
-    /// slow aim recovery and free aim corrections, which this filter cannot rule
-    /// out by itself.
+    /// slow aim recovery, free aim corrections and landing aim, which this
+    /// filter cannot rule out by itself.
     func sample(rawX:Int,rawY:Int,microseconds:Int,held:Bool,resetState:Bool,applyStillness:Bool=true,tapGuard:WandTapGuard?=nil,freeAim:Bool=true)->Result? {
         guard configured,(-65535...65535).contains(rawX),(-65535...65535).contains(rawY),
               (1...50000).contains(microseconds) else{return nil}
@@ -1783,7 +1855,7 @@ final class WandMotionFilter {
         // Keep stop, wheel and HUD measurements independent of click protection.
         let distanceAim=hasFreeAimCorrections && !hasSlowAimRecovery && freeAimVersion != 1 && freeAimVersion != 2
         let fineSelection=distanceAim && path == .direct && !held && !applyStillness && !freeAim &&
-            hasDirectPointerStillnessRejection && stillnessVersion==0 && clickVersion==0 && dt<=Self.directMaxStep
+            hasDirectPointerStillnessRejection && stillnessVersion==0 && (clickVersion==0 || clickVersion==3) && dt<=Self.directMaxStep
         let clickHeld=tapTravel.blocks(hasButtonJoltGuard ? tapGuard:nil,x:x,y:y,dt:dt,version:clickVersion,distanceAim:fineSelection)
         let filtering=path == .tuned && hasSenseFiltering && filteringVersion != 1
         guard path == .direct || filtering else {
@@ -1818,6 +1890,14 @@ final class WandMotionFilter {
             if dt>maximumPointerStep {overLimit+=1;lastOver=microseconds}
         }
         let step=used*response
+        // Landing aim slows the visible free pointer only. `step` stays as it
+        // was for the HUD, which reads highX. A drag, scroll, screenshot, HUD
+        // or tap owns its own reading, so none of them can inherit a landing.
+        let lands=hasLandingAim && hasPointerAcceleration && path == .direct && applyStillness && !held && freeAim &&
+            tapGuard==nil && blockedX==0 && blockedY==0
+        if !lands {landing.reset()}
+        let aimStep=lands ? step*landing.share(x:smoothX,y:smoothY,seconds:dt,blend:blend,broad:v[6],
+                                                currentX:x,currentY:y):step
         if held || !applyStillness {postClickStillness.reset()}
         let permitted=held || !applyStillness || postClickStillness.permits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],version:stillnessVersion)
         let fineMoving=permitted && postClickStillness.coherentMotion && smoothSpeed<=v[5] && smoothSpeed>0.01
@@ -1868,8 +1948,8 @@ final class WandMotionFilter {
             if continuing && !filtering && rejectsWobble && !corrects {
                 (pointerX,pointerY)=postClickStillness.aimedStep(x:pointerX,y:pointerY)
             }
-            directX+=pointerX*step*gain*v[11]*noiseScale
-            directY+=pointerY*step*gain*v[3]*v[12]*noiseScale
+            directX+=pointerX*aimStep*gain*v[11]*noiseScale
+            directY+=pointerY*aimStep*gain*v[3]*v[12]*noiseScale
         } else {
             // Discard resting motion; no catch-up when the hand starts again,
             // apart from the small forward part of a slow start below.
@@ -1884,11 +1964,11 @@ final class WandMotionFilter {
         if !hasSlowAimRecovery || !latestStillness || !unguarded || !slowAiming || hiddenJolt {
             slowAim.reset()
         } else if continuing {
-            let more=slowAim.extra(x:pointerX*step*gain,y:pointerY*step*gain,rateX:smoothX,rateY:smoothY,
+            let more=slowAim.extra(x:pointerX*aimStep*gain,y:pointerY*aimStep*gain,rateX:smoothX,rateY:smoothY,
                 seconds:dt,aim:postClickStillness.aimDirection)
             directX+=more.x*v[11];directY+=more.y*v[3]*v[12]
         } else {
-            slowAim.remember(x:pointerX*step*gain,y:pointerY*step*gain,rateX:smoothX,rateY:smoothY,
+            slowAim.remember(x:pointerX*aimStep*gain,y:pointerY*aimStep*gain,rateX:smoothX,rateY:smoothY,
                 seconds:dt,hidden:share==0)
         }
         let directCountX=Int(directX.rounded(.towardZero)),directCountY=Int(directY.rounded(.towardZero))
@@ -2057,7 +2137,7 @@ final class WandRecenterGesture {
                   now>=press,now<press+(version==1 ? 0.20:WandTripleClick.tapSeconds) else{return nil}
             return WandTapGuard(anchor:press,repeating:true)
         }
-        return !dragging && now<tapAt+(version==1 ? 0.20:WandTapGuard.seconds) ? WandTapGuard(anchor:tapAt,repeating:false):nil
+        return !dragging && now<tapAt+WandTapGuard.afterRelease(version:version) ? WandTapGuard(anchor:tapAt,repeating:false):nil
     }
     func cancel(){pressedAt=nil;lastRelease=nil;tapAt=nil;second=false}
     // A touch can linger while a thumb lifts. Count it at release, never
@@ -3880,6 +3960,7 @@ struct WandHoldTargetProbe {
     /// "No scroll at all" also requires that traversal actually stopped at
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
+        if options.beam && debugBeam && stop=="web-hit" {return .noScroll}
         if options.beam && debugBeam && stop=="boundary" && roles.first=="AXButton" && roles.last=="AXWebArea" {return .noScroll}
         if (options.header && nativeTitleBar) || (singleHoldResize && nativeResizeEdge) {return .drag}
         if let role=roles.last {
@@ -4655,7 +4736,7 @@ final class WandInputTiming {
 protocol WandPointerFeedback: AnyObject {
     func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?)
     func endSelection()
-    func click(at point:CGPoint)
+    func click(at point:CGPoint,count:Int64,tap:Bool)
     func scroll(at point:CGPoint,x:Double,y:Double)
     func endScrollFeedback()
     func reset()

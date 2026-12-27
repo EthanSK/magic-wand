@@ -6,7 +6,9 @@ export const stories = {
     ['Move quickly across the screen.', 'point', 'aim'],
     ['Watch the light follow your path.', 'point', 'aim'],
     ['Slow down to aim at a word.', 'slow', 'aim'],
-    ['Tap to see a small ripple.', 'click', 'click'],
+    ['Click once to draw lightning to the pointer.', 'click', 'click'],
+    ['Two arcs on each side confirm a double click.', 'double', 'click'],
+    ['Three arcs on each side confirm a triple click.', 'triple', 'click'],
     ['Scroll to see the direction.', 'scroll', 'scroll'],
   ],
   'press-point': [
@@ -15,6 +17,12 @@ export const stories = {
     ['Your hand might wobble as you lift your thumb.', 'release', 'jitter'],
     ['The click goes to the spot you marked.', 'click', 'click'],
     ['If you scroll instead, nothing gets clicked.', 'scroll', 'scroll'],
+  ],
+  'landing-aim': [
+    ['Sweep towards a small target.', 'fast', 'aim'],
+    ['Ease off as you get close.', 'point', 'aim'],
+    ['A small turn now moves the pointer less.', 'slow', 'aim'],
+    ['Stop on the target. The pointer stops too.', 'rest', 'aim'],
   ],
   'free-aim': [
     ['Move slowly towards a small button.', 'point', 'aim'],
@@ -77,10 +85,10 @@ export const stories = {
     ['Double-click to put it back.', 'click', 'hud'],
   ],
   'smooth-hud': [
-    ['Turn this on and hold the HUD button.', 'bottom-left', 'hud'],
-    ['Start a little to the left.', 'slow', 'hud'],
-    ['Aim up. As you reach the ring, the nearest item lights up.', 'point', 'hud'],
-    ['Once you reach it, a small wobble still leaves it highlighted.', 'shake', 'hud'],
+    ['Hold the HUD button. Aim at the top item.', 'bottom-left', 'hud'],
+    ['Off. Lean a little to the right and back.', 'point', 'hud'],
+    ['With this on, aim at the same item.', 'bottom-left', 'hud'],
+    ['The outline stretches smoothly. The same item stays selected.', 'slow', 'hud'],
   ],
   'hud-aim': [
     ["Hold the bottom left button to open the menu.", "bottom-left", "hud"],
@@ -249,7 +257,7 @@ export const stories = {
     ['Aim at a small button and hold the Wand steady.', 'point', 'aim'],
     ['Press the mouse button. Your hand may shift slightly.', 'click', 'jitter'],
     ['Small bumps around the click get filtered out.', 'release', 'still'],
-    ['Each tap restarts a hold of up to 300 ms.', 'double', 'click'],
+    ['Each tap restarts a hold of up to 200 ms.', 'double', 'click'],
     ['Hold the next press and move steadily to select text.', 'drag', 'drag'],
   ],
   'sensor-step-limit': [

@@ -134,6 +134,7 @@ const recipes={
   screenshot:timeline(button,touch,travel),
   'hud-right-click':timeline(hudKey,hud,appKey),
   'scroll-direction-lock':timeline(lock,ignored,vertical,sideways,button),
+  'landing-aim':timeline(speed,travel,touch),
   'free-aim':timeline(touch,travel,button),
   'slow-aim':timeline(touch,travel,button),
   'live-voice':timeline(speech,touch),

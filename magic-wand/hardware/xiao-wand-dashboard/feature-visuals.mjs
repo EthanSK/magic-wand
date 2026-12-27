@@ -159,6 +159,7 @@ export function chartDemand(){
 // The title and the “what to look for” instruction are shared by both sizes.
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
+  'landing-aim':['Slowing down','Aim at a small button. Compare the pointer distance as you ease off after a fast move.'],
   'free-aim':['A fine correction','Move slowly, then turn slightly. Watch the pointer travel as you line up the last few points.'],
   'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
   'live-voice':['Recording light','Listen for changes in your voice and watch the light. The meter stays private.'],
@@ -169,7 +170,7 @@ export const graphGuides={
   'ink-reader':['Check the preview','Write a short word in Draw to Text. Lift the pen and check the word before submitting.'],
   'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with your mouse. Double-click it to reset.'],
-  'smooth-hud':['First selection','Open the HUD. Start a little to the side, then aim up. Watch which item lights up as you reach the ring.'],
+  'smooth-hud':['HUD highlight','Aim at a HUD item and lean slightly towards the next one. Watch the outline stretch as you move.'],
   'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
   'hud-follow-up':['What stays open','Release on Select All. The menu should stay open when the key goes up.'],
   'pulse-speed':['What drives the light','Watch the blue pulse while changing page speed. A button press alone doesn’t confirm recording.'],
@@ -179,7 +180,7 @@ export const graphGuides={
   'scroll-brake':['Hand speed and page speed','Flick down, then ease back up. Look for Braking as the page slows down.'],
   'direct-scroll':['Hand movement and page travel','Hold the mouse button, move up, then stop. Direct stops sending movement. With Direct off, a flick keeps scrolling.'],
   'native-curve':["Scroll speed during one hold","Flick twice, pause, then move slowly the same way. Look for a faster target, then a slower one."],
-  'pointer-trail':['Fast sweep, quiet aim','Try a wide sweep, a careful adjustment and a click. The readout follows your input. Look at the desktop pointer to see the light.'],
+  'pointer-trail':['Fast sweep, quiet aim','Try a sweep, then a single, double and triple click. The readout follows your input. Look at the desktop pointer to see the light.'],
   'press-point':['Click where you aimed','Press once on a small button. If your hand shifts, the tap still uses the spot you pressed. Compare with Mouse click accuracy.'],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
   'desk-calibration':["Desk check and gyro readings","Rest the Wand on the desk. Leave the pad and buttons alone while the receiver checks the offsets."],
@@ -291,6 +292,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
+    case 'landing-aim':return [hand,pointer+' · Watch the last few steps as your hand slows.'];
     case 'free-aim':case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
     case 'fractional-steps':return [pointer,hand+' · Fractions left over between steps aren’t reported.'];
@@ -351,7 +353,7 @@ function observe(id,rows,r){
     case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
-    case 'smooth-hud':return [hud+' · HUD key '+val('hudKey'),'Check the highlight in the HUD as you first reach the ring.'];
+    case 'smooth-hud':return [hud+' · HUD key '+val('hudKey'),'Compare the highlight with this on and off. The selection stays the same.'];
     case 'move-hud':case 'hud-aim':case 'hud-follow-up':
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];
     case 'resume-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];

@@ -168,6 +168,9 @@ struct WandSenseRoleRouter {
     // exception: Agent Flow starts on down and cannot undo that with cancel.
     static let shortcutOverlap = 0.080
     private var reverseStart:Double?
+    // Ethan: a side button can wait for the mouse. The reverse order
+    // is a quick chord only. Repeated down reports never renew it.
+    private var mouseStart:Double?
     // Ethan: a real lower key held first can still change jobs "no matter
     // how long it lasted". The speech timer controls only when down is sent.
     // Keep the page choice through the virtual HUD up, including mouse-up first.
@@ -222,7 +225,7 @@ struct WandSenseRoleRouter {
         return mask
     }
     mutating func cancelPendingShortcut() {
-        reverseStart=nil
+        reverseStart=nil;mouseStart=nil
         if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
     }
     mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false) -> Int {
@@ -230,6 +233,8 @@ struct WandSenseRoleRouter {
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         let old=mask
         let rising = sourceMask & WandSenseButtons.mouseButton == 0 && legacyMask & WandSenseButtons.mouseButton != 0
+        if rising {mouseStart=allowShortcut ? now:nil}
+        if legacyMask & WandSenseButtons.mouseButton == 0 {mouseStart=nil}
         if rising, let start=reverseStart {
             reverseStart=nil
             if let now, allowShortcut, now>=start, (heldShortcuts || now-start<=Self.shortcutOverlap),
@@ -307,7 +312,9 @@ struct WandSenseRoleRouter {
             if writingSpeechFirst && wasEmpty && !mouseDown && !mouseClaimed && held == ["speech"] {
                 reverseStart=now
             }
-            if wasEmpty && mouseDown && (held.contains("hud") || held.contains("speech")) && allowShortcut {
+            let quickMouse = mouseStart.map { now >= $0 && now <= $0 + Self.shortcutOverlap } ?? false
+            if wasEmpty && mouseDown && (quickMouse || writingPair) &&
+                (held.contains("hud") || held.contains("speech")) && allowShortcut {
                 mouseClaimed=true
                 switchedToAppWhileHeld=false
                 shortcutKey=held.count == 1 ? held.first : nil

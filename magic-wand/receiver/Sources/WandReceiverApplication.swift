@@ -359,7 +359,7 @@ enum WandResizeCursor {
 
 // A plain, local WebKit client. It never opens a second device connection,
 // injects a settings API or launches a browser on ordinary app activation.
-final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegate {
+final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegate, WandDebugHitTesting {
     private let service: WandReceiverDashboard
     private let browser: WKWebView
     private let message = NSTextField(labelWithString: "Starting Diagnostics…")
@@ -392,6 +392,35 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     required init?(coder: NSCoder) { nil }
 
     var canProbe: Bool { !stopped && recovery == nil && !browser.isHidden && !browser.isLoading }
+
+    // Ethan: hold to catch a world, even outside the universe. A self AX
+    // lookup can fail immediately. Ask the currently visible DOM instead,
+    // including hit occlusion, scroll offset, page zoom and flipped screens.
+    func debugDrag(at point:CGPoint, reply:@escaping (Bool)->Void) {
+        guard canProbe, let window, window.isVisible, window.attachedSheet == nil,
+              window.contentView === self, let url=browser.url,
+              WandHoldTargetProbe.isDebugBeamPage(url,dashboard:WandReceiverDashboard.url)
+        else { reply(false); return }
+        let screen=CGPoint(x:point.x,y:CGDisplayBounds(CGMainDisplayID()).height-point.y)
+        let local=window.convertPoint(fromScreen:screen)
+        let p=browser.convert(local,from:nil), bounds=browser.bounds
+        guard bounds.contains(p), bounds.width>0, bounds.height>0,
+              let hit=hitTest(convert(local,from:nil)), hit === browser || hit.isDescendant(of:browser)
+        else { reply(false); return }
+        let x=(p.x-bounds.minX)/bounds.width
+        let y=(browser.isFlipped ? p.y-bounds.minY:bounds.maxY-p.y)/bounds.height
+        browser.callAsyncJavaScript("""
+            const hit = document.elementFromPoint(x*innerWidth,y*innerHeight);
+            const control = hit?.closest('button');
+            if (!control || control.disabled || control.getAttribute('aria-disabled') === 'true') return '';
+            return control.id;
+            """,arguments:["x":x,"y":y],in:nil,in:.defaultClient) { [weak self,weak window] result in
+            guard let self, let window, window.contentView === self, self.canProbe,
+                  window.isVisible, window.attachedSheet == nil, self.browser.url==url,
+                  case .success(let id)=result else {reply(false);return}
+            reply(WandHoldTargetProbe.isDebugDragControl(id as? String))
+        }
+    }
 
     func probe(_ reply: @escaping () -> Void) {
         // A constant in an isolated world tests the renderer's event loop.

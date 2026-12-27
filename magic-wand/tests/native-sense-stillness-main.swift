@@ -255,7 +255,9 @@ for gap in [0.070,0.199,0.200,0.201,0.299,0.300,0.301] {
  let g=WandRecenterGesture()
  _=g.edge(down:true,now:-0.04);_=g.edge(down:false,now:0)
  precondition(g.tapGuard(at:0.199,dragging:false) != nil)
- precondition(g.tapGuard(at:0.300,dragging:false)==nil)
+ precondition(g.tapGuard(at:0.200,dragging:false)==nil)
+ precondition(g.tapGuard(at:0.299,dragging:false,version:3) != nil)
+ precondition(g.tapGuard(at:0.300,dragging:false,version:3)==nil)
  _=g.edge(down:true,now:gap)
  let press=g.tapGuard(at:gap+0.01,dragging:true)
  precondition((press != nil)==(gap<=0.300))
@@ -279,6 +281,24 @@ for padUp in [true,false] {
     precondition(g.tapGuard(at:up+0.001,dragging:false) != nil)
  }
  precondition(counts == (padUp ? [1,1,2,2,3,3]:[1,1,1,1,3,3]))
+}
+// There is no pointer hold at +250 ms, but a new click in place
+// must still join the chain and a held repeat must still support a drag.
+for gap in [0.201,0.25,0.299] {
+    let gesture = WandRecenterGesture()
+    var chain = WandNativeClicks()
+    for i in 0..<3 {
+        let start=Double(i)*(gap+0.08)
+        if i>0 { precondition(gesture.tapGuard(at:start,dragging:false)==nil) }
+        for down in [true,false] {
+            let at=start+(down ? 0:0.08)
+            _=gesture.edge(down:down,now:at)
+            chain.beginEdge(down:down,now:at,travel:0,padLifted:true)
+            precondition(chain.count(down:down,at:.zero)==Int64(i+1))
+            chain.endEdge()
+            if down && i>0 {precondition(gesture.tapGuard(at:at+0.01,dragging:true) != nil)}
+        }
+    }
 }
 // A real stillness window at maximum cadence, then a fine correction.
 // Wobble around a point must settle. Already moving in one direction
@@ -491,10 +511,10 @@ for hz in [104,167,208,416] {
 
 // A fast press alone never counts as deliberate travel on Latest.
 // The old 200 ms and 300 ms behaviours are explicit comparisons only.
-for version in [0,1,2,99] {
+for version in [0,1,2,3,99] {
     var g=WandRecenterGesture()
     _=g.edge(down:true,now:0);_=g.edge(down:false,now:0.1)
-    precondition((g.tapGuard(at:0.35,dragging:false,version:version) != nil) == (version != 1))
+    precondition((g.tapGuard(at:0.35,dragging:false,version:version) != nil) == (version==2 || version==3))
     _=g.edge(down:true,now:0.36)
     let press=g.tapGuard(at:0.37,dragging:true,version:version)
     precondition((press==nil)==(version==1))
@@ -833,3 +853,66 @@ for (hz,oldLoss) in [(104,30),(167,48),(208,61),(416,123)] {
     }
 }
 print("PASS: slow turns, precise starts and touch boundaries")
+
+// "Starting movement is fine." Compare the actual signed output on exactly
+// the same strokes. Only free, decelerating pointer travel should change.
+for hz in [104,167,208,416] {
+    let us=Int((1e6/Double(hz)).rounded())
+    for vertical in [false,true] {
+        for sign in [-1,1] {
+            for mode in ["free","steady","no response","drag","gesture","legacy","filtered"] {
+                let a=filter(),b=filter()
+                for f in [a,b] {
+                    f.hasPointerAcceleration=mode != "no response"
+                    f.hasDirectPointerSmoothing=false
+                    f.hasFractionalPointer=true
+                    f.hasDirectPointerStillnessRejection=false
+                    if mode=="legacy" || mode=="filtered" {f.path = .tuned;f.hasSenseFiltering=mode=="filtered"}
+                }
+                b.hasLandingAim=true
+                var usual=0,trial=0
+                func step(_ rate:Double,_ decel:Bool=false,_ reset:Bool=false){
+                    let counts=sign*Int((rate*134).rounded())
+                    func post(_ f:WandMotionFilter)->WandMotionFilter.Result {
+                        f.sample(rawX:vertical ? 0:counts,rawY:vertical ? counts:0,microseconds:us,
+                                 held:mode=="drag",resetState:reset,applyStillness:mode != "gesture",freeAim:mode != "gesture")!
+                    }
+                    let p=post(a),q=post(b)
+                    precondition(p.highX==q.highX && p.highY==q.highY && p.angularX==q.angularX && p.angularY==q.angularY)
+                    let x=(vertical ? p.y : -p.x)*sign,y=(vertical ? q.y : -q.x)*sign
+                    if !decel || mode != "free" {precondition(x==y,"starting, steady and gesture output must agree")}
+                    if rate==0 && mode=="free" {precondition(x==0 && y==0)}
+                    if decel {usual+=x;trial+=y}
+                }
+                for _ in 0..<hz/3 {step(1.0)}
+                for n in 0..<hz/3 {step(1+44*Double(n)/Double(hz/3))}
+                for _ in 0..<hz/4 {step(45)}
+                if mode=="steady" {for _ in 0..<hz/2 {step(45)};continue}
+                for n in 0..<hz/4 {step(45-43*Double(n+1)/Double(hz/4),true)}
+                for _ in 0..<hz/8 {step(2,true)}
+                for _ in 0..<hz/8 {step(0,true)}
+                if mode=="free" {precondition(trial>0 && trial<usual,"deceleration should shorten travel")}
+                else {precondition(usual==trial)}
+                for n in 0..<hz/2 {step(-1,false,n==0)}
+            }
+        }
+    }
+}
+print("Landing aim keeps the start, stop and gesture paths intact")
+
+// A sideways adjustment or a new start from rest after decelerating
+// must not inherit a reduced gain, even while the old mean is large.
+for hz in [104,167,208,416] {
+    var landing=WandLandingAim()
+    func share(_ x:Double,_ y:Double)->Double {
+        landing.share(x:x,y:y,seconds:1.0/Double(hz),blend:max(0,min(1,(abs(x)-2)/16)),
+                      broad:18,currentX:x,currentY:y)
+    }
+    for i in 0...hz {precondition(share(45*Double(i)/Double(hz),0)==1)}
+    precondition(share(2,0)<0.8)
+    precondition(share(0,0.2)==1)
+    for _ in 0..<hz {precondition(share(0,0.2)==1)}
+    for _ in 0..<hz {precondition(share(-45,0)==1)}
+    precondition(share(-1,0)<0.8 && share(0,0)==1 && share(-0.1,0)==1)
+    for i in 0..<hz {precondition(share(i%2==0 ? 5 : -5,0)==1)}
+}

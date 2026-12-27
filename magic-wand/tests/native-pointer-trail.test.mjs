@@ -753,8 +753,8 @@ extension WandPaintedLight {
     }
     static func testElements() {
         let origin = CGPoint(x: 330, y: 180)
-        func brush() -> WandPaintedLight {
-            let brush = WandPaintedLight(charged: true, expanding: true, jet: true, elemental: true)
+        func brush(current: Bool = false) -> WandPaintedLight {
+            let brush = WandPaintedLight(charged: true, expanding: true, jet: true, elemental: true, closeSpray: current, stories: current)
             brush.seed = 572; brush.texture = 20; brush.crestAt = 280
             return brush
         }
@@ -784,6 +784,51 @@ extension WandPaintedLight {
             }
             single.advance(1)
             precondition(single.empty && single.frame().extent.isNull)
+        }
+        // Same seed and age, V9 vs Latest. Guard the inward blue strike,
+        // not just its peak intensity or outer bounds.
+        let oldBlue = brush(current:true), newBlue = brush(current:true)
+        oldBlue.click(origin,kind:.electricity)
+        newBlue.click(origin,kind:.electricity,count:1)
+        for _ in 0..<28 {
+            let a = oldBlue.frame(), b = newBlue.frame()
+            precondition(a.extent == b.extent && a.white == b.white)
+            for i in 0..<4 {
+                precondition(a.bands[i] == b.bands[i] && a.penumbra[i] == b.penumbra[i] && a.corona[i] == b.corona[i])
+            }
+            oldBlue.advance(0.015)
+            newBlue.advance(0.015)
+        }
+        for kind:WandTrailElement in [.electricity,.fire,.nature] {
+            let impacts=brush(current:true)
+            var powers:[CGFloat]=[]
+            for n in 1...3 {
+                impacts.click(origin,kind:kind,count:n)
+                precondition(impacts.strikes.count==1 && impacts.strikes.last!.count==n)
+                powers.append(impacts.strikes.last!.power)
+                for _ in 0..<8 {
+                    let frame=impacts.frame()
+                    precondition(!frame.extent.isNull)
+                    if kind == .fire {
+                        // Only the little embers leave the click. Even at full
+                        // height the broad plumes stay attached to the strike.
+                        let plume = frame.tube(4).body.boundingBoxOfPath
+                        precondition(plume.width > 28 && plume.maxY >= origin.y - 21 && plume.minY >= origin.y - 110)
+                    }
+                    for i in 0...6 { precondition(!frame.tube(i).body.contains(origin)) }
+                    impacts.advance(0.015)
+                }
+            }
+            precondition(powers[0] < powers[1] && powers[1]<powers[2])
+            if kind != .electricity { precondition(powers[0]*1.6 < powers[1]) }
+            impacts.advance(0.39)
+            if kind == .fire {
+                let f=impacts.frame()
+                precondition(!f.heat.isEmpty || !f.fire[0].isEmpty)
+                precondition(impacts.strikes.last?.p==origin)
+            }
+            impacts.advance(1)
+            precondition(impacts.empty)
         }
         let times = [50,100,200].map { (length: Int) -> CGFloat in
             let pen=brush()
@@ -871,7 +916,7 @@ extension WandPointerTrail {
         configure(allowed: true, recording: false, touching: true, mix: .init())
         click(at: p)
         let impacts = inbox.compactMap { event -> WandTrailElement? in
-            if case let .impact(_, element) = event { return element }
+            if case let .impact(_, element, _) = event { return element }
             return nil
         }
         precondition(impacts == [.nature, .fire, .water, .water, .electricity])
@@ -894,7 +939,7 @@ extension WandPointerTrail {
         precondition(sparkAt?.start == started)
         live(true,true); precondition(!recording && sparkAt == nil)
         click(at:p)
-        guard case .impact(_, .nature) = inbox.last else {preconditionFailure("HUD wins over voice")}
+        guard case .impact(_, .nature, _) = inbox.last else {preconditionFailure("HUD wins over voice")}
         live(true); precondition(recording && sparkAt == nil)
         live(false); live(true); precondition(sparkAt != nil)
         externalPointer(at:replayTime); precondition(sparkAt == nil && wandPoint == nil)

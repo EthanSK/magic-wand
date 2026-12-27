@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
@@ -1246,6 +1246,14 @@ function createFeatureCard(flag){
     use.setAttribute('href','#icon-'+flag.id);svg.append(use);card.append(svg);
   }
   const status=document.createElement('div');status.className='feature-status';
+  for(const kind of flag.impact){
+    const tag=document.createElement('button');
+    tag.type='button';tag.className='impact-badge';tag.textContent=kind;
+    tag.dataset.impact=kind;
+    tag.setAttribute('aria-label',kind+' · '+flag.name);
+    bindFeatureHint(tag,()=>impactHint(node.flag,kind),true);
+    status.append(tag);
+  }
   if(flag.diagnostic){
     const tag=document.createElement('button');
     tag.type='button';tag.className='debug-badge';tag.textContent='Debug';
@@ -1384,7 +1392,7 @@ function filterFeatures(){
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
-    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,flag.experiment&&'Experimental',flag.diagnostic&&'Debug',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,...flag.impact,flag.experiment&&'Experimental',flag.diagnostic&&'Debug',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
     if(card.hidden&&activeHint&&card.contains(activeHint))hideFeatureHint();
     if(!card.hidden){shown++;if(flag.older)older++;if(flag.bad)bad++;}
   }

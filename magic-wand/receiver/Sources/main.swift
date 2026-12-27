@@ -133,6 +133,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
+    private lazy var previousStoryTrail=WandPointerTrail(jet:true, elemental:true, selection:true, stories:true, counted:false, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var storyTrail=WandPointerTrail(jet:true, elemental:true, selection:true, stories:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var selectionTrail=WandPointerTrail(jet:true, elemental:true, selection:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var elementTrail=WandPointerTrail(jet:true, elemental:true, readRange: WandScrollRange.Probe(trackContent:true).read)
@@ -606,7 +607,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .landingAim, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldExit != debugControlFlags[.writingDoubleClickExit] {
@@ -724,6 +725,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         hasNativeDragging=settings.sessionFlag(.nativeDragging, otherwise: saved["nativeDragging"] as? Bool ?? true)
         hasHeldScrolling=settings.sessionFlag(.heldScrolling, otherwise: saved["heldScrolling"] as? Bool ?? true)
         motionFilter.hasPointerAcceleration=settings.sessionFlag(.pointerAcceleration, otherwise: saved["pointerAcceleration"] as? Bool ?? true)
+        motionFilter.hasLandingAim = isSense && debugControlFlags[.landingAim] == true
         heldScroll.sustained.hasSmoothing=settings.sessionFlag(.heldScrollSmoothing, otherwise: saved["heldScrollSmoothing"] as? Bool ?? WandSetting.heldScrollSmoothing.defaultFlag)
         let touch=settings.sessionFlag(.touchToMove, otherwise: saved["touchToMove"] as? Bool ?? true)
         if pointerInputPolicy.touchGateEnabled != touch {
@@ -927,7 +929,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true)
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : storyTrail) : nil
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
@@ -2207,7 +2209,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             resizeCounts["skipped."+reason,default:0]+=1
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
-        WandProbeWindow.inspect(at:point,on:holdTargetQueue) { [weak self] windows in
+        WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam) { [weak self] windows in
             let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options)
             // Two Chrome hits timed out before reading any roles. A blank
             // answer mustn't turn a beam drag into history navigation. Try
@@ -2282,6 +2284,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         guard let pid=WandProbeWindow.owner(at:point,windows:windows),
               pid != getpid() || Thread.isMainThread else { return finished("no-window") }
+        if pid==getpid(), contextual, options.beam, windows.first(where:{$0.frame.contains(point)})?.debugDrag == true {
+            probe.debugBeam=true
+            probe.bundleIdentifier=Bundle.main.bundleIdentifier ?? "unknown"
+            return finished("web-hit")
+        }
         let application=AXUIElementCreateApplication(pid)
         let hitBudget = deadline - ProcessInfo.processInfo.systemUptime
         guard hitBudget > 0 else { return finished("budget") }
@@ -3439,13 +3446,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
             if event==nil {nativeClicks.cancel()}
             event?.post(tap:.cghidEventTap)
+            // Ethan wants to see a double click while the second press
+            // is still down. The number already sent to macOS is the only
+            // authority. Never infer a count from motion or pending taps.
+            if button == .left, down, event != nil, op1Tap || count > 1 {
+                WandPointerEffects.sink?.click(at:point,count:count,tap:op1Tap)
+            }
             if button == .left && !down { WandPointerEffects.sink?.endSelection() }
             // Compare only the point sent for an accepted physical tap. Exclude
             // native drags, shortcuts, automatic clicks and failed event creation.
             if op1Tap,button == .left,down,let event {
                 let sent=ProcessInfo.processInfo.systemUptime
                 WandInputTiming.shared.postedTap(at:sent)
-                WandPointerEffects.sink?.click(at:point)
                 if let result=op1Aim?.posted(event.location,at:sent) {
                     aimFeedback.showClickAim(result)
                 }

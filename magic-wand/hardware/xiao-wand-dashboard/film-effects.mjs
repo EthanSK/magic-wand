@@ -264,6 +264,16 @@ function capture(c,effect,t,id,action){
 
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
+  if(id==='landing-aim'){
+    grid(c);
+    const start=73,goal=371;
+    const x=action==='fast'?start+220*u:action==='point'?293+65*u:action==='slow'?358+13*u:goal;
+    cross(c,goal,251,28);
+    line(c,start,251,x,251,cyan,3);
+    for(const mark of [73,183,293,330,358,366,371])if(mark<=x)dot(c,mark,251,4,gold);
+    pointer(c,x,251);
+    return;
+  }
   if(effect==='light'||id==='touch-light'){
     const key=effect==='contact'?'press':action==='touch'?'touch':action==='click'?'touchAndPress':'press';
     const tint=id==='rainbow-shot'?'hsl('+((210+400*t)%360)+' 95% 68%)':
@@ -288,7 +298,7 @@ function press(c,effect,t,id,action){
     pointer(c,96+268*u,252);
     return;
   }
-  cross(c,238,252,58);
+  if(id!=='pointer-trail'||effect!=='click')cross(c,238,252,58);
   let x=238,y=252;
   if(effect==='aim'&&action!=='release'){
     x-=143*(1-u);
@@ -303,6 +313,19 @@ function press(c,effect,t,id,action){
   }
   if(effect==='click'||effect==='contact'){
     const count=action==='triple'?3:action==='double'?2:1;
+    if(id==='pointer-trail'){
+      // The latest click replaces the previous mark. Leave the middle clear.
+      const active=Math.min(count,Math.max(0,Math.floor((t-.17)*2*count)+1));
+      if(active===1)pulse(c,x,y,phase(t,.17,.52),5,cyan);
+      if(active>1){
+        const age=phase(t,.17+(active-1)/count*.5,1);
+        for(const side of [-1,1])for(let i=0;i<active;i++){
+          const a=side*Math.PI/2;
+          if(age<1)arc(c,x,y,28+14*i+32*age,a-.87,a+.87,cyan,5*(1-age*age));
+        }
+      }
+      pointer(c,x,y);return;
+    }
     for(let i=0;i<count;i++){
       const p=phase(t,.13+i*.23,.46+i*.23);
       pulse(c,x,y,p);
@@ -324,23 +347,21 @@ function controls(c,effect,t,id,action){
     return;
   }
   if(id==='smooth-hud'){
-    // Ethan: a sideways start should not decide the first item at the ring.
-    // Use a continuous path across the four beats, with no simulated click.
-    const reach=action==='slow'?.5*u:action==='point'?.5+.5*u:action==='shake'?1:0;
-    const angle=action==='slow'?-.52:action==='point'?-.52*(1-u):action==='shake'?.09*Math.sin(8*t):0;
-    const target=reach===0?-1:reach<.75?11:0;
-    const x=240,y=265;
+    // Ethan asked to smooth only the live stretch of the highlight. The
+    // same card remains lit, and the centre line follows the same motion.
+    const x=240,y=265,swing=action==='point'||action==='slow';
+    const aim=swing?Math.sin(Math.PI*u):0;
+    const stretch=action==='slow'?aim:Math.round(aim*5)/5;
     ring(c,x,y,123,edge,2);
     for(let i=0;i<12;i++){
       const a=i*Math.PI/6,px=x+Math.sin(a)*123,py=y-Math.cos(a)*123;
-      const lit=i===target;
-      panel(c,px-20,py-17,40,34,9,lit?'#644525':slate,lit?gold:edge,lit?5:2);
-      line(c,px-7,py,px+7,py,lit?gold:edge,4);
+      panel(c,px-20,py-17,40,34,9,i?slate:'#644525',edge,2);
+      line(c,px-7,py,px+7,py,i?edge:gold,4);
     }
-    const px=x+Math.sin(angle)*123*reach,py=y-Math.cos(angle)*123*reach;
-    line(c,x,y,px,py,cyan,4);
+    panel(c,x-24+6*stretch,y-144,48+18*stretch,42,13,null,white,5);
+    line(c,x,y,x+20*aim,y-120,cyan,4);
     dot(c,x,y,6,cyan);
-    ring(c,px,py,10,cyan,4);
+    ring(c,x+20*aim,y-120,9,cyan,4);
     return;
   }
   if(effect==='hud'){

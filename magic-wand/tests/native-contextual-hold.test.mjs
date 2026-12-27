@@ -22,7 +22,7 @@ test('mouse-button hold scrolls scroll areas, drags draggable targets and never 
  const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
 struct WandProbeWindow {
- static func inspect(at:CGPoint,on worker:DispatchQueue,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
+ static func inspect(at:CGPoint,on worker:DispatchQueue,debug:Bool,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
 }
 func AXIsProcessTrusted()->Bool {true}
 func CGMainDisplayID()->Int {1}
@@ -146,6 +146,9 @@ precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,c
 precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .drag)
 let noExtras=WandHoldTargetProbe.Options(header:false,controls:false,notifications:false,beam:false)
 precondition(WandHoldTargetProbe(options:noExtras,roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .unknown)
+precondition(WandHoldTargetProbe(stop:"web-hit",debugBeam:true).target == .noScroll)
+precondition(WandHoldTargetProbe(stop:"web-hit",debugBeam:false).target == .unknown)
+precondition(WandHoldTargetProbe(options:noExtras,stop:"web-hit",debugBeam:true).target == .unknown)
 precondition(WandHoldTargetProbe(options:noExtras,roles:["AXButton","AXWebArea"],stop:"boundary",debugBeam:true).target == .scroll)
 for role in ["AXSlider","AXValueIndicator","AXScrollBar","AXNotificationCenterBanner"] {
  precondition(WandHoldTargetProbe(roles:[role]).target == .drag)
@@ -606,7 +609,7 @@ do {
   precondition(!moves(30,start+0.12,fresh:true) && !moves(30,start+0.13) && !moves(-25,start+0.14))
  }
  precondition(h.counts==[1,1,1,1,3,3] && h.buttons==0)
- precondition(!moves(2,0.749,fresh:true) && moves(2,0.751,fresh:true),"the triple holds for 300 ms, then lets go")
+ precondition(!moves(2,0.649,fresh:true) && moves(2,0.651,fresh:true),"the last release renews 200 ms of pointer protection")
  tap(1)
  let stroke=(0..<6).map{moves(30,1.13+Double($0)*0.01,fresh:$0==0)}
  precondition(!stroke.contains(true),"a straight flick cannot escape between taps")

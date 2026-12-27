@@ -1,5 +1,15 @@
 # Verified lessons
 
+## 2026-12-27 — Check a cold reader and the word on screen
+
+A synthetic word can pass with a warm Vision reader even though the first
+real attempt times out. A CPU preference did not prevent the framework
+from spending over 30 seconds compiling. Start preparation off the input
+and UI threads with a synthetic shape. Time recognition separately and
+keep the original strokes and first vote when trying another view of joined
+letters. Verify the word in the preview before claiming recognition.
+A status message once hid a successful result.
+
 Ethan renamed the three grip buttons on 30 October 2026: Bottom is now the mouse button,
 Middle the HUD button and Top the speech button. Lessons below keep the names used when they
 were recorded.

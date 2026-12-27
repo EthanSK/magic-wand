@@ -104,8 +104,8 @@ const DELAYS = Object.freeze({
     "Late moves only","+0–50 ms","Late steps need time to play in order.","On-time moves do not wait. This can add up to 50 ms after a stall. It replaces output smoothing and catch-up."],
   dropJoltGuard:['35 ms on contact · 120 ms on release','Overlaps click protection','Watch for a dip on contact or a bump up on release. Ignore up to 16 ms of that bump, even if it’s sharp. The click and drop happen immediately.',
     "Contact or release","+0 ms to drop","These are the brief moments when your thumb can tip the Wand. The pointer never waits for a future touch.","Only the brief vertical bump is ignored. It is never played back. With Touch to move on, lifting already stops the pointer. This cannot undo motion that happened before the pad reported a change."],
-  buttonJoltGuard:['50 ms on press · 70 ms on release · up to 300 ms after a tap · 220 ms on a repeat press','Overlaps the hold decision','A tap takes effect immediately. A short move after a tap or at the start of a repeat press can be ignored.',
-    "After taps","+0 ms to click · up to 300 ms to move","An accidental bump can split one triple click into separate clicks. The pointer stays on target while you tap.","The release guard fits inside 300 ms. A repeat press starts its own window of up to 220 ms. A longer stroke breaks through, but a small selection can lose its first movement. The Wand discards blocked movement. Scrolling stays responsive."],
+  buttonJoltGuard:['50 ms on press · 70 ms on release · up to 200 ms after a tap · 220 ms on a repeat press','Overlaps the hold decision','A tap takes effect immediately. A short move after a tap or at the start of a repeat press can be ignored.',
+    "After taps","+0 ms to click · up to 200 ms to move","An accidental bump can split one triple click into separate clicks. The pointer stays on target while you tap.","The release guard fits inside 200 ms. A repeat press starts its own window of up to 220 ms. A longer stroke breaks through, but a small selection can lose its first movement. The Wand discards blocked movement. Scrolling stays responsive."],
   heldScrolling:['220 ms to tell a tap from a hold','Overlaps click protection','Both start at the press. A clear scroll can start sooner. Slow movement can take longer to recognise.',
     "Start of a hold","Up to +220 ms","The same button can click, drag or scroll. Moving clearly in one direction helps the Wand decide earlier.","Both clocks start when you press. This compares the usual hold threshold with any overlapping press guard. Movement may still be too small to recognise."],
   tapToClick:['200 ms of stillness','Can follow pointer smoothing','A fast stop can click sooner. This only affects automatic clicks.',
@@ -139,7 +139,7 @@ function timingFor(setting,active,values){
 }
 // Pointer filtering replaces this whole set. The inactive reason below
 // uses the same list, so the links and the explanation can't disagree.
-const directControls=['smoothing','stillness','output-interpolation','acceleration','sensor-step-limit','fractional-steps'];
+const directControls=['landing-aim','smoothing','stillness','output-interpolation','acceleration','sensor-step-limit','fractional-steps'];
 // Ethan: the part of a timing badge that names another flag is its own link.
 // Point to card IDs, never to words in the copy. "Scroll smoothing" means
 // scroll-smoothing (an average of hand speed that runs before the curve).
@@ -172,6 +172,9 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798335800,'jolt','Move again 200 ms after a tap. Double and triple clicks still have 300 ms.'],
+  [1798335799,'ink-reader','The second reader starts getting ready as soon as you turn it on. It checks joined letters a second way.'],
+  [1798333694, 'landing-aim'],
   [1798329700, 'live-voice voice-notice'],
   [1798332676, 'smooth-hud'],
   [1798332100, 'held-shortcuts'],
@@ -213,25 +216,49 @@ const addedAt=new Map([
 ].flatMap(([seconds,ids])=>ids.split(' ').map(id=>[id,seconds*1000])));
 // Last moved to More first. Keep this separate from the date a flag
 // was introduced, the user's own pinned order and the native defaults.
-export const movedToMore=['hud-aim','held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+export const movedToMore=['landing-aim','hud-aim','held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
 // Ethan wants new features marked Experimental until explicitly accepted.
 // A default, a pin, or a positive rating says nothing about trial status.
 // Keep the pre-trial controls here so even a brand-new ID gets the badge.
 const establishedFlags=new Set((
+  // On 27 Dec Ethan accepted the existing More list. These were the last
+  // nine trials in those 48 cards. New arrivals in More are still trials.
+  'native-curve hud-colours op1-aim shot-preview elevation-gain resume-hud move-hud free-aim slow-aim '+
   'pointer-trail press-point hud-aim smoothing scroll early-scroll single-resize scroll-smoothing pad-free-double scroll-direction-lock desk-calibration '+
   'gyro-rotation upward-aim header-drag control-drag beam-drag playback rotation flick auto-click acceleration native-triple '+
   'touch drag guide touch-light touch-centre hud-right-click screenshot held-hud-pointer scroll-latch fractional-steps '+
   'circle-shot shot-cursor swap quiet-hold output-interpolation catchup hud-touch rainbow-shot review-axis inversion smooth-page sensor-step-limit'
 ).split(' '));
+// Ethan: distinguish a visual change from a change to how the Wand works.
+// Classify the feature itself, independently of its placement or trial status.
+const visual=['Visual'],behaviour=['Behaviour'],both=['Visual','Behaviour'];
+const visualChanges=new Set([
+  'pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice',
+  'hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot'
+]);
+const mixedChanges={
+  'hud-follow-up':['An arc marks an item that keeps the HUD open.','Select All leaves the HUD open so you can choose another action.'],
+  'move-hud':['The HUD stays where you place it.','Drag a card to move the HUD. Double-click without dragging to reset its position.'],
+  'shot-cursor':['You can see the pointer as you draw.','The saved screenshot includes the pointer if it falls inside your selection.']
+};
+function flagImpact(id){
+  return mixedChanges[id]?both:visualChanges.has(id)?visual:behaviour;
+}
+export function impactHint(flag,kind){
+  const mixed=mixedChanges[flag.id];
+  if(mixed)return [kind+' · '+flag.name,mixed[both.indexOf(kind)]];
+  return [kind+' · '+flag.name,kind==='Visual'?'Only what you see changes. The controls work the same way.':'This changes how the Wand works.',flag.note];
+}
 const experiments={
   'live-voice':'While recording, speak quietly and then louder. Compare the red light and the flames.',
   'voice-notice':'If Agent Flow is closed, press the speech button. A notice tells you how to try again.',
-  'smooth-hud':'Start slightly to the left and aim straight up. Near the ring, the highlight can move to the top item sooner. Turn this off if you prefer the original feel.',
+  'smooth-hud':'Aim at one item, then lean slightly towards its neighbour. Compare how the outline stretches with this on and off. The same movement selects the same item.',
   'held-shortcuts':'Hold the left button until Home opens. Keep holding it and click the mouse button. Current app opens and the highlighted Home command stays untouched.',
   'ink-exit':'Open Draw to Text, write a word and double-click the HUD button. The page closes without sending the word.',
   'ink-screenshot':'Write half a word, take a screenshot, then finish the word.',
   'ink-history':'Write a test word. Adding another stroke updates that attempt. Turning this off deletes the saved attempts.',
   'ink-reader':'Write a word in one stroke. If the first reader returns nothing, check the preview before you submit.',
+  'landing-aim':'Sweep towards a small button, then slow your hand to line up the last few points. Turn this off if you prefer the usual sensitivity as you slow down.',
   'free-aim':'Aim at a small button. Move towards it slowly, then change direction slightly. Compare the last few points with this off.',
   'slow-aim':'Move slowly toward a small target. Compare how far the pointer gets with this on and off.',
   'move-hud':'Drag a card to an empty part of your screen. Double-click the HUD to return it to the bottom.',
@@ -295,6 +322,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798333694,'pointer-trail','Two arcs on each side confirm a double click. Three confirm a triple click. A single click keeps the same blue lightning.'],
   [1798330700,'pointer-trail','Keep circling to build a storm, a forest or a solar system. The longer you circle, the longer it takes to fade.'],
   [1798329300,'pointer-trail','Purple dots mark a selection drag over the coloured streams. In Debug the beam follows the same colours.'],
   [1798329300,'free-aim','Small movements count towards a slow drag, even before you pick up speed.'],
@@ -408,7 +436,8 @@ const purposes=Object.freeze({
   "update-room":"You wanted a clear sign that the view is updating when the page changes underneath you.",
   "live-voice":"A quiet part of a recording could leave the red light appearing almost still. You wanted the light and fire to respond as you speak.",
   "voice-notice":"Several button presses during an Agent Flow update gave no sign that recording had not started.",
-  "smooth-hud":"A small sideways movement as the HUD opened could leave the item beside your target highlighted.",
+  "landing-aim":"You wanted a little more control when slowing down to line up a small target.",
+  "smooth-hud":"You liked how the HUD selected items and wanted the outline to move more smoothly as you aim.",
   "held-shortcuts":"You wanted both shortcuts to work for as long as you hold the first button.",
   "ink-exit":"You wanted to leave Draw to Text without reaching for the close button.",
   "ink-history":"A failed word was hard to investigate because the strokes disappeared when you closed Draw to Text.",
@@ -434,7 +463,8 @@ const purposes=Object.freeze({
 const decisionHistory=Object.freeze({
   'live-voice':['27 Dec 2026 · You asked for an optional link to the recording volume in Agent Flow.'],
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
-  'smooth-hud':['27 Dec 2026 · You wanted to compare the first selection with the original behaviour. Off by default.'],
+  'landing-aim':['27 Dec 2026 · On for a trial. You wanted smaller steps as you slow down at the end of a move.'],
+  'smooth-hud':['27 Dec 2026 · You asked for a smoother highlight with the same selection behaviour. Off by default.'],
   'held-shortcuts':['27 Dec 2026 · You wanted to switch from Home to Current app or start a screenshot even after a long hold.'],
   'ink-exit':['27 Dec 2026 · You asked for a double-click on the HUD button to close Draw to Text.'],
   'ink-history':['26 Dec 2026 · You wanted to keep just the last few attempts for debugging and clear older ones automatically.'],
@@ -442,7 +472,7 @@ const decisionHistory=Object.freeze({
   'ink-reader':['26 Dec 2026 · The first reader failed on a test word. The second reader is a trial.'],
   'free-aim':['26 Dec 2026 · A slow curve could stop partway through. You wanted fine aim to follow your hand around the bend.', "26 Dec 2026 · On for trials. You wanted to steer around a small target without adding back movement in the old direction."],
   'move-hud':['26 Dec 2026 · Holding a card could scroll instead. You wanted both the first and second press to let you move it.', "25 Dec 2026 · On. Drag the menu out of the way and double-click to reset it."],
-  'pointer-trail':['27 Dec 2026 · You wanted each circle to keep changing the scene, and light to shoot past a turn even without a spell.', '26 Dec 2026 · Rough circles lost their charge. You wanted them to keep building and quick sweeps to light up the line you drew.', '26 Dec 2026 · You wanted fire to look different from the blue streams. Lift your thumb for flames and touch the pad to keep the tip clear.', '26 Dec 2026 · You saw fire on your regular mouse. Recording now turns a moving Wand trail red and the fire fades when you stop.', '26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
+  'pointer-trail':['27 Dec 2026 · You wanted to see when a double or triple click registered, before you finish dragging.', '27 Dec 2026 · You wanted each circle to keep changing the scene, and light to shoot past a turn even without a spell.', '26 Dec 2026 · Rough circles lost their charge. You wanted them to keep building and quick sweeps to light up the line you drew.', '26 Dec 2026 · You wanted fire to look different from the blue streams. Lift your thumb for flames and touch the pad to keep the tip clear.', '26 Dec 2026 · You saw fire on your regular mouse. Recording now turns a moving Wand trail red and the fire fades when you stop.', '26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
   'press-point':['25 Dec 2026 · On. Remember the press position and wait for release so a scroll or shortcut cannot accidentally click the app.'],
   "smoothing": [
     "29 Oct 2026 · Approved smoothing to steady jagged pointer movement.",
@@ -709,9 +739,10 @@ export function switchHint(flag){
 }
 
 export function featureHint(flag){
+  const tip=!flag.experiment&&!flag.version?.value&&experiments[flag.id];
   const heading=flag.state==='on'?'On':flag.state==='off'?'Off':flag.state==='inactive'?'Inactive':'Waiting for the receiver';
   const timing=flag.delay ? (flag.state==='on'?'':flag.selected?'When active · ':'If on · ')+flag.delay.badge : '';
-  return [...new Set([heading+' · '+flag.label,flag.note,flag.version?.summary,'How it works',flag.processingPath,flag.reason&&'When it works',flag.reason,flag.bad&&'Why it was marked bad',flag.bad,'Why it’s here',purposes[flag.id],flag.delay&&'Timing',flag.delay?.detail,flag.delay?.why&&'Why it takes time · '+flag.delay.why,timing,flag.delay?.combines].filter(Boolean))];
+  return [...new Set([heading+' · '+flag.label,flag.note,flag.version?.summary,'How it works',flag.processingPath,tip&&'How to try it',tip,flag.reason&&'When it works',flag.reason,flag.bad&&'Why it was marked bad',flag.bad,'Why it’s here',purposes[flag.id],flag.delay&&'Timing',flag.delay?.detail,flag.delay?.why&&'Why it takes time · '+flag.delay.why,timing,flag.delay?.combines].filter(Boolean))];
 }
 
 // Explain what a person will notice first. Keep the switch and its explanation together. — GPT-6.3 Astra
@@ -724,6 +755,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "screenshotCursor": "The pointer stays at the starting point as the pen moves. With this on, it appears in the image only if it’s inside the area you draw.",
   "holdingStillDetection": "You can start slowly, even with a little wobble. Once you’re moving, the Wand follows how far you get, even around a bend. It settles when you stop or wobble around one spot. The last 60 ms help the Wand decide, with no extra wait to keep going. Movements smaller than a pixel can add up. Off lets hand wobble through too.",
   "pointerFiltering": "It follows the direction you’re aiming and softens movement across it. You can still turn quickly. Switch it off to use the individual controls, including Pointer smoothing.",
+  "landingAim":"As your hand slows after a faster move, the pointer travels less with each small turn. It uses your speed, so it works anywhere on screen. Starting slowly feels the same. It never waits or adds back earlier movement.",
   "pointerAcceleration": "More work per step. Off gives you the same sensitivity at every speed.",
   "heldScrollSmoothing": "Off uses your current speed. This setting only affects scrolling.",
   "pointerPlayback": "Off sends each movement as it arrives unless another output option is on.",
@@ -744,21 +776,21 @@ export const FEATURE_PROCESSING_PATHS = {
   "hudRightClick": "With the HUD already open, a double-click closes it.",
   "scrollDirectionLock": "Off lets you turn a page scroll into a sideways swipe during the same hold.",
   "updateRoom":"A new Debug version briefly replaces the sky with a white room. You can still use the controls. Reduce Motion keeps the scene still.",
-  "smoothHUDSelection":"On the last quarter of the way to the ring and when you first reach it, the nearest item follows where you’re aiming now. After that, small wobbles have the usual protection. Off keeps the original first selection. Your HUD sensitivity stays the same.",
+  "smoothHUDSelection":"On smooths the way the outline stretches as you aim. Off follows each movement directly. Both select the same item at the same time. Your HUD sensitivity stays the same. Reduce Motion skips the animation.",
   "customHUDAim": "On by default at 125%. Turn it off to use 100% without losing the percentage you saved. The pointer, volume and zoom keep their usual speed.",
   "keepFollowUpsOpen": "On by default. A menu you already left open stays open either way.",
   "recordingLevel":"Agent Flow shares a volume reading while recording. The Wand receives no audio or words and saves no levels. In silence or without a fresh reading, the light stays dim and steady. Requires Match the light to your speed and independent recording lights.",
   "speechUnavailable":"If the Wand cannot reach Agent Flow, a brief notice tells you to open it. Your button press is never saved for later. Agent Flow handles its own startup notices.",
-  "heldShortcuts":"Hold the left button and click the mouse button to open Current app. Use the right button instead for a screenshot. Keep holding the first button until you click. If Agent Flow has started recording, it keeps recording. You can still press the mouse button first. Turn this off to bring back the 80 ms limit when you press a side button first.",
+  "heldShortcuts":"Hold the left button and click the mouse button to open Current app. Use the right button instead for a screenshot. Keep holding the first button until you click. If Agent Flow has started recording, it keeps recording. If you press the mouse button first, press the other button within 80 ms. Turn this off to bring back the 80 ms limit when you press a side button first.",
   "writingDoubleClickExit":"Double-click the HUD button to close Draw to Text without sending your draft. A single press still works straight away. Holding the button or drawing between presses cancels the double-click.",
   "writingScreenshots":"During Draw to Text, press the mouse and speech buttons together. You can press the mouse first. The shortcut removes the mark from that press. Your pen lifts and your draft stays open. Finish or cancel the screenshot to write again.",
   "writingHistory":"Keep up to five attempts on this Mac for up to a day. Each includes your pen strokes and the text the reader found. Turning this off deletes the saved attempts.",
-  "localInkReader":"If PencilKit returns no words, Apple Vision tries to read a picture of just the ink on this Mac. Check the preview before you submit.",
+  "localInkReader":"If PencilKit returns no words, Apple Vision checks the ink on this Mac. It also checks a second shape for joined letters. The first read can take longer while Vision starts. Check the preview before you submit.",
   "activityPulses":"Blue brightens as the pointer speeds up and pulses as you scroll. Green brightens when you start aiming in the HUD or choose an item. With Light up as you speak on, red follows your voice. Choose V1 for the previous recording pulse.",
   "freeAimCorrections":"With Holding still detection on, trace a slow U around a small target. Each step follows your hand as it turns. A slow, steady second press and drag can start a selection sooner. A movement smaller than one pointer step can take several readings to show. It adds no wait or extra distance. You may see more hand shake. Turning this on switches off Recover slow starts.",
   "slowAimRecovery":"Holding still detection can mistake the first part of a slow move for shake. Turn this on to add back up to 8 points as you keep moving in that direction. Leave it off for small corrections near a target. Holding still detection can still filter sideways shake either way. Turning this on switches off Fine aim in any direction.",
   "movableHUD":"Drag a card with the Wand or mouse. The menu remembers where you put it. Double-click without moving to reset on release. Off lets clicks pass through to the app behind it.",
-  "pointerTrail":"Drag for a stronger trail. After a sweep the light spreads along the path. Keep drawing loose circles for a storm, a solar system while recording or a forest with the HUD open. The HUD takes priority. Shake the Wand back and forth to send light past each turn. Scrolling sends out ripples. While recording, the trail turns red. Lift your thumb and flames rise above the pointer, even when it’s still. Touch the pad to aim again. Moving your mouse or using your trackpad clears the effect. Tap, press again and drag. Purple dots follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Blue waves show scroll input. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
+  "pointerTrail":"Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. Drag for a stronger trail. After a sweep the light spreads along the path. Keep drawing loose circles for a storm, a solar system while recording or a forest with the HUD open. The HUD takes priority. Shake the Wand back and forth to send light past each turn. Scrolling sends out ripples. While recording, the trail turns red. Lift your thumb and flames rise above the pointer, even when it’s still. Touch the pad to aim again. Moving your mouse or using your trackpad clears the effect. Tap, press again and drag. Purple dots follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Blue waves show scroll input. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
   "relativeScrollBrake": "On by default when Ease back to slow down is on. Speed up on the way back to reverse quickly. The Wand compares your movement with your first stroke, even after a pause. On Latest, a steady rise towards that speed can turn the page a little sooner. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
@@ -789,7 +821,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "fractionalPointer": "Off drops the fraction left after each movement. Very small moves can disappear.",
   "longGapProtection": "On counts at most 25 ms of a 50 ms gap at the usual limit. That can shorten a steady move. Off counts the full gap, which can overshoot if your speed changed. Neither waits for a reading.",
   "dropJoltGuard": "On release, a sharp kick straight up is ignored for up to 16 ms, a kick at 30° for 8 ms and a sideways move for none. Keep clicks steady handles the longer pause between taps. Up means up on screen, even when you twist the Wand. It never delays the drop.",
-  "buttonJoltGuard": "After each tap the pointer stays put for up to 300 ms. The start of a repeat press is protected for up to 220 ms. Between taps, move about 8° to take control. On the next press, a short, steady movement can start a fine drag from where you are. The Wand discards the first tiny movement so the pointer won’t jump. Holding still detection handles tiny movements while aiming. Better double tap detection only helps you centre the pointer. A single sharp jolt is ignored. Off lets you drag immediately.",
+  "buttonJoltGuard": "After each tap the pointer stays put for up to 200 ms. The next click can still count for 300 ms. The start of a repeat press is protected for up to 220 ms. Between taps, move about 8° to take control. On the next press, a short, steady movement can start a fine drag from where you are. The Wand discards the first tiny movement so the pointer won’t jump. Holding still detection handles tiny movements while aiming. Better double tap detection only helps you centre the pointer. A single sharp jolt is ignored. Off lets you drag immediately.",
   "swapBottomKeys": "Off restores the bottom-left HUD and bottom-right Agent Flow buttons."
 };
 
@@ -888,7 +920,7 @@ export function receiverFeatures(actions,ageMs=0){
     const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
-  const keys={"live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+  const keys={"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
@@ -901,6 +933,7 @@ export function receiverFeatures(actions,ageMs=0){
     const reason=!available?'Waiting for the receiver':!live?'Applies when the Wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
       !sense&&inactive?'This feature needs a Sense Wand.':
       !direct&&directControls.includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
+      id==='landing-aim'&&inactive?(facts.pointerFiltering||control.values?.pointerFiltering?'Turn off Pointer filtering to use the direct pointer controls.':'Turn on Speed response first.'):
       id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
       id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
       id==='auto-click'&&inactive?'Stop to click needs Control V2 or later.':
@@ -929,7 +962,7 @@ export function receiverFeatures(actions,ageMs=0){
       playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
     const bad=BAD_REASONS[setting],good=GOOD_REASONS[setting];
     const delay=timingFor(setting,state==='on',control?.values);
-    return {id,scrollPeers:scrollPeers[id],name:label,label:bad?'(Bad) '+label:good?'(Good) '+label:label,bad,good,delay,diagnostic:diagnosticHelp[id],experiment:experimentHelp(id,label,note),accessibility:accessibility[id],state,processingPath:[FEATURE_PROCESSING_PATHS[setting],touch&&({
+    return {id,impact:flagImpact(id),scrollPeers:scrollPeers[id],name:label,label:bad?'(Bad) '+label:good?'(Good) '+label:label,bad,good,delay,diagnostic:diagnosticHelp[id],experiment:experimentHelp(id,label,note),accessibility:accessibility[id],state,processingPath:[FEATURE_PROCESSING_PATHS[setting],touch&&({
       scroll:'The pointer stays put until you touch the pad again. If you hold the pad instead, the pointer follows as soon as you let go. Over a title bar or slider, the same hold drags.',
       drag:'Keep your thumb on the pad while you select text so the pointer can move.',
       'pad-free-double':'Try two clicks on the black strip just above the pad.',
@@ -987,7 +1020,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag("ink-reader","Try a second handwriting reader",facts?.settings?.values?.localInkReader,"Try Apple Vision on this Mac if Draw to Text finds no words.",!sense),
     flag("ink-history","Recent handwriting",facts?.settings?.values?.writingHistory,"Keep the last five Draw to Text attempts on this Mac for up to a day. Turn off to delete them.",!sense),
     flag("move-hud","Move the Wand HUD",facts?.settings?.values?.movableHUD,"Drag the HUD with the mouse. Double-click it to reset its position.",!sense),
-    flag("smooth-hud","Smooth HUD selection",facts?.settings?.values?.smoothHUDSelection,"As you first reach the ring, highlight the item closest to your aim. Your opening movement can be slightly off.",!sense),
+    flag("smooth-hud","Smooth HUD selection",facts?.settings?.values?.smoothHUDSelection,"Smooth the way the highlight stretches as you aim. The selected item stays the same.",!sense),
     flag("hud-aim","Custom HUD sensitivity",facts?.settings?.values?.customHUDAim,"Reach a menu item with a smaller wrist movement. Set the percentage in Wand Settings."+(Number.isFinite(facts?.settings?.values?.hudAimSensitivity)?' Saved at '+facts.settings.values.hudAimSensitivity+'%.':''),!sense),
     flag("hud-follow-up","Keep the HUD open after Select All",facts?.settings?.values?.keepFollowUpsOpen,"Hold the HUD key, aim at Select All and release. Move in to Space and press again.",!sense),
     flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue follows pointer and scroll speed. Green responds to the menu. Red follows your voice.",!sense),
@@ -1000,6 +1033,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll in smaller steps at low speed. This takes over from Speed up or slow down in the same direction.',!pageScrolling||handScroll),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Averages the whole movement. The pointer can follow a little behind your hand. Turning on Pointer filtering replaces this setting.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Splits each movement into smaller steps. The pointer can feel a little behind.',!direct||playback),
+    flag('landing-aim','Slow down near a target',facts?.settings?.values?.landingAim,'Take smaller steps as you slow down after a fast move. Slow starts feel the same.',!direct||facts.pointerFiltering===true||facts.settings?.values?.pointerFiltering===true||facts.settings?.values?.pointerAcceleration!==true),
     flag('free-aim','Fine aim in any direction',facts?.settings?.values?.freeAimCorrections,'Follow a slow curve around a target. The pointer follows each small turn without replaying earlier movement. Turn it off if you notice more shake.',!direct||!facts?.directPointerStillnessRejection||!!facts?.settings?.values?.stillnessVersion),
     flag('slow-aim','Recover slow starts',facts?.settings?.values?.slowAimRecovery,'When a tiny movement turns into steady aiming, recover a little of the distance missed at the start. No extra wait.',!direct||!facts?.directPointerStillnessRejection||!!facts?.settings?.values?.stillnessVersion),
     flag('stillness','Holding still detection',sense?facts.directPointerStillnessRejection:undefined,'Hold still to steady the pointer. Once you aim in one direction, even tiny steps along that line count. The Wand filters out sideways wobble.',!direct),
@@ -1055,6 +1089,11 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='jolt'&&(value===2||value===3)&&row.delay){
+      row.delay={...row.delay,badge:row.delay.badge.replace('200 ms','300 ms'),ms:300,
+        rank:1+windows.filter(ms=>ms>300).length,contribution:row.delay.contribution.replace('200 ms','300 ms'),
+        marginal:row.delay.marginal.replaceAll('200 ms','300 ms')};
+    }
     if(row.id==='jolt'&&value===1&&row.delay){
       row.delay={...row.delay,badge:'Up to 200 ms between taps',ms:200,detail:'A recognised drag moves immediately. A tap holds the pointer for up to 200 ms.',
         contribution:row.state==='on'?'Up to 200 ms after release':'+0 ms now',marginal:'This hold restarts on a tap. It does not defer a click.'};
