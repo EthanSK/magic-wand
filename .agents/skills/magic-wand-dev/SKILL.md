@@ -94,6 +94,8 @@ Ethan: “At the end of finishing work, you explicitly do a pass to make sure ev
 
 ## Debug feature flags
 
+“Test on the fleet” so Ethan can keep using Agent Flow. Run interactive Wand checks on an idle fleet Mac, isolated from his active desktop and audio. Stop on a foreground change or user activity. For preview tests use media with no audio stream. Open each actual menu, choose an option and check what happened in Pinned, More and enlarged views. Cover offline, reconnect and a fresh session. Count missed clicks and unintended preview openings. User-requested — 2026-12-27.
+
 Keep “Added … ago” and show “Updated … ago” beside it for a feature that changed. Use the actual date of the last behaviour change and explain what changed on hover. A new Receiver build, moving a card or editing its wording alone shouldn’t reset either date. Use the same relative-time formatter for both.
 
 “Everything needs tooltips.” Every Wand control needs useful, plain-language help, including icons, menus, badges and disabled controls. Explain what happens and what to do if the control is unavailable. Use the shared help system. Verify hover and keyboard help, pinning, outside-click dismissal and Escape on the rendered controls, including during live updates and at narrow widths. User-requested — 2026-12-27.

@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2026-12-27 — Check which app owns the foreground during menu tests
+
+A native menu test in a nonactivating panel brought its helper to the
+foreground. Agent Flow temporarily stopped accepting its recording shortcut.
+A background-only helper with activation prohibited and an independent
+foreground check kept the same foreground app through both menu passes.
+Opening the film dialog can also start playback before a play event handler
+mutes it. Verify the test media has no audio stream before opening the page.
+
 ## 2026-12-27 — Check the recipient before changing a banner swipe
 
 Notification Centre can put one banner in a transparent window covering a
