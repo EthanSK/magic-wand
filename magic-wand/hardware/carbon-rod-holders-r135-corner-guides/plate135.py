@@ -25,7 +25,7 @@ CENTRE=(0.,-12.5,.8)
 PITCH=.65
 
 
-def foot(body):
+def foot(body, *, credit=None):
     """Support the seat between the four guides. The marked pull tab peels away. — GPT-6.3 Astra"""
     top=RISE-.2
     face=body.slice(RISE+.06).offset(.52,circular_segments=32)
@@ -42,7 +42,7 @@ def foot(body):
         pad+=box((x-1.,-10.,0.),(x+1.,-5.,top))
     print('Pad',pad.volume(),[(p.volume(),p.bounding_box()) for p in pad.decompose()],flush=True)
     assert len(pad.decompose())==1 and pad.min_gap(body,.5)>.18
-    args=dict(label=CREDIT,center=CENTRE,backing_mm=.4,pitch=PITCH,depth=.4)
+    args=dict(label=CREDIT if credit is None else credit,center=CENTRE,backing_mm=.4,pitch=PITCH,depth=.4)
     assert variant(pad,build='manufacturer',**args) is pad
     return variant(pad,build='development',**args)
 

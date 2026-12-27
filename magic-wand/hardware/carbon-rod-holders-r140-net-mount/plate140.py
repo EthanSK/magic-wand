@@ -46,13 +46,16 @@ def pads(shape: M) -> tuple[M, M]:
     return base, r110.on_grid(variant(tag, build="development", **args))
 
 
-def build() -> Path:
-    PLATE.mkdir(exist_ok=True, parents=True)
+def build(*, target=PLATE, names=NAMES, guide=NEW, label=LABEL, fixtures=FIXTURES,
+          scope=SCOPE, revise_paddle=None, paddle_part=None, paddle_credit=PADDLE_CREDIT) -> Path:
+    """Place the net mount and use either the fitted paddle or its replacement."""
+    assert (revise_paddle is None) == (paddle_part is None)
+    target.mkdir(exist_ok=True, parents=True)
     frame = read(SOURCE.with_suffix(".frame.json"))
     assert sha(SOURCE) == frame.pop("layout_sha256") and frame["guide"] == sha(PRIOR)
-    assert frame["names"][: len(NAMES)] == NAMES and len(NAMES) == 10
-    frame["names"] = NAMES
-    frame["parts"] = {name: frame["parts"][name] for name in NAMES}
+    assert frame["names"][: len(names)] == names and len(names) == len(key_kit.plan(guide, scope=scope))
+    frame["names"] = names
+    frame["parts"] = {name: frame["parts"][name] for name in names}
     data, mesh, cfg, bands = unpack(SOURCE)
     resources = mesh.find("{*}resources")
     plate, items = cfg.find("plate"), mesh.find("{*}build")
@@ -60,18 +63,18 @@ def build() -> Path:
     # Original daytime speeds for this set, including each locator. Keep
     # every painted region, per-height range, modifier and object transform.
     donors = {}
-    for revision in {FITTINGS.get(k, (137,))[0] for k in NAMES}:
+    for revision in {FITTINGS.get(k, (137,))[0] for k in names}:
         _, _, options, _ = unpack(source(revision))
         for part in options.findall("object"):
             name = metaval(part, "name")
-            if name in NAMES and revision == FITTINGS.get(name, (137,))[0]:
+            if name in names and revision == FITTINGS.get(name, (137,))[0]:
                 donors[name] = part
     for index, (obj, item, inst) in enumerate(
         zip(cfg.findall("object"), list(items), plate.findall("model_instance"), strict=True), 1
     ):
         name = metaval(obj, "name")
         assert item.get("objectid") == obj.get("id") == metaval(inst, "object_id")
-        if name not in NAMES:
+        if name not in names:
             cfg.remove(obj)
             items.remove(item)
             plate.remove(inst)
@@ -88,17 +91,21 @@ def build() -> Path:
                 else:
                     setting.set("value", original.get("value"))
     resources[:] = [node for node in resources if node.get("id") in keep]
-    assert len(resources) == len(keep) and len(items) == len(NAMES)
+    assert len(resources) == len(keep) and len(items) == len(names)
     obj = cfg.find("object")
     item = mesh.find("{*}build/{*}item")
     assert metaval(obj, "name") == CARRIER and obj.get("id") == item.get("objectid")
     row = frame["parts"][CARRIER]
+    if revise_paddle is not None:
+        revise_paddle(cfg, resources, items, frame)
     for key, entry in frame["parts"].items():
         src = (SOURCE.parent / entry["source"]).resolve(strict=True)
         assert sha(src) == entry["source_sha256"]
         if key == CARRIER:
             src = PART
-        entry.update(source=os.path.relpath(src, PLATE), source_sha256=sha(src))
+        elif key == "Touch_Paddle" and paddle_part is not None:
+            src = paddle_part
+        entry.update(source=os.path.relpath(src, target), source_sha256=sha(src))
     mat = np.linalg.inv(pose(item)) @ row["assembly_to_machine"]
     body = r108.load(PART).transform(mat[:3])
     precise = r110.on_grid(r110.on_grid(body))
@@ -110,18 +117,18 @@ def build() -> Path:
         trial = trimesh.Trimesh(meshdata.vert_properties[:, :3], meshdata.tri_verts, process=True)
         assert trial.is_volume and trial.is_watertight, key
         export(resources, obj, shape, key)
-    pair.put(cfg.find("plate"), "plater_name", LABEL)
+    pair.put(cfg.find("plate"), "plater_name", label)
     frame.pop("rod_entry_support")
     frame.update(
-        guide=sha(NEW),
+        guide=sha(guide),
         parent_layout_sha256=sha(SOURCE),
-        development=dict(credit=PADDLE_CREDIT, on=PAD, carrier=CREDIT),
+        development=dict(credit=paddle_credit, on=PAD, carrier=CREDIT),
     )
     row.update(donor_layout_sha256=sha(SOURCE))
-    dst = write(PLATE, data, mesh, cfg, bands, frame)
+    dst = write(target, data, mesh, cfg, bands, frame)
     save_frame(dst, frame)
-    checks.NAMES = NAMES
-    checks.check_layout(dst, FIXTURES)
+    checks.NAMES = names
+    checks.check_layout(dst, fixtures)
     return dst
 
 

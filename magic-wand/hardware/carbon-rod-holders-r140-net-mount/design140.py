@@ -145,21 +145,26 @@ def build() -> None:
     body = mount(source())
     r110.tight("Long_Hinge_Holder", body)
     r108.save(PART, body)
-    doc = derive(PRIOR, OUT, REVISION, {"carrier": PART}, read(PRIOR)["print_components"])
+    update_guide(PRIOR, NEW, REVISION, LABEL, {"carrier": PART})
+
+
+def update_guide(prior, target, revision, label, changes):
+    """Keep all views and grip trials bound to the same assembly."""
+    doc = derive(prior, target.parent, revision, changes, read(prior)["print_components"])
     for module in doc["modules"].values():
         if "carrier" in module["actors"]:
-            module["status"] = LABEL
+            module["status"] = label
     # The comparison grips have nested modules outside the main actor list.
     files = doc["sources"]["meshes_sha256"]
     for trial in doc["gripTrials"]:
         for actor in trial.get("module", {}).get("actors", {}).values():
             for key in ("file", "morphFile"):
                 if key in actor:
-                    src = (PRIOR.parent / actor[key]).resolve(strict=True)
-                    actor[key] = os.path.relpath(src, OUT)
+                    src = (prior.parent / actor[key]).resolve(strict=True)
+                    actor[key] = os.path.relpath(src, target.parent)
                     files[actor[key]] = sha(src)
-    NEW.write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False) + "\n")
-    print("Guide", sha(NEW), flush=True)
+    target.write_text(json.dumps(doc, separators=(",", ":"), allow_nan=False) + "\n")
+    print("Guide", sha(target), flush=True)
 
 
 if __name__ == "__main__":

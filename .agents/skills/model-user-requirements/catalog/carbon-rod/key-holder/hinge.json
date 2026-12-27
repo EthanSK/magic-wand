@@ -40,7 +40,12 @@
   {
     "id": "hinge-stability",
     "status": "active",
-    "text": "Keep the paddle centred on the mouse click, prevent side-to-side tipping or loss of the pivot and reinforce the hinge-arm roots against breakage."
+    "text": "Keep the paddle centred on the mouse click, prevent side-to-side tipping or loss of the pivot and reinforce the hinge-arm roots against breakage. Brace both upright arms of the moving touch cradle up to the pin bore against squeezing from multiple directions. Prefer small flares or local thickening with minimal extra mass. Check similar thin sections and reduce loose strands on the upper face."
+  },
+  {
+    "id": "r139-cradle-arm-break",
+    "status": "evidence",
+    "text": "The R139 standalone touch cradle broke at the two thin arms leading to the hinge bore when squeezed by hand. The upper surface looked wiry. Failure direction, fracture origin, bonding and applied load were not measured."
   },
   {
     "id": "no-random-stops",

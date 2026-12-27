@@ -1,6 +1,12 @@
 {
-  "current": "r140",
+  "current": "r141",
   "versions": [
+    {
+      "id": "r141",
+      "label": "R141 \u00b7 Two keys, net mount and braced hinge",
+      "guide": "../../carbon-rod-holders-r141-braced-hinge/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r140",
       "label": "R140 \u00b7 Two keys and fixed battery rails",

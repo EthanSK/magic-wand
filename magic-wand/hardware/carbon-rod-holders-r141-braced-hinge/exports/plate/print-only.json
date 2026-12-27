@@ -1,0 +1,30 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "4f2f70eee1d78c747b7e531358cf82269400be3d5402e765cc3ebda76ccc6f7d",
+  "file": "R141-Braced-Hinge-Full-Wand-A1-mini-PETG-print-only.3mf",
+  "sha256": "9dc04ae1efe3a6f78aeec43230c0a4f957312aa77760d74429a0453159345994",
+  "gcode_sha256": "fe2977016c69d2c3e92eced660296919ac200b2033e34e231894aa793fdfb776",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cable_Clip_12_Wire",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "6467449935f7ad5450e673a7487bf239d03935847b29273b54a5ec9c94b6fdd0",
+    "layout.frame.json": "edbde8d00d41e779facd39c1b6c1c183691f8594054abda760352da7b5bd885c",
+    "fit.json": "e394c8820617e87e73076c0704f55c64aaff22a90a0176fc47c5ac07c1edf340"
+  }
+}

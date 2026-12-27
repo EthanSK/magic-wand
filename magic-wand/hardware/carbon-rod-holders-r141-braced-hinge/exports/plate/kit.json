@@ -1,0 +1,62 @@
+{
+  "guide": "a65ad6ac58ee8724bc32eb5d18ddaa8afcfd1002ee9b5f5ce1a6b77bfa39ac0e",
+  "scope": "wand",
+  "requested": [
+    "Long_Hinge_Holder",
+    "Touch_Paddle",
+    "DFR_Post_Bar",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Second_Lock_Peg",
+    "Cable_Clip_12_Wire"
+  ],
+  "plates": [
+    {
+      "file": "R141-Braced-Hinge-Full-Wand-A1-mini-PETG-print-only.3mf",
+      "sha256": "9dc04ae1efe3a6f78aeec43230c0a4f957312aa77760d74429a0453159345994",
+      "gcode": "fe2977016c69d2c3e92eced660296919ac200b2033e34e231894aa793fdfb776",
+      "objects": {
+        "2": "Long_Hinge_Holder",
+        "1203": "Touch_Paddle",
+        "1205": "DFR_Post_Bar",
+        "1207": "OP1_Rounded_End_Post",
+        "1209": "OP1_Connector_End_Post",
+        "1213": "Hinge_Pin",
+        "1215": "Pin_Clip",
+        "1217": "Pin_Clip_Spare",
+        "1219": "DFR_Clip_Left",
+        "1221": "DFR_Clip_Right",
+        "1224": "XIAO_Rod_Holder",
+        "5": "XIAO_Near_Keeper",
+        "1226": "XIAO_Keeper_Lock_Peg",
+        "1228": "XIAO_Second_Lock_Peg",
+        "27": "Cable_Clip_12_Wire"
+      },
+      "wall_layers": {
+        "2": 304,
+        "1203": 53,
+        "1205": 12,
+        "1207": 38,
+        "1209": 35,
+        "1213": 13,
+        "1215": 6,
+        "1217": 6,
+        "1219": 7,
+        "1221": 7,
+        "1224": 176,
+        "5": 13,
+        "1226": 12,
+        "1228": 12,
+        "27": 12
+      }
+    }
+  ]
+}

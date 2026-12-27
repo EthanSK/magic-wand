@@ -109,11 +109,11 @@ def contact(rows: np.ndarray, frame: dict) -> dict:
     return result
 
 
-def review(v, roles, ids, parts, folder):
+def review(v, roles, ids, parts, folder, *, guide=NEW):
     def rod(rows, frame):
         return section(rows, frame, folder)
 
-    result = previous(v, roles, ids, parts, folder, guide=NEW, reference=plate.SOURCE, check_rod=rod)
+    result = previous(v, roles, ids, parts, folder, guide=guide, reference=plate.SOURCE, check_rod=rod)
     result["heel_gap"] = running_gap(v, roles, ids, parts)
     for row in result["heel_gap"].values():
         assert row["normal_mm"] > 0.18
@@ -139,7 +139,7 @@ def comparison():
     return contact(material(points, roles, ids[CARRIER]), frame["parts"][CARRIER])
 
 
-def badges(v, roles, ids, folder):
+def badges(v, roles, ids, folder, *, plate=plate):
     """Sample the printed marks on the two throwaway tabs at the font grid."""
     from development_mark import _letters
     from plate135 import CENTRE, NAME, PITCH
@@ -207,27 +207,34 @@ def compare_loads() -> dict[str, str]:
     return {k: sha(plate.OUT / k) for k in ("fit.json", "flex.json", "load.json", "motion.json")}
 
 
-def audit(work: Path) -> None:
+def audit(work: Path, *, plate=plate, guide=NEW, supplement=None) -> None:
+    from plate139 import CABLE, binding
+
     frame = read(plate.LAYOUT.with_suffix(".frame.json"))
-    assert sha(NEW) == frame["guide"] == read(plate.OUT / "motion.json")["guide"]
+    assert sha(guide) == frame["guide"] == read(plate.OUT / "motion.json")["guide"]
     assert frame["parts"][CARRIER]["source_sha256"] == sha(PART)
-    assert all(
-        row["source_sha256"] in read(NEW)["sources"]["meshes_sha256"].values()
-        for row in frame["parts"].values()
-    )
+    models = read(guide)["sources"]["meshes_sha256"].values()
+    for name, row in frame["parts"].items():
+        if name == CABLE:
+            # R22's cable guide is the cleaned, volume-preserving export.
+            binding(name, plate.PLATE / row["source"])
+        else:
+            assert row["source_sha256"] in models
     tested = compare_loads()
     prior = comparison()
     print("Original catches", prior, flush=True)
     phases = ("primary", "reopened")
     save(
         plate.PLATE / "sections.json",
-        {k: study(work / k / "Complete.gcode.3mf", plate.LAYOUT, NEW) for k in phases},
+        {k: study(work / k / "Complete.gcode.3mf", plate.LAYOUT, guide) for k in phases},
     )
 
     def checked(v, roles, ids, parts, folder):
-        result = review(v, roles, ids, parts, folder)
+        result = review(v, roles, ids, parts, folder, guide=guide)
+        if supplement is not None:
+            result["assembly"] = supplement(v, roles, ids, parts)
         result["tests"] = tested
-        result["badges"] = badges(v, roles, ids, folder)
+        result["badges"] = badges(v, roles, ids, folder, plate=plate)
         current = result["fittings"]["catches"]
         # Compare the bearing face, not the receding shoulders. The sloped
         # root reaches 1.99 mm from the axis, beyond even the 1.73 mm head.
@@ -251,8 +258,8 @@ def audit(work: Path) -> None:
         result["catch_shift_mm"] = shift
         return result
 
-    verify_plate(work, recipe=plate, guide=NEW, review=checked)
-    key_kit.check(NEW, [plate.PLATE / plate.KIT], scope=plate.SCOPE)
+    verify_plate(work, recipe=plate, guide=guide, review=checked)
+    key_kit.check(guide, [plate.PLATE / plate.KIT], scope=plate.SCOPE)
 
 
 if __name__ == "__main__":

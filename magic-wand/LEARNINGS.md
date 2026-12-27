@@ -305,6 +305,15 @@ When checking the underside catches, sweep the entire plug through
 the released opening. Its round neck can catch the middle of a D-flat
 even if the keyed shaft and fully seated plug fit.
 
+On the [R141 braced paddle](hardware/carbon-rod-holders-r141-braced-hinge/),
+the visible thumb face prints against a removable pad. Check both
+elbows and the step into the pin barrel in two bending directions.
+A wall count halfway along the arm misses those joins. Check the first
+lines above the release gap separately from the last surface layers.
+On both native slices the arm face starts on layer 5 above the layer 3
+pad. The clear layer between them allows removal. A path over that gap
+can sag even when its entire footprint has backing below.
+
 ## Tiny corrections across a shake and the real cursor in a drawn selection
 
 In the 243 direct path, the quiet gate compared net travel to total travel
