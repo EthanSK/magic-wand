@@ -28,11 +28,59 @@ export const stories = {
     ['Keep moving in the same direction.', 'point', 'aim'],
     ['The pointer covers a little of the start it missed.', 'point', 'aim'],
   ],
+  'live-voice': [
+    ['Press the speech button.', 'bottom-right', 'aim'],
+    ['Wait for the red recording light.', 'release', 'aim'],
+    ['Speak quietly, then a little louder.', 'point', 'aim'],
+    ['Watch the flames brighten as you speak.', 'point', 'aim'],
+  ],
+  'voice-notice': [
+    ['Press the speech button.', 'bottom-right', 'aim'],
+    ['A notice appears if Agent Flow is unavailable.', 'release', 'aim'],
+    ['Open Agent Flow and let it start.', 'point', 'aim'],
+    ['Press again to start recording.', 'bottom-right', 'aim'],
+  ],
+  'held-shortcuts': [
+    ['Hold the left button.', 'bottom-left', 'hud'],
+    ['Keep holding it after Home opens.', 'bottom-left', 'hud'],
+    ['Click the mouse button.', 'click', 'hud'],
+    ['Current app opens.', 'release', 'hud'],
+  ],
+  'ink-exit': [
+    ['Open Draw to Text.', 'bottom-left', 'hud'],
+    ['Write a word.', 'draw', 'aim'],
+    ['Double-click the HUD button.', 'bottom-left', 'hud'],
+    ['The page closes without sending the word.', 'release', 'aim'],
+  ],
+  'ink-screenshot': [
+    ['Choose Draw to Text in the HUD.', 'bottom-left', 'hud'],
+    ['Write the first part of a word.', 'draw', 'aim'],
+    ['Use your screenshot shortcut.', 'top-left', 'shot'],
+    ['Let go and carry on writing.', 'release', 'aim'],
+  ],
+  'ink-history': [
+    ['Open Draw to Text.', 'bottom-left', 'hud'],
+    ['Write a word on the page.', 'draw', 'aim'],
+    ['Add a stroke to the same attempt.', 'draw', 'aim'],
+    ['The Wand keeps the last five attempts for up to a day.', 'release', 'aim'],
+  ],
+  'ink-reader': [
+    ['Choose Draw to Text.', 'bottom-left', 'hud'],
+    ['Write a word and lift the pen.', 'draw', 'aim'],
+    ['If no text appears, a second reader tries the same ink.', 'release', 'aim'],
+    ['Check the word before you submit.', 'point', 'aim'],
+  ],
   'move-hud': [
     ['Open the Wand menu.', 'bottom-left', 'hud'],
     ['Point at a card with the mouse.', 'point', 'hud'],
     ['Drag it away from your work.', 'point', 'aim'],
     ['Double-click to put it back.', 'click', 'hud'],
+  ],
+  'smooth-hud': [
+    ['Turn this on and hold the HUD button.', 'bottom-left', 'hud'],
+    ['Start a little to the left.', 'slow', 'hud'],
+    ['Aim up. As you reach the ring, the nearest item lights up.', 'point', 'hud'],
+    ['Once you reach it, a small wobble still leaves it highlighted.', 'shake', 'hud'],
   ],
   'hud-aim': [
     ["Hold the bottom left button to open the menu.", "bottom-left", "hud"],
@@ -52,7 +100,7 @@ export const stories = {
     ["Hold the mouse button and start scrolling.", "hold", "light"],
     ["A slow blue pulse means the page is moving slowly.", "scroll", "light"],
     ["Flick again. As the page speeds up, the blue pulse gets faster.", "flick", "light"],
-    ["During voice recording, red follows the speed of the rainbow around your screen.", "release", "light"],
+    ["Record a few words. Red follows your voice and stays dim when you pause.", "release", "light"],
     ["Scroll while you record and both colours share the same light.", "hold", "light"],
   ],
   'relative-brake': [
@@ -169,7 +217,7 @@ export const stories = {
   'notification-drag': [
     ["Aim at a notification banner.", "point", "banner"],
     ["Press and hold on the banner.", "hold", "banner"],
-    ["Swipe sideways. The pointer stays put.", "drag", "banner"],
+    ["Flick a short way sideways. The pointer stays put.", "drag", "banner"],
     ["Release. Your Mac decides whether it stays.", "release", "banner"],
   ],
   'beam-drag': [
@@ -416,7 +464,7 @@ export const stories = {
   'fine-page': [
     ['Turn off Smooth scrolling to try Fine scroll steps.', 'rest', 'still'],
     ['Hold the mouse button over the page.', 'hold', 'still'],
-    ['The first line moves as usual.', 'scroll', 'scroll'],
+    ['Start slowly. The page moves one pixel at a time.', 'scroll', 'scroll'],
     ['Continue slowly. Smaller steps help you line up the page.', 'slow', 'scroll'],
     ['Release when the line reaches the spot you want.', 'release', 'still'],
   ],

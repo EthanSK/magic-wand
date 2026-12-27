@@ -1,17 +1,387 @@
 import AppKit
 import PencilKit
+import Vision
+import CoreML
+
+/// Keep the last few Draw to Text attempts so an unreadable word can be
+/// reproduced. No screen coordinates, target app, keyboard text or clipboard.
+/// Only the completed word's latest revision occupies a slot. — GPT-6.3 Astra
+final class WandWritingHistory: @unchecked Sendable {
+    struct Attempt: Codable {
+        let id: UUID
+        let date: Date
+        let ink: [[[Float]]]
+        let result: String?
+    }
+    private let path: URL
+    private let queue = DispatchQueue(label: "wand.writing.history", qos: .utility)
+    private let lock = NSLock()
+    private var generation: UUID?
+    private var fallback = false
+    var useSecondReader: Bool { lock.withLock { fallback } }
+    private var configured = false
+    private var expiry: DispatchWorkItem?
+    private let lifetime = 24.0 * 3600
+    init(folder: URL) { path = folder.appendingPathComponent("attempts.plist") }
+    var ticket: UUID? { lock.withLock { generation } }
+    func configure(_ enabled: Bool, secondReader: Bool = false) {
+        lock.withLock {
+            fallback = secondReader
+            guard !configured || enabled != (generation != nil) else { return }
+            configured = true
+            generation = enabled ? UUID() : nil
+            queue.async { self.update(clear: !enabled) }
+        }
+    }
+    func save(_ strokes: [WandWritingPad.Stroke], result: String?, id: UUID, ticket: UUID?) {
+        guard let ticket, let first = strokes.first?.first else { return }
+        queue.async {
+            guard ticket == self.ticket else { return }
+            let ink = strokes.map { line in line.map {
+                [Float($0.point.x - first.point.x), Float($0.point.y - first.point.y), Float($0.time - first.time)]
+            }}
+            self.update(Attempt(id: id, date: Date(), ink: ink, result: result.map {String($0.prefix(1024))}))
+        }
+    }
+    private func update(_ attempt: Attempt? = nil, clear: Bool = false) {
+        expiry?.cancel()
+        expiry = nil
+        let fm = FileManager.default
+        if clear { try? fm.removeItem(at: path); return }
+        let old = (try? PropertyListDecoder().decode([Attempt].self, from: Data(contentsOf: path))) ?? []
+        let now = Date()
+        var words = old.filter { $0.date <= now && now.timeIntervalSince($0.date) < lifetime && $0.id != attempt?.id }
+        if let attempt { words.append(attempt) }
+        if words.count > 5 { words.removeFirst(words.count - 5) }
+        guard let oldest = words.first else { try? fm.removeItem(at: path); return }
+        let cleanup = DispatchWorkItem { [weak self] in self?.update() }
+        expiry = cleanup
+        queue.asyncAfter(deadline: .now() + max(1, lifetime + oldest.date.timeIntervalSinceNow), execute: cleanup)
+        guard attempt != nil || old.count != words.count else { return }
+        do {
+            var folder = path.deletingLastPathComponent()
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try fm.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+            var attributes = URLResourceValues()
+            attributes.isExcludedFromBackup = true
+            try folder.setResourceValues(attributes)
+            try PropertyListEncoder().encode(words).write(to: path, options: .atomic)
+            try fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: path.path)
+        } catch {
+            // A failed private write must never delay, cancel or submit a word.
+            try? fm.removeItem(at: path)
+        }
+    }
+}
+
+/// PencilKit sometimes returns an empty result when the handwriting service
+/// fails. Give Vision a second, local look at just the ink on white paper.
+/// This is never a screenshot or a crop of what the user was writing over.
+enum WandInkReader {
+    // One picture gave Vision one chance. Writing in the air wobbles, slopes
+    // and leans, and a small change to the picture can turn a blank into a
+    // word. So draw the same ink a few ways and see which reading keeps coming
+    // back. The first is the ink exactly as drawn, so tidying up that spoils a
+    // word can still be outvoted. — Claude Opus 5.6
+    private struct Look {
+        let passes: Int, level: Bool, upright: Bool, weight: CGFloat, margin: CGFloat
+    }
+    private static let looks = [
+        Look(passes: 0, level: false, upright: false, weight: 1, margin: 50),
+        Look(passes: 12, level: true, upright: true, weight: 0.75, margin: 70),
+        Look(passes: 12, level: false, upright: false, weight: 0.6, margin: 90),
+        Look(passes: 30, level: true, upright: false, weight: 1, margin: 50),
+        Look(passes: 4, level: true, upright: true, weight: 1.25, margin: 90)
+    ]
+    private struct Vote { let key: String; var text: String, best: Float, support: Float }
+    // A weak answer seen once is a guess, so leave it out. Stop early once two
+    // pictures agree strongly. They share the same ink, so that is support for
+    // a suggestion, never proof. Ethan still sees it before anything is typed.
+    private static let enough: Float = 0.5, settled: Float = 1.5
+    // One reading took 31 seconds. Stop waiting after five, but let it finish
+    // on its own queue in case Vision was only loading. The queue runs one at a
+    // time, so slow readings can't pile up.
+    private static let patience = 5.0
+    private static let lane = DispatchQueue(label: "wand.ink.reader", qos: .userInitiated)
+
+    /// Blocks for up to `patience`, so call it off the main thread.
+    static func read(_ strokes: [WandWritingPad.Stroke], weight: CGFloat = 0.08) -> String? {
+        // A broken point would crash the bitmap size below. Drop it, keep the rest.
+        let drawn = strokes.map { stroke in
+            stroke.map(\.point).filter { abs($0.x) < 1e6 && abs($0.y) < 1e6 }
+        }.filter { !$0.isEmpty }
+        guard let whole = measure(drawn) else { return nil }
+        var length: CGFloat = 0
+        for line in drawn {
+            for (a, b) in zip(line, line.dropFirst()) { length += hypot(b.x - a.x, b.y - a.y) }
+        }
+        let step = max(whole.size / 60, length / 12000)
+        let even = drawn.map { spaced($0, step: step) }
+        let deadline = DispatchTime.now() + patience
+        var votes: [Vote] = []
+        for look in looks {
+            if Task.isCancelled || DispatchTime.now() >= deadline { break }
+            var lines = look.passes == 0 ? drawn : even.map { smoothed($0, passes: look.passes) }
+            if look.level {
+                let k = slope(lines)
+                lines = lines.map { $0.map { CGPoint(x: $0.x, y: $0.y - k * $0.x) } }
+            }
+            if look.upright {
+                let k = lean(lines)
+                lines = lines.map { $0.map { CGPoint(x: $0.x - k * $0.y, y: $0.y) } }
+            }
+            guard let image = picture(lines, weight: weight * look.weight, margin: look.margin) else { continue }
+            var seen = Set<String>()
+            for (text, confidence) in suggestions(image, before: deadline) {
+                // Count Hello and hello together, once per picture. Only
+                // English was asked for, so another alphabet is a misread.
+                let key = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+                guard !key.isEmpty, text.unicodeScalars.allSatisfy({ !$0.properties.isAlphabetic || $0.value < 0x250 }),
+                      seen.insert(key).inserted else { continue }
+                if let i = votes.firstIndex(where: { $0.key == key }) {
+                    votes[i].support += confidence
+                    if confidence > votes[i].best { votes[i].best = confidence; votes[i].text = text }
+                } else {
+                    votes.append(Vote(key: key, text: text, best: confidence, support: confidence))
+                }
+            }
+            if votes.contains(where: { $0.support >= settled }) { break }
+        }
+        guard let best = votes.max(by: { $0.support < $1.support }), best.support >= enough else { return nil }
+        return best.text
+    }
+
+    private static func suggestions(_ image: CGImage, before deadline: DispatchTime) -> [(text: String, confidence: Float)] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.recognitionLanguages = ["en-US"]
+        request.usesLanguageCorrection = true
+        let job = DispatchWorkItem {
+            // A cold Neural Engine compile took 55 seconds in Draw to Text.
+            // Use Vision's supported CPU path for these small ink images so
+            // a first word can finish within the existing deadline.
+            if #available(macOS 14, *), let devices = try? request.supportedComputeStageDevices {
+                for (stage, choices) in devices {
+                    for device in choices {
+                        if case .cpu = device {
+                            request.setComputeDevice(device, for: stage)
+                            break
+                        }
+                    }
+                }
+            }
+            _ = try? VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
+        }
+        lane.async(execute: job)
+        guard job.wait(timeout: deadline) == .success else {
+            job.cancel() // Only drops one that hasn't started.
+            return []
+        }
+        let found = request.results ?? []
+        if found.count == 1 {
+            // Its second and third choices count for less, but they can match
+            // another picture's first.
+            return found[0].topCandidates(3).enumerated().map { (text: $1.string, confidence: $1.confidence / Float($0 + 1)) }
+        }
+        let parts = found.compactMap { $0.topCandidates(1).first }
+        return [(text: parts.map(\.string).joined(separator: " "), confidence: parts.map(\.confidence).min() ?? 0)]
+    }
+
+    /// `size` is about one line of writing. A stray dot or a word stepping down
+    /// the screen makes the whole page taller, and must not shrink the letters.
+    private static func measure(_ lines: [[CGPoint]]) -> (origin: CGPoint, width: CGFloat, height: CGFloat, size: CGFloat)? {
+        var lo = CGPoint(x: CGFloat.infinity, y: CGFloat.infinity), hi = CGPoint(x: -CGFloat.infinity, y: -CGFloat.infinity)
+        var largest: CGFloat = 0
+        for line in lines {
+            guard var a = line.first else { continue }
+            var b = a
+            for p in line {
+                a.x = min(a.x, p.x); a.y = min(a.y, p.y)
+                b.x = max(b.x, p.x); b.y = max(b.y, p.y)
+            }
+            lo.x = min(lo.x, a.x); lo.y = min(lo.y, a.y)
+            hi.x = max(hi.x, b.x); hi.y = max(hi.y, b.y)
+            largest = max(largest, b.x - a.x, b.y - a.y)
+        }
+        let width = hi.x - lo.x, height = hi.y - lo.y
+        guard max(width, height) >= 1 else { return nil }
+        var size = height
+        if largest > WandWritingButtons.dotReach { size = min(size, largest * 1.5) }
+        return (lo, width, height, max(size, width / 40, 1))
+    }
+
+    /// Evenly spaced points. Report times aren't used, so a late or bunched
+    /// reading can't change the smoothing.
+    private static func spaced(_ line: [CGPoint], step: CGFloat) -> [CGPoint] {
+        guard var last = line.first else { return [] }
+        var out = [last], carried: CGFloat = 0
+        for p in line.dropFirst() {
+            var gap = hypot(p.x - last.x, p.y - last.y)
+            while carried + gap >= step {
+                let t = (step - carried) / gap
+                last = CGPoint(x: last.x + (p.x - last.x) * t, y: last.y + (p.y - last.y) * t)
+                out.append(last)
+                gap = hypot(p.x - last.x, p.y - last.y)
+                carried = 0
+            }
+            carried += gap
+            last = p
+        }
+        if let end = line.last, out.last != end { out.append(end) }
+        return out
+    }
+
+    private static func smoothed(_ line: [CGPoint], passes: Int) -> [CGPoint] {
+        guard line.count > 2 else { return line }
+        var out = line
+        for _ in 0..<passes {
+            var before = out[0]
+            for i in 1..<out.count - 1 {
+                let here = out[i], after = out[i + 1]
+                out[i] = CGPoint(x: (before.x + 2 * here.x + after.x) / 4, y: (before.y + 2 * here.y + after.y) / 4)
+                before = here
+            }
+        }
+        return out
+    }
+
+    /// How far the line of writing climbs or drops. Ink collects in the fewest
+    /// rows when a line is level. A letter or two has no line to follow.
+    private static func slope(_ lines: [[CGPoint]]) -> CGFloat {
+        guard let box = measure(lines), box.width > box.size else { return 0 }
+        let all = Array(lines.joined())
+        let some = stride(from: 0, to: all.count, by: max(1, all.count / 1500)).map { all[$0] }
+        func sharpness(_ k: CGFloat) -> Int {
+            var rows: [Int: Int] = [:]
+            for p in some {
+                rows[Int(((p.y - k * p.x) * 16 / box.size).rounded(.down)), default: 0] += 1
+            }
+            return rows.values.reduce(0) { $0 + $1 * $1 }
+        }
+        var best: CGFloat = 0, top = sharpness(0)
+        for i in 1...12 {
+            for k in [CGFloat(i) * 0.05, CGFloat(i) * -0.05] {
+                let score = sharpness(k)
+                if score > top { top = score; best = k }
+            }
+        }
+        return best
+    }
+
+    /// Downstrokes carry the slant of joined writing.
+    private static func lean(_ lines: [[CGPoint]]) -> CGFloat {
+        var across: CGFloat = 0, down: CGFloat = 0
+        for line in lines {
+            for (a, b) in zip(line, line.dropFirst()) where b.y - a.y > abs(b.x - a.x) * 0.5 {
+                across += b.x - a.x; down += b.y - a.y
+            }
+        }
+        return down > 0 ? max(-0.7, min(0.7, across / down)) : 0
+    }
+
+    private static func picture(_ lines: [[CGPoint]], weight: CGFloat, margin: CGFloat) -> CGImage? {
+        guard let box = measure(lines) else { return nil }
+        let scale = min(120 / box.size, 1800 / max(1, box.width), 600 / max(1, box.height))
+        let width = Int(ceil(box.width * scale + margin * 2)), height = Int(ceil(box.height * scale + margin * 2))
+        guard let page = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                   space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return nil }
+        page.setFillColor(gray: 1, alpha: 1)
+        page.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        page.setStrokeColor(gray: 0, alpha: 1)
+        page.setLineWidth(max(2, box.size * scale * weight))
+        page.setLineCap(.round); page.setLineJoin(.round)
+        func point(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: margin + (p.x - box.origin.x) * scale, y: CGFloat(height) - margin - (p.y - box.origin.y) * scale)
+        }
+        for line in lines {
+            guard let start = line.first.map(point) else { continue }
+            page.move(to: start)
+            page.addLine(to: CGPoint(x: start.x + 0.01, y: start.y)) // So a dot still shows.
+            for p in line.dropFirst() { page.addLine(to: point(p)) }
+            page.strokePath()
+        }
+        return page.makeImage()
+    }
+}
+
 
 /// Ethan's "both left buttons". Start from a real all-up frame, never a
 /// reconstructed press. A chord owns both releases, in either order. No timer
 /// competes with a quick dot, screenshot or HUD press. — GPT-6.3 Astra
 struct WandWritingButtons {
-    enum Action: Equatable { case pass, consume, open, down, up, undo, submit }
+    enum Action: Equatable { case pass, consume, open, down, up, undo, submit, lift, discardStroke, lower }
     private var previous = 0
     private var armed = false
     private(set) var draining = false
     private(set) var drawing = false
-
     private var fromHUD = false
+    private var penDownAt: Double?
+    // Ethan: "exit draw mode with a double click of the HUD button".
+    // Never hold back the pen to decide. Only two short, unaccompanied taps
+    // count, and a stroke that comes back to its start is still writing.
+    private var hudDownAt: Double?
+    private var hudTapAt: Double?
+    private var hudTravel = CGPoint.zero
+
+    mutating func cancelExit() {
+        hudDownAt = nil
+        hudTapAt = nil
+    }
+
+    mutating func noteMotion(_ x: Double, _ y: Double) {
+        guard hudDownAt != nil else { return }
+        hudTravel.x += x
+        hudTravel.y += y
+        if hypot(hudTravel.x, hudTravel.y) > Self.dotReach { cancelExit() }
+    }
+
+    mutating func exitOnDoubleClick(down: Bool, at now: Double, tapLimit: Double,
+                                    interval: @autoclosure () -> Double) -> Bool {
+        if down, previous == 0 {
+            if let last = hudTapAt, now < last || now - last > interval() { hudTapAt = nil }
+            hudDownAt = now
+            hudTravel = .zero
+        } else if !down, previous == 2, let start = hudDownAt {
+            hudDownAt = nil
+            guard now >= start, now - start < tapLimit else { cancelExit(); return false }
+            if hudTapAt != nil { cancelExit(); return true }
+            hudTapAt = now
+        }
+        return false
+    }
+
+    static let dotReach: CGFloat = 24
+    private(set) var lifted = false
+    var allowsScreenshot: Bool { armed && !draining }
+    // The mouse starts writing immediately. Only the same press can turn
+    // into a shortcut. A speech press later in a word stays dictation.
+    func canPair(at now: Double, overlap: Double) -> Bool {
+        guard drawing else { return true }
+        guard let start = penDownAt, now >= start else {return false}
+        return now <= start + overlap
+    }
+
+    /// Only a fresh press starts one. `chord` means the router has already
+    /// taken the mouse button for the shortcut. The top-left key on its own
+    /// needs the pen up. In a session opened by both left keys, it is the pen.
+    func startsScreenshot(top: Bool, chord: Bool) -> Bool {
+        top && previous & 1 == 0 && allowsScreenshot && (chord || (fromHUD && !drawing))
+    }
+
+    /// Everything held now belongs to the screenshot. The pen needs all of it
+    /// up first, so no release can draw, click or insert.
+    mutating func lift() {
+        cancelExit()
+        drawing = false
+        draining = true
+        lifted = true
+    }
+    /// True once, when the pencil can come back.
+    mutating func lower() -> Bool {
+        guard lifted, !draining else { return false }
+        lifted = false
+        return true
+    }
 
     mutating func beginFromHUD() {
         // The HUD has already consumed the opening press and release.
@@ -20,13 +390,15 @@ struct WandWritingButtons {
     }
 
     mutating func cancel() {
+        cancelExit()
         fromHUD = false
         drawing = false
         draining = previous != 0
         armed = false
+        lifted = false
     }
 
-    mutating func route(top: Bool, bottom: Bool, synthetic: Bool, eligible: Bool, open: Bool, mouse: Bool = false) -> Action {
+    mutating func route(top: Bool, bottom: Bool, synthetic: Bool, eligible: Bool, open: Bool, mouse: Bool = false, now: Double? = nil) -> Action {
         if synthetic { return open || draining ? .consume : .pass }
         let keys = (top ? 1 : 0) | (bottom ? 2 : 0) | ((open || draining) && mouse ? 4 : 0)
         defer { previous = keys }
@@ -40,7 +412,7 @@ struct WandWritingButtons {
         // produce exactly one stroke. Neither release can click underneath.
         if open && (fromHUD || mouse || previous & 4 != 0) {
             let pen = mouse || (fromHUD ? bottom : top)
-            if pen && !drawing { drawing = true; return .down }
+            if pen && !drawing { penDownAt = mouse ? now : nil; drawing = true; return .down }
             if !pen && drawing { drawing = false; return .up }
             return .consume
         }
@@ -72,6 +444,7 @@ struct WandWritingPad {
         tip = start
         move(0,0,0)
     }
+    private(set) var attempt = UUID()
     private(set) var strokes: [Stroke] = []
     private(set) var current: Stroke = []
     private(set) var revision = 0
@@ -100,6 +473,15 @@ struct WandWritingPad {
         if let start = current.first { tip = start.point }
         current.removeAll()
     }
+    /// A screenshot takes the pen away. Its first key can leave a dot, which
+    /// was never writing. Anything longer is, so keep it. — Claude Opus 5.6
+    mutating func lift() {
+        guard let start = current.first?.point else { return }
+        let wrote = current.contains {
+            hypot($0.point.x - start.x, $0.point.y - start.y) > WandWritingButtons.dotReach
+        }
+        if wrote { up() } else { discardTip() }
+    }
     mutating func up() {
         guard !current.isEmpty else { return }
         count += current.count
@@ -109,12 +491,14 @@ struct WandWritingPad {
     }
     mutating func undo() {
         guard let last = strokes.popLast() else { return }
+        if strokes.isEmpty { attempt = UUID() }
         count -= last.count
         tip = last[0].point
         limitReached = false
         changed()
     }
     mutating func clear() {
+        attempt = UUID()
         strokes = []; current = []; count = 0; limitReached = false
         changed()
     }
@@ -158,13 +542,26 @@ enum WandPencil {
     /// crosses and spaces. PencilKit expects paper points, with y increasing down.
     static func drawing(_ strokes: [WandWritingPad.Stroke]) -> PKDrawing {
         guard let first = strokes.first?.first else { return PKDrawing() }
-        var left = first.point.x, top = first.point.y, bottom = top
-        for sample in strokes.joined() {
-            left = min(left, sample.point.x)
-            top = min(top, sample.point.y)
-            bottom = max(bottom, sample.point.y)
+        var left = first.point.x, top = first.point.y, bottom = top, largest: CGFloat = 0
+        for stroke in strokes {
+            guard let start = stroke.first?.point else { continue }
+            var low = start, high = start
+            for sample in stroke {
+                low.x = min(low.x, sample.point.x); high.x = max(high.x, sample.point.x)
+                low.y = min(low.y, sample.point.y); high.y = max(high.y, sample.point.y)
+            }
+            left = min(left, low.x); top = min(top, low.y); bottom = max(bottom, high.y)
+            largest = max(largest, high.x - low.x, high.y - low.y)
         }
-        let scale = 20 / max(1, bottom - top)
+        // The line's full height set the size of every letter. In the air a
+        // line slopes, and a missed press leaves a stray dot. A word 150 points
+        // tall with a dot 600 below it was read at 4 points instead of 20.
+        // So never count more height than one and a half of its largest marks.
+        // Tidy words, dotted letters and dots alone keep their old size.
+        // — Claude Opus 5.6
+        var height = bottom - top
+        if largest > WandWritingButtons.dotReach { height = min(height, largest * 1.5) }
+        let scale = 20 / max(1, height)
         let pen = PKInk(.pen, color: .black)
         return PKDrawing(strokes: strokes.compactMap { stroke in
             guard let start = stroke.first else { return nil }
@@ -240,7 +637,15 @@ struct WandWritingTarget {
 private final class WandPaper: NSView {
     var pad = WandWritingPad()
     override var isFlipped: Bool { true }
-    private var ink: [CAShapeLayer] = []
+    // Ethan: "it should be a different color while I'm drawing". Writing and
+    // the screenshot line were the same cyan. Amber isn't one of that line's
+    // colours, and it isn't the recording red. A dark edge under every stroke
+    // keeps it readable on a white page. The pencil is white until it writes.
+    // PencilKit still gets plain black ink. — Claude Opus 5.6
+    static let amber = NSColor(srgbRed: 1, green: 0.76, blue: 0.1, alpha: 1)
+    /// Put away during a screenshot, so it can't end up in the picture.
+    var lifted = false
+    private var ink: [(edge: CAShapeLayer, line: CAShapeLayer)] = []
     private let tip = CAShapeLayer()
     // The pen tip follows each sample. Only the live stroke changes. Keep
     // finished quadratic curves frozen and the raw points intact for PencilKit.
@@ -250,18 +655,27 @@ private final class WandPaper: NSView {
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
         let count = pad.strokes.count + (pad.current.isEmpty ? 0 : 1)
-        while ink.count > count { ink.removeLast().removeFromSuperlayer() }
+        while ink.count > count {
+            let old = ink.removeLast()
+            old.edge.removeFromSuperlayer(); old.line.removeFromSuperlayer()
+        }
         if count > ink.count {
-            let mark = CAShapeLayer()
-            mark.frame = bounds
-            mark.contentsScale = scale
-            mark.strokeColor = NSColor.cyan.cgColor
-            mark.fillColor = nil
-            mark.lineWidth = 3
-            mark.lineJoin = .round
-            mark.lineCap = .round
-            layer.addSublayer(mark)
-            ink.append(mark)
+            func mark(_ color: NSColor, width: CGFloat) -> CAShapeLayer {
+                let mark = CAShapeLayer()
+                mark.frame = bounds
+                mark.contentsScale = scale
+                mark.strokeColor = color.cgColor
+                mark.fillColor = nil
+                mark.lineWidth = width
+                mark.lineJoin = .round
+                mark.lineCap = .round
+                layer.addSublayer(mark)
+                return mark
+            }
+            let edge = mark(NSColor.black.withAlphaComponent(0.7), width: 6.5)
+            // Below all the ink, so a new letter never darkens an old one.
+            edge.zPosition = -1
+            ink.append((edge, mark(Self.amber, width: 4)))
         }
         if let first = pad.current.first {
             let path = CGMutablePath()
@@ -273,14 +687,14 @@ private final class WandPaper: NSView {
                 last = p
             }
             path.addLine(to: CGPoint(x: last.x + (pad.current.count == 1 ? 0.01 : 0), y: last.y))
-            ink.last?.path = path
+            ink.last?.edge.path = path
+            ink.last?.line.path = path
         }
         if tip.superlayer == nil {
             // A pencil follows Ethan's pen point. The real Mac cursor
             // stays available to other apps and to the toolbar.
             tip.contentsScale = scale
             tip.strokeColor = NSColor.black.withAlphaComponent(0.78).cgColor
-            tip.fillColor = NSColor.cyan.cgColor
             tip.lineWidth = 1.6
             tip.lineJoin = .round
             tip.zPosition = 1
@@ -295,6 +709,8 @@ private final class WandPaper: NSView {
             tip.path = pencil
             layer.addSublayer(tip)
         }
+        tip.fillColor = (pad.current.isEmpty ? NSColor.white : Self.amber).cgColor
+        tip.isHidden = lifted
         tip.position = pad.tip
     }
 }
@@ -309,11 +725,18 @@ private final class WandPaper: NSView {
     let lineButton = NSButton()
     let paper = WandPaper()
     let preview = NSTextField(labelWithString: "")
-    let hint = NSTextField(labelWithString: "")
+    let hint = NSTextField(labelWithString: "Touch to aim. Hold the Wand’s mouse button to write. Release to lift the pencil.")
+    func showExitHint(_ enabled: Bool) {
+        hint.stringValue = enabled
+            ? "Touch to aim. Hold the mouse button to write. Double-click the HUD button to close."
+            : "Touch to aim. Hold the Wand’s mouse button to write. Release to lift the pencil."
+    }
     let submit = NSButton()
     var target: WandWritingTarget?
     var finish: () -> Void
     let alive: () -> Bool
+    var history: WandWritingHistory?
+    private var ticket: UUID?
     let reader = PKStrokeRecognizer(preferredLanguages: [Locale.Language(identifier: "en")])
     var reading = false, pending = false
     var worker: Task<Void, Never>?
@@ -403,7 +826,6 @@ private final class WandPaper: NSView {
     func update(_ message: String? = nil) {
         let pad = paper.pad
         let text = draft.text(pad.preview)
-        hint.stringValue = "Touch to aim. Hold the Wand’s mouse button to write. Release to lift the pencil."
         let waiting = !pad.strokes.isEmpty && pad.preview.isEmpty
         preview.stringValue = message ?? (pad.limitReached ? "Undo or clear to make room." :
             text.isEmpty ? (waiting ? "Reading…" : "Write anywhere on this screen") :
@@ -425,8 +847,14 @@ private final class WandPaper: NSView {
         let screen = CGPoint(x:canvas.frame.minX + paper.pad.tip.x, y:canvas.frame.maxY - paper.pad.tip.y)
         return panel.contentView!.convert(panel.convertPoint(fromScreen:screen),from:nil)
     }
+    /// The receiver's own coordinates: across every screen, y down from the
+    /// top of the main one.
+    private let desktopTop = NSScreen.screens.first?.frame.maxY ?? 0
+    var penPoint: CGPoint {
+        CGPoint(x: canvas.frame.minX + paper.pad.tip.x, y: desktopTop - canvas.frame.maxY + paper.pad.tip.y)
+    }
     private var hovered: NSButton? {
-        panel.contentView?.subviews.compactMap { $0 as? NSButton }.first { $0.frame.contains(tipPosition) && $0.isEnabled }
+        paper.lifted ? nil : panel.contentView?.subviews.compactMap { $0 as? NSButton }.first { $0.frame.contains(tipPosition) && $0.isEnabled }
     }
     private func updateTip() {
         paper.refresh(scale:canvas.backingScaleFactor)
@@ -440,6 +868,20 @@ private final class WandPaper: NSView {
     @objc func newLine() { draft.separate("\n",pad:&paper.pad); update() }
 
     func act(_ action: WandWritingButtons.Action, _ now: Double) {
+        // A screenshot can start at any time, even while a submission waits.
+        // Forget a toolbar press instead of finishing it. Keep the words, the
+        // field and any reading in progress. — Claude Opus 5.6
+        if action == .lift || action == .discardStroke {
+            footerPress = false; pressedButton = nil
+            paper.lifted = true
+            if action == .discardStroke { paper.pad.discardTip() } else { paper.pad.lift() }
+            if paper.pad.preview.isEmpty { read() } else { update() }
+            return
+        }
+        if paper.lifted && (action == .lower || action == .down) {
+            paper.lifted = false
+            updateTip()
+        }
         // A delayed recognition result can still be cancelled from the Wand.
         // Only the toolbar remains usable while a submission is waiting.
         if pending && action != .down && !footerPress { return }
@@ -448,6 +890,7 @@ private final class WandPaper: NSView {
             footerPress = panel.contentView?.bounds.contains(tipPosition) == true
             if pending && !footerPress { return }
             if footerPress { pressedButton = hovered; return }
+            if paper.pad.strokes.isEmpty { ticket = history?.ticket }
             paper.pad.down(now); update()
         case .up:
             if footerPress {
@@ -472,6 +915,9 @@ private final class WandPaper: NSView {
 
     func read() {
         update()
+        // Save each completed revision even while a previous read is stalled.
+        // A result replaces this entry only if the same revision is still current.
+        history?.save(paper.pad.strokes, result: nil, id: paper.pad.attempt, ticket: ticket)
         guard !reading, !paper.pad.strokes.isEmpty, !paper.pad.limitReached else { return }
         reading = true
         worker = Task { [weak self] in
@@ -482,12 +928,30 @@ private final class WandPaper: NSView {
                 let version = paper.pad.revision
                 let snapshot = WandPencil.drawing(paper.pad.strokes)
                 await reader.updateDrawing(snapshot)
-                let text = await reader.recognizedText()
+                var text = await reader.recognizedText()
+                guard alive(), !Task.isCancelled else { return }
+                guard paper.pad.revision == version else { continue }
+                var usedVision = false
+                if history?.useSecondReader == true, (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let strokes = paper.pad.strokes
+                    let second = await Task.detached(priority: .userInitiated) {
+                        autoreleasepool { WandInkReader.read(strokes) }
+                    }.value
+                    if history?.useSecondReader == true { text = second; usedVision = true }
+                }
                 guard alive(), !Task.isCancelled else { return }
                 if !paper.pad.accept(text, for: version) { continue }
+                history?.save(paper.pad.strokes, result: paper.pad.preview, id: paper.pad.attempt, ticket: ticket)
                 reading = false
-                if paper.pad.preview.isEmpty {
-                    pending = false; update("Couldn’t read that. Add a stroke or try again.")
+                if usedVision && !paper.pad.preview.isEmpty {
+                    // A fallback guess never commits a pending submission
+                    // sight unseen. The preview is the user's decision.
+                    pending = false
+                    // Show the actual word. A status message here replaces
+                    // the suggestion that Ethan needs to check.
+                    update()
+                } else if paper.pad.preview.isEmpty {
+                    pending = false; update("No text came back. Add a stroke or try again.")
                 } else if pending {
                     pending = false; commit()
                 } else { update() }
@@ -533,6 +997,7 @@ private final class WandPaper: NSView {
 /// Invalidate synchronously on pause/disconnect, including queued recognition.
 final class WandWritingSession {
     private let lock = NSLock()
+    var history: WandWritingHistory?
     private var valid = true
     var active: Bool { lock.withLock { valid } }
     @MainActor private var display: AnyObject?
@@ -550,20 +1015,39 @@ final class WandWritingSession {
         }
         didEnd(self)
     }
+    func showExitHint(_ enabled: Bool) {
+        DispatchQueue.main.async { [weak self] in
+            guard #available(macOS 27, *), let self, self.active else { return }
+            (self.display as? WandWritingHUD)?.showExitHint(enabled)
+        }
+    }
     func send(_ action: WandWritingButtons.Action, at time: Double) {
         DispatchQueue.main.async { [weak self] in
             guard #available(macOS 27, *), let self, self.active else { return }
             if action == .open {
                 self.display = WandWritingHUD(fromHUD: self.fromHUD, finish: { [weak self] in self?.end() },
                     alive: { [weak self] in self?.active == true })
+                (self.display as? WandWritingHUD)?.history = self.history
                 if self.display == nil { self.end() }
             } else { (self.display as? WandWritingHUD)?.act(action, time) }
+            self.trackPencil()
         }
+    }
+    // The pencil moves on the main thread. A screenshot starts on the input
+    // lane and has to begin where Ethan sees the pencil, not at the Mac cursor
+    // he left behind. — Claude Opus 5.6
+    private var pencil: CGPoint?
+    var penPoint: CGPoint? { lock.withLock { pencil } }
+    @available(macOS 27, *)
+    @MainActor private func trackPencil() {
+        guard let point = (display as? WandWritingHUD)?.penPoint else { return }
+        lock.withLock { pencil = point }
     }
     func move(_ dx: Double, _ dy: Double, at time: Double) {
         DispatchQueue.main.async { [weak self] in
             guard #available(macOS 27, *), let self, self.active else { return }
             (self.display as? WandWritingHUD)?.move(dx, dy, time)
+            self.trackPencil()
         }
     }
 }

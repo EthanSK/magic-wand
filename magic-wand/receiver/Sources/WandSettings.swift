@@ -14,6 +14,11 @@ import Darwin
 /// order stable. Neither the picker nor the renderer owns a second preset.
 struct WandTrailMix: Equatable {
     var movement = 2, drag = 2, scroll = 2, recording = 2, puff = 2, hud = 2
+    // Ethan wants the length independent of the six preset controls.
+    // Keep the packed value unchanged so old mixes and previews still work.
+    static let lengthRange = 50...200
+    var length = 100
+    var persistence: CGFloat { CGFloat(length) / 100 }
     static let valid = 0...0xfff
     var rawValue: Int {
         [movement, drag, scroll, recording, puff, hud].enumerated().reduce(0) {
@@ -55,7 +60,7 @@ enum WandSetting: String, CaseIterable {
     // HUD steering uses angles. The desktop pointer keeps its own saved gain.
     static let standardHUDAim = 125
     /// Peak of the red voice pulse, in percent. Other lights keep their brightness.
-    case recordingBrightness, screenshotLineColor, trailMix
+    case recordingBrightness, screenshotLineColor, trailMix, trailLength
     /// The experiment owner's `manualClick` (experiment.json): tap the mouse
     /// button to click instead of the automatic stop-to-click. — Claude Opus 5.5
     case tapToClick
@@ -78,7 +83,7 @@ enum WandSetting: String, CaseIterable {
     /// The Wand Guide panel's saved visibility (guide.json). — Claude Opus 5.5
     case wandGuide
     /// Independent debug comparisons, with the existing behavior as their default.
-    case swapBottomKeys, verticalInversion, touchRecenter, touchLight, layeredRecording, hudRightClick, automaticCalibration, singleHoldResize, op1Aim, nativeTripleClick, screenshotTripleClick, nativeScrollCurve, scrollDirectionLock, smoothPageScroll, finePageScroll, circleScreenshot, rainbowScreenshot, movableHUD, freeAimCorrections, slowAimRecovery, customHUDAim, keepFollowUpsOpen, activityPulses, updateRoom, betterDoubleTap, relativeScrollBrake, clickAtPress, pointerTrail, hudColours, parkedHUDTouch, pointerDuringHUD, sustainedScroll, fractionalPointer, longGapProtection, buttonJoltGuard, dropJoltGuard, resumeHUDSelection, directScrolling, scrollBrake
+    case swapBottomKeys, verticalInversion, touchRecenter, touchLight, layeredRecording, hudRightClick, automaticCalibration, singleHoldResize, op1Aim, nativeTripleClick, screenshotTripleClick, nativeScrollCurve, scrollDirectionLock, smoothPageScroll, finePageScroll, circleScreenshot, rainbowScreenshot, movableHUD, writingScreenshots, smoothHUDSelection, heldShortcuts, writingDoubleClickExit, writingHistory, localInkReader, recordingLevel, speechUnavailable, freeAimCorrections, slowAimRecovery, customHUDAim, keepFollowUpsOpen, activityPulses, updateRoom, betterDoubleTap, relativeScrollBrake, clickAtPress, pointerTrail, hudColours, parkedHUDTouch, pointerDuringHUD, sustainedScroll, fractionalPointer, longGapProtection, buttonJoltGuard, dropJoltGuard, resumeHUDSelection, directScrolling, scrollBrake
     case maximumPointerStepMilliseconds
     // Pausing the log survives updates and Reset overrides. — GPT-6.3 Astra
     case batteryHistory
@@ -90,10 +95,10 @@ enum WandSetting: String, CaseIterable {
     // a concrete behaviour, never a build, a date or an old saved value.
     // This overlay is process-local and cannot be written to preferences.
     // — GPT-6.3 Astra
-    case stillnessVersion, freeAimVersion, filteringVersion, upwardAimVersion, releaseVersion, earlyScrollVersion, nativeCurveVersion, clickVersion, brakeVersion, relativeBrakeVersion, autoClickVersion, smoothPageVersion, resizeVersion, notificationVersion, touchLightVersion, rainbowVersion, pointerTrailVersion
+    case stillnessVersion, freeAimVersion, filteringVersion, upwardAimVersion, releaseVersion, earlyScrollVersion, nativeCurveVersion, clickVersion, brakeVersion, relativeBrakeVersion, autoClickVersion, smoothPageVersion, resizeVersion, notificationVersion, finePageVersion, activityVersion, touchLightVersion, rainbowVersion, pointerTrailVersion
     static let previews:[WandSetting:(owner:WandSetting,labels:[String])]=[
         .stillnessVersion: (.holdingStillDetection, ["Straight restart", "Reject wandering", "Follow slow movement", "Start through wobble", "Follow uneven curves", "Keep tiny steps along your aim"]),
-        .freeAimVersion: (.freeAimCorrections, ["Small corrections", "Follow a slow turn"]),
+        .freeAimVersion: (.freeAimCorrections, ["Small corrections", "Follow a slow turn", "Count small movements"]),
         .filteringVersion: (.pointerFiltering, ["Original pointer filter", "Reduce sideways shake"]),
         .upwardAimVersion: (.upwardAim, ["Track shaft twist", "Keep screen right in 3D"]),
         .releaseVersion: (.dropJoltGuard, ["Straight lift, 8 pt limit", "Angled lift, 8 pt limit", "Angled lift, no distance limit"]),
@@ -105,9 +110,11 @@ enum WandSetting: String, CaseIterable {
         .autoClickVersion: (.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
         .smoothPageVersion: (.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
         .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
-        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place"]),
+        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Shorter swipe in place"]),
+        .finePageVersion: (.finePageScroll, ["Full first line", "Fine first step"]),
+        .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
-        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails"]),
+        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells"]),
         .rainbowVersion: (.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
     ]
     static let previewMenus:[String:Any]=Dictionary(uniqueKeysWithValues:previews.map { key,preview in
@@ -123,7 +130,10 @@ enum WandSetting: String, CaseIterable {
         // works independently and remains available without this curve.
         // A slow start can lead into a fine correction in a different direction.
         // Only add back missed travel if the user opts in. Keep stillness separate.
-        case .slowAimRecovery: return false
+        // Ethan dislikes the jump from a full first line to tiny steps.
+        // V2 fixes the start, but Fine scroll steps stays opt-in for now.
+        case .finePageScroll: return false
+        case .slowAimRecovery, .smoothHUDSelection: return false
         case .nativeScrollCurve, .hudColours, .parkedHUDTouch, .resumeHUDSelection, .longGapProtection, .directScrolling, .pointerDuringHUD, .op1Aim, .swapBottomKeys, .verticalInversion, .pointerFiltering, .pointerSmoothing, .pointerCatchup, .pointerPlayback,
              .pointerOutputInterpolation, .heldScrollSmoothing, .rainbowScreenshot, .screenshotCursor, .smoothPageScroll, .flickScroll,
              .orientationCompensation, .reviewAxisGestures, .wandGuide, .quietMouseHold: return false
@@ -136,7 +146,7 @@ enum WandSetting: String, CaseIterable {
     var supportsSession: Bool {
         if Self.previews[self] != nil {return true}
         switch self {
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake, .maximumPointerStepMilliseconds, .sensorRate,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake, .maximumPointerStepMilliseconds, .sensorRate,
              .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold, .tapToClick,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD, .pointerFiltering,
              .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide: return true
@@ -202,6 +212,7 @@ struct WandSettingsFacts: Equatable {
     var pointerAcceleration = true, heldScrollSmoothing = WandSetting.heldScrollSmoothing.defaultFlag, quietMouseHold = false
     var controlFlags: [WandSetting:Bool] = [:]
     var trailMix = WandTrailMix().rawValue
+    var trailLength = WandTrailMix().length
     var screenshotLineColor = WandLineColour.cyan.rawValue
     var hudAimSensitivity = WandSetting.standardHUDAim
     var recordingBrightness = WandRecordingLight.defaultPeak
@@ -233,9 +244,9 @@ struct WandSettingsState: Equatable {
     func value(_ setting: WandSetting) -> WandSettingValue {
         if let selected=sessionValues[setting] {return selected}
         switch setting {
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake: return .flag(facts.controlFlags[setting] ?? setting.defaultFlag)
         case .batteryHistory: return .flag(facts.batteryHistory)
-        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return .number(0)
+        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return .number(0)
         case .sensorRate: return .number(facts.sensorRateBaseline)
         case .maximumPointerStepMilliseconds: return .number(facts.maximumPointerStepMilliseconds)
         case .touchToMove: return .flag(facts.touchToMove)
@@ -246,6 +257,7 @@ struct WandSettingsState: Equatable {
         case .quietMouseHold: return .flag(facts.quietMouseHold)
         case .controlVersion: return .number(facts.controlVersion.rawValue)
         case .trailMix: return .number(facts.trailMix)
+        case .trailLength: return .number(facts.trailLength)
         case .screenshotLineColor: return .number(facts.screenshotLineColor)
         case .hudAimSensitivity: return .number(facts.hudAimSensitivity)
         case .recordingBrightness: return .number(facts.recordingBrightness)
@@ -278,7 +290,7 @@ struct WandSettingsState: Equatable {
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
         switch setting {
-        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Use the version menu in Debug."
+        case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Use the version menu in Debug."
         case .sensorRate: return "Use the session buttons in Debug."
         case .swapBottomKeys:
             if facts.roleButtonHeld { return "Release both bottom keys first." }
@@ -287,7 +299,7 @@ struct WandSettingsState: Equatable {
             return "Use the session switch in Debug."
         case .circleScreenshot, .finePageScroll, .touchLight, .layeredRecording, .screenshotLineColor, .rainbowScreenshot:
             return facts.isSense && facts.touchOnly == true ? nil : "Needs a touch-pad Sense wand."
-        case .trailMix, .batteryHistory, .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds:
+        case .trailMix, .trailLength, .batteryHistory, .verticalInversion, .touchRecenter, .hudRightClick, .screenshotTripleClick, .movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .maximumPointerStepMilliseconds:
             return facts.isSense ? nil : "Needs a Sense wand."
         case .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake, .touchToMove, .nativeDragging, .heldScrolling, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll:
             if facts.mouseHoldActive { return "Release the mouse button first." }
@@ -349,6 +361,8 @@ struct WandSettingsState: Equatable {
             guard (1...50).contains(milliseconds) else {throw WandSettingError.invalid(setting)}
         case (.controlVersion, .number(let version)):
             guard WandControlVersion(rawValue: version) != nil else { throw WandSettingError.invalid(setting) }
+        case (.trailLength, .number(let length)):
+            guard WandTrailMix.lengthRange.contains(length) else {throw WandSettingError.invalid(setting)}
         case (.trailMix, .number(let bits)):
             guard WandTrailMix.valid.contains(bits) else {throw WandSettingError.invalid(setting)}
         case (.screenshotLineColor, .number(let rgb)):
@@ -357,7 +371,7 @@ struct WandSettingsState: Equatable {
             guard WandRecordingLight.range.contains(percent) else { throw WandSettingError.invalid(setting) }
         case (.hudAimSensitivity, .number(let percent)), (.pointerSensitivity, .number(let percent)):
             guard WandPointerSensitivity.percentRange.contains(percent) else { throw WandSettingError.invalid(setting) }
-        case (.batteryHistory, .flag), (.swapBottomKeys, .flag), (.verticalInversion, .flag), (.touchRecenter, .flag), (.touchLight, .flag), (.layeredRecording, .flag), (.hudRightClick, .flag), (.automaticCalibration, .flag), (.singleHoldResize, .flag), (.op1Aim, .flag), (.nativeTripleClick, .flag), (.screenshotTripleClick, .flag), (.pointerPlayback, .flag), (.nativeScrollCurve, .flag),(.scrollDirectionLock, .flag), (.smoothPageScroll, .flag), (.finePageScroll, .flag), (.circleScreenshot, .flag), (.rainbowScreenshot, .flag), (.gyroRotation, .flag), (.upwardAim, .flag), (.headerDrag, .flag), (.controlDrag, .flag), (.notificationDrag, .flag),  (.debugBeamDrag, .flag), (.earlyScroll, .flag), (.elevationGain, .flag), (.padFreeDoubleClick, .flag), (.screenshotCursor, .flag), (.screenshotPreview, .flag), (.movableHUD,.flag), (.freeAimCorrections,.flag), (.slowAimRecovery,.flag), (.customHUDAim, .flag), (.keepFollowUpsOpen, .flag), (.activityPulses, .flag), (.updateRoom, .flag), (.betterDoubleTap, .flag), (.relativeScrollBrake, .flag), (.clickAtPress, .flag), (.pointerTrail, .flag), (.hudColours, .flag), (.parkedHUDTouch, .flag), (.pointerDuringHUD, .flag), (.sustainedScroll, .flag), (.fractionalPointer, .flag), (.longGapProtection, .flag), (.buttonJoltGuard, .flag), (.dropJoltGuard, .flag), (.resumeHUDSelection, .flag), (.directScrolling, .flag), (.scrollBrake, .flag),
+        case (.batteryHistory, .flag), (.swapBottomKeys, .flag), (.verticalInversion, .flag), (.touchRecenter, .flag), (.touchLight, .flag), (.layeredRecording, .flag), (.hudRightClick, .flag), (.automaticCalibration, .flag), (.singleHoldResize, .flag), (.op1Aim, .flag), (.nativeTripleClick, .flag), (.screenshotTripleClick, .flag), (.pointerPlayback, .flag), (.nativeScrollCurve, .flag),(.scrollDirectionLock, .flag), (.smoothPageScroll, .flag), (.finePageScroll, .flag), (.circleScreenshot, .flag), (.rainbowScreenshot, .flag), (.gyroRotation, .flag), (.upwardAim, .flag), (.headerDrag, .flag), (.controlDrag, .flag), (.notificationDrag, .flag),  (.debugBeamDrag, .flag), (.earlyScroll, .flag), (.elevationGain, .flag), (.padFreeDoubleClick, .flag), (.screenshotCursor, .flag), (.screenshotPreview, .flag), (.movableHUD,.flag), (.writingScreenshots,.flag), (.smoothHUDSelection,.flag), (.heldShortcuts,.flag), (.writingDoubleClickExit,.flag), (.writingHistory,.flag), (.localInkReader,.flag), (.recordingLevel,.flag), (.speechUnavailable,.flag), (.freeAimCorrections,.flag), (.slowAimRecovery,.flag), (.customHUDAim, .flag), (.keepFollowUpsOpen, .flag), (.activityPulses, .flag), (.updateRoom, .flag), (.betterDoubleTap, .flag), (.relativeScrollBrake, .flag), (.clickAtPress, .flag), (.pointerTrail, .flag), (.hudColours, .flag), (.parkedHUDTouch, .flag), (.pointerDuringHUD, .flag), (.sustainedScroll, .flag), (.fractionalPointer, .flag), (.longGapProtection, .flag), (.buttonJoltGuard, .flag), (.dropJoltGuard, .flag), (.resumeHUDSelection, .flag), (.directScrolling, .flag), (.scrollBrake, .flag),
              (.touchToMove, .flag), (.nativeDragging, .flag), (.heldScrolling, .flag), (.pointerAcceleration, .flag), (.heldScrollSmoothing, .flag), (.quietMouseHold, .flag),
              (.pointerSmoothing, .flag), (.pointerCatchup, .flag), (.pointerOutputInterpolation, .flag), (.holdingStillDetection, .flag), (.touchToAimHUD, .flag),
              (.tapToClick, .flag), (.pointerFiltering, .flag), (.flickScroll, .flag),
@@ -374,11 +388,11 @@ struct WandSettingsState: Equatable {
         guard let number = json as? NSNumber else { throw WandSettingError.invalid(setting) }
         let isBoolean = CFGetTypeID(number) == CFBooleanGetTypeID()
         switch setting {
-        case .controlVersion, .hudAimSensitivity, .pointerSensitivity, .recordingBrightness, .trailMix, .screenshotLineColor, .maximumPointerStepMilliseconds, .sensorRate, .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion:
+        case .controlVersion, .hudAimSensitivity, .pointerSensitivity, .recordingBrightness, .trailMix, .trailLength, .screenshotLineColor, .maximumPointerStepMilliseconds, .sensorRate, .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion:
             guard !isBoolean, number.doubleValue.isFinite, number.doubleValue == number.doubleValue.rounded(),
                   abs(number.doubleValue) <= 1000 else { throw WandSettingError.invalid(setting) }
             return .number(number.intValue)
-        case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake,
+        case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake,
              .batteryHistory, .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
              .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:
@@ -413,9 +427,10 @@ struct WandSettingsState: Equatable {
             case .hudAimSensitivity: value=WandSetting.standardHUDAim
             case .pointerSensitivity: value=100
             case .trailMix: value=WandTrailMix().rawValue
+            case .trailLength: value=WandTrailMix().length
             case .screenshotLineColor: value=WandLineColour.cyan.rawValue
             case .recordingBrightness: value=WandRecordingLight.defaultPeak
-            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: value=0
+            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: value=0
             case .sensorRate: value=facts.sensorRateBaseline
             case .maximumPointerStepMilliseconds: value=25
             case .tapToClick: value=facts.isSense && facts.touchOnly != nil
@@ -620,17 +635,18 @@ enum WandSettingError: Error, Equatable {
         switch self {
         case .invalid(let setting):
             switch setting {
-            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Choose a listed version or Latest."
+            case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Choose a listed version or Latest."
             case .controlVersion: return "Use 1, 2 or 3."
             case .sensorRate: return "Choose one of the listed sensor rates."
             case .maximumPointerStepMilliseconds: return "Use a whole number from 1 to 50 ms."
+            case .trailLength: return "Choose a trail length from 50% to 200%."
             case .trailMix: return "Choose a trail preset or adjust the effects in Settings."
             case .screenshotLineColor: return "Choose a screenshot line colour from Settings."
             case .recordingBrightness:
                 return "Choose a brightness from \(WandRecordingLight.range.lowerBound)% to \(WandRecordingLight.range.upperBound)%."
             case .hudAimSensitivity, .pointerSensitivity:
                 return "Use a whole number from \(WandPointerSensitivity.percentRange.lowerBound) to \(WandPointerSensitivity.percentRange.upperBound)."
-            case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake,
+            case .swapBottomKeys, .verticalInversion, .touchRecenter, .touchLight, .layeredRecording, .hudRightClick, .automaticCalibration, .singleHoldResize, .op1Aim, .nativeTripleClick, .screenshotTripleClick, .pointerPlayback, .nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll, .finePageScroll, .circleScreenshot, .rainbowScreenshot, .gyroRotation, .upwardAim, .headerDrag, .controlDrag, .notificationDrag, .debugBeamDrag, .earlyScroll, .elevationGain, .padFreeDoubleClick, .screenshotCursor, .screenshotPreview, .movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours, .parkedHUDTouch, .pointerDuringHUD, .sustainedScroll, .fractionalPointer, .longGapProtection, .buttonJoltGuard, .dropJoltGuard, .resumeHUDSelection, .directScrolling, .scrollBrake,
              .batteryHistory, .touchToMove, .nativeDragging, .heldScrolling, .pointerAcceleration, .heldScrollSmoothing, .quietMouseHold,
              .pointerSmoothing, .pointerCatchup, .pointerOutputInterpolation, .holdingStillDetection, .touchToAimHUD,
                  .tapToClick, .pointerFiltering, .flickScroll, .orientationCompensation, .reviewAxisGestures, .wandGuide:

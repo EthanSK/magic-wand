@@ -614,8 +614,81 @@ test('moving sun, eclipse and eye stay in the same frame as a tumbling planet',(
   assert.equal(u.sunlight.value,0);assert.equal(u.blocker.value.w,0);
 });
 
-import {resonance} from '../hardware/xiao-wand-dashboard/beam.mjs';
+import {resonance,createBeam} from '../hardware/xiao-wand-dashboard/beam.mjs';
 import {lensWindow} from '../hardware/xiao-wand-dashboard/lens.mjs';
+
+
+test('the spatial beam follows only a real Latest selection and the Receiver’s current material',async t=>{
+  const {button,send}=sky(),a=fixture(t,{control:button});
+  const values={pointerTrail:true,pointerTrailVersion:0};
+  const menu={key:'pointerTrailVersion',labels:Array(7).fill('older')};
+  const snapshot={settings:{values,previews:{pointerTrail:menu}},usage:{trailElement:'nature',drag:true}};
+  let samples=0;
+  a.canvas.wandBeam=()=>{samples++;return snapshot;};
+  await a.events.visible(true);a.frame(100);
+  assert.equal(samples,0);
+  send('pointerdown');
+  let time=100;
+  const read=()=>{a.frame(time+=16);return a.draws.at(-1)[4].trail;};
+  assert.equal(read(),null); // Build 315 has its own Latest.
+  menu.labels.push('new');
+  for(const element of ['nature','electricity','fire','water']){
+    snapshot.usage.trailElement=element;
+    snapshot.usage.selection=false;
+    assert.deepEqual(read(),{element,selection:false});
+    snapshot.usage.selection=true;
+    assert.deepEqual(read(),{element,selection:true});
+  }
+  snapshot.usage.trailElement='off';assert.equal(read(),null);
+  snapshot.usage=null;assert.deepEqual(read(),{element:'electricity',selection:false});
+  for(let version=1;version<=7;version++){values.pointerTrailVersion=version;assert.equal(read(),null);}
+  values.pointerTrailVersion=0;values.pointerTrail=false;assert.equal(read(),null);
+  values.pointerTrail=true;assert.equal(read().element,'electricity');
+  const before=samples;
+  a.media.matches=true;await a.events.change();
+  a.frame(time+20);assert.equal(samples,before);assert.equal(a.active(),false);
+});
+
+test('the 3D beam bends with the path, holds both world anchors and reuses its geometry',()=>{
+  const camera=new PerspectiveCamera(39,1.6,.12,60),scene=new Group();
+  camera.position.set(.4,.3,8);camera.lookAt(0,0,0);camera.updateMatrixWorld();
+  const source=new Vector3(1,-.8,3.5),target=new Vector3(-2,1,-1);
+  const update=createBeam(scene,{compile(){}},camera);
+  const [strands,contact]=scene.children,u=strands.material.uniforms;
+  assert.equal(strands.visible,false);assert.equal(contact.visible,false);
+  assert.equal(strands.material.depthTest,true);
+  const geometry=strands.geometry;
+  assert.ok(geometry.index.count<4000);
+  const cast={age:0,fade:0,clientX:120,clientY:240,trail:{element:'electricity',selection:false}};
+  const absorb=resonance();
+  function draw(){
+    update(cast,source,target,.19,camera,960,absorb(cast.age,'ocean',1,cast),.85);
+    assert.equal(strands.geometry,geometry);
+    if(!cast.trail)return;
+    assert.ok(strands.visible&&contact.material.uniforms.spatial.value);
+    assert.ok(u.spine.value[0].distanceTo(source)<1e-7);
+    assert.ok(u.spine.value.at(-1).distanceTo(target)<1e-7);
+    assert.ok(Math.abs(u.across.value.dot(u.around.value))<1e-7);
+  }
+  draw();assert.equal(u.motion.value,0);
+  const cold=u.spine.value[6].clone();
+  for(let i=1;i<=16;i++){
+    cast.age=i/120;cast.clientX+=18;cast.clientY+=i<8?14:-14;draw();
+  }
+  assert.ok(u.motion.value>.45&&u.spine.value[6].distanceTo(cold)>.05);
+  const bend=u.spine.value[6].clone();
+  assert.ok(Math.abs(bend.z-cold.z)>1e-5,'a world-space bend has depth');
+  for(const [i,element] of ['electricity','fire','nature','water'].entries()){
+    cast.trail={element,selection:true};cast.age+=.01;draw();
+    assert.equal(u.element.value,i);assert.equal(u.selection.value,1);
+  }
+  for(let i=0;i<60;i++){cast.age+=1/120;target.z+=.01;draw();}
+  assert.ok(u.motion.value<.001,'the object cannot charge the motion effect by itself');
+  cast.fade=.6;draw();assert.equal(u.fade.value,.6);
+  cast.trail=null;draw();assert.ok(!strands.visible&&contact.visible&&!contact.material.uniforms.spatial.value);
+  update(null,source,target,.19,camera,960,null);
+  assert.ok(!strands.visible&&!contact.visible);
+});
 
 test('a change of target blends the two colours and reverses the winding without a jump',()=>{
   const absorb=resonance();
@@ -864,14 +937,14 @@ import {skyEvents,phenomena} from '../hardware/xiao-wand-dashboard/phenomena.mjs
 import {encounter,sunCamera} from '../hardware/xiao-wand-dashboard/visitors.mjs';
 
 test('the moon holds low power through hover and restores play on demand without a stray cast',async t=>{
-  const {button,send}=sky(),tooltip={};
-  const idle={hidden:true,dataset:{},querySelector:()=>tooltip,contains:target=>target===idle,
+  const {button,send}=sky();
+  const idle={hidden:true,dataset:{},contains:target=>target===idle,
     addEventListener(name,fn){this[name]=fn;},setAttribute(k,v){this[k]=v;}};
   const a=fixture(t,{control:button,idle});
   await a.events.visible(true);a.frame(100);
   assert.equal(idle.dataset.mode,'active');assert.equal(idle.hidden,false);
   idle.click();a.frame(190);
-  assert.equal(idle['aria-pressed'],'true');assert.match(tooltip.textContent,/wake/);
+  assert.equal(idle['aria-pressed'],'true');assert.match(idle['aria-label'],/wake/);
   assert.equal(a.draws.at(-1)[4],null);
   const pause=a.nap();assert.ok(pause.ms>=490);
   a.events.pointermove({pointerType:'mouse',clientX:140,clientY:64});

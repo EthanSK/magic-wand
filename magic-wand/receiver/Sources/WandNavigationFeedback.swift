@@ -381,13 +381,17 @@ final class WandNavigationFeedback {
         guard Thread.isMainThread else {DispatchQueue.main.async {self.showClickAim(text)};return}
         showMessage(text,isClick:true)
     }
-    private func showMessage(_ text:String,isClick:Bool) {
+    func showSpeechUnavailable() {
+        guard Thread.isMainThread else { DispatchQueue.main.async { self.showSpeechUnavailable() }; return }
+        showMessage("Agent Flow unavailable. Open it and try again.",isClick:true,unavailable:true)
+    }
+    private func showMessage(_ text:String,isClick:Bool,unavailable:Bool=false) {
         let cursor=NSEvent.mouseLocation
         guard let screen=NSScreen.screens.first(where:{$0.frame.contains(cursor)}) ?? NSScreen.main else{return}
         let panel=self.panel ?? makePanel(dismissible:!isClick)
         self.panel=panel
         label?.stringValue=text
-        arrow?.image=NSImage(systemSymbolName:isClick ? "scope":"checkmark.circle.fill",accessibilityDescription:nil)
+        arrow?.image=NSImage(systemSymbolName:unavailable ? "mic.slash.fill" : isClick ? "scope":"checkmark.circle.fill",accessibilityDescription:nil)
         var frame=WandNavigationPulse.frame(in:screen.visibleFrame)
         frame.size.width=min(isClick ? 470:268,screen.visibleFrame.width)
         frame.origin.x=screen.visibleFrame.midX-frame.width/2

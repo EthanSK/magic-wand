@@ -1,3 +1,4 @@
+import {runInNewContext} from 'node:vm';
 // Check raw telemetry, display precision and connection state without opening hardware.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const missing=receiverFeatures({...actions,pointerPath:null,features:{device:'sense'}});assert(missing.flags.every(f=>f.state==='unknown'),'absent flags never look off');
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
- assert.equal(view.flags.find(f=>!f.large).id,'native-curve');
+ assert.deepEqual(view.flags.filter(f=>!f.large).slice(0,3).map(f=>f.id),['hud-aim','held-shortcuts','live-voice']);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -271,7 +272,7 @@ test('step traces hold a level until the next report and leave stale time unknow
 test('R58 page text matches the reviewed wording and keeps the three-switch page for firmware 13',()=>{
  const html=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/index.html',import.meta.url),'utf8');
  const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
- assert.match(html,/<section id="r58" class="panel r58" aria-label="R58 key holder" hidden>/);
+ assert.match(html,/<details open id="r58" class="r58" aria-label="R58 key holder" hidden>/);
  assert.match(html,/id="touch-heading">Touchpad/);
  assert.match(app,/Touchpad · \$\{touchPin\}/);
  assert.deepEqual([14,27,28].map(f=>inputsForFirmware(f).find(i=>i.group==='touch').pin),['D4','D4','D0']);
@@ -792,7 +793,7 @@ test('Touch and click light remains available during pause independently of touc
  const actions={available:true,ready:true,connected:true,paused:true,features:{device:'sense',touchFollow:{required:true},settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='touch-light');
  assert.equal(flag().state,'on');assert.equal(flag().defaultValue,true);
- assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for dim blue.*bright blue.*Blue pulses.*dim green.*Pulsing red/);
+ assert(flag().canToggle && flag().processingPath);assert.match(flag().note,/Touch the pad for dim blue.*bright blue.*Blue pulses.*dim green.*Red stays on/);
  actions.features.touchFollow.required=false;
  assert.equal(flag().state,'on');
  settings.values.touchLight=false;settings.sessionOnly=['touchLight'];
@@ -1130,7 +1131,7 @@ test('thumb feedback separates contact, click and stale readings',async()=>{
 
 test('developer notes reflect explicit feedback independently from ranking and selection',()=>{
  const flags=receiverFeatures({available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',settings:{values:{holdingStillDetection:false},defaults:{holdingStillDetection:true}}}}).flags;
- assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','debugBeamDrag','elevationGain','gyroRotation','holdingStillDetection','padFreeDoubleClick','screenshotPreview','scrollDirectionLock','upwardAim']);
+ assert.deepEqual(flags.filter(x=>x.good).map(x=>x.setting).sort(),['controlDrag','customHUDAim','debugBeamDrag','elevationGain','gyroRotation','holdingStillDetection','padFreeDoubleClick','screenshotPreview','scrollDirectionLock','upwardAim']);
  for(const f of flags) {
   assert.equal(f.label.startsWith('(Good) '),!!f.good);
   assert.ok(!(f.bad && f.good));
@@ -1143,7 +1144,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['hud-aim','held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){
@@ -1191,11 +1192,69 @@ test('Reset previews the saved value with inactive, inverted and numeric choices
  assert.equal(featureAge('shot-preview',1798078185000,true),null);
 });
 
+test('Debug controls use the shared tooltip, including zone navigation, the moon and the Wand selector',()=>{
+ const source=file=>fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/'+file,import.meta.url),'utf8');
+ const app=source('app.mjs');
+ for(const id of ['zone-previous','zone-next','wand-options','wand-use','wand-prefer','battery-graph'])
+   assert(app.includes("controlHint($('"+id+"'),"),id);
+ assert.match(app,/controlHint\(zonePicker,/);
+ assert.match(app,/bindFeatureHint\(skyIdle,.*aria-label/);
+ const moon=source('index.html').match(/<button[^>]*id="sky-idle"[^>]*>[^]*?<\/button>/);
+ assert(moon && !moon[0].includes('role="tooltip"'),'only the shared tooltip appears');
+ const preview=source('feature-visuals.mjs');
+ assert.match(preview,/hint\(chart,/);assert.match(preview,/hint\(film,/);
+ // Exercise the actual dismissal handler with both browser event paths.
+ const start=app.indexOf('function dismissOutsideHelp('),end=app.indexOf("document.addEventListener('keydown'",start);
+ const handlers={},document={addEventListener(event,callback,capture){assert(capture);handlers[event]=callback}};
+ const action={dataset:{help:'action'}},info={dataset:{help:'information'},matches:()=>true},bubble={};
+ const state={document,flagTip:{contains:target=>target===bubble},
+   cancelHover(){state.hovering=false},hideFeatureHint(){state.activeHint=null}};
+ runInNewContext(app.slice(start,end),state);
+ function exercise(handler,active,target){
+   state.activeHint=active;state.hovering=true;
+   handler({target:target===bubble?bubble:{closest:()=>target}});
+   return [state.activeHint,state.hovering];
+ }
+ for(const handler of [handlers.pointerdown,handlers.click]){
+   assert.deepEqual(exercise(handler,info,null),[null,false]);
+   assert.deepEqual(exercise(handler,info,action),[null,false]);
+   assert.deepEqual(exercise(handler,action,action),[null,false]);
+   assert.deepEqual(exercise(handler,info,info),[info,false]);
+   assert.deepEqual(exercise(handler,null,null),[null,false]);
+   assert.deepEqual(exercise(handler,info,bubble),[info,true]);
+ }
+});
+
+test('Smooth HUD selection is an independent pinned trial and leaves the chosen sensitivity alone',()=>{
+ const values={smoothHUDSelection:false,customHUDAim:true,hudAimSensitivity:125};
+ const settings={values,defaults:{...values},sessionSelectable:['smoothHUDSelection','customHUDAim']};
+ const actions={available:true,connected:true,ready:true,features:{device:'sense',controlVersion:3,settings}};
+ for(const on of [false,true,false]){
+   values.smoothHUDSelection=on;
+   const flags=receiverFeatures(actions).flags;
+   const row=flags.find(f=>f.setting==='smoothHUDSelection');
+   assert(row.large && row.experiment && row.canToggle && !row.delay);
+   assert.equal(row.defaultValue,false);
+   assert.equal(row.state,on?'on':'off');
+   assert.match(row.processingPath,/quarter.*first reach/);
+   const gain=flags.find(f=>f.id==='hud-aim');
+   assert(!gain.large && gain.selected && !gain.experiment);
+   assert.match(gain.note,/125%/);
+ }
+});
+
 test('new controls start Experimental, independent of their default, rating and pin',()=>{
  const flags=receiverFeatures(null).flags;
+ const row=id=>flags.find(f=>f.id===id);
+ assert.equal(row('pointer-trail').name,'Magic Trail');
+ assert.equal(row('pointer-trail').setting,'pointerTrail');
+ assert.equal(row('hud-aim').experiment,null);
+ assert.equal(row('hud-aim').large,false);
+ assert.match(row('hud-aim').good,/125%/);
+ assert(row('held-shortcuts').experiment && !row('held-shortcuts').large);
  assert.match(experimentHelp('future-control','Future control','Try it.'),/Future control/);
  for(const f of flags.filter(f=>f.large)) {
-   if(['scroll','smoothing'].includes(f.id))assert.equal(f.experiment,null);
+   if(['scroll','smoothing','pointer-trail','press-point'].includes(f.id))assert.equal(f.experiment,null);
    else assert(f.experiment?.length>50,f.id);
  }
  assert.equal(flags.find(f=>f.id==='sensor-step-limit').large,false);
@@ -1275,17 +1334,17 @@ test('fine aim and slow start recovery use separate live choices and share the s
  assert(cards().every(x=>x.state==='inactive' && /latest/i.test(x.reason)));
 });
 
-test('the pinned pointer effect keeps its on/off choice from V1 through V6 and back to Latest',async()=>{
+test('the pinned pointer effect keeps its on/off choice through all eight previews and back to Circle spells',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const card=()=>receiverFeatures(actions).flags.find(f=>f.id==='pointer-trail');
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
- assert.match(featureAge('pointer-trail',1798234880000+60000,true).note,/streams/);
- for(const on of [false,true])for(const v of [1,2,3,4,5,6,0]){
+ assert.match(featureAge('pointer-trail',1798330700000+60000,true).note,/storm.*forest.*solar system/);
+ for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
    assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);
@@ -1312,4 +1371,39 @@ test('the two-key grip needs no manual flip and still supports four-key setup',a
    for(const [key,pin] of Object.entries({thumb:'D2',index:'D6',middle:'D9'}))
      assert.equal(buttonPin(BUTTONS.find(b=>b.key===key),fw),pin);
  }
+});
+
+test('Debug sections fold independently and remember only their view in this tab',()=>{
+ const source=name=>fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/'+name,import.meta.url),'utf8');
+ const html=source('index.html'),app=source('app.mjs');
+ const nodes=[...html.matchAll(/<details\b([^>]*)>/g)].map(([,attrs])=>({
+  dataset:{section:attrs.match(/data-section="(.*?)"/)?.[1]},id:attrs.match(/id="(.*?)"/)?.[1],open:/\bopen\b/.test(attrs)
+ }));
+ const keyed=Object.fromEntries(nodes.map(n=>[n.dataset.section||n.id,n]));
+ assert.equal(Object.keys(keyed).length,nodes.length);
+ assert(!('undefined' in keyed));
+ const {pinned,more}=keyed;
+ assert(pinned.open&&!more.open);
+ assert.match(html,/<details data-section="pinned"[^>]*>[\s\S]*?id="feature-flags" class="feature-flags"><\/div>\s*<\/details>/);
+ assert.match(app,/card\.closest\('details'\).*group\.open=true/);
+ const actions={},saved=new Map(),battery={hidden:false};
+ let notify;
+ const context={
+  document:{querySelectorAll:name=>{assert.equal(name,'details');return nodes},querySelector:()=>({})},
+  $:id=>id==='battery-history'?battery:id==='battery'?{hidden:false}:id==='battery-toggle'?{click:()=>battery.hidden=!battery.hidden}:
+   {addEventListener:(_,callback)=>actions[id]=callback},
+  sessionStorage:{getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)},
+  MutationObserver:class{constructor(callback){notify=callback}observe(){}},controlHint(){},hideFeatureHint(){}
+ };
+ const init=()=>runInNewContext(app.slice(app.indexOf('const sectionKey='),app.indexOf('// The zone label,')),{...context});
+ init();actions['collapse-all']();
+ assert(nodes.every(n=>!n.open)&&battery.hidden);
+ more.open=true;notify();
+ actions['expand-all']();assert(nodes.every(n=>n.open)&&!battery.hidden);
+ // On reload, reordering the DOM cannot exchange Pinned and More.
+ nodes.reverse();init();assert(!pinned.open&&more.open);
+ assert(nodes.every(n=>n.open===(n===more)));
+ context.sessionStorage.getItem=()=>{throw Error('blocked')};
+ context.sessionStorage.setItem=context.sessionStorage.getItem;
+ init();actions['expand-all']();notify();assert(nodes.every(n=>n.open));
 });

@@ -131,12 +131,14 @@ struct WandSettingsView: View {
                     if model.state.facts.touchOnly == true {
                         Label(model.state.facts.touchToMove ? WandTouchLightCopy.move : WandTouchLightCopy.off, systemImage: "hand.point.up.left")
                             .foregroundStyle(.secondary)
+                        toggle(.activityPulses, "Match the light to your speed", "Blue brightens as you move and pulses as you scroll. Green responds to the HUD.")
+                        toggle(.recordingLevel, "Light up as you speak", "Agent Flow shares only a volume reading. The red light and flames follow your voice when independent recording lights and Match the light to your speed are on.")
                         toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
                             .help(WandTouchLightCopy.note)
                     }
                 }
                 if model.state.facts.isSense {
-                    panel("Pointer trail", icon: "sparkles") {
+                    panel("Magic Trail", icon: "sparkles") {
                         toggle(.pointerTrail, "Show trail",
                                "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
                         if model.state.flag(.pointerTrail) { WandTrailRack(model: model) }
@@ -145,6 +147,7 @@ struct WandSettingsView: View {
                         let key = WandSetting.hudAimSensitivity
                         let reason = model.state.unavailableReason(key)
                         let speed = model.state.number(key)
+                        toggle(.heldShortcuts, "Hold a button, then click", "Hold the left button and click for Current app. Hold the right and click for a screenshot. An active recording keeps running.")
                         toggle(.customHUDAim, "Custom HUD sensitivity", "Turn off to go back to 100% without losing your setting.")
                         Stepper(value: Binding(get: { model.state.number(key) }, set: { model.set(key, .number($0)) }),
                                 in: WandPointerSensitivity.percentRange, step: 5) {
@@ -152,6 +155,7 @@ struct WandSettingsView: View {
                         }
                         .disabled(reason != nil || !model.state.flag(.customHUDAim))
                         .accessibilityValue("\(speed) percent")
+                        .help("Raise HUD sensitivity to reach a card with less wrist movement.")
                         WandSettingDetail(text: "Higher means less wrist movement to reach an item. Your pointer, volume and zoom stay the same.")
                         WandSettingNotes(reason: reason, error: model.errors[key])
                         toggle(.keepFollowUpsOpen, "Stay open after Select All", "Hold to open the HUD and let go on Select All. The curved line means you can choose another item straight away.")
@@ -180,8 +184,9 @@ struct WandSettingsView: View {
                         }
                         .disabled(reason != nil)
                         .accessibilityLabel("Recording light brightness")
+                        .help("Set the brightest red the Wand can show while you record.")
                         .accessibilityValue("\(peak) percent")
-                        WandSettingDetail(text: "Sets how bright the red pulse gets while Agent Flow records your voice. The light stays on between pulses.")
+                        WandSettingDetail(text: "Sets the brightest red while you record. The light stays dim in silence.")
                         WandSettingNotes(reason: reason, error: model.errors[key])
                     }
                 }
@@ -275,6 +280,7 @@ struct WandSettingsView: View {
                     .toggleStyle(.switch)
                     .labelsHidden()
                     .accessibilityHint(Text(detail))
+                    .help(detail)
                     .disabled(reason != nil)
             }
             WandSettingNotes(reason: reason, error: model.errors[setting])
@@ -534,11 +540,24 @@ private struct WandTrailRack: View {
             }
             VStack(spacing: 12) {
                 presets(now)
+                Stepper(value: Binding(
+                    get: { model.state.number(.trailLength) },
+                    set: { model.set(.trailLength, .number($0)) }
+                ), in: WandTrailMix.lengthRange, step: 10) {
+                    HStack {
+                        Text("Trail length")
+                        Spacer()
+                        Text("\(model.state.number(.trailLength))%").monospacedDigit()
+                    }
+                }
+                .help("How long the light stays behind the pointer. Changing presets keeps this length.")
+                .accessibilityLabel("Trail length")
+                .accessibilityValue("\(model.state.number(.trailLength))%")
                 rack(now)
             }
             .disabled(locked)
             .opacity(locked ? 0.55 : 1)
-            WandSettingNotes(reason: reason, error: model.errors[.trailMix])
+            WandSettingNotes(reason: reason, error: model.errors[.trailMix] ?? model.errors[.trailLength])
         }
     }
 

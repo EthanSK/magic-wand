@@ -33,6 +33,7 @@ final class Event {
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
 final class Harness {
  let heldScroll=WandHeldScroll()
+ let hasContextualMouseHold=false
  var op1Aim:WandClickAim?
  // The passive click test is off. Any attempt to show its feedback is a failure.
  struct Feedback {func showClickAim(_ text:String){preconditionFailure("Unexpected click feedback")}}

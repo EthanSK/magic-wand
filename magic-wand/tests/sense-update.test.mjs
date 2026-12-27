@@ -97,7 +97,7 @@ test('malformed and disconnected command input cannot turn its suffix into sleep
  run(`
  enum Transport:uint8_t{NONE,USB_LINK,BLE_LINK};Transport session=NONE;
  uint32_t hostAt=0,bleGeneration=0,commandBleGeneration=0,lastBatteryAt=0;
- bool stateDirty=false,sleepRequested=false,localDark=false,loadingBlink=false,verifyBlink=false;
+ bool stateDirty=false,sleepRequested=false,localDark=false,bootSweep=false,loadingBlink=false,verifyBlink=false;
  bool probesDirty=false; // Firmware 14: a new host session also owes an R58 input report.
  uint8_t chordPhase=0,usbLength=0,bleLength=0;char usbLine[112],bleLine[112];
  bool usbDiscardLine=false,bleDiscardLine=false;int identities=0;
@@ -165,13 +165,18 @@ test('offline standby flashes twice, and a button cancels its pending sleep',()=
  enum Transport:uint8_t{NONE,USB_LINK};Transport session=NONE;
  uint32_t offlineSince=0,chordAt=0,loadingSince=0,verifySince=0,notReadySince=0;
  constexpr uint32_t OFFLINE_DARK_MS=60000,OFFLINE_SLEEP_MS=300000;
- bool stateDirty=false,localDark=false,loadingBlink=false,verifyBlink=false,sleepRequested=false;
+ bool stateDirty=false,localDark=false,bootSweep=false,loadingBlink=false,verifyBlink=false,sleepRequested=false;
  bool probesDirty=false; // Firmware 14: a new host session also owes an R58 input report.
  uint8_t chordPhase=0,mask=0;int sleeps=0;WandRgb shown={0,0,0};
  uint8_t buttonMask(){return mask;}bool anyPhysical(){return mask!=0;}
  void setLight(uint8_t r,uint8_t g,uint8_t b){shown={r,g,b};}void powerOff(){sleeps++;}
  void tick(uint32_t now){${policy}}
  int main(){
+ bootSweep=true;tick(0);assert(shown.r==255&&shown.g==0&&shown.b==0);
+ tick(255);assert(shown.r==0&&shown.g==255&&shown.b==0);
+ tick(480);assert(shown.r==0&&shown.g==0&&shown.b==255);
+ tick(WAND_BOOT_SWEEP_MS);assert(!bootSweep&&shown.r&&shown.g&&shown.b);
+ tick(WAND_BOOT_SWEEP_MS+275);assert(!shown.r&&!shown.g&&!shown.b);
  tick(60000);assert(localDark&&sleeps==0);
  tick(300000);assert(chordPhase==2&&shown.r==255&&sleeps==0);
  tick(300100);assert(shown.r==0);tick(300200);assert(shown.r==255);
@@ -267,6 +272,21 @@ test('firmware lights stay in their own colour families and stop like every boar
   assert(WAND_VERIFY_BLINK_MS>WAND_LOADING_BLINK_MS&&WAND_VERIFY_BLINK_MS>WAND_HANDOFF_STEP_MS);
   const uint32_t since=0xfffffe00U;
   for(uint32_t ms=0;ms<3000;ms+=50) assert(same(wandVerifyColour(since+ms,since),(ms/500)%2?WAND_LIGHT_DARK:WAND_FIRMWARE_MAGENTA));
+  // A shorter gap between each successive colour, including across clock wrap.
+  const WandRgb hue[]={{255,0,0},{0,255,0},{0,0,255}};
+  const uint32_t edges[]={0,255,480,670,830,960,WAND_BOOT_SWEEP_MS};
+  for(unsigned i=0;i<6;++i) {
+    assert(same(wandBootColour(since+edges[i],since),hue[i%3]));
+    if(i) assert(edges[i+1]-edges[i]<edges[i]-edges[i-1]);
+  }
+  WandRgb previous = hue[0];
+  for(uint32_t ms=0;ms<=WAND_BOOT_SWEEP_MS;++ms) {
+    WandRgb frame = wandBootColour(since+ms,since);
+    assert(frame.r||frame.g||frame.b);
+    assert(abs(int(frame.r)-previous.r)<=5 && abs(int(frame.g)-previous.g)<=5 && abs(int(frame.b)-previous.b)<=5);
+    previous=frame;
+  }
+  assert(same(previous,white) && same(wandBootColour(since+12000,since),white));
   // White means not ready, distinct from the shorter two-flash sleep cue.
   assert(WAND_NOT_READY_PHASE_MS==275);
   for(uint32_t ms=0;ms<=60000;++ms) assert(same(wandNotReadyColour(since+ms,since),(ms/275)%2?WAND_LIGHT_DARK:WAND_NOT_READY_WHITE));
@@ -278,6 +298,10 @@ test('firmware lights stay in their own colour families and stop like every boar
  assert.match(loop,/localDark = true; loadingBlink = false; verifyBlink = false; setLight\(0, 0, 0\);/);
  assert(loop.indexOf('OFFLINE_DARK_MS')<loop.indexOf('else if (verifyBlink)'),'the offline dark still wins');
  assert(loop.indexOf('else if (loadingBlink)')<loop.indexOf('else if (!localDark)'),'installation colours take priority over ordinary not-ready pulses');
+ assert.match(firmware,/bootSweep = !wokeFromOff && !verifyBlink/);
+ assert.match(firmware,/bootSweep = false;\s*session = from;/);
+ assert.match(firmware,/bootSweep = false;\s*loadingBlink = restarting;/);
+ assert(loop.indexOf('else if (loadingBlink)')<loop.indexOf('else if (bootSweep && !localDark)'));
  assert.match(loop,/wandNotReadyColour\(now, notReadySince\)/);
 });
 
@@ -417,7 +441,7 @@ test('update replies never send a truncated line length to the transport',()=>{
 
 test('the firmware exposes no open updater and keeps the key off Bluetooth',()=>{
  assert.doesNotMatch(firmware,/^\s*BLEDfu\s+\w+\s*;|\.begin\(\);?\s*\/\/\s*dfu|bledfu\.begin|addService\(bledfu\)/m,'no open DFU control point is declared or started');
- assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-29";\nstatic const uint32_t FIRMWARE_NUMBER = 29;/);
+ assert.match(firmware,/static const char FIRMWARE\[\] = "wand-sense-30";\nstatic const uint32_t FIRMWARE_NUMBER = 30;/);
  const number=firmware.match(/static const uint32_t FIRMWARE_NUMBER = (\d+);/)[1];
  assert.equal(firmware.match(/static const char FIRMWARE\[\] = "wand-sense-(\d+)";/)[1],number,'the name and number agree');
  assert.match(firmware,new RegExp(`static const char WAND_IMAGE_MARKER\\[\\] = "WANDIMG1;xiao-nrf52840-sense;${number}";`),'the image marker carries the same number');

@@ -71,16 +71,27 @@ struct WandStroke {
 // macOS counts cursor hides. Balance only this stroke's successful hide,
 // even on cancellation or disconnect. Never move the mouse to draw the line.
 final class WandInkCursor {
+    private let lock=NSLock()
     private var restore:(()->Void)?
     var imageTaken:(()->Void)?
     init(visible:Bool, hide:()->Bool={CGDisplayHideCursor(CGMainDisplayID()) == .success},
          show:@escaping ()->Void={_ = CGDisplayShowCursor(CGMainDisplayID())}) {
         if !visible && hide() {restore=show}
     }
-    func finish(){
+    // The capture worker and a deadline outside the AppKit run loop can
+    // race. Balance just the hide owned by this stroke, exactly once.
+    @discardableResult func finish()->Bool {
+        lock.lock()
         let show=restore,release=imageTaken
         restore=nil;imageTaken=nil
-        show?();release?()
+        lock.unlock()
+        release?();show?()
+        return show != nil || release != nil
+    }
+    func releaseIfStalled(after seconds:Double=0.65, notify:@escaping ()->Void){
+        DispatchQueue.global(qos:.userInitiated).asyncAfter(deadline:.now()+seconds) { [weak self] in
+            if self?.finish()==true { notify() }
+        }
     }
     deinit {finish()}
 }
@@ -287,17 +298,44 @@ private final class WandTraceView:NSView {
     }
 }
 
+/// A deadline travels with the stroke, including time waiting for the main
+/// thread. A late screen capture must not turn into an unexpected file.
+/// Only the final, exclusive rename competes with expiry. No image work or
+/// file encoding runs under this lock or on the input lane.
+final class WandShotDeadline {
+    private let lock=NSLock()
+    let end:DispatchTime
+    private var closed=false, published=false
+    init(seconds:Double=5) {end = .now()+seconds}
+    var active:Bool {
+        lock.lock();defer {lock.unlock()}
+        return !closed && DispatchTime.now()<end
+    }
+    func publish(_ rename:()->Bool)->Bool {
+        lock.lock();defer {lock.unlock()}
+        guard !closed,DispatchTime.now()<end,rename() else{return false}
+        published=true;closed=true
+        return true
+    }
+    func close(_ success:Bool)->Bool {
+        lock.lock();defer {lock.unlock()}
+        closed=true
+        return published || (success && DispatchTime.now()<end)
+    }
+}
+
 /// Serialize files and results. Drawing never waits for the previous save.
 final class WandCaptureQueue {
-    // Keep Ethan’s pointer choice with each stroke, including queued captures.
     struct Shot {
         let rect:CGRect
         let id=UUID()
         var showsCursor=false
         var cursor:WandInkCursor?
+        var deadline=WandShotDeadline()
     }
     private var waiting=[Shot]()
-    private(set) var taking=false
+    private var current:UUID?
+    var taking:Bool {current != nil}
     var capture:((Shot,@escaping (Bool)->Void)->Void)?
     var report:(Shot,Bool)->Void={_,_ in}
     func submit(_ shot:Shot){
@@ -307,14 +345,20 @@ final class WandCaptureQueue {
     private func next(){
         guard !taking,!waiting.isEmpty,let capture else{return}
         let shot=waiting.removeFirst()
-        taking=true
-        capture(shot){[weak self] success in
-            guard let self else{return}
-            shot.cursor?.finish() // Also release on refusal before capture.
-            self.taking=false
-            self.report(shot,success)
+        current=shot.id
+        // Each completion can finish only its own shot. A timed-out
+        // capture can still call back while a later shot is in flight.
+        let complete: (Bool)->Void = { [weak self] success in
+            guard let self,self.current==shot.id else{return}
+            let result=shot.deadline.close(success)
+            shot.cursor?.finish()
+            self.current=nil
+            self.report(shot,result)
             self.next()
         }
+        guard shot.deadline.active else {complete(false);return}
+        DispatchQueue.main.asyncAfter(deadline:shot.deadline.end) {complete(false)}
+        capture(shot,complete)
     }
 }
 
@@ -337,13 +381,16 @@ final class WandCircleOverlay {
             let excluded=Set(self.panels.compactMap{CGWindowID(exactly:$0.0.windowNumber)})
             guard excluded.count==self.panels.count else{complete(false);return}
             let rect=shot.rect, showsCursor=shot.showsCursor
-            let resume=DispatchWorkItem {shot.cursor?.finish()}
+            log("CIRCLE_CAPTURE","started")
             Task.detached(priority:.userInitiated) {
-                let image=try? await WandScreenRegion.image(rect,excluding:excluded,showsCursor:showsCursor)
-                // Resume as soon as the pixels exist. Saving and the
-                // confirmation animation must never add pointer delay.
-                DispatchQueue.main.async(execute:resume)
-                let success=image.map{WandScreenshotFile.save($0,bounds:rect)} ?? false
+                guard shot.deadline.active else {DispatchQueue.main.async {complete(false)};return}
+                let image=try? await WandScreenRegion.image(rect,excluding:excluded,showsCursor:showsCursor,deadline:shot.deadline)
+                // Never depend on the Settings window being responsive
+                // to resume pointer movement once the pixels exist.
+                shot.cursor?.finish()
+                guard shot.deadline.active else {DispatchQueue.main.async {complete(false)};return}
+                log("CIRCLE_CAPTURE", image == nil ? "no image":"pixels ready")
+                let success=image.map{WandScreenshotFile.save($0,bounds:rect,deadline:shot.deadline)} ?? false
                 DispatchQueue.main.async {complete(success)}
             }
         }
@@ -374,7 +421,8 @@ final class WandCircleOverlay {
         var acceptedLength=0.0
         let cursor=WandInkCursor(visible:showsCursor)
         let path=WandCircleTrace(origin:origin,displays:displays) { [self] bounds,points in
-            if bounds != nil {
+            let shot=bounds.map {WandCaptureQueue.Shot(rect:$0,showsCursor:showsCursor,cursor:cursor)}
+            if shot != nil {
                 pendingFrames+=1
                 cursor.imageTaken={ [weak self] in
                     let now=ProcessInfo.processInfo.systemUptime
@@ -384,13 +432,16 @@ final class WandCircleOverlay {
                         self.capturedThrough=max(self.capturedThrough,now)
                     }
                 }
+                // Start on the input lane, before enqueueing UI work. Even
+                // a blocked Settings window cannot trap the pointer.
+                cursor.releaseIfStalled {log("CIRCLE_CAPTURE","pointer released while waiting")}
+                log("CIRCLE_CAPTURE","queued")
             } else {cursor.finish()}
             light(nil)
             let final=WandStroke(points:points,start:hue,rgb:rgb,offset:acceptedLength,selection:preview ? bounds:nil,pointOffset:indexed ? acceptedPoints:nil)
             DispatchQueue.main.async {
                 self.ink=final
                 self.render()
-                let shot=bounds.map {WandCaptureQueue.Shot(rect:$0,showsCursor:showsCursor,cursor:cursor)}
                 for (_,view) in self.panels {view.releaseInk(for:shot)}
                 self.ink = .empty
                 if let shot {
@@ -469,8 +520,9 @@ final class WandCircleOverlay {
 /// windows out and back races the compositor on rapid strokes. — GPT-6.3 Astra
 @available(macOS 15.2,*)
 enum WandScreenRegion {
-    static func image(_ rect:CGRect,excluding ids:Set<CGWindowID>,showsCursor:Bool) async throws ->CGImage? {
+    static func image(_ rect:CGRect,excluding ids:Set<CGWindowID>,showsCursor:Bool,deadline:WandShotDeadline = .init()) async throws ->CGImage? {
         let content=try await SCShareableContent.excludingDesktopWindows(false,onScreenWindowsOnly:false)
+        guard deadline.active else{return nil}
         let overlays=content.windows.filter{ids.contains($0.windowID)}
         let owner=content.applications.first{$0.processID==getpid()}
         let otherWindows=content.windows.filter{$0.owningApplication?.processID==getpid() && !ids.contains($0.windowID)}
@@ -495,6 +547,7 @@ enum WandScreenRegion {
             config.width=max(1,Int((tile.width*density).rounded()))
             config.height=max(1,Int((tile.height*density).rounded()))
             config.showsCursor=showsCursor
+            guard deadline.active else{return nil}
             let image=try await SCScreenshotManager.captureImage(contentFilter:filter,configuration:config)
             if tile==rect {return image}
             tiles.append((tile,image))
@@ -518,17 +571,17 @@ enum WandScreenRegion {
 /// the filename. Leave attachment and its recording window to the existing
 /// watcher so a circle never pastes into the front app. — GPT-6.3 Astra
 enum WandScreenshotFile {
-    static func save(_ image:CGImage, bounds:CGRect) -> Bool {
+    static func save(_ image:CGImage, bounds:CGRect, deadline:WandShotDeadline) -> Bool {
         let location=UserDefaults.standard.persistentDomain(forName:"com.apple.screencapture")?["location"] as? String
         let folder:URL
         if let location,!location.isEmpty {
             folder=URL(fileURLWithPath:(location as NSString).expandingTildeInPath,isDirectory:true)
         } else if let desktop=FileManager.default.urls(for:.desktopDirectory,in:.userDomainMask).first {folder=desktop}
         else {return false}
-        return write(image, bounds:bounds, in:folder, at:Date()) != nil
+        return write(image, bounds:bounds, in:folder, at:Date(),deadline:deadline) != nil
     }
 
-    static func write(_ image:CGImage, bounds:CGRect, in folder:URL, at date:Date) -> URL? {
+    static func write(_ image:CGImage, bounds:CGRect, in folder:URL, at date:Date, deadline:WandShotDeadline = .init()) -> URL? {
         let data=NSMutableData()
         guard let dest=CGImageDestinationCreateWithData(data,"public.png" as CFString,1,nil) else{return nil}
         // macOS also embeds this comment. It survives copying to a volume
@@ -559,8 +612,13 @@ enum WandScreenshotFile {
         for index in 1...100 {
             let suffix=index == 1 ? "" : " (\(index))"
             let url=folder.appendingPathComponent(stem+suffix+".png")
-            if renamex_np(staging.path,url.path,UInt32(RENAME_EXCL)) == 0 {return url}
-            if errno != EEXIST {return nil}
+            var collision=false
+            if deadline.publish({
+                if renamex_np(staging.path,url.path,UInt32(RENAME_EXCL)) == 0 {return true}
+                collision=errno==EEXIST
+                return false
+            }) {return url}
+            if !collision {return nil}
         }
         return nil
     }
@@ -672,7 +730,30 @@ final class WandPointerTrail {
     // has dried. Only an actual Wand post can give us a place to light it.
     // Never ask where a different mouse has moved the cursor.
     private var wandPoint: CGPoint?
+    private var confirmedVoice = false
+    private var sparkAt: (p: CGPoint, start: Double)?
     private var liftedUntil: Double = 0
+    // The host has already applied the user's LED brightness, channel mix,
+    // fades and cadence. Read its requested red byte, never a second clock.
+    // A light sample alone cannot start a recording, wake a trail or move it.
+    private var redLight: (at: Double, fraction: Float)?
+    func recordingLight(red: UInt8, peakPercent: Int, enabled: Bool) {
+        guard selection else { return }
+        lock.lock(); defer { lock.unlock() }
+        guard enabled, allowed, !reducedMotion, mix.recording > 0, peakPercent > 0 else {
+            redLight = nil
+            return
+        }
+        let peak = (255 * Double(peakPercent) / 100).rounded()
+        redLight = (ProcessInfo.processInfo.systemUptime, Float(min(1, Double(red) / peak)))
+    }
+
+    // Keep a visible ember at the trough. A lost feed cannot leave an old
+    // dim level applied to the next stroke. Repeated equal bytes are coalesced.
+    private func fireOpacity(at now: Double) -> Float {
+        guard recording, let redLight, now - redLight.at < 0.6 else { return 1 }
+        return 0.22 + 0.78 * redLight.fraction
+    }
     private func plume(at now: Double) -> CGPoint? {
         jet && recording && !touching && !reducedMotion && now < liftedUntil ? wandPoint : nil
     }
@@ -691,16 +772,27 @@ final class WandPointerTrail {
     private var preparedDisplays = false
     private var motionObserver: NSObjectProtocol?
     private var layoutObserver: NSObjectProtocol?
-    private let charged: Bool, expanding: Bool, jet: Bool, elemental: Bool
-    init(single: Bool = false, travelling: Bool = false, charged: Bool = true, expanding: Bool = true, jet: Bool = false, elemental: Bool = false, readRange: RangeReader? = nil) {
+    // The second press can still be a double click. Only a changed, posted
+    // drag position can light the selection cue, even for a one-point move.
+    // The app still decides what gets selected. No target probe or delay.
+    private struct SelectionPoint {
+        let from: CGPoint, tip: CGPoint, at: Double, stroke: UInt
+    }
+    private var selecting: SelectionPoint?, selectionStroke: UInt = 0 // inbox lock
+    private var selectionMarks: [SelectionPoint] = [] // display lane only
+    private let charged: Bool, expanding: Bool, jet: Bool, elemental: Bool, selection: Bool
+    let stories: Bool
+    init(single: Bool = false, travelling: Bool = false, charged: Bool = true, expanding: Bool = true, jet: Bool = false, elemental: Bool = false, selection: Bool = false, stories: Bool = false, readRange: RangeReader? = nil) {
         self.charged = charged && !single && !travelling
         self.expanding = self.charged && expanding
         self.jet = self.expanding && jet
         self.elemental = self.jet && elemental
+        self.selection = self.elemental && selection
+        self.stories = self.selection && stories
         self.readRange = readRange
         self.single = single
         anchored = !single && !travelling
-        streams = WandLightStreams(anchored: !single && !travelling, charged: self.charged, expanding: self.expanding, jet: self.jet, elemental: self.elemental)
+        streams = WandLightStreams(anchored: !single && !travelling, charged: self.charged, expanding: self.expanding, jet: self.jet, elemental: self.elemental, closeSpray: self.selection, stories: self.stories)
     }
 
     func configure(allowed: Bool, recording: Bool, touching: Bool, mix: WandTrailMix, liftedUntil: Double = 0, hud: Bool = false) {
@@ -710,13 +802,19 @@ final class WandPointerTrail {
         let wasLit = plume(at: now) != nil
         self.liftedUntil = liftedUntil
         self.hud = elemental && hud
-        let burning = allowed && recording && mix.recording > 0
+        let burning = allowed && recording && mix.recording > 0 && !(stories && hud && mix.hud > 0)
+        // A real recording edge, independent of HUD visibility. Closing
+        // the menu or getting the next level must not re-ignite the cursor.
+        let catching = stories && configured && !confirmedVoice && burning
+        confirmedVoice = recording
+        if !burning { sparkAt = nil }
         if self.touching != touching {
             // Lifting and re-entering the pad starts a new stroke at the
             // current pointer. A previous fast sweep must not light a tap.
             painting = false; pace = 0; flowX = 0; flowY = 0; lastAt = 0
         }
         if !burning || touching != self.touching { firePoint = nil }
+        if !burning { redLight = nil }
         let start = jet && allowed && (!configured || !self.allowed)
         let purge = configured && (self.allowed && !allowed || self.mix != mix)
         self.recording = burning; self.touching = touching; self.mix = mix
@@ -731,7 +829,10 @@ final class WandPointerTrail {
         if start { DispatchQueue.main.async { [weak self] in self?.prepareDisplays() } }
         // A lift can follow a long pause. Queue the edge even if the main
         // thread is about to go to sleep, but never queue repeated heartbeats.
-        if (!wasLit || purge) && plume(at: now) != nil { send(.plume) }
+        if catching && !reducedMotion, let p = wandPoint, touching || now < liftedUntil {
+            sparkAt = (p, now)
+            send(.plume)
+        } else if (!wasLit || purge) && plume(at: now) != nil { send(.plume) }
         lock.unlock()
     }
 
@@ -774,13 +875,33 @@ final class WandPointerTrail {
         if let layoutObserver {NotificationCenter.default.removeObserver(layoutObserver)}
     }
 
-    func move(to point: CGPoint, dragging: Bool) {
+    var showingSelection: Bool {
+        guard selection else { return false }
+        return lock.withLock { selecting != nil }
+    }
+
+    func endSelection() {
+        guard selection else { return }
+        lock.lock()
+        selecting = nil
+        lock.unlock()
+    }
+
+    func move(to point: CGPoint, dragging: Bool, selectionOrigin: CGPoint? = nil) {
         let now = ProcessInfo.processInfo.systemUptime, memory = 0.045
         lock.lock(); defer { lock.unlock() }
         guard !anchored || (allowed && !reducedMotion) else {return}
+        // Keep just the latest actual post for the display. Slow selection
+        // must remain visible even too far apart to make a continuous beam.
+        if selection {
+            if dragging, let from = selectionOrigin, from != point, mix.drag > 0 {
+                if selecting == nil { selectionStroke &+= 1 }
+                selecting = SelectionPoint(from: from, tip: point, at: now, stroke: selectionStroke)
+            } else { selecting = nil }
+        }
         let wait = max(0, now - lastAt), dx = point.x - lastPoint.x, dy = point.y - lastPoint.y
         let distance = hypot(dx, dy)
-        guard distance > 0 || lastAt == 0 else { return }
+        guard distance > 0 || lastAt == 0 || selecting != nil else { return }
         // A pause, a recentre or another mouse is not a stroke across the screen.
         let broke = wait > Self.strokeGap || distance > (charged && wait < 0.055 ? 850 : 420)
         // A fading sum, not distance / time: Bluetooth can deliver two moves at once.
@@ -810,7 +931,7 @@ final class WandPointerTrail {
             strength = painting ? 0.042 + 0.958 * speed * (0.027 + 0.973 * reach) : 0
         } else { strength = single ? Self.ease(pace, 800, 2800) : Self.ease(pace, 530, 1900) }
         // A quiet aim outside recording never wakes the main thread.
-        guard strength > 0 || awake || firePoint != nil || plume(at: now) != nil else { return }
+        guard strength > 0 || awake || firePoint != nil || plume(at: now) != nil || selecting != nil else { return }
         send(.move(point, velocity: CGVector(dx: flowX, dy: flowY), strength: strength, broke: broke, dragging: dragging))
     }
     func click(at point: CGPoint) {
@@ -822,6 +943,7 @@ final class WandPointerTrail {
             wandPoint = point
             if mix.movement == 0 && plume(at: now) != nil { send(.plume) }
         }
+        selecting = nil
         if anchored && mix.puff > 0 { appAction = (now, point) }
         guard !anchored || mix.movement > 0 else {return}
         send(.impact(point, .pointer(recording: recording, hud: hud, mix: mix)))
@@ -834,6 +956,7 @@ final class WandPointerTrail {
             wandPoint = point; lastInput = now
             if mix.scroll == 0 && !awake && !posted && plume(at: now) != nil { send(.plume) }
         }
+        selecting = nil
         guard !anchored || mix.scroll > 0 else {return}
         // A stream of single-pixel ticks can be fast. Measure the distance
         // from every tick before limiting visual emissions to 30 per second.
@@ -856,7 +979,7 @@ final class WandPointerTrail {
     }
     private func discard() {
         forgetRange()
-        lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil
+        lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; selecting = nil; redLight = nil
         inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0; painting = false
         scrollPower = 0; lastWheel = 0; sweepX = 0; sweepY = 0
     }
@@ -889,7 +1012,7 @@ final class WandPointerTrail {
         lock.lock()
         if anchored { reducedMotion = still }
         posted = false; awake = !still && !inbox.isEmpty
-        if still { inbox.removeAll() }
+        if still { inbox.removeAll(); selecting = nil }
         let shouldWake = awake
         lock.unlock()
         if anchored { installObservers() }
@@ -920,8 +1043,9 @@ final class WandPointerTrail {
         }
     }
     private func eraseTrail() {
-        streams = WandLightStreams(anchored: anchored, charged: charged, expanding: expanding, jet: jet, elemental: elemental)
+        streams = WandLightStreams(anchored: anchored, charged: charged, expanding: expanding, jet: jet, elemental: elemental, closeSpray: selection, stories: stories)
         burning = false; onPad = false
+        selectionMarks.removeAll(keepingCapacity: true)
         nodes.removeAll(); drops.removeAll(); ring = nil; open = false; energy = 0; blank = true
         glass.forEach { $0.clear() }
     }
@@ -956,6 +1080,45 @@ final class WandPointerTrail {
         return result
     }
 
+    // Two magenta nibs above and below the text. Older pairs fall away at
+    // their original screen positions, leaving the normal green, blue or
+    // recording effect intact. No centre dot or line through the selection.
+    private func selectionPath(_ point: SelectionPoint?, now: Double, level: Int) -> CGPath? {
+        guard let point, now - point.at < 0.65 else {
+            if !selectionMarks.isEmpty { selectionMarks.removeAll(keepingCapacity: true) }
+            return nil
+        }
+        if now - point.at < 0.28 {
+            if selectionMarks.last?.stroke != point.stroke {
+                selectionMarks.removeAll(keepingCapacity: true)
+                selectionMarks.append(SelectionPoint(from: point.from, tip: point.from, at: point.at, stroke: point.stroke))
+            }
+            selectionMarks.removeAll { now - $0.at >= 0.28 || Self.gap($0.tip, point.tip) > 150 }
+            if selectionMarks.last.map({ Self.gap($0.tip, point.tip) >= 6 }) ?? true {
+                if selectionMarks.count == 10 { selectionMarks.removeFirst() }
+                selectionMarks.append(point)
+            }
+        } else if !selectionMarks.isEmpty { selectionMarks.removeAll(keepingCapacity: true) }
+        let path = CGMutablePath(), tip = point.tip
+        let size: CGFloat = level == 1 ? 0.75 : level == 3 ? 1.22 : 1
+        let scale = size * (1 - Self.ease(now - point.at, 0.45, 0.65))
+        for side: CGFloat in [-1, 1] {
+            let y = tip.y + side * 14, x = tip.x
+            path.move(to: CGPoint(x: x, y: y))
+            path.addLine(to: CGPoint(x: x - 6.5 * scale, y: y + side * 7 * scale))
+            path.addLine(to: CGPoint(x: x, y: y + side * 5.5 * scale))
+            path.addLine(to: CGPoint(x: x + 6.5 * scale, y: y + side * 7 * scale))
+            path.closeSubpath()
+            for mark in selectionMarks {
+                let p = CGPoint(x: mark.tip.x, y: mark.tip.y + side * 18)
+                guard Self.gap(p, tip) > 13 && Self.gap(mark.tip, tip) > 5 else { continue }
+                let r = 2.1 * size * (1 - (now - mark.at) / 0.28)
+                if r > 0.5 { path.addEllipse(in: CGRect(x: p.x - r, y: p.y - r, width: 2 * r, height: 2 * r)) }
+            }
+        }
+        return path
+    }
+
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime, gap = max(0, now - clock)
         let dt = min(gap, anchored ? 0.75 : 0.04)
@@ -965,11 +1128,15 @@ final class WandPointerTrail {
         let flame = jet ? plume(at: now) : firePoint, pad = touching, levels = mix, red = recording, menu = hud
         // Keep the timer responsive to a touch or mouse handover. Only
         // repaint a settled, thumb-off plume at 30 Hz, with no input delay.
-        let idle = jet && burning && flame != nil && !clearOnFrame && inbox.isEmpty && now - (lastInput ?? now) > 0.75
+        let stillSelection = selecting.map { now - $0.at > 0.2 && streams.empty } ?? false
+        let idle = jet && !clearOnFrame && inbox.isEmpty &&
+            (stillSelection || (burning && flame != nil && now - (lastInput ?? now) > 0.75))
         let cadence = idle ? 1.0 / 30 : interval
         if idle && gap + interval * 0.25 < cadence { lock.unlock(); return }
         clock = now
-        let handover = clearOnFrame
+        let handover = clearOnFrame, mark = selecting, fire = fireOpacity(at: now)
+        if let edge = sparkAt, now-edge.start >= 0.47 { sparkAt = nil }
+        let ignition = sparkAt
         clearOnFrame = false
         let pending = inbox, age = inbox.isEmpty ? 0 : max(0, started - queuedFrom), discarded = dropped
         dropped = 0
@@ -1020,9 +1187,17 @@ final class WandPointerTrail {
                     head = p; streams.scroll(p,way:way,strength:strength,travelling:travelling)
                 }
             }
-            empty = streams.empty
+            let selectionPath = selection ? selectionPath(mark, now: now, level: levels.drag) : nil
+            empty = streams.empty && selectionPath == nil && ignition == nil
             if !(empty && blank) {
-                let frame = streams.frame(head:head)
+                if selection { streams.screens(displays) }
+                var frame = streams.frame(head:head)
+                frame.selection = selectionPath
+                frame.fireOpacity = fire
+                if let ignition {
+                    let age = CGFloat((now - ignition.start)/0.47)
+                    WandPaintedLight.kindling(ignition.p, age, levels.recording, in: &frame)
+                }
                 // An old screen can remain open briefly to finish a tail.
                 // Do not rasterise the whole new scene a second time there.
                 // Keep both halves alive when the paint straddles the seam.
@@ -1417,7 +1592,7 @@ extension WandPointerTrail: WandPointerFeedback {}
 
 // Capture the light at the input edge. A recording or HUD can close before
 // the next display frame. Already deposited light keeps the mood of its stroke.
-fileprivate enum WandTrailElement {
+enum WandTrailElement: String {
     case electricity, fire, nature, water
 
     static func pointer(recording: Bool, hud: Bool, mix: WandTrailMix) -> Self {
@@ -1480,6 +1655,48 @@ final class WandTrailTiming {
     }
 }
 
+
+/// A system-wide AX hit inside Settings can synchronously re-enter SwiftUI
+/// on the calling thread, before we have a PID to check. Resolve only the
+/// windows at the press (and the native resize margin), then scope every
+/// hit to that process. Quartz coordinates also work on secondary displays.
+/// This query runs on the existing workers, never on the input lane.
+struct WandProbeWindow {
+    let owner: pid_t
+    let frame: CGRect
+    static func near(_ point: CGPoint, rows: [[String:Any]]? =
+        CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
+                                   kCGNullWindowID) as? [[String:Any]]) -> [Self] {
+        (rows ?? []).compactMap { row in
+            guard let layer=row[kCGWindowLayer as String] as? Int, layer >= 0,
+                  (row[kCGWindowAlpha as String] as? Double ?? 1) > 0,
+                  let pid=row[kCGWindowOwnerPID as String] as? pid_t, pid > 0,
+                  !(pid == getpid() && layer == CGWindowLevelForKey(.statusWindow)),
+                  let bounds=row[kCGWindowBounds as String] as? [String:Any],
+                  let frame=CGRect(dictionaryRepresentation:bounds as CFDictionary),
+                  !frame.isEmpty, frame.insetBy(dx:-3,dy:-3).contains(point) else { return nil }
+            return Self(owner:pid,frame:frame)
+        }
+    }
+    static func owner(at point:CGPoint, windows:[Self]) -> pid_t? {
+        windows.first(where: { $0.frame.contains(point) })?.owner
+    }
+    static func external(at point:CGPoint, windows:[Self]) -> pid_t? {
+        guard let pid=owner(at:point,windows:windows),pid != getpid() else{return nil}
+        return pid
+    }
+    static func inspect(at point:CGPoint, on worker:DispatchQueue, _ inspect:@escaping ([Self])->Void) {
+        worker.async {
+            let windows=near(point)
+            // Preserve Debug's drag handles and Settings' controls. Only
+            // local hit tests (including the outer resize edge) use AppKit.
+            let first=windows.prefix((windows.firstIndex(where:{$0.frame.contains(point)}) ?? windows.count)+1)
+            if !windows.isEmpty && first.contains(where:{$0.owner == getpid()}) {
+                DispatchQueue.main.async { inspect(windows) }
+            } else { inspect(windows) }
+        }
+    }
+}
 
 /// A scroll event tells us what the Wand asked for. A scroll bar can
 /// confirm the end. Otherwise we can sometimes tell that content stopped. Never hold back the real wheel events or
@@ -1577,13 +1794,13 @@ struct WandScrollRange {
         }
         cache.bar=nil;cache.witness=nil;cache.motion=Motion()
         guard CACurrentMediaTime() < deadline else { return nil }
-        let system=AXUIElementCreateSystemWide()
-        var hit: AXUIElement?
-        // A timeout on the system-wide element would change the entire
-        // receiver's Accessibility policy, including its real click probes.
-        // Keep the single worker busy until this hit returns. Late replies
-        // fail the deadline check below, without waiting on the input thread.
-        guard AXUIElementCopyElementAtPosition(system,Float(point.x),Float(point.y),&hit) == .success else { return nil }
+        // Settings can still scroll normally. No decorative range query
+        // should call into the Receiver itself, even if the window changes
+        // between resolving its owner and asking for a hit.
+        guard let pid=WandProbeWindow.external(at:point,windows:WandProbeWindow.near(point)) else {return nil}
+        let app=AXUIElementCreateApplication(pid)
+        var hit:AXUIElement?
+        guard prepare(app),AXUIElementCopyElementAtPosition(app,Float(point.x),Float(point.y),&hit) == .success else { return nil }
         let barKey = vertical ? kAXVerticalScrollBarAttribute : kAXHorizontalScrollBarAttribute
         var item = hit
         var webContainer = false
@@ -1657,9 +1874,10 @@ final class WandLightStreams {
     // Latest hands every call to WandPaintedLight. Nil is the travelling light
     // of V2, untouched, for the version picker.
     private let painted: WandPaintedLight?
+    func screens(_ displays: [(rect: CGRect, scale: CGFloat)]) { painted?.screens = displays }
     var mix = WandTrailMix() { didSet { painted?.mix = mix } }
-    init(anchored: Bool = false, charged: Bool = false, expanding: Bool = false, jet: Bool = false, elemental: Bool = false) {
-        painted = anchored ? WandPaintedLight(charged: charged, expanding: expanding, jet: jet, elemental: elemental) : nil
+    init(anchored: Bool = false, charged: Bool = false, expanding: Bool = false, jet: Bool = false, elemental: Bool = false, closeSpray: Bool = false, stories: Bool = false) {
+        painted = anchored ? WandPaintedLight(charged: charged, expanding: expanding, jet: jet, elemental: elemental, closeSpray: closeSpray, stories: stories) : nil
     }
     var empty: Bool { painted?.empty ?? (path.isEmpty && sparks.isEmpty && strikes.isEmpty) }
 
@@ -1751,9 +1969,9 @@ final class WandLightStreams {
         if let painted { painted.advance(dt); energy = painted.energy; return }
         cooldown -= dt; energy *= exp(-dt/0.13)
         phase = (phase + dt*(5+energy*5)).truncatingRemainder(dividingBy:2 * .pi)
-        let dry = dt*(1.0+1.25*(1-energy))/0.50
+        let dry = dt*(1.0+1.25*(1-energy))/(0.50 * mix.persistence)
         for i in path.indices { path[i].age += dry }
-        path.removeAll { $0.age >= 1 || travel-$0.distance > 615 }
+        path.removeAll { $0.age >= 1 || travel-$0.distance > 615 * mix.persistence }
         if path.isEmpty { broken = true; lit = false }
         for i in strikes.indices { strikes[i].age += dt / 0.30 }
         strikes.removeAll { $0.age >= 1 }
@@ -1769,7 +1987,13 @@ final class WandLightStreams {
 
     // Render all strands and particles in fixed batches. No per-spark layers,
     // live blur, window-sized texture readbacks or display capture.
+    struct Sky {
+        let opacity: Float
+        let mode: WandTrailElement
+        let canvas: WandSpellCanvas
+    }
     struct Frame {
+        var sky: Sky?
         let bands = (0..<4).map { _ in CGMutablePath() }
         let white = CGMutablePath()
         let penumbra = (0..<4).map { _ in CGMutablePath() }
@@ -1782,8 +2006,13 @@ final class WandLightStreams {
             WandPointerTrail.ribbon(line,1,.zero,into:bands[band])
             if core > 0 { WandPointerTrail.ribbon(line,core,.zero,into:white) }
         }
+        var selection: CGPath?
+        var fireOpacity: Float = 1
         var extent: CGRect {
-            var rect = CGRect.null
+            var rect = selection?.boundingBox ?? .null
+            if let c = sky?.canvas {
+                for p in [c.night,c.pearl,c.heat,c.light,c.dark,c.glint] where !p.isEmpty { rect = rect.union(p.boundingBox) }
+            }
             for i in 0...6 {
                 let ink = tube(i)
                 if !ink.halo.isEmpty { rect = rect.union(ink.halo.boundingBox) }
@@ -1935,6 +2164,41 @@ final class WandLightStreams {
         private let edge = colours.map { _ in CAShapeLayer() }
         private let body = colours.map { _ in CAShapeLayer() }
         private let core = CAShapeLayer(), heat = CAShapeLayer()
+        // Install once on first selection, above all elements. A dark rim
+        // keeps the same accent readable on light and dark document pages.
+        // One set of layers per pane, allocated on its first actual lap.
+        // Keep them below the ribbons, above the other background glow.
+        private var skyLayers = [CAShapeLayer]()
+        private var skyMode: WandTrailElement?
+        private func showSky(_ sky: Sky?, scale: CGFloat) {
+            guard let sky else {
+                if skyMode != nil { for layer in skyLayers {layer.path = nil}; skyMode = nil }
+                return
+            }
+            if skyLayers.isEmpty, let world = halo.first?.superlayer {
+                for _ in 0..<6 {
+                    let layer = CAShapeLayer()
+                    world.insertSublayer(layer, below: halo[0])
+                    skyLayers.append(layer)
+                }
+            }
+            if skyMode != sky.mode {
+                skyMode = sky.mode
+                let tint: Int = sky.mode == .fire ? 0xff5c16 : sky.mode == .nature ? 0x16ba73 : 0x2c66f0
+                let bright: Int = sky.mode == .fire ? 0xffe6ac : sky.mode == .nature ? 0xb4ff7e : 0x98eeff
+                let pearl = sky.mode == .nature ? 0x42e8e9 : sky.mode == .fire ? 0xf7f8ff : 0xccedff
+                for (layer, rgb) in zip(skyLayers,[sky.mode == .nature ? 0x04313a : 0x050519,pearl,tint,bright,0x070617,sky.mode == .nature ? 0xffdc77 : 0xffffff]) {
+                    layer.fillColor = CGColor(srgbRed:CGFloat(rgb>>16)/255,green:CGFloat((rgb>>8)&255)/255,blue:CGFloat(rgb&255)/255,alpha:1)
+                }
+            }
+            let c=sky.canvas
+            for (layer,path) in zip(skyLayers,[c.night,c.pearl,c.heat,c.light,c.dark,c.glint]) {
+                if layer.opacity != sky.opacity {layer.opacity = sky.opacity}
+                Self.lay(path,on:layer,scale)
+            }
+        }
+        private var selectionLayer: CAShapeLayer?
+        private var fireOpacity: Float = 1
         private let spots = (0..<7).map { _ in CAGradientLayer() }
         private let mist = (0..<7).map { _ in CAGradientLayer() }
         // A gradient only needs new colours when its band changes.
@@ -1973,6 +2237,8 @@ final class WandLightStreams {
         }
         func clear() {
             seen = 0
+            showSky(nil,scale:1)
+            if selectionLayer?.path != nil { selectionLayer?.path = nil }
             for layer in halo + edge + body + [core,heat] { layer.path = nil }
             for spot in spots + mist { spot.isHidden = true }
         }
@@ -1986,8 +2252,32 @@ final class WandLightStreams {
             layer.path = path
         }
         func show(_ image: Frame, scale: CGFloat) {
-            if image.serial != 0 && image.serial == seen { return }
+            if let path = image.selection {
+                if selectionLayer == nil {
+                    let layer = CAShapeLayer()
+                    layer.fillColor = CGColor(srgbRed: 0.73, green: 0.34, blue: 1, alpha: 1)
+                    layer.strokeColor = CGColor(srgbRed: 0.18, green: 0.02, blue: 0.24, alpha: 0.94)
+                    layer.lineWidth = 0.85; layer.lineJoin = .round
+                    heat.superlayer?.addSublayer(layer)
+                    selectionLayer = layer
+                }
+                if let layer = selectionLayer { Self.lay(path, on: layer, scale) }
+            } else if selectionLayer?.path != nil { selectionLayer?.path = nil }
+            // The trails, fire clicks and thumb-up plume share these warm
+            // layers. Keep blue water, leaves and the selection accent steady.
+            let changed = image.fireOpacity != fireOpacity
+            if changed {
+                fireOpacity = image.fireOpacity
+                for i in 4...6 {
+                    halo[i].opacity = fireOpacity
+                    edge[i].opacity = fireOpacity
+                    body[i].opacity = fireOpacity
+                }
+                heat.opacity = fireOpacity
+            }
+            if !changed && image.serial != 0 && image.serial == seen { return }
             seen = image.serial
+            showSky(image.sky,scale:scale)
             if image.deep != deep || image.violet != violet || image.green != green {
                 deep = image.deep; violet = image.violet; green = image.green; paint()
             }
@@ -2005,7 +2295,7 @@ final class WandLightStreams {
                 guard shown else {continue}
                 let (p,r,amount,band) = image.blooms[i]
                 spot.bounds = CGRect(x:0,y:0,width:r*2,height:r*2);spot.position = p
-                spot.opacity = Float(amount)
+                spot.opacity = Float(amount) * (band >= 4 ? fireOpacity : 1)
                 guard spotBands[i] != band else {continue}
                 spotBands[i] = band
                 spot.colors = [CGColor(gray:1,alpha:1),CGColor(gray:1,alpha:0.95),
@@ -2017,7 +2307,7 @@ final class WandLightStreams {
                 guard shown else {continue}
                 let (p,r,amount,band) = image.glows[i]
                 cloud.bounds = CGRect(x:0,y:0,width:r*2,height:r*2);cloud.position = p
-                cloud.opacity = Float(amount)
+                cloud.opacity = Float(amount) * (band >= 4 ? fireOpacity : 1)
                 guard mistBands[i] != band else {continue}
                 mistBands[i] = band
                 cloud.colors = [colour(band,0.5),colour(band,0.28),colour(band,0.09),colour(band,0)]
@@ -2056,7 +2346,7 @@ fileprivate final class WandPaintedLight {
     typealias Frame = WandLightStreams.Frame
     private typealias Lanes = SIMD8<Double>
     private enum Mood: Int { case cool, surge, fire, both, vine }
-    private enum Kind { case spark, gust, ember, powder, leaf, drop }
+    private enum Kind { case spark, gust, ember, powder, leaf, drop, filament }
 
     /// One strand of a streak.
     private struct Fibre {
@@ -2254,6 +2544,9 @@ fileprivate final class WandPaintedLight {
     private var held: CGFloat = 0, inked: CGFloat = 0, bent: CGFloat = 0
     /// Recent distance, fading over 0.12 s. Divided by that, it is the speed.
     private var tempo: CGFloat = 0
+    private var corner = CGVector.zero, turnBudget: CGFloat = 0, throwGap: CGFloat = 0
+    private var castTravel: CGFloat = 0
+    private var nextSky = UInt32.random(in: UInt32.min ... UInt32.max)
     // `wind` is how far he has turned one way lately, and `spell` counts the loops earned.
     private var track: [Mark] = [], bearing = CGVector.zero, spun: CGFloat = 0, wind: CGFloat = 0
     private var spell: CGFloat = 0, rest: CGFloat = 0, nextRune: CGFloat = 1, stage = 0
@@ -2270,7 +2563,7 @@ fileprivate final class WandPaintedLight {
     private var texture: CGFloat = 0, crestAt: CGFloat = 0
 
     // V6 only. `thrust` is how far the jet is open, 0 to 1, and `flare` is how lately he let go.
-    private let jet: Bool, elemental: Bool
+    private let jet: Bool, elemental: Bool, responsive: Bool, stories: Bool
     private var hud = false
     private var nature: Bool { hud && !recording }
     private var thrust: CGFloat = 0, flare: CGFloat = 0, nozzle = CGPoint.zero
@@ -2284,11 +2577,13 @@ fileprivate final class WandPaintedLight {
     private var burstAt: CGFloat = 5, spent: CGFloat = 0, lull: CGFloat = 0
     private var arcs: [Arc] = [], echoes: [Echo] = [], shock: (at: CGFloat, push: CGFloat) = (0, 0)
 
-    init(charged: Bool = false, expanding: Bool = false, jet: Bool = false, elemental: Bool = false) {
+    init(charged: Bool = false, expanding: Bool = false, jet: Bool = false, elemental: Bool = false, closeSpray: Bool = false, stories: Bool = false) {
         self.charged = charged
         self.expanding = charged && expanding
         self.jet = charged && jet
         self.elemental = self.jet && elemental
+        self.responsive = self.elemental && closeSpray
+        self.stories = self.responsive && stories
         loom = self.elemental ? Self.jets + [Self.plants] : (charged ? (jet ? Self.jets : Self.brews) : Self.weaves)
         if self.expanding {
             seed = UInt32.random(in: .min ... .max)
@@ -2308,7 +2603,7 @@ fileprivate final class WandPaintedLight {
     var empty: Bool {
         !emitting && thrust == 0 && beads.isEmpty && motes.isEmpty && strikes.isEmpty && flames.isEmpty
             && glows.isEmpty && fronts.isEmpty && bolts.isEmpty && puffs.isEmpty && runes.isEmpty
-            && storm == 0 && arcs.isEmpty && echoes.isEmpty
+            && storm == 0 && arcs.isEmpty && echoes.isEmpty && (journey?.fade ?? 0) == 0
     }
 
     private func random() -> CGFloat {
@@ -2366,7 +2661,7 @@ fileprivate final class WandPaintedLight {
             // only during a recording, so ending one can never relight anything. — Claude Opus 5.6
             if pad || !now { flare = 0 } else if touching { flare = 1 }
             // Letting go also ends a spell, so nothing goes on charging without a hand on it.
-            if touching, !pad, (spell > 0 || elemental) { dispel() }
+            if touching, !pad, (spell > 0 || elemental) { journey?.resumable = false; dispel() }
             touching = pad; recording = now
             emitting = now && active && !pad && mix.recording > 0
             // `p` is only sure to be the Wand's own position while it emits.
@@ -2393,9 +2688,12 @@ fileprivate final class WandPaintedLight {
         if spell > 0, beads.isEmpty, runes.isEmpty { dispel() }
         guard strength > 0, !broke, let from = pen else {
             // A pause, a recentre or careful aiming lifts the brush. The paint stays.
+            if broke, let old = pen, let sky = journey,
+               hypot(old.x-p.x,old.y-p.y) > max(90,max(sky.fit.xx,sky.fit.yy)*2) { journey = nil }
             energy = broke ? 0 : max(0, strength)
             pen = broke || strength > 0 ? p : nil
             way = .zero; since = 0; lit = false
+            corner = .zero; turnBudget = 0
             track.removeAll(keepingCapacity: true); bearing = .zero
             if expanding { dispel() } else if broke { wind = 0 }
             return
@@ -2413,6 +2711,10 @@ fileprivate final class WandPaintedLight {
         let dot = fresh ? 1 : way.dx * chord.dx + way.dy * chord.dy
         if charged {
             tempo += step
+            if stories {
+                castTravel += step
+                spill(at: from, along: chord, step: step, gain: zeal)
+            }
             if expanding { orbit(from, p, step: step, zeal: zeal) }
             else { gather(p, zeal: zeal) }
         }
@@ -2453,7 +2755,7 @@ fileprivate final class WandPaintedLight {
             let wear: CGFloat = next == .cool ? 0.36 + 0.24 * force : 0.52 + 0.32 * force
             // Burn marks outlive the lava. A spell's loops stay long enough to lie over each other.
             let longer: CGFloat = hot ? 1.25 + 0.5 * might : 1 + 0.8 * might
-            return wear * (0.7 + 0.3 * zeal) * longer
+            return wear * (0.7 + 0.3 * zeal) * longer * mix.persistence
         }
         let fibres = loom[next.rawValue]
         // V6 charges on circles as small as his fingertips. Strands made for broad loops would
@@ -2611,7 +2913,7 @@ fileprivate final class WandPaintedLight {
     /// The lap sets the size. Repeating it adds electricity or fire within that
     /// space. Use the axes of a closed loop so an oval fits even when tilted.
     /// Nothing here runs on the pointer path. Only fit plausible closures.
-    private struct Footprint {
+    fileprivate struct Footprint {
         var center = CGPoint.zero
         var axis = CGVector(dx: 1, dy: 0)
         var major: CGFloat = 0, minor: CGFloat = 0
@@ -2772,6 +3074,9 @@ fileprivate final class WandPaintedLight {
             return ready ? strip : nil
         }
     }
+    private var journey: Journey?
+    private var material: WandTrailElement { nature ? .nature : recording ? .fire : .electricity }
+    var screens: [(rect: CGRect, scale: CGFloat)] = []
     private var sweep: Sweep?
     private var streaking: Bool { spell > 0 && footprint.strip }
 
@@ -2781,6 +3086,7 @@ fileprivate final class WandPaintedLight {
         if sweep == nil { sweep = Sweep(from, p); return false }
         if let strip = sweep?.turn(at: p) {
             if !streaking { dispel(keepSweep: true) }
+            journey = nil
             footprint = strip; eye = strip.center; loop = strip.minor
             spell = min(9999, spell + 1); rest = 0; sense = 1
             _ = chargeBurst()
@@ -2914,6 +3220,7 @@ fileprivate final class WandPaintedLight {
             // V6 sends a few of them. Its storm and the wave of this lap do the rest.
             let power = might, spray: CGFloat = jet ? 2 + 10 * power : 3 + 26 * power
             let count = min(jet ? 14 : 32, Int(spray * zeal))
+            if stories && zeal > 0 { creditLap(i,delta:delta,length:length,drifting:drifting) }
             if jet { resound(from: i) }
             for _ in 0..<count {
                 let at = lap[i + Int(random() * CGFloat(lap.count - i))].p
@@ -2977,6 +3284,7 @@ fileprivate final class WandPaintedLight {
         conjure(zeal)
     }
     private func dispel(keepSweep: Bool = false) {
+        if journey != nil { journey?.running = false }
         if elemental && !keepSweep { sweep = nil }
         spell = 0; wind = 0; rest = 0; stage = 0; nextRune = 1; burstAt = 5; spent = 0
         lap.removeAll(keepingCapacity: true); lapLength = 0
@@ -3058,11 +3366,17 @@ fileprivate final class WandPaintedLight {
             // Always blue, so a scroll still reads as a scroll while the fire burns. — Claude Opus 5.6
             for i in 0..<(travelling ? min(4, 2 + Int(1.5 * strength * zeal)) : 0) {
                 let r = random(), side: CGFloat = i % 2 == 0 ? 1 : -1
-                let off: CGFloat = 15 + r * sqrt(r) * reach, lane = side * off, behind = between(0, 24)
+                // V8. Start just outside the pointer. The fan opens as the
+                // water travels, leaving its centre lane and the edge wave clear.
+                // The same sample still controls the original speed distribution.
+                let off: CGFloat = 15 + r * sqrt(r) * reach
+                let lane = side * (responsive ? 12 + 3 * r : off)
+                let behind = between(0, responsive ? 4 : 24)
+                let fan = responsive ? side * (0.06 + 0.16 * r) : lane * 0.0016
                 let x: CGFloat = p.x + across.dx * lane - way.dx * behind, y: CGFloat = p.y + across.dy * lane - way.dy * behind
                 // The moving water has a round head and a short tail. Keep
                 // it off the text lane and travelling with the page.
-                fling(elemental ? .drop : .gust, CGPoint(x: x, y: y), angle: forward + lane * 0.0016, speed: pace * (1.1 - 0.006 * off) * between(0.75, 1.2),
+                fling(elemental ? .drop : .gust, CGPoint(x: x, y: y), angle: forward + fan, speed: pace * (1.1 - 0.006 * off) * between(0.75, 1.2),
                       size: (between(1.3, 2.3) + 1.1 * strength) * bulk, span: between(0.24, 0.4), band: random() < 0.55 ? 0 : 1)
             }
             guard gap <= 0, strength > (travelling ? 0.2 : 0.05), fronts.count < 3 else { return }
@@ -3110,6 +3424,38 @@ fileprivate final class WandPaintedLight {
     // MARK: Loose light
 
     /// Full is full. Dropping an older spark to make room is a visible blink.
+    // Ethan wants the light to shoot past a corner even during a tight shake.
+    // Measure the change across a bend, independent of net displacement or earned laps.
+    // The emitted filament retains the incoming velocity when the hand turns back.
+    private func spill(at p: CGPoint, along chord: CGVector, step: CGFloat, gain: CGFloat) {
+        let force = Self.ease(tempo, 39, 145)
+        guard gain > 0, force > 0, way != .zero else {
+            corner = chord; turnBudget = step; return
+        }
+        let dot = corner.dx*chord.dx + corner.dy*chord.dy
+        let sharp = way.dx*chord.dx + way.dy*chord.dy < 0.18
+        guard sharp || dot < 0.51 else {
+            turnBudget += step
+            return
+        }
+        defer { corner = chord; turnBudget = step }
+        guard turnBudget >= 13, throwGap <= 0 else { return }
+        let energy = min(1, sqrt(force*gain))
+        let heading = atan2(way.dy - 0.38*chord.dy, way.dx - 0.38*chord.dx)
+        let heat = min(1,might + 0.18*(journey?.intensity ?? 0))
+        let band = nature ? 3 : recording ? 5 : 1
+        let flank = nature ? 2 : recording ? 6 : 0
+        let count = 1 + Int(2*energy + heat)
+        for i in 0..<count {
+            let fan = CGFloat(i) - CGFloat(count-1)*0.5
+            let spread = 0.12 + 0.06 * heat
+            fling(.filament, p, angle: heading + fan*spread + between(-0.04,0.04),
+                  speed: (260+650*energy+180*heat)*between(0.7,1.08),
+                  size: (0.55+1.05*energy)*between(0.72,1.1),
+                  span: 0.12+0.14*energy, band: i.isMultiple(of:2) ? band : flank)
+        }
+        throwGap = sharp ? 0.022 : 0.055
+    }
     private func fling(_ kind: Kind, _ p: CGPoint, angle: CGFloat, speed: CGFloat, size: CGFloat, span: CGFloat, band: Int) {
         guard motes.count < (charged ? 64 : 150) else { return }
         motes.append(Mote(p: p, v: CGVector(dx: cos(angle) * speed, dy: sin(angle) * speed),
@@ -3300,6 +3646,8 @@ fileprivate final class WandPaintedLight {
     /// the hand slows, breaks away or lets go, and by design takes about half a second at most.
     /// — Claude Opus 5.6
     private func rage(_ dt: CGFloat) {
+        if journey != nil { driftSky(dt) }
+        castTravel = 0
         let might = self.might, alive = spell > 0 && !beads.isEmpty
         let goal: CGFloat = alive ? might * Self.ease(spell, 0.5, 3) * Self.ease(tempo, 8, 26) : 0
         // What is left over once he stops goes out quicker than it would have.
@@ -3331,13 +3679,13 @@ fileprivate final class WandPaintedLight {
 
         guard goal > 0, storm > 0.1 else { return }
         let calm: CGFloat = 1 - 0.6 * strain, crowd: CGFloat = (2 + 6 * storm + 2 * depth) * calm
-        let most = min(12, Int(crowd) + (lull > 1 ? 3 : 0))
+        let most = min(showJourney ? 3 : 12, Int(crowd) + (lull > 1 ? 3 : 0))
         let rate: CGFloat = storm * (8 + 14 * storm + 9 * depth) * calm
         spool = min(6, spool + dt * rate * (recording ? 0.6 : 1))
         while spool >= 1 {
             spool -= 1
             guard arcs.count < most else { break }
-            leap()
+            if !stories || !nature { leap() }
         }
     }
     /// Where the outermost ribbon of this slice has got to.
@@ -3353,7 +3701,7 @@ fileprivate final class WandPaintedLight {
         let one = pick(), from = one.p
         // Light from before the circle began has no part in it.
         guard one.age < 0.8 * one.life, footprint.radius(from) < 1.38 else { return }
-        let across = streaking || random() < 0.42
+        let across = streaking || (!showJourney && random() < 0.42)
         var to = from, bow = CGVector.zero
         if streaking {
             // Fire bends out in long loops. Lightning crosses the same line in
@@ -3411,7 +3759,7 @@ fileprivate final class WandPaintedLight {
         }
         let beyond = max(loop * 0.05, breadth - loop), far: CGFloat = beyond * (big ? 1.25 : 0.8)
         let thick: CGFloat = big ? 3.4 + 3.2 * storm : 1.5 + 1.4 * storm, lag: CGFloat = recording ? 0.2 : 0.5
-        let band: Int = recording ? (big ? 5 : 4) : (big ? 0 : 1)
+        let band: Int = stories && nature ? 3 : (recording ? (big ? 5 : 4) : (big ? 0 : 1))
         echoes.append(Echo(p: eye, shape: shape, grow: far / max(1, loop), spin: -sense * lag * loop / footprint.major, width: thick * sqrt(vigour),
                            band: band, seed: Int(random() * 65535), big: big))
         guard big else { return }
@@ -3428,6 +3776,7 @@ fileprivate final class WandPaintedLight {
         lastStep = min(dt, 0.06)
         cooldown -= dt; gap -= dt; energy *= exp(-dt / 0.13); stir *= exp(-dt / 0.2)
         if charged {
+            throwGap = max(0,throwGap-dt)
             stale += dt
             // Strength carries through a corner, but not into slow aiming over a target.
             held *= exp(-dt / 0.16)
@@ -3485,6 +3834,7 @@ fileprivate final class WandPaintedLight {
         let grip: CGFloat, aim: CGVector
         switch m.kind {
         case .spark: grip = 5; aim = CGVector(dx: 0, dy: 26)
+        case .filament: grip = 5.5; aim = .zero
         case .gust, .drop: grip = 2.2; aim = .zero
         case .leaf: grip = 4; aim = CGVector(dx: 40 * sin(m.sway + m.age * 8), dy: 52)
         case .powder: grip = 6.5; aim = CGVector(dx: 0, dy: 12)
@@ -3674,6 +4024,15 @@ fileprivate final class WandPaintedLight {
                     // The middle stays on the path. The outer strands open away from it with age.
                     glint = glints[max(0, i - j)]
                     half *= 1 + 0.5 * glint
+                    // "Etching" at the head only. Keep the deposited centre line
+                    // still and let each outer filament cool on its own clock.
+                    if responsive, j > 0, bead.age < 0.14, bead.mood == .cool || bead.mood == .surge {
+                        let spark = 1 - Self.ease(bead.age, 0.024, 0.14)
+                        let cell = Int(bead.travel / 9)
+                        let step = Int(bead.age * 33)
+                        let kick = 2 * Self.grain(cell, j * 113 + step) - 1
+                        out += kick * (4 + CGFloat(j)) * spark * bead.zest * min(1, open * 2.5)
+                    }
                     if fibre.reach >= 4 {
                         // Loops already peel a long way out, so there this mostly stands aside.
                         let bloom: CGFloat = 0.9 / (1 + (abs(bead.lift.dx) + abs(bead.lift.dy)) / 30)
@@ -3817,10 +4176,10 @@ fileprivate final class WandPaintedLight {
             let clearance = tall * 1.12
             let fade = elemental && touching ? Self.ease(hypot(foot.x - hearth.x, foot.y - hearth.y), 18 + clearance, 37 + clearance) : 1
             let wide = wide * fade
-            if rims { Self.lash(foot, tall * 1.12, wide * 1.7, bend, along: d, into: image.tube(4).edge) }
-            Self.lash(foot, tall, wide, bend, along: d, into: image.tube(4).body)
-            Self.lash(foot, tall * 0.76, wide * 0.64, bend * 0.7, along: d, into: image.tube(5).body)
-            if left > 0.4 { Self.lash(foot, tall * 0.48, wide * 0.34, bend * 0.4, along: d, into: image.tube(6).body) }
+            if rims { tongue(foot, tall * 1.12, wide * 1.7, bend, along: d, into: image.tube(4).edge) }
+            tongue(foot, tall, wide, bend, along: d, into: image.tube(4).body)
+            tongue(foot, tall * 0.76, wide * 0.64, bend * 0.7, along: d, into: image.tube(5).body)
+            if left > 0.4 { tongue(foot, tall * 0.48, wide * 0.34, bend * 0.4, along: d, into: image.tube(6).body) }
             return
         }
         for k in 0...6 {
@@ -3855,21 +4214,34 @@ fileprivate final class WandPaintedLight {
         let foot = CGPoint(x: nozzle.x + 1, y: nozzle.y - 8)
         let throb: CGFloat = 1 + 0.07 * sin(t * 23) + 0.1 * Self.rough(t * 9, 31)
         let tall: CGFloat = 46 * power * throb, wide: CGFloat = 6.4 * power * (1 - 0.1 * sin(t * 17))
-        let bend: CGFloat = 4.5 * power * Self.rough(t * 3.1, 33)
+        let bend: CGFloat = power * (responsive ? 7 * Self.rough(t * 4.6, 33) + 2.4 * sin(t * 13) : 4.5 * Self.rough(t * 3.1, 33))
         let red = image.tube(4), orange = image.tube(5), gold = image.tube(6)
-        if rims { Self.lash(foot, tall * 1.08, wide * 1.65, bend, into: red.edge) }
-        Self.lash(foot, tall, wide, bend, into: red.body)
-        Self.lash(foot, tall * 0.8, wide * 0.7, bend * 0.8, into: orange.body)
-        Self.lash(foot, tall * 0.6, wide * 0.44, bend * 0.5, into: gold.body)
-        Self.lash(foot, tall * 0.46, wide * 0.16, bend * 0.3, into: gold.core)
-        for k in 0..<3 {
-            let n = CGFloat(k), up: CGFloat = 0.14 + 0.13 * n + 0.012 * sin(t * 19)
-            let w: CGFloat = wide * (0.34 - 0.08 * n), h: CGFloat = tall * 0.05, x = foot.x, y: CGFloat = foot.y - tall * up
-            gold.core.move(to: CGPoint(x: x, y: y + h))
-            gold.core.addLine(to: CGPoint(x: x + w, y: y))
-            gold.core.addLine(to: CGPoint(x: x, y: y - h))
-            gold.core.addLine(to: CGPoint(x: x - w, y: y))
-            gold.core.closeSubpath()
+        if rims { tongue(foot, tall * 1.08, wide * 1.65, bend, into: red.edge) }
+        tongue(foot, tall, wide, bend, into: red.body)
+        tongue(foot, tall * 0.8, wide * 0.7, bend * 0.8, into: orange.body)
+        tongue(foot, tall * 0.6, wide * 0.44, bend * 0.5, into: gold.body)
+        tongue(foot, tall * 0.46, wide * 0.16, bend * 0.3, into: gold.core)
+        if responsive {
+            // Asymmetric split into two faster, shorter jets. Both tongues
+            // share the heat of the core but rise and break at different rates.
+            for side: CGFloat in [-1, 1] {
+                let flare = Self.rough(t * (6 + side), side > 0 ? 29 : 91)
+                let origin = CGPoint(x: foot.x + side * wide * 0.51, y: foot.y - tall * 0.06)
+                let h = tall * (0.56 + 0.26 * flare)
+                let drift = side * wide * (0.82 - 0.36 * flare) + 0.58 * bend
+                tongue(origin, h, wide * 0.54, drift, into: red.body)
+                tongue(origin, h * 0.72, wide * 0.31, drift * 0.64, into: orange.body)
+            }
+        } else {
+            for k in 0..<3 {
+                let n = CGFloat(k), up: CGFloat = 0.14 + 0.13 * n + 0.012 * sin(t * 19)
+                let w: CGFloat = wide * (0.34 - 0.08 * n), h: CGFloat = tall * 0.05, x = foot.x, y: CGFloat = foot.y - tall * up
+                gold.core.move(to: CGPoint(x: x, y: y + h))
+                gold.core.addLine(to: CGPoint(x: x + w, y: y))
+                gold.core.addLine(to: CGPoint(x: x, y: y - h))
+                gold.core.addLine(to: CGPoint(x: x - w, y: y))
+                gold.core.closeSubpath()
+            }
         }
         for k in 0..<5 {
             // Each climb draws its own side and size, so the fire never repeats.
@@ -3878,8 +4250,8 @@ fileprivate final class WandPaintedLight {
             let size: CGFloat = sin(CGFloat.pi * u) * power * (0.7 + 0.6 * Self.grain(id, 36))
             let x: CGFloat = foot.x + side * wide * (0.9 + 0.5 * u) + 0.6 * bend * u, y: CGFloat = foot.y - tall * (0.12 + 0.72 * u)
             let lean: CGFloat = 4 * side + 3 * sin(t * 13 + CGFloat(k) * 2)
-            Self.lash(CGPoint(x: x, y: y), 17 * size, 2.9 * size, lean, into: red.body)
-            Self.lash(CGPoint(x: x, y: y), 12 * size, 1.8 * size, lean * 0.7, into: orange.body)
+            tongue(CGPoint(x: x, y: y), 17 * size, 2.9 * size, lean, into: red.body)
+            tongue(CGPoint(x: x, y: y), 12 * size, 1.8 * size, lean * 0.7, into: orange.body)
         }
         image.glows.append((CGPoint(x: foot.x, y: foot.y - 20 * power), 38, min(1, 0.6 * power), 5))
         image.glows.append((CGPoint(x: foot.x, y: foot.y - 32 * power), 54, min(1, 0.35 * power), 4))
@@ -3903,10 +4275,12 @@ fileprivate final class WandPaintedLight {
     /// thing here in the shared glow and rim. They turn slowly, so taking turns does not show, and
     /// the widest gradient always reaches past them, which keeps `extent` right on the frames when
     /// they are left alone. — Claude Opus 5.6
+    private var showJourney: Bool { stories && (journey?.fade ?? 0) > 0.015 }
     private func tempest(_ image: inout Frame) {
+        if showJourney, let sky = journey { drawJourney(sky,in:&image) }
         for e in echoes {
             draw(e, in: image)
-            guard e.big else { continue }
+            guard e.big && image.sky == nil else { continue }
             let left = 1 - e.age / Echo.span, flash: CGFloat = Self.ease(e.age, 0, 0.08) * left * left * left
             let glare: CGFloat = min(400, breadth * (1.3 - 0.45 * left))
             image.blooms.append((e.p, glare, 0.85 * flash, e.band > 3 ? 6 : 0))
@@ -3924,12 +4298,14 @@ fileprivate final class WandPaintedLight {
         let roll: CGFloat = 0.82 + 0.18 * Self.rough(gale * 2, 61)
         let haze: CGFloat = loop + 1.6 * beyond, star: CGFloat = min(loop, (18 + 0.45 * min(loop, 120)) * (1 + 1.1 * brim))
         let shine: CGFloat = storm * (0.4 + 0.55 * brim)
-        image.glows.append((heart, haze, 0.75 * storm * roll, deep))
-        image.blooms.append((heart, star, shine, main))
+        if image.sky == nil {
+            image.glows.append((heart, haze, 0.75 * storm * roll, deep))
+            image.blooms.append((heart, star, shine, main))
+        }
 
         guard storm > 0.1 else { return }
         let family = image.tube(deep), ray = image.tube(main)
-        let slots: CGFloat = (3 + 6 * storm) * (1 - 0.6 * strain), flash: CGFloat = shock.push / 34
+        let slots: CGFloat = (image.sky == nil ? 3 + 6 * storm : 2) * (1 - 0.6 * strain), flash: CGFloat = shock.push / 34
         for k in 0..<Int(ceil(slots)) {
             // Each beam opens, sweeps round a little and closes, then comes back somewhere else.
             let beat: CGFloat = gale * 0.5 + CGFloat(k) * 0.382, cycle = floor(beat), u = beat - cycle, id = Int(cycle) * 16 + k
@@ -3949,7 +4325,8 @@ fileprivate final class WandPaintedLight {
                 a = footprint.point(s, width * swell)
                 b = footprint.point(s + along * (1 - u) * (0.5 + 0.7 * near), -width * swell)
             } else {
-                a = footprint.point(x * near,y * near)
+                let inner = image.sky == nil ? near : 0.85
+                a = footprint.point(x * inner,y * inner)
                 b = footprint.point(x * rim,y * rim)
             }
             let soft: CGFloat = min(loop*0.24,7 + 9 * Self.grain(id,54)) * swell * storm * pocket(a)
@@ -3985,17 +4362,22 @@ fileprivate final class WandPaintedLight {
     }
     /// Lightning is there at once, then finds a new way across about eighteen times a second while it
     /// fades. It never blinks off and on. Fire climbs out in one curl and lets go of its root.
-    private func draw(_ z: Arc, in image: Frame) {
+    private func draw(_ z: Arc, in image: Frame, discharge: Bool = false) {
         let u = z.age / z.span, hot = z.band > 3, dx = z.b.x - z.a.x, dy = z.b.y - z.a.y, long = max(1, hypot(dx, dy))
-        let steps = min(10, 4 + Int(long / 32))
+        // The initial contact jumps between a few branching paths. The last
+        // path then relaxes continuously for the rest of this click's afterglow.
+        let crackle = discharge && responsive && !hot
+        let attack: CGFloat = crackle ? 1 - Self.ease(z.age, 0.036, 0.225) : 1
+        let steps = crackle ? 9 : min(10, 4 + Int(long / 32))
         // Keep the live electricity. Some forks hold their course, then
         // snap just once, instead of all the paths crawling in lockstep.
         let jump = elemental && z.seed.isMultiple(of: 3) ? (u > 0.43 ? 1 : 0) : Int(z.age * 18)
-        let seed = hot ? z.seed : z.seed + jump
+        let seed = hot ? z.seed : z.seed + (crackle ? min(3, Int(z.age * 39)) * 61 : jump)
         let head: CGFloat = hot ? Self.ease(u, -0.15, 0.4) : min(1, 0.35 + z.age / 0.045)
         let root: CGFloat = hot ? 0.75 * Self.ease(u, 0.4, 1) : 0
         let level: CGFloat = z.width * (hot ? 1 - u * u * u : 1 - u * u), curl = CGFloat(z.seed % 7) - z.age * 10
-        let ax = -dy / long * z.jag, ay = dx / long * z.jag
+        let jag = z.jag * (crackle ? 0.05 + 1.45 * attack : 1)
+        let ax = -dy / long * jag, ay = dx / long * jag
         for i in 0...steps {
             let s = CGFloat(i) / CGFloat(steps), t = root + (head - root) * s, arch: CGFloat = sin(CGFloat.pi * t)
             // Held at both ends when it joins two places. The far end of a free one whips about.
@@ -4015,18 +4397,18 @@ fileprivate final class WandPaintedLight {
             return
         }
         let knee = line[2].p, elbow = line[3].p
-        dress(z.band, coat: 0, core: true, sharp: true, in: image)
+        dress(z.band, coat: 0, core: true, sharp: !crackle || attack > 0.35, in: image)
         guard z.free else { return }
         func limb(_ q: CGPoint, _ k: Int) {
             let side: CGFloat = k == 0 ? 1 : -1, angle: CGFloat = atan2(dy, dx) + side * (0.45 + 0.6 * Self.grain(k, z.seed))
             let far: CGFloat = long * (0.2 + 0.22 * Self.grain(k + 2, z.seed)), x = cos(angle), y = sin(angle)
             for i in 0...3 {
-                let t = CGFloat(i) / 3, stray: CGFloat = i == 0 ? 0 : 0.5 * z.jag * (2 * Self.grain(i + 20 * (k + 1), seed) - 1)
+                let t = CGFloat(i) / 3, stray: CGFloat = i == 0 ? 0 : 0.5 * jag * (2 * Self.grain(i + 20 * (k + 1), seed) - 1)
                 let p = CGPoint(x: q.x + x * far * t - y * stray, y: q.y + y * far * t + x * stray)
                 let half: CGFloat = 0.55 * level * (1 - t) * pocket(p)
                 line.append(Slice(p: p, half: half, core: half * 0.45))
             }
-            dress(z.band, coat: 0, core: true, sharp: true, in: image)
+            dress(z.band, coat: 0, core: true, sharp: !crackle || attack > 0.35, in: image)
         }
         limb(knee, 0); limb(elbow, 1)
     }
@@ -4037,6 +4419,16 @@ fileprivate final class WandPaintedLight {
         guard r > 0.08 else { return }
         let speed = hypot(m.v.dx, m.v.dy)
         let x = speed > 1 ? m.v.dx / speed : 0, y = speed > 1 ? m.v.dy / speed : -1
+        if m.kind == .filament {
+            let length = min(48, speed * min(m.age, 0.07))
+            guard length > 0.5, !near(m.p, 10) else { return }
+            let a = CGPoint(x:m.p.x-x*length, y:m.p.y-y*length)
+            let beam = image.tube(m.band)
+            Self.tear(a, m.p, 2.3*r, into: beam.edge)
+            Self.tear(a, m.p, r, into: beam.body)
+            Self.tear(Self.middle(a,m.p), m.p, 0.47*r, into: beam.core)
+            return
+        }
         if m.kind == .leaf {
             guard !near(m.p, 18) else { return }
             let angle = m.sway + 5 * m.age, dx = 2.6 * r * cos(angle), dy = 2.6 * r * sin(angle)
@@ -4075,6 +4467,79 @@ fileprivate final class WandPaintedLight {
         let shine = min(1, width * 0.85)
         if image.glows.count < 7 { image.glows.append((e.p, radius * 1.6, shine, e.band)) }
 
+        if responsive, element != .electricity {
+            // The click inherits the material of the gesture at contact. No
+            // extra views, particles, clocks or per-click animation lifetimes.
+            switch element {
+            case .fire:
+                // A short pressure front breaks up into jets. The leading
+                // embers rise free of the plume while the base burns away.
+                let launch = Self.ease(u, 0, 0.22)
+                for i in 0..<8 {
+                    let seed = Self.grain(i, e.seed)
+                    let angle = Self.up + (CGFloat(i) - 3.5) * 0.49 + 0.25 * (seed - 0.5)
+                    let side = cos(angle), vertical = sin(angle)
+                    let drift = 17 + power * (13 * launch + 18 * out * seed)
+                    let foot = CGPoint(x: e.p.x + drift * side, y: e.p.y + drift * vertical - 38 * u * u)
+                    let axis = CGVector(dx: side * (1 - 0.73 * u), dy: vertical * left - u)
+                    let h = (37 + 61 * Self.grain(i + 41, e.seed)) * power * (0.35 + 0.9 * launch) * left
+                    let curl = power * (6 + 9 * seed) * sin(phase + CGFloat(i) * 1.9 - 9 * u)
+                    let w = (4.6 + 5.5 * seed) * width
+                    tongue(foot, h, w, curl, along: axis, into: image.tube(4).body)
+                    tongue(foot, h * 0.76, w * 0.66, curl * 0.65, along: axis, into: image.tube(5).body)
+                    tongue(foot, h * 0.4, w * 0.35, curl * 0.4, along: axis, into: image.tube(6).body)
+                    let ash = CGPoint(x: foot.x + side * (h + 21 * out),
+                                      y: foot.y + axis.dy * h - 25 * u)
+                    Self.tear(ash, CGPoint(x: ash.x + 3 * side, y: ash.y - 6 * out), 2.1 * power * left, into: image.heat)
+                }
+            case .nature:
+                // Curled shoots open in succession. Two offset leaves grow
+                // from each stem, turn edge-on and drift apart at the tips.
+                for i in 0..<5 {
+                    let start = phase + CGFloat(i) * Self.circle / 5
+                    let rise = Self.ease(u, 0.07 * Self.grain(i, e.seed), 0.58)
+                    let r = 16 + power * (9 + rise * (18 + 11 * Self.grain(i + 1, e.seed)))
+                    let a = start + rise * 0.78
+                    let root = CGPoint(x: e.p.x + 16 * cos(start), y: e.p.y + 16 * sin(start))
+                    let crown = CGPoint(x: e.p.x + r * cos(a), y: e.p.y + r * sin(a))
+                    let knot = CGPoint(x: e.p.x + 0.85 * r * cos(start), y: e.p.y + 0.85 * r * sin(start))
+                    Self.leaf(root, knot, 1.65 * width, into: image.tube(3).body)
+                    Self.leaf(knot, crown, 1.1 * width, into: image.tube(3).body)
+                    for j in 0...1 {
+                        let side: CGFloat = j == 0 ? -1 : 1
+                        let angle = a + 0.53 + side * (0.24 + rise * 0.7)
+                        let l = power * (14 + 18 * rise) * (1 - u * u) * (j == 0 ? 1 : 0.77)
+                        let from = j == 0 ? crown : Self.middle(knot, crown)
+                        let tip = CGPoint(x: from.x + l * cos(angle), y: from.y + l * sin(angle))
+                        Self.leaf(from, tip, (0.12 + 0.14 * rise) * l, into: image.tube(3).body)
+                        Self.leaf(from, Self.middle(from, tip), 0.035 * l, into: image.white)
+                    }
+                }
+            case .water:
+                // The lip splits like a water crown. A second wave behind it
+                // and ballistic drops move at different speeds.
+                let wave = Self.ease(u, 0.08, 0.85)
+                arc(e.p, 15 + wave * 29 * power, 0, from: phase, sweep: Self.circle,
+                    half: 1.75 * power * sin(.pi * wave), steps: 18)
+                dress(e.band, coat: 0, core: false, in: image)
+                for i in 0..<7 {
+                    let angle = phase + CGFloat(i) * Self.circle / 7
+                    let size = Self.grain(i, e.seed)
+                    arc(e.p, radius, 0.14 * left, from: angle, sweep: 0.88 - 0.25 * u,
+                        half: width * (2.2 + size), steps: 4)
+                    dress(e.mate, coat: 0, core: true, in: image)
+                    let run = radius + (10 + 28 * size) * power * out
+                    let dx = cos(angle + 0.44), dy = sin(angle + 0.44)
+                    let lift = power * (42 * u * u - 28 * u)
+                    let drop = CGPoint(x: e.p.x + dx * run, y: e.p.y + dy * run + lift)
+                    let tail = CGPoint(x: drop.x - 13 * dx * left, y: drop.y - 13 * dy * left - 8 * u)
+                    Self.tear(tail, drop, 4.4 * power * left, into: image.tube(e.mate).body)
+                    Self.tear(Self.middle(tail, drop), drop, 1.3 * power * left, into: image.white)
+                }
+            case .electricity: break
+            }
+            return
+        }
         switch element {
         case .electricity:
             // A forked discharge. Hold the same path for its attack, then let
@@ -4088,7 +4553,7 @@ fileprivate final class WandPaintedLight {
                 let bolt = Arc(a: a, b: b, bow: .zero, jag: 9 * power, width: 4.1 * width,
                                band: i.isMultiple(of: 2) ? e.mate : e.band, seed: e.seed + i * 7,
                                span: Strike.span, free: i.isMultiple(of: 2), age: e.age)
-                draw(bolt, in: image)
+                draw(bolt, in: image, discharge: true)
                 if i.isMultiple(of: 2) && image.blooms.count < 5 {
                     let spark = CGPoint(x: a.x + x * 11, y: a.y + y * 11)
                     image.blooms.append((spark, 28 * power, min(1, 1.5 * shine * left), e.mate))
@@ -4105,9 +4570,9 @@ fileprivate final class WandPaintedLight {
                 let height = power * (25 + 44 * Self.grain(i + 13, e.seed)) * (0.48 + 0.52 * sin(.pi * u))
                 let wide = (4.4 + 4 * Self.grain(i + 35, e.seed)) * power * left
                 let bend = sin(phase + CGFloat(i) * 3 - 12 * u) * 8
-                Self.lash(foot, height, wide, bend, along: away, into: image.tube(4).body)
-                Self.lash(foot, 0.74 * height, wide * 0.68, bend * 0.7, along: away, into: image.tube(5).body)
-                Self.lash(foot, 0.46 * height, wide * 0.34, bend * 0.4, along: away, into: image.tube(6).body)
+                tongue(foot, height, wide, bend, along: away, into: image.tube(4).body)
+                tongue(foot, 0.74 * height, wide * 0.68, bend * 0.7, along: away, into: image.tube(5).body)
+                tongue(foot, 0.46 * height, wide * 0.34, bend * 0.4, along: away, into: image.tube(6).body)
                 let tip = CGPoint(x: foot.x + away.dx * (height + 5), y: foot.y + away.dy * (height + 5) - 14 * u)
                 Self.tear(tip, CGPoint(x: tip.x + bend * 0.34, y: tip.y - 7 * u), width * 2, into: image.heat)
             }
@@ -4229,6 +4694,27 @@ fileprivate final class WandPaintedLight {
     }
     /// A flame standing on `foot`, fullest low down, with its tip pulled over by `bend`. It winds
     /// like all the other light. — Claude Opus 5.6
+    // The flame bends twice as it thins. Use local axes so the shear
+    // follows the jet behind a moving hand, even on a vertical pass.
+    private func tongue(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ bend: CGFloat,
+                        along d: CGVector = CGVector(dx: 0, dy: -1), into path: CGMutablePath) {
+        guard responsive else { return Self.lash(foot, tall, wide, bend, along: d, into: path) }
+        guard wide > 0.05, tall > 0.5 else { return }
+        func at(_ rise: CGFloat, _ offset: CGFloat) -> CGPoint {
+            CGPoint(x: foot.x + d.dx * tall * rise - d.dy * offset,
+                    y: foot.y + d.dy * tall * rise + d.dx * offset)
+        }
+        let roll = 0.68 * bend
+        path.move(to: foot)
+        path.addCurve(to: at(0.54, wide * 0.58 - roll),
+                      control1: at(0.09, 1.5 * wide), control2: at(0.26, 1.2 * wide - roll))
+        path.addCurve(to: at(1, bend), control1: at(0.77, wide * 0.23 - roll),
+                      control2: at(0.8, bend + 0.42 * wide))
+        path.addCurve(to: at(0.48, -wide * 0.76 - roll), control1: at(0.84, bend - 0.2 * wide),
+                      control2: at(0.74, -wide * 0.42 - roll))
+        path.addCurve(to: foot, control1: at(0.26, -wide * 1.36 - roll), control2: at(0.08, -wide))
+        path.closeSubpath()
+    }
     private static func lash(_ foot: CGPoint, _ tall: CGFloat, _ wide: CGFloat, _ bend: CGFloat,
                              along d: CGVector = CGVector(dx: 0, dy: -1), into path: CGMutablePath) {
         guard wide > 0.05, tall > 0.5 else { return }
@@ -4246,5 +4732,352 @@ fileprivate final class WandPaintedLight {
         path.addLine(to: CGPoint(x: b.x - y, y: b.y + x))
         path.addQuadCurve(to: CGPoint(x: b.x + y, y: b.y - x), control: CGPoint(x: b.x + x * 2, y: b.y + y * 2))
         path.closeSubpath()
+    }
+}
+
+// Shared by every spell. The renderer calls draw(_:) once per frame in
+// world coordinates, using the same drawing on both sides of a seam.
+// Scene entry points: WandStormSpell.draw(_ canvas: WandSpellCanvas) and
+// WandNatureSpell.draw(_ canvas: WandSpellCanvas). No windows or timers.
+struct WandSpellCanvas {
+    let fit: CGAffineTransform   // unit circle to the smoothed footprint
+    let minor: CGFloat           // short radius, in screen points
+    let progress: CGFloat        // continuous credited laps since this cast began
+    let time: CGFloat            // active animation seconds
+    let direction: CGFloat       // +1 clockwise, −1 counterclockwise
+    let seed: Int                // stable for this cast
+    let thread: [CGPoint]        // normalized samples from the opening lap
+    let pointer: CGPoint
+    let display: CGRect          // containing the centre
+    let ending: CGFloat          // 0 when active, 0...1 through the common fade
+    let intensity: CGFloat       // 0...1 strongest sustained motion, held through the end
+    let simple: Bool
+    let night = CGMutablePath()  // dark background
+    let pearl = CGMutablePath()  // light background
+    let heat = CGMutablePath()   // accent colour
+    let light = CGMutablePath()  // bright colour
+    let dark = CGMutablePath()   // foreground silhouettes
+    let glint = CGMutablePath()  // white highlights
+    func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x:x,y:y).applying(fit) }
+    func map(_ p: CGPoint) -> CGPoint { p.applying(fit) }
+}
+
+// A spell is the story of the loop that made it. One accepted lap earns a
+// little more of the journey. The weather's charge can rise and fall without
+// taking the viewer back to the beginning. — GPT-6.3 Astra
+private extension WandPaintedLight {
+    // R diag(major,minor) Rᵀ has no axis sign ambiguity. A nearly round fit
+    // can turn by ninety degrees without spinning the whole solar system.
+    struct SkyFit {
+        var center: CGPoint
+        var xx, xy, yy: CGFloat
+        init(_ fit: Footprint) {
+            let x = fit.axis.dx, y = fit.axis.dy, stretch = fit.major - fit.minor
+            center = fit.center
+            xx = fit.minor + stretch*x*x; xy = stretch*x*y; yy = fit.minor + stretch*y*y
+        }
+        mutating func follow(_ next: SkyFit, _ amount: CGFloat) {
+            center.x += (next.center.x-center.x)*amount
+            center.y += (next.center.y-center.y)*amount
+            xx += (next.xx-xx)*amount; xy += (next.xy-xy)*amount; yy += (next.yy-yy)*amount
+        }
+        func map(_ p: CGPoint) -> CGPoint {
+            CGPoint(x: center.x + xx*p.x + xy*p.y, y: center.y + xy*p.x + yy*p.y)
+        }
+        func local(_ p: CGPoint) -> CGPoint {
+            let x = p.x-center.x, y = p.y-center.y, inv = 1/max(1,xx*yy-xy*xy)
+            return CGPoint(x: (yy*x-xy*y)*inv, y: (xx*y-xy*x)*inv)
+        }
+    }
+    struct Journey {
+        var fit: SkyFit
+        var thread: [CGPoint]
+        var seed: Int
+        var last: Double
+        var progress: CGFloat = 0, goal: CGFloat = 1, fade: CGFloat = 0, elapsed: CGFloat = 0
+        var running = true, resumable = true
+        var quiet: CGFloat = 0
+        var intensity: CGFloat = 0, ending: CGFloat = 0
+        var mode: WandTrailElement
+        // Time governs afterglow, strength governs the shape of the finale.
+        var duration: CGFloat { 0.16 + 1.44 * (1 - exp(-elapsed / 6)) }
+    }
+    func creditLap(_ first: Int, delta: CGPoint, length: CGFloat, drifting: Bool) {
+        let fit = SkyFit(footprint), now = ProcessInfo.processInfo.systemUptime
+        if let old = journey, old.resumable, old.mode == material, (old.running || now-old.last <= 1.5),
+           hypot(old.fit.center.x-fit.center.x, old.fit.center.y-fit.center.y) < 3.5 * max(footprint.major,old.fit.xx,old.fit.yy) {
+            journey?.goal = min(old.progress+2, old.goal+1)
+            journey?.last = now; journey?.running = true
+            return
+        }
+        let count = min(16, lap.count-first)
+        var thread = [CGPoint]()
+        thread.reserveCapacity(count)
+        for k in 0..<count {
+            let sample = lap[first + k*(lap.count-first)/count]
+            let shift = drifting ? 1 - (sample.at-lap[first].at)/length : 0
+            let q = fit.local(CGPoint(x: sample.p.x-delta.x*shift, y: sample.p.y-delta.y*shift))
+            let scale = 0.56/max(1, hypot(q.x,q.y)/1.13)
+            thread.append(CGPoint(x: q.x*scale, y: q.y*scale))
+        }
+        // Odd increment visits every 32-bit seed before repeating, independent of particle draws.
+        nextSky &+= 0x9e3779b9
+        journey = Journey(fit: fit, thread: thread, seed: Int(nextSky), last: now, mode: material)
+    }
+    func driftSky(_ dt: CGFloat) {
+        guard var sky = journey else { return }
+        if sky.mode != material { journey = nil; return }
+        let active = sky.running && !footprint.strip && spell > 0 && tempo > 8 && !beads.isEmpty && rest <= 0.3
+        // A sample can straddle two display frames. Never bank progress at rest.
+        if active && castTravel == 0 && sky.quiet+dt <= 0.075 {
+            sky.quiet += dt; journey = sky; return
+        }
+        if active && castTravel > 0 {
+            let interval = min(0.075, sky.quiet + dt)
+            sky.quiet = 0
+            // A rough lap can resume a half-folded world. Reverse the
+            // contraction from its current size, never snap it wide open.
+            sky.ending *= exp(-interval/0.15)
+            if sky.ending < 0.001 { sky.ending = 0 }
+            sky.elapsed += interval
+            let force = Self.ease(tempo, 35, 240) * min(1,0.42 + 0.58*might)
+            sky.intensity = max(sky.intensity,force)
+            sky.fade += (1-sky.fade)*(1-exp(-interval/0.15))
+            sky.progress = min(sky.goal, sky.progress + 2.15 * interval)
+            sky.fit.follow(SkyFit(footprint), 1-exp(-interval/0.20))
+            sky.last = ProcessInfo.processInfo.systemUptime
+        } else {
+            sky.running = false; sky.goal = sky.progress
+            let visible = max(0.0001, 1-Self.ease(sky.ending, 0, 1))
+            sky.ending = min(1,sky.ending + dt/sky.duration)
+            sky.fade *= (1-Self.ease(sky.ending, 0, 1))/visible
+            if sky.ending >= 1 && (!sky.resumable || ProcessInfo.processInfo.systemUptime-sky.last > 1.5) {
+                journey = nil; return
+            }
+        }
+        journey = sky
+    }
+
+    // On confirmed recording start, a few cold filaments rush together just
+    // above the pointer, then a staggered fan of sparks peels off the core.
+    static func kindling(_ p: CGPoint, _ t: CGFloat, _ level: Int, in image: inout Frame) {
+        let power = sqrt(gain(level)), rise = ease(t,0.19,0.92), gather = ease(t,0,0.32)
+        let root = CGPoint(x:p.x+1,y:p.y-20)
+        for i in 0..<9 {
+            let a = CGFloat(i)-4, tilt = a*0.31 + 0.22*sin(4*t+a)
+            let h = power*(37+29*grain(i,37))
+            func site(_ r: CGFloat) -> CGPoint {
+                CGPoint(x:root.x+sin(tilt)*r, y:root.y-cos(tilt)*r)
+            }
+            let d = (1-gather)*h
+            if d>0.2 {
+                Self.tear(site(d*1.26),site(d*0.75),1.6*power*(1-gather),into:image.tube(0).body)
+            }
+            if rise>0 {
+                let w = power * sin(.pi*rise) * (1.3+2.1*grain(i,91))
+                let head = site(h*rise)
+                Self.tear(site(h*rise*rise),head,w,into:image.tube(4).body)
+                Self.tear(site(h*rise*0.8),head,0.58*w,into:image.tube(5).body)
+                Self.tear(site(h*rise*0.9),head,0.26*w,into:image.heat)
+            }
+        }
+        let flash = power*gather*(1-rise)
+        if flash>0.01 && image.blooms.count<7 {
+            image.blooms.append((root,28*flash,min(1,flash),6))
+        }
+    }
+
+    // A shared world-space drawing, independent of panel count. No texture
+    // capture, input queries, particles per star or separate display timer.
+    func drawJourney(_ sky: Journey, in image: inout Frame) {
+        var fit = sky.fit
+        let q = fit.local(hearth)
+        // Pull the existing scene to a point, then let that point shed
+        // a thin, broken corona. Only the light moves. The cursor never does.
+        let finale = sky.mode == .fire ? sky.intensity * Self.ease(sky.ending,0.03,0.64) : 0
+        let scale = 1 - 0.94 * finale
+        fit.xx *= scale; fit.xy *= scale; fit.yy *= scale
+        // An imperfect lap often crosses the inner rim. Keep the whole world
+        // steady through that wobble. Only dim it on a direct pass through the core.
+        let clearance = hypot(q.x,q.y)
+        let visibility = sky.fade * (0.48 + 0.52 * Self.ease(clearance,0.04,0.28))
+        guard visibility > 0.015 else { return }
+        let lap = sky.progress.truncatingRemainder(dividingBy: 24)
+        let generation = Int(sky.progress/24), seed = sky.seed &+ generation &* 37
+        let spin = sense * gale, phase = Self.grain(0,seed) * Self.circle
+        let minor = max(1,(fit.xx+fit.yy-hypot(fit.xx-fit.yy,2*fit.xy))*0.5)
+        let small = minor < 40 || strain > 0.4, tiny = minor < 26
+        let m = CGAffineTransform(a: fit.xx, b: fit.xy, c: fit.xy, d: fit.yy, tx: fit.center.x, ty: fit.center.y)
+        let screen = screens.first(where: { $0.rect.contains(fit.center) })?.rect ?? .zero
+        let ink = WandSpellCanvas(fit:m, minor:minor, progress:sky.progress, time:sky.elapsed,
+                                  direction:sense, seed:sky.seed, thread:sky.thread, pointer:hearth,
+                                  display:screen, ending:sky.ending, intensity:sky.intensity, simple:small)
+        image.sky = WandLightStreams.Sky(opacity:Float(visibility), mode:sky.mode, canvas:ink)
+        switch sky.mode {
+        case .nature: WandNatureSpell.draw(ink); return
+        case .electricity: WandStormSpell.draw(ink); return
+        case .water: return
+        case .fire: break
+        }
+        func ramp(_ a: CGFloat, _ b: CGFloat) -> CGFloat { Self.ease(lap,a,b) }
+        func polar(_ angle: CGFloat, _ r: CGFloat) -> CGPoint { CGPoint(x: cos(angle)*r, y: sin(angle)*r) }
+        func dot(_ p: CGPoint, _ r: CGFloat, _ path: CGMutablePath) {
+            guard r>0.12 else { return }
+            let c = fit.map(p)
+            path.addEllipse(in: CGRect(x:c.x-r, y:c.y-r, width:2*r, height:2*r))
+        }
+        func segment(_ p: CGPoint, _ q: CGPoint, _ w: CGFloat, _ path: CGMutablePath) {
+            guard w>0.08 else {return}
+            Self.leaf(fit.map(p),fit.map(q),w,into:path)
+        }
+        func disk(_ radius: CGFloat, _ path: CGMutablePath, squash: CGFloat = 1) {
+            guard radius>0.002 else {return}
+            let m = CGAffineTransform(a:fit.xx, b:fit.xy, c:fit.xy*squash, d:fit.yy*squash,
+                                      tx:fit.center.x,ty:fit.center.y)
+            path.addEllipse(in:CGRect(x:-radius,y:-radius,width:2*radius,height:2*radius), transform:m)
+        }
+        let px = min(2,max(0.60,minor/95))
+        let light = ink.light, dark = ink.dark, heat = ink.heat
+        // Alternate negative space with each rebirth. A different seed also
+        // changes the sky, orbital spacing, star filaments and number of lenses.
+        let inverse = !generation.isMultiple(of: 2)
+        let star = inverse ? dark : light, skyFill = inverse ? ink.pearl : ink.night
+        let point = max(px,minor*0.045)
+        let children = 3 + Int(2*Self.grain(114,seed))
+        let pores = 3 + Int(3*Self.grain(552,seed))
+        if sky.ending > 0.22 && sky.intensity > 0.10 {
+            let pulse = Self.ease(sky.ending,0.22,0.86)
+            let r = 0.73 * pulse
+            let width = max(0.65,minor*0.018) * sin(pulse * .pi) * sky.intensity
+            for i in 0..<16 {
+                let a = phase + CGFloat(i) * Self.circle/16
+                let a0 = sky.fit.map(polar(a,r))
+                let a1 = sky.fit.map(polar(a+0.34,r))
+                Self.leaf(a0,a1,width,into:i%3 == 0 ? heat : light)
+            }
+        }
+        if lap < 11 {
+            // A luminous knot sheds three bodies. Each keeps its phase as
+            // its orbit falls into the disc, innermost first.
+            let night = ramp(1.8,4.3), eclipse = ramp(4,6.1), collapse = ramp(9.9,11)
+            let zoom = 1-ramp(7.1,9.35)
+            disk(0.74*night*(1-collapse), skyFill)
+            if night>0 && collapse<1 {
+                let count = small ? 8 : 27
+                let web = ramp(7.5,9.45)
+                func starNode(_ i: Int) -> CGPoint {
+                    let scatter = Self.grain(i,seed+1)-0.5
+                    let a = phase + CGFloat(i)*2.399963 + 0.36*scatter + spin*0.025
+                    let r = (0.13+0.55*sqrt(CGFloat(i+1)/CGFloat(count)))*night*(1-collapse)
+                    return polar(a+sense*collapse*1.7,r)
+                }
+                for i in 0..<count {
+                    let scale = (0.53+0.8*Self.grain(i,seed+3))*px*night*(1-collapse)
+                    let p = starNode(i)
+                    dot(p,scale*(1+web),star)
+                    if web>0 && i<count-5 {
+                        let width = px*web*(1-collapse)
+                        segment(p,starNode(i+5),width,heat)
+                        if !small && i%2 == 0 { segment(p,starNode(i+3),0.66*width,star) }
+                    }
+                }
+            }
+            let size = minor * (0.055 + 0.15*ramp(0,2)) * zoom
+            dot(.zero, size, heat)
+            dot(.zero, size*0.71*(1-eclipse),light)
+            if lap<7.9 {
+                for i in 0..<children {
+                    let j = CGFloat(i)*2/CGFloat(children-1)
+                    let born = ramp(0.8+j*0.87,1.65+j*0.87)
+                    let fall = ramp(4.4+j*0.84,5.85+j*0.84)
+                    let radius = (0.31+0.18*j)*born*(1-fall)
+                    let a = phase + j*2.09 + Self.grain(i,seed)*0.96 + spin*(1.35-0.32*j) + sense*fall*4
+                    let planet = polar(a,radius)
+                    dot(planet,minor*(0.085-0.012*j)*born*(1-fall),star)
+                    if !tiny && born>0 && fall<1 {
+                        for k in 0..<6 {
+                            let t = CGFloat(k)/6
+                            let p = polar(a-sense*t*1.8,radius+0.12*t*fall)
+                            let b = polar(a-sense*(t+1/6)*1.8,radius+0.12*(t+1/6)*fall)
+                            segment(p,b,(1-t)*px*(0.75+2*fall)*born*(1-fall),heat)
+                        }
+                    }
+                }
+            }
+            if eclipse>0 && zoom>0 {
+                // The same ring winds into spiral arms as the viewpoint recedes.
+                let arms = ramp(6.7,8.4)
+                let n = small ? 10 : 26
+                for i in 0..<n {
+                    func ring(_ index: Int) -> CGPoint {
+                        let t = CGFloat(index)/CGFloat(n)
+                        let angle = spin + t*Self.circle*(1+arms)
+                        return polar(angle,0.215*zoom + 0.47*t*arms*zoom)
+                    }
+                    segment(ring(i),ring(i+1),px*eclipse*zoom*2,light)
+                }
+                dot(.zero, size*eclipse*0.88,inverse ? ink.glint : dark)
+            }
+            dot(.zero,point*ramp(9,10.9),heat)
+        } else {
+            // A pause at a single point, then pearl grows from it. Make the
+            // sky itself turn edge-on before the hand-drawn line reopens.
+            let reveal = ramp(11,12.2), chase = ramp(14,16), fold = ramp(16.7,18.4)
+            let stitch = ramp(18.45,20.4), pop = ramp(21.4,23.85)
+            let squash = 1 - fold*0.99
+            disk(0.68*reveal*(1-stitch),inverse ? ink.night : ink.pearl,squash:squash)
+            if lap<18.5 {
+                let fluid = inverse ? light : dark
+                for i in 0..<pores {
+                    let j = CGFloat(i), a = phase + spin*(0.4+chase*0.55) + j*Self.circle/CGFloat(pores)
+                    let r = (0.42-0.16*chase)*reveal
+                    let pos = polar(a,r), center = CGPoint(x:pos.x,y:pos.y*squash)
+                    let size = minor * (0.19+0.03*sin(spin+j)) * reveal * (1-fold)
+                    dot(center,size,fluid)
+                    let lens = ramp(12.7,13.8)*(1-chase)
+                    if lens>0 {
+                        for k in 0..<(small ? 1 : 5) {
+                            let b = spin + Self.circle * Self.grain(k,seed+i)
+                            let local = polar(b,0.12*Self.grain(k+3,seed+i))
+                            dot(CGPoint(x:center.x+local.x,y:center.y+local.y),lens*px,inverse ? dark : ink.glint)
+                        }
+                    }
+                    if chase>0 {
+                        let n = small ? 4 : 9
+                        // One continuous ribbon from each liquid lens. The
+                        // width grows in the plane of the current ellipse.
+                        for k in 0...2*n {
+                            let t = CGFloat(min(k,2*n-k))/CGFloat(n)
+                            let side: CGFloat = k <= n ? 1 : -1
+                            let width = 0.13*chase*(1-t)*(1-fold)*side
+                            let p = polar(a-sense*t*chase*3.8,r+0.36*t*chase+width)
+                            let q = fit.map(CGPoint(x:p.x,y:p.y*squash))
+                            if k == 0 { fluid.move(to:q) } else { fluid.addLine(to:q) }
+                        }
+                        fluid.closeSubpath()
+                    }
+                }
+            }
+            if fold>0 {
+                // These are the first loop's real samples, not a canned ring.
+                let count = sky.thread.count
+                func node(_ k: Int) -> CGPoint {
+                    let p = sky.thread[k%count]
+                    let x = 0.61*cos(Self.circle*CGFloat(k)/CGFloat(count))
+                    return CGPoint(x:(p.x*stitch+x*(1-stitch))*(1-pop),y:p.y*stitch*(1-pop))
+                }
+                for k in 0..<count {
+                    let p = node(k)
+                    segment(p,node(k+1),px*2.1*fold*(1-pop),heat)
+                    let bloom = ramp(19+CGFloat(k)*0.075,21.3)*(1-ramp(21.4+CGFloat(k)*0.08,23.65))
+                    if bloom>0 {
+                        let r = (small ? 0.05 : 0.086)*minor*bloom
+                        dot(p,r,light); dot(p,r*0.73,dark)
+                        if !small {dot(CGPoint(x:p.x+0.04*bloom,y:p.y-0.04*bloom),r*0.45,ink.glint)}
+                    }
+                }
+            }
+            dot(.zero,point*(1-reveal)+minor*0.055*pop,heat)
+        }
     }
 }

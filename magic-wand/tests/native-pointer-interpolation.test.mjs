@@ -19,6 +19,7 @@ final class Event {
  let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
 enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
 final class Harness {
+ let hasContextualMouseHold=false
  let heldScroll=WandHeldScroll()
  var op1Aim:WandClickAim?
  // The passive click test is off. Any attempt to show its feedback is a failure.

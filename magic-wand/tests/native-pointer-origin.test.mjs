@@ -59,6 +59,7 @@ final class Harness {
  func flushPointerCatchup(){}
  var hasPointerDuringHUD=true
  var hasPointerOutputInterpolation=false,isSense=false
+ let hasContextualMouseHold=false, heldScroll=WandHeldScroll()
  func queueInterpolatedPointerMove(dx:Int,dy:Int)->CGPoint {fatalError("default-off interpolation unexpectedly used")}
  static var landed:[CGPoint]=[]
  let motionFilter=WandMotionFilter()

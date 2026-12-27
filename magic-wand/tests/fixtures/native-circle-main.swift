@@ -386,3 +386,31 @@ for (key,ms) in ["press":150.0,"recognise":2.0,"dispatch":1.0,"max":7.0] {
 }
 precondition(timing.delay(at:151)?["clicks"]==1 && timing.delay(at:152)==nil)
 timing.reset();precondition(timing.delay(at:143)==nil)
+
+// Reproduce Ethan's Settings + Debug hang: if AppKit cannot even start
+// capture, drawing must never keep the pointer hidden on the input lane.
+do {
+    let released=DispatchSemaphore(value:0), shown=DispatchSemaphore(value:0)
+    let pen=WandInkCursor(visible:false,hide:{true},show:{shown.signal()})
+    pen.imageTaken={released.signal()}
+    pen.releaseIfStalled(after:0.02){}
+    // Block the fixture's main thread. The release cannot depend on it.
+    precondition(released.wait(timeout:.now()+1) == .success)
+    precondition(shown.wait(timeout:.now()+1) == .success)
+    precondition(!pen.finish() && shown.wait(timeout:.now()) == .timedOut)
+    let q=WandCaptureQueue()
+    let first=WandCaptureQueue.Shot(rect:.zero,deadline:WandShotDeadline(seconds:0.05))
+    let second=WandCaptureQueue.Shot(rect:.zero)
+    var replies=[(Bool)->Void](), results=[Bool]()
+    q.capture={_,done in replies.append(done)}
+    q.report={_,ok in results.append(ok)}
+    q.submit(first);q.submit(second)
+    RunLoop.main.run(until:Date().addingTimeInterval(0.1))
+    precondition(results == [false] && replies.count==2 && q.taking)
+    replies[0](true)
+    precondition(q.taking && !first.deadline.publish {fatalError("late save")})
+    replies[1](true);replies[1](false)
+    precondition(results == [false,true] && !q.taking)
+    q.submit(.init(rect:.zero,deadline:WandShotDeadline(seconds:0)))
+    precondition(results == [false,true,false] && replies.count==2)
+}

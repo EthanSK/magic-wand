@@ -74,6 +74,7 @@ export function resonance(){
 const light=/* glsl */`
   varying vec2 uvBeam;
   uniform vec2 source,target,lag;
+  uniform bool spatial;
   uniform vec3 a,b;
   uniform float age,fade,height,bodyRadius,phase,twist,flare,grip;
   float sq(float x){return x*x;}
@@ -97,7 +98,7 @@ const light=/* glsl */`
     float wave=fract(age*1.54-t*.79+.5)-.5;
     float pulse=exp(-sq(wave*7.5));
     float envelope=smoothstep(.018,.29,span)*belly;
-    if(t>0.&&t<1.&&abs(offset)<.091){
+    if(!spatial&&t>0.&&t<1.&&abs(offset)<.091){
       float bend=phase*.7-7.*t;
       float filament=offset-.0065*envelope*sin(bend);
       float d=abs(filament)/width;
@@ -137,22 +138,178 @@ const light=/* glsl */`
     gl_FragColor=vec4(c*(1.-fade),1.);
   }`;
 
+// Ethan wants the Liquid pointer trail coming out of the actual tip in 3D.
+// One strip per strand in one draw. Each pair of vertices shares a centre,
+// winds in the plane normal to the cast and faces the eye across its width.
+// The endpoint and every bend live in the same world as the captured object.
+// — GPT-6.3 Astra
+function trailStrands(scene){
+  const elements={electricity:0,fire:1,nature:2,water:3};
+  const steps=64,lanes=8,samples=13;
+  const vertices=[],faces=[],spine=Array.from({length:samples},()=>new T.Vector3());
+  for(let lane=0;lane<lanes;lane++){
+    for(let j=0;j<=steps;j++){
+      const first=vertices.length/3;
+      for(const side of [-1,1])vertices.push(j/steps,lane,side);
+      if(j)faces.push(first-2,first-1,first,first,first-1,first+1);
+    }
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+  geometry.setIndex(faces);
+  const uniforms={spine:{value:spine},across:{value:new T.Vector3()},around:{value:new T.Vector3()},
+    motion:{value:0},age:{value:0},phase:{value:0},fade:{value:0},selection:{value:0},width:{value:0},
+    element:{value:0},tint:{value:new T.Color()}};
+  const mesh=new T.Mesh(geometry,new T.ShaderMaterial({
+    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+    blending:T.AdditiveBlending,toneMapped:false,
+    vertexShader:`
+      uniform vec3 spine[${samples}],across,around,tint;
+      uniform float motion,age,phase,fade,width,selection,element;
+      varying float edge,power;
+      varying vec3 shade;
+      float hash(float v){return fract(sin(v*3.721)*4375.1);}
+      void main(){
+        float t=position.x,lane=position.y;
+        float index=t*${samples-1}.;
+        int i=min(${samples-2},int(index));
+        vec3 p=mix(spine[i],spine[i+1],index-float(i));
+        vec3 tangent=spine[i+1]-spine[i];
+        float bell=max(0.,sin(3.14159265*t));
+        float front=fract(age*(1.46+motion)-.84*t+.5)-.5;
+        float pulse=exp(-front*front*65.);
+        float angle=lane*2.4+(lane<3.?1.:-1.)*(t*8.-phase);
+        float radius=(1.5+lane*.72+pulse*1.8)*(1.+motion*1.4);
+        float size=1.85+motion*1.4;
+        float level=(.36+.23*cos(angle)+pulse*.2)*smoothstep(lane-3.,lane,2.1+motion*4.);
+        vec3 a=vec3(.16,.54,1.),b=vec3(.67,.38,1.);
+        if(element<.5){
+          // A branch holds its shape and occasionally finds another route.
+          float strike=hash(floor(age*7.+lane*.67)+lane*17.);
+          radius+=(hash(t*70.+strike)-.5)*(1.6+4.*motion);
+          angle+=.46*strike;
+        }else if(element<1.5){
+          a=vec3(1.,.12,.025);b=vec3(1.,.78,.17);
+          float lick=fract(t*2.-age*(1.35+.22*lane)+.37*lane);
+          radius*=.7+1.2*lick;
+          size*=.28+1.75*(1.-lick);
+          angle+=sin(lick*3.14+lane);
+        }else if(element<2.5){
+          a=vec3(.09,.78,.31);b=vec3(.78,1.,.34);
+          // A vine divides into tapered leaves instead of a recoloured spark.
+          float leaf=fract(t*3.5-.24*age+.38*lane);
+          float open=pow(max(0.,sin(3.14159*leaf)),3.);
+          radius*=.85+open;
+          size*=.44+1.58*open;
+          angle+=.53*open;
+        }else{
+          a=vec3(.05,.44,1.);b=vec3(.35,1.,.93);
+          radius*=.84+.36*sin(t*24.-age*8.+lane);
+          angle+=pulse*1.4;
+          size*=.84+.86*pulse;
+        }
+        shade=mix(a,b,.5+.47*sin(lane*4.7+t*3.-phase*.5));
+        if(lane<.5){
+          radius=0.;size=3.5+1.3*motion;level=.9+.28*pulse;
+          shade=mix(b,vec3(1.),.58);
+        }else if(lane>6.5){
+          // Selecting text adds a strand without taking over the base element.
+          shade=vec3(.55,.10,1.);level=selection*(.62+.38*pulse);
+          size=2.5+motion;
+        }
+        p+=bell*width*radius*(across*cos(angle)+around*sin(angle));
+        vec3 side=cross(tangent,cameraPosition-p);
+        side=dot(side,side)>.0000001?normalize(side):across;
+        edge=position.z;
+        p+=side*edge*size*width*smoothstep(0.,.12,bell);
+        shade=mix(shade,tint,.32*t*t);
+        power=level*(1.-fade);
+        gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying float edge,power;
+      varying vec3 shade;
+      void main(){
+        float d=abs(edge);
+        float glow=exp(-d*d*34.)+.17*(1.-d)*(1.-d);
+        gl_FragColor=vec4(shade*glow*power,1.);
+      }`
+  }));
+  mesh.frustumCulled=false;mesh.renderOrder=8;scene.add(mesh);
+  const history=Array.from({length:samples},()=>new T.Vector2());
+  const cursor=new T.Vector2(),axis=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3();
+  const across=uniforms.across.value,around=uniforms.around.value;
+  let owner=null,last=0,pace=0;
+  // A short chain of positions follows the actual pointer. The hand can
+  // turn twice in one beam. Net travel keeps a local wiggle thin. Neither
+  // object drift nor the opening camera move adds energy. — GPT-6.3 Astra
+  return function update(cast,tip,target,camera,height,energy){
+    mesh.visible=!!cast?.trail;
+    if(!mesh.visible){owner=null;return;}
+    const dt=Math.max(0,cast.age-last);
+    last=cast.age;
+    cursor.set(cast.clientX??0,-(cast.clientY??0));
+    if(owner!==cast||dt>.2){
+      owner=cast;pace=0;
+      for(const mark of history)mark.copy(cursor);
+    }
+    const follow=1-Math.exp(-dt*65);
+    pace=pace*Math.exp(-dt/.052)+cursor.distanceTo(history[0]);
+    history[0].copy(cursor);
+    for(let i=1;i<samples;i++)history[i].lerp(history[i-1],follow);
+    const travel=history.at(-1).distanceTo(cursor);
+    const motion=(1-Math.exp(-pace/65))*(1-Math.exp(-travel/100));
+    const span=tip.distanceTo(target);
+    if(span<.0001){mesh.visible=false;return;}
+    axis.subVectors(target,tip).normalize();
+    right.setFromMatrixColumn(camera.matrixWorld,0);
+    up.setFromMatrixColumn(camera.matrixWorld,1);
+    across.crossVectors(axis,up);
+    if(across.lengthSq()<.001)across.crossVectors(axis,right);
+    across.normalize();around.crossVectors(axis,across);
+    const screen=2*tip.distanceTo(camera.position)/camera.projectionMatrix.elements[5];
+    const scale=Math.min(span*.22,screen*.14);
+    for(let i=0;i<samples;i++){
+      const t=i/(samples-1),q=history[samples-1-i];
+      const dx=q.x-cursor.x,dy=q.y-cursor.y;
+      const bend=scale*(4*t*(1-t))/(155+Math.hypot(dx,dy));
+      spine[i].lerpVectors(tip,target,t).addScaledVector(right,dx*bend).addScaledVector(up,dy*bend);
+    }
+    uniforms.age.value=cast.age;uniforms.fade.value=cast.fade;
+    uniforms.phase.value=energy.phase;uniforms.motion.value=motion;
+    uniforms.width.value=Math.min(span*.033,screen*Math.max(.00155,1.18/height));
+    uniforms.tint.value.copy(energy.a);
+    uniforms.element.value=elements[cast.trail.element]??0;
+    uniforms.selection.value=cast.trail.selection?1:0;
+  };
+}
+
 export function createBeam(scene,renderer,camera){
+  const strands=trailStrands(scene);
   const projected=new T.Vector3(),trail=new T.Vector2(),aim=new T.Vector2();
-  const uniforms={source:{value:new T.Vector2()},target:{value:aim},lag:{value:new T.Vector2()},
+  const uniforms={spatial:{value:false},source:{value:new T.Vector2()},target:{value:aim},lag:{value:new T.Vector2()},
     grip:{value:0},bodyRadius:{value:.05},aspect:{value:1},height:{value:1},age:{value:0},fade:{value:0},
     a:{value:new T.Color()},b:{value:new T.Color()},phase:{value:0},twist:{value:0},flare:{value:0}};
   const ribbon=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     uniforms,transparent:true,depthWrite:false,depthTest:false,
     blending:T.AdditiveBlending,toneMapped:false,
-    vertexShader:`uniform float aspect; varying vec2 uvBeam;
-      void main(){uvBeam=uv*vec2(aspect,1.);gl_Position=vec4(position.xy,0.,1.);}`,
+    vertexShader:`uniform float aspect,bodyRadius;uniform vec2 target;uniform bool spatial;
+      varying vec2 uvBeam;
+      void main(){
+        // The 3D ribbons need only the old contact glow, over the object.
+        // Avoid shading the whole sky twice.
+        vec2 extent=vec2(aspect,1.);
+        uvBeam=spatial?target+position.xy*(bodyRadius*2.8+.045):uv*extent;
+        gl_Position=vec4(spatial?2.*uvBeam/extent-1.:position.xy,0.,1.);
+      }`,
     fragmentShader:light}));
   ribbon.frustumCulled=false;ribbon.renderOrder=9;scene.add(ribbon);
   renderer.compile(scene,camera);
-  ribbon.visible=false;
+  ribbon.visible=false;strands(null);
   let lastAge=0,previous;
   return function update(cast,tip,body,radius,camera,height,energy,grip=1){
+    strands(cast,tip,body,camera,height,energy);
+    uniforms.spatial.value=!!cast?.trail;
     uniforms.grip.value=grip;
     ribbon.visible=!!cast;
     if(!cast){previous=null;return;}

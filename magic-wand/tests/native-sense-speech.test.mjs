@@ -18,7 +18,7 @@ test("Sense roles preserve input baselines and route the complete swapped contro
     const receiver=readFileSync(source("WandReceiverSense.swift"),"utf8");
     assert.match(receiver,/senseRoleRouter=WandSenseRoleRouter\(firmware:firmware,layout:layout\)/);
     assert.match(receiver,/let parked = hudSession && pointerInputPolicy\.usesStayOpenControls && !hudButtonHeld/);
-    assert.match(receiver,/senseRoleRouter\.frame\(rawStep\.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked\)/);
+    assert.match(receiver,/senseRoleRouter\.frame\(rawStep\.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts\)/);
     assert.match(receiver,/senseRoleRouter\.observe\(text,at:arrival\)/);
     assert.match(receiver,/actionPause\.admit\(\.speechButton,down:down\)/);
     assert.match(receiver,/senseSpeechButtons=WandSenseSpeechButtons\(\)/,"disconnect clears the extra input baseline");

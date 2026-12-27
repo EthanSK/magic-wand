@@ -51,7 +51,11 @@ def accepted_usage(value):
     if value.get('pointerPath') not in ('direct','tuned'):return None
     result={k:value[k] for k in ('pointerPosts','pointerTravel','follow','paused','recording','hud','pointerPath')}
     # Earlier receivers omit gesture decisions. Keep a missing value unknown.
-    for key in ('drag','verticalLock','braking','brakeReady'):
+    # Let the Receiver apply its own trail mix. Only the active material
+    # and selection state cross this boundary, never the cursor's location.
+    if value.get('trailElement') in ('electricity','fire','nature','water','off'):
+        result['trailElement']=value['trailElement']
+    for key in ('drag','selection','verticalLock','braking','brakeReady'):
         if type(value.get(key)) is bool:result[key]=value[key]
     for key in ('scrollX','scrollY'):
         if type(value.get(key)) in (int,float) and math.isfinite(value[key]) and abs(value[key])<=100000:result[key]=value[key]

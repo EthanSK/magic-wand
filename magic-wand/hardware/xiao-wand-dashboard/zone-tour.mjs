@@ -1,5 +1,5 @@
 import * as T from '../../../docs/lib/three-0.185.1/three.module.min.js';
-import {zones} from './zones.mjs';
+import {destinations as zones} from './zones.mjs';
 
 // Reuse one radial texture for lights within a zone. Make a fresh one on entry
 // so that no other room depends on a disposed map. — GPT-6.3 Astra
@@ -127,5 +127,96 @@ export function tour(catalogue=zones,prepare=null){
     visit,
     reset(){generation++;room?.dispose();room=null;current=0;},
     dispose(){closed=true;this.reset();}
+  };
+}
+
+// Ethan wants to leave the universe by pulling it in. A black hole in the
+// hand and feeding it worlds both count. Short throws never accumulate time
+// in the background. Once the last world collapses it can finish on its own.
+export function collapseClock(){
+  let previous=null,held=0,meals=0,seen=0,fall=0;
+  return (time,down,contact,away)=>{
+    const dt=previous==null?0:Math.min(.1,Math.max(0,time-previous));
+    previous=time;
+    if(away){held=meals=fall=0;return 0;}
+    const count=contact.swallowed||0;
+    meals+=Math.max(0,count-seen);seen=count;
+    if(!fall){
+      held=down&&contact.wellHeld?held+dt:Math.max(0,held-3*dt);
+      // Make it possible both to sustain a pull and to feed a black hole
+      // several different objects in succession, between presses.
+      if(meals>=4||held>=Math.max(2,4.5-meals*.7))fall=.001;
+    }
+    if(!fall)return Math.max(0,held-.85)*.08;
+    fall+=dt;
+    if(fall>=2.9){fall=held=meals=0;return 1;}
+    return .3+.7*fall/2.9;
+  };
+}
+
+// Each filament in the cosmic web is a family of stars, with a shared
+// orbit and its own travel time towards the captured lens. The white field
+// appears once the last strands have fallen into it. — GPT-6.3 Astra
+export function collapseLight(seed){
+  const advance=collapseClock(),layer=new T.Scene();
+  const centre=new T.Vector3(),origin=new T.Vector3(),u={centre:{value:centre},progress:{value:0},aspect:{value:1},time:{value:0}};
+  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
+    uniforms:u,transparent:true,depthTest:false,depthWrite:false,
+    vertexShader:`varying vec2 p;void main(){p=position.xy;gl_Position=vec4(p,0.,1.);}`,
+    fragmentShader:`uniform vec3 centre;uniform float progress,aspect;varying vec2 p;
+      void main(){
+        float r=length((p-centre.xy)*vec2(aspect,1.));
+        float iris=4.*(1.-smoothstep(.3,.8,progress));
+        float cover=smoothstep(iris-.33,iris+.32,r);
+        float light=smoothstep(.85,1.,progress);
+        float shock=exp(-38.*abs(r-iris));
+        vec3 edge=vec3(.1,.42,.95)*shock+vec3(.25,.08,.03)*exp(-3.*abs(r-iris));
+        float opacity=mix(.55*smoothstep(.0,.52,progress),1.,cover);
+        gl_FragColor=vec4(mix(edge+vec3(.004,.008,.025),vec3(.97,.99,1.),light),
+          max(opacity,smoothstep(.85,1.,progress))*smoothstep(0.,.23,progress));
+      }`
+  }));
+  const geometry=new T.BufferGeometry(),noise=new Float32Array(8192*3);
+  for(let i=0;i<noise.length;i++)noise[i]=(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+  geometry.setAttribute('position',new T.BufferAttribute(noise,3));
+  const stars=new T.Points(geometry,new T.ShaderMaterial({
+    uniforms:u,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,
+    vertexShader:`uniform vec3 centre;uniform float progress,aspect,time;varying vec3 tint;
+      void main(){
+        float arm=floor(position.x*38.),size=position.z;
+        float u=fract(position.y-time*.14);
+        float zoom=1.-smoothstep(.53,.91,progress);
+        float radius=(.01+3.2*u*u)*zoom;
+        float braid=sin(arm*51.7+6.*u+.27*time);
+        float a=arm*2.4+.81*braid+1.9*u+progress*7.*(1.-u)+time*.18;
+        float spread=(fract(position.x*38.)-.5)*(.008+.13*size*size);
+        vec2 v=radius*vec2(cos(a+spread),sin(a+spread));
+        v.y+=.09*zoom*sin(arm*1.3+u*8.)*smoothstep(0.,.25,u);
+        gl_Position=vec4(centre.xy+v/vec2(aspect,1.),0.,1.);
+        gl_PointSize=1.55+4.*pow(size,6.);
+        float gain=smoothstep(0.,.31,progress)*(1.-smoothstep(.79,.91,progress));
+        tint=mix(vec3(.18,.4,1.),vec3(1.,.64,.26),.5+.5*sin(arm*18.7))*gain*(.24+.74*size);
+      }`,
+    fragmentShader:`varying vec3 tint;void main(){vec2 p=gl_PointCoord-.5;gl_FragColor=vec4(tint*exp(-14.*dot(p,p)),1.);}`
+  }));
+  veil.frustumCulled=stars.frustumCulled=false;stars.renderOrder=1;
+  layer.add(veil,stars);
+  return {
+    draw(renderer,camera,contact,cast,time,away){
+      const amount=advance(time,cast?.held,contact,away);
+      if(!amount)return false;
+      if(amount<=.31){
+        const source=contact.wellHeld?contact.target:contact.holes[0]?.centre;
+        if(source)origin.copy(source).project(camera);
+      }
+      centre.copy(origin).multiplyScalar(1-T.MathUtils.smoothstep(amount,.31,.77));
+      u.progress.value=amount;u.time.value=time;u.aspect.value=camera.aspect;
+      renderer.render(layer,camera);
+      return amount===1;
+    },
+    dispose(){
+      for(const node of layer.children){node.geometry.dispose();node.material.dispose();}
+      layer.clear();
+    }
   };
 }

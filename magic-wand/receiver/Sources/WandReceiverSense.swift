@@ -166,17 +166,29 @@ extension WandReceiver {
         // colour request after input priority and brightness, never every
         // animation tick. A request is not a measurement of emitted light.
         var lastRGB:(UInt8,UInt8,UInt8)?
-        virtual.onLight = { [weak self] r,g,b in
+        virtual.onLight = { [weak self, weak virtual] r,g,b in
             guard let self,let link=self.senseLink else{return}
             let rgb=WandSenseLight.rgb(r,g,b),command=WandSenseCommand.light(rgb)
             link.send(command)
+            // Mirror the red channel already sent to this Wand. Observing a
+            // sample never writes another command or wakes the display.
+            if let virtual, self.senseVirtual === virtual, self.recording.isRecording {
+                let enabled = self.ready && !self.restoring && self.debugControlFlags[.activityPulses] == true
+                    && self.debugControlFlags[.layeredRecording] == true
+                (WandPointerEffects.sink as? WandPointerTrail)?.recordingLight(
+                    red: rgb.0, peakPercent: self.recordingBrightness, enabled: enabled)
+            }
             // Record each channel joining or leaving the mix, including
             // the start of a fade. Keep pulse frames off the disk. These
             // are real command samples, not a claim about the final hue.
             let sameChannels=lastRGB.map {
                 ($0.0>0) == (rgb.0>0) && ($0.1>0) == (rgb.1>0) && ($0.2>0) == (rgb.2>0)
             } ?? false
-            if !sameChannels {log("SENSE_LIGHT_REQUEST",command,"transition")}
+            if !sameChannels {
+                // Keep transitions useful without logging a voice-derived value.
+                let summary = self.recording.isRecording && rgb.0 > 0 ? "L**" + command.suffix(4) : command
+                log("SENSE_LIGHT_REQUEST",summary,"transition")
+            }
             lastRGB=rgb
         }
         virtual.onSensor = { [weak self] mode in self?.senseLink?.send(WandSenseCommand.sensor(mode)) }
@@ -200,6 +212,7 @@ extension WandReceiver {
                                   pointerGain: sensePointerGain, hasTouchFollow: pointerInputPolicy.requiresTouch,
                                   hasNativeMouseDrag: pointerInputPolicy.hasNativeMouseDrag)
         if booted {
+            virtual.configureActivity(enabled:debugControlFlags[.activityPulses] == true,version:activityVersion)
             virtual.touchLightVersion=touchLightVersion
             virtual.touchLightEnabled = pointerInputPolicy.requiresTouch && debugControlFlags[.touchLight] == true
             virtual.setRecordingBrightness(recordingBrightness)
@@ -346,7 +359,10 @@ extension WandReceiver {
                 suppressed = heldScroll.sustained.summary.ignoredSideways,
                 pointerPosts = movementCount, travel = pointerTravel,
                 follow = dwell.following && pointerInputPolicy.allowsPointer(at:arrival), paused = actionPause.paused,
-                recording = recording.isRecording, hud = hudSession,
+                recording = recording.isRecording, hud = hudSession || context.isActive,
+                newTrail = (WandPointerEffects.sink as? WandPointerTrail)?.stories == true,
+                visibleTrail = WandPointerEffects.sink != nil, mix = trailMix,
+                selection = (WandPointerEffects.sink as? WandPointerTrail)?.showingSelection == true,
                 pointerPath = motionFilter.path.rawValue, lateDropped = senseStaleReadings] in
                 // Bind the illustration's correction to this frame, including
                 // across reconnects. Raw diagnostic gyro readings stay raw.
@@ -359,9 +375,12 @@ extension WandReceiver {
                     packet["micros"]=Int(frame.micros)
                     if let v=priorUp {packet["priorUp"]=[v.x,v.y,v.z]}
                 }
+                let element: WandTrailElement = (scrollX != 0 || scrollY != 0) && mix.scroll > 0 ? .water :
+                    .pointer(recording:recording && !(newTrail && hud && mix.hud > 0), hud:hud, mix:mix)
                 return ["type": "packet", "transport": transport, "session": session,
                                    "packet": packet,
                                    "usage": ["pointerPosts":pointerPosts,"pointerTravel":travel,
+                                             "selection":selection,"trailElement":visibleTrail ? element.rawValue : "off",
                                              "drag":drag,"scrollX":scrollX,"scrollY":scrollY,
                                              "verticalLock":locked,"braking":braking,"brakeReady":brakeReady,"ignoredSideways":suppressed,
                                              "follow":follow,"paused":paused,
@@ -420,20 +439,27 @@ extension WandReceiver {
                 if op1Aim != nil {observeOP1(mask:rawStep.mask,synthetic:rawStep.synthetic,at:arrival)}
                 let wasDown=senseRoleRouter.circleDown
                 let claimed=senseRoleRouter.mouseClaimed
+                let spoke=senseRoleRouter.speechDown
                 let allowReverse = !rawStep.synthetic && !actionPause.paused && !screenshot.ownsPointer &&
-                    handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
+                    (handwriting == nil || (heldShortcuts && writingMayShoot && !writingButtons.drawing)) &&
+                    !writingButtons.draining && selectedReviewMode == nil && !buttonCheck.active
                 // The router checks this only on a fresh press. A change mid-click
                 // must send the release to the same owner. — GPT-6.3 Astra
                 let parked = hudSession && pointerInputPolicy.usesStayOpenControls && !hudButtonHeld &&
                     !actionPause.paused && !buttonCheck.active && !screenshot.ownsPointer &&
                     handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
-                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked)
+                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts)
                 if !claimed && senseRoleRouter.mouseClaimed {
+                    // Do this before virtual.deliver can turn the old speech
+                    // bit falling into an Agent Flow release.
+                    if spoke {controls.cancelSpeechPress()}
                     invalidatePointerMotion()
                     if hudButtonHeld {
                         // Keep Home instant. If it briefly appeared, replace
                         // that page in place without using its highlighted item.
-                        if senseRoleRouter.lastHUDWasApp {openWandHUD(now:arrival,currentApp:true)}
+                        if senseRoleRouter.lastHUDWasApp {
+                            handleHUDButton("1",currentApp:true,appShortcut:true)
+                        }
                         else {closeHUD(reason:"screenshot shortcut")}
                     }
                 }
@@ -461,6 +487,9 @@ extension WandReceiver {
                     virtual.deliver(time: time, mask: step.mask, accel: accel, gyro: motion(at: time))
                 }
             }
+            // No light work before pointer delivery. During rest the last
+            // sample fades without a synthetic zero or any additional frame.
+            virtual.sampleTravel(pointerTravel,at:arrival)
         case .battery(let millivolts, let charging):
             senseUpdateBattery(millivolts: millivolts, charging: charging)
             // Single-cell LiPo estimate only; capacity and runtime are not measured.
@@ -477,11 +506,14 @@ extension WandReceiver {
             if op1Aim != nil {observeOP1(report:text,at:arrival)}
             observeButtonCheck(text,at:arrival)
             var wasCircle=senseRoleRouter.circleDown
-            let allowShortcut = !actionPause.paused && !screenshot.ownsPointer && handwriting == nil && !writingButtons.draining
+            let writingPair = writingChord(text,at:arrival)
+            let allowShortcut = writingPair ||
+                (!actionPause.paused && !screenshot.ownsPointer && handwriting == nil && !writingButtons.draining)
             let pending=senseRoleRouter.pendingSpeech
             let fromParkedMouse=senseRoleRouter.mouseSteersHUD
             for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut,
-                    allowReverse:selectedReviewMode == nil) {
+                    allowReverse:selectedReviewMode == nil && !writingPair,writingPair:writingPair,
+                    writingSpeechFirst:heldShortcuts && writingMayShoot && !writingButtons.drawing && !writingPair) {
                 if key.cancelMouse {
                     // End the mouse hold before either upper-key action sees
                     // the pointer. The receiver treats this edge as a cancel.
@@ -510,7 +542,10 @@ extension WandReceiver {
                 // before the second key arrives. No wait for HUD, mouse or touch.
                 _ = WandRunLoop.commonTimer(interval:WandSenseRoleRouter.shortcutOverlap,repeats:false) { [weak self] _ in
                     guard let self, !self.actionPause.paused, let device=self.senseVirtual,
-                          let mask=self.senseRoleRouter.commitSpeech(token) else {return}
+                          var mask=self.senseRoleRouter.commitSpeech(token) else {return}
+                    // The pen can already be down by now. This skips
+                    // writingMask, so never let its press out as a click.
+                    if self.handwriting != nil || self.writingButtons.draining {mask &= WandSenseButtons.speechButton}
                     device.deliver(time:ProcessInfo.processInfo.systemUptime,mask:mask,accel:nil,gyro:nil)
                 }
             }
@@ -540,7 +575,15 @@ extension WandReceiver {
     func sendSpeechButton(down:Bool) {
         guard !restoring,AXIsProcessTrusted() else{return}
         guard actionPause.admit(.speechButton,down:down) else {log("SPEECH_BUTTON",down ? "1":"0","PAUSED");return}
-        log("SPEECH_BUTTON",down ? "1":"0",controls.speech(down:down) ? "SENT":"UNAVAILABLE")
+        let sent = controls.speech(down:down)
+        log("SPEECH_BUTTON",down ? "1":"0",sent ? "SENT":"UNAVAILABLE")
+        // A failed send never arrives in Agent Flow. Only this side can
+        // report it. Once delivered, Agent Flow owns any readiness notice.
+        guard !sent, down, debugControlFlags[.speechUnavailable] == true else {return}
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastSpeechNotice >= 4 else {return}
+        lastSpeechNotice = now
+        speechFeedback.showSpeechUnavailable()
     }
 }
 
@@ -736,11 +779,24 @@ extension WandReceiver {
         handwriting = nil
         current.end()
         writingButtons.cancel()
+        // A submission can finish while Ethan is drawing a screenshot. The
+        // screenshot keeps the sensor and gives it back when it ends. Pause and
+        // disconnect end it themselves, straight after this. — Claude Opus 5.6
+        if screenshot.ownsPointer { status(); return }
         invalidatePointerMotion()
         motionFilter.reset(); rawLastArrival = 0; rawLastSample = 0
         if ready && !restoring { queue("global.wandShot=0;sleepGyro();") }
         restoreCircleFollow()
         status()
+    }
+
+    /// Recognise two buttons that are already down. A lone speech down is
+    /// sent now, never held for a possible second key in Draw to Text.
+    func writingChord(_ text: String, at now: Double) -> Bool {
+        guard writingMayShoot, writingButtons.canPair(at: now, overlap: WandSenseRoleRouter.shortcutOverlap) else { return false }
+        var trial = senseRoleRouter
+        let steps = trial.keySteps(text, at: now, allowShortcut: true, writingPair: true)
+        return trial.mouseClaimed && steps.contains { $0.circle }
     }
 
     /// On the normal touch layout the top key is a screenshot and the bottom
@@ -750,6 +806,23 @@ extension WandReceiver {
             return senseRoleRouter.hasReplacementKeys && pointerInputPolicy.requiresTouch && !senseRoleRouter.hasSwappedControls
         }
         return false
+    }
+
+    /// Ethan: "while I'm in draw to text, I should still be able to do
+    /// screenshots". Off, a screenshot closes the paper as it did before.
+    var heldShortcuts: Bool {debugControlFlags[.heldShortcuts] == true}
+    var hasWritingScreenshots: Bool { debugControlFlags[.writingScreenshots] == true }
+
+    var writingMayShoot: Bool {
+        hasWritingScreenshots && debugControlFlags[.circleScreenshot] == true && handwriting != nil &&
+            !actionPause.paused && !screenshotActive && !screenshot.ownsPointer &&
+            selectedReviewMode == nil && writingButtons.allowsScreenshot
+    }
+
+    /// Put the pencil away without closing the paper.
+    func liftPen(at time: Double, discardStroke: Bool = false) {
+        writingButtons.lift()
+        handwriting?.send(discardStroke ? .discardStroke : .lift, at: time)
     }
 
     // Ethan’s Draw to Text widget borrows just the HUD key, so it also
@@ -785,11 +858,13 @@ extension WandReceiver {
                 if self?.handwriting === finished { self?.stopWriting() }
             }
         }
+        session.history = writingHistory
         handwriting = session
         touchRecenter.cancel()
         takeScreenshotPointer(follow: "moveLatched")
         dwell.follow(false); dwellTimer?.invalidate(); dwellTimer = nil
         session.send(.open, at: time)
+        session.showExitHint(debugControlFlags[.writingDoubleClickExit] == true)
         log("DRAW_STARTED",fromHUD ? "HUD" : "keys")
         status()
     }
@@ -799,6 +874,11 @@ extension WandReceiver {
             stopWriting(); return nil
         }
         let bottom = WandSenseButtons.hudButton
+        // macOS's own screenshot selector needs the real mouse button. The pen
+        // let go when it opened, so pass the switch on until it closes. The
+        // menu stays out of the way.
+        if handwriting != nil && hasWritingScreenshots && !writingButtons.draining &&
+            (screenshotActive || (screenshot.ownsPointer && !screenshot.isTracing)) { return mapped & ~bottom }
         // Ethan's mouse switch becomes the pen inside Draw to Text. Take it
         // before the native click/scroll router, including the final release.
         // A mouse press alone outside writing must never arm a new chord.
@@ -809,9 +889,38 @@ extension WandReceiver {
         // let them start the handwriting shortcut. — GPT-6.3 Astra
         let allowed = handwriting == nil ? owned : owned | WandSenseButtons.speechButton
         let available = writingAvailable && (!hudSession || hudButtonHeld) && mapped & ~allowed == 0
-        if !available && handwriting != nil { stopWriting() }
-        let action = writingButtons.route(top: top ?? senseRoleRouter.circleDown, bottom: mapped & bottom != 0,
-            synthetic: synthetic, eligible: available, open: handwriting != nil, mouse: mapped & mouse != 0)
+        // Letting go after a screenshot can look like another control in use
+        // for a moment. Don't close the paper over that. Pausing, losing the
+        // Wand or quitting still closes it at once.
+        let settling = writingButtons.lifted && writingButtons.draining && ready && !restoring && !actionPause.paused
+        if !available && handwriting != nil && !settling { stopWriting() }
+        let key = top ?? senseRoleRouter.circleDown
+        // A reconstructed short press never starts or ends a screenshot.
+        if !synthetic {
+            if screenshot.isTracing && (handwriting != nil || writingButtons.draining) {
+                circleKey(wasDown: true, down: key, other: mapped, at: time)
+            } else if mapped == 0, writingMayShoot,
+                      writingButtons.startsScreenshot(top: key, chord: senseRoleRouter.mouseClaimed) {
+                liftPen(at: time, discardStroke: senseRoleRouter.mouseClaimed && writingButtons.drawing)
+                startTrace(at: handwriting?.penPoint ?? currentPointerOrigin(), now: time)
+            }
+        }
+        // Keep the normal tap window. A held speech button remains independent.
+        let exit: Bool
+        if handwriting != nil, debugControlFlags[.writingDoubleClickExit] == true,
+           !synthetic, !key, mapped & mouse == 0, !writingButtons.lifted,
+           !writingButtons.draining, !screenshot.ownsPointer, !senseRoleRouter.mouseClaimed {
+            exit = writingButtons.exitOnDoubleClick(down: mapped & bottom != 0, at: time,
+                tapLimit: hudHoldSeconds + 0.08, interval: hudDoubleClickInterval)
+        } else {
+            writingButtons.cancelExit()
+            exit = false
+        }
+        let action = writingButtons.route(top: key, bottom: mapped & bottom != 0,
+            synthetic: synthetic, eligible: available, open: handwriting != nil, mouse: mapped & mouse != 0, now: time)
+        // Consume both releases before returning the buttons to the desktop.
+        // Invalidate the session synchronously, including any queued read.
+        if exit { stopWriting(); return mapped & ~owned }
         switch action {
         case .pass: return nil
         case .open: beginWriting(at: time, fromHUD: false)

@@ -123,10 +123,11 @@ final class WandControlTransport {
     // ahead of input or takes a sequence number from an active gesture.
     private var hudAimPercent = 100
     private var keepFollowUpsOpen = false
-    private var movableHUD = false
+    private var movableHUD = false, smoothHUDSelection = false
     private var hudPowder = 0
-    func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false) {
-        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder || movableHUD != movable
+    func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false, smooth: Bool = false) {
+        let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder || movableHUD != movable || smoothHUDSelection != smooth
+        smoothHUDSelection = smooth
         movableHUD = movable
         hudPowder = powder
         hudAimPercent = aim
@@ -140,7 +141,7 @@ final class WandControlTransport {
     private func sendAppearance() {
         guard let hudColours, !suspended else { return }
         _ = send(["command":"agentic_mouse_wand_control", "version":1, "phase":"appearance",
-                  "newColors":hudColours,"trailIntensity":hudPowder,"movable":movableHUD,"aimPercent":hudAimPercent,"keepFollowUpsOpen":keepFollowUpsOpen],path:agenticPath,limit:512)
+                  "newColors":hudColours,"trailIntensity":hudPowder,"movable":movableHUD,"smoothHUDSelection":smoothHUDSelection,"aimPercent":hudAimPercent,"keepFollowUpsOpen":keepFollowUpsOpen],path:agenticPath,limit:512)
     }
     // A hint describes the current input state. It cannot advance a
     // gesture or hold up a press. Never generate a stream of idle packets.
@@ -180,6 +181,7 @@ final class WandControlTransport {
         flushOutbox()
     }
     // Only a delivered HUD action can explain a subsequent app switch.
+    var onHUDLight: ((String)->Void)?
     var onHUDAction: (() -> Void)?
     private func flushOutbox() {
         while let pending=outbox.first {
@@ -196,6 +198,9 @@ final class WandControlTransport {
             }
             if let phase = pending.packet["phase"] as? String,
                phase == "activate" || phase == "choose" || phase == "release" { onHUDAction?() }
+            // Only successful transitions. Continuous motion and the
+            // heartbeat cannot retrigger a hover or selection flash.
+            if let phase=pending.packet["phase"] as? String {onHUDLight?(phase)}
             outbox.removeFirst()
         }
     }
@@ -225,6 +230,12 @@ final class WandControlTransport {
         discardPendingPersistent()
         cancelHUD()
         persistent("dismiss")
+        cancelSpeechPress()
+    }
+
+    /// Agent Flow's cancel drops this Wand press only. An existing recording
+    /// stays live. Its normal up could submit the recording during a screenshot.
+    func cancelSpeechPress() {
         // Paused: leave Agent Flow's button state alone rather than risk ending a recording.
         guard !suspended else { return }
         if speechPressed {

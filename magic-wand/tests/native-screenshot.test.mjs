@@ -43,9 +43,13 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
- final class Pen { func move(_ dx:Double, _ dy:Double, at:Double) {} }
+ enum PenAction {case lower}
+ final class Pen { func send(_ a:PenAction,at:Double){}; func move(_ dx:Double, _ dy:Double, at:Double) {} }
  var handwriting:Pen?
- var writingButtons=(draining:false, drawing:false)
+ struct PenButtons {var draining=false,drawing=false;func lower()->Bool{false};func noteMotion(_ x: Double,_ y: Double){}}
+ var writingButtons=PenButtons()
+ let hasWritingScreenshots=false
+ func liftPen(at:Double){preconditionFailure()}
  func stopWriting() { handwriting=nil }
  var nativeClicks=WandNativeClicks()
  var hasTouchGatedHUDAim=true

@@ -8,20 +8,22 @@
     "headline": "The age of AI doesn’t need a keyboard.",
     "detail": "The wand is my step toward that. It’s not a mouse replacement: lounge back with the wand and ask Computer Use for most things, ideally by talking through Hello Chat, then reach for your mouse and Agentic Mouse when you need precision. Keep the keyboard for text that has to be typed exactly, which I find is rare."
   },
-  "updated": "2026-12-26",
+  "updated": "2026-12-27",
   "site": "https://ethansk.github.io/magic-wand/",
   "repository": "https://github.com/EthanSK/magic-wand",
   "versions": {
-    "receiver": "1.3.104",
-    "receiverBuild": "315",
+    "receiver": "1.3.106",
+    "receiverBuild": "317",
     "deviceRuntime": "wand-7e734a872bfe",
     "bridgeRevision": "f35a27bd2b68593901e08b7ff8f17237bd81a35236db802baaed97b8415419ff",
     "agenticMouse": "1.4.22",
     "agenticMouseBuild": "509",
     "persistentImage": "full-20261025a",
-    "senseFirmware": 29
+    "senseFirmware": 30
   },
   "status": [
+    "Receiver 1.3.106 (317) protects the pointer when scrolling through Settings or taking a screenshot. Hold either button for as long as you like before clicking. The left opens Current app and the right takes a screenshot. Double-click the HUD button to leave Draw to Text. A second reader on your Mac can check your writing.",
+    "Small movements count sooner. Fine scroll steps is off by default. Turn it on to try a smaller first step. A short flick moves a notification further. Choose a length for Magic Trail. Keep circling to summon a storm, a forest with the HUD open or a solar system while recording. The red light and flames can follow your voice. In Debug View, choose Outside the universe to explore the white room. Firmware 30 adds a red, green and blue startup light.",
     "Receiver 1.3.104 (315) lets you choose a connected Wand and set a default for USB. Drag a HUD card with the Wand, follow a slow curve or build up light with loose circles and quick sweeps. The Agentic Mouse HUD and Agent Flow icons fit their rings in Debug View.",
     "Receiver 1.3.103 (314) shows flames above the Wand pointer when you lift your thumb while recording. Touch the pad to aim again. Fast circles build up lightning or fire. Try Fine aim in any direction in More. Recover slow starts is off by default.",
     "Receiver 1.3.102 (313) keeps the pointer trail on the Wand. The fire fades when you stop moving the Wand, even while recording. Moving your mouse or using your trackpad clears the trail.",
@@ -850,7 +852,7 @@
       "peakPercent": 65,
       "minimumPercent": 10
     },
-    "touchLightCopy": {"label": "Touch and click light", "note": "Touch the pad for dim blue. Press the pad or the black strip for bright blue. Blue pulses as you scroll. The left key glows dim green until the menu opens, then bright green. The right key glows dim red. Pulsing red means you’re recording. Colours mix when you do both.", "scrollTip": "Point at a page. Hold the black strip just above the DFRobot touch pad until the mouse button clicks. Keep your thumb off the pad. Move the Wand up or down to scroll. Let go to stop.", "move": "Rest your thumb on the touch pad to move the pointer. Lift it to stop.", "off": "Touch to move is off. The pointer follows without touch.", "version": "Choose what happens when you press and hold the pad or the black strip above it.", "click": "Press the pad or the black strip and let go to click. When this is off, stopping the pointer can also click."},
+    "touchLightCopy": {"label": "Touch and click light", "note": "Touch the pad for dim blue. Press the pad or the black strip for bright blue. Blue pulses as you scroll. The left key glows dim green until the menu opens. Red stays on while you record. Colours mix when you do both.", "scrollTip": "Point at a page. Hold the black strip just above the DFRobot touch pad until the mouse button clicks. Keep your thumb off the pad. Move the Wand up or down to scroll. Let go to stop.", "move": "Rest your thumb on the touch pad to move the pointer. Lift it to stop.", "off": "Touch to move is off. The pointer follows without touch.", "version": "Choose what happens when you press and hold the pad or the black strip above it.", "click": "Press the pad or the black strip and let go to click. When this is off, stopping the pointer can also click."},
     "cornerLight": {
       "top-left": [255, 45, 140],
       "top-right": [0, 255, 200],

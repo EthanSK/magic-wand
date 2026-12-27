@@ -10,7 +10,11 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  const file=readFileSync(new URL('../receiver/Sources/WandCircleOverlay.swift',import.meta.url),'utf8');
  const start=file.indexOf('/// Ethan: "some kind of liquidy');
  assert.ok(start>=0);
+ const controller=readFileSync(new URL('../receiver/Sources/main.swift',import.meta.url),'utf8');
+ assert.doesNotMatch(file+controller,/AXUIElementCreateSystemWide\(/);
+ assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
+ const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const renderer=settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
    .replaceAll('ProcessInfo.processInfo.systemUptime','replayTime')
    .replace('extension WandPointerTrail: WandPointerFeedback {}','')
@@ -24,6 +28,155 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
 import QuartzCore
 var replayTime = 10.0, reduced = false
 ${renderer}
+${worlds}
+extension WandPaintedLight {
+    static func testCloseSpray() {
+        let p = CGPoint(x: 240, y: 320)
+        func spray(_ close: Bool) -> WandPaintedLight {
+            let light = WandPaintedLight(charged: true, expanding: true, jet: true, elemental: true, closeSpray: close)
+            light.seed = 19191
+            return light
+        }
+        for way in [CGVector(dx:0,dy:1), CGVector(dx:0,dy:-1), CGVector(dx:1,dy:0), CGVector(dx:-1,dy:0)] {
+            let old = spray(false), now = spray(true), edge = spray(true)
+            old.scroll(p, way: way, strength: 1)
+            now.scroll(p, way: way, strength: 1)
+            edge.scroll(p, way: way, strength: 1, travelling: false)
+            precondition(edge.motes.isEmpty && edge.fronts.count == 1)
+            precondition(now.motes.count >= 2 && now.motes.count == old.motes.count && now.fronts.count == old.fronts.count)
+            func lane(_ m: Mote) -> CGFloat { (m.p.y-p.y)*way.dx - (m.p.x-p.x)*way.dy }
+            precondition(old.motes.contains { abs(lane($0)) > 15 })
+            for (a,b) in zip(now.motes,old.motes) {
+                let at = (a.p.x-p.x)*way.dx + (a.p.y-p.y)*way.dy
+                precondition(a.kind == .drop && a.band < 2 && (-4...0).contains(at))
+                precondition((12...15).contains(abs(lane(a))))
+                precondition((a.v.dy*way.dx - a.v.dx*way.dy)*lane(a) > 0)
+                precondition(abs(hypot(a.v.dx,a.v.dy) - hypot(b.v.dx,b.v.dy)) < 0.001)
+            }
+            let before = now.motes.map(lane)
+            now.advance(0.05)
+            for (m,start) in zip(now.motes,before) { precondition(abs(lane(m)) > abs(start)) }
+        }
+        let fire = spray(true)
+        fire.status(recording: true, touching: false, at: p, emitting: true)
+        for _ in 0..<10 { fire.advance(1.0/60) }
+        var f = fire.frame()
+        precondition((4...6).contains { !f.tube($0).body.isEmpty }, "thumb-up fire is present")
+        let root = CALayer(), ink = WandLightStreams.Ink(root)
+        f.tube(0).body.addRect(CGRect(x: 1, y: 1, width: 2, height: 2))
+        f.fireOpacity = 0.37
+        ink.show(f, scale: 2)
+        let active = root.sublayers!.compactMap { $0 as? CAShapeLayer }.filter { $0.path != nil }
+        precondition(active.contains { $0.opacity == 0.37 } && active.contains { $0.opacity == 1 })
+        f.fireOpacity = 1
+        ink.show(f, scale: 2)
+        precondition(active.allSatisfy { $0.opacity == 1 }, "same cached plume can brighten")
+    }
+}
+extension WandPointerTrail {
+    func testRecordingPulse() {
+        configure(allowed: true, recording: true, touching: false, mix: .init())
+        recordingLight(red: 25, peakPercent: 65, enabled: true)
+        let low = fireOpacity(at: replayTime)
+        precondition(!awake && !posted && timer == nil, "light alone never animates a different pointer")
+        if !selection { precondition(low == 1); return }
+        precondition(low > 0.32 && low < 0.35 && fireOpacity(at: replayTime + 0.61) == 1)
+        recordingLight(red: 26, peakPercent: 10, enabled: true)
+        precondition(fireOpacity(at: replayTime) == 1)
+        recordingLight(red: 4, peakPercent: 10, enabled: true)
+        precondition(abs(fireOpacity(at: replayTime)-low) < 0.01)
+        recordingLight(red: 4, peakPercent: 10, enabled: false)
+        precondition(fireOpacity(at: replayTime) == 1)
+        recordingLight(red: 25, peakPercent: 65, enabled: true)
+        configure(allowed: true, recording: false, touching: false, mix: .init())
+        precondition(redLight == nil && fireOpacity(at: replayTime) == 1)
+        reset()
+    }
+}
+WandPaintedLight.testCloseSpray()
+WandPointerTrail(jet: true, elemental: true, selection: true).testRecordingPulse()
+WandPointerTrail(jet: true, elemental: true).testRecordingPulse()
+
+extension WandPointerTrail {
+    func testSelection() {
+        let p = CGPoint(x: 182, y: 216), q = CGPoint(x: 183, y: 216)
+        func configureDrag(_ drag: Int = 2, hot: Bool = false, hud: Bool = false) {
+            var mix = WandTrailMix()
+            mix.drag = drag
+            configure(allowed: true, recording: hot, touching: true, mix: mix, hud: hud)
+        }
+        func frame(_ dt: Double = 1.0/120) {
+            replayTime += dt
+            if !awake && posted { wake() } else if awake { tick() }
+        }
+        configureDrag()
+        click(at: p); click(at: p); frame()
+        precondition(selecting == nil && selectionMarks.isEmpty, "a second click alone is not a selection")
+        move(to: p, dragging: true); frame()
+        precondition(selecting == nil, "ordinary drags keep their original style")
+        move(to: p, dragging: true, selectionOrigin: p); frame()
+        precondition(selecting == nil)
+        reset()
+        configureDrag()
+        move(to: q, dragging: true, selectionOrigin: p)
+        if !selection {
+            precondition(selecting == nil && !posted)
+            return
+        }
+        precondition(posted && selecting?.tip == q)
+        frame()
+        let mark = selectionPath(selecting, now: replayTime, level: 2)!
+        precondition(!mark.contains(q) && mark.boundingBox.minY < q.y - 15 && mark.boundingBox.maxY > q.y + 15)
+        frame(0.33)
+        precondition(!blank && timer != nil, "keep a paused selection visible")
+        endSelection(); frame()
+        precondition(selecting == nil && selectionMarks.isEmpty && blank)
+        for _ in 0..<15 { frame() }
+        precondition(timer == nil)
+        for (hot, menu) in [(false,false), (false,true), (true,false), (true,true)] {
+            configureDrag(hot: hot, hud: menu)
+            var start = p
+            for _ in 0..<42 {
+                let tip = CGPoint(x: start.x + 11, y: p.y)
+                move(to: tip, dragging: true, selectionOrigin: start)
+                frame()
+                start = tip
+            }
+            var f = streams.frame(head: head)
+            let band = hot ? 4 : menu ? 3 : 0
+            precondition(!f.tube(band).body.isEmpty, "keep the base trail")
+            f.selection = selectionPath(selecting, now: replayTime, level: 2)
+            precondition(f.extent.contains(start) && !f.selection!.contains(start))
+            precondition(selectionMarks.count > 1 && selectionMarks.count <= 10)
+            let root = CALayer(), ink = WandLightStreams.Ink(root)
+            ink.show(f, scale: 2)
+            let layer = root.sublayers!.last as! CAShapeLayer
+            precondition(layer.path != nil && layer.contentsScale == 2)
+            f.selection = nil
+            ink.show(f, scale: 2)
+            precondition(layer.path == nil, "same cached frame must release the marker")
+            externalPointer(at: replayTime); frame()
+            precondition(timer == nil && selecting == nil && selectionMarks.isEmpty)
+        }
+        reset()
+        configureDrag(0)
+        move(to: q, dragging: true, selectionOrigin: p)
+        precondition(selecting == nil && !posted)
+        configureDrag()
+        move(to: p, dragging: true, selectionOrigin: q); frame()
+        for _ in 0..<110 { frame() }
+        precondition(timer == nil && selectionMarks.isEmpty)
+        move(to: q, dragging: true, selectionOrigin: p); frame()
+        precondition(!selectionMarks.isEmpty && awake)
+        reset()
+        precondition(selecting == nil && selectionMarks.isEmpty && timer == nil)
+    }
+}
+let priorSelection = WandPointerTrail(jet: true, elemental: true)
+let currentSelection = WandPointerTrail(jet: true, elemental: true, selection: true)
+priorSelection.testSelection()
+currentSelection.testSelection()
+
 extension WandPointerTrail {
     func replay() {
         var point = CGPoint(x:100,y:240)
@@ -520,6 +673,23 @@ for (value,up,down) in [(0.0,true,false),(1.0,false,true),(0.42,false,false),(-1
 // An app can report just its normalized bar value, or a full range.
 // Missing information never makes a target look blocked by itself.
 let top:[AnyObject]=[NSNumber(value:0),NSNull(),NSNull()]
+// Settings under the transparent, full-screen Magic Trail must never
+// receive a worker AX hit. Test negative origin and changing z-order.
+do {
+ let p=CGPoint(x:-801,y:231), mine=getpid(), remote=mine+1
+ func window(_ pid:pid_t, _ level:Int32=0, alpha:Double=1)->[String:Any] {
+    [kCGWindowOwnerPID as String:pid,kCGWindowLayer as String:Int(level),
+     kCGWindowAlpha as String:alpha,kCGWindowBounds as String:CGRect(x:-900,y:100,width:600,height:700).dictionaryRepresentation]
+ }
+ let overlay=window(mine,CGWindowLevelForKey(.statusWindow)), settings=window(mine), browser=window(remote)
+ let local=WandProbeWindow.near(p,rows:[overlay,settings,browser])
+ precondition(WandProbeWindow.owner(at:p,windows:local)==mine)
+ precondition(WandProbeWindow.external(at:p,windows:local)==nil)
+ let other=WandProbeWindow.near(p,rows:[overlay,window(mine,alpha:0),browser,settings])
+ precondition(WandProbeWindow.external(at:p,windows:other)==remote)
+ precondition(WandProbeWindow.external(at:p,windows:WandProbeWindow.near(p,rows:nil))==nil)
+ precondition(WandProbeWindow.owner(at:.zero,windows:other)==nil)
+}
 precondition(WandScrollRange.reported(top,normalized:false)==nil)
 precondition(WandScrollRange.reported(top,normalized:true)!.blocked(positive:true))
 let bottom:[AnyObject]=[NSNumber(value:1),NSNull(),NSNull()]
@@ -555,6 +725,32 @@ let trailHistory=WandTrailTiming.shared.recent(at:replayTime)
 precondition(trailHistory.count<=60 && trailHistory.contains{$0.probes>0})
 precondition(WandTrailTiming.shared.recent(at:replayTime+65).isEmpty)
 extension WandPaintedLight {
+    static func testNewClicks() {
+        let point = CGPoint(x: 420, y: 250)
+        for kind: WandTrailElement in [.electricity, .nature, .water, .fire] {
+            for version in [false, true] {
+                let brush = WandPaintedLight(charged: true, expanding: true, jet: true, elemental: true, closeSpray: version)
+                brush.seed = 572
+                brush.status(recording: kind == .fire, touching: true, at: point, hud: kind == .nature)
+                for _ in 0..<4 { brush.click(point, kind: kind); brush.advance(0.026) }
+                precondition(brush.strikes.count == 3 && brush.strikes.allSatisfy { $0.element == kind })
+                for _ in 0..<6 {
+                    let f = brush.frame()
+                    precondition(!f.extent.isNull)
+                    for i in 0...6 { precondition(!f.tube(i).body.contains(point)) }
+                    switch kind {
+                    case .electricity: precondition(!f.bands[1].isEmpty && !f.white.isEmpty)
+                    case .fire: precondition(f.fire.allSatisfy { !$0.isEmpty })
+                    case .nature: precondition(!f.bands[3].isEmpty && !f.white.isEmpty)
+                    case .water: precondition(!f.bands[0].isEmpty && !f.bands[1].isEmpty)
+                    }
+                    brush.advance(0.034)
+                }
+                brush.advance(1)
+                precondition(brush.empty && brush.frame().extent.isNull)
+            }
+        }
+    }
     static func testElements() {
         let origin = CGPoint(x: 330, y: 180)
         func brush() -> WandPaintedLight {
@@ -589,6 +785,20 @@ extension WandPaintedLight {
             single.advance(1)
             precondition(single.empty && single.frame().extent.isNull)
         }
+        let times = [50,100,200].map { (length: Int) -> CGFloat in
+            let pen=brush()
+            pen.mix.length=length
+            pen.status(recording:false,touching:true,at:origin,hud:false)
+            for i in 0...20 {
+                pen.advance(1.0/120)
+                pen.move(CGPoint(x:i*18,y:180),strength:0.8,broke:i==0,dragging:false)
+            }
+            let lifetime=pen.beads.last!.life
+            pen.advance(4)
+            precondition(pen.empty)
+            return lifetime
+        }
+        precondition(times[0]*2 == times[1] && times[1]*2 == times[2])
         let b = brush()
         b.status(recording: false, touching: true, at: origin, hud: true)
         precondition(b.empty)
@@ -645,6 +855,7 @@ extension WandPaintedLight {
     }
 }
 WandPaintedLight.testElements()
+WandPaintedLight.testNewClicks()
 extension WandPointerTrail {
     func testElementRouting() {
         let p = CGPoint(x: 140, y: 180)
@@ -669,6 +880,28 @@ extension WandPointerTrail {
         reset()
     }
 }
+extension WandPointerTrail {
+    func testIgnition() {
+        let p = CGPoint(x:370,y:250)
+        func live(_ voice: Bool, _ menu: Bool = false) {
+            configure(allowed:true, recording:voice, touching:true, mix:.init(), hud:menu)
+        }
+        live(false); live(true); precondition(sparkAt == nil) // No Wand ownership
+        live(false); move(to:p,dragging:false); live(true)
+        precondition(sparkAt?.p == p && recording)
+        let started = sparkAt!.start
+        replayTime += 0.08; live(true)
+        precondition(sparkAt?.start == started)
+        live(true,true); precondition(!recording && sparkAt == nil)
+        click(at:p)
+        guard case .impact(_, .nature) = inbox.last else {preconditionFailure("HUD wins over voice")}
+        live(true); precondition(recording && sparkAt == nil)
+        live(false); live(true); precondition(sparkAt != nil)
+        externalPointer(at:replayTime); precondition(sparkAt == nil && wandPoint == nil)
+        reset()
+    }
+}
+WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).testIgnition()
 let elementalTrail = WandPointerTrail(jet: true, elemental: true)
 elementalTrail.testElementRouting()
 
@@ -786,6 +1019,101 @@ for radius:CGFloat in [55,165,300] {
         }
     }
 }
+extension WandPaintedLight {
+    func testCorners() {
+        let dt: CGFloat = 1/120
+        func step(_ x:CGFloat,_ y:CGFloat) {
+            advance(dt)
+            move(CGPoint(x:x,y:y),strength:0.06,broke:false,dragging:false)
+        }
+        for i in 0..<160 { step(CGFloat(i%2)*2,0) }
+        for i in 0...110 { step(CGFloat(i),0) }
+        precondition(!motes.contains{$0.kind == .filament})
+        for _ in 0..<90 { advance(dt) }
+        move(.zero,strength:1,broke:true,dragging:false)
+        for i in 0...60 { step(CGFloat(i*10),0) }
+        precondition(!motes.contains{$0.kind == .filament})
+        for _ in 0..<120 { advance(dt) }
+        precondition(!motes.contains{$0.kind == .filament})
+        move(.zero,strength:1,broke:true,dragging:false)
+        var l=false, r=false
+        for i in 0...85 {
+            step(CGFloat(4-abs(i%8-4))*8,0)
+            for f in motes where f.kind == .filament {
+                if f.p.x < -11 && f.v.dx < 0 { l=true }
+                if f.p.x > 43 && f.v.dx > 0 { r=true }
+            }
+            precondition(motes.count <= 64 && journey == nil)
+        }
+        precondition(l && r)
+        for sign:CGFloat in [-1,1] {
+            for _ in 0..<160 { advance(dt) }
+            move(CGPoint(x:60,y:0),strength:1,broke:true,dragging:false)
+            var outside=false
+            for i in 1...48 {
+                let a = sign * CGFloat(i) * 0.15
+                step(60*cos(a),60*sin(a))
+                outside = outside || motes.contains{$0.kind == .filament && hypot($0.p.x,$0.p.y)>70}
+            }
+            precondition(outside)
+        }
+    }
+    func testEnding() {
+        for length:CGFloat in [0.25,16] {
+            for peak:CGFloat in [0.12,1] {
+                var world = Journey(fit: SkyFit(footprint),thread:[],seed:1,last:0,mode:.electricity)
+                world.progress=1; world.goal=2; world.fade=1
+                world.intensity=peak; world.elapsed=length
+                journey=world
+                for _ in 0..<30 { advance(0.01) }
+                if length<1 { precondition((journey?.fade ?? 0)==0) }
+                else { precondition(journey!.fade>0.7 && journey!.intensity==peak && journey!.progress==1) }
+                for _ in 0..<190 { advance(0.01) }
+                precondition(empty)
+            }
+        }
+    }
+    func testStory(mode:WandTrailElement, hand:CGFloat, radius:CGFloat) {
+        let dt:CGFloat = 1/90, start = CGPoint(x:350,y:240)
+        status(recording:mode == .fire,touching:true,at:start,hud:mode == .nature)
+        screens = [(CGRect(x:0,y:0,width:1400,height:860),2)]
+        var farthest:CGFloat=0, stages=Set<Int>()
+        for i in 0...1485 {
+            let t=CGFloat(i)*dt, a=hand*2*CGFloat.pi*(1.94*t + 0.032*sin(6*t))
+            let r=radius*(1+0.09*sin(3*a)), x=350 + 35*t
+            advance(dt)
+            let p=CGPoint(x:x+r*cos(a),y:260+0.84*r*sin(a)+18*sin(2*t))
+            move(p,strength:0.85,broke:i==0,dragging:false)
+            if let sky=journey, i%9==0 {
+                precondition(sky.progress+0.001 >= farthest && sky.mode==mode)
+                farthest=sky.progress
+                let image=frame()
+                if let scene=image.sky {
+                    let c=scene.canvas
+                    precondition(c.thread.count<=16 && image.extent.width.isFinite)
+                    precondition(c.intensity>=0 && c.intensity<=1 && c.ending==0)
+                    precondition([c.heat,c.light,c.dark,c.glint,c.night,c.pearl].contains{!$0.isEmpty} || c.progress<1)
+                    stages.insert(Int(c.progress/2))
+                }
+            }
+        }
+        precondition(farthest>24 && stages.count>=12,"journey stalled: \(farthest), \(stages)")
+        let before = journey!.progress, strength=journey!.intensity
+        status(recording:mode == .fire,touching:false,at:start,emitting:false,hud:mode == .nature)
+        for _ in 0..<15 { advance(dt) }
+        precondition(journey?.progress==before && journey?.intensity==strength)
+        precondition(journey!.ending>0 && journey!.fade>0.25)
+        for _ in 0..<300 { advance(dt) }
+        precondition(empty && frame().sky==nil)
+    }
+}
+WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true).testCorners()
+WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true).testEnding()
+for (kind,hand,radius):(WandTrailElement,CGFloat,CGFloat) in [(.electricity,1,96),(.nature,-1,140),(.fire,-1,61),(.fire,1,195)] {
+    WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
+        .testStory(mode:kind,hand:hand,radius:radius)
+}
+
 `);
    const result=spawnSync('swift',[program],{encoding:'utf8',timeout:90000});
    assert.equal(result.status,0,result.error?.message||result.stderr);

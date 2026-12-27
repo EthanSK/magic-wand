@@ -323,6 +323,26 @@ function controls(c,effect,t,id,action){
     }
     return;
   }
+  if(id==='smooth-hud'){
+    // Ethan: a sideways start should not decide the first item at the ring.
+    // Use a continuous path across the four beats, with no simulated click.
+    const reach=action==='slow'?.5*u:action==='point'?.5+.5*u:action==='shake'?1:0;
+    const angle=action==='slow'?-.52:action==='point'?-.52*(1-u):action==='shake'?.09*Math.sin(8*t):0;
+    const target=reach===0?-1:reach<.75?11:0;
+    const x=240,y=265;
+    ring(c,x,y,123,edge,2);
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,px=x+Math.sin(a)*123,py=y-Math.cos(a)*123;
+      const lit=i===target;
+      panel(c,px-20,py-17,40,34,9,lit?'#644525':slate,lit?gold:edge,lit?5:2);
+      line(c,px-7,py,px+7,py,lit?gold:edge,4);
+    }
+    const px=x+Math.sin(angle)*123*reach,py=y-Math.cos(angle)*123*reach;
+    line(c,x,y,px,py,cyan,4);
+    dot(c,x,y,6,cyan);
+    ring(c,px,py,10,cyan,4);
+    return;
+  }
   if(effect==='hud'){
     const travel=action==='lift'?1:action==='point'?u:action==='slow'?1-u*.42:0;
     const index=Math.min(2,Math.floor(travel*3));

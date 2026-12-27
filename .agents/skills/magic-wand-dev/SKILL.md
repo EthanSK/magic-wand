@@ -96,6 +96,8 @@ Ethan: “At the end of finishing work, you explicitly do a pass to make sure ev
 
 Keep “Added … ago” and show “Updated … ago” beside it for a feature that changed. Use the actual date of the last behaviour change and explain what changed on hover. A new Receiver build, moving a card or editing its wording alone shouldn’t reset either date. Use the same relative-time formatter for both.
 
+“Everything needs tooltips.” Every Wand control needs useful, plain-language help, including icons, menus, badges and disabled controls. Explain what happens and what to do if the control is unavailable. Use the shared help system. Verify hover and keyboard help, pinning, outside-click dismissal and Escape on the rendered controls, including during live updates and at narrow widths. User-requested — 2026-12-27.
+
 When Ethan asks for clarification about Wand behaviour, read and follow [Tooltip systems and clarifications](../../../../../.codex/skills/development-workflow/references/frontend-design/guide.md#tooltip-systems-and-clarifications) for the relevant Debug tooltip or website explanation. User-requested — 2026-12-24.
 
 Ethan calls the main group “Pinned feature flags”. Keep More feature flags separate. “Always keep the ones we demote in order of like freshness” — move the most recently demoted to the front of More, keeping the others in order. Use the dashboard model’s demotion order, independent of date added. Backfill earlier moves. “All badges should show us more” — give every badge useful, instant, pinnable hover and keyboard help. In particular, explain what uses Accessibility and why, and when a delay happens, how much and whether it overlaps. Reordering a pinned card changes only its position, never the setting or its default.

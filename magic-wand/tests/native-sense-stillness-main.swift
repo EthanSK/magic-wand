@@ -710,24 +710,100 @@ for (hz,oldLoss) in [(104,30),(167,48),(208,61),(416,123)] {
                          latest.first>=raw.first && (old.first<0 || latest.first<old.first),"tiny \(rate) at \(hz): \(latest) vs \(old)")
             if sign==1 {print("tiny",hz,rate,"v1/latest/ungated",old,latest,raw)}
         }
+
+        // Fine aim v3 judges distance even below the old fine speed. The
+        // fraction must come from accepted readings, never an earlier one.
+        for (rate,seconds) in [(1,1.0),(3,0.30),(4,0.24)] {
+            let latest=pointer(3,smoothing:false),old=pointer(2,smoothing:false)
+            let raw=pointer(3,gate:false,smoothing:false)
+            var dx=0,previous=0,reference=0,accepted=0.0,rounded=0
+            for i in -hz/2..<Int(seconds*Double(hz)) {
+                let x=i<0 ? 0:sign*rate,y=i<0 ? (i%2==0 ? 6:-6):0
+                let a=sample(latest,x,y),b=sample(old,x,y),r=sample(raw,x,y)
+                guard i>=0 else {continue}
+                dx+=sign*a.x;previous+=sign*b.x;reference+=sign*r.x
+                accepted+=Double(sign)*a.angularX * Double(us)/1e6 * gain * fineGain * a.pointerShare
+                if a.pointerShare>0 && a.x==0 {rounded+=1}
+                precondition(dx==Int(accepted) && dx<=reference && a.y==0)
+            }
+            precondition(reference==2 && dx==reference && rounded>0)
+            if rate==1 || hz==416 {precondition(previous<dx)}
+            for _ in 0..<hz/5 {precondition(sample(latest,0,0).x==0)}
+        }
+        // The thumb can slow down and steer back onto a small target.
+        let curve=pointer(3,smoothing:false),raw=pointer(3,gate:false,smoothing:false)
+        var x=0,y=0,sx=0,sy=0
+        for i in -hz/2..<hz {
+            let angle=Double.pi*Double(max(0,i))/Double(hz)
+            let rx=i<0 ? 50:Int((4*cos(angle)).rounded()),ry=sign*Int((4*sin(angle)).rounded())
+            let a=sample(curve,rx,ry),b=sample(raw,rx,ry)
+            guard i>=0 else {continue}
+            x+=a.x;y+=a.y;sx+=b.x;sy+=b.y
+            precondition(a.pointerShare>0 && abs(x-sx)<=1 && abs(y-sy)<=1)
+        }
+        precondition(y*sign>=6)
+
+        // Replay the switch, not just a displacement check. A second press
+        // is ambiguous until it becomes a selection. Count actual output
+        // before the usual maximum tap length and on through the drag.
+        func selection(_ f:WandMotionFilter,_ rate:Int)->(early:Int,total:Int) {
+            let g=WandRecenterGesture()
+            _=g.edge(down:true,now:0);_=g.edge(down:false,now:0.1);_=g.edge(down:true,now:0.2)
+            var early=0,total=0
+            for i in 0..<hz/2 {
+                let t=Double(i*us)/1e6
+                let guardState=g.tapGuard(at:0.2+t,dragging:true,version:f.clickVersion)
+                let p=f.sample(rawX:0,rawY:sign*rate,microseconds:us,held:false,resetState:false,
+                    applyStillness:false,tapGuard:guardState,freeAim:false)!
+                precondition(p.x==0 && p.y*sign>=0)
+                total+=p.y*sign
+                if t<WandTripleClick.tapSeconds {early+=p.y*sign}
+                precondition(total<=Int(Double((i+1)*us)/1e6 * Double(rate)/134 * gain * fineGain))
+            }
+            return (early,total)
+        }
+        for rate in [3,12,50] {
+            let current=selection(pointer(3,smoothing:false),rate)
+            let prior=selection(pointer(2,smoothing:false),rate)
+            precondition(prior.early==0 && current.early>0 && current.total>prior.total)
+            if rate==50 {precondition(current.early>=23 && current.total>=60)}
+        }
+        for version in [1,2,3,0] {
+            let f=pointer(version,smoothing:false)
+            if version==3 {f.hasFreeAimCorrections=false}
+            if version==0 {f.clickVersion=2}
+            precondition(selection(f,50).early==0)
+        }
+    }
+
+    // Settled alternating movement must not become a selection. Neither
+    // one kick nor ordinary travel between taps can use the fine drag path.
+    let press=WandTapGuard(anchor:1,repeating:true),between=WandTapGuard(anchor:2,repeating:false)
+    var shaking=WandTapGuard.Displacement(),spike=shaking,lifted=shaking
+    let dt=Double(us)/1e6
+    for i in 0..<Int(0.22/dt) {
+        precondition(shaking.blocks(press,x:i%2==0 ? 0.38:-0.38,y:0,dt:dt,distanceAim:true))
+        precondition(spike.blocks(press,x:i==1 ? 400:0,y:0,dt:dt,distanceAim:true))
+        precondition(lifted.blocks(between,x:0.38,y:0,dt:dt,distanceAim:true))
     }
 
     // A rolling shake looks straight at the top of every swing. It must
     // not keep earning a fresh start. Count travel even if it cancels out.
-    for (speed,frequency,roll) in [(6.0,1.5,0.4),(12,2,0),(24,2,0),(24,4,0)] {
-        let old=pointer(1,smoothing:false),latest=pointer(2,smoothing:false)
-        var before=0,after=0
+    for (speed,frequency,roll) in [(3.0,1,0.4),(4,1,0.4),(3,2,0),(4,1.5,0.4),(6,1.5,0.4),(12,2,0),(24,2,0),(24,4,0)] {
+        let old=pointer(1,smoothing:false),previous=pointer(2,smoothing:false),latest=pointer(3,smoothing:false)
+        var before=0,prior=0,after=0
         for i in -hz/2..<4*hz {
             let angle=2 * .pi*frequency*Double(i)/Double(hz)
             let x=i<0 ? 0:Int((speed*sin(angle)).rounded())
             let y=i<0 ? (i%2==0 ? 6:-6):Int((roll*speed*sin(2*angle)).rounded())
-            let a=sample(old,x,y),b=sample(latest,x,y)
+            let a=sample(old,x,y),b=sample(latest,x,y),c=sample(previous,x,y)
             if i>=2*hz {
                 before+=abs(a.x)+abs(a.y)
+                prior+=abs(c.x)+abs(c.y)
                 after+=abs(b.x)+abs(b.y)
             }
         }
-        precondition(after<=before,"\(frequency) Hz shake at \(hz), speed \(speed): v1 \(before) vs latest \(after)")
+        precondition(after<=prior && prior<=before,"\(frequency) Hz shake at \(hz), speed \(speed): \(before), \(prior), \(after)")
     }
 
     // A lift or switching versions clears confidence and the partial pixel

@@ -41,3 +41,9 @@ export const zones=[
   {title:'Orchard of Worlds',hint:'Pick a fruit and drop it',
     accent:'#8fb3ff',load:()=>import('./zone-orchard-of-worlds.mjs')},
 ];
+
+// The white space beyond the numbered tour is also reachable directly.
+// Use the same liquid material as the update screen, without any update UI.
+export const outside={title:'Outside the universe',hint:'Drag a black drop to stretch it',
+  accent:'#c5deff',load:()=>import('./update-room.mjs')};
+export const destinations=[...zones,outside];

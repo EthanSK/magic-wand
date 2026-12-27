@@ -376,3 +376,50 @@ do {
         precondition(r.circleDown == (pin=="D6") && r.lastHUDWasApp == (pin=="D8"))
     }
 }
+
+// Ethan: hold a lower key as long as you like before clicking. Keep the two
+// physical shortcuts in place through a swap of the standalone actions.
+for swapped in [false,true] {
+    for (pin,app) in [("D9",true),("D7",false)] {
+        for mouseFirstUp in [false,true] {
+            for duration in [0.012,0.081,3.5,73.0] {
+                var r=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:WandSenseKeyLayout(firmware:28,positions:["bottom-left":"D9","bottom-right":"D7"],includeTop:false)!)
+                _=r.keySteps("in D9=1:0 D7=1:0",at:0)
+                let press=r.keySteps("in \(pin)=0:1",at:1,allowReverse:true)
+                precondition(press.count==1)
+                let token=r.pendingSpeech
+                if let token, duration>0.08 {precondition(r.commitSpeech(token)==4)}
+                precondition(r.speechDown == ((app == swapped) && duration>0.08))
+                precondition(r.frame(1,at:1+duration,allowShortcut:true,heldShortcuts:true)==(app ? 2:0))
+                precondition(r.switchedToAppWhileHeld==app && r.mouseClaimed && r.circleDown != app)
+                if let token {precondition(r.commitSpeech(token)==nil)}
+                if mouseFirstUp {precondition(r.frame(0)==(app ? 2:0))}
+                precondition(r.keySteps("in \(pin)=1:2",at:2+duration).map(\.mask)==[0])
+                precondition(r.frame(0)==0 && !r.hasHeldControls)
+                precondition(r.frame(1,at:3+duration,allowShortcut:true,heldShortcuts:true)==1)
+                precondition(!r.mouseClaimed && r.frame(0)==0)
+                _=r.keySteps("in \(pin)=0:3",at:4+duration,allowReverse:true)
+                r.cancelPendingShortcut()
+                precondition(r.frame(1,at:6+duration,allowShortcut:true,heldShortcuts:true) & 1 == 1 && !r.mouseClaimed)
+            }
+        }
+    }
+}
+do {
+    // In Draw to Text there is no speech timer. Cancel just that down if a
+    // mouse press subsequently takes over. Never send an up or a HUD command.
+    var r=WandSenseRoleRouter(firmware:28,layout:WandSenseKeyLayout(firmware:28,positions:["bottom-left":"D9","bottom-right":"D7"],includeTop:false)!)
+    _=r.keySteps("in D9=1:0 D7=1:0",at:0)
+    precondition(r.keySteps("in D7=0:1",at:1,allowShortcut:false,writingSpeechFirst:true).map(\.mask)==[4])
+    precondition(r.pendingSpeech==nil && r.speechDown)
+    transport.suspended=false;packets=[]
+    precondition(transport.speech(down:true))
+    precondition(r.frame(1,at:7,allowShortcut:true,heldShortcuts:true)==0 && r.circleDown)
+    transport.cancelSpeechPress()
+    precondition(transport.speech(down:false))
+    precondition(packets.map{$0["phase"] as? String} == ["down","cancel"])
+    precondition(packets.allSatisfy{$0["source"] as? String=="wand"})
+    transport.cancelSpeechPress()
+    precondition(transport.speech(down:true) && transport.speech(down:false))
+    precondition(packets.map{$0["phase"] as? String} == ["down","cancel","down","up"])
+}

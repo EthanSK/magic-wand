@@ -2,7 +2,49 @@ import Foundation
 import PencilKit
 
 @main enum HandwritingCheck {
-    static func main() {
+    static func checkRecentAttempts() throws {
+        let fm = FileManager.default
+        let dir = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? fm.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("attempts.plist")
+        let history = WandWritingHistory(folder: dir)
+        typealias Attempt = WandWritingHistory.Attempt
+        func saved() -> [Attempt] {
+            (try? PropertyListDecoder().decode([Attempt].self, from: Data(contentsOf: url))) ?? []
+        }
+        func until(_ ok: () -> Bool) {
+            let limit = Date().addingTimeInterval(5)
+            while !ok() { precondition(Date() < limit); Thread.sleep(forTimeInterval: 0.01) }
+        }
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let expired = Attempt(id: UUID(), date: Date(timeIntervalSinceNow: -87000), ink: [], result: nil)
+        try PropertyListEncoder().encode([expired]).write(to: url)
+        history.configure(true)
+        until { !fm.fileExists(atPath: url.path) }
+        let ids = (0...5).map { _ in UUID() }
+        let ink: WandWritingPad.Stroke = [.init(point: CGPoint(x: 100, y: 200), time: 120)]
+        let ticket = history.ticket
+        for id in ids { history.save([ink], result: nil, id: id, ticket: ticket) }
+        history.save([ink,ink], result: nil, id: ids[5], ticket: ticket)
+        until { saved().last?.ink.count == 2 }
+        precondition(saved().map { $0.id } == Array(ids.suffix(5)) && saved().last?.result == nil)
+        precondition(saved()[4].ink.first?.first == [0,0,0])
+        history.save([ink,ink], result: "hello", id: ids[5], ticket: ticket)
+        until { saved().last?.result == "hello" }
+        let attributes = try fm.attributesOfItem(atPath: url.path)
+        precondition(saved().count == 5 && attributes[.posixPermissions] as? Int == 0o600)
+        history.configure(false)
+        until { !fm.fileExists(atPath: url.path) }
+        history.configure(true)
+        history.save([ink], result: "late", id: ids[0], ticket: ticket)
+        history.save([ink], result: "", id: ids[1], ticket: history.ticket)
+        until { saved().last?.result == "" }
+        precondition(saved().count == 1)
+        history.configure(false)
+        until { !fm.fileExists(atPath: url.path) }
+    }
+    static func main() throws {
+        try checkRecentAttempts()
         for first in [0, 1, 2] {
             for last in [0, 1, 2] {
                 var keys = WandWritingButtons()

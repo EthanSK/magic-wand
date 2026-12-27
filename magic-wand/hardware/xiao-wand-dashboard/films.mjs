@@ -40,6 +40,15 @@ export function handPose(id,i,t){
     case 'nod':p.pitch+=16*Math.sin(u*6.28);break;
     default:if(corners.includes(action))p.key=action;
   }
+  if(id==='smooth-hud'){
+    p.key='bottom-left';
+    p.pitch=10+(i===1?5*u:i===2?5+12*u:i===3?17:0);
+    p.yaw=i===1?-5*u:i===2?-5*(1-u):i===3?Math.sin(8*t):0;
+  }
+  if(id==='held-shortcuts'){
+    if(i<3)p.key='bottom-left';
+    if(i===3)p.press=0;
+  }
   if(offPad[id]?.includes(i)){p.touch=0;p.padFree=true}
   if(id==='elevation-gain'&&i>0)p.pitch=i===1?10+50*u:60;
   if(id==='rotation'&&i===2)p.roll=32;

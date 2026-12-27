@@ -74,7 +74,19 @@ final class Receiver {
     var senseRoleRouter = WandSenseRoleRouter()
     // The legacy, non-touch fixture never owns the handwriting HUD.
     var handwriting:Bool?
-    struct PenButtons { let draining = false }
+    struct PenButtons { let draining = false, drawing=false }
+    var heldShortcuts=false, writingMayShoot=false
+    final class Commands { var cancelled=0; func cancelSpeechPress(){cancelled+=1} }
+    let controls=Commands()
+    var appSwitches=0
+    func handleHUDButton(_ value:String,currentApp:Bool,appShortcut:Bool){
+        precondition(value=="1" && currentApp && appShortcut)
+        appSwitches+=1
+    }
+    struct Trail { var scroll=0, hud=0 }
+    let trailMix = Trail()
+    var context: (isActive:Bool,other:Bool) { (false,false) }
+    func writingChord(_ text:String,at:Double)->Bool {false}
     let writingButtons = PenButtons()
     func stopWriting() { handwriting=nil }
     func writingMask(_ mapped:Int,synthetic:Bool,at:Double,top:Bool?=nil)->Int? { nil }
@@ -411,4 +423,36 @@ for (pin,app) in [("D9",true),("D7",false)] {
     precondition(g.r.circles == (app ? []:[true,false]) && g.r.senseRoleRouter.lastHUDWasApp == app)
     precondition(!g.r.senseRoleRouter.mouseClaimed && g.r.invalidations==1)
     g.puck.teardown()
+}
+
+// No UI renderer runs in this physical frame replay.
+final class WandPointerTrail { let showingSelection=false, stories=false }
+enum WandTrailElement:String {
+    case water, electricity
+    static func pointer(recording:Bool,hud:Bool,mix:Any)->Self {.electricity}
+}
+
+// The virtual mouse remains entirely up even if the speech down was already
+// delivered or Home was already visible. Exercise both physical release orders.
+for (pin,app) in [("D9",true),("D7",false)] {
+    for mouseUpFirst in [true,false] {
+        let g=Rig(touch:true)
+        g.r.heldShortcuts=true
+        let pins=["bottom-left":"D9","bottom-right":"D7","top-left":"D6","top-right":"D8"]
+        g.r.senseRoleRouter=WandSenseRoleRouter(firmware:28,layout:WandSenseKeyLayout(firmware:28,positions:pins)!)
+        g.r.senseLine(.event("in D9=1:0 D7=1:0 D6=1:0 D8=1:0"),clock)
+        var time=g.paced(wire:0,gz:0,seconds:0.08,from:clock)
+        g.r.senseLine(.event("in \(pin)=0:1"),clock)
+        time=g.paced(wire:0,gz:0,seconds:0.41,from:time)
+        time=g.paced(wire:1,gz:0,seconds:0.05,from:time)
+        if mouseUpFirst {time=g.paced(wire:0,gz:0,seconds:0.05,from:time)}
+        g.r.senseLine(.event("in \(pin)=1:2"),clock)
+        g.paced(wire:0,gz:0,seconds:0.1,from:time)
+        spin(0.03)
+        let edges=g.lines.filter{$0.hasPrefix("@BOTTOM ") || $0.hasPrefix("@MIDDLE ") || $0.hasPrefix("@STT ")}
+        precondition(edges == (app ? ["@MIDDLE 1","@MIDDLE 0"] : ["@STT 1","@STT 0"]),"late shortcut \(edges)")
+        precondition(g.r.appSwitches==(app ? 1:0) && g.r.controls.cancelled==(app ? 0:1))
+        precondition(g.r.circles == (app ? []:[true,false]) && !g.r.senseRoleRouter.hasHeldControls)
+        g.puck.teardown()
+    }
 }

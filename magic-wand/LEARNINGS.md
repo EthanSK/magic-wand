@@ -3803,3 +3803,18 @@ press orders and a speech tap mid-stroke. Check that the same draft
 survives, speech gets both edges and no click reaches the desktop.
 The visible panel recognised six simulated strokes as “hello” and submitted
 only to the original test field. — GPT-6.3 Astra, 2026-12-24
+
+### Check the actual launch context and the rendered paths
+
+A visible writing panel alone need not be enough. On macOS 27, a direct
+launch of the same test app returned 90 blank readings while launching it
+through Launch Services in the background returned 90 nonblank readings.
+Test the installed launch route. A layout service error before recognition
+says nothing about penmanship. Save completed strokes before waiting for a
+reader and guard late results by draft revision. — 2026-12-27
+
+When several petals or polygons share a filled path, wind them in the same
+direction as CGPath.addEllipse. With the default nonzero fill, opposite
+windings can cancel at overlaps and cut holes in the artwork. The elemental
+spell fixture checks both shapes. Check offscreen frames through turns and
+release as well as the numbers feeding the renderer. — 2026-12-27

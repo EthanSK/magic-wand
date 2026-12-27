@@ -11,15 +11,16 @@
 // Families. Reuse a family's meaning; never borrow another family's colour.
 //   Host modes (sent by the receiver as L commands, always steady):
 //     green = HUD, red = recording, blue = mouse follow, cyan = scrolling.
-//     The board never shows these on its own, so a steady one always means
+//     After the brief startup sweep, a steady one always means
 //     the Mac is connected and in that mode.
 //   Not ready (board-owned, neutral white):
-//     white/dark, 275 ms      = starting or waiting for a receiver, including
+//     accelerating RGB sweep  = cold boot only, ending in white.
+//     white/dark, 275 ms      = waiting for a receiver, including
 //                              an ordinary disconnect; dark after the existing
 //                              one-minute offline timeout. Host modes replace it.
 //     changing colours,      = the receiver is restarting or loading
 //       one every 250 ms       (XU); orange first, ordinary offline white.
-//                              The only pattern that cycles distinct hues;
+//                              The repeating pattern cycles distinct hues;
 //                              it reads by its change, not by one colour.
 //   Firmware (board-owned, magenta family; nothing else uses magenta alone):
 //     fast magenta strobe    = authorized update: handing over to the updater.
@@ -123,11 +124,32 @@ static inline WandRgb wandVerifyColour(uint32_t now, uint32_t since) {
   return (wandElapsed(now, since) / WAND_VERIFY_BLINK_MS) % 2 == 0 ? WAND_FIRMWARE_MAGENTA : WAND_LIGHT_DARK;
 }
 
-// Ethan's final preference: white means neutral "not ready", both during boot
-// and while waiting to reconnect. Keep the existing offline-dark timeout; do
-// not add a separate startup cutoff or relabel disconnection with orange.
+// A plain disconnect stays white. Startup never extends the offline deadlines.
 static const uint32_t WAND_NOT_READY_PHASE_MS = 275;
 static const WandRgb WAND_NOT_READY_WHITE = {255, 255, 255};
 static inline WandRgb wandNotReadyColour(uint32_t now, uint32_t since) {
   return (wandElapsed(now, since) / WAND_NOT_READY_PHASE_MS) % 2 == 0 ? WAND_NOT_READY_WHITE : WAND_LIGHT_DARK;
+}
+
+// Ethan: "red, green, blue ... getting faster". Interpolate directly from
+// the boot clock. Skipped frames never need to be replayed on the input path.
+static const uint32_t WAND_BOOT_SWEEP_MS = 1065;
+static inline WandRgb wandBootColour(uint32_t now, uint32_t since) {
+  const uint32_t elapsed = wandElapsed(now, since);
+  static const uint16_t ends[] = {255,480,670,830,960,WAND_BOOT_SWEEP_MS};
+  static const WandRgb hues[] = {{255,0,0},{0,255,0},{0,0,255}};
+  uint32_t start = 0;
+  for (unsigned i=0; i<sizeof(ends)/sizeof(ends[0]); ++i) {
+    if (elapsed < ends[i]) {
+      const uint32_t t = 256 * (elapsed-start) / (ends[i]-start);
+      const uint32_t weight = (t*t*(768-2*t)+32768) >> 16;
+      const WandRgb a = hues[i%3], b = i == 5 ? WAND_NOT_READY_WHITE : hues[(i+1)%3];
+      const auto fade = [weight](uint8_t x, uint8_t y) {
+        return uint8_t((x*(256-weight) + y*weight + 128) >> 8);
+      };
+      return {fade(a.r,b.r), fade(a.g,b.g), fade(a.b,b.b)};
+    }
+    start = ends[i];
+  }
+  return WAND_NOT_READY_WHITE;
 }

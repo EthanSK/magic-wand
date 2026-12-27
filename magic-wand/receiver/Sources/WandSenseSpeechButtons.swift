@@ -168,6 +168,11 @@ struct WandSenseRoleRouter {
     // exception: Agent Flow starts on down and cannot undo that with cancel.
     static let shortcutOverlap = 0.080
     private var reverseStart:Double?
+    // Ethan: a real lower key held first can still change jobs "no matter
+    // how long it lasted". The speech timer controls only when down is sent.
+    // Keep the page choice through the virtual HUD up, including mouse-up first.
+    private(set) var switchedToAppWhileHeld=false
+    var speechDown:Bool {mask & WandSenseButtons.speechButton != 0}
     private(set) var pendingSpeech:UUID?
     private var suppressSpeech=false
     private(set) var mouseClaimed = false
@@ -213,24 +218,25 @@ struct WandSenseRoleRouter {
     // winning shortcut make stale timer callbacks harmless.
     mutating func commitSpeech(_ token:UUID) -> Int? {
         guard pendingSpeech == token else {return nil}
-        pendingSpeech=nil;reverseStart=nil
+        pendingSpeech=nil
         return mask
     }
     mutating func cancelPendingShortcut() {
         reverseStart=nil
         if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
     }
-    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false) -> Int {
+    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         let old=mask
         let rising = sourceMask & WandSenseButtons.mouseButton == 0 && legacyMask & WandSenseButtons.mouseButton != 0
         if rising, let start=reverseStart {
             reverseStart=nil
-            if let now, allowShortcut, now>=start, now-start<=Self.shortcutOverlap,
+            if let now, allowShortcut, now>=start, (heldShortcuts || now-start<=Self.shortcutOverlap),
                held.count==1, let key=held.first, !mouseClaimed {
                 mouseClaimed=true;shortcutKey=key;pendingSpeech=nil
                 appDown=key=="hud";lastHUDWasApp=appDown
+                switchedToAppWhileHeld=appDown && heldShortcuts
             }
         }
         sourceMask = layout == nil ? legacyMask : (legacyMask & WandSenseButtons.mouseButton)
@@ -244,6 +250,9 @@ struct WandSenseRoleRouter {
     private mutating func noteHUD(from old:Int){
         if old & WandSenseButtons.hudButton == 0 && mask & WandSenseButtons.hudButton != 0 {
             lastHUDWasApp=appDown
+            // Swapping standalone keys can create a fresh virtual HUD edge
+            // during a held shortcut. Only another normal press resets it.
+            if !mouseClaimed {switchedToAppWhileHeld=false}
         }
     }
 
@@ -254,7 +263,7 @@ struct WandSenseRoleRouter {
     // Use the existing debounced, counted input reports. Combine simultaneous
     // changes before testing a chord. Recover at most one complete short tap
     // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
-    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false) -> [KeyStep] {
+    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false) -> [KeyStep] {
         guard let layout,text.hasPrefix("in ") else{return []}
         var changes = [String:[Bool]]()
         for (role,position) in WandSenseControlRoles.rolePositions {
@@ -279,14 +288,28 @@ struct WandSenseRoleRouter {
             if !held.contains(speechKey) {suppressSpeech=false}
             // A fresh isolated lower key can become a shortcut. Physical
             // positions stay fixed if the standalone roles have been swapped.
-            let mouseDown=sourceMask & WandSenseButtons.mouseButton != 0
+            // In Draw to Text the two switches may arrive together in an
+            // input report before the motion frame. Use the physical click
+            // level in this report only. Never synthesize an ordinary down.
+            let sameReport = writingPair && firmware >= WandSenseControlRoles.directFirmware &&
+                held == ["speech"] && text.split(separator:" ").contains { field in
+                    let prefix = WandSenseControlRoles.directMouse + "=1:"
+                    return field.hasPrefix(prefix) && UInt32(field.dropFirst(prefix.count)) != nil
+                }
+            let mouseDown = sameReport || sourceMask & WandSenseButtons.mouseButton != 0
             if allowShortcut && allowReverse && wasEmpty && !mouseDown && !mouseClaimed &&
                 held.count==1 && (held.contains("hud") || held.contains("speech")) {
                 reverseStart=now
                 if held.contains(speechKey) {pendingSpeech=UUID()}
             }
+            // Writing has NO speech wait. Only a real right key with
+            // the pen up can later turn into a screenshot.
+            if writingSpeechFirst && wasEmpty && !mouseDown && !mouseClaimed && held == ["speech"] {
+                reverseStart=now
+            }
             if wasEmpty && mouseDown && (held.contains("hud") || held.contains("speech")) && allowShortcut {
                 mouseClaimed=true
+                switchedToAppWhileHeld=false
                 shortcutKey=held.count == 1 ? held.first : nil
                 mouseSteersHUD=false
             }

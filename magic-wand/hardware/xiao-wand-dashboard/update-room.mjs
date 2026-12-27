@@ -25,8 +25,15 @@ precision highp int;
 in vec2 vNdc;
 out vec4 outColor;
 uniform mat4 uCam,uVP;
-uniform vec4 uBlob[14];
-uniform vec3 uPull[14];
+#ifdef OUTSIDE
+const int bank=0;
+const int count=17;
+#else
+#define bank side
+const int count=7;
+#endif
+uniform vec4 uBlob[17];
+uniform vec3 uPull[17];
 uniform vec3 uRoom; // half width, half height, weld distance
 uniform vec3 uLens; // tangent x, tangent y, size of one pixel at distance 1
 uniform vec2 uClear;
@@ -36,10 +43,10 @@ int side=0;
 // Seven stretched spheres and a slow ripple, welded with a smooth union.
 float goo(vec3 p){
   float d=1e3,k=uRoom.z;
-  for(int i=0;i<7;i++){
-    vec3 q=p-uBlob[side+i].xyz,a=uPull[side+i];
+  for(int i=0;i<count;i++){
+    vec3 q=p-uBlob[bank+i].xyz,a=uPull[bank+i];
     q-=a*dot(q,a);
-    float e=length(q)-uBlob[side+i].w,h=max(k-abs(d-e),0.)/k;
+    float e=length(q)-uBlob[bank+i].w,h=max(k-abs(d-e),0.)/k;
     d=min(d,e)-h*h*k*.25;
   }
   return d+k*.045*sin(p.y*4.6+uTime*1.1)*sin(p.x*3.7-uTime*.8+p.z*3.1);
@@ -85,9 +92,9 @@ void main(){
   // polished room, and the only stretch of this ray worth marching.
   vec3 bounce=reflect(rd,face);
   float shade=0.,mirror=0.,t0=1e3,t1=-1.;
-  for(int i=0;i<7;i++){
-    vec4 b=uBlob[side+i];
-    vec3 a=uPull[side+i],q=b.xyz-p;
+  for(int i=0;i<count;i++){
+    vec4 b=uBlob[bank+i];
+    vec3 a=uPull[bank+i],q=b.xyz-p;
     float l=dot(q,q),m=dot(q,bounce);
     shade+=(max(dot(q,face),0.)+.35*b.w)*b.w*b.w/(l*sqrt(l)+.02);
     if(m>0.)mirror=max(mirror,1.-smoothstep(-.1,.12+.12*m,sqrt(max(l-m*m,0.))-b.w));
@@ -206,25 +213,20 @@ function shardGeometry(count) {
   return geometry;
 }
 
-export function createUpdateRoom(host) {
-  let renderer;
-  try { renderer = new T.WebGLRenderer({ antialias: true, alpha: false, stencil: false }); }
-  catch { return () => {}; } // The host is already white, so the message still reads.
-  renderer.setClearColor(0xffffff, 1);
-  const canvas = renderer.domElement;
-  canvas.setAttribute('aria-hidden', 'true');
-  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
-
-  const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, .1, 60);
+// The real update and the journey beyond the sky share one gallery,
+// including its reflections and moving glue. Only the update owns a DOM
+// layer, a separate renderer and a notification. The tour uses its own clock.
+function gallery(scene,camera,interactive){
   const uniforms = {
     uTime: { value: 0 }, uCam: { value: camera.matrixWorld }, uVP: { value: new T.Matrix4() },
     uEye: { value: camera.position }, uRoom: { value: new T.Vector3(1, TALL, .4) },
     uLens: { value: new T.Vector3() }, uClear: { value: new T.Vector2(.5, .6) },
-    uBlob: { value: new Float32Array(COUNT * 4) }, uPull: { value: new Float32Array(COUNT * 3) }
+    uBlob: { value: new Float32Array((COUNT+3) * 4) }, uPull: { value: new Float32Array((COUNT+3) * 3) }
   };
   const screen = new T.BufferGeometry();
   screen.setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   const roomMaterial = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms, vertexShader: ROOM_VERTEX,
+    defines:interactive?{OUTSIDE:1}:{},
     fragmentShader: ROOM_FRAGMENT, depthFunc: T.AlwaysDepth });
   const shardMaterial = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms, vertexShader: SHARD_VERTEX,
     fragmentShader: SHARD_FRAGMENT, transparent: true, depthWrite: false });
@@ -240,13 +242,22 @@ export function createUpdateRoom(host) {
     size: r, p: [0, 0, 0], v: [0, 0, 0], f: [0, 0, 0], a: [0, 0, 0], w: [0, 0, 0]
   })));
   const room = { w: 0, s: 1, reach: 1, clearX: 1, clearY: 1 }, goal = [0, 0, 0];
-  const still = matchMedia('(prefers-reduced-motion: reduce)');
-  let clock = 0, width = 0, height = 0, budget = 620000, placed = false, gone = false;
-  let raf = 0, last = 0, slow = 0, frames = 0;
-
+  if(interactive)for(let i=0;i<3;i++)blobs.push({
+    core:i,side:0,heavy:false,r:[.55,.29,.18][i],phase:i*2.6,speed:.8+i*.16,
+    p:[0,0,0],v:[0,0,0],f:[0,0,0],a:[0,0,0],w:[0,0,0]
+  });
+  let placed=false, clock=0, grab=null;
+  const hand = new T.Vector3();
   // Slow lava-lamp drift. The springs chase it, so the glue lags and overshoots.
   function aim(b) {
     const k = clock * b.speed + b.phase, give = b.heavy ? .16 : 1;
+    if(b.core!=null){
+      const radius=[.18,.92,1.35][b.core];
+      goal[0]=radius*Math.sin(k)*Math.min(1.6,room.w*.48);
+      goal[1]=(.21+radius*.55)*Math.cos(1.3*k+.5);
+      goal[2]=.4+.47*Math.sin(k*1.5);
+      return;
+    }
     goal[0] = b.side * (room.w - (b.reach + .36 * give * Math.sin(k * .83 + b.phase)) * room.reach);
     goal[1] = b.y + .6 * give * Math.sin(k);
     goal[2] = b.z * room.s + .3 * give * Math.cos(k * .61 + 1);
@@ -257,13 +268,19 @@ export function createUpdateRoom(host) {
       aim(b);
       const stiff = b.heavy ? 14 : 9, drag = b.heavy ? 4.5 : 1.7;
       for (let n = 0; n < 3; n++) b.f[n] = stiff * (goal[n] - b.p[n]) - drag * b.v[n];
+      if(interactive){
+        if(grab===b){
+          for(let n=0;n<3;n++)b.f[n]+=120*(hand.getComponent(n)-b.p[n])-13*b.v[n];
+        }
+        continue;
+      }
       // Keep the glue out of the message.
       const ex = b.p[0] / (room.clearX + b.size), ey = b.p[1] / (room.clearY + b.size), l = Math.hypot(ex, ey) || 1e-3;
       if (l < 1) { const push = 40 * (1 - l) / l; b.f[0] += push * ex; b.f[1] += push * ey; }
     }
     // Close blobs cling, overlapping ones squash apart, and big ones barely move.
     const range = .5 * room.s;
-    for (let i = 0; i < COUNT; i++) for (let j = i + 1; j < (i < SIDE ? SIDE : COUNT); j++) {
+    for (let i = 0; i < blobs.length; i++) for (let j = i + 1; j < (interactive ? blobs.length : i < SIDE ? SIDE : COUNT); j++) {
       const A = blobs[i], B = blobs[j];
       const d = Math.hypot(A.p[0] - B.p[0], A.p[1] - B.p[1], A.p[2] - B.p[2]) || 1e-3;
       const gap = .74 * (A.size + B.size) - d;
@@ -290,33 +307,27 @@ export function createUpdateRoom(host) {
     for (let i = 0; i < steps; i++) step(seconds / steps);
   }
 
-  function layout() {
-    width = host.clientWidth; height = host.clientHeight;
-    if (!width || !height) { width = 0; return false; }
-    const aspect = width / height, half = TAN * EYE * aspect, before = room.w;
+  function fit(aspect,rows,still=false) {
+    const half = TAN * EYE * aspect, before = room.w;
     const narrow = Math.min(1, Math.max(0, (1.45 - aspect) / .85));
     room.w = half + .3;
     room.s = Math.min(1.3, Math.max(.5, .34 + .19 * half));
     room.reach = Math.min(2.4, Math.max(.42, half * .46));
     uniforms.uClear.value.set(.48 + .72 * narrow, .62 - .26 * narrow);
+    if(interactive)uniforms.uClear.value.set(.17,.26);
     room.clearX = uniforms.uClear.value.x * half;
     room.clearY = uniforms.uClear.value.y * TAN * EYE;
     uniforms.uRoom.value.set(room.w, TALL, .42 * room.s);
-    for (const b of blobs) { b.size = b.r * room.s; b.p[0] += b.side * (room.w - before); }
+    for (const b of blobs) { b.size = b.r * (b.core!=null?1:room.s); b.p[0] += b.side * (room.w - before); }
     if (!placed) {
       for (const b of blobs) { aim(b); b.p = [...goal]; }
       placed = true;
       advance(4); // Open on glue that is already moving.
-    } else if (still.matches) advance(2);
-    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(budget / (width * height)));
-    const rows = Math.max(1, Math.round(height * scale));
-    renderer.setSize(Math.max(1, Math.round(width * scale)), rows, false);
+    } else if (still) advance(2);
     camera.aspect = aspect; camera.updateProjectionMatrix();
     uniforms.uLens.value.set(TAN * aspect, TAN, 2 * TAN / rows);
-    return true;
   }
-  function draw() {
-    if (gone || !width) return;
+  function paint() {
     blobs.forEach((b, i) => {
       const keep = 1 - (b.a[0] ** 2 + b.a[1] ** 2 + b.a[2] ** 2);
       uniforms.uBlob.value.set(b.p, i * 4);
@@ -328,6 +339,71 @@ export function createUpdateRoom(host) {
     camera.lookAt(0, 0, -1);
     camera.updateMatrixWorld();
     uniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  }
+  function drag(frame) {
+    const half=TAN*EYE;
+    hand.set(frame.x*half*frame.aspect,frame.y*half,0);
+    if(frame.pressed) {
+      // Catch the nearest free drop even in empty space. The wall masses
+      // stay put. Release leaves its velocity in the spring simulation.
+      let best=Infinity;
+      for(const b of blobs){
+        if(b.heavy)continue;
+        const d=Math.hypot(hand.x-b.p[0],hand.y-b.p[1]);
+        if(d<best){best=d;grab=b;}
+      }
+    }
+    if(!frame.down)grab=null;
+    advance(frame.dt);
+    paint();
+  }
+  function dispose(){
+    for(const item of [screen, shards, roomMaterial, shardMaterial]) item.dispose();
+  }
+  return {fit,advance,paint,drag,dispose};
+}
+
+// Direct visits and arriving through a black hole enter the same scene.
+// The first sphere is the compressed sky. The smaller ones orbit it, then
+// fly apart and flow back as the Wand tugs on the liquid. — GPT-6.3 Astra
+export function create({scene}){
+  const camera=new T.PerspectiveCamera(38,1,.1,60);
+  const fluid=gallery(scene,camera,true);
+  let aspect=0;
+  return {update(frame){
+    if(aspect!==frame.aspect){aspect=frame.aspect;fluid.fit(aspect,900);}
+    fluid.drag(frame);
+    return frame.aim;
+  }};
+}
+
+export function createUpdateRoom(host) {
+  let renderer;
+  try { renderer = new T.WebGLRenderer({ antialias: true, alpha: false, stencil: false }); }
+  catch { return () => {}; } // The host is already white, so the message still reads.
+  renderer.setClearColor(0xffffff, 1);
+  const canvas = renderer.domElement;
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none';
+
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(38, 1, .1, 60);
+  const {fit,advance,paint,dispose}=gallery(scene,camera,false);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let width = 0, height = 0, budget = 620000, gone = false;
+  let raf = 0, last = 0, slow = 0, frames = 0;
+
+  function layout() {
+    width = host.clientWidth; height = host.clientHeight;
+    if (!width || !height) { width = 0; return false; }
+    const scale = Math.min(devicePixelRatio || 1, 2, Math.sqrt(budget / (width * height)));
+    const rows = Math.max(1, Math.round(height * scale));
+    renderer.setSize(Math.max(1, Math.round(width * scale)), rows, false);
+    fit(width/height,rows,still.matches);
+    return true;
+  }
+  function draw() {
+    if (gone || !width) return;
+    paint();
     renderer.render(scene, camera);
   }
   function frame(now) {
@@ -375,7 +451,7 @@ export function createUpdateRoom(host) {
     canvas.removeEventListener('webglcontextrestored', draw);
     document.removeEventListener('visibilitychange', refresh);
     still.removeEventListener('change', refresh);
-    for (const item of [screen, shards, roomMaterial, shardMaterial]) item.dispose();
+    dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();

@@ -55,6 +55,7 @@
   <symbol id="icon-shot-preview" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" stroke-dasharray="3 2"/><path d="M6 15q2-9 6-4t6-2"/></symbol>
   <symbol id="icon-update-room" viewBox="0 0 24 24"><path d="M3 6l9-4 9 4v12l-9 4-9-4Z M3 6l9 5 9-5M12 11v11"/><circle cx="7" cy="13" r="1.6"/></symbol>
   <symbol id="icon-better-taps" viewBox="0 0 24 24"><circle cx="6.5" cy="9" r="4"/><circle cx="17.5" cy="9" r="4"/><path d="M4 18h16m-4-3 4 3-4 3"/></symbol>
+  <symbol id="icon-smooth-hud" viewBox="0 0 24 24"><path d="M6 5a9 9 0 1 0 12 0M12 15V8m-3 3 3-3 3 3" stroke-linecap="round" stroke-linejoin="round"/><rect x="9" y="1" width="6" height="4" rx="1.5" fill="currentColor" stroke="none"/></symbol>
   <symbol id="icon-hud-aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 1v6m0 10v6M1 12h6m10 0h6"/><circle cx="12" cy="12" r="2"/></symbol>
   <symbol id="icon-hud-follow-up" viewBox="0 0 24 24"><path d="M9 3H3v6m0 6v6h6m6 0h6v-6M15 3h6v6M7 12h10l-4-4m0 8 4-4"/></symbol>
   <symbol id="icon-pulse-speed" viewBox="0 0 24 24"><path d="M1 13h4l3-8 5 15 3-12 3 5h4"/></symbol>
@@ -125,7 +126,6 @@
       <g class="lit-sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></g>
       <path class="moon" d="M11 3a9 9 0 1 0 10 11A7.6 7.6 0 0 1 11 3Z"/>
     </svg>
-    <span role="tooltip"></span>
   </button>
   <div class="brand"><img class="mark" src="mark.png" alt="" width="78" height="78">
     <div><h1>Magic Wand Debug View</h1>
@@ -146,6 +146,10 @@
     </div>
   </div>
 </header>
+<div class="section-actions" role="group" aria-label="Debug sections">
+  <button type="button" class="small" id="collapse-all">Collapse all</button>
+  <button type="button" class="small" id="expand-all">Expand all</button>
+</div>
 <section id="battery-history" class="panel" aria-labelledby="battery-title" hidden>
   <div class="card-head">
     <h2 id="battery-title"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3v18h18M6 7l4 2v4l4 1 7 4"/></svg>Battery history</h2>
@@ -189,7 +193,7 @@
   <div id="wand-picker" role="group" aria-label="Choose a Wand" hidden>
     <label>Wand <select id="wand-options"></select></label>
     <button id="wand-use" type="button">Use now</button>
-    <button id="wand-prefer" type="button" title="Choose which Wand starts next time several are plugged in. Your current connection stays the same.">Make default</button>
+    <button id="wand-prefer" type="button">Make default</button>
     <small id="wand-note" role="status"></small>
   </div>
   <div id="action-state" class="action-state" hidden>
@@ -223,7 +227,7 @@
 
 <section id="feature-panel" class="feature-panel" aria-labelledby="feature-heading" hidden>
   <div class="section-head">
-    <h2 id="feature-heading"><svg aria-hidden="true"><use href="#sliders"/></svg>Pinned feature flags</h2>
+    <h2 id="feature-heading"><svg aria-hidden="true"><use href="#sliders"/></svg>Feature flags</h2>
     <span id="feature-freshness" class="note">Waiting for the Receiver</span>
     <label class="help-wait" for="help-wait">Tooltip delay
       <select id="help-wait" aria-label="Tooltip delay" aria-description="How long to hover before help appears in this view. Click or use the keyboard to open it immediately.">
@@ -282,16 +286,19 @@
       <ul id="delay-effects"></ul>
     </details>
   </details>
-  <p class="feature-session-banner">Hover to see live readings. Click a card to keep it live or open the graph for details. Drag the dotted handle to reorder. Switches reset when the Receiver restarts.</p>
-  <div id="feature-flags" class="feature-flags"></div>
-  <section id="sensor-trial" class="sensor-trial" aria-labelledby="sensor-title" hidden>
-    <div class="sensor-head"><h3 id="sensor-title">Sensor rate</h3><span id="sensor-current" role="status"></span></div>
+  <details data-section="pinned" class="pinned-flags" open>
+    <summary>Pinned feature flags</summary>
+    <p class="feature-session-banner">Hover to see live readings. Click a card to keep it live or open the graph for details. Drag the dotted handle to reorder. Switches reset when the Receiver restarts.</p>
+    <div id="feature-flags" class="feature-flags"></div>
+  </details>
+  <details open id="sensor-trial" class="sensor-trial" aria-labelledby="sensor-title" hidden>
+    <summary class="sensor-head"><h3 id="sensor-title">Sensor rate</h3><span id="sensor-current" role="status"></span></summary>
     <div id="sensor-choices" role="group" aria-label="Sensor rate for this session"></div>
     <p class="note" id="sensor-note"></p>
     <details data-section="battery"><summary>How battery use is compared</summary>
       <p class="note">Active time counts Bluetooth use at the confirmed rate. Charging, sleep and paused actions are excluded. Voltage drop per hour uses readings between 3.55 and 4.05 V. It appears after 30 minutes of comparable use. The battery level and how you use the wand can affect the result.</p>
     </details>
-  </section>
+  </details>
   <div class="flag-tools">
     <p id="feature-result" role="status" aria-live="polite"></p>
   </div>
@@ -309,6 +316,7 @@
   </details>
 </section>
 
+<details data-section="switches" open><summary>Switch inputs</summary>
 <section class="buttons" aria-label="Switch inputs">
 <article class="button-card middle" data-key="middle"><div class="card-head"><h2>1</h2><span class="pin">D10 · HUD</span></div><div class="switch-state"><span class="led"></span><strong data-state>Unknown</strong></div><div class="button-meta"><span data-level>Waiting for readings</span><span><b data-count>0</b> presses</span></div><button class="demo-key" data-hold="middle" hidden>Hold 1 · key 1</button></article>
 <article class="button-card thumb" data-key="thumb"><div class="card-head"><h2>2</h2><span class="pin">D8 · Mouse</span></div><div class="switch-state"><span class="led"></span><strong data-state>Unknown</strong></div><div class="button-meta"><span data-level>Waiting for readings</span><span><b data-count>0</b> presses</span></div><button class="demo-key" data-hold="thumb" hidden>Hold 2 · key 2</button></article>
@@ -316,9 +324,10 @@
 </section>
 <p class="note" id="count-note" hidden>Press counts come from the Sense since its last restart.</p>
 
+</details>
 <div id="live-overview" class="live-overview">
-<section id="r58" class="panel r58" aria-label="R58 key holder" hidden>
-<div class="card-head"><h2><svg aria-hidden="true"><use href="#keys"/></svg><span id="input-heading">R58 key holder</span></h2><span id="r58-freshness" class="r58-freshness">Waiting for firmware 14 pin reports</span></div>
+<details open id="r58" class="r58" aria-label="R58 key holder" hidden>
+<summary class="card-head"><h2><svg aria-hidden="true"><use href="#keys"/></svg><span id="input-heading">R58 key holder</span></h2><span id="r58-freshness" class="r58-freshness">Waiting for firmware 14 pin reports</span></summary>
 
 <div class="r58-grid">
 <article class="r58-card" data-group="key"><h3 id="key-heading">Keys</h3>
@@ -328,13 +337,14 @@
 <div data-position="bottom-left"><span>Bottom left</span><small>Fitted · pin unverified</small><b data-key-level></b></div><div data-position="bottom-right"><span>Bottom right</span><small>Fitted · pin unverified</small><b data-key-level></b></div></div>
 <h4 id="unmapped-key-heading" hidden>Unmapped key signals</h4><div id="unmapped-key-slot"></div>
 </div>
-<div id="keys-live"><div class="key-grid" id="key-inputs"></div><div id="raw-gpio" hidden><h3>Raw D pins</h3><table><thead><tr><th>Pin</th><th>Level</th><th>Changes</th><th>Meaning</th></tr></thead><tbody id="raw-gpio-rows"></tbody></table><p id="raw-note" class="note">LOW indicates a closed switch. The touchpad is active HIGH. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.</p></div></div></article>
+<div id="keys-live"><div class="key-grid" id="key-inputs"></div><details open id="raw-gpio" hidden><summary>Raw D pins</summary><table><thead><tr><th>Pin</th><th>Level</th><th>Changes</th><th>Meaning</th></tr></thead><tbody id="raw-gpio-rows"></tbody></table><p id="raw-note" class="note">LOW indicates a closed switch. The touchpad is active HIGH. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.</p></details></div></article>
 
 </div>
-</section>
-<div class="section-head motion-head">
-<h2><svg aria-hidden="true"><use href="#motion"/></svg>Motion</h2><p id="feature-rates" class="feature-rates" hidden>Motion rate unknown</p>
-</div>
+</details>
+<details class="motion-head" data-section="motion" open>
+<summary class="section-head">
+<h2><svg aria-hidden="true"><use href="#motion"/></svg>Motion</h2><span id="feature-rates" class="feature-rates" hidden>Motion rate unknown</span>
+</summary>
 <section class="motion-grid" aria-label="Motion readings">
 <article class="panel pose"><div class="card-head"><h3>Orientation</h3><button id="zero" class="small">Zero view</button></div><div class="pose-scene" id="pose-scene">
 <button type="button" id="enlarge-wand" class="small" aria-label="Enlarge Wand" title="Enlarge Wand" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg></button>
@@ -359,6 +369,7 @@
 <article class="panel"><div class="card-head"><h3>Rotation speed</h3><span class="unit">°/s</span></div><div class="axis-values" id="gyro-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="gyro-chart" width="640" height="280" aria-label="Gyroscope X Y Z history"></canvas><p class="note" id="gyro-note">Raw gyro readings</p></article>
 <article class="panel"><div class="card-head"><h3>Acceleration</h3><span class="unit">g</span></div><div class="axis-values" id="accel-values"><span>X <b>—</b></span><span>Y <b>—</b></span><span>Z <b>—</b></span></div><canvas id="accel-chart" width="640" height="280" aria-label="Acceleration X Y Z history"></canvas><p class="note">Includes gravity. A still sensor can read about 1 g.</p></article>
 </section>
+</details>
 <details id="input-details" class="panel r58"><summary>Input details</summary><section id="hardware-status" class="panel" aria-label="Hardware and firmware connection" hidden>
 <div class="hardware-status"><div><span>USB device</span><strong id="hardware-usb">Unknown</strong></div><div><span>Bluetooth link</span><strong id="hardware-bluetooth">Unknown</strong></div><div><span>Firmware</span><strong id="hardware-firmware">Unknown</strong></div><div><span>Readings</span><strong id="hardware-readings">No live readings</strong></div></div>
 <details data-section="history"><summary>Connection history</summary><ol id="hardware-history"><li>Waiting for receiver hardware status</li></ol></details>
@@ -377,7 +388,7 @@
 <p class="note">Raw changes count both press and release after the board’s 10 ms filter. A LOW signal alone does not prove a physical press. Reports are at least 25 ms apart; quicker changes can appear together.</p>
 </details>
 </div>
-<section class="bottom-grid"><article class="panel" id="activity-panel"><div id="button-activity-feed"><div class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></div><p class="note" id="activity-contacts" hidden></p><ol id="events"><li>No button changes received.</li></ol></div></article><article class="panel"><h2>Data check</h2><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></article></section>
+<section class="bottom-grid"><article class="panel" id="activity-panel"><details open id="button-activity-feed"><summary class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></summary><p class="note" id="activity-contacts" hidden></p><ol id="events"><li>No button changes received.</li></ol></details></article><article class="panel"><details open data-section="data"><summary><h2>Data check</h2></summary><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></details></article></section>
 <details data-section="technical" class="technical-versions panel"><summary>Technical details</summary><div id="technical-versions" class="versions"></div></details>
 <footer><span id="dashboard-mode">Demo readings are simulated. Connecting to a device only reads data.</span></footer>
 </main>

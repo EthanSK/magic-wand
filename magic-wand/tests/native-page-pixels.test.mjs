@@ -284,7 +284,8 @@ func firstPage(_ dx:Double,_ dy:Double,confirmed:Bool=true,context:Bool=true,ans
   if !h.posted.isEmpty && first==0 {first=ms}
  }
  if first>0 && first<220 {
-  expect(c.earlyVertical && !c.earlyHorizontal && ordinaryPage(h.posted[0]),"ordinary first line, never a sideways swipe")
+  let event=h.posted[0]
+  expect(c.earlyVertical && !c.earlyHorizontal && (ordinaryPage(event) || (fine && precisePage(event) && abs(event.getIntegerValueField(.scrollWheelEventPointDeltaAxis1))==1)),"first page step, never a sideways swipe")
  }
  let count=h.posted.count
  let consumed=c.end(now:Double(release)/1000)
@@ -332,10 +333,10 @@ for sign in [-1.0,1.0] {
  expect(firstPage(90,sign*120,release:180)==0,"diagonal tap waits")
  expect(firstPage(0,sign*120,release:155,changeAt:115)==0,"reversal before emission stays quiet")
 }
-// Compare identical held input, including the first wheel line and stop.
+// Preserve the original Fine preview, including the first wheel line and stop.
 for rate in [-1.0,1.0,80.0] {
  let a=Harness(),b=Harness()
- b.heldScroll.hasFinePageScroll=true
+ b.heldScroll.hasFinePageScroll=true;b.heldScroll.finePageVersion=1
  for h in [a,b] {h.heldScroll.begin(now:0,sustain:true)}
  var firstA=0,firstB=0
  for i in 1...350 {
@@ -359,9 +360,9 @@ for rate in [-1.0,1.0,80.0] {
 }
 // Compare real events from an identical motion profile with the main flag on
 // and off. The 50 ms press guard precedes the first accepted motion report.
-func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5,app:String?=nil)->(Int,Harness) {
+func trial(_ rate:Double,_ smooth:Bool=true,x:Double=0,confirmed:Bool=true,release:Int=1001,step:Int=5,app:String?=nil,fineVersion:Int=0)->(Int,Harness) {
  let h=Harness(),c=h.heldScroll
- c.hasFinePageScroll=true;c.hasSmoothPageScroll=smooth;c.sustained.hasSmoothing=false
+ c.hasFinePageScroll=true;c.finePageVersion=fineVersion;c.hasSmoothPageScroll=smooth;c.sustained.hasSmoothing=false
  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
  precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:confirmed,bundleIdentifier:app))
  var first=0
@@ -412,8 +413,39 @@ for sign in [-1.0,1.0] {
   expect(h.posted.allSatisfy{precisePage($0) && dy($0)==Int64(sign) && $0.location==h.anchor},"single anchored pixel from the start")
   expect(h.heldScroll.sustained.summary.strokes==1,"no phantom extra flicks")
  }
- let (old,legacy)=trial(sign*2,false)
- expect(old==360 && ordinaryPage(legacy.posted[0]) && precisePage(legacy.posted[1]),"off restores the original first notch and fine steps")
+ let (old,legacy)=trial(sign*2,false,fineVersion:1)
+ expect(old==360 && ordinaryPage(legacy.posted[0]) && precisePage(legacy.posted[1]),"Fine V1 restores the original first notch and fine steps")
+ for step in [2,5,10,20] {
+  for rate in [2.0,3.0,5.0,8.0,60.0] {
+   let (start,current)=trial(sign*rate,false,step:step,app:"com.openai.codex")
+   let (previous,prior)=trial(sign*rate,false,step:step,app:"com.openai.codex",fineVersion:1)
+   let speed=current.heldScroll.sustained.velocityY
+   expect(start==previous && start>0 && speed==prior.heldScroll.sustained.velocityY,"Fine starts at the same time with unchanged speed")
+   if abs(speed)<=WandSustainedScroll.fineRate {
+    expect(current.posted.allSatisfy{precisePage($0) && $0.location==current.anchor && dy($0)*Int64(sign)>0},"all steps anchored, precise and signed")
+    expect(dy(current.posted[0])==Int64(sign) && ordinaryPage(prior.posted[0]),"no opening wheel kick")
+    let travel=current.posted.dropFirst().map(dy).reduce(0,+)
+    expect(abs(Double(travel)-speed*10*Double(1000-start)/1000)<1.0001,"no opening debt or speed change")
+   } else {
+    expect(current.posted.map(chromium)==prior.posted.map(chromium),"fast path independent of fine version")
+   }
+  }
+ }
+ // The last few milliseconds of a tiny stroke can fall between page ticks.
+ // Its sole release step must use the same unit as a timer-driven start.
+ for version in [0,1,2] {
+  let h=Harness(),c=h.heldScroll
+  c.hasFinePageScroll=true;c.finePageVersion=version;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
+  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+  precondition(c.setTarget(scrollable:true,now:0.02,confirmedPage:true))
+  c.finePageVersion=version==1 ? 0:1
+  for i in 1...23 {h.sample(x:0,y:i<=12 ? sign*4:0,now:Double(i)/100)}
+  let step=c.finishPage(now:0.231,duration:0.231)
+  expect(step==Int32(sign) && c.lastStepWasFine==(version != 1),"short release keeps the version from press")
+  h.postSustainedScroll(x:0,y:step,at:h.anchor)
+  expect(h.posted.count==1 && precisePage(h.posted[0])==(version != 1),"short step reaches native event in correct units")
+  expect(c.finishPage(now:0.232,duration:0.232)==0,"one release step")
+ }
  let unknown=trial(sign*2,confirmed:false).0
  expect(unknown>=345 && unknown<=old,"unknown area still requires the full distance plus its next timer tick")
  expect(trial(sign*60,release:180).0==0,"moving tap stays a click")
@@ -666,7 +698,7 @@ for sign in [-1.0,1.0] {
  let base=forward31(false,false)
  expect(base==forward31(false,true) && base==forward31(true,true) && base==forward31(true,false),"31 forward stays the same")
 }
-for v in [0,1,2,99] {
+for v in [0,1,2,3,4,99] {
  let h=WandHeldScroll()
  h.resizeVersion=v
  expect(h.usesResizeCursor==(v != 1),"resize")
@@ -677,6 +709,10 @@ for v in [0,1,2,99] {
  expect(h.bannerSwipe==swipe && h.reversesBanner==(v==2),"banner")
  h.notificationVersion=99
  expect(h.bannerSwipe==swipe && h.reversesBanner==(v==2),"banner in flight")
+ expect(h.bannerSwipePixels(dx:24)==0,"no pre-hold swipe")
+ precondition(h.startDrag(now:0.23))
+ let signed=[2,-2,4,1,19,-20,-4].map{h.bannerSwipePixels(dx:$0)}
+ expect(signed==(!swipe ? Array(repeating:0,count:7):v==3 ? [-2,2,-4,-1,-19,20,4]:[-2,2,-4,-3,-57,60,4]),"short swipe, tiny shake and exact reversal")
  _=h.end(now:1)
  expect(!h.bannerSwipe && !h.reversesBanner,"banner release")
  h.begin(now:2,scrollable:false)

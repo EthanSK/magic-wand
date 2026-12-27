@@ -21,6 +21,9 @@ test('mouse-button hold scrolls scroll areas, drags draggable targets and never 
  while(edgeDepth){if(source[edgeEnd]==='{')edgeDepth++;if(source[edgeEnd]==='}')edgeDepth--;edgeEnd++;}
  const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
+struct WandProbeWindow {
+ static func inspect(at:CGPoint,on worker:DispatchQueue,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
+}
 func AXIsProcessTrusted()->Bool {true}
 func CGMainDisplayID()->Int {1}
 func CGDisplayBounds(_ id:Int)->CGRect {CGRect(x:0,y:0,width:1200,height:800)}
@@ -75,7 +78,7 @@ final class Harness {
  static var debugPage=false,resizeEdge=false
  static var probeDelay=0.0
  static var probes=0,misses=0
- static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe{
+ static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe{
   probes+=1
   if misses>0 {misses-=1;return WandHoldTargetProbe(options:options,bundleIdentifier:"test.custom-list",stop:"budget",milliseconds:63)}
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
@@ -254,11 +257,12 @@ precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeResize
 precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true,singleHoldResize:false).target == .drag)
 precondition(WandHoldTarget.classify(roles:["AXScrollArea","AXSplitter"],singleHoldResize:false) == .scroll)
 precondition(WandHoldTarget.classify(roles:["AXSlider","AXScrollArea"],singleHoldResize:false) == .drag)
-func bannerMove(_ reverse: Bool, _ real: Bool=true, _ role:String="AXNotificationCenterBanner")->[String] {
+func bannerMove(_ reverse: Bool, _ real: Bool=true, _ role:String="AXNotificationCenterBanner",version:Int=0)->[String] {
  Harness.banner=real
  let h=touchWand(["AXGroup",role])
  Harness.wheelPairs=[]
  h.holdOptions.swipeBanners=reverse
+ h.heldScroll.notificationVersion=version
  h.receiveNativeEdge("1");wait(0.27)
  for _ in 0..<12 {h.handleRaw("10000,2080,2680,1")}
  if reverse && real && role=="AXNotificationCenterBanner" {precondition(h.downs==0)}
@@ -271,8 +275,12 @@ func bannerMove(_ reverse: Bool, _ real: Bool=true, _ role:String="AXNotificatio
 let regular=bannerMove(false)
 precondition(!regular.isEmpty && regular==bannerMove(true,false) && regular==bannerMove(true,true,"AXSlider"))
 let travel=regular.map { -Int32($0.split(separator:",")[0])! }.filter{$0 != 0}
-let swiped=bannerMove(true)
+let swiped=bannerMove(true,version:3)
 precondition(swiped.isEmpty && !travel.isEmpty && Harness.wheelPairs.map{$0.0}==travel && Harness.wheelPairs.allSatisfy{$0.1==0},"swipe only, no pointer movement or vertical output")
+precondition(bannerMove(true).isEmpty)
+let original=travel.reduce(0,+),shorter=Harness.wheelPairs.map{$0.0}
+precondition(abs(original)>4 && shorter.reduce(0,+)==3*original-(original>0 ? 8:-8))
+precondition(shorter.count==travel.count && Harness.wheelPairs.allSatisfy{$0.1==0},"same direction, stronger banner only, no extra events")
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")

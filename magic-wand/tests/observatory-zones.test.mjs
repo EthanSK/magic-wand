@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from '../../docs/lib/three-0.185.1/three.module.min.js';
-import {createRoom,tour} from '../hardware/xiao-wand-dashboard/zone-tour.mjs';
-import {zones} from '../hardware/xiao-wand-dashboard/zones.mjs';
+import {createRoom,tour,collapseClock} from '../hardware/xiao-wand-dashboard/zone-tour.mjs';
+import {zones,destinations,outside} from '../hardware/xiao-wand-dashboard/zones.mjs';
 
 function camera(){
   const lens=new T.PerspectiveCamera(40,1.875,.12,60);
@@ -33,11 +33,11 @@ test('the original universe starts a loop of twenty distinct zones',async()=>{
 // sphere invalid. Check the actual vertices, including after a drag. — GPT-6.3 Astra
 test('the Wand can touch, drag and release in every world without invalid geometry',async()=>{
   const trip=tour(),lens=camera();
-  for(let index=1;index<zones.length;index++){
+  for(let index=1;index<destinations.length;index++){
     assert(await trip.visit(index));
     const {room}=trip;
     const gesture={x:.4,y:.6,startX:.4,startY:.6,held:true,age:0,fade:0};
-    const name=zones[index].title;
+    const name=destinations[index].title;
     for(let tick=0;tick<45;tick++){
       const time=tick/24;
       gesture.age=time;gesture.held=tick<28;
@@ -175,4 +175,64 @@ test('leaving releases shared resources once, including maps and instances',()=>
   drops.clear();
   assert.throws(()=>createRoom(zones[1],props=>{setup(props);throw Error('incomplete');}),/incomplete/);
   assert.deepEqual([...drops.values()],[1,1,1,1,1]);
+});
+
+test('hold a black hole or feed it worlds to reach the space outside, once per journey',()=>{
+  for(const rate of [24,60,120]){
+    for(const feeding of [false,true]){
+      const clock=collapseClock();
+      let trips=0,swallowed=0;
+      function advance(seconds,down,wellHeld,away=false){
+        let peak=0;
+        for(let tick=0;tick<seconds*rate;tick++){
+          time+=1/rate;
+          const progress=clock(time,down,{wellHeld,swallowed},away);
+          if(progress===1)trips++;
+          peak=Math.max(peak,progress);
+        }
+        return peak;
+      }
+      let time=0;
+      assert.equal(advance(10,false,true),0,'hovering cannot open a zone');
+      assert.equal(advance(8,true,false),0,'a normal drag is not a black hole');
+      for(let i=0;i<6;i++){
+        advance(.75,true,true);advance(1,false,false);
+      }
+      assert.equal(trips,0);
+      if(feeding){
+        for(let i=0;i<4;i++){swallowed++;advance(.12,true,false);advance(.28,false,false);}
+      }else assert(advance(5,true,true)>.3);
+      assert.equal(advance(4,false,false),1,'the collapse can finish after release');
+      advance(1,false,false,true);
+      assert.equal(advance(12,false,false),0,'returning keeps the old universe without replaying the collapse');
+      assert.equal(trips,1);
+    }
+  }
+});
+
+test('outside the universe moves the same black drop through the drag and releases the room on return',async()=>{
+  const trip=tour(),lens=camera();
+  assert.equal(destinations.at(-1),outside);
+  assert(await trip.visit(destinations.indexOf(outside)));
+  const room=trip.room;
+  room.update(0,0,0,null,2,lens);
+  const drops=room.scene.children[0].material.uniforms.uBlob.value;
+  let nearest=0,distance=Infinity;
+  for(let i=0;i<drops.length;i+=4){
+    const r=Math.hypot(drops[i],drops[i+1]);
+    if(r<distance){nearest=i;distance=r;}
+  }
+  const drag={x:.5,y:.5,age:0,held:true};
+  room.update(.03,0,0,drag,2,lens);
+  for(let i=1;i<35;i++){
+    drag.x=.5+i*.009;drag.age=i/30;
+    room.update(.03+drag.age,0,0,drag,2,lens);
+  }
+  assert(drops[nearest]>1.6);
+  for(let i=0;i<80;i++)room.update(1.2+i/30,0,0,null,2,lens);
+  assert(drops[nearest]<1.4);
+  assert(await trip.visit(0));
+  assert.equal(room.scene.children.length,0);
+  assert.equal(trip.room,null);
+  trip.dispose();
 });

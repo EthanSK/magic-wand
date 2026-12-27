@@ -106,10 +106,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
     // Screenshot mode: temporary pointer and mouse-button ownership while the native
     // selection is active. It never changes the ordinary follow choice.
+    let writingHistory = WandWritingHistory(folder: support.appendingPathComponent("Writing.noindex"))
     var writingButtons = WandWritingButtons()
     var handwriting: WandWritingSession?
     let screenshot=WandScreenshotGesture()
-    var touchLightVersion=0
+    var touchLightVersion=0, activityVersion=0
     let circleOverlay=WandCircleOverlay()
     var screenshotTimer:Timer?
     let motionFilter=WandMotionFilter()
@@ -132,6 +133,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
+    private lazy var storyTrail=WandPointerTrail(jet:true, elemental:true, selection:true, stories:true, readRange: WandScrollRange.Probe(trackContent:true).read)
+    private lazy var selectionTrail=WandPointerTrail(jet:true, elemental:true, selection:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var elementTrail=WandPointerTrail(jet:true, elemental:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var trail=WandPointerTrail(jet:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var lapTrail=WandPointerTrail(readRange: WandScrollRange.Probe().read)
@@ -143,6 +146,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private var trailActivation: NSObjectProtocol?
     private var lastActivePID: pid_t?
     var nativeScroll=WandNativeScrollGesture()
+    let speechFeedback=WandNavigationFeedback()
+    var lastSpeechNotice = -Double.infinity
     let calibrationFeedback=WandNavigationFeedback()
     let aimFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
@@ -445,7 +450,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard let self, self.ready, !self.restoring, self.debugControlFlags[.activityPulses] == true else{return}
             self.senseVirtual?.setPulseRate(voice:true,rate:rate)
         }
+        recording.onLevel = { [weak self] level in
+            guard let self, self.ready, !self.restoring, self.recording.isRecording,
+                  self.debugControlFlags[.activityPulses] == true, self.debugControlFlags[.layeredRecording] == true,
+                  self.debugControlFlags[.recordingLevel] == true else { return }
+            self.senseVirtual?.setRecordingLevel(level)
+        }
         recording.start()
+        controls.onHUDLight = { [weak self] phase in self?.senseVirtual?.hudLight(phase) }
         controls.onHUDAction = { (WandPointerEffects.sink as? WandPointerTrail)?.hudAction() }
         // Only an actual foreground change triggers the puff. Don't poll
         // the frontmost process or ask Accessibility on the input path.
@@ -577,6 +589,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func refreshPointerTrials(_ saved: [String:Any]? = nil) {
         let saved=saved ?? options.read()
         trailMix = WandTrailMix(rawValue: saved[WandSetting.trailMix.rawValue] as? Int ?? WandTrailMix().rawValue)
+        if let length=saved[WandSetting.trailLength.rawValue] as? Int, WandTrailMix.lengthRange.contains(length) {
+            trailMix.length=length
+        }
         screenshotLineColor=WandLineColour(rawValue:saved[WandSetting.screenshotLineColor.rawValue] as? Int ?? 0)?.rawValue ?? WandLineColour.cyan.rawValue
         let aim = saved[WandSetting.hudAimSensitivity.rawValue] as? Int
         hudAimSensitivity = aim.flatMap { WandPointerSensitivity.percentRange.contains($0) ? $0 : nil } ?? WandSetting.standardHUDAim
@@ -586,12 +601,21 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             recordingBrightness = brightness
             senseVirtual?.setRecordingBrightness(brightness)
         }
+        let oldExit=debugControlFlags[.writingDoubleClickExit]
+        let oldMeter=debugControlFlags[.recordingLevel]
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
+        if oldExit != debugControlFlags[.writingDoubleClickExit] {
+            writingButtons.cancelExit()
+            handwriting?.showExitHint(debugControlFlags[.writingDoubleClickExit] == true)
+        }
+        writingHistory.configure(isSense && debugControlFlags[.writingHistory] == true,
+                                 secondReader: debugControlFlags[.localInkReader] == true)
+        if oldMeter == true && debugControlFlags[.recordingLevel] != true { senseVirtual?.clearRecordingLevel() }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
             senseVirtual?.setPulseRate(voice:true,rate:0)
             senseVirtual?.setPulseRate(voice:false,rate:0)
@@ -611,7 +635,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         motionFilter.hasFreeAimCorrections=debugControlFlags[.freeAimCorrections] == true
         motionFilter.hasSlowAimRecovery=debugControlFlags[.slowAimRecovery] == true
         motionFilter.stillnessVersion=settings.sessionNumber(.stillnessVersion,otherwise:0)
-        motionFilter.freeAimVersion=settings.sessionNumber(.freeAimVersion,otherwise:0)==1 ? 1 : 2
+        let aimVersion=settings.sessionNumber(.freeAimVersion,otherwise:0)
+        motionFilter.freeAimVersion=(aimVersion==1 || aimVersion==2) ? aimVersion : 3
         motionFilter.filteringVersion=settings.sessionNumber(.filteringVersion,otherwise:0)
         motionFilter.orientation.upwardAimVersion=settings.sessionNumber(.upwardAimVersion,otherwise:0)
         pointerInputPolicy.jolts.releaseVersion=settings.sessionNumber(.releaseVersion,otherwise:0)
@@ -624,11 +649,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         heldScroll.sustained.smoothPageVersion=settings.sessionNumber(.smoothPageVersion,otherwise:0)
         heldScroll.resizeVersion=settings.sessionNumber(.resizeVersion,otherwise:0)
         heldScroll.notificationVersion=settings.sessionNumber(.notificationVersion,otherwise:0)
+        heldScroll.finePageVersion=settings.sessionNumber(.finePageVersion,otherwise:0)
+        activityVersion=settings.sessionNumber(.activityVersion,otherwise:0)
         touchLightVersion=settings.sessionNumber(.touchLightVersion,otherwise:0)
         circleOverlay.rainbowVersion=settings.sessionNumber(.rainbowVersion,otherwise:0)
         if previousDwell != dwell.autoClickVersion {scheduleDwell()}
         if let virtual=senseVirtual, pointerInputPolicy.requiresTouch {
             virtual.setLayeredRecording(debugControlFlags[.layeredRecording] == true)
+            virtual.configureActivity(enabled:debugControlFlags[.activityPulses] == true,version:activityVersion)
             virtual.touchLightVersion=touchLightVersion
             virtual.touchLightEnabled = debugControlFlags[.touchLight] == true
             virtual.showTouch(pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime))
@@ -897,8 +925,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true,
                                 powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
-                                movable: isSense && debugControlFlags[.movableHUD] == true)
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : elementTrail) : nil
+                                movable: isSense && debugControlFlags[.movableHUD] == true,
+                                smooth: isSense && debugControlFlags[.smoothHUDSelection] == true)
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
@@ -1391,7 +1420,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker=line.range(of:"@MIDDLE "){
                 nativeClicks.cancel()
                 let value=String(line[marker.upperBound...])
-                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value,currentApp:isSense && senseRoleRouter.lastHUDWasApp,appShortcut:isSense && senseRoleRouter.mouseClaimed)}
+                if handwriting == nil && !writingButtons.draining && actionPause.admit(.hudButton,down:value.trimmingCharacters(in:.whitespaces)=="1") {handleHUDButton(value,currentApp:isSense && senseRoleRouter.lastHUDWasApp,appShortcut:isSense && senseRoleRouter.mouseClaimed,
+                    switchedWhileHeld:isSense && senseRoleRouter.switchedToAppWhileHeld)}
             }
             if let marker=line.range(of:"@NAV "), !paused {handleNavigation(String(line[marker.upperBound...]))}
             if let marker = line.range(of: "@SCROLL "), !paused { handleScroll(String(line[marker.upperBound...])) }
@@ -1531,12 +1561,30 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// `true` without resetting progress; expiry or an end is a cancellation,
     /// never permission for an ordinary click in the app underneath.
     func screenshotContextChanged(_ active:Bool) {
-        if active { stopWriting() }
+        if active {
+            // Ethan wants screenshots without losing what he has written. Put
+            // the pencil away and keep the paper. A repeated heartbeat must not
+            // take the mouse button from a selection already in progress.
+            // — Claude Opus 5.6
+            if !hasWritingScreenshots {stopWriting()}
+            else if handwriting != nil && (!screenshot.ownsPointer || screenshot.isTracing) {
+                liftPen(at:ProcessInfo.processInfo.systemUptime)
+            }
+        }
         if screenshot.isTracing {
             guard active else{return}
             endScreenshot(reason:"native selector",contextActive:false)
         }
-        guard active else{endScreenshot(reason:"capture ended",contextActive:false);return}
+        guard active else{
+            endScreenshot(reason:"capture ended",contextActive:false)
+            if handwriting != nil {
+                // Back to the paper. A button still held from the selection
+                // has to come up before it can write or click.
+                liftPen(at:ProcessInfo.processInfo.systemUptime)
+                takeScreenshotPointer(follow:"moveLatched")
+            }
+            return
+        }
         guard ready,!restoring,!actionPause.paused,screenshot.contextActive(now:ProcessInfo.processInfo.systemUptime,pressed:pointerRouter.mouseButtonHeld) else{return}
         takeScreenshotPointer(follow:"moveLatched")
         enterPointerMode()
@@ -1553,6 +1601,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         motionFilter.reset();dwell.reset();scheduleDwell()
         queue("global.wandShot=1;setMouseFollow("+follow+");wakeGyro();")
         superviseScreenshot()
+    }
+    /// The Wand's own screenshot line from any starting point. Draw to Text
+    /// starts at its pencil. `circleKey` starts at the Mac cursor and can call
+    /// this too, so both always get the same line options. — Claude Opus 5.6
+    func startTrace(at origin:CGPoint,now:Double) {
+        guard screenshot.phase == .idle,!screenshot.isTracing,!pointerDisplays.isEmpty,
+              let trace=circleOverlay.start(at:origin,displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false,showsCursor:debugControlFlags[.screenshotCursor] == true,
+                preview:debugControlFlags[.screenshotPreview] != false,rgb:screenshotLineColor,light:{[weak self] in self?.senseVirtual?.drawingLight($0)}) else{return}
+        screenshot.beginTrace(trace,now:now)
+        takeScreenshotPointer(follow:"moveLatched")
     }
     /// Mouse-button edges before every ordinary lane. Screenshot mode owns the mouse button
     /// outright; otherwise watch for Ethan's triple-click shortcut.
@@ -1639,15 +1697,21 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let gap=rawLastSample>0 ? sampledAt-rawLastSample : 0
         guard let sample=motionFilter.sample(rawX:v[1],rawY:v[2],microseconds:v[0],held:false,resetState:v[3]&2 != 0 || gap>0.25,applyStillness:false) else{return}
         rawLastArrival=now;rawLastSample=sampledAt
+        // Movement is held back until a finished screenshot has its pixels.
+        // Bring the pencil back with the first reading after that, so it can
+        // never appear in the picture. — Claude Opus 5.6
+        if !screenshot.ownsPointer,!screenshotActive,let handwriting,writingButtons.lower() {handwriting.send(.lower,at:now)}
         guard sample.x != 0 || sample.y != 0 else{return}
-        if let handwriting {
-            if !writingButtons.draining && (writingButtons.drawing || pointerInputPolicy.allowsPointer(at: now)) {
-                handwriting.move(Double(sample.x), Double(sample.y), at: now)
-            }
-            return
-        }
+        // A screenshot moves first. The pencil waits where Ethan left it.
         if let trace=screenshot.trace {
             trace.move(x:sample.x,y:sample.y,now:now)
+            return
+        }
+        if let handwriting,!screenshot.ownsPointer {
+            if !screenshotActive && !writingButtons.draining && (writingButtons.drawing || pointerInputPolicy.allowsPointer(at: now)) {
+                writingButtons.noteMotion(Double(sample.x), Double(sample.y))
+                handwriting.move(Double(sample.x), Double(sample.y), at: now)
+            }
             return
         }
         let point=deliveryPoint ?? currentPointerOrigin()
@@ -1673,7 +1737,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // queued movement belongs to the finished screenshot and is obsolete.
         invalidatePointerMotion()
         motionFilter.reset();dwell.reset();scheduleDwell()
-        if ready && !restoring {queue("global.wandShot=0;sleepGyro();")}
+        // Draw to Text still needs the sensor. It puts it to sleep on closing.
+        if ready && !restoring && handwriting == nil {queue("global.wandShot=0;sleepGyro();")}
         if tracing {restoreCircleFollow()}
         log("SCREENSHOT_MODE_END",reason)
     }
@@ -1703,7 +1768,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
 
     /// The HUD button's `@MIDDLE` edges (legacy wire name). Previously handleMiddle.
-    func handleHUDButton(_ payload:String,currentApp:Bool=false,appShortcut:Bool=false){
+    func handleHUDButton(_ payload:String,currentApp:Bool=false,appShortcut:Bool=false,switchedWhileHeld:Bool=false){
         guard !restoring,!scrollActive,AXIsProcessTrusted() else{return}
         switch payload.trimmingCharacters(in:.whitespaces){
         case "1":
@@ -1827,6 +1892,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             hudActive=false;stopHUDWatchdog()
             // Top right opens Current app. A quick first tap leaves its cards
             // available. The shared second press above dismisses either page.
+            // The held-key shortcut is one request to show Current app.
+            // The age of the earlier Home press must never choose a card.
+            if switchedWhileHeld && currentApp {
+                hudButtonLastRelease = -100
+                pointerInputPolicy.parkedHUD=true
+                return
+            }
             if tap && openedByThisPress && currentApp {return}
             if tap && openedByThisPress {
                 // Ethan: "when I just quickly tap the HUD button, it should just
@@ -2135,8 +2207,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             resizeCounts["skipped."+reason,default:0]+=1
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
-        holdTargetQueue.async { [weak self] in
-            let first=Self.holdTargetProbe(at:point,resize:resize,contextual:contextual,options:options)
+        WandProbeWindow.inspect(at:point,on:holdTargetQueue) { [weak self] windows in
+            let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options)
             // Two Chrome hits timed out before reading any roles. A blank
             // answer mustn't turn a beam drag into history navigation. Try
             // once more off the input lane, at the original press, within
@@ -2144,7 +2216,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // guessing from the previous page or a remembered screen area.
             var result=first
             if contextual && first.retryDebugHit {
-                let retry=Self.holdTargetProbe(at:point,resize:false,contextual:true,options:options)
+                let retry=Self.holdTargetProbe(at:point,windows:windows,resize:false,contextual:true,options:options)
                 if retry.debugBeam && retry.target == .noScroll &&
                     (first.bundleIdentifier=="unknown" || first.bundleIdentifier==retry.bundleIdentifier) {
                     result=retry
@@ -2190,7 +2262,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     }
     /// Closest role first, within 60 ms. Never log page addresses or DOM identifiers.
     /// Stop at a decision or boundary, and report exactly why traversal ended.
-    static func holdTargetProbe(at point:CGPoint,resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe {
+    static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe {
         var probe=WandHoldTargetProbe(options:options,singleHoldResize:resize)
         let start=ProcessInfo.processInfo.systemUptime
         func finished(_ stop:String,_ error:AXError = .success)->WandHoldTargetProbe {
@@ -2199,20 +2271,23 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             return probe
         }
         guard AXIsProcessTrusted() else{return finished("not-trusted")}
-        let deadline=start+budget,system=AXUIElementCreateSystemWide()
+        let deadline=start+budget
         // The touch Wand should resize even when the first role would be
         // AXWebArea or an overlapping page. Resolve the frame at press time,
         // within this same probe, before allowing sideways navigation. — GPT-6.3 Astra
-        if contextual && resize, let owner = frontResizeOwner(at: point, deadline: deadline) {
+        if contextual && resize, let owner = frontResizeOwner(at: point, windows: windows, deadline: deadline) {
             probe.bundleIdentifier = NSRunningApplication(processIdentifier: owner)?.bundleIdentifier ?? "unknown"
             probe.nativeResizeEdge = true
             return finished("front-resize")
         }
+        guard let pid=WandProbeWindow.owner(at:point,windows:windows),
+              pid != getpid() || Thread.isMainThread else { return finished("no-window") }
+        let application=AXUIElementCreateApplication(pid)
         let hitBudget = deadline - ProcessInfo.processInfo.systemUptime
         guard hitBudget > 0 else { return finished("budget") }
-        AXUIElementSetMessagingTimeout(system,Float(max(0.001,min(0.02,hitBudget))))
+        AXUIElementSetMessagingTimeout(application,Float(max(0.001,min(0.02,hitBudget))))
         var hit:AXUIElement?
-        let hitResult=AXUIElementCopyElementAtPosition(system,Float(point.x),Float(point.y),&hit)
+        let hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)
         guard hitResult == .success,let hit else{return finished("hit-error",hitResult)}
         var owner:pid_t=0
         if AXUIElementGetPid(hit,&owner) == .success {
@@ -2326,21 +2401,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return (WandTitleBarHit.contains(point,window:frame,closeButton:button),false)
     }
 
-    static func frontResizeOwner(at point: CGPoint, deadline: Double) -> pid_t? {
-        guard let rows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
-                                                   kCGNullWindowID) as? [[String: Any]] else { return nil }
-        let windows = rows.lazy.compactMap { row -> WandResizeEdge.Window? in
-            guard let level = row[kCGWindowLayer as String] as? Int, level >= 0,
-                  (row[kCGWindowAlpha as String] as? Double ?? 1) > 0,
-                  let pid = row[kCGWindowOwnerPID as String] as? pid_t,
-                  // Our transparent trail can be over the edge. It never owns a resize.
-                  !(pid == getpid() && level == CGWindowLevelForKey(.statusWindow)),
-                  let bounds = row[kCGWindowBounds as String] as? [String: Any],
-                  let frame = CGRect(dictionaryRepresentation: bounds as CFDictionary) else { return nil }
-            return .init(owner: pid, frame: frame)
-        }
-        guard let candidate = WandResizeEdge.frontEdge(point, windows: windows),
-              candidate.owner > 0 else { return nil }
+    static func frontResizeOwner(at point: CGPoint, windows:[WandProbeWindow], deadline: Double) -> pid_t? {
+        let frames = windows.lazy.map { WandResizeEdge.Window(owner:$0.owner,frame:$0.frame) }
+        guard let candidate = WandResizeEdge.frontEdge(point, windows: frames),
+              candidate.owner != getpid() || Thread.isMainThread else { return nil }
         let remaining = deadline - ProcessInfo.processInfo.systemUptime
         guard remaining > 0.001 else { return nil }
         let app = AXUIElementCreateApplication(candidate.owner)
@@ -2863,7 +2927,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerEventsPosted += 1
             experiment.postedPointerEvent()
             if !screenshot.ownsPointer && newPoint != point {
-                WandPointerEffects.sink?.move(to:newPoint,dragging:buttons != 0)
+                // A second down alone can still be a double click. Wait for
+                // an actual posted selection drag before marking it in purple.
+                let selection = buttons & 1 != 0 && heldScroll.hasNativeMouseDrag && hasContextualMouseHold
+                WandPointerEffects.sink?.move(to:newPoint,dragging:buttons != 0,selectionOrigin:selection ? point : nil)
             }
         }
         movementCount += 1
@@ -3176,7 +3243,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 if heldScroll.bannerSwipe {
                     if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true)}
                     if heldScroll.dragging && sample.x != 0 {
-                        postHeldScroll(x:Int32(clamping:-sample.x),y:0,at:heldScrollAnchor)
+                        postHeldScroll(x:heldScroll.bannerSwipePixels(dx:sample.x),y:0,at:heldScrollAnchor)
                     }
                     return
                 }
@@ -3372,6 +3439,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
             if event==nil {nativeClicks.cancel()}
             event?.post(tap:.cghidEventTap)
+            if button == .left && !down { WandPointerEffects.sink?.endSelection() }
             // Compare only the point sent for an accepted physical tap. Exclude
             // native drags, shortcuts, automatic clicks and failed event creation.
             if op1Tap,button == .left,down,let event {

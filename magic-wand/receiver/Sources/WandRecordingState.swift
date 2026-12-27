@@ -16,6 +16,10 @@ final class WandRecordingState {
     // is never permission to start recording or to turn on the red light.
     static let outlineSpeed = "com.ethansk.voiceink.recordingOutlineSpeed.v1"
     var onOutlineSpeed: ((Double) -> Void)?
+    // A level is a transient visual hint from an already confirmed session.
+    // No audio is requested and no level goes to status, cache or logs.
+    static let meterLevel = "com.ethansk.voiceink.recordingLevel.v1"
+    var onLevel: ((Double) -> Void)?
     static let started = "com.ethansk.voiceink.recordingStarted"
     static let stopped = ["com.ethansk.voiceink.recordingStopped", "com.ethansk.voiceink.recordingStoppedPreservingPlayback"]
     init(center: NotificationCenter = DistributedNotificationCenter.default(), cache: URL, session: Session? = nil) {
@@ -41,6 +45,15 @@ final class WandRecordingState {
             if WandInputLane.shared.isCurrent { self?.receiveSpeed(rate) }
             else { WandInputLane.shared.async { [weak self] in self?.receiveSpeed(rate) } }
         })
+        observers.append(center.addObserver(forName:Notification.Name(Self.meterLevel),object:nil,queue:.main){[weak self] note in
+            guard note.object == nil, note.userInfo?.count == 1,
+                  let number = note.userInfo?["level"] as? NSNumber,
+                  CFGetTypeID(number) != CFBooleanGetTypeID(), number.doubleValue.isFinite,
+                  (0...1).contains(number.doubleValue) else {return}
+            let level = number.doubleValue, at = ProcessInfo.processInfo.systemUptime
+            if WandInputLane.shared.isCurrent { self?.receiveLevel(level, at:at) }
+            else { WandInputLane.shared.async { [weak self] in self?.receiveLevel(level, at:at) } }
+        })
         for name in Self.stopped {
             observers.append(center.addObserver(forName:Notification.Name(name),object:nil,queue:.main){[weak self] _ in self?.recordingNotice(false)})
         }
@@ -57,6 +70,10 @@ final class WandRecordingState {
         if active && usesNativeSession {Self.agentFlowIdentity.refreshIfMissing()}
         if !WandInputLane.shared.isCurrent { WandInputLane.shared.async { self.receive(active) }; return }
         receive(active)
+    }
+    private func receiveLevel(_ level: Double, at: Double) {
+        guard isRecording, let owner, session()==owner, ProcessInfo.processInfo.systemUptime-at < 0.25 else { return }
+        onLevel?(level)
     }
     private func receiveSpeed(_ speed:Double) {
         guard isRecording, let owner, session()==owner else{return}

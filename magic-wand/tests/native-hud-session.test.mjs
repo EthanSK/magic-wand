@@ -92,6 +92,7 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  var appMode:String?,reviewTimer:Timer?,hudButtonTap:Timer?,hudButtonHold:Timer?,hudWatchdog:Timer?
  var hudButtonLastRelease = -100.0,hudButtonPressedAt=0.0,hudButtonDoubleConsumed=false,hudEntryPressStarted=0.0
  var hudButtonClosedTap=false
+ let hasContextualMouseHold=false
  let heldScroll=WandHeldScroll()
  var transitions:[(buttons:Int,at:CGPoint)]=[]
  func transition(to next:Int,at point:CGPoint){let allowed=actionPause.paused ? next & buttons : next;transitions.append((allowed,point));buttons=allowed}
@@ -125,6 +126,16 @@ do {
  precondition(!missing.clearMissingHUD(now:opened+0.95))
  precondition(missing.clearMissingHUD(now:opened+1.1) && !missing.hudSession)
  precondition(missing.controls.phases==["appSpecific","navigate","motion","park"],"no activation or dismiss to an absent menu")
+ let longPress=Harness()
+ longPress.handleHUDButton("1");longPress.context.set(true)
+ longPress.hudButtonPressedAt-=4
+ longPress.handleHUDButton("1",currentApp:true,appShortcut:true)
+ longPress.hudButtonPressedAt-=2
+ longPress.handleHUDButton("0",currentApp:true,appShortcut:false,switchedWhileHeld:true)
+ precondition(longPress.hudSession && !longPress.hudButtonHeld && longPress.hudButtonTap==nil)
+ precondition(longPress.controls.phases.suffix(5)==["appSpecific","park","navigate","motion","park"])
+ precondition(!longPress.controls.phases.contains("choose") && !longPress.controls.phases.contains("activate"))
+ longPress.closeHUD(reason:"test")
  let shortcut=Harness()
  shortcut.handleHUDButton("1");shortcut.context.set(true)
  shortcut.hudButtonPressedAt-=0.5;shortcut.handleHUDButton("0")
@@ -597,13 +608,14 @@ let toggles=t.packets.filter{$0["phase"] as? String == "toggleReview"}
 precondition(toggles.count==2 && toggles[0]["id"] as! String != toggles[1]["id"] as! String,"every review toggle must have a fresh identity")
 precondition(toggles.allSatisfy{$0["seq"] as? Int == 1},"toggle sequences start independently")
 let prefs = Transport()
-prefs.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true)
+prefs.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true)
 prefs.persistent("open")
 prefs.hudPreferences(aim:100,followUps:false,colours:false)
 precondition(prefs.packets.compactMap{$0["aimPercent"] as? Int} == [125,100])
 precondition(prefs.packets.compactMap{$0["keepFollowUpsOpen"] as? Bool} == [true,false])
 precondition(prefs.packets.compactMap{$0["trailIntensity"] as? Int} == [3,0])
 precondition(prefs.packets.compactMap{$0["movable"] as? Bool} == [true,false])
+precondition(prefs.packets.compactMap{$0["smoothHUDSelection"] as? Bool} == [true,false])
 let ui = Transport()
 ui.hudColours = true
 ui.persistent("appSpecific")

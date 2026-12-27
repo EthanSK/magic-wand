@@ -550,7 +550,7 @@ export function cosmos(scene,random,maps,skyScene,discs,guests,lighting,firstPas
     target.copy(aim);
     if(selected)target.lerp(selected.p,grip);
     target.applyMatrix4(space.matrixWorld);
-    return {target,holes,grip,kind:selected?.kind||'sky',tone:selected?.look?.beam,
+    return {target,holes,grip,swallowed:sim.swallowed,wellHeld:!!sim.caught?.axis,kind:selected?.kind||'sky',tone:selected?.look?.beam,
       radius:(selected?.radius||.06)*space.scale.x};
   };
 }

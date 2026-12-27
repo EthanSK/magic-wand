@@ -91,6 +91,17 @@ lane.sync {
  lamp.send("setWandRecording(true);")
  settle()
  precondition((98...102).contains(rgb.last![0]) && rgb.last![1...].allSatisfy{$0==0})
+ // Only the existing virtual light timer can write. Exercise actual
+ // JavaScriptCore argument conversion as well as the deterministic host.
+ lamp.setLayeredRecording(true)
+ lamp.setPulseRate(voice:true,rate:0.07)
+ let beforeLevel=rgb.count
+ lamp.setRecordingLevel(0)
+ precondition(rgb.count==beforeLevel)
+ for _ in 0..<3 { lamp.setRecordingLevel(0); settle() }
+ precondition((10...38).contains(rgb.last![0]))
+ for _ in 0..<2 { lamp.setRecordingLevel(1); settle() }
+ precondition((80...102).contains(rgb.last![0]))
  lamp.send("setWandRecording(false);")
  settle()
  precondition(rgb.last==[0,0,0])

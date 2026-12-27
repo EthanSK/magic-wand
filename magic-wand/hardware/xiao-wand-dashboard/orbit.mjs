@@ -107,7 +107,7 @@ export function universe(firstPass=0,seed=null,dismantle=null){
   const trailVelocity=new Vector3(),previous=new Vector3(),cross=new Vector3();
   const flares=Array.from({length:9},()=>({p:new Vector3(),v:new Vector3(),age:2,energy:0}));
   let eventIndex=0,held=null,lit=null,lastCast=null,carry=0,throwTime=0,clock=0;
-  let excluded=null,gripAge=0;
+  let excluded=null,gripAge=0,swallowed=0;
   // Pieces of broken worlds have their own dice, so a crash never changes
   // which planet the engine deals next.
   const rubble=wreckage(genesis((seed??firstPass)+20983).random,{dismantle,feed:well=>burst(well,'jet',.42)});
@@ -144,6 +144,9 @@ export function universe(firstPass=0,seed=null,dismantle=null){
   function remove(b,phase,well=hole){
     // An uninterrupted hold stays live after a loss. Leave the beam free
     // until the hand clears the hole or another object enters its path.
+    // Count only a planet fed by the hand or swallowed by a held black
+    // hole. An idle sky can keep evolving without changing zones by itself.
+    if(phase==='infall' && (held===b || held===well))swallowed++;
     if(b===held){held=null;excluded=well;}
     if(b===lit)lit=null;
     b.phase=phase;b.elapsed=0;
@@ -520,6 +523,7 @@ export function universe(firstPass=0,seed=null,dismantle=null){
     pieces:rubble.pieces,rings:rubble.rings,
     // Where two circling holes have got to, for the ripples they send out.
     get merger(){return merger&&{angle:merger.angle,sense:merger.sense,strength:Math.min(1,merger.age/fuse)};},
+    get swallowed(){return swallowed;},
     get caught(){return held;},
     get grip(){return lit?smooth(Math.min(1,gripAge/.56)):0;},
     update(dt,aim,cast,open,releaseAim=null,height=4){

@@ -14,8 +14,8 @@ import {createLens} from './lens.mjs';
 import {galaxyMaps} from './galaxy.mjs';
 import {createBeam,resonance} from './beam.mjs';
 import {fittedWand} from './assembly.mjs';
-import {tour} from './zone-tour.mjs';
-import {zones} from './zones.mjs';
+import {tour,collapseLight} from './zone-tour.mjs';
+import {destinations as zones} from './zones.mjs';
 
 function randomSequence(seed) {
   return () => ((seed = Math.imul(1664525, seed) + 1013904223 | 0) >>> 0) / 4294967296;
@@ -167,7 +167,7 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     if(canvas.width!==width||canvas.height!==height)renderer.setSize(width,height,false);
     camera.aspect=width/opening;
   }
-  const lens=createLens(renderer,camera),absorb=resonance();
+  const lens=createLens(renderer,camera),absorb=resonance(),escape=collapseLight(seed);
   function draw(time,x=0,y=0,scroll=0,cast=null,open=0,hover=0,zoom=0,cursorX=x,cursorY=y){
     // One continuous frame, cropped at the bottom of the header. Skip it
     // entirely once the aperture has scrolled away.
@@ -190,9 +190,10 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     camera.position.set(.23*x,.14*y,8);
     camera.lookAt(0,0,0);
     camera.updateMatrixWorld();
-    const {target,holes,kind,tone,radius,grip}=room?
+    const contact=room?
       room.update(time,cursorX,cursorY,cast,half,camera):
       planets(universeTime,x,y,cast,open,opening,camera.aspect,hover,camera.position,zoom);
+    const {target,holes,kind,tone,radius,grip}=contact;
     const energy=absorb(time,kind,hover,cast,tone);
     pose(camera,cursorX,cursorY,point,zoom,cast);
     nova.position.copy(point);nova.position.z+=.08;
@@ -210,9 +211,10 @@ export async function observatory(canvas,context,{firstPass=Math.floor(Math.rand
     holes.forEach((hole,i)=>lens.draw(hole,i,width,height,bottom,opening,universeTime));
     renderer.clearDepth();
     renderer.render(scene,camera);
+    return escape.draw(renderer,camera,contact,cast,time,!!room);
   }
   function dispose(){
-    journey.dispose();
+    escape.dispose();journey.dispose();
     lighting.dispose();lens.dispose();
     for(const layer of [skyScene,scene])layer.traverse(obj=>{
       obj.geometry?.dispose();obj.material?.dispose();

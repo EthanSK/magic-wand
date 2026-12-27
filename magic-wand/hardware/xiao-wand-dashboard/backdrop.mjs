@@ -102,6 +102,20 @@ function positionScrollDown(button){
   for(const part of [header,brand,title,versions,connection,button])observer.observe(part);
 }
 
+// Keep an older Receiver and its previews on their original beam. Zero
+// means Latest on that Receiver. Standalone has no Receiver or live mode.
+// The overlay reads these details separately from the world's hit test.
+export function beamTrail(snapshot){
+  if(snapshot===undefined)return {element:'electricity',selection:false};
+  const settings=snapshot?.settings,menu=settings?.previews?.pointerTrail;
+  const value=settings?.values?.[menu?.key];
+  if(!settings?.values?.pointerTrail||!(menu?.labels?.length>=8)||value!==0)return null;
+  const usage=snapshot.usage;
+  if(usage?.trailElement==='off')return null;
+  const element=usage?.trailElement??'electricity';
+  return {element,selection:usage?.selection===true};
+}
+
 // Only a primary press inside the portal captures a pointer. Hover stays passive.
 export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const quiet=matchMedia('(prefers-reduced-motion: reduce)');
@@ -128,7 +142,6 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
       'Sky active. Click to keep it idle.':mode==='quiet'?
       'Sky slowing down. Click to keep it idle.':'Sky idle. Click to keep it idle.';
     idle.setAttribute('aria-label',message);
-    idle.querySelector('span').textContent=message;
   }
   idle?.addEventListener('click',()=>{
     pinned=!pinned;
@@ -145,7 +158,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   }
   // A trip opens the same aperture as a cast, but must never fire a beam
   // at the world just entered or carry over a held object. — GPT-6.3 Astra
-  let travelling=false;
+  let travelling=false,departure=null;
   const navigation=zoneNavigation(canvas,()=>engine,()=>{
     beam?.cancel();pinned=false;playing=true;rest=0;travelling=true;
     frames.clear();cancelNap();sync();
@@ -169,7 +182,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   function stop(){
     frames.clear();cancelNap();over=false;cursor=null;mouseY=null;dirty=true;
     beam?.cancel();
-    navigation?.hide();
+    navigation?.hide();departure=null;
     if(button)button.hidden=true;
     if(idle)idle.hidden=true;
     cancelAnimationFrame(frame);frame=then=0;
@@ -223,9 +236,19 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         if(aiming&&cast.clientX!==undefined)cursor={x:cast.clientX,y:cast.clientY};
         const cx=aiming?cast.x*2-1:cursor?cursor.x/window.innerWidth*2-1:x;
         const cy=aiming?cast.y*2-1:cursor?1-(cursor.y+offset)/Math.max(1,opening)*2:y;
-        engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom,cx,cy);
+        if(cast&&offset<opening)cast.trail=beamTrail(canvas.wandBeam?.(now));
+        // Keep the white final frame until the new shader is ready, even
+        // on a cold load. Otherwise the original sky flashes back in.
+        const collapse=!departure && engine.draw(seconds,x,y,offset,offset>=opening?null:cast,open,hover,zoom,cx,cy);
         if(button.hidden)button.hidden=false;
         navigation?.show();
+        if(collapse===true){
+          const trip=navigation?.leaveUniverse();
+          if(trip){
+            departure=trip;
+            trip.finally(()=>{if(departure===trip)departure=null;});
+          }
+        }
       }else engine.draw(seconds,x,y,offset);
       if(!canvas.classList.contains('lit'))canvas.classList.add('lit');
       if(offset>=opening){

@@ -161,7 +161,15 @@ export function chartDemand(){
 export const graphGuides={
   'free-aim':['A fine correction','Move slowly, then turn slightly. Watch the pointer travel as you line up the last few points.'],
   'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
+  'live-voice':['Recording light','Listen for changes in your voice and watch the light. The meter stays private.'],
+  'voice-notice':['Speech button','Check for the recording light or a brief notice.'],
+  'held-shortcuts':['Open Current app','Hold the left button until Home opens. Keep holding it and click the mouse button.'],
+  'ink-exit':['Close the page','Double-click the HUD button in Draw to Text. Check that the page closes without sending anything.'],
+  'ink-screenshot':['Keep your draft','Write part of a word and use the screenshot shortcut. Check that you can finish your word.'],
+  'ink-reader':['Check the preview','Write a short word in Draw to Text. Lift the pen and check the word before submitting.'],
+  'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with your mouse. Double-click it to reset.'],
+  'smooth-hud':['First selection','Open the HUD. Start a little to the side, then aim up. Watch which item lights up as you reach the ring.'],
   'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
   'hud-follow-up':['What stays open','Release on Select All. The menu should stay open when the key goes up.'],
   'pulse-speed':['What drives the light','Watch the blue pulse while changing page speed. A button press alone doesn’t confirm recording.'],
@@ -221,7 +229,7 @@ export const graphGuides={
   'quiet-hold':["Following after release","Hold the mouse button still and release. Check if the pointer stops following."],
   'review-axis':["Nods and sideways shakes","In a VS Code review, nod for next or shake sideways for previous. Compare the two speeds."],
   'inversion':["Which way is up","Move the Wand up and down. When reversed, the pointer should move the other way."],
-  'fine-page':["Slow steps after the first line","Start slowly and keep holding. Look for smaller steps after the first line."],
+  'fine-page':["Start with a small step","Start slowly and keep holding. Check that the page starts with one small step."],
   'output-interpolation':["Reports and pointer moves","Move steadily. Compare the two rates. They can differ even when no moves were split."],
   'catchup':["Late moves combined","Watch the combined count. It rises when the receiver sends several late steps as one move."],
   'hud-touch':["Touch while aiming the HUD","With the HUD open, touch the pad to aim. Lift your thumb and watch the selector stop."],
@@ -311,7 +319,7 @@ function observe(id,rows,r){
     case 'scroll-latch':return [button+' · '+target,hand+' · Watch the target while your hand is still.'];
     case 'scroll-smoothing':return [target,hand+' · Compare the turn with the change in target speed.'];
     case 'smooth-page':return [target,button+' · The app shows the size of each step.'];
-    case 'fine-page':return [target,button+' · Check the page for smaller steps after the first line.'];
+    case 'fine-page':return [target,button+' · Look for evenly spaced small steps.'];
     case 'early-scroll':{
       if(r.early)return [button,'Last early '+(r.early.vertical?'scroll':'swipe')+' · '+r.early.ms+' ms · '+r.early.beforeHold+' ms before the usual hold'];
       const first=firstScrollReading(rows);
@@ -338,6 +346,12 @@ function observe(id,rows,r){
     }
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
+    case 'live-voice':case 'voice-notice':return ['Speech key '+val('speechKey'),'Look for red when recording starts.'];
+    case 'held-shortcuts':return [taps('hudKey','HUD press','HUD presses'),'Click while you’re still holding the left button.'];
+    case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
+    case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
+    case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
+    case 'smooth-hud':return [hud+' · HUD key '+val('hudKey'),'Check the highlight in the HUD as you first reach the ring.'];
     case 'move-hud':case 'hud-aim':case 'hud-follow-up':
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];
     case 'resume-hud':return [hud+' · '+touch,'HUD key '+val('hudKey')+' · '+pointer];
@@ -386,7 +400,7 @@ export function instruments(hint,controls){
   const set=(el,value)=>{if(el.textContent!==value)el.textContent=value};
   let focus,session,held=false,values=[];
   hint(close,'Go back to the feature flags.');
-  hint(freeze,'Pause this graph. The Wand keeps working.');
+  hint(freeze,()=>held?'Resume live readings in this graph.':'Pause this graph. The Wand keeps working.');
   close.onclick=()=>dialog.close();
   const idle=()=>{owner=null;series.length=0;demand.leave()};
   window.addEventListener('blur',idle);
@@ -432,6 +446,8 @@ export function instruments(hint,controls){
     const [chart,film]=slot.querySelectorAll('button');
     chart.setAttribute('aria-label','Live inputs for '+label);
     film.setAttribute('aria-label','Watch demo of '+label);
+    hint(chart,()=> 'Open the live readings for '+node.flag.name+'. You can freeze the graph without pausing the Wand.');
+    hint(film,()=> 'Watch an example of '+node.flag.name+'. The demo leaves your settings alone.');
     // Keep the live readout quiet until asked, just like the help icon.
     chart.onclick=()=>expand(node);
     film.onclick=()=>openFilm(id,node.flag.label,hint,(header,close)=>controls?.(node,header,close));

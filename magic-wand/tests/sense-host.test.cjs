@@ -667,6 +667,105 @@ test("Optional upper keys still acknowledge quick taps, then restore the latest 
   s.api.teardown();const n=s.lights.length;s.advance(.5);assert.equal(s.lights.length,n);
 });
 
+test("A fresh slow recording still pulses once per second on the existing light clock", () => {
+  function sample(rate, percent) {
+    const s=padSense(false);
+    s.advance(.1);
+    const baseline=clocks(s), red=[];
+    s.api.recordingBrightness(percent);
+    s.api.repl("setWandRecording(true);");
+    for (let i=0;i<40;i++) {
+      if (i%5===0 && rate!=null) {
+        const before=s.lights.length;
+        assert(s.api.pulseRate("voice",rate));
+        assert.equal(s.lights.length,before);
+      }
+      s.advance(.05);
+      assert.equal(clocks(s),baseline+1);
+      red.push(rgb(s)[0]);
+    }
+    assert(Math.max(...red)<=Math.round(255*percent/100));
+    s.api.repl("setWandRecording(false);");
+    s.advance(.15);
+    assert.equal(rgb(s)[0],0);
+    assert.equal(clocks(s),baseline);
+    s.api.teardown();
+    return red;
+  }
+  for (const percent of [10,65,100]) {
+    const quiet=sample(.07,percent);
+    assert.deepEqual(quiet,sample(1,percent));
+    assert(quiet[9]<quiet[19]/3 && quiet[29]<quiet[39]/3);
+  }
+  assert.deepEqual(sample(0,65),sample(null,65),"zero returns to the old 2s pulse");
+  assert.deepEqual(sample(14,65),sample(2.5,65),"fast rates remain capped");
+});
+
+test("Only a live layered recording follows loudness, on the existing clock, then returns to its pulse", () => {
+  function active(percent) {
+    const s=padSense(true);
+    s.advance(.1);
+    assert(!s.api.recordingLevel(.8));
+    s.api.recordingBrightness(percent);
+    s.api.repl("setWandRecording(true);setHUDOpen(true);");
+    s.api.pulseRate("voice",.07);
+    s.advance(.1);
+    return s;
+  }
+  for (const percent of [10,65,100]) {
+    const quiet=active(percent), loud=active(percent), fallback=active(percent);
+    const max=Math.round(255*percent/100), baseline=clocks(quiet);
+    assert(quiet.api.recordingLevel(null), "the native Off switch explicitly clears a prior level");
+    for(const bad of [true, NaN, Infinity, -1, 1.01, "1"]) assert(!quiet.api.recordingLevel(bad));
+    const seen=[];
+    for(let i=0;i<10;i++) {
+      for(const s of [quiet,loud,fallback]) {
+        const writes=s.lights.length;
+        if (s !== fallback) {
+          assert(s.api.recordingLevel(.4));
+          assert(s.api.recordingLevel(s===loud ? 1:0));
+        }
+        assert.equal(s.lights.length,writes,"a level never writes directly");
+        s.advance(.1);
+        assert(s.lights.length-writes<=2,"only existing 50ms light samples");
+        assert.equal(clocks(s),baseline);
+        assert(rgb(s)[0]>0 && rgb(s)[0]<=max);
+        assert.deepEqual(rgb(s).slice(1),rgb(fallback).slice(1));
+      }
+      if (i>=3) {
+        assert(rgb(loud)[0]-rgb(quiet)[0]>=max*.5);
+        seen.push(rgb(quiet)[0]);
+      }
+    }
+    assert(Math.max(...seen)>Math.min(...seen),"a quiet voice keeps the outline beat");
+    for(const s of [quiet,loud,fallback]) s.advance(.46);
+    assert.deepEqual(rgb(quiet),rgb(fallback));
+    assert.deepEqual(rgb(loud),rgb(fallback));
+    for(const s of [quiet,loud,fallback]) {
+      assert(s.api.recordingLevel(.98));
+      s.api.layeredRecording(false);
+      assert(!s.api.recordingLevel(1));
+      s.api.layeredRecording(true);
+      if (s===quiet) assert(s.api.recordingLevel(0));
+      s.api.pulseRate("voice",0);
+      s.advance(.15);
+    }
+    assert.deepEqual(rgb(quiet),rgb(fallback),"activity switch restores the ordinary pulse");
+    assert(quiet.api.recordingLevel(1));
+    for (const s of [quiet,loud,fallback]) {
+      s.api.repl("setWandRecording(false);");
+      assert(!s.api.recordingLevel(.9));
+      s.api.repl("setWandRecording(true);");
+      s.advance(.22);
+    }
+    assert.deepEqual(rgb(quiet),rgb(fallback),"a new recording never inherits a level");
+    for(const s of [quiet,loud,fallback]) {
+      s.api.teardown();
+      assert(!s.api.recordingLevel(.5));
+    }
+  }
+});
+
 test("Light tempo follows the page and recording outline without restarting either phase", () => {
   const slow=padSense(false),fast=padSense(false);
   for(const s of [slow,fast]){
@@ -752,4 +851,52 @@ test("Turning layered recording off restores the old fade without restarting it"
   s.api.teardown();const n=s.lights.length;
   s.api.layeredRecording(false);s.advance(.5);
   assert.equal(s.lights.length,n);
+});
+
+test("Activity light follows pointer pace, settles at rest and leaves a steady quiet recording", () => {
+  const s=padSense(true);
+  s.api.activityLight(true,true);s.advance(.25);
+  const dim=rgb(s)[2];
+  assert(dim>0 && dim<lights.touchLight.touch[2]);
+  const start=s.lights.length;
+  s.advance(.5);
+  assert.equal(s.lights.length,start);
+  for (const speed of [35,700,2600]) {
+    s.api.pointerPace(speed);s.advance(.068);
+    const value=rgb(s)[2];
+    assert(value>dim && value<lights.touchLight.press[2]);
+    s.advance(.22);
+    assert.equal(rgb(s)[2],dim);
+  }
+  s.api.touchLight(true,false);s.advance(.2);s.api.pointerPace(3000);s.advance(.08);
+  assert.deepEqual(rgb(s),[0,0,0]);
+  s.api.touchLight(true,true);s.advance(.1);
+  s.api.repl("setHUDOpen(true);setWandRecording(true);");
+  s.advance(.3);
+  const quiet=rgb(s);
+  assert(quiet[0]>0 && quiet[1]>0 && quiet[2]===dim);
+  s.api.hudLight("hover");s.advance(.065);
+  const hover=rgb(s)[1];
+  assert(hover>quiet[1]);
+  s.api.hudLight("choose");s.advance(.07);
+  assert(rgb(s)[1]>hover);
+  s.advance(.4);
+  for (let n=0;n<32;n++) {
+    s.api.pulseRate("voice",.07+n/10);
+    s.api.recordingLevel(0);s.advance(.1);
+    assert.deepEqual(rgb(s),quiet);
+  }
+  for (let n=0;n<4;n++) {s.api.recordingLevel(1);s.advance(.1)}
+  assert.equal(rgb(s)[0],Math.round(255*voicePulse.peakPercent/100));
+  s.advance(.55);
+  assert.deepEqual(rgb(s),quiet);
+  s.advance(.63);assert.deepEqual(rgb(s),quiet);
+  s.api.repl("setWandRecording(false);setHUDOpen(false);");
+  s.advance(.3);
+  assert.deepEqual(rgb(s),[0,0,dim]);assert.equal(clocks(s),0);
+  s.api.activityLight(false,false);s.advance(.3);
+  assert.deepEqual(rgb(s),lights.touchLight.touch);
+  s.api.repl("setWandRecording(true);");s.advance(.1);
+  const before=rgb(s)[0];s.advance(.8);
+  assert(rgb(s)[0]<before/2,"V1 keeps the old pulse");
 });

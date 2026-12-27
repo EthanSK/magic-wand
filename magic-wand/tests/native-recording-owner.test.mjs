@@ -14,14 +14,19 @@ let state=WandRecordingState(center:center,cache:URL(fileURLWithPath:CommandLine
 var seen:[Double]=[]
 state.onOutlineSpeed={seen.append($0)}
 func report(_ speed:Any) { center.post(name:Notification.Name(WandRecordingState.outlineSpeed),object:nil,userInfo:["lapsPerSecond": speed]) }
-state.start();report(1.0);precondition(!state.isRecording && seen.isEmpty)
+var levels:[Double]=[]
+state.onLevel={levels.append($0)}
+func level(_ value:Any) { center.post(name:Notification.Name(WandRecordingState.meterLevel),object:nil,userInfo:["level":value]) }
+state.start();level(0.3);precondition(levels.isEmpty);report(1.0);precondition(!state.isRecording && seen.isEmpty)
 center.post(name:Notification.Name(WandRecordingState.started),object:nil);precondition(state.isRecording)
+level(true);level(-1);level(Double.nan);level(1.5);level("0.2");level(0.0);level(0.65);level(1)
+precondition(levels == [0,0.65,1])
 report(true);report("1");report(-1);report(Double.infinity);report(Double.nan)
 report(1.25);precondition(seen == [1.25])
-owner="session-two";report(1.2);precondition(seen == [1.25]);state.refresh();precondition(!state.isRecording)
+owner="session-two";level(0.7);precondition(levels.count==3);report(1.2);precondition(seen == [1.25]);state.refresh();precondition(!state.isRecording)
 center.post(name:Notification.Name(WandRecordingState.started),object:nil);precondition(state.isRecording)
 center.post(name:Notification.Name(WandRecordingState.stopped[0]),object:nil);precondition(!state.isRecording)
-report(1);precondition(seen == [1.25]);owner=nil;state.refresh()
+level(0.2);precondition(levels.count==3);report(1);precondition(seen == [1.25]);owner=nil;state.refresh()
 center.post(name:Notification.Name(WandRecordingState.started),object:nil);precondition(!state.isRecording)
 let initial=WandRecordingState.agentFlowSession()
 let start=ProcessInfo.processInfo.systemUptime

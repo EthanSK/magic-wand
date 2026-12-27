@@ -650,11 +650,23 @@ function bindFeatureHint(anchor,content,info=false,links=()=>[]){
     });
   }
 }
-document.addEventListener('pointerdown',event=>{
-  if(activeHint&&!flagTip.contains(event.target) && (!activeHint.contains(event.target) ||
-      event.target.closest('[data-help]')!==activeHint || (!activeHint.matches('button')&&event.target.closest('button,a,input,label,summary'))))hideFeatureHint();
-},true);
+// Ethan: a click outside should close help. Cancel a pending hover too,
+// otherwise its timer can put the bubble back after the click. Keep clicks
+// inside the bubble and let the information button toggle its own pin.
+function dismissOutsideHelp(event){
+  if(flagTip.contains(event.target))return;
+  cancelHover();
+  if(!activeHint)return;
+  const owner=event.target.closest('[data-help]');
+  if(owner===activeHint && owner.dataset.help==='information' &&
+     (owner.matches('button') || !event.target.closest('button,a,input,label,summary')))return;
+  hideFeatureHint();
+}
+document.addEventListener('pointerdown',dismissOutsideHelp,true);
+// Keyboard and accessibility activation can send a click without pointerdown.
+document.addEventListener('click',dismissOutsideHelp,true);
 document.addEventListener('keydown',event=>{
+  if(event.key==='Escape')cancelHover();
   if(event.key==='Escape'&&activeHint){
     // A hover hint must not consume Escape meant for the open player.
     if(pinnedHint||!activeHint.closest('dialog[open]')){event.preventDefault();event.stopPropagation()}
@@ -691,7 +703,57 @@ function controlHint(element,detail,info=false){
   bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
 }
 const beamControl=$('wand-debug-observatory-beam');
-controlHint(beamControl,'Hold the mouse button and drag to swing the beam. Release to let go.');
+// Ethan: Pinned and More fold separately. Preserve the actual nodes, including
+// active charts and edits. The same stable names survive a Receiver update.
+const sectionKey=node=>node.dataset.section||node.id;
+const sections=[...document.querySelectorAll('details')].filter(sectionKey);
+const sectionState=()=>Object.fromEntries(sections.map(node=>[sectionKey(node),node.open]));
+const sectionStore='magic-wand.debug.sections.v1';
+function restoreSections(saved){
+  for(const node of sections){
+    const value=saved?.[sectionKey(node)];
+    if(typeof value==='boolean')node.open=value;
+  }
+}
+function rememberSections(){
+  try{sessionStorage.setItem(sectionStore,JSON.stringify(sectionState()));}catch{}
+}
+try{restoreSections(JSON.parse(sessionStorage.getItem(sectionStore)));}catch{}
+// Native disclosure handles Enter and Space. Observe the open attribute so
+// a burst of changes settles together, including reveals from a feature link.
+const disclosureObserver=new MutationObserver(rememberSections);
+for(const node of sections)disclosureObserver.observe(node,{attributes:true,attributeFilter:['open']});
+for(const [id,open] of [['collapse-all',false],['expand-all',true]]){
+  const button=$(id);
+  controlHint(button,open?'Show every section in this tab. Your settings stay the same.':'Fold every section in this tab. Readings and logging continue as before.');
+  button.addEventListener('click',()=>{
+    hideFeatureHint();
+    for(const node of sections)node.open=open;
+    // Battery history owns its refresh and session state. Use its disclosure
+    // only when available. Never touch the separate logging control.
+    if((!open||!$('battery').hidden)&&$('battery-history').hidden===open)$('battery-toggle').click();
+  });
+}
+for(const [selector,hint] of [
+  ['[data-section=pinned]','Show or hide pinned flags. Keep your order and session settings.'],
+  ['#sensor-trial','Compare sensor rates and battery use. Folding this section keeps your current rate.'],
+  ['[data-section=switches]','Show or hide live switch readings.'],
+  ['#r58','Show the button layout and live key readings.'],
+  ['#raw-gpio','Inspect the level and recent changes on each pin.'],
+  ['[data-section=motion]','See the Wand’s orientation, rotation speed and acceleration.'],
+  ['#button-activity-feed','Review recent button presses and releases.'],
+  ['[data-section=data]','Check how often readings arrive and how many were rejected.']
+])controlHint(document.querySelector(selector+' > summary'),hint);
+
+// The zone label, current action and power state come from the scene.
+// Read them on demand so the controls stay accurate after each visit.
+const zonePicker=document.querySelector('#zone-nav select'),skyIdle=$('sky-idle');
+controlHint($('zone-previous'),'Go back one zone. From Deep Space, go straight to the last numbered zone.');
+controlHint($('zone-next'),'Explore the next zone. After the last numbered zone, go back to Deep Space.');
+controlHint(zonePicker,'Jump straight to a zone. Choose Outside the universe to explore the white space beyond the sky.');
+bindFeatureHint(skyIdle,()=>[skyIdle.getAttribute('aria-label'),'Holding the beam wakes the sky. This only affects Debug View.']);
+controlHint(beamControl,()=>zonePicker.selectedIndex>0?beamControl.getAttribute('aria-label'):
+  'Hold the mouse button and drag to swing the beam. Hold a black hole to pull in the sky. Choose Outside the universe to go straight there.');
 // Keep help on hover, but clear the line of sight when the sky opens.
 beamControl.addEventListener('pointerdown',hideFeatureHint);
 beamControl.addEventListener('keydown',event=>{if(event.key===' ')hideFeatureHint();});
@@ -704,6 +766,23 @@ skyScroll.addEventListener('click',()=>{
   controls.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
 });
 controlHint($('source'),'The Receiver chooses the connection. USB takes priority when a data cable is available.',true);
+controlHint($('wand-options'),()=>$('wand-options').options.length<2?
+  'Only one Wand is listed. A second Wand will appear here when the Receiver finds it.':
+  'Choose a Wand to see its options. Your current Wand stays in use until you switch.');
+function wandHint(preference){
+  const picker=actions?.wandSelection,row=picker?.options?.find(item=>item.token===$('wand-options').value);
+  if(!row)return 'Waiting for Wand Receiver.';
+  if(actionsBusy||featureBusy||picker.locked)return picker.note||'Wait for the current change to finish.';
+  if(preference){
+    if(!row.known)return 'Use this Wand first so the Receiver can recognise it next time.';
+    return (row.preferred?'Clear the startup preference.':'Start with this Wand when several are plugged in.')+' Your current connection stays the same.';
+  }
+  if(row.selected)return 'The Receiver has already selected this Wand.';
+  if(picker.blocked||!row.available)return picker.note||'Wait until this Wand is available to switch.';
+  return (row.connected?'Switch to this Wand now.':'Try to reconnect to this Wand.')+' Your startup preference stays the same.';
+}
+controlHint($('wand-use'),()=>wandHint(false));
+controlHint($('wand-prefer'),()=>wandHint(true));
 controlHint($('routes'),'Shows what this Mac receives over each connection. Only one connection drives the pointer.',true);
 controlHint($('freshness'),'Time since this page last received readings. A sleeping Wand sends fewer updates.',true);
 for(const [id,text] of Object.entries({
@@ -718,9 +797,9 @@ const resetHelp=()=>featureUnknown?[unconfirmed]:!actions?.available?['Waiting f
 bindFeatureHint($('feature-reset'),resetHelp);
 controlHint($('flag-filter'),'Search More by feature, timing or effect. Try “delay” or “40 ms”.');
 controlHint($('flag-descriptions').parentElement,'Show how each feature in More works without hovering.');
-controlHint(document.querySelector('.more-flags > summary'),'Compare the other session settings, including older trials.');
+controlHint(document.querySelector('[data-section=more] > summary'),'Compare the other session settings, including older trials.');
 controlHint(document.querySelector('.feature-processing > summary'),'See how the delays overlap and which settings take priority.');
-controlHint(document.querySelector('#sensor-trial summary'),'See which readings count towards battery use at each rate.');
+controlHint(document.querySelector('#sensor-trial details summary'),'See which readings count towards battery use at each rate.');
 
 controlHint($('actions'),()=>!actions?.available?'Waiting for Wand Receiver.':actions.paused?'Resume pointer movement and Wand commands.':'Pause pointer movement, clicks, scrolling, HUD, screenshots and dictation commands. Live readings and any recording continue.');
 controlHint($('actions-notice'),'Wand actions are paused. The keys, touchpad and motion sensor still report readings.',true);
@@ -735,13 +814,14 @@ const batteryView=batteryPanel({controlHint,readDebug,setBlocked,setLabel,change
 for(const button of [$('battery-toggle'),...$('battery-history').querySelectorAll('button')]){
   button.addEventListener('click',()=>{cancelHover(button);hideFeatureHint();});
 }
+controlHint($('battery-graph'),'Point to a reading or use the left and right arrow keys to compare battery levels over time.');
 controlHint($('zero'),'Make this angle the starting point for the 3D view. Your pointer and the saved calibration stay the same.');
 controlHint($('enlarge-wand'),'Open a larger view of the Wand and its live rotation.');
 controlHint(document.querySelector('#wand-detail button[autofocus]'),'Return to the normal size view.');
 controlHint($('usb'),()=>navigator.serial?'Connect directly with a USB data cable.':'This browser does not support a direct USB connection.');
 controlHint($('ble'),()=>navigator.bluetooth?'Connect directly to a nearby Wand.':'This browser does not support a direct Bluetooth connection.');
 controlHint($('demo'),'See simulated readings without a Wand.');
-controlHint($('stop'),'Disconnect this page from the device or stop the demo.');
+controlHint($('stop'),()=>!state.connected&&!busy?'Connect a Wand or start the demo first.':'Disconnect this page from the device or stop the demo.');
 controlHint($('pause'),()=>demoPaused?'Resume simulated movement.':'Freeze the demo without disconnecting.');
 controlHint($('export'),()=>blocked($('export'))?'Waiting for readings to export.':'Download the readings held by this page.');
 for(const button of document.querySelectorAll('.demo-key'))controlHint(button,'Hold to simulate this key. Release to let go.');
@@ -762,6 +842,16 @@ const linkedHelp=flag=>flagLinks(flag).length?cardHelp(flag).filter(line=>line!=
 // Ethan: click the feature named in a badge to go to its card, open the group
 // it's in and blink twice. A link never changes a setting. — Claude Opus 5.6
 let revealed=null;
+// A copied link can arrive before the first Receiver poll builds the cards.
+// Reveal it once. A later poll must never undo a deliberate collapse.
+const linkedFeature=()=>location.hash.match(/^#feature-card-([a-z0-9-]+)$/i)?.[1];
+let pendingFeature=history.state?.wandDebug?null:linkedFeature();
+function followFeatureLink(){
+  if(!pendingFeature||!featureNodes.has(pendingFeature))return;
+  const id=pendingFeature;pendingFeature=null;
+  revealFeature(id);
+}
+window.addEventListener('hashchange',()=>{pendingFeature=linkedFeature();followFeatureLink();});
 function endReveal(){
   if(!revealed)return;
   revealed.observer.disconnect();clearTimeout(revealed.timer);
@@ -857,6 +947,17 @@ function attachVisual(node,status){
   status.append(slot);visualCards.set(node.flag.id,{node,slot});
   if(visuals)visuals.attach(slot,node);
 }
+function liveUsage(now){
+  return latestUsage?.session===localSession&&now-latestUsage.time<350?latestUsage.value:null;
+}
+// The optional sky reads the same Receiver snapshot as the cards, and only
+// while casting. No extra listener, polling, or state carried over on reconnect.
+const skyCanvas=document.querySelector('canvas[data-lair]');
+if(localMode&&skyCanvas)skyCanvas.wandBeam=now=>{
+  const current=actions?.available&&now-actionsReceived<3000;
+  const live=current&&actions.connected&&actions.ready&&state.fresh(now)&&!actions.paused;
+  return {settings:current?actions.features?.settings:null,usage:live?liveUsage(now):null};
+};
 function liveSample(now,firmware){
   const fresh=state.fresh(now)&&actions?.available&&actions.connected&&actions.ready&&now-actionsReceived<3000;
   if(!fresh)return {time:now};
@@ -869,7 +970,7 @@ function liveSample(now,firmware){
     tl:key('top-left'),tr:key('top-right'),bl:key('bottom-left'),br:key('bottom-right')};
   return {time:now,packet:state.latestMotion,motionTime:state.motionReceived,facts:actions.features,
     session:pins.rows,rows:pins.rows,inputs:contacts,usageTime:latestUsage?.time,pointerPath:actions.pointerPath,
-    usage:latestUsage?.session===localSession&&now-latestUsage.time<350?latestUsage.value:null,
+    usage:liveUsage(now),
     ...Object.fromEntries(Object.entries(contacts).map(([k,input])=>[k,active(input)]))};
 }
 // One setting, one receiver receipt. The preview and the live view both
@@ -1446,7 +1547,7 @@ function render(){
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
   if(firmware<15)setLabel('pin-summary',`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
   const hideLegacy=firmware>=15||(localMode&&firmware===null);
-  document.querySelector('.buttons').hidden=hideLegacy;
+  document.querySelector('[data-section=switches]').hidden=hideLegacy;
   $('count-note').hidden=hideLegacy||!localMode;
   for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
   renderR58(now,firmware);
@@ -1510,6 +1611,7 @@ function render(){
     }
   }
   if(localMode&&restoring)restoreDebug();
+  if(localMode&&pendingFeature&&!restoring)followFeatureLink();
 }
 
 // Keep the pinned Debug tab usable through a receiver replacement. Remember
@@ -1558,7 +1660,6 @@ function showUpdateRoom(revision,until=Date.now()+4300){
 const changingSettings=()=>featureBusy||actionsBusy||!!document.querySelector('dialog[open]');
 // Never write form values to the Receiver while recovering the page.
 // Each tab owns its own navigation state, including the current search.
-const sectionKey=node=>node.dataset.section||node.id;
 let checkingPage=false,retryAfter=0,failedRevision=null;
 function saveView(data){
   try{history.replaceState(data,'');return true;}catch{return false;}
@@ -1584,7 +1685,7 @@ async function reloadDebug(button=null){
         (!button&&(performance.now()-lastEditAt<4000||document.querySelector(':active'))))return;
   }
   const wandDebug={updatingUntil:target?roomDeadline:0,revision:target??pageRevision,x:scrollX,y:scrollY,focus:document.activeElement?.id,
-    sections:Object.fromEntries([...document.querySelectorAll('details')].filter(sectionKey).map(d=>[sectionKey(d),d.open])),
+    sections:sectionState(),
     graph:document.querySelector('.graph-selected')?.dataset.feature,
     filter:$('flag-filter').value,descriptions:$('flag-descriptions').checked};
   if(!saveView({...history.state,wandDebug})&&!button){
@@ -1654,10 +1755,7 @@ function restoreDebug(){
   const legacy=['battery','more','processing','input-details','history','technical'];
   if(view.open?.length===7)legacy.unshift('delay-budget');
   const saved=view.sections??Object.fromEntries(legacy.map((k,i)=>[k,view.open?.[i]]));
-  for(const node of document.querySelectorAll('details')){
-    const value=saved[sectionKey(node)];
-    if(typeof value==='boolean')node.open=value;
-  }
+  restoreSections(saved);
   $('flag-filter').value=view.filter;
   $('flag-descriptions').checked=view.descriptions;
   $('feature-flags-compact').classList.toggle('expanded',view.descriptions);

@@ -92,12 +92,12 @@ using namespace Adafruit_LittleFS_Namespace;
 // 22: use the core OTA reset for0.11.0; keep its flash protection out of DFU.
 // 24: use its peer-data service instead of assuming the old RAM/CRC order.
 // The separately prepared firmware-16 early-aim experiment is not included.
-static const char FIRMWARE[] = "wand-sense-29";
-static const uint32_t FIRMWARE_NUMBER = 29;
+static const char FIRMWARE[] = "wand-sense-30";
+static const uint32_t FIRMWARE_NUMBER = 30;
 // The image's own statement of its board and number. The receiver refuses a
 // package without exactly one, or for another board or number. Change the
 // number with FIRMWARE_NUMBER.
-static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;29";
+static const char WAND_IMAGE_MARKER[] = "WANDIMG1;xiao-nrf52840-sense;30";
 static const uint32_t DEBOUNCE_MS = 10;            // Same as the checked diagnostic sketch.
 static const uint32_t HOST_TIMEOUT_MS = 2000;      // Host heartbeat is every 500 ms.
 static const uint32_t HEARTBEAT_FRAME_MS = 250;    // Liveness while the sensor is quiet.
@@ -122,6 +122,7 @@ enum Transport : uint8_t { NONE = 0, USB_LINK = 1, BLE_LINK = 2 };
 static Transport session = NONE;
 static uint32_t hostAt = 0, offlineSince = 0, lastFrameAt = 0, lastBatteryAt = 0, sequence = 0;
 static bool stateDirty = false, sleepRequested = false, localDark = false; // sleepRequested: host Z only.
+static bool bootSweep = false; // Cold start only. Never restarts after losing the connection.
 static bool loadingBlink = false;                 // Offline after XU: the receiver is restarting; cycle the loading colours.
 static uint32_t loadingSince = 0;
 static uint32_t notReadySince = 0; // LED phase only: never used for input, link or power deadlines.
@@ -595,6 +596,7 @@ static void endSession(bool restarting) {
   nonceValid = false; // A challenge belongs to the session that asked for it.
   usbLength = bleLength = 0; usbDiscardLine = bleDiscardLine = false;
   session = NONE; offlineSince = millis(); localDark = false; chordPhase = 0;
+  bootSweep = false;
   loadingBlink = restarting; loadingSince = offlineSince; notReadySince = offlineSince;
   setIMUMode(0); clearMerged(); frameWanted = false;
   const WandRgb colour = restarting ? WAND_LOADING_COLOURS[0] : WAND_NOT_READY_WHITE;
@@ -824,6 +826,7 @@ static void command(const char *line, uint8_t length, Transport from) {
   if (c == 'M' && (length != 2 || line[1] < '0' || line[1] > '2')) return;
   if (session != from) {
     // A new host session: current state only, never queued edges or old motion.
+    bootSweep = false;
     session = from; clearMerged(); stateDirty = true; chordPhase = 0; localDark = false; loadingBlink = false; verifyBlink = false;
     lastBatteryAt = millis() - 10000; // Report the battery at once.
     probesDirty = true;               // And each replacement-loom input level (firmware 15).
@@ -887,7 +890,6 @@ void setup() {
   analogReference(AR_INTERNAL_3_0);
   analogReadResolution(12);
   notReadySince = now;
-  setLight(WAND_NOT_READY_WHITE.r, WAND_NOT_READY_WHITE.g, WAND_NOT_READY_WHITE.b);
 
   // 500 deg/s: measured fast sweeps clipped at the Puck's 245 deg/s setting
   // (286.7 deg/s full scale). The host still converts to Puck counts.
@@ -936,6 +938,11 @@ void setup() {
   offlineSince = millis();
   readBattery(); lastBatteryAt = millis();
   loadUpdateState(); // After Bluefruit.begin(), which also uses the internal file system.
+  bootSweep = !wokeFromOff && !verifyBlink;
+  notReadySince = millis();
+  const WandRgb first = verifyBlink ? WAND_FIRMWARE_MAGENTA :
+    (bootSweep ? wandBootColour(notReadySince, notReadySince) : WAND_NOT_READY_WHITE);
+  setLight(first.r, first.g, first.b);
   (void)*(volatile const char *)WAND_IMAGE_MARKER; // Keep the marker in the linked image.
 }
 
@@ -1013,7 +1020,7 @@ void loop() {
     // The Puck power policy's offline behaviour, kept on the board itself.
     // Any grip edge re-arms the offline timers and shows the disconnected light again.
     if (stateDirty) { stateDirty = false; offlineSince = now; if (chordPhase == 2) chordPhase = 0; if (localDark && !chordPhase) { localDark = false; notReadySince = now; setLight(WAND_NOT_READY_WHITE.r, WAND_NOT_READY_WHITE.g, WAND_NOT_READY_WHITE.b); } }
-    if (!chordPhase && buttonMask() == 7) { chordPhase = 1; chordAt = now; loadingBlink = false; verifyBlink = false; }
+    if (!chordPhase && buttonMask() == 7) { chordPhase = 1; chordAt = now; loadingBlink = false; verifyBlink = false; bootSweep = false; }
     if (!chordPhase && wandElapsed(now, offlineSince) >= OFFLINE_SLEEP_MS && !anyPhysical()) {
       chordPhase = 2; chordAt = now; loadingBlink = false; verifyBlink = false;
     }
@@ -1031,8 +1038,14 @@ void loop() {
       // setLight() writes the LED only when the colour changes (every 250 ms).
       const WandRgb colour = wandLoadingColour(now, loadingSince);
       setLight(colour.r, colour.g, colour.b);
+    } else if (bootSweep && !localDark) {
+      const WandRgb colour = wandBootColour(now, notReadySince);
+      setLight(colour.r, colour.g, colour.b);
+      if (wandElapsed(now, notReadySince) >= WAND_BOOT_SWEEP_MS) {
+        bootSweep = false; notReadySince = now;
+      }
     } else if (!localDark) {
-      // Neutral not-ready indication: boot, plain X, lost link or host timeout.
+      // Neutral not-ready indication: plain X, lost link or host timeout.
       // The existing one-minute dark, five-minute sleep and all input timing win.
       const WandRgb colour = wandNotReadyColour(now, notReadySince);
       setLight(colour.r, colour.g, colour.b);

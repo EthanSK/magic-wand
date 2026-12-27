@@ -93,9 +93,44 @@ final class WandVirtualPuck {
         return api?.invokeMethod("lightDemo", withArguments: [on])?.toBool() ?? false
     }
 
+    // One sample of actual posted distance, not raw gyro speed or cursor
+    // coordinates. The virtual device owns the light, including its fades.
+    private var activityLight = false
+    private var activitySample: (at:Double, travel:Double)?
+    func configureActivity(enabled:Bool, version:Int) {
+        guard !dead else {return}
+        activityLight = enabled && version != 1
+        activitySample = nil
+        _ = api?.invokeMethod("activityLight",withArguments:[activityLight,version != 1])
+    }
+    func sampleTravel(_ travel:Double, at now:Double) {
+        guard activityLight, !dead else {return}
+        guard let old=activitySample, now>=old.at, now-old.at<0.2, travel>=old.travel else {
+            activitySample=(now,travel);return
+        }
+        guard now-old.at>=0.04 else {return}
+        activitySample=(now,travel)
+        guard travel>old.travel else {return}
+        _ = api?.invokeMethod("pointerPace",withArguments:[(travel-old.travel)/(now-old.at)])
+    }
+    func hudLight(_ phase:String) {
+        guard activityLight, !dead else {return}
+        _ = api?.invokeMethod("hudLight",withArguments:[phase])
+    }
+
     func setPulseRate(voice: Bool, rate: Double) {
         guard !dead, rate.isFinite, rate >= 0 else {return}
         _ = api?.invokeMethod("pulseRate", withArguments: [voice ? "voice" : "scroll", rate])
+    }
+
+    /// A normalised brightness target, sampled only on the existing light clock.
+    func clearRecordingLevel() {
+        guard !dead else {return}
+        _ = api?.invokeMethod("recordingLevel", withArguments: [NSNull()])
+    }
+    func setRecordingLevel(_ level: Double) {
+        guard !dead, layeredRecording == true, level.isFinite, (0...1).contains(level) else { return }
+        _ = api?.invokeMethod("recordingLevel", withArguments: [level])
     }
 
     func setRecordingBrightness(_ percent: Int) {

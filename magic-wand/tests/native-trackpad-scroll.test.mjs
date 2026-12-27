@@ -171,6 +171,28 @@ for (released,phase) in [(true,NSEvent.Phase.ended),(false,.cancelled)] {
  precondition(events.map{$0.scrollingDeltaX}==[-3,2,0])
  precondition(b.posted.allSatisfy{$0.location==anchor} && !b.heldScroll.bannerSwipe)
 }
+// Latest amplifies a short flick on the banner only. Split the same motion
+// into many single-point updates, retaining exact distance and the anchor.
+for sign in [-1,1] {
+ for version in [0,3,4] {
+  for count in [1,32] {
+   let b=Harness();b.heldScroll.notificationVersion=version
+   b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
+   b.heldScroll.claimBanner()
+   precondition(b.heldScroll.startDrag(now:0.28))
+   b.nativeScroll.onCompletedHorizontal={_,_ in fatalError("banner reported as page navigation")}
+   for _ in 0..<count {
+    b.postHeldScroll(x:b.heldScroll.bannerSwipePixels(dx:sign*32/count),y:0,at:anchor)
+   }
+   b.finishMouseButtonHold(now:0.4,released:true)
+   let events=b.posted.map{NSEvent(cgEvent:$0)!}
+   let distance=events.map{Int($0.scrollingDeltaX)}.reduce(0,+)
+   precondition(distance == -sign*(version==3 ? 32:88))
+   precondition(events.first?.phase == .began && events.last?.phase == .ended)
+   precondition(b.posted.count==count+1 && b.posted.allSatisfy{$0.location==anchor})
+  }
+ }
+}
 // 5. Sideways then page scrolling in one hold: the swipe is cancelled before the first
 //    line event, so no history commits; a later sideways stroke begins a fresh gesture.
 let turn=Harness();turn.heldScroll.begin(now:0);turn.heldScrollAnchor=anchor

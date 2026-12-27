@@ -161,7 +161,8 @@
     // tick jumps to the current phase instead of replaying old brightnesses.
     // The old fade stays available for comparison. Use one phase for both
     // options. Switching the display must not restart the recording pulse.
-    // One red pulse per Agent Flow lap, with a ceiling for Crazy Mode.
+    // A quiet outline can take fourteen seconds per lap. Keep a recognisable
+    // recording beat even then. Zero or a stale feed restores the old cycle.
     // The existing light clock samples both channels. Integrate the old
     // speed before changing it so a mid-fade change never jumps or queues.
     function beat(hz) { return { at: 0, phase: 0, base: hz, hz: hz, until: 0 }; }
@@ -173,18 +174,77 @@
       b.at = now;
       return b.phase;
     }
+    // Keep only the latest loudness, never audio or a stream of readings.
+    // Input cannot light the LED or schedule work. The existing light clock
+    // samples this target after the recording state has won priority.
+    // Ethan: dim at rest, brighter as the actual pointer travels. No
+    // position history, and no additional timer or BLE writer. V1 preserves
+    // the old outline-driven recording pulse for session comparisons.
+    var meter, reactive = false, steadyVoice = false;
+    var pace = 0, paceUntil = 0, menuUntil = 0, menuCue = "", menuNext = 0;
+    function activityLight(enabled, steady) {
+      if (dead || (reactive === !!enabled && steadyVoice === !!steady)) return;
+      reactive = !!enabled; steadyVoice = !!steady;
+      pace = paceUntil = menuUntil = menuNext = 0;
+      if (voiceStarted !== undefined) sampleVoice();
+      sync();
+    }
+    function pointerPace(speed) {
+      if (!reactive || !feedbackAllowed() || !touchLightEnabled || priorTouch ||
+          !(padTouched || (previousMask & 1)) || typeof speed !== "number" || !isFinite(speed) || speed <= 0) return;
+      // Smooth saturation gives a small aim a little light and leaves
+      // headroom for a sweep. Four-point steps suppress near-identical writes.
+      pace = Math.round(48 * speed / (speed + 720)) / 48;
+      paceUntil = native.now() + 0.09;
+      sync();
+    }
+    function hudLight(kind) {
+      if (!reactive || !feedbackAllowed()) return;
+      var now = native.now(), chosen = kind === "choose" || kind === "activate" || kind === "release";
+      if (!chosen && kind !== "hover" && kind !== "navigate") return;
+      if (now < menuNext && (!chosen || menuCue === "choose")) return;
+      menuCue = chosen ? "choose" : "hover";
+      menuUntil = now + (chosen ? 0.14 : 0.085); menuNext = now + 0.18;
+      sync();
+    }
+    function recordingLevel(level) {
+      if (level === null) { meter = undefined; return true; }
+      if (dead || !layered || !G.wandHasTouchFollow || !G.wandRecording || voiceStarted === undefined ||
+          typeof level !== "number" || !isFinite(level) || level < 0 || level > 1) return false;
+      if (!meter) meter = {};
+      meter.target = level;
+      meter.at = native.now();
+      return true;
+    }
     function pulseRate(channel, speed) {
       if (dead || typeof speed !== "number" || !isFinite(speed) || speed < 0) return false;
       var voice = channel === "voice", now = native.now();
       if (voice ? voiceStarted === undefined : channel !== "scroll" || scrollStarted === undefined) return false;
+      // The Receiver sends zero on disabling activity pulses.
+      if (voice && speed === 0) meter = undefined;
       var b = voice ? redBeat : blueBeat;
       phase(b, now);
-      b.hz = speed === 0 ? b.base : voice ? Math.min(2.5, speed) : Math.min(2.5, 0.42 + speed / 55);
+      b.hz = speed === 0 ? b.base : voice ? Math.max(1, Math.min(2.5, speed)) : Math.min(2.5, 0.42 + speed / 55);
       b.until = now + (voice ? 2 : 1);
       return true;
     }
     function sampleVoice() {
       var now = native.now(), wave = (1 + Math.cos(2 * Math.PI * phase(redBeat, now))) / 2;
+      var calm = steadyVoice && layered && G.wandHasTouchFollow;
+      if (calm) wave = 0;
+      if (meter) {
+        var age = now - meter.at;
+        if (age >= 0.4) meter = undefined;
+        else {
+          // Follow syllables quickly and let them fade a little more slowly.
+          // A stale level fades to a steady, visible recording floor.
+          // The older version keeps its small beat in silence.
+          if (meter.shown === undefined) meter.shown = wave;
+          var change = meter.target - meter.shown;
+          meter.shown += change * (1 - Math.exp(-Math.max(0, now - voiceSampled) / (change > 0 ? 0.04 : 0.09)));
+          wave += (meter.shown - wave) * (calm ? 1 : 0.84) * Math.min(1, (0.4 - age) / 0.16);
+        }
+      }
       var ease = Math.max(0, now - voiceSampled) / 0.25;
       voiceTouch = padTouched ? Math.min(1, voiceTouch + ease) : Math.max(0, voiceTouch - ease);
       voiceSampled = now;
@@ -254,7 +314,7 @@
         }
         next[i] = value;
       }
-      var transient = now < mouseUntil || now < hudUntil || now < speechUntil;
+      var transient = now < paceUntil || now < menuUntil || now < mouseUntil || now < hudUntil || now < speechUntil;
       updatePulseClock(moving || transient ? 16 : pulsing ? VOICE_PULSE.stepMs : 0);
       writeLight(next);
     }
@@ -277,6 +337,16 @@
       var red = voice ? voiceRed : request ? CORNER_LIGHT["bottom-right"][0] : 0;
       var blue = scrolling ? scrollBlue : touchLightEnabled ?
         (click ? TOUCH_LIGHT.press[2] : padTouched ? TOUCH_LIGHT.touch[2] : 0) : fallback;
+      if (reactive) {
+        if (menu) green = left * (now >= menuUntil ? .53 : menuCue === "choose" ? 1 : .77);
+        if (!scrolling && touchLightEnabled && !priorTouch) {
+          if (!click && !padTouched) paceUntil = 0;
+          else if (now >= mouseUntil) {
+            var dim = TOUCH_LIGHT.touch[2] * 0.55;
+            blue = dim + (TOUCH_LIGHT.press[2] - dim) * (now < paceUntil ? pace : 0);
+          }
+        }
+      }
       // The optional upper keys retain their own acknowledgements. Drawing
       // owns the tip colour. During voice capture red always keeps its phase.
       var extra = corner.indexOf("top-") === 0 ? CORNER_LIGHT[corner] : cue;
@@ -296,6 +366,7 @@
     function layeredRecording(enabled) {
       if (dead || layered === !!enabled) return;
       layered = !!enabled;
+      if (meter) { meter = undefined; sampleVoice(); }
       sync();
     }
     function updatePulseClock(ms) {
@@ -362,7 +433,8 @@
       var scrolling = mode === "scroll" && feedbackAllowed() && lightDemoTimer === undefined;
       if (scrolling && scrollStarted === undefined) { scrollStarted = native.now(); startBeat(blueBeat, scrollStarted); sampleScroll(); }
       if (!scrolling) scrollStarted = undefined;
-      if (!feedbackAllowed()) mouseUntil = hudUntil = speechUntil = 0;
+      if (!feedbackAllowed()) mouseUntil = hudUntil = speechUntil = paceUntil = menuUntil = 0;
+      if (!G.hudOpen && !G.wandAppMode) menuUntil = menuNext = 0;
       if (voice) {
         if (voiceStarted === undefined) {
           stopClickLight();
@@ -379,7 +451,7 @@
         show(recording, true);
         return;
       }
-      if (voiceStarted !== undefined) { voiceStarted = undefined; if (!layered) clearCue(); }
+      if (voiceStarted !== undefined) { voiceStarted = meter = undefined; if (!layered) clearCue(); }
       var levels = [G.LED1.level, G.LED2.level, G.LED3.level].map(function (v) { return Math.max(0, Math.min(1, Number(v) || 0)); });
       if (pendingVoice && feedbackAllowed()) levels = [0, 0, mode === "mouse" ? 1 : 0];
       // Ethan: keep a dim version of the current mode, then brighten it while
@@ -556,10 +628,12 @@
 
     return {
       boot: boot, repl: repl, deliver: deliver, fire: fire, configurePointer: configurePointer, lightDemo: lightDemo, clickLight: clickLight,
-      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness, pulseRate: pulseRate, layeredRecording: layeredRecording,
+      shortenDragPressGuard: shortenDragPressGuard, touchLight: touchLight, cornerLight: cornerLight, drawingLight: drawingLight, recordingBrightness: recordingBrightness, pulseRate: pulseRate,
+      activityLight: activityLight, pointerPace: pointerPace, hudLight: hudLight,
+      recordingLevel: recordingLevel, layeredRecording: layeredRecording,
       holdSensor: function (on) { sensorHold = !!on; sendIMU(); },
       battery: function (volts, percent) { batteryVolts = volts; batteryPercent = percent; },
-      teardown: function () { clearCue(); updatePulseClock(0); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
+      teardown: function () { meter = undefined; clearCue(); updatePulseClock(0); stopClickLight(); stopLightDemo("CANCELLED"); dead = true; timers = {}; },
       state: function () { return { awake: device.awake, rate: device.sampleRate, imu: imuMode, light: lastLight, link: linkUp, ready: G.wandMotionReady === true }; },
       device: device
     };

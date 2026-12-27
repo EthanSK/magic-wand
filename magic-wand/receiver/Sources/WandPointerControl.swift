@@ -1343,6 +1343,9 @@ struct WandAimPath {
     // The averaged movement, how far it has turned, and how much there was.
     private var slowX=0.0,slowY=0.0,swing=0.0,weight=0.0
     var aimless:Bool {turns.count>=3 || abs(swing)>Self.spin*weight}
+    // A tiny stroke can turn around to correct an overshoot. Two returns
+    // within this window look like a slow sway. — GPT-6.3 Astra
+    var repeatedReturn:Bool {turns.count>=2}
     mutating func reset() {
         way=nil;forward=0;back=0;reach=0;clock=0;turns.removeAll(keepingCapacity:true)
         slowX=0;slowY=0;swing=0;weight=0
@@ -1388,6 +1391,24 @@ struct WandAimPath {
     }
 }
 
+/// Ethan wants distance to count even at a crawl. Keep signed travel over
+/// roughly the current 60 ms of aim so the direction can bend. A lone bump
+/// or a shake must never buy the next step. This only recognises movement,
+/// it never contributes distance to pointer output. — GPT-6.3 Astra
+private struct WandFineTravel {
+    private var dx=0.0,dy=0.0,path=0.0,peak=0.0
+    mutating func advances(x:Double,y:Double,seconds:Double,minimum:Double)->Bool {
+        let length=hypot(x,y)*seconds
+        guard length>0 else {self=Self();return false}
+        if dx*x+dy*y<0 {self=Self()}
+        let fade=exp(-seconds/0.060)
+        dx=fade*dx+x*seconds;dy=fade*dy+y*seconds
+        path=fade*path+length;peak=max(fade*peak,length)
+        let net=hypot(dx,dy)
+        return net>=minimum && net>=0.92*path && peak<=0.28*net
+    }
+}
+
 /// Ethan tried slow aim recovery and wanted it off, with "another feature flag
 /// that actually is what I want". So this never gives distance back later. It
 /// lets the real current step through when the hand is clearly aiming, sooner
@@ -1400,8 +1421,8 @@ struct WandAimPath {
 /// steers nothing and waits for nothing. Clicks and rest keep their own
 /// evidence. `admits` is V1: three turns of 40 degrees in a second count as a
 /// wander, and it steps aside, even partway round a slow curve. `follows` is
-/// the latest: it judges the whole path with WandAimPath instead.
-/// — Claude Opus 5.6
+/// the path check from V2. V3 also counts tiny coherent travel.
+/// — Claude Opus 5.6; GPT-6.3 Astra
 struct WandFreeAim {
     /// Seconds of movement that must agree before it counts as a new aim.
     private static let glance=0.023
@@ -1422,11 +1443,12 @@ struct WandFreeAim {
     // Latest only: the shape of the path, the usual speed of this aim, how long
     // it has led without the stillness check, and a curve at a brisker speed.
     private var shape=WandAimPath()
+    private var travel=WandFineTravel()
     private var aimPace=0.0,leadFor=0.0,cruising=false
     mutating func reset() {
         recent.removeAll(keepingCapacity:true);span=0;shake=0;watched=0
         aimedFor=0;trust=0;leading=false;netX=0;netY=0;path=0
-        shape.reset();aimPace=0;leadFor=0;cruising=false
+        shape.reset();aimPace=0;leadFor=0;cruising=false;travel=WandFineTravel()
     }
     private mutating func learn(_ speed:Double,seconds:Double) {
         watched+=seconds
@@ -1474,12 +1496,19 @@ struct WandFreeAim {
     }
     /// Latest. `confident` comes from the stillness check for the same reading.
     /// This can only add to its answer, and only this reading's own step.
-    mutating func follows(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool)->Bool {
+    mutating func follows(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool,
+                          slowStep:(x:Double,y:Double)?=nil)->Bool {
         guard seconds>0 else{return false}
         let limit=max(0.01,fastSpeed)
         let speed=hypot(x,y),fast=speed>=limit
         shape.observe(x:x,y:y,seconds:seconds,quick:speed>=2*limit)
         let aimless=shape.aimless,aimed=confident && !aimless
+        // Use the actual steps. A single spike leaves a smooth tail that
+        // could otherwise appear to be several independent contributions.
+        let progressing:Bool
+        if let step=slowStep,hypot(step.x,step.y)<Self.finePace {
+            progressing=travel.advances(x:step.x,y:step.y,seconds:seconds,minimum:0.00028) && !aimless && !shape.repeatedReturn
+        } else {travel=WandFineTravel();progressing=false}
         watch(x:x,y:y,speed:speed,seconds:seconds,aimed:aimed || fast)
         // How much of the last 60 ms or so went the same way, bends included.
         let onward=path>0 ? hypot(netX,netY)/path:0
@@ -1524,7 +1553,7 @@ struct WandFreeAim {
                 if starts && !bends {shape.reset()}
             }
         }
-        return leading || carried
+        return leading || carried || progressing
     }
     /// V1. `confident` and `wandering` come from the stillness check for the
     /// same reading. This can only add to its answer.
@@ -1569,18 +1598,25 @@ struct WandTapGuard:Equatable {
         // for continuous progress, including when it starts after a bump.
         // No timer, no speed escape and no replay of the protected travel.
         private var runX=0.0,runY=0.0,path=0.0,peak=0.0
-        private mutating func fineDrag(_ a:Double,_ b:Double)->Bool {
+        private var precise=WandFineTravel()
+        mutating func forgetFineTravel() {precise=WandFineTravel()}
+        private mutating func fineDrag(_ a:Double,_ b:Double,seconds:Double,distanceAim:Bool)->Bool {
             let step=hypot(a,b)
             if step>0.10 || a*runX+b*runY < 0 {
                 runX=0;runY=0;path=0;peak=0
             }
+            // Only below the pace at which 0.18 degrees could be reached
+            // before a tap ends. The faster click and drag rules stay intact.
+            if distanceAim && step*WandTripleClick.tapSeconds<0.18*seconds {
+                if precise.advances(x:a/seconds,y:b/seconds,seconds:seconds,minimum:0.0008) {return true}
+            } else {forgetFineTravel()}
             // One abrupt kick must not count as a head start.
             guard step<=0.10 else{return false}
             runX+=a;runY+=b;path+=step;peak=max(peak,step)
             let net=hypot(runX,runY)
             return net>=0.18 && net>=path*0.86 && peak<=net*0.26
         }
-        mutating func blocks(_ state:WandTapGuard?,x:Double,y:Double,dt:Double,version:Int=0)->Bool {
+        mutating func blocks(_ state:WandTapGuard?,x:Double,y:Double,dt:Double,version:Int=0,distanceAim:Bool=false)->Bool {
             guard let state else { self=Self();return false }
             if anchor != state.anchor {self=Self();anchor=state.anchor}
             if escaped {return false}
@@ -1593,7 +1629,7 @@ struct WandTapGuard:Equatable {
             // A press already owns selection, so a smaller reach is enough.
             let distance=state.repeating ? 2.4:8.0
             if version==1 {return true}
-            escaped=(version != 2 && state.repeating && fineDrag(a,b)) ||
+            escaped=(version != 2 && state.repeating && fineDrag(a,b,seconds:dt,distanceAim:distanceAim)) ||
                 (reach>=distance && reach-largest>=distance*0.5)
             return !escaped
         }
@@ -1652,9 +1688,9 @@ final class WandMotionFilter {
     /// onto the earlier aim line. Needs Holding still detection on its latest
     /// version, and slow aim recovery off. Switching it forgets everything.
     var hasFreeAimCorrections=false {didSet {if oldValue != hasFreeAimCorrections {reset()}}}
-    /// 1 is the original, which gave up partway round a slow curve. 2 is the
-    /// latest and follows the whole path. Anything else means the latest.
-    var freeAimVersion=2 {didSet {if oldValue != freeAimVersion {reset()}}}
+    /// V1 follows the first heading, V2 follows the curve and V3 also
+    /// recognises short precise travel at very low speed. — GPT-6.3 Astra
+    var freeAimVersion=3 {didSet {if oldValue != freeAimVersion {reset()}}}
     private var freeCorrections=WandFreeAim()
     // Keep smoothing's blocked contribution out of future pointer steps.
     // The shared signal still feeds HUD movement and click evidence.
@@ -1705,7 +1741,7 @@ final class WandMotionFilter {
               abs(v[11])==1,abs(v[12])==1 else{return false}
         values=v;reset();return true
     }
-    func reset(){steadying.reset();slowAim.reset();freeCorrections.reset();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
+    func reset(){steadying.reset();slowAim.reset();freeCorrections.reset();tapTravel.forgetFineTravel();blockedX=0;blockedY=0;fx=0;fy=0;ix=0;iy=0;meanSpeed=0;intentTime=0;slackX=0;slackY=0;fractionX=0;fractionY=0;directX=0;directY=0;smoothX=0;smoothY=0;postClickStillness.reset()}
     /// `freeAim`: nothing but the bare pointer owns this reading. Pass false for
     /// a mouse button, scroll, flick, open HUD or lifted thumb. It only affects
     /// slow aim recovery and free aim corrections, which this filter cannot rule
@@ -1745,7 +1781,10 @@ final class WandMotionFilter {
         let tunedX=max(-4095,min(4095,countX)),tunedY=max(-4095,min(4095,countY))
         let tunedHighY=stepY*v[2]*v[3]*(v[4]+(1-v[4])*blend*blend*(3-2*blend))*v[12]
         // Keep stop, wheel and HUD measurements independent of click protection.
-        let clickHeld=tapTravel.blocks(hasButtonJoltGuard ? tapGuard:nil,x:x,y:y,dt:dt,version:clickVersion)
+        let distanceAim=hasFreeAimCorrections && !hasSlowAimRecovery && freeAimVersion != 1 && freeAimVersion != 2
+        let fineSelection=distanceAim && path == .direct && !held && !applyStillness && !freeAim &&
+            hasDirectPointerStillnessRejection && stillnessVersion==0 && clickVersion==0 && dt<=Self.directMaxStep
+        let clickHeld=tapTravel.blocks(hasButtonJoltGuard ? tapGuard:nil,x:x,y:y,dt:dt,version:clickVersion,distanceAim:fineSelection)
         let filtering=path == .tuned && hasSenseFiltering && filteringVersion != 1
         guard path == .direct || filtering else {
             return .init(x:clickHeld ? 0:tunedX,y:clickHeld ? 0:tunedY,intent:active,angularX:x*v[11],angularY:y*v[12],highX:highX,stopX:tunedX,stopY:tunedY,
@@ -1807,7 +1846,8 @@ final class WandMotionFilter {
                 admitted=freeCorrections.admits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],
                     confident:aiming,wandering:postClickStillness.wandering)
             } else {
-                admitted=freeCorrections.follows(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],confident:aiming)
+                admitted=freeCorrections.follows(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],confident:aiming,
+                    slowStep:distanceAim ? (x,y):nil)
             }
             continuing=aiming || admitted
         } else {freeCorrections.reset()}
@@ -3168,7 +3208,7 @@ final class WandSustainedScroll {
         guard now.isFinite,now>=lastTick else{return}
         lastTick=now;fractionX=0;fractionY=0;initialX=0;initialY=0
     }
-    func tick(now:Double,pageUnitsPerLine:Double=1)->(x:Int32,y:Int32){
+    func tick(now:Double,pageUnitsPerLine:Double=1,fineStart:Bool=false)->(x:Int32,y:Int32){
         guard now.isFinite,now>=lastTick,pageUnitsPerLine.isFinite,pageUnitsPerLine>=1,pageUnitsPerLine<=1024 else{return (0,0)}
         let smoothPage=hasSmoothPageScroll && velocityY != 0
         let elapsed=now-lastTick
@@ -3217,6 +3257,11 @@ final class WandSustainedScroll {
         // Keep the original fast flick's bounded first wheel step. A reversal
         // only pays for its new direction, never for time spent turning.
         var dt=min(0.05,elapsed)
+        // Ethan: “on the first scroll it jumps and then it goes slow”.
+        // The initial signed unit already pays for the movement that qualified
+        // this slow stroke. Send one pixel now, without also charging for the
+        // time spent getting here. Later ticks use the original speed.
+        if fineStart && initialY != 0 {dt=0}
         if smoothPage && !startingPage {dt=min(elapsed,sentPixels ? 2*Self.smoothInterval:1.5*Self.wheelInterval)}
         if startingPage && summary.strokes>1 {
             dt=0
@@ -3290,6 +3335,8 @@ final class WandHeldScroll {
     var clickAtPress=false
     private(set) var targetsPress=false
     var hasFinePageScroll=false
+    var finePageVersion=0
+    private var startsFine=false
     // Ethan's "Direct" compares hand travel with the existing flick speeds.
     // Keep the same press, target and axis decisions. Only the page's source
     // of movement changes. macOS receives pixel deltas, never raw gyroscope
@@ -3324,9 +3371,14 @@ final class WandHeldScroll {
     var timerInterval:Double {sustained.hasSmoothPageScroll ? WandSustainedScroll.smoothInterval:WandSustainedScroll.wheelInterval}
     private(set) var lastStepWasFine=false
     // At 10 lines/s or below a whole-line wheel can pause for 100 ms or more.
-    // Preserve the first line and the motion classifier. Only divide later
-    // vertical steps; sideways swipes and diagonals keep their existing units.
+    // V1 kept the first line. Latest uses pixels from the first vertical step.
+    // Sideways swipes, diagonals and the large wheel keep their existing units.
     static let fineUnitsPerLine=WandSustainedScroll.pagePixelsPerLine
+    private var fineVerticalStep:Bool {
+        !sustained.hasSmoothPageScroll && sustained.velocityX==0 &&
+            abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=WandSustainedScroll.fineRate &&
+            (startsFine || ((hasFinePageScroll || sustained.preciseReturn) && sustained.hasPaidFirstLine))
+    }
     // Capture the owner at press time; opening a HUD later must not turn a
     // native release into an endpoint click. Written by GPT-6.1 Sol.
     private(set) var hasNativeMouseDrag=false
@@ -3352,10 +3404,30 @@ final class WandHeldScroll {
     var usesResizeCursor:Bool {resizeVersion != 1}
     var notificationVersion=0
     private(set) var reversesBanner=false
+    private var shortBannerSwipe=false
+    private var bannerTravel:Int64=0
     func claimBanner() {
         guard !dragging else{return}
         reversesBanner=notificationVersion==2
         bannerSwipe=notificationVersion != 1 && notificationVersion != 2
+        shortBannerSwipe=bannerSwipe && notificationVersion != 3
+        bannerTravel=0
+    }
+    // Ethan's “normal little flick” on a confirmed notification. Keep the
+    // first four points one-to-one for a small wobble, then send three swipe
+    // pixels per point. Measure from the anchor so backing up unwinds exactly
+    // the same distance, even with tiny samples at a high report rate.
+    func bannerSwipePixels(dx:Int)->Int32 {
+        guard bannerSwipe,dragging else{return 0}
+        let step=Int64(Int32(clamping:dx))
+        guard shortBannerSwipe else{return Int32(clamping:-step)}
+        func pixels(_ x:Int64)->Int64 {
+            let fine=min(4,max(-4,x))
+            return fine + 3*(x-fine)
+        }
+        let before=bannerTravel
+        bannerTravel+=step
+        return Int32(clamping:pixels(before)-pixels(bannerTravel))
     }
     var bannerSwipe=false
     private(set) var dragging=false
@@ -3419,6 +3491,7 @@ final class WandHeldScroll {
         guard sustained.summary.strokes==1,sustained.velocityX==0,
               sustained.velocityY != 0,!sustained.hasPaidFirstLine else{return 0}
         earlyVertical=repeating;moved=true;wheelTicks+=1
+        lastStepWasFine=fineVerticalStep
         return sustained.velocityY<0 ? -1:1
     }
     private(set) var earlyVertical=false
@@ -3452,6 +3525,7 @@ final class WandHeldScroll {
         targetsPress=clickAtPress && hasContextualMouseHold && !hasNativeMouseDrag && !hasExplicitMouseScroll
         self.hasContextualMouseHold=hasContextualMouseHold;self.hasNativeMouseDrag=hasNativeMouseDrag
         activeEarlyScrollVersion=earlyScrollVersion
+        startsFine=hasFinePageScroll && finePageVersion != 1
         self.hasExplicitMouseScroll=hasExplicitMouseScroll;active=true;started=now;confirmed=now
         self.scrollable=scrollable;self.resolving=resolving && scrollable;sustaining=sustain
         sustained.reset(now:now)
@@ -3631,11 +3705,10 @@ final class WandHeldScroll {
             }
             return (x,y)
         }
-        let legacyFine = !sustained.hasSmoothPageScroll && (hasFinePageScroll || sustained.preciseReturn) &&
-            sustained.velocityX==0 && sustained.hasPaidFirstLine &&
-            abs(sustained.velocityY)>0 && abs(sustained.velocityY)<=WandSustainedScroll.fineRate
-        let result=sustained.tick(now:now,pageUnitsPerLine:legacyFine ? Self.fineUnitsPerLine:pageUnitsPerLine)
-        lastStepWasFine=legacyFine || sustained.sentPixels
+        let fine=fineVerticalStep
+        let result=sustained.tick(now:now,pageUnitsPerLine:fine ? Self.fineUnitsPerLine:pageUnitsPerLine,
+                                  fineStart:fine && startsFine)
+        lastStepWasFine=fine || sustained.sentPixels
         // A release before the first wheel tick must still be a click.
         if beforeHold && !earlyIntent.horizontal && result.y != 0 {earlyVertical=true}
         if result.x != 0 || result.y != 0 {moved=true;wheelTicks+=1}
@@ -4580,7 +4653,8 @@ final class WandInputTiming {
 // Visuals listen to posted input. A renderer must never decide, delay,
 // redirect or synthesize movement. A nil sink costs no timer or work.
 protocol WandPointerFeedback: AnyObject {
-    func move(to point:CGPoint,dragging:Bool)
+    func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?)
+    func endSelection()
     func click(at point:CGPoint)
     func scroll(at point:CGPoint,x:Double,y:Double)
     func endScrollFeedback()

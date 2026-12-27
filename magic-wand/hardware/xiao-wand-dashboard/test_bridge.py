@@ -262,6 +262,10 @@ class BridgeTests(unittest.TestCase):
  def test_live_explanations_only_use_received_values(self):
   base=dict(pointerPosts=3,pointerTravel=3.5,follow=True,paused=False,recording=False,hud=False,pointerPath='direct')
   self.assertEqual(accepted_usage(base),base)
+  for kind in ('electricity','fire','nature','water','off'):
+   self.assertEqual(accepted_usage(dict(base,trailElement=kind,selection=True)),dict(base,trailElement=kind,selection=True))
+  for invalid in ('other',[],1,None):
+   self.assertEqual(accepted_usage(dict(base,trailElement=invalid,selection=1)),base)
   fields=dict(drag=False,verticalLock=True,ignoredSideways=4,scrollX=0,scrollY=-12.5)
   self.assertEqual(accepted_usage({**base,**fields,'position':[1,2]}),{**base,**fields})
   self.assertEqual(accepted_usage(dict(base,verticalLock=1,drag=0,ignoredSideways=-1,scrollX=True,scrollY=float("nan"))),base)
