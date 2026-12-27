@@ -1,0 +1,136 @@
+{
+  "primary": {
+    "archive": "f7fac1897e28f544a45237b24d6dddc5ed1610814dc15bdc0b76d0fd521b0973",
+    "fit": "52988500e50342b244dc92ba9ddab870289d67eda614702ee5fcf5eaf139c67e",
+    "guide": "bbd5659132e86e85cac204ad2b215a23704e5fa31fb4938a3d081077bd0df0fb",
+    "bearing_radius_-1_mm": 1.5824,
+    "wall_-1": {
+      "front post": {
+        "layers": 8,
+        "least_filled_mm": 1.8986,
+        "least_at_y_mm": 27.35,
+        "largest_gap_mm": 0.0002
+      },
+      "floor": {
+        "layers": 59,
+        "least_filled_mm": 1.5978,
+        "least_at_y_mm": 38.95,
+        "largest_gap_mm": 0.4617
+      },
+      "roof": {
+        "layers": 59,
+        "least_filled_mm": 1.5982,
+        "least_at_y_mm": 31.15,
+        "largest_gap_mm": 0.0
+      },
+      "diagonal": {
+        "layers": 27,
+        "least_filled_mm": 2.2944,
+        "least_at_y_mm": 31.95,
+        "largest_gap_mm": 0.2811
+      },
+      "key_window_0_radius_mm": 0.8909,
+      "key_window_1_radius_mm": 0.8909
+    },
+    "Bridge-1": 0.096,
+    "Overhang wall-1": 0.906,
+    "bearing_radius_1_mm": 1.5824,
+    "wall_1": {
+      "front post": {
+        "layers": 8,
+        "least_filled_mm": 1.898,
+        "least_at_y_mm": 27.55,
+        "largest_gap_mm": 0.005
+      },
+      "floor": {
+        "layers": 59,
+        "least_filled_mm": 1.5989,
+        "least_at_y_mm": 36.55,
+        "largest_gap_mm": 0.4609
+      },
+      "roof": {
+        "layers": 59,
+        "least_filled_mm": 1.597,
+        "least_at_y_mm": 31.55,
+        "largest_gap_mm": 0.0
+      },
+      "diagonal": {
+        "layers": 27,
+        "least_filled_mm": 2.2984,
+        "least_at_y_mm": 32.95,
+        "largest_gap_mm": 0.3151
+      },
+      "key_window_0_radius_mm": 0.8909,
+      "key_window_1_radius_mm": 0.8909
+    },
+    "Bridge1": 0.1192,
+    "Overhang wall1": 0.9498
+  },
+  "reopened": {
+    "archive": "92ee67eeb245c5188498acc2e27a78f3e2a5db82a1916bd29c61dd3e123ea588",
+    "fit": "52988500e50342b244dc92ba9ddab870289d67eda614702ee5fcf5eaf139c67e",
+    "guide": "bbd5659132e86e85cac204ad2b215a23704e5fa31fb4938a3d081077bd0df0fb",
+    "bearing_radius_-1_mm": 1.5824,
+    "wall_-1": {
+      "front post": {
+        "layers": 8,
+        "least_filled_mm": 1.8986,
+        "least_at_y_mm": 27.35,
+        "largest_gap_mm": 0.0002
+      },
+      "floor": {
+        "layers": 59,
+        "least_filled_mm": 1.5978,
+        "least_at_y_mm": 38.95,
+        "largest_gap_mm": 0.4617
+      },
+      "roof": {
+        "layers": 59,
+        "least_filled_mm": 1.5982,
+        "least_at_y_mm": 31.15,
+        "largest_gap_mm": 0.0
+      },
+      "diagonal": {
+        "layers": 27,
+        "least_filled_mm": 2.2944,
+        "least_at_y_mm": 31.95,
+        "largest_gap_mm": 0.2811
+      },
+      "key_window_0_radius_mm": 0.8909,
+      "key_window_1_radius_mm": 0.8909
+    },
+    "Bridge-1": 0.096,
+    "Overhang wall-1": 0.906,
+    "bearing_radius_1_mm": 1.5824,
+    "wall_1": {
+      "front post": {
+        "layers": 8,
+        "least_filled_mm": 1.898,
+        "least_at_y_mm": 27.55,
+        "largest_gap_mm": 0.0045
+      },
+      "floor": {
+        "layers": 59,
+        "least_filled_mm": 1.5989,
+        "least_at_y_mm": 36.55,
+        "largest_gap_mm": 0.4609
+      },
+      "roof": {
+        "layers": 59,
+        "least_filled_mm": 1.597,
+        "least_at_y_mm": 31.55,
+        "largest_gap_mm": 0.0
+      },
+      "diagonal": {
+        "layers": 27,
+        "least_filled_mm": 2.2984,
+        "least_at_y_mm": 32.95,
+        "largest_gap_mm": 0.3151
+      },
+      "key_window_0_radius_mm": 0.8909,
+      "key_window_1_radius_mm": 0.8909
+    },
+    "Bridge1": 0.1192,
+    "Overhang wall1": 0.9498
+  }
+}

@@ -97,5 +97,10 @@
     "id": "r137-paddle-held-down",
     "status": "evidence",
     "text": "On the fitted R137 the user reports the fixed plastic battery support pressing the paddle down and preventing full rise. The rectangular touch-board clips fit well. Preserve those clips. The exact contact point and force are unmeasured."
+  },
+  {
+    "id": "r139-free-return",
+    "status": "evidence",
+    "text": "The user found the R139 DFRobot free return better in hand. Retain that clearance. Click force and lift have not been measured."
   }
 ]

@@ -295,6 +295,16 @@ the first rod arc had no direct backing. A split extension on the waste
 pad backed every sampled centre on that arc in both slices. A physical
 peel test is still needed.
 
+For the [R140 net mount](hardware/carbon-rod-holders-r140-net-mount/),
+shortening the handle pattern changed the resistance to opening the pads.
+Compare both contact rows under the same rod diameter. Check twist from
+an outer key separately from how easily the sleeve slides on. Inspect
+the first courses below the deck across the full width as well as in
+the sleeve. A cropped path can hide the support at its other end.
+When checking the underside catches, sweep the entire plug through
+the released opening. Its round neck can catch the middle of a D-flat
+even if the keyed shaft and fully seated plug fit.
+
 ## Tiny corrections across a shake and the real cursor in a drawn selection
 
 In the 243 direct path, the quiet gate compared net travel to total travel

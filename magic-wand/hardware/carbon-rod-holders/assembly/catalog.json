@@ -1,6 +1,12 @@
 {
-  "current": "r139",
+  "current": "r140",
   "versions": [
+    {
+      "id": "r140",
+      "label": "R140 \u00b7 Two keys and fixed battery rails",
+      "guide": "../../carbon-rod-holders-r140-net-mount/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r139",
       "label": "R139 \u00b7 Two keys and fixed battery rails",

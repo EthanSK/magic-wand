@@ -5,7 +5,7 @@ import numpy as np
 from design137 import NEW,OUT,before,END,PIVOT
 from access137 import check_entry
 import plate137 as recipe
-from audit136 import verify_plate,holder,board_coords,post,paths,read,CARRIER
+from audit136 import verify_plate,holder,spring_check,board_coords,post,paths,read,CARRIER
 from audit126 import holder as footprint
 
 
@@ -26,8 +26,8 @@ def inspect(p,kind):
     return result
 
 
-def review(v,roles,ids,parts,folder,*,guide=NEW,reference=recipe.SOURCE):
-    result=holder(v,roles,ids,parts,folder,inspect=inspect,diamonds=[],reference=reference)
+def review(v,roles,ids,parts,folder,*,guide=NEW,reference=recipe.SOURCE,check_rod=spring_check):
+    result=holder(v,roles,ids,parts,folder,inspect=inspect,diamonds=[],reference=reference,check_rod=check_rod)
     rows=v[v[:,6]==ids[CARRIER]]
     frame=parts[CARRIER]
     x,y,z=board_coords(rows,frame)

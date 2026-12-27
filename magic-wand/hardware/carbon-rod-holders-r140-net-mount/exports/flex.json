@@ -1,0 +1,109 @@
+{
+  "guide": "bbd5659132e86e85cac204ad2b215a23704e5fa31fb4938a3d081077bd0df0fb",
+  "source": "7aea6b3793f7090ae69633e297b2db8b692d6d7052ab092826ef880dd9386c7d",
+  "handle": "beba0a341baf3e4cc5ec7cfeeae11d1d864d5e82314447ca5c767cdf15fbecf3",
+  "assumed_MPa": 2000.0,
+  "poisson": 0.38,
+  "external_diameter_mm": 8.0,
+  "physical_test": false,
+  "models": {
+    "R128": [
+      {
+        "pitch_mm": 0.5,
+        "elements": 9937,
+        "travel_mm": 0.08000000000000007,
+        "rows": 2,
+        "using_symmetry": true,
+        "pad_reaction_N": [
+          7.43,
+          7.32,
+          7.62,
+          7.24,
+          7.55
+        ],
+        "summed_reaction_N": 74.33,
+        "centring_offsets_mm": [
+          0.0018,
+          0.0013
+        ]
+      },
+      {
+        "pitch_mm": 0.4,
+        "elements": 19197,
+        "travel_mm": 0.08000000000000007,
+        "rows": 2,
+        "using_symmetry": true,
+        "pad_reaction_N": [
+          7.39,
+          7.58,
+          7.37,
+          7.52,
+          7.49
+        ],
+        "summed_reaction_N": 74.69,
+        "centring_offsets_mm": [
+          -0.0008,
+          -0.0021
+        ]
+      }
+    ],
+    "R140": [
+      {
+        "pitch_mm": 0.5,
+        "elements": 8473,
+        "travel_mm": 0.04999999999999982,
+        "rows": 2,
+        "using_symmetry": false,
+        "pad_reaction_N": [
+          8.41,
+          7.63,
+          7.95,
+          8.22,
+          7.47,
+          8.15,
+          7.57,
+          7.98,
+          7.9,
+          7.62
+        ],
+        "summed_reaction_N": 78.9,
+        "centring_offsets_mm": [
+          0.0008,
+          -0.0494,
+          -0.0002,
+          -0.0526
+        ]
+      },
+      {
+        "pitch_mm": 0.4,
+        "elements": 15791,
+        "travel_mm": 0.04999999999999982,
+        "rows": 2,
+        "using_symmetry": false,
+        "pad_reaction_N": [
+          7.85,
+          6.98,
+          7.69,
+          7.41,
+          7.15,
+          8.86,
+          7.85,
+          8.72,
+          8.32,
+          8.1
+        ],
+        "summed_reaction_N": 78.93,
+        "centring_offsets_mm": [
+          -0.0007,
+          -0.0474,
+          -0.0003,
+          -0.0523
+        ]
+      }
+    ]
+  },
+  "reaction_ratio": [
+    1.061,
+    1.057
+  ]
+}

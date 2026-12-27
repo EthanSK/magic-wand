@@ -12,7 +12,7 @@
   {
     "id": "rod-split",
     "status": "active",
-    "text": "Use an open ring that wraps nearly around the rod and flexes to provide friction grip on the actual rod diameter."
+    "text": "Use an open ring that wraps nearly around the rod and flexes to provide friction grip on the actual rod diameter. The full-wrap exceptions are lower-rod-net-grip and the two-key mount defined in rod-grip."
   },
   {
     "id": "lower-rod-grip",
@@ -27,7 +27,7 @@
   {
     "id": "lower-rod-net-grip",
     "status": "active",
-    "text": "For the lower slide-on grip after R124, make the grip slightly longer with a mostly open net around the full circumference. Close the long split for this sleeve only, using local flex to grip the tube gently. Keep comfortable rounded contact in either hand, durable printable strands and easy removal. Other rod mounts retain their split."
+    "text": "For the lower slide-on grip after R124, make the grip slightly longer with a mostly open net around the full circumference. Close the long split for this sleeve, using local flex to grip the tube gently. Keep comfortable rounded contact in either hand, durable printable strands and easy removal."
   },
   {
     "id": "lower-rod-finger-rests",

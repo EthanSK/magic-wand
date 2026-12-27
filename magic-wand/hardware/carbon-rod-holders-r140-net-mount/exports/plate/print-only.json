@@ -1,0 +1,25 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "f7fac1897e28f544a45237b24d6dddc5ed1610814dc15bdc0b76d0fd521b0973",
+  "file": "R140-Net-Mount-Key-Holder-A1-mini-PETG-print-only.3mf",
+  "sha256": "519499bca02a29a26804d93ac95e2cb18089c03f927ff91b08d744c50c2fc7c0",
+  "gcode_sha256": "6624d3ab3f9ff648c3919920539637a4988c0bedb547f3469876b83f0c564336",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "609b40f0d24074e43fc8ed3901424cec865644d005e298adcb1f9e7ea77b4d1e",
+    "layout.frame.json": "cce6c7b6b24c9233c68766dd77b9bd9a7557920caaf9ee06241e62837a37ec86",
+    "fit.json": "52988500e50342b244dc92ba9ddab870289d67eda614702ee5fcf5eaf139c67e"
+  }
+}

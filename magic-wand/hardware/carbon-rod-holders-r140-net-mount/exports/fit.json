@@ -1,0 +1,443 @@
+{
+  "guide": "bbd5659132e86e85cac204ad2b215a23704e5fa31fb4938a3d081077bd0df0fb",
+  "physical_fit_verified": false,
+  "hinge_mm": {
+    "click_end_to_button": 15.0268,
+    "button_to_top": 45.8697,
+    "button_to_axis": 41.7195,
+    "upper_edge_to_axis": 10.3495,
+    "electrode_end_to_axis": 31.6495
+  },
+  "unchanged": {
+    "sections": 326,
+    "max_delta_mm2": 1e-06,
+    "volume_delta_mm3": 0.0
+  },
+  "rod": {
+    "contacts_by_diameter": {
+      "7.8": [],
+      "7.95": [
+        [
+          22.749,
+          -162.09,
+          0.06188
+        ],
+        [
+          22.749,
+          54.09,
+          0.06184
+        ],
+        [
+          22.749,
+          126.0,
+          0.06153
+        ],
+        [
+          22.75,
+          -90.1,
+          0.0606
+        ],
+        [
+          22.75,
+          -17.9,
+          0.06062
+        ],
+        [
+          35.95,
+          -90.04,
+          0.06064
+        ],
+        [
+          35.95,
+          -17.96,
+          0.06068
+        ],
+        [
+          35.951,
+          -162.23,
+          0.06184
+        ],
+        [
+          35.951,
+          54.23,
+          0.06181
+        ],
+        [
+          35.952,
+          126.0,
+          0.06157
+        ]
+      ],
+      "8.0": [
+        [
+          22.751,
+          -89.98,
+          0.13773
+        ],
+        [
+          22.751,
+          -18.02,
+          0.13774
+        ],
+        [
+          22.752,
+          -161.99,
+          0.13904
+        ],
+        [
+          22.752,
+          53.99,
+          0.13899
+        ],
+        [
+          22.752,
+          126.0,
+          0.13932
+        ],
+        [
+          35.948,
+          -162.02,
+          0.13902
+        ],
+        [
+          35.948,
+          54.03,
+          0.13899
+        ],
+        [
+          35.948,
+          126.0,
+          0.13937
+        ],
+        [
+          35.949,
+          -89.99,
+          0.13773
+        ],
+        [
+          35.949,
+          -18.02,
+          0.13777
+        ]
+      ],
+      "8.05": [
+        [
+          22.749,
+          -90.03,
+          0.22605
+        ],
+        [
+          22.749,
+          -17.99,
+          0.22606
+        ],
+        [
+          22.75,
+          -162.04,
+          0.22693
+        ],
+        [
+          22.75,
+          54.05,
+          0.22688
+        ],
+        [
+          22.75,
+          126.0,
+          0.22771
+        ],
+        [
+          35.95,
+          126.0,
+          0.22787
+        ],
+        [
+          35.951,
+          -162.1,
+          0.22694
+        ],
+        [
+          35.951,
+          -90.03,
+          0.22602
+        ],
+        [
+          35.951,
+          -17.98,
+          0.22606
+        ],
+        [
+          35.951,
+          54.12,
+          0.2269
+        ]
+      ],
+      "8.1": [
+        [
+          22.751,
+          -162.0,
+          0.32415
+        ],
+        [
+          22.751,
+          -90.04,
+          0.32348
+        ],
+        [
+          22.751,
+          -17.98,
+          0.32349
+        ],
+        [
+          22.751,
+          54.01,
+          0.3241
+        ],
+        [
+          22.751,
+          126.0,
+          0.32486
+        ],
+        [
+          35.95,
+          -162.04,
+          0.32415
+        ],
+        [
+          35.95,
+          -90.05,
+          0.32344
+        ],
+        [
+          35.95,
+          -17.97,
+          0.32348
+        ],
+        [
+          35.95,
+          54.07,
+          0.32412
+        ],
+        [
+          35.95,
+          126.0,
+          0.32514
+        ]
+      ]
+    },
+    "sections": [
+      {
+        "y": 16.75,
+        "radius_mm": 4.2851
+      },
+      {
+        "y": 22.75,
+        "radius_mm": 3.947,
+        "radii_mm": [
+          3.947,
+          3.947,
+          3.9482,
+          3.9491,
+          3.9482
+        ]
+      },
+      {
+        "y": 35.95,
+        "radius_mm": 3.9468,
+        "radii_mm": [
+          3.948,
+          3.9468,
+          3.9493,
+          3.949,
+          3.9485
+        ]
+      },
+      {
+        "y": 41.95,
+        "radius_mm": 4.2606
+      }
+    ]
+  },
+  "catches": {
+    "rounded_locator": {
+      "undeformed_seat_mm3": 0.020267,
+      "closed_mm3": 0.0,
+      "catch_up_042_mm3": 0.145655,
+      "seat_down_010_mm3": 0.296207,
+      "release_mm": 0.57,
+      "free_length_mm": 7.7,
+      "root_strain_estimate_pct": 1.615,
+      "opening_intersection_mm3": 0.0,
+      "service_samples": 101,
+      "released_collision_mm3": 0.0,
+      "rigid_collision_mm3": 0.0,
+      "released_min_mm": 0.1077
+    },
+    "connector_locator": {
+      "undeformed_seat_mm3": 0.0,
+      "closed_mm3": 0.0,
+      "catch_up_042_mm3": 0.123654,
+      "seat_down_010_mm3": 0.288762,
+      "release_mm": 0.48,
+      "free_length_mm": 5.7,
+      "root_strain_estimate_pct": 2.482,
+      "opening_intersection_mm3": 0.0,
+      "service_samples": 101,
+      "released_collision_mm3": 0.0,
+      "rigid_collision_mm3": 0.0,
+      "released_min_mm": 0.11525
+    }
+  },
+  "solid_petg_g": {
+    "r139": {
+      "battery_frame_and_hinge": 3.15702,
+      "finger_and_rod": 1.44498,
+      "switch_banks": 1.6647,
+      "braces": 0.33619,
+      "central_deck": 2.96985,
+      "holder": 9.57274,
+      "paddle": 2.07313
+    },
+    "r140": {
+      "battery_frame_and_hinge": 3.39706,
+      "finger_and_rod": 1.34051,
+      "switch_banks": 1.6647,
+      "braces": 0.33619,
+      "central_deck": 2.96907,
+      "holder": 9.70754,
+      "paddle": 2.07313
+    }
+  },
+  "strokes_mm_down_up": {
+    "low": [
+      -0.8808,
+      1.6263
+    ],
+    "click": [
+      -0.8106,
+      1.496
+    ],
+    "middle": [
+      -0.562,
+      1.0347
+    ],
+    "black": [
+      -0.3487,
+      0.6388
+    ],
+    "upper": [
+      -0.2711,
+      0.4949
+    ]
+  },
+  "battery": {
+    "lengths_mm": {
+      "22": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1548,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 3.7615,
+          "entrance front roof": 3.122,
+          "entrance rear bed": 4.013,
+          "entrance rear roof": 3.3001
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -3.4
+      },
+      "23": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1548,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 5.7614,
+          "entrance front roof": 5.122,
+          "entrance rear bed": 6.013,
+          "entrance rear roof": 5.2996
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -2.4
+      },
+      "24": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1548,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 7.5049,
+          "entrance front roof": 7.0906,
+          "entrance rear bed": 7.6214,
+          "entrance rear roof": 7.2459
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -1.4
+      },
+      "25": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1548,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 7.7989,
+          "entrance front roof": 7.5732,
+          "entrance rear bed": 7.796,
+          "entrance rear roof": 7.5401
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": -0.4
+      },
+      "26": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1548,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 5.799,
+          "entrance front roof": 5.634,
+          "entrance rear bed": 5.799,
+          "entrance rear roof": 5.634
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": 0.6
+      },
+      "27": {
+        "edge_patches_mm2": {
+          "blind front bed": 7.1614,
+          "blind front roof": 6.522,
+          "blind rear bed": 7.1548,
+          "blind rear roof": 6.4202,
+          "entrance front bed": 3.799,
+          "entrance front roof": 3.634,
+          "entrance rear bed": 3.799,
+          "entrance rear roof": 3.634
+        },
+        "nominal_path_clearance_mm": 0.21,
+        "projection_mm": 1.6
+      }
+    },
+    "wire_corridor_mm": 0.71,
+    "pack_measured": false,
+    "pack_minima_mm": {
+      "cap": 1.41834,
+      "sensor": 1.49949,
+      "gravity_plug": 1.84,
+      "connector": 2.0,
+      "sensor_lead": 1.09,
+      "pin_clip": 2.0,
+      "hinge_pin": 2.0,
+      "carrier": 0.21
+    },
+    "slot_mm": [
+      12.3,
+      4.32
+    ]
+  },
+  "wire_gaps_mm": {
+    "plug": 0.245,
+    "op1_wire": 1.27399,
+    "housing": 0.495
+  },
+  "motion": "7b05330f7a21fff9fa2331907d146a158552cf9a11fc2c162f0de53800d0adad"
+}

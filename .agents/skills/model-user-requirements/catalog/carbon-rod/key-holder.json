@@ -7,12 +7,17 @@
   {
     "id": "rod-grip",
     "status": "active",
-    "text": "The real 8 mm rod must pass through without jamming, then grip snugly against rotation and sliding during use. Restore the earlier physically satisfactory grip geometry before the later loosening changes, resolving the reference from source and fitted evidence rather than enlarging the passage arbitrarily. For the R100 key and DFRobot end, increase grip on the rod only a touch as a precaution, keeping the click, hinge and board retention unchanged. On the next two-key holder, keep easy entry at both ends and funnel down to a slightly tighter flexible grip so hard key presses do not turn the holder on the rod. Keep it adjustable and removable."
+    "text": "The real 8 mm rod must pass through without jamming, then grip snugly against rotation and sliding during use. Restore the earlier physically satisfactory grip geometry before the later loosening changes, resolving the reference from source and fitted evidence rather than enlarging the passage arbitrarily. For the R100 key and DFRobot end, increase grip on the rod only a touch as a precaution, keeping the click, hinge and board retention unchanged. On the two-key holder, keep easy entry at both ends and funnel down to a slightly tighter flexible grip so hard key presses do not turn the holder on the rod. Keep it adjustable and removable. After R139 use the handle’s full wraparound diamond net on a short sleeve with two rows of five rounded spring contacts. Localise flex at the contacts and reinforce the solid connections to the key holder. Resist twisting and perceptible flex under off-centre key and DFRobot presses without increasing click effort."
   },
   {
     "id": "two-key-rod-rotation",
     "status": "evidence",
     "text": "The fitted two-key holder turns a little on the carbon rod when a key is pressed hard. Actual rod diameter, slip torque and printed interference have not been measured."
+  },
+  {
+    "id": "net-handle-rod-fit",
+    "status": "evidence",
+    "text": "At the R139 stage the user reported a tight fit of the recent netted handles on the shaft. The exact handle revision and forces were unmeasured. The shorter key-holder sleeve has not had that physical trial."
   },
   {
     "id": "r68-rod-result",

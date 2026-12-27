@@ -130,7 +130,8 @@ def spring_check(rows,frame):
     return data
 
 
-def holder(v,roles,ids,parts,folder,*,inspect=inspect_holder,diamonds=DIAMONDS,reference=SOURCE):
+def holder(v,roles,ids,parts,folder,*,inspect=inspect_holder,diamonds=DIAMONDS,reference=SOURCE,
+           check_rod=spring_check):
     result={}
     for kind,p in paths(v,roles,ids[CARRIER],parts[CARRIER]):
         result[kind]=inspect(p,kind)
@@ -143,7 +144,7 @@ def holder(v,roles,ids,parts,folder,*,inspect=inspect_holder,diamonds=DIAMONDS,r
                 assert not (core&(np.hypot(x-side*16.5,y-11.4)<1.34+r)).any()
                 assert (core&(abs(x-side*22.7)<1.)&(abs(y-12.7)<.6)).any()
     carrier=material(v,roles,ids[CARRIER])
-    result['rod_section_and_diameter_mm']=spring_check(carrier,parts[CARRIER])
+    result['rod_section_and_diameter_mm']=check_rod(carrier,parts[CARRIER])
     x,y,z=board_coords(carrier,parts[CARRIER])
     # Keep the working mouse switch locator holes and compare with both
     # prior sliced post diameters. Neither post is a DFRobot clip.

@@ -1,0 +1,198 @@
+{
+  "guide": "bbd5659132e86e85cac204ad2b215a23704e5fa31fb4938a3d081077bd0df0fb",
+  "source": "7aea6b3793f7090ae69633e297b2db8b692d6d7052ab092826ef880dd9386c7d",
+  "assumed_MPa": 2000.0,
+  "poisson": 0.38,
+  "force_N": 1.0,
+  "load_xy_mm": {
+    "left_key": [
+      -21.0,
+      0.0
+    ],
+    "right_key": [
+      21.0,
+      0.0
+    ],
+    "button": [
+      0.4,
+      -3.82
+    ],
+    "edge_left": [
+      -9.0,
+      -7.44
+    ],
+    "edge_right": [
+      9.0,
+      -7.44
+    ],
+    "black": [
+      0.0,
+      20.0
+    ]
+  },
+  "rod_diameter_mm": 8.0,
+  "no_slip": true,
+  "physical_test": false,
+  "models": {
+    "R139": [
+      {
+        "pitch_mm": 0.5,
+        "elements": 7899,
+        "discarded_fraction": 0.00038,
+        "tied_nodes": 764,
+        "deck_nodes": 666,
+        "cases": {
+          "left_key": {
+            "vertical_mm": 0.002762,
+            "roll_deg": -0.00736,
+            "pitch_deg": 0.00021
+          },
+          "right_key": {
+            "vertical_mm": 0.003303,
+            "roll_deg": 0.0081,
+            "pitch_deg": 0.00069
+          },
+          "button": {
+            "vertical_mm": 0.00027,
+            "roll_deg": 0.00056,
+            "pitch_deg": 0.00054
+          },
+          "edge_left": {
+            "vertical_mm": 0.000713,
+            "roll_deg": -0.00286,
+            "pitch_deg": 0.0005
+          },
+          "edge_right": {
+            "vertical_mm": 0.000999,
+            "roll_deg": 0.00377,
+            "pitch_deg": 0.00071
+          },
+          "black": {
+            "vertical_mm": 2.9e-05,
+            "roll_deg": 0.00014,
+            "pitch_deg": 3e-05
+          }
+        }
+      },
+      {
+        "pitch_mm": 0.4,
+        "elements": 14307,
+        "discarded_fraction": 0.000489,
+        "tied_nodes": 1141,
+        "deck_nodes": 1033,
+        "cases": {
+          "left_key": {
+            "vertical_mm": 0.002513,
+            "roll_deg": -0.00666,
+            "pitch_deg": 0.0002
+          },
+          "right_key": {
+            "vertical_mm": 0.002968,
+            "roll_deg": 0.00728,
+            "pitch_deg": 0.00064
+          },
+          "button": {
+            "vertical_mm": 0.000254,
+            "roll_deg": 0.00048,
+            "pitch_deg": 0.0005
+          },
+          "edge_left": {
+            "vertical_mm": 0.000663,
+            "roll_deg": -0.0026,
+            "pitch_deg": 0.00047
+          },
+          "edge_right": {
+            "vertical_mm": 0.000906,
+            "roll_deg": 0.00337,
+            "pitch_deg": 0.00066
+          },
+          "black": {
+            "vertical_mm": 2.7e-05,
+            "roll_deg": 0.0001,
+            "pitch_deg": 4e-05
+          }
+        }
+      }
+    ],
+    "R140": [
+      {
+        "pitch_mm": 0.5,
+        "elements": 8473,
+        "discarded_fraction": 0.000354,
+        "tied_nodes": 133,
+        "deck_nodes": 666,
+        "cases": {
+          "left_key": {
+            "vertical_mm": 0.011864,
+            "roll_deg": -0.02551,
+            "pitch_deg": 0.00448
+          },
+          "right_key": {
+            "vertical_mm": 0.011876,
+            "roll_deg": 0.02552,
+            "pitch_deg": 0.00429
+          },
+          "button": {
+            "vertical_mm": 0.003141,
+            "roll_deg": 0.00048,
+            "pitch_deg": 0.00492
+          },
+          "edge_left": {
+            "vertical_mm": 0.005517,
+            "roll_deg": -0.01096,
+            "pitch_deg": 0.00546
+          },
+          "edge_right": {
+            "vertical_mm": 0.0055,
+            "roll_deg": 0.01091,
+            "pitch_deg": 0.00538
+          },
+          "black": {
+            "vertical_mm": 0.000425,
+            "roll_deg": 0.0001,
+            "pitch_deg": 0.00161
+          }
+        }
+      },
+      {
+        "pitch_mm": 0.4,
+        "elements": 15791,
+        "discarded_fraction": 0.000443,
+        "tied_nodes": 196,
+        "deck_nodes": 1033,
+        "cases": {
+          "left_key": {
+            "vertical_mm": 0.010626,
+            "roll_deg": -0.02251,
+            "pitch_deg": 0.00408
+          },
+          "right_key": {
+            "vertical_mm": 0.010697,
+            "roll_deg": 0.0226,
+            "pitch_deg": 0.00432
+          },
+          "button": {
+            "vertical_mm": 0.002993,
+            "roll_deg": 0.0005,
+            "pitch_deg": 0.00472
+          },
+          "edge_left": {
+            "vertical_mm": 0.005105,
+            "roll_deg": -0.00958,
+            "pitch_deg": 0.00515
+          },
+          "edge_right": {
+            "vertical_mm": 0.005162,
+            "roll_deg": 0.00976,
+            "pitch_deg": 0.00525
+          },
+          "black": {
+            "vertical_mm": 0.000399,
+            "roll_deg": -6e-05,
+            "pitch_deg": 0.00152
+          }
+        }
+      }
+    ]
+  }
+}
