@@ -1,0 +1,310 @@
+{
+ "revision": "R142",
+ "part": "Rod_Comfort_Plug",
+ "author": "Opus 5.6",
+ "units": "mm",
+ "coordinates": "Tube end at z = 0, bore along +Z towards the keys",
+ "print_from_fitted": [
+  [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   -1.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   -1.0,
+   10.6
+  ]
+ ],
+ "wand_assembly_from_fitted": [
+  [
+   -1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   0.0,
+   0.0,
+   1.0,
+   -325.0
+  ],
+  [
+   0.0,
+   1.0,
+   0.0,
+   0.0
+  ]
+ ],
+ "files": {
+  "Rod_Comfort_Plug-assembly.stl": "54078bd74e8039fcc696d69fe1391ecc536091bbcdcf8c10fe911c430dd26d51",
+  "Rod_Comfort_Plug-print.stl": "1aab398831b80ed8c088f0dd9dfc5c1a046d3fa410b8b28f3bc6676c078b0596",
+  "Rod_Comfort_Plug-foot-print.stl": "96aee58e7fd1cb80f804c4a79b7871205776f2f32eda98f774520baa451ed81b"
+ },
+ "tube": {
+  "outside": 8.0,
+  "inside": 7.0,
+  "bore_measured": false
+ },
+ "fit": {
+  "box_mm": [
+   [
+    -9.5,
+    -9.5,
+    -13.0
+   ],
+   [
+    9.5,
+    9.5,
+    10.6
+   ]
+  ],
+  "volume_mm3": 2694.6,
+  "genus": 0,
+  "head_diameter_mm": 19.0,
+  "head_height_mm": 13.0,
+  "stem_mm": 10.6,
+  "end_arc_radius_mm": 14.86,
+  "side_arc_radius_mm": 4.2,
+  "largest_facet_turn_deg": 2.7,
+  "seat_on_tube_end_mm2": 8.08,
+  "bare_end_face_mm2": 11.78,
+  "stem_side_gap_mm": 0.2,
+  "pad_overlap_mm": 0.12,
+  "pad_heights_mm": [
+   [
+    7.18,
+    8.98
+   ],
+   [
+    2.02,
+    8.98
+   ],
+   [
+    7.18,
+    8.98
+   ]
+  ]
+ },
+ "route": {
+  "travel_mm": 10.6,
+  "most_overlap_on_the_way_mm": 0.12
+ },
+ "print": {
+  "layers": 118,
+  "floating_starts": 0,
+  "seat_overhang_mm": 0.66,
+  "largest_other_step_out_mm": 0.2,
+  "thin_area_mm2": 0.216,
+  "bed_ring_mm2": 17.01,
+  "print_height_mm": 23.6,
+  "top_layer_radii_mm": [
+   5.61,
+   5.09,
+   4.51,
+   3.82,
+   2.97,
+   1.72
+  ],
+  "solid_mass_g": 3.42,
+  "light_recipe_mass_g": 1.24
+ },
+ "foot": {
+  "joint_mm2": 3.94,
+  "first_layer_mm2": 514.9,
+  "diameter_mm": 26.0
+ },
+ "stem_sections": [
+  {
+   "z_mm": 0.5,
+   "area_mm2": 34.21,
+   "least_section_modulus_mm3": 28.21
+  },
+  {
+   "z_mm": 3.0,
+   "area_mm2": 35.01,
+   "least_section_modulus_mm3": 28.35
+  },
+  {
+   "z_mm": 5.0,
+   "area_mm2": 32.46,
+   "least_section_modulus_mm3": 24.39
+  },
+  {
+   "z_mm": 5.9,
+   "area_mm2": 22.81,
+   "least_section_modulus_mm3": 12.23
+  },
+  {
+   "z_mm": 6.7,
+   "area_mm2": 16.77,
+   "least_section_modulus_mm3": 6.97
+  },
+  {
+   "z_mm": 7.3999999999999995,
+   "area_mm2": 25.95,
+   "least_section_modulus_mm3": 20.64
+  },
+  {
+   "z_mm": 9.6,
+   "area_mm2": 22.27,
+   "least_section_modulus_mm3": 15.5
+  }
+ ],
+ "physical_fit_verified": false,
+ "spring_estimate": {
+  "modulus_MPa": 2000.0,
+  "poisson": 0.38,
+  "rigid_bore": true,
+  "friction_range": [
+   0.15,
+   0.35
+  ],
+  "runs": {
+   "0.21": [
+    {
+     "bore_mm": 6.9,
+     "pad_N": [
+      8.64,
+      6.29
+     ],
+     "all_pads_N": 21.23,
+     "peak_tension_MPa": 27.7,
+     "peak_across_layers_MPa": 8.1,
+     "slot_left_mm": 1.07,
+     "arm_to_post_mm": 0.4,
+     "contact_nodes": 37,
+     "elements": 16597,
+     "tube_MPa_ring_and_shell": [
+      117.3,
+      46.8
+     ],
+     "slide_N": [
+      3.2,
+      7.4
+     ]
+    },
+    {
+     "bore_mm": 7.0,
+     "pad_N": [
+      6.1,
+      4.39
+     ],
+     "all_pads_N": 14.89,
+     "peak_tension_MPa": 19.5,
+     "peak_across_layers_MPa": 5.7,
+     "slot_left_mm": 1.38,
+     "arm_to_post_mm": 0.49,
+     "contact_nodes": 36,
+     "elements": 16597,
+     "tube_MPa_ring_and_shell": [
+      82.6,
+      33.0
+     ],
+     "slide_N": [
+      2.2,
+      5.2
+     ]
+    },
+    {
+     "bore_mm": 7.1,
+     "pad_N": [
+      3.56,
+      2.54
+     ],
+     "all_pads_N": 8.64,
+     "peak_tension_MPa": 11.3,
+     "peak_across_layers_MPa": 3.3,
+     "slot_left_mm": 1.68,
+     "arm_to_post_mm": 0.57,
+     "contact_nodes": 35,
+     "elements": 16597,
+     "tube_MPa_ring_and_shell": [
+      48.2,
+      19.2
+     ],
+     "slide_N": [
+      1.3,
+      3.0
+     ]
+    }
+   ],
+   "0.14": [
+    {
+     "bore_mm": 6.9,
+     "pad_N": [
+      8.32,
+      5.99
+     ],
+     "all_pads_N": 20.3,
+     "peak_tension_MPa": 26.3,
+     "peak_across_layers_MPa": 7.0,
+     "slot_left_mm": 0.93,
+     "arm_to_post_mm": 0.46,
+     "contact_nodes": 78,
+     "elements": 55899,
+     "tube_MPa_ring_and_shell": [
+      112.7,
+      45.0
+     ],
+     "slide_N": [
+      3.0,
+      7.1
+     ]
+    },
+    {
+     "bore_mm": 7.0,
+     "pad_N": [
+      5.83,
+      4.15
+     ],
+     "all_pads_N": 14.13,
+     "peak_tension_MPa": 18.5,
+     "peak_across_layers_MPa": 4.9,
+     "slot_left_mm": 1.23,
+     "arm_to_post_mm": 0.55,
+     "contact_nodes": 75,
+     "elements": 55899,
+     "tube_MPa_ring_and_shell": [
+      78.8,
+      31.5
+     ],
+     "slide_N": [
+      2.1,
+      4.9
+     ]
+    },
+    {
+     "bore_mm": 7.1,
+     "pad_N": [
+      3.44,
+      2.42
+     ],
+     "all_pads_N": 8.27,
+     "peak_tension_MPa": 10.7,
+     "peak_across_layers_MPa": 2.9,
+     "slot_left_mm": 1.54,
+     "arm_to_post_mm": 0.63,
+     "contact_nodes": 74,
+     "elements": 55899,
+     "tube_MPa_ring_and_shell": [
+      46.4,
+      18.6
+     ],
+     "slide_N": [
+      1.2,
+      2.9
+     ]
+    }
+   ]
+  }
+ }
+}

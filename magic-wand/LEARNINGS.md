@@ -322,6 +322,15 @@ On both native slices the arm face starts on layer 5 above the layer 3
 pad. The clear layer between them allows removal. A path over that gap
 can sag even when its entire footprint has backing below.
 
+For an [R142-style tube plug](hardware/carbon-rod-holders-r142-round-plug/),
+check the very first ring at the flat seat. A layer can be connected through
+the centre while the outside line has no plastic underneath. On the original
+slice the first ring began outside the preceding stem perimeter. Two local
+0.78 mm lines at the normal layer height gave at least 0.11 mm of overlap
+around the first ring in both test slices. Verify the full circle, the spring
+openings and the peel layer again on the combined plate. The model cannot
+establish actual grip inside an unmeasured tube.
+
 ## Tiny corrections across a shake and the real cursor in a drawn selection
 
 In the 243 direct path, the quiet gate compared net travel to total travel

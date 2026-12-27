@@ -104,6 +104,28 @@ class KeyKitTests(unittest.TestCase):
                     kit.plan(guide,scope='keys')
                 keys.append(name)
 
+    def test_end_plug_is_an_extra_once(self):
+        name='R142_Rod_End'
+        data=json.loads(self.new.read_text())
+        trial=data['print_components']['grip'][0]
+        with self.assertRaises(ValueError):
+            kit.plan(self.new,extras=[name])
+        with TemporaryDirectory() as d:
+            guide=Path(d)/'guide.json'
+            data['print_components']['plug']=[name]
+            guide.write_text(json.dumps(data))
+            expected=kit.plan(self.new)
+            self.assertEqual(kit.plan(guide),expected)
+            self.assertEqual(kit.plan(guide,extras=[name,trial]),expected+[name,trial])
+            with self.assertRaises(ValueError):
+                kit.plan(guide,extras=[name,name])
+            with self.assertRaises(ValueError):
+                kit.check(guide,[self.full],extras=[name])
+            data['print_components']['plug']=[expected[0]]
+            guide.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                kit.plan(guide,extras=[expected[0]])
+
     def test_grips_are_optional(self):
         trial=json.loads(self.new.read_text())['print_components']['grip'][0]
         self.assertNotIn(trial,kit.plan(self.new))

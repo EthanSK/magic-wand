@@ -1,0 +1,27 @@
+{
+  "schema": "optional-parts-1",
+  "fixture": "qualification.3mf",
+  "fixture_sha256": "85e6fbf12a824d20eb25125b1d71a246b0a32904dd1d45883574f90b1f7ecf91",
+  "qualification": "checks.json",
+  "qualification_sha256": "1abbadd68d9380f41fab95cfe9e34d969519d63db14865178c2899d56695cff2",
+  "profile": "e243e1beba072361934c4a3ef85d37cda5c1f17675689771a7596d8d317837f5",
+  "sliced": "ae78bc3f96926a0db9eeff5c20b66756ee599e859ad1717eda93b25487f8276e",
+  "items": {
+    "R142_Rod_End": {
+      "file": "Rod_Comfort_Plug-assembly.stl",
+      "sha256": "54078bd74e8039fcc696d69fe1391ecc536091bbcdcf8c10fe911c430dd26d51",
+      "verified": true,
+      "label": "OPUS5.6 R142",
+      "height_mm": 23.6,
+      "envelope": [
+        -15.0,
+        -11.3,
+        15.0,
+        11.3
+      ],
+      "gap_mm": 6.0,
+      "grams": 5,
+      "seconds": 2400
+    }
+  }
+}

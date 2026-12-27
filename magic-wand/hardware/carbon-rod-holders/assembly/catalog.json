@@ -1,6 +1,12 @@
 {
-  "current": "r141",
+  "current": "r142",
   "versions": [
+    {
+      "id": "r142",
+      "label": "R142 \u00b7 Rounded rod plug",
+      "guide": "../../carbon-rod-holders-r142-round-plug/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r141",
       "label": "R141 \u00b7 Two keys, net mount and braced hinge",

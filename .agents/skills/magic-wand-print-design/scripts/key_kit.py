@@ -43,8 +43,11 @@ def plan(guide, *, scope='wand', only=None, extras=()):
     holder = [*keys, *components['battery']]
     full = [*holder, *components['xiao'], *components['cable']]
     extra_names = list(extras)
-    if Counter(extra_names)-Counter(components.get('grip',())):
-        raise ValueError('Only actual grip trials can accompany the kit')
+    # The rounded rod plug goes with the next print once. Neither it nor
+    # the sleeve trials can replace a required fitting or become recurring.
+    allowed = [*components.get('grip', ()), *components.get('plug', ())]
+    if Counter(extra_names)-Counter(allowed) or set(extra_names).intersection(full):
+        raise ValueError('Use only the optional grips or rod plug from this assembly')
     if only is not None:
         # Some archived guides deliberately describe one replacement only.
         # They are never evidence of a complete key holder.
@@ -176,7 +179,7 @@ if __name__=='__main__':
     parser.add_argument('--receipt',type=Path,help='Compare the selected print files with an existing checked kit')
     parser.add_argument('--scope',choices=['keys','wand'],default='wand')
     parser.add_argument('--only',action='append',help='Explicitly requested part, repeat for each')
-    parser.add_argument('--extra',action='append',default=[],help='Selected trial sleeve')
+    parser.add_argument('--extra',action='append',default=[],help='Selected trial sleeve or rod plug')
     args = parser.parse_args()
     guide = args.guide or current()
     opts = dict(scope=args.scope,only=args.only,extras=args.extra)

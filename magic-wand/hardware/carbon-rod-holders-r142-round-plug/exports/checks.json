@@ -1,0 +1,173 @@
+{
+  "guide": "abb0467e6a4ad9475fd42d34120c3150f521fc25a85a529a03501b704ac46af2",
+  "layout": "85e6fbf12a824d20eb25125b1d71a246b0a32904dd1d45883574f90b1f7ecf91",
+  "physical_fit_verified": false,
+  "control_only": "Test_only_10mm_square",
+  "geometry": "a969da5467114420845832b56301145ba620f3fbd1c1e05bd3abff56fb2bfc7e",
+  "primary": {
+    "gcode": "49c7218f7fca9329125539dcd9cb91169ffc5e23be35250c0279b3384cd79650",
+    "weight": {
+      "model_g": 2.31678,
+      "total_g": 4.16,
+      "features_g": {
+        "Bottom surface": 0.09703,
+        "Bridge": 0.0116,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.16294,
+        "Gap infill": 0.00056,
+        "Inner wall": 0.75376,
+        "Internal solid infill": 0.29218,
+        "Outer wall": 0.48062,
+        "Overhang wall": 0.00396,
+        "Prime tower": 1.76606,
+        "Sparse infill": 0.4075,
+        "Top surface": 0.10663
+      }
+    },
+    "sections": {
+      "R142_Rod_End": {
+        "layers": 118,
+        "credit": "OPUS5.6 R142",
+        "narrow_islands": 0,
+        "least_join_mm2": 9.2,
+        "bounds_mm": [
+          -14.65,
+          -10.773,
+          14.65,
+          10.75
+        ],
+        "contact_mm2": 516.23,
+        "label_layers": [
+          3,
+          4
+        ],
+        "label_cells": {
+          "samples": 220,
+          "matches": [
+            220,
+            220,
+            220,
+            220
+          ]
+        },
+        "seat_support_mm": [
+          0.113,
+          0.554
+        ],
+        "peel_mm": 0.2,
+        "peel_clearance_mm": 2.054,
+        "spring_layers": 19,
+        "relief_layers": 2,
+        "pad_radii_mm": [
+          3.619,
+          3.614,
+          3.62
+        ],
+        "seat_layer": 54,
+        "seat_join_mm2": 34.59,
+        "seat_step_mm": 0.65,
+        "outer_diameter_mm": 18.99,
+        "top_layer_area_mm2": 9.3
+      }
+    },
+    "footprint": {
+      "R142_Rod_End": {
+        "layers": 118,
+        "contact_mm2": 516.23,
+        "with_brim_mm2": 516.23,
+        "second_layer_join_mm2": 435.21,
+        "floating": []
+      },
+      "Test_only_10mm_square": {
+        "layers": 5,
+        "contact_mm2": 101.29,
+        "with_brim_mm2": 101.29,
+        "second_layer_join_mm2": 101.15,
+        "floating": []
+      }
+    }
+  },
+  "reopened": {
+    "gcode": "49c7218f7fca9329125539dcd9cb91169ffc5e23be35250c0279b3384cd79650",
+    "weight": {
+      "model_g": 2.31678,
+      "total_g": 4.16,
+      "features_g": {
+        "Bottom surface": 0.09703,
+        "Bridge": 0.0116,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.16294,
+        "Gap infill": 0.00056,
+        "Inner wall": 0.75376,
+        "Internal solid infill": 0.29218,
+        "Outer wall": 0.48062,
+        "Overhang wall": 0.00396,
+        "Prime tower": 1.76606,
+        "Sparse infill": 0.4075,
+        "Top surface": 0.10663
+      }
+    },
+    "sections": {
+      "R142_Rod_End": {
+        "layers": 118,
+        "credit": "OPUS5.6 R142",
+        "narrow_islands": 0,
+        "least_join_mm2": 9.2,
+        "bounds_mm": [
+          -14.65,
+          -10.773,
+          14.65,
+          10.75
+        ],
+        "contact_mm2": 516.23,
+        "label_layers": [
+          3,
+          4
+        ],
+        "label_cells": {
+          "samples": 220,
+          "matches": [
+            220,
+            220,
+            220,
+            220
+          ]
+        },
+        "seat_support_mm": [
+          0.113,
+          0.554
+        ],
+        "peel_mm": 0.2,
+        "peel_clearance_mm": 2.054,
+        "spring_layers": 19,
+        "relief_layers": 2,
+        "pad_radii_mm": [
+          3.619,
+          3.614,
+          3.62
+        ],
+        "seat_layer": 54,
+        "seat_join_mm2": 34.59,
+        "seat_step_mm": 0.65,
+        "outer_diameter_mm": 18.99,
+        "top_layer_area_mm2": 9.3
+      }
+    },
+    "footprint": {
+      "R142_Rod_End": {
+        "layers": 118,
+        "contact_mm2": 516.23,
+        "with_brim_mm2": 516.23,
+        "second_layer_join_mm2": 435.21,
+        "floating": []
+      },
+      "Test_only_10mm_square": {
+        "layers": 5,
+        "contact_mm2": 101.29,
+        "with_brim_mm2": 101.29,
+        "second_layer_join_mm2": 101.15,
+        "floating": []
+      }
+    }
+  }
+}

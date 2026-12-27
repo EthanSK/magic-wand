@@ -21,32 +21,38 @@ def slice_pair(work):
     reslice(first, work / 'reopened')
 
 
+def grip_section(item, rows, folder):
+    """Run the same identity and fit checks when a plate has other additions."""
+    fit = read(OUT / 'fit.json')
+    stock = read(OUT / 'stock.json')
+    assert sha(OUT / stock['fixture']) == stock['fixture_sha256']
+    assert sha(OUT / stock['qualification']) == stock['qualification_sha256']
+    key = item['id']
+    variant = TRIALS[key]
+    section = fit['grips'][key]
+    assert sha(OUT / 'stock.json') == item['manifest']
+    assert sha(OUT / section['file']) == item['mesh'] == section['sha256']
+    centre = np.array([item['x'], item['y']])
+    proof = check_grip(variant, rows, centre, folder / key)
+    assert proof['credit'] == credit(key)
+    assert proof['contacts'] == 10 and proof['narrow_islands'] == 0
+    assert proof['least_join_mm2'] > 0 and proof['gauges']['full_gauge_clear']
+    return proof
+
+
 def appended_sections(offer, archive, names):
     """For a different main project, call this on each fully checked archive."""
     result = {}
-    fit = read(OUT / 'fit.json')
-    stock = read(OUT / 'stock.json')
     assert offer['extras'] and set(names) == (
         set(offer['main']['objects']) | {p['id'] for p in offer['extras']})
     assert set(offer['main']['objects']).isdisjoint(TRIALS)
-    assert sha(OUT / stock['fixture']) == stock['fixture_sha256']
-    assert sha(OUT / stock['qualification']) == stock['qualification_sha256']
     raw, ids = program(archive)
     assert set(ids) == set(names)
     points, roles, _ = checks.q.extrusion_points(raw, .07)
     for item in offer['extras']:
         key = item['id']
-        variant = TRIALS[key]
-        section = fit['grips'][key]
-        assert sha(OUT / 'stock.json') == item['manifest']
-        assert sha(OUT / section['file']) == item['mesh'] == section['sha256']
         rows = material(points, roles, ids[key])
-        centre = np.array([item['x'], item['y']])
-        proof = check_grip(variant, rows, centre, archive.parent / key)
-        assert proof['credit'] == credit(key)
-        assert proof['contacts'] == 10 and proof['narrow_islands'] == 0
-        assert proof['least_join_mm2'] > 0 and proof['gauges']['full_gauge_clear']
-        result[key] = proof
+        result[key] = grip_section(item, rows, archive.parent)
     assert len(result) == len(offer['extras'])
     return result
 

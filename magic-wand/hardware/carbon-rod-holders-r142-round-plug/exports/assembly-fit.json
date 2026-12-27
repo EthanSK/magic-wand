@@ -1,0 +1,46 @@
+{
+  "rod_end_y_mm": -325.0,
+  "stock_length_mm": 500,
+  "nominal_diameters_mm": [
+    7.0,
+    8.0
+  ],
+  "grip_clearance_mm": {
+    "3x85": 208.5,
+    "4x85": 208.5,
+    "3x97": 196.5,
+    "4x97": 196.5,
+    "3x109": 184.5,
+    "4x109": 184.5
+  },
+  "viewer": {
+    "grips": 6,
+    "poses": 1908,
+    "seat": [
+      -1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      -325,
+      0,
+      1,
+      0,
+      0
+    ]
+  },
+  "hinge_mm": {
+    "click_end_to_button": 15.0268,
+    "button_to_top": 45.8697,
+    "button_to_axis": 41.7195,
+    "upper_edge_to_axis": 10.3495,
+    "electrode_end_to_axis": 31.6495
+  },
+  "guide": "abb0467e6a4ad9475fd42d34120c3150f521fc25a85a529a03501b704ac46af2",
+  "file": "Rod_Comfort_Plug-assembly.stl",
+  "sha256": "54078bd74e8039fcc696d69fe1391ecc536091bbcdcf8c10fe911c430dd26d51",
+  "physical_fit_verified": false,
+  "volume_mm3": 2694.5561
+}
