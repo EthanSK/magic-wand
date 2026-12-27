@@ -1,0 +1,3 @@
+interface:
+  display_name: "Magic Wand Feature Flags"
+  short_description: "Add, version and verify Magic Wand feature flags"

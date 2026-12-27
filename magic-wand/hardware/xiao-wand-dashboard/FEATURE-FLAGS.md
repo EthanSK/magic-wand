@@ -1,5 +1,7 @@
 # Feature flags
 
+For developers, read and follow [Magic Wand feature flags](../../../.agents/skills/magic-wand-feature-flags/SKILL.md) before adding or revising a control. That skill owns defaults, placement, versions, help and release checks. This guide explains how the controls work.
+
 The main cards include pointer and drag controls, the current scrolling curve
 and features that can delay movement. Use ? for an explanation or click
 a chart to see the input up close. The switch controls On and Off. A version menu compares earlier
