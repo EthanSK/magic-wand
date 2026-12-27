@@ -232,6 +232,8 @@ struct WandSettingsFacts: Equatable {
     var calibrationSummary: String? = nil
     var recalibrationUnavailable: String? = nil
     var picker=WandPicker()
+    /// Agent Flow's switch for showing the recording fire at the Mac's own pointer.
+    var recordingFire = false
 }
 
 enum WandSettingsConnection: Equatable {
@@ -293,9 +295,17 @@ struct WandSettingsState: Equatable {
         return 0
     }
 
+    /// Agent Flow can show the recording fire with no Wand at all, so the choices that
+    /// shape that fire can't ask for one. Every other trail choice still does. — Claude Opus 5.6
+    private static let fireSettings: Set<WandSetting> = [.pointerTrail, .trailMix, .trailLength, .cinematicSpells]
+    private func worksWithoutWand(_ setting: WandSetting) -> Bool {
+        facts.recordingFire && Self.fireSettings.contains(setting)
+    }
+
     /// Why a setting can't change right now, in words shown under its control.
     /// nil means it can. These choices keep their saved value while unavailable. — Claude Opus 5.5
     func unavailableReason(_ setting: WandSetting) -> String? {
+        if worksWithoutWand(setting) { return nil }
         switch setting {
         case .stillnessVersion, .freeAimVersion, .filteringVersion, .upwardAimVersion, .releaseVersion, .earlyScrollVersion, .nativeCurveVersion, .clickVersion, .brakeVersion, .relativeBrakeVersion, .autoClickVersion, .smoothPageVersion, .resizeVersion, .notificationVersion, .finePageVersion, .controlDragVersion, .shortcutVersion, .activityVersion, .touchLightVersion, .rainbowVersion, .pointerTrailVersion: return "Use the version menu in Debug."
         case .sensorRate: return "Use the session buttons in Debug."
@@ -350,7 +360,7 @@ struct WandSettingsState: Equatable {
         }
         if (setting == .touchLight || setting == .layeredRecording || setting == .automaticCalibration || setting == .singleHoldResize || setting == .op1Aim) && facts.touchOnly != true {return "Needs a touch-pad Sense wand."}
         if setting == .swapBottomKeys && facts.roleButtonHeld {return "Release both bottom keys first."}
-        if !facts.isSense && ![.flickScroll,.orientationCompensation,.reviewAxisGestures,.wandGuide].contains(setting) {return "Needs a Sense wand."}
+        if !facts.isSense && !worksWithoutWand(setting) && ![.flickScroll,.orientationCompensation,.reviewAxisGestures,.wandGuide].contains(setting) {return "Needs a Sense wand."}
         return nil
     }
 

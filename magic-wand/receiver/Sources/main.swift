@@ -247,6 +247,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let controls = WandControlTransport()
     let context = WandContextListener()
     let recording = WandRecordingState(cache:support.appendingPathComponent("recording-state.json"))
+    let recordingFire = WandRecordingFire()
     var recordingPointerPaused=false
     var recordingRestoreFollow:Bool?
     var restFollow=WandRestFollowMemory()
@@ -438,7 +439,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             self.selectedReviewMode=mode
             self.setWandShortcut(mode)
         }
-        context.onScreenshotChange = {[weak self] active in self?.setScreenshotActive(active)}
+        context.onScreenshotChange = {[weak self] active in
+            self?.setScreenshotActive(active)
+            // Take the fire out of the picture now, not at the next status check.
+            self?.refreshTrailPresence()
+        }
         // The held Switch App chooser starts or ends: a fresh cumulative
         // stream; Agentic Mouse rebases on its first sample, so nothing jumps
         // or replays. (The log key keeps its historical DOTTED name.)
@@ -481,12 +486,26 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         lastTrusted = AXIsProcessTrusted()
         setupOptionsMenu()
         refreshFeatureFlags()
+        // The saved trail settings are in place, so the first answer is a true one.
+        recordingFire.onChange = { [weak self] in
+            guard let self else { return }
+            self.refreshTrail()
+            // Magic Trail's settings can now be used without a Wand, or no longer can.
+            self.settings.stateMayHaveChanged()
+            log("RECORDING_FIRE", self.recordingFire.enabled ? "on" : "off", self.recordingFire.capturing ? "recording" : "quiet")
+        }
+        recordingFire.start(status: fireStatus)
         log("STARTED", ProcessInfo.processInfo.processIdentifier, "ACCESSIBILITY", lastTrusted)
         if CommandLine.arguments.contains("--request-permissions") {
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
         }
-        manager = CBCentralManager(delegate: self, queue: WandInputLane.shared.bluetoothCallbacks)
+        // With no device configured, Magic Trail can draw for Agent Flow without
+        // starting a Bluetooth session. Keep explicit permission setup available.
+        if deviceSettings.isConfigured || CommandLine.arguments.contains("--request-permissions")
+            || CommandLine.arguments.contains("--permissions-only") {
+            manager = CBCentralManager(delegate: self, queue: WandInputLane.shared.bluetoothCallbacks)
+        }
         if isSense { connect() }
         heartbeat = WandRunLoop.commonTimer(interval: 5, repeats: true) { [weak self] _ in
             guard let self else { return }
@@ -494,10 +513,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let trusted = AXIsProcessTrusted()
             if self.lastTrusted != trusted { self.lastTrusted = trusted; log("ACCESSIBILITY", trusted); self.status() }
             self.recording.refresh()
+            self.recordingFire.refresh(recording: self.recording.isRecording)
             self.refreshFeatureFlags()
             self.requestBattery()
             self.status()
-            if !self.ready && (self.isSense || (self.manager.state == .poweredOn && self.device == nil)) { self.connect() }
+            if !self.ready && (self.isSense || (self.manager?.state == .poweredOn && self.device == nil)) { self.connect() }
             self.readActionRequest()
             self.readSettingsRequest()
             self.readFirmwareUpdateRequest()
@@ -928,10 +948,26 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private var trailAllowed: Bool {
         isSense && ready && !restoring && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer && !deskSleep.sleeping
     }
+    /// Agent Flow's switch puts the same fire at the Mac's own pointer. A Wand that is
+    /// asleep, away or missing makes no difference. Every other rule still counts, and
+    /// Magic Trail's own settings still decide how it looks. — Claude Opus 5.6
+    private var desktopFire: Bool {
+        recordingFire.burning && debugControlFlags[.pointerTrail] == true && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer
+    }
+    /// What Agent Flow's settings say when the fire can't show. The two oldest preview
+    /// trails never had a recording fire.
+    private var fireStatus: WandRecordingFire.Status {
+        guard debugControlFlags[.pointerTrail] == true,
+              ![1, 2].contains(settings.sessionNumber(.pointerTrailVersion, otherwise: 0)) else { return .trailOff }
+        if trailMix.recording == 0 { return .fireOff }
+        return actionPause.paused ? .paused : .ready
+    }
 
     func refreshTrail() {
         let enabled = isSense && debugControlFlags[.pointerTrail] == true
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
+        // Previews 1 and 2 have no recording fire, so Agent Flow has no use for them.
+        let shows = enabled || (recordingFire.enabled && debugControlFlags[.pointerTrail] == true && preview != 1 && preview != 2)
         controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true,
@@ -940,7 +976,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
                                 natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview == 10))
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
+        let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
@@ -964,13 +1000,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
         }
-        active.configure(allowed:trailAllowed, recording:recording.isRecording,
-                        touching:pointerInputPolicy.touched == true, mix:mix, liftedUntil:until, hud:hudSession || context.isActive,
-                        showStats:debugControlFlags[.spellStats] == true)
+        // With the switch on, the fire follows Agent Flow's microphone, so a paused
+        // recording has none. The lights and dashboard keep their own recording state.
+        // Without a working Wand, an old touch or an open HUD can't hold the fire back.
+        let desktop = desktopFire, allowed = trailAllowed
+        let touching = desktop ? allowed && pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime)
+                               : pointerInputPolicy.touched == true
+        active.configure(allowed:allowed, recording:recordingFire.enabled ? recordingFire.capturing : recording.isRecording,
+                        touching:touching, mix:mix, liftedUntil:until,
+                        hud:(!desktop || allowed) && (hudSession || context.isActive), showStats:debugControlFlags[.spellStats] == true, desktop:desktop)
     }
 
     func status() {
         refreshTrailPresence()
+        recordingFire.report(fireStatus)
         refreshConnectionTitle()
         let traceState=reviewTrace.status
         let firmwareStatus: [String: Any] = isSense ? senseUpdateStatus : [:]
@@ -3612,6 +3655,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         cancelPointerInterpolation()
         experimentTimer?.invalidate();experimentTimer=nil;experiment.stop()
         stopPointerObservation()
+        recordingFire.stop()
         sendReview(review.cancel());reviewTimer?.invalidate();reviewTimer=nil
         dwell.follow(false);dwellTimer?.invalidate();dwellTimer=nil;probeTimer?.invalidate();probeTimer=nil
         pendingRecenter?.invalidate();pendingRecenter=nil;endScreenshot(reason:"receiver stopped",contextActive:false,forgetPress:true)

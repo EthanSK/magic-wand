@@ -812,6 +812,31 @@ final class WandPointerTrail {
     private var appAction: (time: Double, point: CGPoint?)?
     private var lastInput: Double?
     private var clearOnFrame = false
+    // Agent Flow's switch lends this fire to the Mac's own pointer while its
+    // microphone is on, with or without a Wand. `allowed` still means the Wand
+    // may draw. With the switch off, `desktop` is false and none of this runs.
+    //
+    // There is one fire, and the newest input owns it. A thumb moving the Wand
+    // takes it, and the next mouse or trackpad movement takes it back. The
+    // frame that draws the fire also reads the pointer, so there is no event to
+    // wait for and no reading while nothing burns. — Claude Opus 5.6
+    private var desktop = false, sparking = false
+    private var live: Bool { allowed || desktop }
+    private var followsMac: Bool { desktop && recording && !reducedMotion && !(touching && lastInput != nil) }
+    /// AppKit's own coordinates. A replay supplies its own.
+    var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
+    // The Mac's pointer takes over. Paint already on the glass dries as usual.
+    private func handOver() {
+        lastInput = nil; appAction = nil; selecting = nil; wandPoint = nil
+    }
+    // A settled fire paints 30 times a second. Let its timer wake no more often
+    // than that, and bring it straight back for a movement, a touch or a stop.
+    private var resting = false
+    private func rouse() {
+        guard resting else { return }
+        resting = false
+        DispatchQueue.main.async { [weak self] in self?.timer?.fireDate = Date() }
+    }
     // Main thread. Real pointer positions only. Never extrapolate a fast turn.
     // A change of element belongs to the last real Wand point. It never
     // animates the pointer itself or holds a click for a visual transition.
@@ -849,21 +874,22 @@ final class WandPointerTrail {
         streams = WandLightStreams(anchored: !single && !travelling, charged: self.charged, expanding: self.expanding, jet: self.jet, elemental: self.elemental, closeSpray: self.selection, stories: self.stories)
     }
 
-    func configure(allowed: Bool, recording: Bool, touching: Bool, mix: WandTrailMix, liftedUntil: Double = 0, hud: Bool = false, showStats: Bool = false) {
+    func configure(allowed: Bool, recording: Bool, touching: Bool, mix: WandTrailMix, liftedUntil: Double = 0, hud: Bool = false, showStats: Bool = false, desktop: Bool = false) {
         guard anchored else {return}
         lock.lock()
         let now = ProcessInfo.processInfo.systemUptime
-        let wasLit = plume(at: now) != nil
+        let wasLit = followsMac || plume(at: now) != nil, wasLive = live, lives = allowed || desktop
         let old = WandTrailElement.pointer(recording: self.recording, hud: self.hud, mix: self.mix)
         self.liftedUntil = liftedUntil
         self.showStats = stories && showStats
         self.hud = elemental && hud
-        let burning = allowed && recording && mix.recording > 0 && !(stories && hud && mix.hud > 0)
+        let burning = lives && recording && mix.recording > 0 && !(stories && hud && mix.hud > 0)
         // A real recording edge, independent of HUD visibility. Closing
         // the menu or getting the next level must not re-ignite the cursor.
         let catching = stories && configured && !confirmedVoice && burning
         confirmedVoice = recording
-        if !burning { sparkAt = nil }
+        if !burning { sparkAt = nil; sparking = false }
+        let changed = self.touching != touching || self.recording != burning
         if self.touching != touching {
             // Lifting and re-entering the pad starts a new stroke at the
             // current pointer. A previous fast sweep must not light a tap.
@@ -871,28 +897,35 @@ final class WandPointerTrail {
         }
         if !burning || touching != self.touching { firePoint = nil }
         if !burning { redLight = nil }
-        let start = jet && allowed && (!configured || !self.allowed)
-        let purge = configured && (self.allowed && !allowed || self.mix != mix)
+        let start = jet && lives && (!configured || !wasLive)
+        let purge = configured && (wasLive && !lives || self.mix != mix)
+        // The Wand has gone to sleep or left. The fire stays with the Mac.
+        if self.allowed && !allowed && desktop { handOver(); redLight = nil }
         self.recording = burning; self.touching = touching; self.mix = mix
-        self.allowed = allowed; configured = true
+        self.allowed = allowed; self.desktop = desktop; configured = true
         if purge {
-            let keepOwner = jet && allowed ? wandPoint : nil, stamp = lastInput
+            let keepOwner = jet && lives ? wandPoint : nil, stamp = lastInput
             discard()
             if let keepOwner { wandPoint = keepOwner; lastInput = stamp }
-            if jet && allowed { clearOnFrame = awake }
+            if jet && lives { clearOnFrame = awake }
             else { DispatchQueue.main.async { [weak self] in self?.clear() } }
         }
+        if changed || purge { rouse() }
         if start { DispatchQueue.main.async { [weak self] in self?.prepareDisplays() } }
         // A lift can follow a long pause. Queue the edge even if the main
         // thread is about to go to sleep, but never queue repeated heartbeats.
-        if catching && !reducedMotion, let p = wandPoint, touching || now < liftedUntil {
+        if catching && followsMac {
+            // Only the main thread asks where the pointer is. It does so as it draws.
+            sparking = true
+            send(.plume)
+        } else if catching && !reducedMotion, let p = wandPoint, touching || now < liftedUntil {
             sparkAt = (p, now)
             send(.plume)
         } else if stories && allowed && mix.trailTransitions && !purge && wandPoint != nil &&
                     (touching || now < liftedUntil) &&
                     old != .pointer(recording: burning, hud: self.hud, mix: mix) {
             send(.plume)
-        } else if (!wasLit || purge) && plume(at: now) != nil { send(.plume) }
+        } else if (!wasLit || purge) && (followsMac || plume(at: now) != nil) { send(.plume) }
         lock.unlock()
     }
 
@@ -921,12 +954,22 @@ final class WandPointerTrail {
     // or scroll that left no movement in the pointer origin history.
     func externalPointer(at time: Double) {
         lock.lock()
-        guard let lastInput, time >= lastInput else { lock.unlock(); return }
+        guard let lastInput, time >= lastInput else {
+            if desktop { rouse() }
+            lock.unlock(); return
+        }
+        if desktop && recording && !reducedMotion {
+            // Agent Flow asked for the fire to stay with whichever pointer moves.
+            handOver()
+            if awake { rouse() } else { send(.plume) }
+            lock.unlock(); return
+        }
         discard()
         // Erase at the next paint boundary. This coalesces rapid handovers,
         // never flushes a transaction on the input lane and never wipes a
         // newer stroke queued between handover and the next display tick.
         clearOnFrame = awake
+        rouse()
         lock.unlock()
     }
     deinit {
@@ -944,33 +987,53 @@ final class WandPointerTrail {
         guard selection else { return }
         lock.lock()
         selecting = nil
+        rouse()
         lock.unlock()
     }
 
     func move(to point: CGPoint, dragging: Bool, selectionOrigin: CGPoint? = nil) {
-        let now = ProcessInfo.processInfo.systemUptime, memory = 0.045
+        let now = ProcessInfo.processInfo.systemUptime
         lock.lock(); defer { lock.unlock() }
-        guard !anchored || (allowed && !reducedMotion) else {return}
+        guard !anchored || (live && !reducedMotion) else {return}
         // Keep just the latest actual post for the display. Slow selection
         // must remain visible even too far apart to make a continuous beam.
-        if selection {
+        if selection && allowed {
             if dragging, let from = selectionOrigin, from != point, mix.drag > 0 {
                 if selecting == nil { selectionStroke &+= 1 }
                 selecting = SelectionPoint(from: from, tip: point, at: now, stroke: selectionStroke)
             } else { selecting = nil }
         }
+        // With no thumb on the pad, the fire already follows the Mac's pointer,
+        // and this post moved it. Drawing it here as well would draw it twice.
+        if desktop && !touching {
+            lastInput = now
+            if followsMac {
+                if jet { wandPoint = point }
+                rouse()
+                return
+            }
+        }
+        stroke(to: point, dragging: dragging, now: now, wand: true)
+    }
+    // Call under the lock. `wand` is a post from the Wand. Otherwise it is the
+    // Mac's pointer as this frame found it, and it needs no thumb on a pad.
+    private func stroke(to point: CGPoint, dragging: Bool, now: Double, wand: Bool) {
+        let memory = 0.045
         let wait = max(0, now - lastAt), dx = point.x - lastPoint.x, dy = point.y - lastPoint.y
         let distance = hypot(dx, dy)
-        guard distance > 0 || lastAt == 0 || selecting != nil else { return }
+        guard distance > 0 || lastAt == 0 || (wand && selecting != nil) else { return }
         // A pause, a recentre or another mouse is not a stroke across the screen.
         let broke = wait > Self.strokeGap || distance > (charged && wait < 0.055 ? 850 : 420)
         // A fading sum, not distance / time: Bluetooth can deliver two moves at once.
         let keep = broke ? 0 : CGFloat(exp(-wait / memory)), add = broke ? 0 : 1 / CGFloat(memory)
         pace = pace * keep + distance * add
         flowX = flowX * keep + dx * add; flowY = flowY * keep + dy * add
-        lastPoint = point; lastAt = now; lastInput = now
-        if jet { wandPoint = point }
-        else if recording && (touching || dragging) { firePoint = point }
+        lastPoint = point; lastAt = now
+        if wand {
+            lastInput = now
+            if jet { wandPoint = point }
+            else if recording && (touching || dragging) { firePoint = point }
+        }
         let strength: CGFloat
         if anchored {
             // Ethan wants a little more light as he slows down, and nothing
@@ -980,7 +1043,7 @@ final class WandPointerTrail {
             // correction within a small button deserves only a hairline.
             // Reversing a few pixels repeatedly cannot charge a long sweep.
             let fade = exp(-wait / 0.18)
-            if broke || level == 0 || !touching {
+            if broke || level == 0 || (wand && !touching) {
                 painting = false; sweepX = 0; sweepY = 0
             } else {
                 sweepX = sweepX * fade + dx; sweepY = sweepY * fade + dy
@@ -1043,13 +1106,13 @@ final class WandPointerTrail {
     }
     private func discard() {
         forgetRange()
-        lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; selecting = nil; redLight = nil
+        lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; sparking = false; selecting = nil; redLight = nil
         inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0; painting = false
         scrollPower = 0; lastWheel = 0; sweepX = 0; sweepY = 0
     }
     func reset() {
         lock.lock()
-        configured = false; recording = false
+        configured = false; recording = false; desktop = false
         discard()
         lock.unlock()
         if Thread.isMainThread { clear() } else { DispatchQueue.main.async { [weak self] in self?.clear() } }
@@ -1066,7 +1129,7 @@ final class WandPointerTrail {
         }
         if inbox.count >= 128 { inbox.removeFirst(64) }
         inbox.append(event)
-        guard !awake, !posted else { return }
+        guard !awake, !posted else { rouse(); return }
         posted = true
         DispatchQueue.main.async { [weak self] in self?.wake() }
     }
@@ -1075,7 +1138,7 @@ final class WandPointerTrail {
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         lock.lock()
         if anchored { reducedMotion = still }
-        posted = false; awake = !still && !inbox.isEmpty
+        posted = false; resting = false; awake = !still && (!inbox.isEmpty || followsMac)
         if still { inbox.removeAll(); selecting = nil }
         let shouldWake = awake
         lock.unlock()
@@ -1096,8 +1159,8 @@ final class WandPointerTrail {
     }
     private func sleep() {
         lock.lock()
-        let more = !inbox.isEmpty
-        if !more { awake = false }
+        let more = !inbox.isEmpty || followsMac
+        if !more { awake = false; resting = false }
         lock.unlock()
         guard !more else { return }
         timer?.invalidate(); timer = nil
@@ -1285,16 +1348,27 @@ final class WandPointerTrail {
         let now = ProcessInfo.processInfo.systemUptime, gap = max(0, now - clock)
         let dt = min(gap, anchored ? 0.75 : 0.04)
         let started = CACurrentMediaTime()
+        // AppKit answers before the lock, so an input post never waits for it.
+        let at = lock.withLock({ followsMac }) ? pointer() : nil
         lock.lock()
+        resting = false
+        let follows = at != nil && followsMac
+        if follows, let at {
+            if sparking { sparkAt = (at, now); sparking = false }
+            stroke(to: at, dragging: false, now: now, wand: false)
+        }
         if now - lastAt > Self.strokeGap { firePoint = nil }
-        let flame = jet ? plume(at: now) : firePoint, pad = touching, levels = mix, red = recording, menu = hud
+        let flame = follows ? at : (jet ? plume(at: now) : firePoint), pad = touching && !follows
+        let levels = mix, red = recording, menu = hud
         // Keep the timer responsive to a touch or mouse handover. Only
         // repaint a settled, thumb-off plume at 30 Hz, with no input delay.
         let stillSelection = selecting.map { now - $0.at > 0.2 && streams.empty } ?? false
-        let idle = jet && !clearOnFrame && inbox.isEmpty &&
-            (stillSelection || (burning && flame != nil && now - (lastInput ?? now) > 0.75))
+        let settled = now - (follows ? lastAt : lastInput ?? now) > 0.75 && !(follows && sparkAt != nil)
+        let idle = (jet || follows) && !clearOnFrame && inbox.isEmpty &&
+            (stillSelection || (burning && flame != nil && settled))
         let cadence = idle ? 1.0 / 30 : interval
         if idle && gap + interval * 0.25 < cadence { lock.unlock(); return }
+        if idle { resting = true; timer?.fireDate = Date(timeIntervalSinceNow: cadence) }
         clock = now
         let handover = clearOnFrame, mark = selecting, fire = fireOpacity(at: now)
         if let edge = sparkAt, now-edge.start >= 0.47 { sparkAt = nil }
@@ -1334,7 +1408,7 @@ final class WandPointerTrail {
         } else {
             if anchored {
                 if streams.mix != levels { streams.mix = levels }
-                if jet, let flame { head = flame }
+                if jet || follows, let flame { head = flame }
                 burning = flame != nil; onPad = pad
                 streams.status(recording: red, touching: pad, at: flame ?? head, emitting: burning, hud: menu)
             }
@@ -1438,7 +1512,7 @@ final class WandPointerTrail {
     }
 
     private func pointer() -> CGPoint {
-        let p = NSEvent.mouseLocation
+        let p = mouseLocation()
         return CGPoint(x: p.x, y: displayTop - p.y)
     }
     private func installObservers() {
@@ -1457,7 +1531,8 @@ final class WandPointerTrail {
                 let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
                 self.lock.lock()
                 self.reducedMotion = still
-                if still { self.discard() }
+                // A recording may still be running when Reduce Motion goes off again.
+                if still { self.discard() } else if self.followsMac { self.send(.plume) }
                 self.lock.unlock()
                 if still {self.clear()} else if self.jet { self.prepareDisplays() }
         }
@@ -1473,7 +1548,7 @@ final class WandPointerTrail {
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         lock.lock()
         reducedMotion = still
-        let needed = configured && allowed && !still
+        let needed = configured && live && !still
         lock.unlock()
         guard needed else {return}
         cacheDisplays()

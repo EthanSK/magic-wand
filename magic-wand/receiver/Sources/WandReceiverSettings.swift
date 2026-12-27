@@ -32,7 +32,8 @@ extension WandReceiver: WandSettingsOwner {
             roleButtonHeld:senseRoleRouter.hasHeldControls, mouseHoldActive: heldScroll.active || pointerRouter.mouseButtonHeld,
             calibrationSummary: calibrationSummary,
             recalibrationUnavailable: deskCalibration.sampling ? "Calibrating… Leave the wand on the desk." :
-                deskCheckUnavailable(at:ProcessInfo.processInfo.systemUptime),picker:wandPicker)
+                deskCheckUnavailable(at:ProcessInfo.processInfo.systemUptime),picker:wandPicker,
+            recordingFire: recordingFire.enabled)
     }
 
     private var calibrationSummary: String? {

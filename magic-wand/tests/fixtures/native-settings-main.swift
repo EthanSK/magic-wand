@@ -172,6 +172,19 @@ let puck = WandSettingsState(facts: WandSettingsFacts(isSense: false, controlVer
 for setting in [WandSetting.pointerSensitivity, .pointerFiltering, .tapToClick] {
     precondition(puck.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
 }
+// Agent Flow's fire works with no Wand, so only the choices that shape it open up.
+var fireFacts = puck.facts
+fireFacts.recordingFire = true
+let fire = WandSettingsState(facts: fireFacts)
+for setting in [WandSetting.pointerTrail, .trailMix, .trailLength, .cinematicSpells] {
+    precondition(puck.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
+    precondition(puck.sessionUnavailableReason(setting) != nil, setting.rawValue)
+    precondition(fire.unavailableReason(setting) == nil, setting.rawValue)
+}
+precondition(fire.sessionUnavailableReason(.pointerTrail) == nil && fire.sessionUnavailableReason(.cinematicSpells) == nil)
+for setting in [WandSetting.pointerSensitivity, .natureTrail, .trailTransitions, .recordingBrightness, .hudColours] {
+    precondition(fire.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
+}
 precondition(owner.saved.isEmpty, "refused changes save nothing")
 print("PASS: validation and availability")
 

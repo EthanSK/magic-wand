@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2026-12-27 — Recording fire at the Mac pointer
+
+Agent Flow’s playback notifications span a microphone pause. Use the separate
+recording fire messages for the optional pointer effect. Test starting the
+Receiver mid-recording, microphone pause and resume, a lost stop and a sender
+exit. A stationary mouse needs a frame before its first movement. In the
+offscreen replay, check that stop leaves no timer or pointer reads. Keep a
+Wand-only run too, including thumb contact and switching back to a mouse.
+
 ## 2026-12-27 — Crossing a figure eight
 
 The second lobe can turn away from the first centre for longer than the

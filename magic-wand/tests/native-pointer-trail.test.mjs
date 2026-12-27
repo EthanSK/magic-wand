@@ -481,6 +481,125 @@ extension WandPointerTrail {
     }
 }
 WandPointerTrail(jet:true).testLift()
+// Agent Flow's switch lends the fire to the Mac's own pointer. The replay moves
+// that pointer itself, and no Wand is there until one is said to be.
+extension WandPointerTrail {
+    func testDesktopFire() {
+        var mouse = CGPoint(x: 320, y: 260), reads = 0
+        mouseLocation = { [unowned self] in
+            reads += 1
+            return CGPoint(x: mouse.x, y: self.displayTop - mouse.y)
+        }
+        func frame(_ n: Int = 1) {
+            for _ in 0..<n {
+                replayTime += 1.0/120
+                if !awake && posted { wake() } else if awake { tick() }
+            }
+        }
+        func agentFlow(_ mic: Bool, wand: Bool = false, thumb: Bool = false, mix: WandTrailMix = .init()) {
+            configure(allowed: wand, recording: mic, touching: thumb, mix: mix, desktop: mic)
+        }
+        // The queued clean-up needs a main loop, so run it by hand.
+        func out(_ why: String) {
+            clear()
+            precondition(!awake && timer == nil && !burning && streams.empty, why)
+            let before = reads
+            frame(60); precondition(!awake && !posted && reads == before, why + ", then reads nothing")
+        }
+        // A recording with the switch off is the Wand's business alone.
+        configure(allowed: false, recording: true, touching: false, mix: .init())
+        frame(12); precondition(!awake && !posted && reads == 0)
+        configure(allowed: true, recording: true, touching: false, mix: .init())
+        frame(12); precondition(!awake && !posted && reads == 0)
+        configure(allowed: true, recording: true, touching: true, mix: .init())
+        move(to: CGPoint(x: 90, y: 90), dragging: false); frame()
+        configure(allowed: true, recording: true, touching: false, mix: .init(), liftedUntil: replayTime + 12)
+        frame(); precondition(awake)
+        externalPointer(at: replayTime); frame()
+        precondition(!awake && streams.empty && reads == 0, "an ordinary mouse still clears the Wand's light")
+        reset(); clear()
+
+        // Still pointer, no touch, no Wand.
+        agentFlow(false); frame(12); precondition(!awake && !posted && reads == 0)
+        agentFlow(true); frame()
+        precondition(awake && burning && !onPad && head == mouse && reads == 1)
+        if stories { precondition(sparkAt?.p == mouse, "it catches where the pointer is") }
+        frame(100); precondition(burning && head == mouse && !streams.empty && sparkAt == nil)
+        var paints = 0
+        for _ in 0..<120 {
+            let before = clock
+            frame(); if clock != before { paints += 1; precondition(resting) }
+        }
+        precondition(paints == 30, "a still fire paints 30 times a second")
+
+        // It keeps up with the pointer, and crosses to another screen without a line between.
+        resting = true; externalPointer(at: replayTime); precondition(!resting, "movement wakes it at once")
+        for _ in 0..<40 {
+            mouse.x += 12; externalPointer(at: replayTime); frame()
+            precondition(burning && head == mouse && !clearOnFrame)
+        }
+        precondition(painting, "a quick movement leaves a trail")
+        mouse = CGPoint(x: -2600, y: 90); frame()
+        precondition(head == mouse && !painting && burning)
+
+        // Pause and stop put it out. Carrying on lights it at the new place.
+        agentFlow(false); out("paused")
+        mouse = CGPoint(x: 500, y: 300)
+        agentFlow(true); frame(); precondition(burning && head == mouse)
+
+        // Magic Trail's own settings still decide.
+        var quiet = WandTrailMix(); quiet.recording = 0
+        agentFlow(true, mix: quiet); frame(); out("recording effect off")
+        agentFlow(true); frame(3); precondition(burning && head == mouse, "and back on during the same recording")
+        var still = WandTrailMix(); still.movement = 0
+        agentFlow(true, mix: still); frame(2)
+        for _ in 0..<20 { mouse.x += 14; frame(); precondition(burning && head == mouse && !painting) }
+        agentFlow(true); frame(3)
+
+        // A screenshot, a pause of the Wand's actions and the switch itself all arrive like this.
+        configure(allowed: false, recording: true, touching: false, mix: .init()); out("not allowed to draw")
+        reduced = true; agentFlow(true); frame(3)
+        precondition(!awake && !burning && timer == nil && streams.empty, "Reduce Motion")
+        reduced = false; reducedMotion = false; reset(); clear()
+    }
+    // One fire. The newest input has it.
+    func testDesktopHandover() {
+        var mouse = CGPoint(x: 320, y: 260)
+        mouseLocation = { [unowned self] in CGPoint(x: mouse.x, y: self.displayTop - mouse.y) }
+        func frame(_ n: Int = 1) {
+            for _ in 0..<n {
+                replayTime += 1.0/120
+                if !awake && posted { wake() } else if awake { tick() }
+            }
+        }
+        func thumb(_ down: Bool, wand: Bool = true) {
+            configure(allowed: wand, recording: true, touching: down, mix: .init(),
+                      liftedUntil: down ? 0 : replayTime + 12, desktop: true)
+        }
+        thumb(false); frame(12); precondition(burning && head == mouse)
+        thumb(true); frame(); precondition(burning && head == mouse, "a resting thumb hasn't moved anything")
+        mouse.x += 6; move(to: mouse, dragging: false); frame()
+        precondition(!burning && onPad && !followsMac, "the Wand aims, so its jet closes")
+        for _ in 0..<30 { mouse.x += 12; move(to: mouse, dragging: false); frame() }
+        precondition(awake && painting && !burning)
+        thumb(false); frame(); precondition(burning && !onPad && head == mouse)
+        frame(4); mouse.y += 5; move(to: mouse, dragging: false)
+        precondition(inbox.isEmpty, "one movement is drawn once")
+        frame(); precondition(burning && head == mouse)
+        thumb(true); mouse.x += 6; move(to: mouse, dragging: false); frame(); precondition(!burning)
+        frame(600); precondition(!awake && timer == nil, "nothing left to draw while the thumb rests")
+        mouse = CGPoint(x: 80, y: 500); externalPointer(at: replayTime); frame()
+        precondition(awake && burning && !onPad && head == mouse && wandPoint == nil, "the mouse takes it back")
+        // The Wand goes to sleep during the recording. The fire doesn't notice.
+        move(to: mouse, dragging: false); frame()
+        thumb(false, wand: false); frame(); precondition(burning && head == mouse && lastInput == nil && !clearOnFrame)
+        reset(); clear(); precondition(!awake && timer == nil && !desktop)
+    }
+}
+WandPointerTrail(jet:true, elemental:true, selection:true, stories:true).testDesktopFire()
+WandPointerTrail(jet:true, elemental:true, selection:true, stories:true).testDesktopHandover()
+WandPointerTrail(jet:true).testDesktopFire()
+WandPointerTrail(jet:true).testDesktopHandover()
 extension WandPaintedLight {
     func testLiftAndAim(_ hz:Int) {
         let p=CGPoint(x:700,y:180),dt=1/CGFloat(hz)
