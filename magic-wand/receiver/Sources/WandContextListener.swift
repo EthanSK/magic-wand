@@ -27,6 +27,8 @@ final class WandContextListener {
     private let path=FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/WandReceiver/context.sock").path
     var isFresh:Bool {Date().timeIntervalSince(received)<0.8 && kill(appPID,0)==0}
     var isActive:Bool {active && isFresh}
+    private var reportedPanels=[Int]()
+    var movablePanels:[Int] { isFresh ? reportedPanels : [] }
     func start() {
         var info=stat()
         if lstat(path,&info)==0 {
@@ -66,6 +68,7 @@ final class WandContextListener {
                 continue
             }
             active=a;appPID=pid;received=Date()
+            reportedPanels=Array(((v["movableWindows"] as? [Int]) ?? []).filter{$0>0}.prefix(8))
             let rawMode=v["appMode"] as? String ?? ""
             let mode=a && !rawMode.isEmpty && rawMode.count<=32 && rawMode.allSatisfy({$0.isLetter}) ? rawMode : nil
             if mode != appMode {appMode=mode;onModeChange?(mode)}

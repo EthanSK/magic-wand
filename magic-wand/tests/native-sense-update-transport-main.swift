@@ -404,3 +404,55 @@ do {
  precondition(result != nil && result! == nil,"activation reboot is pending verification, not certain failure")
 }
 print("PASS: repeated setup, resumed-link loss, connection failure, radio loss, receipt loss and activation races are bounded")
+
+// An invented roster. All ports and Bluetooth callbacks here are fixtures.
+do {
+    let old="1a2b3c4d5e6f7081",new="ba9876543210abcd"
+    let file=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer {try? FileManager.default.removeItem(at:file)}
+    try JSONSerialization.data(withJSONObject:["schemaVersion":1,"id":old]).write(to:file)
+    var roster=WandSenseRoster.load(file)!
+    precondition(roster.id==old && roster.preferred==nil)
+    roster.names=[old:"Original",new:"Two keys"]; roster.preferred=new
+    try roster.save(file)
+    roster=WandSenseRoster.load(file)!
+    for pair in [[new,old],[old,new]] {
+        precondition(WandSenseRoster.initial(wired:pair,remembered:roster,fixed:nil,unresolved:false)==new)
+        precondition(WandSenseRoster.initial(wired:pair,remembered:roster,fixed:old,unresolved:false)==old)
+        precondition(WandSenseRoster.initial(wired:pair,remembered:roster,fixed:nil,unresolved:true)==nil)
+    }
+    precondition(WandSenseRoster.initial(wired:[new,new],remembered:roster,fixed:nil,unresolved:false)==nil)
+    let alt=priorityIdentity.replacingOccurrences(of:old,with:new)
+    let pick=WandSenseLink()
+    pick.roster=roster;pick.start()
+    pick.attachFixtures([old],boot:true)
+    precondition(pick.pinnedID==old)
+    pick.handle(priorityIdentity,from:.bluetooth)
+    let initial=pick.choices
+    pick.attachFixtures([new,old])
+    precondition(pick.info?.id==old && pick.choices.count==2 && initial != pick.choices)
+    pick.canChangeTransport={false}
+    precondition(!pick.choose(new))
+    pick.updating={true};pick.canChangeTransport={true}
+    precondition(!pick.choose(new))
+    pick.updating={false}
+    var lost=0,received=0
+    pick.onLost={_,_ in lost+=1};pick.onLine={_,_ in received+=1}
+    precondition(pick.choose(new))
+    precondition(lost==1 && pick.active==nil && pick.pinnedID==new)
+    pick.handle(priorityIdentity,from:.bluetooth)
+    pick.handle("Ein D0=1:0",from:.bluetooth)
+    precondition(received==0 && pick.active==nil)
+    pick.handle(alt,from:.usb)
+    precondition(pick.info?.id==new && pick.active == .usb && !pick.switching)
+    pick.handle("Ein D0=1:0",from:.usb)
+    precondition(received==1)
+    pick.drop("removed")
+    pick.attachFixtures([old]);pick.handle(priorityIdentity,from:.usb)
+    precondition(pick.active==nil && pick.pinnedID==new)
+    pick.attachFixtures([old,new]);pick.handle(alt,from:.usb)
+    precondition(pick.active == .usb && pick.choose(old))
+    pick.expireSwitch()
+    precondition(pick.switchFailed && pick.pinnedID==new && pick.roster==roster)
+    print("PASS: saved default, both USB orders, active radio, stale rows, busy, update, handoff, loss and recovery")
+}

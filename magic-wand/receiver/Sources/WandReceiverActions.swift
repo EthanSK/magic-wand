@@ -31,6 +31,10 @@ extension WandReceiver {
 
     func readActionRequest() {
         guard let request = WandActionPauseRequest.take(at: actionRequestPath) else { return }
+        if let choice=request.wandChoice {
+            if chooseWand(choice) {actionPause.acknowledge(request.id);status()}
+            return
+        }
         if request.testNotification {
             // The dedicated button is the only path that can ask for
             // permission. Never touch the physical controls or saved pause.

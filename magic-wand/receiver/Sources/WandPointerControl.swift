@@ -1323,6 +1323,71 @@ struct WandSlowAimRecovery {
     }
 }
 
+/// Ethan: "not in only the same direction we first started moving in ... I can
+/// move it around slowly, like up, down ... without like abrupt angle changes
+/// ... Because that indicates intention". So judge the path, not one direction.
+/// A circle, an S or a U keeps flowing however far it bends. Two things are
+/// not aiming: doubling back three times in about a second, and spinning round
+/// faster than a hand draws a slow curve. A small shake on top of a real
+/// movement is neither, because it never undoes much of the progress.
+/// This only describes the shape. It holds no pointer distance.
+/// — Claude Opus 5.6
+struct WandAimPath {
+    /// Radians a second. A one second circle is 6.3 and a tremor loop over 9.
+    private static let spin=7.5
+    // The way the path is going now. It bends with the movement, and stays put
+    // while the hand moves against it, so doubling back can be measured.
+    private var way:(x:Double,y:Double)?
+    private var forward=0.0,back=0.0,reach=0.0,clock=0.0
+    private var turns:[(at:Double,distance:Double)]=[]
+    // The averaged movement, how far it has turned, and how much there was.
+    private var slowX=0.0,slowY=0.0,swing=0.0,weight=0.0
+    var aimless:Bool {turns.count>=3 || abs(swing)>Self.spin*weight}
+    mutating func reset() {
+        way=nil;forward=0;back=0;reach=0;clock=0;turns.removeAll(keepingCapacity:true)
+        slowX=0;slowY=0;swing=0;weight=0
+    }
+    mutating func observe(x:Double,y:Double,seconds:Double,quick:Bool) {
+        // A quick move is always deliberate and starts afresh.
+        if quick {reset();return}
+        clock+=seconds
+        while let first=turns.first,clock-first.at>1.1 {turns.removeFirst()}
+        // Shake swings the average both ways and cancels. A loop keeps going.
+        let keep=exp(-seconds/0.06),fade=exp(-seconds/0.25)
+        let nextX=slowX*keep+x*seconds,nextY=slowY*keep+y*seconds,size=hypot(nextX,nextY)
+        let bend=size>0 ? (slowX*nextY-slowY*nextX)/size:0
+        swing=swing*fade+bend;weight=weight*fade+size*seconds
+        slowX=nextX;slowY=nextY
+        forward*=exp(-seconds/0.3)
+        let speed=hypot(x,y)
+        guard speed>0 else{return}
+        let now=(x:x/speed,y:y/speed)
+        guard let old=way else{way=now;return}
+        let along=(x*old.x+y*old.y)*seconds
+        // The first sample can be vertical noise while the next stroke is
+        // horizontal. A perpendicular step has no forward or backward share.
+        // Align with a sustained new axis rather than staying blind to it.
+        if abs(along)<0.12*speed*seconds, size>0.00055,
+           abs(nextX*old.x+nextY*old.y)<0.45*size {
+            way=(nextX/size,nextY/size);back=0;forward=size;reach=size
+            return
+        }
+        if along>0 {
+            forward+=along;back=max(0,back-along);reach=max(reach,forward)
+            let share=1-exp(-seconds/0.08)
+            let ax=old.x+share*(now.x-old.x),ay=old.y+share*(now.y-old.y),length=hypot(ax,ay)
+            if length>0 {way=(ax/length,ay/length)}
+        } else {back-=along}
+        if back>=max(0.001,0.35*forward) {
+            turns.append((at:clock,distance:reach))
+            forward=back;reach=back;back=0;way=now
+        } else if !turns.isEmpty,forward>1.5*turns.reduce(0.0,{max($0,$1.distance)}) {
+            // It has gone well beyond the shake, so it is getting somewhere.
+            turns.removeAll(keepingCapacity:true)
+        }
+    }
+}
+
 /// Ethan tried slow aim recovery and wanted it off, with "another feature flag
 /// that actually is what I want". So this never gives distance back later. It
 /// lets the real current step through when the hand is clearly aiming, sooner
@@ -1333,7 +1398,9 @@ struct WandSlowAimRecovery {
 ///   after about 25 ms.
 /// It only answers yes or no for this reading. It stores no pointer distance,
 /// steers nothing and waits for nothing. Clicks and rest keep their own
-/// evidence. Three turns in a second is a wander, and it steps aside.
+/// evidence. `admits` is V1: three turns of 40 degrees in a second count as a
+/// wander, and it steps aside, even partway round a slow curve. `follows` is
+/// the latest: it judges the whole path with WandAimPath instead.
 /// — Claude Opus 5.6
 struct WandFreeAim {
     /// Seconds of movement that must agree before it counts as a new aim.
@@ -1342,6 +1409,9 @@ struct WandFreeAim {
     private static let carry=0.06
     /// Filter units a second. Slower starts wait for the usual evidence.
     private static let aiming=0.25
+    // A fine adjustment may be only a single point. Test its direction
+    // against recent shake before the last fraction of the point is lost.
+    private static let finePace=0.035
     private var recent:[(x:Double,y:Double,seconds:Double,aimed:Bool)]=[]
     private var span=0.0
     // Mean squared speed of the hand while it is not aiming. It learns only
@@ -1349,9 +1419,14 @@ struct WandFreeAim {
     private var shake=0.0,watched=0.0
     private var aimedFor=0.0,trust=0.0
     private var leading=false,netX=0.0,netY=0.0,path=0.0
+    // Latest only: the shape of the path, the usual speed of this aim, how long
+    // it has led without the stillness check, and a curve at a brisker speed.
+    private var shape=WandAimPath()
+    private var aimPace=0.0,leadFor=0.0,cruising=false
     mutating func reset() {
         recent.removeAll(keepingCapacity:true);span=0;shake=0;watched=0
         aimedFor=0;trust=0;leading=false;netX=0;netY=0;path=0
+        shape.reset();aimPace=0;leadFor=0;cruising=false
     }
     private mutating func learn(_ speed:Double,seconds:Double) {
         watched+=seconds
@@ -1370,19 +1445,94 @@ struct WandFreeAim {
         guard net>=0.8*travel,largest<=0.55*travel,x*sx+y*sy>=0.5*net*net/span else{return nil}
         return (sx,sy,travel,net/span)
     }
-    /// `confident` and `wandering` come from the stillness check for the same
-    /// reading. This can only add to its answer.
-    mutating func admits(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool,wandering:Bool)->Bool {
-        guard seconds>0 else{return false}
-        let speed=hypot(x,y),fast=speed>=max(0.01,fastSpeed)
-        let aimed=confident && !wandering
-        recent.append((x:x*seconds,y:y*seconds,seconds:seconds,aimed:aimed || fast));span+=seconds
+    private mutating func watch(x:Double,y:Double,speed:Double,seconds:Double,aimed:Bool) {
+        recent.append((x:x*seconds,y:y*seconds,seconds:seconds,aimed:aimed));span+=seconds
         while recent.count>3 && span-recent[0].seconds>=Self.glance {
             let old=recent.removeFirst();span-=old.seconds
             if !old.aimed {learn(hypot(old.x,old.y)/old.seconds,seconds:old.seconds)}
         }
         let fade=exp(-seconds/0.06)
         netX=netX*fade+x*seconds;netY=netY*fade+y*seconds;path=path*fade+speed*seconds
+    }
+    /// A small circular tremor can also outrun a quiet hand.
+    /// Demand a straight start for early entry only. Once aiming
+    /// is clear, a turn need not follow that line. — GPT-6.3 Astra
+    private func standsOut(_ run:(x:Double,y:Double,path:Double,pace:Double),times:Double)->Bool {
+        watched>=0.15 && run.pace>=times*shake.squareRoot() &&
+            recent.allSatisfy {
+                let along=$0.x*run.x+$0.y*run.y
+                // Within about ten degrees either way. This distinguishes
+                // a straight start from the first arc of a small tremor.
+                return along >= 0.2*run.pace*run.path*$0.seconds &&
+                    abs($0.x*run.y-$0.y*run.x) <= 0.176*along
+            }
+    }
+    private mutating func earn(speed:Double,seconds:Double) {
+        // A brief moment of confidence earns only a brief turn.
+        aimedFor=min(2*Self.carry,aimedFor+seconds);trust=0.5*aimedFor
+        aimPace+=(speed-aimPace)*(1-exp(-seconds/0.15))
+    }
+    /// Latest. `confident` comes from the stillness check for the same reading.
+    /// This can only add to its answer, and only this reading's own step.
+    mutating func follows(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool)->Bool {
+        guard seconds>0 else{return false}
+        let limit=max(0.01,fastSpeed)
+        let speed=hypot(x,y),fast=speed>=limit
+        shape.observe(x:x,y:y,seconds:seconds,quick:speed>=2*limit)
+        let aimless=shape.aimless,aimed=confident && !aimless
+        watch(x:x,y:y,speed:speed,seconds:seconds,aimed:aimed || fast)
+        // How much of the last 60 ms or so went the same way, bends included.
+        let onward=path>0 ? hypot(netX,netY)/path:0
+        if fast {
+            // Just above the quiet speed a curve could still fade to nothing
+            // when the stillness check let go. Keep a movement that is already
+            // under way. Recoil runs against it, so it earns nothing here.
+            cruising=(aimed || cruising || leading) && !aimless && onward>=0.8
+            aimPace+=(speed-aimPace)*(1-exp(-seconds/0.15))
+            aimedFor=0;leading=false;trust=cruising ? 0.5*Self.carry:0
+            return cruising
+        }
+        cruising=false
+        if aimed {
+            earn(speed:speed,seconds:seconds);leading=false
+            return true
+        }
+        if aimless {trust=0;leading=false}
+        let carried=trust>0
+        trust=max(0,trust-seconds)
+        if trust==0 {aimedFor=0}
+        if leading {
+            // Shake cancels itself out and a stopped hand fades away.
+            leading=onward>=0.6 && path>=0.3*max(Self.finePace,aimPace)*0.06
+            leadFor+=seconds
+            // Longer than one swing of a tremor, so it has earned a turn too.
+            // A hand coming to rest earns nothing more.
+            if leading && leadFor>=0.08 && onward>=0.8 && speed>=0.4*aimPace {
+                earn(speed:speed,seconds:seconds)
+            }
+        } else if let run=freshRun(x:x,y:y) {
+            // Carry on at anything like the speed of this aim. What is left of
+            // the hand after it stops is slower than that.
+            let bends=carried && run.pace>=max(Self.finePace,0.4*aimPace)
+            let starts=run.pace>=Self.aiming && standsOut(run,times:3)
+            let tiny = !aimless && run.pace>=Self.finePace && run.pace<Self.aiming && standsOut(run,times:1.4)
+            if bends || starts || tiny {
+                leading=true;leadFor=0;netX=run.x;netY=run.y;path=run.path
+                // The shake before a clear start says nothing about its path.
+                // A small return can be one half of a tremor. Keep the
+                // previous turns until this stroke has outgrown them.
+                if starts && !bends {shape.reset()}
+            }
+        }
+        return leading || carried
+    }
+    /// V1. `confident` and `wandering` come from the stillness check for the
+    /// same reading. This can only add to its answer.
+    mutating func admits(x:Double,y:Double,seconds:Double,fastSpeed:Double,confident:Bool,wandering:Bool)->Bool {
+        guard seconds>0 else{return false}
+        let speed=hypot(x,y),fast=speed>=max(0.01,fastSpeed)
+        let aimed=confident && !wandering
+        watch(x:x,y:y,speed:speed,seconds:seconds,aimed:aimed || fast)
         // A quick move already passes, and its recoil hasn't earned a turn.
         if fast || wandering {aimedFor=0;trust=0;leading=false;return false}
         if aimed {
@@ -1397,18 +1547,7 @@ struct WandFreeAim {
             // Shake cancels itself out and a stopped hand fades away.
             leading=hypot(netX,netY)>=0.5*path && path>=0.3*Self.aiming*0.06
         } else if let run=freshRun(x:x,y:y),run.pace>=Self.aiming {
-            // A small circular tremor can also outrun a quiet hand.
-            // Demand a straight start for early entry only. Once aiming
-            // is clear, a turn need not follow that line. — GPT-6.3 Astra
-            let standsOut=watched>=0.15 && run.pace>=2.5*shake.squareRoot() &&
-                recent.allSatisfy {
-                    let along=$0.x*run.x+$0.y*run.y
-                    // Within about ten degrees either way. This distinguishes
-                    // a straight start from the first arc of a small tremor.
-                    return along >= 0.2*run.pace*run.path*$0.seconds &&
-                        abs($0.x*run.y-$0.y*run.x) <= 0.176*along
-                }
-            if carried || standsOut {
+            if carried || standsOut(run,times:2.5) {
                 leading=true;netX=run.x;netY=run.y;path=run.path
             }
         }
@@ -1513,6 +1652,9 @@ final class WandMotionFilter {
     /// onto the earlier aim line. Needs Holding still detection on its latest
     /// version, and slow aim recovery off. Switching it forgets everything.
     var hasFreeAimCorrections=false {didSet {if oldValue != hasFreeAimCorrections {reset()}}}
+    /// 1 is the original, which gave up partway round a slow curve. 2 is the
+    /// latest and follows the whole path. Anything else means the latest.
+    var freeAimVersion=2 {didSet {if oldValue != freeAimVersion {reset()}}}
     private var freeCorrections=WandFreeAim()
     // Keep smoothing's blocked contribution out of future pointer steps.
     // The shared signal still feeds HUD movement and click evidence.
@@ -1660,8 +1802,13 @@ final class WandMotionFilter {
             tapGuard==nil && blockedX==0 && blockedY==0
         var continuing=aiming
         if corrects && dt<=Self.directMaxStep {
-            let admitted=freeCorrections.admits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],
-                confident:aiming,wandering:postClickStillness.wandering)
+            let admitted:Bool
+            if freeAimVersion==1 {
+                admitted=freeCorrections.admits(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],
+                    confident:aiming,wandering:postClickStillness.wandering)
+            } else {
+                admitted=freeCorrections.follows(x:smoothX,y:smoothY,seconds:dt,fastSpeed:v[5],confident:aiming)
+            }
             continuing=aiming || admitted
         } else {freeCorrections.reset()}
         let noiseScale = !rejectsWobble || held || !applyStillness || postClickStillness.coherentDirection || continuing ? 1:knee*knee*(3-2*knee)
@@ -3343,9 +3490,9 @@ final class WandHeldScroll {
     /// answer never flips a hold that is already acting.
     private(set) var resolving=false
     @discardableResult
-    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false)->Bool {
-        let confirmedResize=resizeCursor && !scrollable && hasContextualMouseHold && (resolving || self.scrollable)
-        guard active,(resizeCursor ? confirmedResize : resolving),!dragging,!moved,!qualified(now:now) else{return false}
+    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false,wandPanel:Bool=false)->Bool {
+        let confirmedNativeDrag = !scrollable && (wandPanel || (resizeCursor && hasContextualMouseHold)) && (resolving || self.scrollable)
+        guard active,((resizeCursor || wandPanel) ? confirmedNativeDrag : resolving),!dragging,!moved,!qualified(now:now) else{return false}
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
         sustained.hasConfirmedPage=hasPageTarget

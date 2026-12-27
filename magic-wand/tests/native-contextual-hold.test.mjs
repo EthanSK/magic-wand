@@ -40,6 +40,7 @@ final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
  var holdOptions=WandHoldTargetProbe.Options()
+ func probeWandPanel(at:CGPoint,token:UUID){}
  var hasNativeDragging=true,hasHeldScrolling=true,allowsSingleHoldResize=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasPadFreeDoubleClick=true,hasScreenshotTripleClick=true
  // This legacy-ownership fixture keeps the manual experiment off; its active
@@ -456,6 +457,21 @@ do {
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.225,resizeCursor:true))
  h.heldScroll.reset()
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.02,resizeCursor:true))
+}
+// The Mouse identifies the actual card window. A generic AXGroup or
+// a late page result must not make a card scroll. Off-card holds stay put.
+for early in [false,true] {
+ let h=touchWand(["AXGroup"])
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ if early {precondition(h.heldScroll.setTarget(scrollable:true,now:0.005))}
+ precondition(h.heldScroll.setTarget(scrollable:false,now:0.015,wandPanel:true))
+ precondition(!h.heldScroll.setTarget(scrollable:true,now:0.02,confirmedPage:true))
+ precondition(!h.heldScroll.scrollable)
+ h.heldScroll.reset()
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.03,wandPanel:true))
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.3,wandPanel:true))
+ precondition(h.heldScroll.scrollable)
 }
 do {
  let local=URL(string:"http://127.0.0.1:8872/")!

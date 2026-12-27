@@ -615,24 +615,29 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
   position:relative; z-index:8; display:flex; align-items:center; gap:20px; justify-content:center;
 }
 #wand-keys a {
-  --light:#ffbc6c; position:relative; display:grid; place-items:center;
+  --light:#ffbc6c; position:relative; display:grid; grid-template:100% / 100%; place-items:center;
   width:var(--medal); height:var(--medal); border-radius:50%;
   color:#fff0ce; text-decoration:none;
-  background:radial-gradient(circle at 47% 41%,#213953 0,#091121 59%,#37210b 60%,#fdde8f 63%,#623815 66%,#23150e 69%,#e4b561 70%);
-  box-shadow:0 5px 16px 4px #000c,0 0 0 1px #261605,inset 0 1px 1px #ffd693;
+  background:radial-gradient(circle closest-side,#091121 81%,#321f14 83%,#d9ae64 85%,#603f25 87%,transparent 90%),
+    conic-gradient(from -32deg,#ffdc91,#8e5c30 19%,#553017 27%,#dca35b 39%,#ffdf94 54%,#ab6b32 68%,#53321d 78%,#ffdc91);
+  box-shadow:0 5px 16px 4px #000c,0 0 0 1px #261605,inset 0 0 0 1px #ffdb9499;
   isolation:isolate;
-}
-#wand-keys a::before {
-  content:""; position:absolute; inset:9%; border-radius:50%;
-  border:1px dashed #f9d68d9c; box-shadow:inset 0 0 9px #9ddfff55; pointer-events:none;
 }
 #wand-keys a::after {
   content:""; position:absolute; left:44%; top:-5%; width:12%; height:12%; transform:rotate(45deg);
   background:var(--light); border:1px solid #ffde93; box-shadow:0 0 8px var(--light);pointer-events:none;
 }
 #wand-keys a:is(:hover,:focus-visible) { z-index:10; box-shadow:0 0 12px var(--light),0 4px 16px #000 }
-#wand-keys .insignia { position:absolute; inset:12%; display:grid; place-items:center; filter:drop-shadow(0 0 4px #81cfff6b) }
-.insignia img { width:100%; height:100%; object-fit:contain; grid-area:1/1 }
+/* The artwork fills the circular opening. Keep the rim, diamond and
+   explanations outside the mask, even when the keys swap. — GPT-6.3 Astra */
+#wand-keys .insignia {
+  position:relative; width:83%; height:83%; display:grid; place-items:center;
+  clip-path:circle(50%); background:#091121;
+}
+.insignia img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transform:scale(1.08) }
+/* Agent Flow includes a transparent margin around its 104 of 128 pixels.
+   Crop by artwork, never by the side of the screen. — GPT-6.3 Astra */
+.insignia img[src$="/flow.png"] { transform:scale(1.28) }
 .insignia span { font:600 calc(var(--medal)*.34) var(--display);grid-area:1/1 }
 #wand-keys .explain {
   visibility:hidden;opacity:0;position:absolute; width:min(248px,76vw); padding:12px 15px;
@@ -651,9 +656,7 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
 @media (max-width:1109.98px), (max-height:359.98px) {
   #wand-keys { --medal:43px; margin:4px auto 20px }
   #wand-keys a { position:static }
-  #wand-keys .insignia { position:relative;width:76%;height:76%;inset:auto }
-  #wand-keys .insignia.pair { inset:auto }
-  #wand-keys a::before,#wand-keys a::after { content:none }
+  #wand-keys a::after { content:none }
   #wand-keys .explain { left:50%;bottom:calc(100% + 6px);transform:translateX(-50%) }
 }
 
@@ -904,3 +907,11 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 
 .help-wait {display:inline-flex;align-items:center;gap:8px;color:var(--muted,#b6cede);font-size:13px}
 .help-wait select {color:inherit;background:#132630;border:1px solid #456171;border-radius:8px;padding:6px 9px;font:inherit}
+
+/* The Mac owns one input session. Transport indicators remain read-only. */
+#wand-picker:not([hidden]){display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:100%;padding:8px 12px;border:1px solid #c7aa655e;border-radius:14px;background:#101c2ed9;color:#f4dfb6}
+#wand-picker label{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+#wand-picker select{min-width:0;max-width:100%;border:1px solid #ad9565;border-radius:9px;padding:7px 10px;color:#fff7e1;background:#172536;font:inherit}
+#wand-picker small{color:#dfd6bd;font-size:13px}
+#wand-picker small:empty{display:none}
+#wand-picker select:disabled{opacity:1}

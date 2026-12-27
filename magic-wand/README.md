@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.104 (315) lets you choose a connected Wand and set a default for USB. Drag a HUD card with the Wand, follow a slow curve or build up light with loose circles and quick sweeps. The Agentic Mouse HUD and Agent Flow icons fit their rings in Debug View.
 - Receiver 1.3.103 (314) shows flames above the Wand pointer when you lift your thumb while recording. Touch the pad to aim again. Fast circles build up lightning or fire. Try Fine aim in any direction in More. Recover slow starts is off by default.
 - Receiver 1.3.102 (313) keeps the pointer trail on the Wand. The fire fades when you stop moving the Wand, even while recording. Moving your mouse or using your trackpad clears the trail.
 - Receiver 1.3.101 (312) makes the pointer trail spread out and throw off sparks as you draw circles. Choose V4 in Debug to bring back the shapes.
@@ -414,7 +415,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.103 (314) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 26 December 2026.
+Receiver 1.3.104 (315) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 26 December 2026.
 <!-- /wand:status -->
 
 Source only: there’s no packaged receiver, signed app or release. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

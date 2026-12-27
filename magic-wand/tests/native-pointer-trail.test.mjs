@@ -455,6 +455,19 @@ extension WandPointerTrail {
         precondition(glass.filter{$0.live}.map{$0.screen} == [right])
         clear()
     }
+    func testLateMoves() {
+        interval=1.0/120
+        func moveAt(_ x:Int,_ y:Int=0,_ drag:Bool=false)->Event {
+            .move(CGPoint(x:x,y:y),velocity:CGVector(dx:100,dy:0),strength:1,broke:false,dragging:drag)
+        }
+        let run:[Event]=[moveAt(0),moveAt(2),moveAt(4),moveAt(6),moveAt(6,5),moveAt(6,3),
+                         .impact(.zero,.electricity),moveAt(1),moveAt(2,0,true)]
+        precondition(trimLateMoves(run,age:0.004).count==run.count)
+        let after=trimLateMoves(run,age:0.035)
+        precondition(after.count==7)
+        guard case .impact=after[4],case let .move(p,_,_,_,true)=after.last else {fatalError()}
+        precondition(p.x==2)
+    }
     func testBacklog() {
         configure(allowed:true,recording:false,touching:true,mix:.init())
         for i in 0...80 {
@@ -537,9 +550,242 @@ precondition(rangeRequests==3)
 WandPointerTrail().testCrossing()
 let fast=WandPointerTrail()
 fast.testBacklog()
+WandPointerTrail(jet:true,elemental:true).testLateMoves()
 let trailHistory=WandTrailTiming.shared.recent(at:replayTime)
 precondition(trailHistory.count<=60 && trailHistory.contains{$0.probes>0})
 precondition(WandTrailTiming.shared.recent(at:replayTime+65).isEmpty)
+extension WandPaintedLight {
+    static func testElements() {
+        let origin = CGPoint(x: 330, y: 180)
+        func brush() -> WandPaintedLight {
+            let brush = WandPaintedLight(charged: true, expanding: true, jet: true, elemental: true)
+            brush.seed = 572; brush.texture = 20; brush.crestAt = 280
+            return brush
+        }
+        for kind: WandTrailElement in [.electricity, .fire, .nature, .water] {
+            let b = brush()
+            b.status(recording: kind == .fire, touching: true, at: origin, hud: kind == .nature)
+            // A motion burst must not eat a quick click, even at the strike cap.
+            for _ in 0..<3 { b.burst(origin, power: 0.9, zeal: 1, heading: 0, click: false) }
+            for _ in 0..<4 {
+                b.click(origin, kind: kind == .water ? .water : nil)
+                precondition(b.strikes.count == 3 && b.strikes.last?.element == kind)
+                b.advance(0.05)
+            }
+            precondition(b.strikes.allSatisfy { $0.element == kind })
+            let single = brush()
+            single.click(origin, kind: kind)
+            single.status(recording: false, touching: true, at: origin)
+            single.advance(0.08)
+            let f = single.frame()
+            precondition(!f.extent.isNull && f.extent.width > 55 && f.green)
+            for i in 0...6 { precondition(!f.tube(i).body.contains(origin), "leave the target clear") }
+            switch kind {
+            case .electricity: precondition(!f.bands[0].isEmpty && !f.bands[1].isEmpty && !f.white.isEmpty && f.bands[0].boundingBoxOfPath.width > 90)
+            case .fire: precondition(f.bands.allSatisfy { $0.isEmpty } && f.fire.allSatisfy { !$0.isEmpty } && f.extent.minY < origin.y - 50)
+            case .nature: precondition(!f.bands[3].isEmpty && !f.white.isEmpty && f.bands[1].isEmpty)
+            case .water: precondition(!f.bands[0].isEmpty && !f.bands[1].isEmpty && f.bands[1].boundingBoxOfPath.width < 60)
+            }
+            single.advance(1)
+            precondition(single.empty && single.frame().extent.isNull)
+        }
+        let b = brush()
+        b.status(recording: false, touching: true, at: origin, hud: true)
+        precondition(b.empty)
+        for i in 0...30 {
+            b.advance(1.0/120)
+            b.move(CGPoint(x: i * 18, y: 180), strength: 0.8, broke: i == 0, dragging: i > 15)
+        }
+        let frame = b.frame()
+        precondition(!frame.bands[3].isEmpty && frame.bands[0].isEmpty && b.motes.contains { $0.kind == .leaf })
+        b.status(recording: true, touching: true, at: origin, hud: true)
+        b.click(origin)
+        precondition(b.strikes.last?.element == .fire)
+        b.scroll(origin, way: CGVector(dx: 0, dy: 1), strength: 1, travelling: false)
+        precondition(!b.fronts.isEmpty && !b.motes.contains { $0.kind == .drop })
+        b.scroll(origin, way: CGVector(dx: 0, dy: -1), strength: 1)
+        precondition(b.motes.contains { $0.kind == .drop && $0.v.dy < 0 })
+        b.mix.hud = 0
+        b.status(recording: false, touching: true, at: origin, hud: true)
+        b.click(origin)
+        precondition(b.strikes.last?.element == .electricity)
+        b.mix.movement = 0
+        let oldSeed = b.strikes.last?.seed
+        b.click(origin)
+        precondition(b.strikes.last?.seed == oldSeed)
+
+        for d in [CGVector(dx: 1, dy: 0), CGVector(dx: -1, dy: 0), CGVector(dx: 0, dy: 1), CGVector(dx: 0, dy: -1)] {
+            let b = brush()
+            b.status(recording: true, touching: true, at: origin)
+            var tip = origin
+            for i in 0...80 {
+                b.advance(1.0/120)
+                tip.x += 19 * d.dx; tip.y += 19 * d.dy
+                b.move(tip, strength: 1, broke: i == 0, dragging: false)
+                _ = b.frame()
+            }
+            precondition(b.flames.count >= 2 && b.flames.count <= 14)
+            precondition(b.flames.allSatisfy { $0.direction.dx * d.dx + $0.direction.dy * d.dy < -0.9 })
+            let lengths = b.flames.map { $0.tall }
+            precondition(lengths.max()! > 24 && lengths.max()! - lengths.min()! > 6)
+            let prior = b.flames.first!.direction
+            for _ in 0..<4 {
+                tip.x -= 20 * d.dx; tip.y -= 20 * d.dy
+                b.move(tip, strength: 1, broke: false, dragging: false)
+            }
+            precondition(b.flames.first!.direction == prior)
+            b.status(recording: false, touching: false, at: tip)
+            for _ in 0..<240 { b.advance(1.0/120) }
+            precondition(b.empty)
+        }
+        let old = WandPaintedLight(charged: true, expanding: true, jet: true)
+        old.status(recording: false, touching: true, at: origin, hud: true)
+        old.click(origin)
+        precondition(old.strikes.last?.element == nil && old.strikes.last?.power == 0.6 && !old.frame().green)
+    }
+}
+WandPaintedLight.testElements()
+extension WandPointerTrail {
+    func testElementRouting() {
+        let p = CGPoint(x: 140, y: 180)
+        configure(allowed: true, recording: false, touching: true, mix: .init(), hud: true)
+        click(at: p)
+        configure(allowed: true, recording: true, touching: true, mix: .init(), hud: true)
+        click(at: p)
+        scroll(at: p, x: 0, y: 8)
+        replayTime += 0.65
+        scroll(at: p, x: 0, y: 1)
+        endScrollFeedback()
+        scroll(at: p, x: 0, y: -8)
+        configure(allowed: true, recording: false, touching: true, mix: .init())
+        click(at: p)
+        let impacts = inbox.compactMap { event -> WandTrailElement? in
+            if case let .impact(_, element) = event { return element }
+            return nil
+        }
+        precondition(impacts == [.nature, .fire, .water, .water, .electricity])
+        externalPointer(at: replayTime)
+        precondition(inbox.isEmpty)
+        reset()
+    }
+}
+let elementalTrail = WandPointerTrail(jet: true, elemental: true)
+elementalTrail.testElementRouting()
+
+// Use the same time and path for the V6 preview and the new trail.
+// Synthetic hands drift across the screen, speed up, wobble and draw uneven loops.
+extension WandPaintedLight {
+    func testRoughLaps(_ hz: Int, hand: CGFloat, hot: Bool) {
+        status(recording:hot,touching:true,at:.zero,emitting:false)
+        let dt = 1 / CGFloat(hz)
+        var low: CGFloat = 1, widest: CGFloat = 0, tightest: CGFloat = 1000
+        for i in 0...6*hz {
+            let t = CGFloat(i)*dt
+            let a = hand * 2 * CGFloat.pi * (1.95*t + 0.068*sin(t*8))
+            let r: CGFloat = (110 + 58*sin(t*2.8)) * (1 + 0.18*sin(3*a) - 0.09*cos(5*a))
+            let x: CGFloat = -550 + 85*t + r*cos(a) + 3*sin(21*a)
+            let y: CGFloat = 320 + 23*cos(3*t) + 0.74*r*sin(a) + 3*cos(19*a)
+            advance(dt)
+            move(CGPoint(x:x,y:y),strength:0.72,broke:i==0,dragging:false)
+            if t > 2 {
+                low = min(low,storm)
+                widest = max(widest,footprint.major)
+                tightest = min(tightest,footprint.major)
+            }
+            if i % 12 == 0 { _ = frame() }
+            precondition(!streaking && lap.count<=160 && arcs.count<=12 && echoes.count<=3 && motes.count<=64)
+        }
+        if elemental {
+            precondition(low > 0.3 && spell >= 9 && sense == hand)
+            precondition(widest > 2*tightest && abs(eye.x + 40) < 120)
+        } else { precondition(low == 0, "V6 should reproduce a dropout on this path") }
+        for _ in 0..<3*hz { advance(dt) }
+        precondition(empty && spell == 0)
+    }
+
+    func testLineSpell(_ hz: Int, vertical: Bool, hot: Bool) {
+        status(recording:hot,touching:true,at:.zero,emitting:false)
+        let dt = 1 / CGFloat(hz)
+        var lit = false
+        for i in 0...hz*4 {
+            let a = 2*CGFloat.pi*CGFloat(i)*dt*2.8
+            let x: CGFloat = 170*cos(a), y: CGFloat = 7*sin(2*a)+2*cos(9*a)
+            advance(dt)
+            move(vertical ? CGPoint(x:y,y:x) : CGPoint(x:x,y:y),strength:1,broke:i==0,dragging:false)
+            if i % 8 == 0 { _ = frame() }
+            if i < hz/2 || !elemental { precondition(spell==0 && !streaking) }
+            if elemental && i > hz*2 {
+                precondition(streaking && storm > 0.4 && footprint.major > 150 && footprint.minor < 45)
+                precondition(abs(vertical ? footprint.axis.dy : footprint.axis.dx) > 0.97)
+                for arc in arcs {
+                    lit = true
+                    precondition((arc.band>3)==hot)
+                    precondition(abs(vertical ? arc.b.x : arc.b.y) < 38)
+                }
+            }
+        }
+        precondition(lit==elemental)
+        status(recording:false,touching:false,at:.zero,emitting:false)
+        precondition(spell==0 && sweep==nil)
+        for _ in 0..<3*hz { advance(dt) }
+        precondition(empty)
+    }
+
+    func testQuietSpells(_ hz: Int) {
+        for kind in 0..<7 {
+            for i in 0...2*hz {
+                let a = CGFloat(i)*CGFloat.pi*4 / CGFloat(hz)
+                let x = cos(a), y = sin(a), m = max(abs(x),abs(y))
+                let shapes = [CGPoint(x:160*x,y:100*sin(2*a)), CGPoint(x:170*x/m,y:170*y/m),
+                              CGPoint(x:160*x,y:120*sin(7*a)), CGPoint(x:10*x,y:10*y),
+                              CGPoint(x:43*cos(3*a),y:0), CGPoint(x:0,y:160*cos(0.4*a)),
+                              CGPoint(x:i%2==0 ? 160 : -160,y:0)]
+                advance(1/CGFloat(hz))
+                move(shapes[kind],strength:1,broke:i==0,dragging:false)
+                precondition(spell==0 && !streaking && storm==0, "false charge on path " + String(kind))
+            }
+        }
+    }
+}
+for rate in [60,120,240] {
+    for current in [false,true] {
+        for hand: CGFloat in [-1,1] {
+            WandPaintedLight(charged:true,expanding:true,jet:true,elemental:current)
+                .testRoughLaps(rate,hand:hand,hot:hand>0)
+            WandPaintedLight(charged:true,expanding:true,jet:true,elemental:current)
+                .testLineSpell(rate,vertical:hand<0,hot:hand>0)
+        }
+    }
+    WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true).testQuietSpells(rate)
+}
+
+extension WandPaintedLight {
+    func testMovingCentre(_ hand: CGFloat, _ speed: CGFloat, _ radius:CGFloat, _ shake: CGFloat) {
+        let dt=CGFloat(1.0/120)
+        var lowest:CGFloat=1
+        for i in 0...720 {
+            let t=CGFloat(i)*dt, a = hand * 2 * CGFloat.pi * (2*t + 0.043*sin(6*t))
+            let r = radius * (1+shake*sin(3*a))
+            let c = -1650 + speed*t
+            let p=CGPoint(x:c+r*cos(a),y: 300 + 0.21*speed*t + 0.81*r*sin(a)+radius*0.12*cos(3*t))
+            advance(dt)
+            move(p,strength:0.8,broke:i==0,dragging:false)
+            if i>240 {lowest=min(lowest,storm)}
+        }
+        precondition(lowest>0.14 && spell>=8 && sense==hand)
+        precondition(abs(eye.x-(-1650+speed*6))<radius*1.85)
+    }
+}
+// The centre travels up to a radius and a half per revolution.
+// The newest loop can end over five thousand points from the first.
+for radius:CGFloat in [55,165,300] {
+    for factor:CGFloat in [0.5,1.0,1.5,2.0,2.5,3.0] {
+        for hand:CGFloat in [-1,1] {
+            WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true)
+                .testMovingCentre(hand,radius*factor,radius,0.13)
+        }
+    }
+}
 `);
    const result=spawnSync('swift',[program],{encoding:'utf8',timeout:90000});
    assert.equal(result.status,0,result.error?.message||result.stderr);

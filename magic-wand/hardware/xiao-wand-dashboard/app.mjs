@@ -1689,7 +1689,7 @@ async function pollLocal(){
     localMeta=meta;const now=performance.now();
     // A restarted reader can reuse a session number but resets its cursor.
     if(meta.cursor<localCursor){latestUsage=null;localSession=null;inputCursor=-1;pins.reset({keepHistory:true});}
-    if(meta.transport && (meta.session!==localSession || state.source!==meta.transport)){state.connect(meta.transport,true);localSession=meta.session;pins.reset({keepHistory:true});state.event(`${meta.transport} connection · new baseline`,now,'connection');}
+    if(meta.transport && (meta.session!==localSession || state.source!==meta.transport)){state.connect(meta.transport,true);localSession=meta.session;latestUsage=null;pins.reset();state.event(`${meta.transport} connection · new baseline`,now,'connection');}
     for(const row of meta.packets){if(row.session===meta.session)state.accept(row.packet,now-row.age_ms);}
     // Keep one snapshot for the existing graph reader. No per-flag listeners.
     const last=meta.packets.at(-1);
@@ -1722,7 +1722,42 @@ if(localMode){notice('Looking for the connected Sense through the local reader�
 // the receiver reports and never assumes a request worked. Every tab polls the
 // same state; closing a tab never resumes actions.
 
+// Selecting a row only inspects it. The checkmark follows the verified
+// connection, including when a stale second tab tries to switch.
+let wandRows='';
+function renderWandPicker(){
+  const picker=actions?.wandSelection, rows=picker?.options??[], root=$('wand-picker'), menu=$('wand-options');
+  root.hidden=!localMode||(!rows.length&&!picker?.note);
+  if(root.hidden)return;
+  const key=JSON.stringify(rows);
+  if(wandRows!==key){
+    const previous=menu.value;
+    menu.replaceChildren(...rows.map(row=>new Option(
+      [row.name,row.link,row.active?'In use':row.selected?'Selected':'',row.preferred?'Default':''].filter(Boolean).join(' · '),row.token)));
+    menu.value=rows.find(x=>x.token===previous)?.token??rows.find(x=>x.selected)?.token??rows[0]?.token??'';
+    wandRows=key;
+  }
+  const row=rows.find(item=>item.token===menu.value), busy=actionsBusy||featureBusy||picker.locked;
+  const simple=rows.length===1&&rows[0].selected;
+  menu.disabled=rows.length<2||actionsBusy;
+  $('wand-use').hidden=$('wand-prefer').hidden=simple||!row;
+  $('wand-use').disabled=busy||picker.blocked||!row?.available||row.selected;
+  $('wand-use').textContent=row?.connected?'Use now':'Reconnect';
+  $('wand-prefer').disabled=busy||!row?.known;
+  $('wand-prefer').textContent=row?.preferred?'Clear default':'Make default';
+  const current=rows.find(x=>x.active),preferred=rows.find(x=>x.preferred);
+  const note=[current&&current!==row?'Using '+current.name+' over '+current.link+'.':'',
+    picker.note||(rows.length>1?(preferred?'When several are plugged in, start with '+preferred.name+'.':'Choose a default for the next time several are plugged in.'):'')].filter(Boolean).join(' ');
+  if($('wand-note').textContent!==note)$('wand-note').textContent=note;
+}
+$('wand-options').addEventListener('change',renderWandPicker);
+$('wand-use').addEventListener('click',()=>buttonRequest({wandChoice:'use.'+$('wand-options').value}));
+$('wand-prefer').addEventListener('click',()=>{
+  const token=$('wand-options').value, row=actions?.wandSelection?.options.find(item=>item.token===token);
+  if(row)buttonRequest({wandChoice:(row.preferred?'clear.':'prefer.')+token});
+});
 function renderActions(){
+  renderWandPicker();
   updateKeys(actions?.features?.settings?.values);
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;
   button.hidden=!localMode;
@@ -1835,7 +1870,7 @@ $('setup-start').addEventListener('click',()=>buttonRequest({setupButtons:$('set
 $('setup-save').addEventListener('click',()=>buttonRequest({setupButtons:'save'}));
 $('button-check').addEventListener('click',()=>buttonRequest({checking:!actions?.buttonCheck?.active}));
 async function buttonRequest(request){
-  if(actionsBusy||!actions?.buttonCheck||!actions.connected)return;
+  if(actionsBusy||featureBusy||(request.wandChoice?!actions?.available:(!actions?.buttonCheck||!actions.connected)))return;
   actionsBusy=true;actionsProblem='';renderActions();
   try{
     const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});

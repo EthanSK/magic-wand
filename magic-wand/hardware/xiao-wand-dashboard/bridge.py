@@ -478,8 +478,25 @@ class ActionControl:
                 'pointerPath':path if path in ('direct','tuned') else None,'connected':status.get('connected') is True,'battery':self.battery(status),
                 **({'testNotification':status['testNotification']} if status.get('testNotification') in ('pending','sent','failed','denied','busy') else {}),
                 **self.history_state(status),
+                **self.wand_selection(status),
                 'versions':self.versions(status),'features':self.features(status),'buttonCheck':self.button_check(status),
                 **self.firmware_update(status)}
+    @staticmethod
+    def wand_selection(status):
+        # Project only the Receiver's public snapshot. Raw IDs, port paths
+        # and saved calibration never become a browser command or response.
+        picker=status.get('wandSelection')
+        if not isinstance(picker,dict) or not isinstance(picker.get('options'),list):return {}
+        rows=[]
+        for row in picker['options']:
+            if not isinstance(row,dict) or not isinstance(row.get('token'),str) or not re.fullmatch('[a-f0-9]{32}',row['token']):return {}
+            if not all(isinstance(row.get(k),str) and len(row[k])<=64 for k in ('name','link')):return {}
+            rows.append({**{k:row[k] for k in ('token','name','link')},
+                         **{k:row.get(k) is True for k in ('active','selected','preferred','available','connected','known')}})
+        note=picker.get('note')
+        return {'wandSelection':{'options':rows,'note':note[:180] if isinstance(note,str) else '',
+                                 'locked':picker.get('locked') is not False,'blocked':picker.get('blocked') is not False}}
+
     @staticmethod
     def firmware_update(status):
         # A handoff to the bootloader stops telemetry. Only the same live
@@ -807,6 +824,7 @@ def parse_action_post(headers,body,port):
     """Validate one same-origin pause, button check, setup or test banner request."""
     code,value=parse_local_post(headers,body,port,64)
     if code!=200:return code,value
+    if isinstance(value,dict) and set(value)=={'wandChoice'} and isinstance(value['wandChoice'],str) and re.fullmatch(r'(?:use|prefer|clear)\.[0-9a-f]{32}',value['wandChoice']):return 200,value
     if isinstance(value,dict) and set(value)=={'testNotification'} and value['testNotification'] is True:return 200,value
     if isinstance(value,dict) and set(value)=={'setupButtons'} and value['setupButtons'] in ('three','five','save'):return 200,value
     if isinstance(value,dict) and set(value)=={'checking'} and type(value['checking']) is bool:return 200,value

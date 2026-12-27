@@ -26,6 +26,12 @@ final class WandSettingsModel: ObservableObject {
         controller.onChange = { [weak self] in self?.reload() }
     }
 
+    @Published var choiceFailed=false
+    func chooseWand(_ command:String) {
+        choiceFailed = !controller.chooseWand(command)
+        reload()
+    }
+
     func set(_ setting: WandSetting, _ value: WandSettingValue) {
         do {
             try controller.change(setting, value)
@@ -82,6 +88,31 @@ struct WandSettingsView: View {
         ScrollView {
             VStack(spacing: 16) {
                 WandSettingsConnectionRow(facts: model.state.facts)
+                let picker=model.state.facts.picker
+                if !picker.options.isEmpty {
+                    VStack(alignment:.leading, spacing:6) {
+                        HStack {
+                            Menu("Use Wand") {
+                                ForEach(picker.options,id: \.token) { item in
+                                    Button(item.label) { model.chooseWand("use."+item.token) }
+                                        .disabled(picker.blocked || !item.available || item.selected)
+                                }
+                            }.disabled(picker.locked)
+                            Menu("Default when plugged in") {
+                                ForEach(picker.options,id: \.token) { item in
+                                    Button((item.preferred ? "✓ " : "") + item.name) {
+                                        model.chooseWand((item.preferred ? "clear." : "prefer.")+item.token)
+                                    }.disabled(!item.known).help(item.preferred ? "Click again to clear the default." : "Prefer this Wand next time several are plugged in.")
+                                }
+                            }.disabled(picker.locked)
+                        }
+                        if let preferred=picker.options.first(where:{$0.preferred}) {
+                            Text("Default with several plugged in · "+preferred.name)
+                        }
+                        if !picker.note.isEmpty {Text(picker.note).foregroundStyle(.secondary)}
+                        if model.choiceFailed {Text("Couldn’t change Wands. Check the connection and try again.").foregroundStyle(.orange)}
+                    }.font(.callout)
+                }
                 if model.state.facts.isSense {
                     HStack(spacing: 12) {
                         let reason = model.state.facts.recalibrationUnavailable
@@ -271,7 +302,7 @@ struct WandSettingsConnectionRow: View {
                 Image(nsImage: mark).resizable().frame(width: 64, height: 64).accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 5) {
-                Text(facts.isSense ? "Sense wand" : "Puck wand")
+                Text(facts.picker.current ?? (facts.isSense ? "Sense wand" : "Puck wand"))
                     .font(.system(size: 25, weight: .semibold, design: .serif))
                 Text(connection).foregroundStyle(.white.opacity(0.94))
                 if let calibration = facts.calibrationSummary {

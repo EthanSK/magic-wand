@@ -1,3 +1,4 @@
+// Runs the inert motion and click checks from native-sense-stillness.test.mjs. — GPT-6.3 Astra
 import Foundation
 func filter()->WandMotionFilter {let f=WandMotionFilter();precondition(f.configure([0,0,100,1.4,0.35,2,18,1.0/3,0.2,0.35,1,-1,1]));f.path = .direct;return f}
 let normal=filter(),shot=filter(),beforeClick=filter();normal.holdAfterAutomaticClick();shot.holdAfterAutomaticClick()
@@ -606,3 +607,153 @@ for hz in [104,167,208,416] {
     }
     precondition(firstStep(corrections:true,rotation:0)! < firstStep(corrections:false,rotation:0)!)
 }
+
+// Ethan's fine aim should follow a slow curve all the way round, even when
+// the hand ends up moving opposite its initial heading. — GPT-6.3 Astra
+for (hz,oldLoss) in [(104,30),(167,48),(208,61),(416,123)] {
+    let us=Int((1e6/Double(hz)).rounded())
+    // High gain exposes subpixel losses. Keep the same fine-speed curve
+    // for both versions and the ungated reference. — GPT-6.3 Astra
+    let gain=1000.0,fineGain=0.35
+    func pointer(_ version:Int,gate:Bool=true,smoothing:Bool=true)->WandMotionFilter {
+        let f=WandMotionFilter()
+        precondition(f.configure([0,0,gain,1,fineGain,2,18,1.0/3,0.2,0.35,1,1,1]))
+        f.path = .direct
+        f.hasDirectPointerSmoothing=smoothing
+        f.hasFractionalPointer=true
+        f.hasSlowAimRecovery=false
+        f.hasDirectPointerStillnessRejection=gate
+        f.hasFreeAimCorrections=true
+        f.freeAimVersion=version
+        return f
+    }
+    func sample(_ f:WandMotionFilter,_ x:Int,_ y:Int)->WandMotionFilter.Result {
+        f.sample(rawX:x,rawY:y,microseconds:us,held:false,resetState:false,freeAim:true)!
+    }
+    for sign in [-1,1] {
+        for shape in ["U","S","turn","reverse"] {
+            let curves=[(50,false),(50,true),(6,false),(12,false),(18,false)]
+            for (speed,noisy) in (shape=="U" || shape=="S" ? curves : [(50,false)]) {
+                let smooth=speed==50
+                let raw=pointer(2,gate:false,smoothing:smooth)
+                let old=pointer(1,smoothing:smooth),latest=pointer(2,smoothing:smooth)
+                let disabled=pointer(2,smoothing:smooth)
+                disabled.hasFreeAimCorrections=false
+                var dx=0,dy=0,rawX=0,rawY=0,lost=0,previousLoss=0,disabledLoss=0
+                for i in -hz/2..<hz {
+                    var x=speed,y=0
+                    if i>=0 {
+                        let t=Double(i)/Double(hz)
+                        let angle=shape=="U" ? .pi*t : 1.4*sin(2 * .pi*t)
+                        let pace=Double(speed)*(noisy ? 1+0.24*sin(15*t) : 1)
+                        let side=noisy ? (i%2==0 ? 9.0 : -9.0) : 0
+                        switch shape {
+                        case "turn": x=0;y=speed
+                        case "reverse": x = -speed
+                        default:
+                            x=Int((pace*cos(angle)-side*sin(angle)).rounded())
+                            y=Int((pace*sin(angle)+side*cos(angle)).rounded())
+                        }
+                    }
+                    if shape=="reverse" {x*=sign}
+                    let a=sample(raw,x,sign*y),b=sample(old,x,sign*y),c=sample(latest,x,sign*y)
+                    let base=sample(disabled,x,sign*y)
+                    guard i>=0 else {continue}
+                    if base.pointerShare==0 {disabledLoss+=1}
+                    if b.pointerShare==0 {previousLoss+=1}
+                    if c.pointerShare==0 {lost+=1}
+                    rawX+=a.x;rawY+=a.y;dx+=c.x;dy+=c.y
+                    // Check the signed path, not just its endpoint. A late
+                    // catch-up or two missing opposite strokes can hide there.
+                    precondition(abs(rawX-dx)<=1 && abs(rawY-dy)<=1,
+                        "\(shape) speed \(speed) at \(hz) Hz, sample \(i), noise \(noisy): (\(dx),\(dy)) vs (\(rawX),\(rawY))")
+                    precondition(b.stopX==c.stopX && b.stopY==c.stopY && b.quietForClick==c.quietForClick && b.resting==c.resting)
+                }
+                precondition(lost==0,"\(shape) speed \(speed) at \(hz) Hz held \(lost) readings")
+                if shape=="U" && !noisy && speed==50 {
+                    precondition(previousLoss==oldLoss && disabledLoss==oldLoss && sign*dy>=82 && abs(dx)<=5)
+                    print("slow U",hz,sign,"held v1/latest",previousLoss,lost,"endpoint",dx,dy,"ungated",rawX,rawY)
+                }
+            }
+        }
+
+        // A one-count reach from rest needs enough actual travel to survive
+        // whole-pixel rounding. Stop with the hand, without repaying a step.
+        for rate in [6,12] {
+            func reach(_ f:WandMotionFilter)->(total:Int,held:Int,rounded:Int,first:Int) {
+                for i in 0..<hz/2 {
+                    let q=sample(f,0,i%2==0 ? 6 : -6)
+                    precondition(q.x==0 && q.y==0)
+                }
+                var total=0,held=0,rounded=0,first = -1
+                var accepted=0.0
+                for i in 0..<hz/10 {
+                    let p=sample(f,sign*rate,0)
+                    precondition(p.y==0 && (0...1).contains(p.x*sign))
+                    total+=p.x*sign
+                    if p.pointerShare==0 {held+=1}
+                    else if p.x==0 {rounded+=1}
+                    if p.x != 0 && first<0 {first=i}
+                    accepted+=Double(sign)*p.angularX * Double(us)/1e6 * gain * fineGain * p.pointerShare
+                    precondition(total==Int(accepted),"only the admitted fraction can move the pointer")
+                }
+                for _ in 0..<hz/5 {
+                    let p=sample(f,0,0)
+                    precondition(p.x==0 && p.y==0)
+                }
+                return (total,held,rounded,first)
+            }
+            let raw=reach(pointer(2,gate:false,smoothing:false))
+            let old=reach(pointer(1,smoothing:false)),latest=reach(pointer(2,smoothing:false))
+            precondition(raw.total==(rate==6 ? 1:3) && old.total==(rate==6 ? 0:1))
+            precondition(latest.total>old.total && latest.total<=raw.total && latest.held<old.held &&
+                         latest.first>=raw.first && (old.first<0 || latest.first<old.first),"tiny \(rate) at \(hz): \(latest) vs \(old)")
+            if sign==1 {print("tiny",hz,rate,"v1/latest/ungated",old,latest,raw)}
+        }
+    }
+
+    // A rolling shake looks straight at the top of every swing. It must
+    // not keep earning a fresh start. Count travel even if it cancels out.
+    for (speed,frequency,roll) in [(6.0,1.5,0.4),(12,2,0),(24,2,0),(24,4,0)] {
+        let old=pointer(1,smoothing:false),latest=pointer(2,smoothing:false)
+        var before=0,after=0
+        for i in -hz/2..<4*hz {
+            let angle=2 * .pi*frequency*Double(i)/Double(hz)
+            let x=i<0 ? 0:Int((speed*sin(angle)).rounded())
+            let y=i<0 ? (i%2==0 ? 6:-6):Int((roll*speed*sin(2*angle)).rounded())
+            let a=sample(old,x,y),b=sample(latest,x,y)
+            if i>=2*hz {
+                before+=abs(a.x)+abs(a.y)
+                after+=abs(b.x)+abs(b.y)
+            }
+        }
+        precondition(after<=before,"\(frequency) Hz shake at \(hz), speed \(speed): v1 \(before) vs latest \(after)")
+    }
+
+    // A lift or switching versions clears confidence and the partial pixel
+    // together. Compare with a filter that never saw the previous stroke.
+    for switching in [false,true] {
+        let resumed=pointer(2,smoothing:false),fresh=pointer(2,smoothing:false)
+        for _ in 0..<hz/2 {_=sample(resumed,50,0)}
+        if switching {
+            resumed.freeAimVersion=1
+            resumed.freeAimVersion=2
+        } else {
+            resumed.cancelPostClickHold()
+            resumed.reset()
+        }
+        for i in 0..<hz {
+            let x=i%2==0 ? 12 : -12,y=i%4<2 ? 6 : -6
+            let a=sample(resumed,x,y),b=sample(fresh,x,y)
+            precondition(a.pointerShare==b.pointerShare && a.x==0 && a.y==0 && b.x==0 && b.y==0)
+        }
+        var dx=0,dy=0
+        for _ in 0..<hz/2 {
+            let a=sample(resumed,-12,6),b=sample(fresh,-12,6)
+            precondition(a.pointerShare==b.pointerShare && a.x==b.x && a.y==b.y)
+            dx+=a.x;dy+=a.y
+        }
+        precondition(dx<0 && dy>0,"after a lift, a small new diagonal earns its own confidence")
+    }
+}
+print("PASS: slow turns, precise starts and touch boundaries")

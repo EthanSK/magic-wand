@@ -8,21 +8,81 @@ import ApplicationServices
 extension WandReceiver {
     var senseSelectionURL: URL { support.appendingPathComponent("sense-device.json") }
 
-    func rememberedSenseID() -> String? {
-        guard let data = try? Data(contentsOf: senseSelectionURL),
-              let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              let id = value["id"] as? String, id.count == 16, id.allSatisfy({ $0.isHexDigit }) else { return nil }
-        return id.lowercased()
+    var selectionLocked:Bool {
+        senseUpdate.flow.busy || senseUpdate.preparation.busy || senseUpdate.setup.keyBoardID != nil ||
+            senseLink?.updater != nil
     }
 
-    /// The first Sense paired over USB becomes the explicitly selected board.
-    func rememberSenseID(_ id: String) {
-        guard let data = try? JSONSerialization.data(withJSONObject: ["schemaVersion": 1, "id": id]) else { return }
+    // A switch must not carry a held control, drawing, recording or update
+    // into another device's session. Check again on the input lane at commit.
+    var canSwitchWand:Bool {
+        guard !selectionLocked,!buttonCheck.active,!deskCalibration.sampling,!recording.isRecording,
+              !hudSession,!hudButtonHeld,!screenshotActive,!screenshot.ownsPointer,handwriting == nil,
+              !heldScroll.active,!pointerRouter.mouseButtonHeld,!senseRoleRouter.hasHeldControls else{return false}
+        if senseTransport == nil {return true}
+        guard ready,!restoring,!waitingForRelease else{return false}
+        if (senseInfo?.update.firmwareNumber ?? 0)<WandSenseControlRoles.minimumFirmware {return true}
+        return deskInputsAtRest && pointerInputPolicy.touched != true &&
+            ProcessInfo.processInfo.systemUptime-(senseLatestInput?.time ?? -.infinity)<3
+    }
+
+    var wandPicker:WandPicker {
+        guard isSense,let link=senseLink else{return WandPicker()}
+        var picker=WandPicker()
+        let names=link.roster?.labels ?? [:]
+        picker.locked=selectionLocked || link.fixedID != nil || link.switching
+        picker.blocked = !canSwitchWand
+        for id in link.choices.keys.sorted() {
+            let count=link.wired.filter{$0==id}.count
+            let active=link.info?.id==id
+            let route=active ? link.active?.rawValue ?? "" : count==1 ? "USB" : "Offline"
+            let duplicate=count>1
+            let fallback=id==link.roster?.id
+            let name=names[id] ?? "Wand "+String(id.suffix(6)).uppercased()
+            picker.options.append(.init(token:link.choices[id]!,name:name,
+                link:duplicate ? "Duplicate USB identity" : route,
+                active:active,selected:link.pinnedID==id,preferred:link.roster?.preferred==id,
+                available:!duplicate && (count==1 || fallback),connected:active || count==1,known:names[id] != nil))
+        }
+        picker.options.sort{$0.name.localizedStandardCompare($1.name) == .orderedAscending}
+        if link.fixedID != nil {picker.note="The Receiver is configured for one specific Wand."}
+        else if selectionLocked {picker.note="Finish the update before changing Wands."}
+        else if link.switching {picker.note="Checking the selected Wand…"}
+        else if waitingForRelease {picker.note="Release the buttons and touchpad to start."}
+        else if link.switchFailed {picker.note="Couldn’t connect. Restored your previous selection."}
+        else if link.unavailablePorts>0 {picker.note="Checking USB. A busy or unidentified Wand can’t be selected."}
+        else if let pending=picker.options.first(where:{$0.selected && !$0.active}) {picker.note="Waiting for "+pending.name+"."}
+        else if picker.blocked {picker.note="Finish the current action and release the controls to switch."}
+        else if link.pinnedID==nil && !link.wired.isEmpty {picker.note="Choose which Wand to use."}
+        return picker
+    }
+
+    func chooseWand(_ command:String) -> Bool {
+        guard let link=senseLink,!wandPicker.locked else{return false}
+        let parts=command.split(separator:".")
+        guard parts.count==2,let id=link.choices.first(where:{$0.value==parts[1]})?.key else{return false}
+        if parts[0]=="use" { return canSwitchWand && link.choose(id) }
+        guard var roster=link.roster else{return false}
+        if parts[0]=="clear",roster.preferred==id {roster.preferred=nil}
+        else if parts[0]=="prefer",roster.labels[id] != nil {roster.preferred=id}
+        else {return false}
+        return saveRoster(roster)
+    }
+
+    private func saveRoster(_ roster:WandSenseRoster) -> Bool {
         do {
-            try data.write(to: senseSelectionURL, options: .atomic)
-            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: senseSelectionURL.path)
-            log("SENSE_SELECTED_OVER_USB")
-        } catch { log("SENSE_SELECTION_SAVE_FAILED", error.localizedDescription) }
+            try roster.save(senseSelectionURL)
+            senseLink?.saved(roster)
+            return true
+        } catch { log("SENSE_SELECTION_SAVE_FAILED",error.localizedDescription);return false }
+    }
+
+    func rememberSenseID(_ id:String) {
+        var roster=senseLink?.roster ?? WandSenseRoster(id:id)
+        var names=roster.labels
+        if names[id]==nil {names[id]="Wand "+String(id.suffix(6)).uppercased()}
+        roster.names=names
+        if saveRoster(roster) {log("SENSE_SELECTED_OVER_USB")}
     }
 
     func startSense() {
@@ -37,7 +97,11 @@ extension WandReceiver {
             let writer=WandTimingFile()
             timing.publish={writer.replace($0)}
 
-            link.pinnedID = deviceSettings.senseID ?? rememberedSenseID()
+            link.roster=WandSenseRoster.load(senseSelectionURL)
+            link.fixedID=deviceSettings.senseID
+            link.canChangeTransport={ [weak self] in self?.canSwitchWand == true }
+            link.updating={ [weak self] in self?.selectionLocked == true }
+            link.onChoices={ [weak self] in self?.status() }
             link.onHardware = { [weak self] hardware in
                 self?.senseDashboard.status(["type": "hardware", "hardware": hardware])
                 self?.status()
@@ -72,6 +136,7 @@ extension WandReceiver {
         batteryHistory.connect(board: info.id, wake: info.wake)
         if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
         let firmware=info.update.firmwareNumber ?? 0
+        waitingForRelease = firmware>=WandSenseControlRoles.minimumFirmware && (senseLink?.choices.count ?? 0)>1
         let layout=WandSenseKeyLayout.read(in:support,board:info.id,firmware:firmware)
         senseRoleRouter=WandSenseRoleRouter(firmware:firmware,layout:layout)
         senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
@@ -175,7 +240,7 @@ extension WandReceiver {
         cancelDeskCalibration()
         deskInputsAtRest=false;deskCalibrationSaved=false;calibrationSavedAt=nil
         motionFilter.orientation.senseZero=nil
-        finishButtonCheck("disconnected");senseLatestInput=nil
+        finishButtonCheck("disconnected");senseLatestInput=nil;waitingForRelease=false
         reset()
         senseVirtual?.teardown(); senseVirtual = nil; appliedSensePointerGain = nil
         experiment.disconnected(now: ProcessInfo.processInfo.systemUptime)
@@ -258,6 +323,12 @@ extension WandReceiver {
     func senseLine(_ line: WandSenseLine, _ arrival: Double) {
         if case .update(let reply) = line { senseUpdateReply(reply); return }
         guard let virtual = senseVirtual, let info = senseInfo else { return }
+        if waitingForRelease {
+            guard case .event(let text)=line,let firmware=info.update.firmwareNumber,
+                  WandButtonCheck.allAtRest(text,inputs:WandSenseControlRoles.checkInputs(firmware:firmware)) else{return}
+            waitingForRelease=false
+            status()
+        }
         switch line {
         case .frame(let frame):
             refreshSenseTouchFollowing()

@@ -1275,9 +1275,9 @@ test('fine aim and slow start recovery use separate live choices and share the s
  assert(cards().every(x=>x.state==='inactive' && /latest/i.test(x.reason)));
 });
 
-test('the pinned pointer effect keeps its on/off choice from V1 through V5 and back to Latest',async()=>{
+test('the pinned pointer effect keeps its on/off choice from V1 through V6 and back to Latest',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1285,7 +1285,7 @@ test('the pinned pointer effect keeps its on/off choice from V1 through V5 and b
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(featureAge('pointer-trail',1798234880000+60000,true).note,/streams/);
- for(const on of [false,true])for(const v of [1,2,3,4,5,0]){
+ for(const on of [false,true])for(const v of [1,2,3,4,5,6,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
    assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);

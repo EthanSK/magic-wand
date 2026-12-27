@@ -23,11 +23,22 @@ test('Sense update transport runs on fake Bluetooth without accessing hardware',
   const portsStart=link.indexOf('    static func sensePorts(');
   assert(portsStart>=0);let portsEnd=portsStart+link.slice(portsStart).indexOf('{')+1,portsDepth=1;
   for(;portsEnd<link.length&&portsDepth;portsEnd++){if(link[portsEnd]==='{')portsDepth++;if(link[portsEnd]==='}')portsDepth--;}
-  link=link.slice(0,portsStart)+'    static func sensePorts() -> (running:[String],all:[String]) { (TestHardware.runningUSBPorts,TestHardware.allUSBPorts) }'+link.slice(portsEnd);
+  link=link.slice(0,portsStart)+'    static func sensePorts(attach: ((String,UInt64) -> Void)? = nil) -> (running:[String],all:[String]) { (TestHardware.runningUSBPorts,TestHardware.allUSBPorts) }'+link.slice(portsEnd);
   link=link.replace('private func publishHardware(', 'func publishHardware(');
   // Preserve the fixture's explicit fake supervision clock while compiling the
   // real input owner used by delegate and preparation handoffs.
   link+='\nextension WandSenseLink { func attachUSBForTest(_ handle:Int32,identity:WandSenseInfo) {fd=handle;active = .usb;info=identity}\nfunc detachUSBForTest(){fd = -1;active=nil;info=nil}\nfunc pollWithTelemetryAgeForTest(_ age:Double){lastLineAt=now-age;poll()} }\n';
+  link+=`
+extension WandSenseLink {
+ func attachFixtures(_ ids:[String],boot:Bool=false) {
+   if boot {deciding=true}
+   inventory=[:];inspected=[:];let paths=ids.indices.map{"fake-"+String($0)}
+   for i in ids.indices {inventory[paths[i]]=UInt64(i);inspected[paths[i]]=(UInt64(i),ids[i])}
+   discover(paths)
+ }
+ func expireSwitch(){restorePrevious()}
+}
+`;
   writeFileSync(join(dir,'WandSenseLink.swift'),link.replaceAll('WandRunLoop','TestRunLoop'));
   writeFileSync(join(dir,'WandSenseUpdate.swift'),readFileSync(source('WandSenseUpdate.swift'),'utf8').replace('import CoreBluetooth\n','').replaceAll('WandRunLoop','TestRunLoop'));
   writeFileSync(join(dir,'main.swift'),readFileSync(new URL('native-sense-update-transport-main.swift',import.meta.url)));

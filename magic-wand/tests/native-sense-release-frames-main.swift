@@ -46,6 +46,8 @@ final class Receiver {
     let batteryHistory = WandBatteryHistory(directory: URL(fileURLWithPath: CommandLine.arguments[0]).deletingLastPathComponent(), enabled: false)
     let op1Aim:Bool?=nil
     func observeOP1(mask:Int?=nil,synthetic:Bool=false,report:String?=nil,at now:Double) {}
+    var waitingForRelease=false
+    func status() {}
     let buttonCheck=Flag()
     var pointerInputPolicy=WandPointerInputPolicy()
     func refreshSenseTouchFollowing() {}

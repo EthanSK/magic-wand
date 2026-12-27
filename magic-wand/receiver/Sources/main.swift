@@ -132,6 +132,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var quietMouseHoldChoice=false
     let flickScroll=WandFlickScroll()
     let heldScroll=WandHeldScroll()
+    private lazy var elementTrail=WandPointerTrail(jet:true, elemental:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var trail=WandPointerTrail(jet:true, readRange: WandScrollRange.Probe(trackContent:true).read)
     private lazy var lapTrail=WandPointerTrail(readRange: WandScrollRange.Probe().read)
     private lazy var figureTrail=WandPointerTrail(expanding:false, readRange: WandScrollRange.Probe().read)
@@ -274,6 +275,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     // WandReceiverSense.swift. Never active for the Puck profile.
     var isSense: Bool { deviceSettings.profile == .sense }
     var senseLink: WandSenseLink?
+    var waitingForRelease=false
     var senseVirtual: WandVirtualPuck?
     var deskCalibration=WandDeskCalibration()
     var deskCalibrationTimer:Timer?
@@ -609,6 +611,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         motionFilter.hasFreeAimCorrections=debugControlFlags[.freeAimCorrections] == true
         motionFilter.hasSlowAimRecovery=debugControlFlags[.slowAimRecovery] == true
         motionFilter.stillnessVersion=settings.sessionNumber(.stillnessVersion,otherwise:0)
+        motionFilter.freeAimVersion=settings.sessionNumber(.freeAimVersion,otherwise:0)==1 ? 1 : 2
         motionFilter.filteringVersion=settings.sessionNumber(.filteringVersion,otherwise:0)
         motionFilter.orientation.upwardAimVersion=settings.sessionNumber(.upwardAimVersion,otherwise:0)
         pointerInputPolicy.jolts.releaseVersion=settings.sessionNumber(.releaseVersion,otherwise:0)
@@ -895,7 +898,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 colours: debugControlFlags[.hudColours] == true,
                                 powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true)
-        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : trail) : nil
+        let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : elementTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
@@ -910,7 +913,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let lifted = pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
         let until = lifted ? (pointerInputPolicy.touchedAt ?? 0) + WandPointerInputPolicy.touchLifetime : 0
         active.configure(allowed:trailAllowed, recording:recording.isRecording,
-                        touching:pointerInputPolicy.touched == true, mix:trailMix, liftedUntil:until)
+                        touching:pointerInputPolicy.touched == true, mix:trailMix, liftedUntil:until, hud:hudSession || context.isActive)
     }
 
     func status() {
@@ -950,6 +953,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let result=testNotificationResult {value["testNotification"]=result}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         value["buttonCheck"]=buttonCheck.status
+        if isSense,let picker=try? JSONEncoder().encode(wandPicker) {
+            value["wandSelection"]=try? JSONSerialization.jsonObject(with:picker)
+        }
         if let start=heldScroll.lastEarlyStart {value["earlyStart"]=start}
         if !resizeCounts.isEmpty {value["resizeCounts"]=resizeCounts}
         if let op1Aim {value["op1Aim"]=op1Aim.status}
@@ -2079,7 +2085,27 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var allowsSingleHoldResize:Bool {
         !heldScroll.hasContextualMouseHold || debugControlFlags[.singleHoldResize] != false
     }
+    // The AX role of a radial card is often just AXGroup. Resolve the actual
+    // receiving window alongside AX. The Mouse presenter passes empty spaces
+    // through, so neither a whole screen rectangle nor the app is a drag zone.
+    func probeWandPanel(at point:CGPoint,token:UUID) {
+        guard hasNativeDragging,debugControlFlags[.movableHUD]==true else{return}
+        let panels=context.movablePanels
+        guard !panels.isEmpty else{return}
+        DispatchQueue.main.async { [weak self] in
+            let screenPoint=CGPoint(x:point.x,y:CGDisplayBounds(CGMainDisplayID()).maxY-point.y)
+            let number=NSWindow.windowNumber(at:screenPoint,belowWindowWithWindowNumber:0)
+            guard panels.contains(number) else{return}
+            WandInputLane.shared.async { [weak self] in
+                guard let self,self.heldTargetToken==token,self.context.movablePanels.contains(number),
+                      self.debugControlFlags[.movableHUD]==true,self.hasNativeDragging,
+                      self.heldScroll.setTarget(scrollable:false,now:ProcessInfo.processInfo.systemUptime,wandPanel:true) else{return}
+                log("BOTTOM_HOLD_WAND_PANEL")
+            }
+        }
+    }
     func probeHoldTarget(at point:CGPoint,token:UUID) {
+        probeWandPanel(at:point,token:token)
         let resize=allowsSingleHoldResize,contextual=heldScroll.hasContextualMouseHold
         // AppKit runs in parallel with the normal target probe. Only a
         // known resize cursor at the original press can overrule it, before

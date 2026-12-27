@@ -4,6 +4,51 @@ import IOKit.serial
 import CoreBluetooth
 import Darwin
 
+/// The saved ID remains the radio fallback. A preferred USB Wand is a separate
+/// startup choice. Trying another Wand never rewrites either preference.
+struct WandSenseRoster: Codable, Equatable {
+    var schemaVersion = 2
+    var id: String
+    var names: [String:String]?
+    var preferred: String?
+
+    static func valid(_ id:String) -> Bool {
+        id.utf8.count == 16 && id.allSatisfy { $0.isASCII && $0.isHexDigit }
+    }
+    static func load(_ url:URL) -> Self? {
+        guard let data=try? Data(contentsOf:url),data.count <= 65536,
+              var saved=try? JSONDecoder().decode(Self.self,from:data),
+              [1,2].contains(saved.schemaVersion),valid(saved.id) else { return nil }
+        saved.id=saved.id.lowercased()
+        saved.names=saved.labels
+        if let target=saved.preferred,!saved.labels.keys.contains(target) { saved.preferred=nil }
+        return saved
+    }
+    var labels:[String:String] {
+        var result=(names ?? [:]).filter { Self.valid($0.key) && !$0.value.isEmpty && $0.value.count <= 40 }
+        if result[id] == nil { result[id]="Original Wand" }
+        return result
+    }
+    func save(_ url:URL) throws {
+        var disk=self
+        disk.schemaVersion=2; disk.names=labels
+        try JSONEncoder().encode(disk).write(to:url,options:.atomic)
+        try FileManager.default.setAttributes([.posixPermissions:0o600],ofItemAtPath:url.path)
+    }
+    // A port, enumeration order and the firmware revision are never identity.
+    // An unrecognised second device requires a choice, even on the same cable.
+    static func initial(wired:[String], remembered:Self?, fixed:String?, unresolved:Bool) -> String? {
+        if let fixed { return fixed }
+        guard !unresolved else { return nil }
+        if wired.isEmpty { return remembered?.id }
+        if wired.count == 1,let only=wired.first {
+            return remembered == nil || remembered?.labels[only] != nil ? only : remembered?.id
+        }
+        guard let preferred=remembered?.preferred,wired.filter({$0 == preferred}).count == 1 else {return nil}
+        return preferred
+    }
+}
+
 /// The one owner of the Sense board's connections: USB first, Bluetooth only
 /// as fallback, and only for the explicitly selected board (its identity is
 /// checked on both transports). Control Hand / Control Stones and other
@@ -40,6 +85,29 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     /// The selected board. USB pairing (a physical, explicit choice) sets it
     /// when none is configured; Bluetooth never connects without it.
     var pinnedID: String?
+    var roster: WandSenseRoster?
+    var fixedID: String?
+    var canChangeTransport: (() -> Bool)?
+    var updating: (() -> Bool)?
+    var onChoices: (() -> Void)?
+    // One capability per row, rotated whenever the list, target or session
+    // changes. Neither Settings nor the local page gets a chip ID to submit.
+    private(set) var choices:[String:String]=[:]
+    private(set) var unavailablePorts=0
+    private(set) var wired:[String]=[]
+    private(set) var switching=false
+    private(set) var switchFailed=false
+    private var previousID:String?, switchDeadline=0.0
+    private var deciding=true, decisionStarted:Double?
+    private var inspected:[String:(entry:UInt64,id:String)]=[:]
+    private var retry:[String:Double]=[:]
+    private var openedPath:String?
+    private var inspection:(path:String,entry:UInt64,handle:Int32,until:Double)?
+    private var probeFramer=WandSenseFramer()
+    private var nextProbeQuery=0.0
+    private var inventory:[String:UInt64]=[:]
+    private var lastList:[String]=[]
+    private var idleForSwitch=false
     private(set) var active: Transport?
     private(set) var info: WandSenseInfo?
     private var started = false, tick: Timer?
@@ -62,6 +130,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
 
     func start() {
         guard !started else { return }
+        if fixedID == nil && roster == nil { fixedID=pinnedID }
         started = true
         if central == nil { central = CBCentralManager(delegate: self, queue: WandInputLane.shared.bluetoothCallbacks) }
         // Heartbeat and supervision keep running while a menu is open (WandRunLoop).
@@ -73,6 +142,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     /// and power policy at once instead of after its timeout.
     func end(restarting: Bool = false) {
         send(WandSenseCommand.ending(restarting: restarting))
+        endInspection()
         started = false; tick?.invalidate(); tick = nil
         // Give the final BLE command a bounded chance to leave before teardown.
         // This only runs while quitting; it never delays pointer movement.
@@ -144,6 +214,12 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         let authorizing = active == .bluetooth && hasUpdateAuthorizationInProgress?() == true
         if let active, t - lastLineAt > Self.staleSeconds, !authorizing { fail(active, reason: "telemetry stopped") }
         if active != nil, t - heartbeatAt >= Self.heartbeatSeconds { heartbeatAt = t; send(WandSenseCommand.heartbeat) }
+        if updating?() == true {
+            endInspection()
+        } else {
+            readInspection()
+            if switching && t >= switchDeadline { restorePrevious() }
+        }
         if active != .usb {
             if fd < 0, t >= usbRetryAfter, t - usbScanAt >= 1 { usbScanAt = t; openUSBIfPresent() }
             if fd >= 0, t - usbOpenedAt > Self.identifySeconds {
@@ -164,6 +240,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
         switch transport { case .usb: closeUSB(); usbRetryAfter = now + 0.5; case .bluetooth: closeBluetooth() }
         guard active == transport else { return }
         active = nil; info = nil
+        refreshChoices()
         onLost?(transport, reason)
     }
 
@@ -176,8 +253,9 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
                 return
             }
             guard pinnedID != nil || transport == .usb else { closeBluetooth(); return }
-            if pinnedID == nil { pinnedID = identity.id; onPin?(identity.id) }
+            if pinnedID == nil { closeUSB();return }
             guard identity.id == pinnedID else {
+                if transport == .usb,let path=openedPath {inspected.removeValue(forKey:path)}
                 onLog?("SENSE_OTHER_BOARD_IGNORED " + transport.rawValue)
                 if transport == .usb { closeUSB(); usbRetryAfter = now + 10 }
                 else { if let p = peripheral { ignoredPeripherals.insert(p.identifier) }; closeBluetooth() }
@@ -187,11 +265,16 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             // identity is discovery data, not permission to move the host session.
             if transport == .bluetooth, active == .usb { closeBluetooth(); return }
             if transport == .usb {
+                // The other transport may have become busy since the scan.
+                if active == .bluetooth && canChangeTransport?() == false { closeUSB(); return }
                 if active == .bluetooth { fail(.bluetooth, reason: "USB preferred") }
                 else { closeBluetooth() } // Also cancel an unfinished fallback connection.
             }
+            if transport == .usb && roster?.labels[identity.id] == nil && fixedID == nil { onPin?(identity.id) }
             active = transport; info = identity; lastLineAt = arrival; heartbeatAt = 0
+            deciding=false; switching=false; switchFailed=false; previousID=nil
             onReady?(identity, transport)
+            refreshChoices()
             return
         }
         guard active == transport else { return }
@@ -204,7 +287,9 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     private func portsForPoll()->(running:[String],all:[String]) {
         if let pollPorts {return pollPorts}
         let began=now
-        let found=Self.sensePorts()
+        var entries=[String:UInt64]()
+        let found=Self.sensePorts {entries[$0]=$1}
+        inventory=entries
         onScan?(now-began)
         pollPorts=found
         return found
@@ -212,6 +297,8 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     private func publishHardware() {
         pollPorts=nil
         let (running,all)=portsForPoll()
+        if updater == nil && updating?() != true { discover(running) }
+        else { endInspection() }
         let usb = all.count > 1 ? "multiple" : all.isEmpty ? "absent" : running.isEmpty ? "bootloader" : "firmware"
         let bluetooth: String
         if updater != nil { bluetooth = "updating" }
@@ -229,7 +316,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     // MARK: USB
 
     /// Running original Sense firmware ports by USB vendor/product, never by name alone.
-    static func sensePorts() -> (running:[String],all:[String]) {
+    static func sensePorts(attach: ((String,UInt64) -> Void)? = nil) -> (running:[String],all:[String]) {
         guard let matching = IOServiceMatching(kIOSerialBSDServiceValue) else { return ([],[]) }
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, matching, &iterator) == KERN_SUCCESS else { return ([],[]) }
@@ -245,33 +332,151 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
             let vendor = IORegistryEntrySearchCFProperty(service, kIOServicePlane, "idVendor" as CFString, kCFAllocatorDefault, options) as? Int
             let product = IORegistryEntrySearchCFProperty(service, kIOServicePlane, "idProduct" as CFString, kCFAllocatorDefault, options) as? Int
             guard vendor==Self.vendor else{continue}
-            if product==Self.product {running.append(path);all.append(path)}
+            if product==Self.product {
+                var entry:UInt64=0
+                if IORegistryEntryGetRegistryEntryID(service,&entry)==KERN_SUCCESS { attach?(path,entry) }
+                running.append(path);all.append(path)
+            }
             else if product==0x0045 {all.append(path)}
         }
         return (running,all)
     }
 
-    private func openUSBIfPresent() {
-        let ports = portsForPoll().running
-        guard ports.count == 1, let path = ports.first else {
-            if ports.count > 1 { onLog?("SENSE_USB_AMBIGUOUS \(ports.count)") }
-            return
+    private func refreshChoices() {
+        let ids=Set(wired + Array(roster?.labels.keys ?? [:].keys) + [pinnedID,info?.id].compactMap{$0})
+        let stamp=ids.sorted()+["|"]+wired.sorted()+[pinnedID ?? "",info?.id ?? "",roster?.preferred ?? "",
+            active?.rawValue ?? "",String(unavailablePorts),String(switching),String(switchFailed)]
+        guard lastList != stamp else {return}
+        lastList=stamp
+        choices=Dictionary(uniqueKeysWithValues:ids.map {($0,UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased())})
+        onChoices?()
+    }
+
+    /// Selection is session-only. The verified radio fallback can be tried
+    /// again even when unplugged. A missing target never adopts a stranger.
+    @discardableResult func choose(_ id:String) -> Bool {
+        guard started, !switching, fixedID == nil, updater == nil, updating?() != true,
+              canChangeTransport?() != false, id != pinnedID,
+              wired.filter({$0==id}).count == 1 || (id == roster?.id && !wired.contains(id)) else { return false }
+        previousID=pinnedID; switching=true; switchFailed=false; switchDeadline=now+12
+        retarget(id)
+        return true
+    }
+    private func restorePrevious() {
+        switching=false; switchFailed=true
+        let previous=previousID;previousID=nil
+        retarget(previous)
+    }
+    private func retarget(_ target:String?) {
+        deciding=false
+        if let active {send(WandSenseCommand.ending(restarting:false));fail(active,reason:"Wand selection")}
+        closeUSB();closeBluetooth();ignoredPeripherals.removeAll()
+        pinnedID=target;usbRetryAfter=0;usbScanAt=0
+        refreshChoices()
+    }
+    func saved(_ roster:WandSenseRoster) {
+        self.roster=roster
+        refreshChoices()
+    }
+
+    /// Identify only running Sense ports. No second input stream, heartbeat,
+    /// pairing, update or motion commands. Cache only for this IORegistry
+    /// attachment. A new occupant of the same path must prove its own ID.
+    private func discover(_ ports:[String]) {
+        inspected=inspected.filter {inventory[$0.key] == $0.value.entry}
+        retry=retry.filter {inventory[$0.key] != nil}
+        if let probe=inspection, inventory[probe.path] != probe.entry {endInspection()}
+        if inspection == nil,let path=ports.first(where:{
+            $0 != openedPath && inspected[$0] == nil && inventory[$0] != nil && (retry[$0] ?? 0)<=now
+        }),let entry=inventory[path] {
+            if let handle=exclusivePort(path) {
+                probeFramer.reset();nextProbeQuery=0
+                inspection=(path,entry,handle,now+Self.identifySeconds)
+            } else {retry[path]=now+5}
         }
+        wired=ports.compactMap {inspected[$0]?.id}
+        unavailablePorts=ports.count-wired.count
+        // The very first USB attach may happen long after the app opens.
+        // With two attached, wait for an explicit choice if there is no default.
+        if pinnedID==nil && info==nil && !switching && !deciding && ports.count==1 && !wired.isEmpty && !switchFailed {
+            deciding=true
+        }
+        let idle=canChangeTransport?() ?? true
+        if idleForSwitch != idle {idleForSwitch=idle;onChoices?()}
+        if deciding {
+            if decisionStarted == nil { decisionStarted=now }
+            let unresolved=unavailablePorts>0
+            // Give every attachment a chance to identify before accepting
+            // Bluetooth. Never resolve a partial list by its arrival order.
+            if !unresolved || fixedID != nil || now-(decisionStarted ?? now)>4+Double(ports.count) {
+                pinnedID=WandSenseRoster.initial(wired:wired,remembered:roster,fixed:fixedID,unresolved:unresolved)
+                if unresolved && pinnedID == nil { pinnedID=roster?.id }
+                deciding=false
+            }
+        }
+        refreshChoices()
+    }
+    private func endInspection() {
+        if let probe=inspection {close(probe.handle)}
+        inspection=nil;probeFramer.reset()
+    }
+    private func readInspection() {
+        guard let probe=inspection else{return}
+        if now >= probe.until {
+            retry[probe.path]=now+8;endInspection();return
+        }
+        if now >= nextProbeQuery {
+            nextProbeQuery=now+0.5
+            _=Data("\n?\n".utf8).withUnsafeBytes {write(probe.handle,$0.baseAddress,3)}
+        }
+        var bytes=[UInt8](repeating:0,count:4096)
+        let n=read(probe.handle,&bytes,bytes.count)
+        guard n>0 else{return}
+        var found:String?
+        bytes.withUnsafeBytes { raw in
+            probeFramer.feed(UnsafeRawBufferPointer(rebasing:raw[0..<n])) { line in
+                if line.first=="I",case .info(let identity)=WandSenseLine.parse(line) {found=identity.id}
+            }
+        }
+        if let id=found {
+            inspected[probe.path]=(probe.entry,id)
+            endInspection()
+            hardwareAt = -10
+        }
+    }
+
+    private func exclusivePort(_ path:String) -> Int32? {
         let handle = open(path, O_RDWR | O_NOCTTY | O_NONBLOCK)
-        guard handle >= 0 else { usbRetryAfter = now + 2; return }
+        guard handle >= 0 else { return nil }
         // One owner: exclusive tty plus the same advisory lock other readers use.
         let TIOCEXCL: UInt = 0x2000_740D, TIOCSDTR: UInt = 0x2000_7479
         guard flock(handle, LOCK_EX | LOCK_NB) == 0, ioctl(handle, TIOCEXCL) == 0 else {
-            close(handle); onLog?("SENSE_USB_BUSY"); usbRetryAfter = now + 2; return
+            close(handle); onLog?("SENSE_USB_BUSY"); return nil
         }
         var settings = termios()
-        if tcgetattr(handle, &settings) == 0 {
+        guard tcgetattr(handle,&settings)==0 else {close(handle);return nil}
+        do {
             cfmakeraw(&settings)
             settings.c_cflag |= tcflag_t(CLOCAL | CREAD)
             cfsetspeed(&settings, speed_t(B115200)) // Never 1200: that baud requests the bootloader.
-            tcsetattr(handle, TCSANOW, &settings)
+            guard tcsetattr(handle,TCSANOW,&settings)==0 else {close(handle);return nil}
         }
         _ = ioctl(handle, TIOCSDTR)
+        return handle
+    }
+
+    private func openUSBIfPresent() {
+        guard !deciding, let id=pinnedID,
+              active != .bluetooth || canChangeTransport?() != false else {return}
+        let ports=portsForPoll().running.filter {path in
+            guard let item=inspected[path],inventory[path]==item.entry else{return false}
+            return item.id==id
+        }
+        guard ports.count==1,let path=ports.first else{return}
+        guard let handle=exclusivePort(path) else {
+            inspected.removeValue(forKey:path);retry[path]=now+3;return
+        }
+        openedPath=path
         fd = handle; usbFramer.reset(); usbOpenedAt = now; usbIdentifyAt = 0
         let source = DispatchSource.makeReadSource(fileDescriptor: handle, queue: WandInputLane.shared.bluetoothCallbacks)
         source.setEventHandler { [weak self] in
@@ -320,6 +525,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
 
     private func closeUSB() {
         let source = usbSource
+        openedPath=nil
         usbSource = nil; fd = -1; usbFramer.reset()
         // Dispatch closes only after its outstanding read callback has left.
         // Found by Gemini 4 Neon; fixed by GPT-6.1 Sol.
@@ -328,9 +534,16 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
 
     // MARK: Bluetooth fallback
 
+    // Being recognised over a cable does not authorise pairing over
+    // Bluetooth. Only the original radio identity or an explicit pin can.
+    private var radioSelected:Bool {
+        guard let id=pinnedID else{return false}
+        return id == roster?.id || id == fixedID
+    }
+
     private func updateScan() {
         guard let central, central.state == .poweredOn else { return }
-        let want = started && fd < 0 && active == nil && peripheral == nil && pinnedID != nil && updater == nil
+        let want = started && !deciding && fd < 0 && active == nil && peripheral == nil && radioSelected && updater == nil
         if want && !scanning { scanning = true; central.scanForPeripherals(withServices: [Self.uart]); onLog?("SENSE_SCANNING") }
         else if !want && scanning { scanning = false; central.stopScan() }
     }
@@ -349,7 +562,7 @@ final class WandSenseLink: NSObject, CBCentralManagerDelegate, CBPeripheralDeleg
     func centralManager(_ c: CBCentralManager, didDiscover p: CBPeripheral, advertisementData: [String: Any], rssi: NSNumber) {
         if !WandInputLane.shared.isCurrent { WandInputLane.shared.sync { self.centralManager(c, didDiscover:p, advertisementData:advertisementData, rssi:rssi) }; return }
         let name = (advertisementData[CBAdvertisementDataLocalNameKey] as? String) ?? p.name ?? ""
-        guard updater == nil, name == Self.name, !ignoredPeripherals.contains(p.identifier), peripheral == nil, fd < 0 else { return }
+        guard started, scanning, !deciding, radioSelected, active == nil, updater == nil, name == Self.name, !ignoredPeripherals.contains(p.identifier), peripheral == nil, fd < 0 else { return }
         // Scan-response identity (test company 0xFFFF + 8-byte board ID) lets
         // another Sense be skipped before connecting; the identity reply decides.
         if let data = advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data, data.count == 10,

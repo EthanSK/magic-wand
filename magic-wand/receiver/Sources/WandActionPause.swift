@@ -52,11 +52,16 @@ struct WandActionPauseRequest: Equatable {
     var checking: Bool? = nil
     var testNotification=false
     var setupButtons:String?
+    var wandChoice:String?
 
     static func parse(_ data: Data) -> WandActionPauseRequest? {
         guard data.count <= 256, let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value.count == 3, let version = value["version"] as? NSNumber, !isBoolean(version), version == 1,
               let id = value["id"] as? String, id.count == 32, id.allSatisfy({ $0.isHexDigit && !$0.isUppercase }) else { return nil }
+        if let command=value["wandChoice"] as? String,
+           command.range(of:"^(use|prefer|clear)\\.[0-9a-f]{32}\\z",options:.regularExpression) != nil {
+            return .init(paused:false,id:id,wandChoice:command)
+        }
         if let mode=value["setupButtons"] as? String,["three","five","save"].contains(mode) {
             return .init(paused:true,id:id,setupButtons:mode)
         }
