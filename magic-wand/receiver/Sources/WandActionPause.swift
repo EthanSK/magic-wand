@@ -1,6 +1,34 @@
 import Foundation
 import Darwin
 
+/// Only report a refused user gesture. The receiving app owns anything
+/// delivered successfully, including a refusal after accepting a datagram.
+enum WandActionBlock: Equatable {
+    case paused, accessibility, speechUnavailable, screenshotUnavailable, scrolling, selecting, starting
+
+    var message: String {
+        switch self {
+        case .paused: return "Wand actions paused. Resume them in Debug."
+        case .accessibility: return "Allow Wand Receiver in Accessibility."
+        case .speechUnavailable: return "Can’t reach Agent Flow. Check that it’s open."
+        case .screenshotUnavailable: return "Can’t reach Agentic Mouse. Check that it’s open."
+        case .scrolling: return "Stop scrolling, then try the screenshot again."
+        case .selecting: return "Finish the current screenshot first."
+        case .starting: return "Wand not ready. Try again when connected."
+        }
+    }
+}
+
+struct WandActionNotices {
+    private var last: (reason: WandActionBlock, time: Double)?
+
+    mutating func admit(_ reason: WandActionBlock, now: Double) -> Bool {
+        if let last, last.reason == reason, now - last.time < 4 { return false }
+        last = (reason, now)
+        return true
+    }
+}
+
 /// Ethan's debug pause: "temporarily turn off how it's sending things just so I
 /// can debug it without it actually affecting doing real stuff." While paused the
 /// receiver keeps reading the wand (dashboard telemetry, lights, power, calibration,

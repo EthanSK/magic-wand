@@ -401,19 +401,32 @@ final class WandNavigationFeedback {
     }
     #endif
 
-    func showSpeechUnavailable() {
-        guard Thread.isMainThread else { DispatchQueue.main.async { self.showSpeechUnavailable() }; return }
-        showMessage("Agent Flow unavailable. Open it and try again.",isClick:true,unavailable:true)
+    func showBlockedAction(_ text:String, speech:Bool, at:Double) {
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.showBlockedAction(text, speech:speech, at:at) }
+            return
+        }
+        // Do not surface a stale refusal on a later desktop or over login.
+        guard ProcessInfo.processInfo.systemUptime - at < 2,
+              let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier,
+              !front.isEmpty, !["com.apple.loginwindow","com.apple.ScreenSaver.Engine","com.apple.ScreenSaver"].contains(front)
+        else {return}
+        showMessage(text,isClick:true,blockedSymbol:speech ? "mic.slash.fill" : "camera.fill")
     }
-    private func showMessage(_ text:String,isClick:Bool,unavailable:Bool=false) {
+    private func showMessage(_ text:String,isClick:Bool,blockedSymbol:String?=nil) {
         let cursor=NSEvent.mouseLocation
         guard let screen=NSScreen.screens.first(where:{$0.frame.contains(cursor)}) ?? NSScreen.main else{return}
         let panel=self.panel ?? makePanel(dismissible:!isClick)
         self.panel=panel
         label?.stringValue=text
-        arrow?.image=NSImage(systemSymbolName:unavailable ? "mic.slash.fill" : isClick ? "scope":"checkmark.circle.fill",accessibilityDescription:nil)
+        arrow?.image=NSImage(systemSymbolName:blockedSymbol ?? (isClick ? "scope":"checkmark.circle.fill"),accessibilityDescription:nil)
         var frame=WandNavigationPulse.frame(in:screen.visibleFrame)
         frame.size.width=min(isClick ? 470:268,screen.visibleFrame.width)
+        if blockedSymbol != nil {
+            label?.lineBreakMode = .byWordWrapping
+            label?.maximumNumberOfLines = 2
+            frame.size.height = max(frame.height,72)
+        }
         frame.origin.x=screen.visibleFrame.midX-frame.width/2
         frame.origin.y+=(frame.height+8)*(isClick ? 2:1)
         panel.setFrame(frame,display:true)

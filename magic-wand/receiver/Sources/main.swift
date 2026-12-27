@@ -150,8 +150,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private var trailActivation: NSObjectProtocol?
     private var lastActivePID: pid_t?
     var nativeScroll=WandNativeScrollGesture()
-    let speechFeedback=WandNavigationFeedback()
-    var lastSpeechNotice = -Double.infinity
+    let actionFeedback=WandNavigationFeedback()
+    var actionNotices=WandActionNotices()
     let calibrationFeedback=WandNavigationFeedback()
     let aimFeedback=WandNavigationFeedback()
     let experiment=WandExperiment(url:support.appendingPathComponent("experiment.json"))
@@ -1443,9 +1443,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if let marker = line.range(of: "@SCROLL "), !paused { handleScroll(String(line[marker.upperBound...])) }
             if let marker = line.range(of: "@MOVE "), !paused { handleMove(String(line[marker.upperBound...])) }
             if let marker = line.range(of: "@HUD "), !paused { handleHUD(String(line[marker.upperBound...])) }
-            if let marker = line.range(of: "@STT "), !restoring, AXIsProcessTrusted() {
-                nativeClicks.cancel()
+            if let marker = line.range(of: "@STT "), !restoring {
                 let value=String(line[marker.upperBound...]).trimmingCharacters(in: .whitespaces)
+                guard AXIsProcessTrusted() else {
+                    if value == "1" { reportBlockedAction(.accessibility, speech:true) }
+                    continue
+                }
+                nativeClicks.cancel()
                 // Paused: nothing reaches Agent Flow, so a running recording keeps going.
                 if value == "0" || value == "1" {
                     let edges=isSense && !senseRoleRouter.hasReplacementKeys ? senseSpeechButtons.wire(down:value=="1") : [value=="1"]
@@ -1662,8 +1666,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         clickFollowChoice=nil
         let follow=dwell.following ? "true":"false"
-        guard ready,!restoring,!scrollActive,AXIsProcessTrusted(),screenshot.phase == .idle,controls.screenshotStart() else {
+        let refusal: WandActionBlock?
+        if !ready || restoring { refusal = .starting }
+        else if scrollActive { refusal = .scrolling }
+        else if !AXIsProcessTrusted() { refusal = .accessibility }
+        else if screenshot.phase != .idle { refusal = .selecting }
+        else { refusal = controls.screenshotStart() ? nil : .screenshotUnavailable }
+        if let refusal {
             screenshot.holdRelease();queue("setMouseFollow("+follow+");")
+            if !restoring { reportBlockedAction(refusal, speech:false) }
             log("SCREENSHOT_SHORTCUT_UNAVAILABLE");return
         }
         _=screenshot.requestShortcut(now:now)

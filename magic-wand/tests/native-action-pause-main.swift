@@ -3,6 +3,14 @@ import Darwin
 setbuf(stdout, nil)
 // Pure checks for the debug pause: no native input, sockets or hardware.
 
+var notices = WandActionNotices()
+precondition(notices.admit(.paused, now:0))
+precondition(!notices.admit(.paused, now:3.9))
+precondition(notices.admit(.accessibility, now:3.9))
+precondition(notices.admit(.accessibility, now:8))
+precondition(WandActionBlock.speechUnavailable.message.contains("Agent Flow"))
+precondition(WandActionBlock.screenshotUnavailable.message.contains("Agentic Mouse"))
+
 var p = WandActionPause()
 precondition(p.admit(.mouseButton, down: true) && p.admit(.mouseButton, down: false), "ordinary edges act before any pause")
 precondition(p.pause() && !p.pause(), "pause is idempotent")

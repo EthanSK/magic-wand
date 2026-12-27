@@ -43,6 +43,8 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ var refusals:[WandActionBlock]=[]
+ func reportBlockedAction(_ reason:WandActionBlock, speech:Bool){precondition(!speech);refusals.append(reason)}
  enum PenAction {case lower}
  final class Pen { func send(_ a:PenAction,at:Double){}; func move(_ dx:Double, _ dy:Double, at:Double) {} }
  var handwriting:Pen?
@@ -265,6 +267,9 @@ let missing=make(follow:true);missing.controls.available=false
 tap(missing);wait(0.1);tap(missing);wait(0.1);missing.receive("@BOTTOM 1")
 precondition(missing.controls.starts==1 && missing.screenshot.phase == .idle && missing.commands.last=="setMouseFollow(true);" && missing.holds==2,"an unavailable start consumes the gesture and restores follow")
 missing.receive("@BOTTOM 0");precondition(missing.holds==2)
+precondition(missing.refusals == [.screenshotUnavailable] && t.refusals.isEmpty)
+missing.controls.available=true
+precondition(missing.controls.starts==1,"No replay on recovery")
 // A requested selection that never arrives returns the pointer.
 let silent=make(follow:false);tap(silent);wait(0.1);tap(silent);wait(0.1);silent.receive("@BOTTOM 1");silent.receive("@BOTTOM 0")
 precondition(silent.screenshot.ownsPointer);wait(0.95)

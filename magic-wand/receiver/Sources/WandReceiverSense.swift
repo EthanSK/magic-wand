@@ -573,17 +573,25 @@ extension WandReceiver {
     /// Both physical speech keys use Agent Flow's established down/up action,
     /// including its normal tap/hold/double-click behavior and debug-pause gate.
     func sendSpeechButton(down:Bool) {
-        guard !restoring,AXIsProcessTrusted() else{return}
-        guard actionPause.admit(.speechButton,down:down) else {log("SPEECH_BUTTON",down ? "1":"0","PAUSED");return}
+        guard !restoring else { return }
+        guard AXIsProcessTrusted() else {
+            if down { reportBlockedAction(.accessibility, speech:true) }
+            return
+        }
+        guard actionPause.admit(.speechButton,down:down) else {
+            if down && actionPause.paused { reportBlockedAction(.paused, speech:true) }
+            log("SPEECH_BUTTON",down ? "1":"0","PAUSED");return
+        }
         let sent = controls.speech(down:down)
         log("SPEECH_BUTTON",down ? "1":"0",sent ? "SENT":"UNAVAILABLE")
-        // A failed send never arrives in Agent Flow. Only this side can
-        // report it. Once delivered, Agent Flow owns any readiness notice.
-        guard !sent, down, debugControlFlags[.speechUnavailable] == true else {return}
+        if !sent && down { reportBlockedAction(.speechUnavailable, speech:true) }
+    }
+
+    func reportBlockedAction(_ reason:WandActionBlock, speech:Bool) {
+        guard !speech || debugControlFlags[.speechUnavailable] == true else {return}
         let now = ProcessInfo.processInfo.systemUptime
-        guard now - lastSpeechNotice >= 4 else {return}
-        lastSpeechNotice = now
-        speechFeedback.showSpeechUnavailable()
+        guard actionNotices.admit(reason, now:now) else {return}
+        actionFeedback.showBlockedAction(reason.message, speech:speech, at:now)
     }
 }
 
