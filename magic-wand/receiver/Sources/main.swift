@@ -2223,7 +2223,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             resizeCounts["skipped."+reason,default:0]+=1
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
-        WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam) { [weak self] windows in
+        WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam,
+                                notifications:contextual && options.notifications && options.swipeBanners) { [weak self] windows in
             let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options)
             // Two Chrome hits timed out before reading any roles. A blank
             // answer mustn't turn a beam drag into history navigation. Try
@@ -2231,7 +2232,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // the normal hold decision. No sleep, no later deadline, no
             // guessing from the previous page or a remembered screen area.
             var result=first
-            if contextual && first.retryDebugHit {
+            if contextual && first.retryDebugHit && first.bundleIdentifier != "com.apple.notificationcenterui" {
                 let retry=Self.holdTargetProbe(at:point,windows:windows,resize:false,contextual:true,options:options)
                 if retry.debugBeam && retry.target == .noScroll &&
                     (first.bundleIdentifier=="unknown" || first.bundleIdentifier==retry.bundleIdentifier) {
@@ -2309,7 +2310,22 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         AXUIElementSetMessagingTimeout(application,Float(max(0.001,min(0.02,hitBudget))))
         var hit:AXUIElement?
         let hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)
-        guard hitResult == .success,let hit else{return finished("hit-error",hitResult)}
+        guard hitResult == .success,let hit else {
+            // A window number can identify the recipient even when the AX
+            // point lookup fails. Verify a real banner at the original press
+            // within the remaining budget. Never infer it from a screen edge.
+            if contextual,options.notifications,options.swipeBanners,
+               windows.first?.confirmedNotificationWindow==true,
+               NSRunningApplication(processIdentifier:pid)?.bundleIdentifier=="com.apple.notificationcenterui" {
+                probe.bundleIdentifier="com.apple.notificationcenterui"
+                let reader=HoldAttributes(deadline:deadline)
+                if let role=reader.banner(at:point,in:application) {
+                    probe.roles=["AXGroup",role]
+                    return finished("banner-frame",hitResult)
+                }
+            }
+            return finished("hit-error",hitResult)
+        }
         var owner:pid_t=0
         if AXUIElementGetPid(hit,&owner) == .success {
             probe.bundleIdentifier=NSRunningApplication(processIdentifier:owner)?.bundleIdentifier ?? "unknown"
@@ -2387,10 +2403,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         return finished("depth")
     }
-    /// Read geometry only; let normal mouse events perform the window drag.
-    /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
-    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool,header:Bool=true,
-                                matching candidate:CGRect?=nil)->(title:Bool,resize:Bool) {
+    private struct HoldAttributes {
+        let deadline:Double
         func attribute(_ item:AXUIElement,_ name:CFString)->CFTypeRef? {
             let remaining=deadline-ProcessInfo.processInfo.systemUptime
             guard remaining>0 else{return nil}
@@ -2405,6 +2419,38 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard AXValueGetValue(p as! AXValue,.cgPoint,&origin),AXValueGetValue(s as! AXValue,.cgSize,&size) else{return nil}
             return CGRect(origin:origin,size:size)
         }
+        func banner(at point:CGPoint,in application:AXUIElement)->String? {
+            // Read only roles and geometry along the hit path. Never ask for
+            // the message, click anything, or walk the notification history.
+            guard let windows=attribute(application,kAXWindowsAttribute as CFString) as? [AXUIElement] else{return nil}
+            var left=48
+            func find(_ item:AXUIElement,_ depth:Int)->String? {
+                guard depth<9,left>0,ProcessInfo.processInfo.systemUptime<deadline else{return nil}
+                left-=1
+                guard let frame=rect(item),frame.contains(point) else{return nil}
+                if attribute(item,kAXRoleAttribute as CFString) as? String=="AXGroup",
+                   let subrole=attribute(item,kAXSubroleAttribute as CFString) as? String,
+                   WandHoldTarget.notificationSubroles.contains(subrole),
+                   ProcessInfo.processInfo.systemUptime<deadline {return subrole}
+                if let children=attribute(item,kAXChildrenAttribute as CFString) as? [AXUIElement] {
+                    for child in children.prefix(left) {
+                        if let role=find(child,depth+1) {return role}
+                    }
+                }
+                return nil
+            }
+            for window in windows.prefix(left) {
+                if let role=find(window,0) {return role}
+            }
+            return nil
+        }
+    }
+    /// Read geometry only; let normal mouse events perform the window drag.
+    /// This shares the existing probe deadline and adds no movement wait. — GPT-6.1 Sol
+    static func nativeWindowHit(at point:CGPoint,window:AXUIElement,deadline:Double,resize:Bool,header:Bool=true,
+                                matching candidate:CGRect?=nil)->(title:Bool,resize:Bool) {
+        let reader=HoldAttributes(deadline:deadline)
+        let attribute=reader.attribute,rect=reader.rect
         guard let frame=rect(window) else{return (false,false)}
         if let candidate, !WandResizeEdge.matches(candidate,frame:frame) { return (false,false) }
         if resize,WandResizeEdge.contains(point,window:frame),

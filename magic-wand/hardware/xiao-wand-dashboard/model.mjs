@@ -304,7 +304,7 @@ const accessibility={
   'header-drag':'Checks the window around the press, including its title bar and window controls.',
   'control-drag':'Reads the type of control under the pointer. A slider or scroll bar can take priority over the page.',
   'single-resize':'Looks for handles or edges while the Wand checks the resize arrow. Either can start a drag. The Wand doesn’t wait for both answers.',
-  'notification-drag':'Checks whether Notification Centre identifies a banner or stack under your pointer.',
+  'notification-drag':'Checks for a banner or stack under your pointer. If the first check fails, the Receiver checks the banner’s position. Without a confirmed banner, a sideways flick can still navigate the app.',
   'beam-drag':'Checks the button ID and local Debug address so the beam and card handles can drag inside a scrolling page.',
   'early-scroll':'Needs a confirmed scroll area. The check runs during the usual hold, never for every movement.',
   'scroll':'When you hold the mouse button, the Wand checks what is under the pointer to choose a drag or scroll.',
@@ -332,6 +332,7 @@ const updatedAt=new Map([
   [1798330700,'pointer-trail','Keep circling to build a storm, a forest or a solar system. The longer you circle, the longer it takes to fade.'],
   [1798329300,'pointer-trail','Purple dots mark a selection drag over the coloured streams. In Debug the beam follows the same colours.'],
   [1798329300,'free-aim','Small movements count towards a slow drag, even before you pick up speed.'],
+  [1798377635,'notification-drag','Reversed short swipes and kept the same speed.'],
   [1798332500,'pulse-speed','Blue follows pointer speed. Green responds to the HUD. Red follows your voice and stays dim in silence.'],
   [1798332500,'fine-page','A slow scroll starts with one pixel instead of a whole line.'],
   [1798332500,'notification-drag','A shorter swipe can dismiss a notification.'],
@@ -703,6 +704,7 @@ const decisionHistory=Object.freeze({
     "23 Dec 2026 · Kept on. One hold worked well for dragging a slider inside a page."
   ],
   "notification-drag": [
+    "27 Dec 2026 · The speed felt right in V4, but the direction felt backwards. Latest reverses the swipe at the same speed.",
     "27 Dec 2026 · The direction felt right. You wanted a short flick to move the banner further.",
     "24 Dec 2026 · Kept the swipe direction and stopped moving the pointer backwards.",
     "24 Dec 2026 · You confirmed that turning it off stopped the drag. Kept it on and flipped sideways movement because banners went the wrong way.",
@@ -1104,8 +1106,11 @@ export function receiverFeatures(actions,ageMs=0){
     if(!Number.isInteger(value)||value<0||value>=menu.labels.length)continue;
     const choice=value?'V'+value:'Latest';
     const current=menu.labels[(value||menu.labels.length)-1];
-    row.version={key:menu.key,labels:menu.labels,value,choice,current,
-      allowed:live&&settings.sessionSelectable?.includes(menu.key),
+    const allowed=live&&settings.sessionSelectable?.includes(menu.key)===true;
+    const blocked=allowed?'':!available?'Waiting for fresh Receiver status.':
+      !actions.connected?'Connect the Wand to try a version.':!actions.ready?'Wait for the Wand to be ready.':
+      settings.unavailable?.[menu.key]||'Release the buttons to try a version.';
+    row.version={key:menu.key,labels:menu.labels,value,choice,current,allowed,blocked,
       summary:value?'Previewing '+choice+' · '+current:'Latest · '+current};
     if(!value)continue;
     // State, history and the version menu refer to the same receiver.

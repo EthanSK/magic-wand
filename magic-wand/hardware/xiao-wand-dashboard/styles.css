@@ -305,12 +305,12 @@ header .versions { margin-top:5px; font-size:13px; line-height:1.4; font-weight:
 .feature-default { white-space:nowrap }
 .feature-trial,.feature-effective:not(:empty) { font-weight:550; color:var(--live) }
 .feature-effective:not(:empty) { color:var(--warn) }
-.reverse-gesture { display:block; margin-top:4px }
 .feature-trial.differs { color:var(--warn); background:#ffc57814; border:1px solid #ffc57855; border-radius:6px; padding:1px 7px }
-.feature-default:not(:empty)~.feature-trial.differs:not(:empty):before { content:none }
+
 .feature-flag[data-state=unknown] strong { color:var(--muted) }
 .feature-default:empty { display:none }
-.feature-default:not(:empty)~span:not(:empty):before { content:'·'; padding-right:10px; color:var(--muted) }
+.flag-defaults,.flag-dates { display:flex;align-items:baseline;flex-wrap:wrap;flex-basis:100%;gap:4px 14px;min-width:0 }
+.flag-defaults .feature-effective:empty,.flag-defaults:has(.feature-default:empty):has(.feature-trial[hidden]):has(.feature-effective:empty) {display:none}
 .feature-toggle { grid-area:toggle; padding:0; position:relative; width:36px; height:22px; min-height:0; border:0; border-radius:20px; background:#4b566b }
 .feature-toggle:before { content:''; position:absolute; left:3px; width:16px; height:16px; background:#f6f8ff; border-radius:50%; box-shadow:0 1px 3px #0003 }
 .feature-toggle[aria-pressed=true] { background:#74c9df; box-shadow:0 0 14px #78cdea20 }
@@ -356,7 +356,9 @@ details>.card-head,.motion-head>.section-head { justify-content:flex-start }
 .version-control select { border:1px solid #3f596d; border-radius:8px; padding:5px 6px; min-width:0; max-width:100%; font:inherit; font-size:12px; color:#d9eaf7; background:#0f1c29; cursor:pointer; }
 .version-control select:focus-visible { outline:2px solid #8ff6eb; outline-offset:2px }
 .version-control.previewing, .version-control.previewing select { color:#f2dcff; border-color:#b795f9 }
-.version-control select:disabled { cursor:default; opacity:0.65 }
+.version-control [role=status] { font-size:12px; line-height:1.45; min-width:0; overflow-wrap:anywhere }
+.version-control [role=status]:empty { display:none }
+.compact-version [role=status] { max-width:24ch }
 .compact-version select {max-width:clamp(80px,14vw,185px)}
 .compact-version span {display:none}
 .feature-parameter input[type=number] { max-width:72px; margin-left:6px; padding:4px 8px }
@@ -679,23 +681,26 @@ body::after { left:auto;right:0;transform:scaleX(-1) }
 
 #bad-flags { color:#ffa7a2 }
 .feature-status .feature-delay {
-  display:inline-block; padding:4px 8px; border-radius:6px; background:#ffb157;
-  color:#271006; font-size:13px; line-height:1.25; font-weight:800; letter-spacing:.01em;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start;
+  gap:4px 12px; flex:1 0 100%; min-width:0; max-width:100%;
+  padding:8px 10px; border-radius:7px; background:#ffb157;
+  color:#271006; font-size:13px; line-height:1.5; font-weight:650;
 }
 .feature-flag[data-feature=native-curve] {grid-column:1/-1;--tone:#7de6d5;border-color:#508c87}
 .feature-flag:not([data-state=on]) .feature-delay {
   color:#c1cedb; background:#253543; box-shadow:inset 0 0 0 1px #435668;
 }
-.feature-status .feature-delay {display:inline-flex; flex-wrap:wrap; gap:3px 8px;max-width:100%;align-items:baseline}
 .feature-status button.delay-part {
-  color:inherit; background:none; border:0; padding:1px 0; margin:0;
+  display:block; grid-column:1/-1; justify-self:start; box-sizing:border-box;
+  color:inherit; background:none; border:0; padding:0; margin:0;
   text-decoration:underline dotted; text-underline-offset:3px; font:inherit;
   font-weight:650; height:auto; min-height:0; width:auto; white-space:normal;
-  min-width:0; text-align:left; cursor:help; border-radius:0;
+  min-width:0; max-width:100%; text-align:left; cursor:help; border-radius:0; overflow-wrap:anywhere;
 }
+.feature-status button.delay-part:first-child {grid-area:1/1}
+.feature-status button.delay-part:last-child {grid-area:1/2;justify-self:end}
 .feature-status button.delay-part:is(:hover,:focus-visible,[data-pinned]) {text-decoration-style:solid;background:transparent;color:inherit}
-.feature-flag .feature-delay .delay-part:first-child::before {content:''}
-.feature-flag:not([data-state=on]) .feature-delay .delay-part:first-child::before {content:'If active · '}
+.feature-flag:not([data-state=on]) .feature-delay .delay-part:first-child::before {content:'If active · ';display:inline;margin:0;padding:0}
 .pin-preview {position:fixed;top:0;left:0;z-index:9999;pointer-events:none;user-select:none;width:min(300px,82vw);
   padding:10px 14px;background:#11344a;color:#e7faff;font-size:14px;line-height:1.35;font-weight:650;
   border:1px solid #7ce7fb;border-radius:11px;box-shadow:0 8px 30px #04121dcc}
@@ -729,7 +734,7 @@ header .version-line .versions {margin-top:0}
 .feature-tooltip[data-side=above]::after {top:100%}
 .feature-flag button.flag-help {display:inline-grid;place-items:center;vertical-align:middle;border:1px solid #7796ad;border-radius:50%;min-width:20px;width:20px;min-height:20px;height:20px;margin:-2px 0 0 7px;padding:0;cursor:help;background:#142939;color:#bbd8e8;font:600 13px/1 system-ui}
 .feature-flag button.flag-help:is(:hover,:focus-visible,[data-pinned]) {border-color:#8de9ff;color:#fff;background:#195875}
-.flag-age {margin-inline-start:auto;white-space:nowrap;font-size:12px}
+.flag-age {white-space:nowrap;font-size:12px}
 #reload-view,#debug-reload {display:inline-flex;align-items:center;gap:5px}
 .feature-tooltip.pinned {pointer-events:auto;user-select:text;border-color:#8ad7fc}
 [data-help=information]:not(button) {cursor:help}
@@ -823,9 +828,9 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 
 /* A feature named in a timing badge is a link to its card. The small label
    shows what that feature is doing now. */
-.flag-relation {min-width:0;color:#c1cedb;font-size:12px;line-height:1.8;overflow-wrap:anywhere}
-.flag-link {color:#9fe4ff;font-weight:600;text-decoration:none;border-radius:4px}
-.flag-link-name {text-decoration:underline;text-underline-offset:3px}
+.flag-relation {display:grid;gap:5px;min-width:0;color:#c1cedb;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.flag-link {display:inline-grid;grid-template-columns:minmax(0,1fr) auto;align-items:first baseline;gap:8px;min-width:0;max-width:100%;color:#9fe4ff;font-weight:600;text-decoration:none;border-radius:4px}
+.flag-link-name {min-width:0;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}
 .flag-link:hover {color:#fff}
 .flag-link-state {display:inline-block;padding:0 7px;border-radius:9px;color:#c1cedb;background:#253543;box-shadow:inset 0 0 0 1px #435668;font-size:11px;line-height:17px}
 .flag-link[data-state=on] .flag-link-state {color:#092326;background:#65ead4;box-shadow:none}
@@ -893,10 +898,14 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
   --tone:#81ded8;
   box-shadow:inset 3px 0 #6cc9c2,inset 0 0 0 1px #59ada86b;
 }
-.feature-status .scroll-family {
-  display:inline-flex;align-items:baseline;flex-wrap:wrap;gap:4px 9px;
-  color:#9bdbd7;font-size:12px;line-height:1.65
-}
+.related-controls {display:grid;flex:1 0 100%;gap:7px;min-width:0;max-width:100%;margin:5px 0 2px;padding-top:9px;border-top:1px solid #314657}
+.related-controls h4 {margin:0;font-size:13px;line-height:1.4;font-weight:650;color:#e3edf6}
+.related-controls .flag-relation {margin:0}
+.related-controls .flag-relation>span {color:#abd3d6}
+.related-controls .flag-link {padding:3px 7px;background:#203141}
+.related-controls .flag-link:is(:hover,:focus-visible) {background:#28465a}
+.related-controls .flag-link-state {white-space:nowrap}
+.feature-status {min-width:0;row-gap:7px}
 
 .feature-status .impact-badge {
   min-height:27px; padding:3px 9px; border-radius:99px; border:1px solid #5082a7;
@@ -907,7 +916,7 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .debug-badge{border:1px solid #57dcc2;border-radius:99px;padding:.18em .68em;background:#083d3b;color:#b4fff0;font-weight:650;cursor:help}
 .trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
 
-.feature-status .flag-updated {margin-inline-start:0;color:#a8e6ed}
+.feature-status .flag-updated {color:#a8e6ed}
 .feature-status .feature-choice button {font:inherit;padding:6px 9px;border:0;border-radius:7px;background:none;color:inherit;cursor:pointer}
 .feature-status .feature-choice button[aria-pressed=true] {background:#215470;color:#effeff}
 .feature-status .feature-choice button[aria-disabled=true] {opacity:.65;cursor:default}

@@ -1451,3 +1451,76 @@ test('Debug sections fold independently and remember only their view in this tab
  context.sessionStorage.setItem=context.sessionStorage.getItem;
  init();actions['expand-all']();notify();assert(nodes.every(n=>n.open));
 });
+
+test('version menus stay readable when offline or stale, only a current Receiver can apply a preview',()=>{
+ const menu={key:'notificationVersion',labels:['Drag','Reverse','Swipe','Short flick','Reversed short flick']};
+ const values={notificationDrag:true,notificationVersion:0};
+ const settings={previews:{notificationDrag:menu},values,defaults:{...values},sessionSelectable:[menu.key],sessionSupported:[menu.key]};
+ const actions={available:true,ready:true,connected:false,features:{device:'sense',controlVersion:3,settings}};
+ const version=(age=0)=>receiverFeatures(actions,age).flags.find(row=>row.setting==='notificationDrag').version;
+ assert.equal(version().allowed,false);
+ assert.match(version().blocked,/Connect the Wand/);
+ assert.equal(version().labels.length,5);
+ actions.connected=true;
+ assert.equal(version().allowed,true);
+ values.notificationVersion=4;
+ assert.equal(version().current,'Short flick');
+ assert.equal(version(3000).allowed,false);
+ assert.match(version(3000).blocked,/fresh/);
+ actions.ready=false;
+ assert.equal(version().allowed,false);
+ assert.equal(version().choice,'V4');
+ actions.ready=true;
+ settings.sessionSelectable=[];
+ settings.unavailable={notificationVersion:'Release the mouse button first.'};
+ assert.equal(version().blocked,settings.unavailable.notificationVersion);
+ settings.sessionSelectable=[menu.key];
+ assert.equal(version().blocked,'');
+ assert.equal(version().value,4);
+ values.notificationVersion=0;
+ assert.equal(version().current,'Reversed short flick');
+ assert.equal(values.notificationDrag,true);
+});
+
+test('both version controls inspect offline and never replay a choice on reconnect',()=>{
+ const app=fs.readFileSync(new URL('../hardware/xiao-wand-dashboard/app.mjs',import.meta.url),'utf8');
+ const source=app.slice(app.indexOf('function versionControl('),app.indexOf('let dialogBinding;'));
+ class Item {
+  children=[]; dataset={}; events={}; classList={toggle(){}};
+  append(...items){this.children.push(...items)}
+  replaceChildren(...items){this.children=items}
+  setAttribute(k,v){this[k]=v}
+  addEventListener(k,f){this.events[k]=f}
+ }
+ const calls=[],env={document:{createElement:()=>new Item()},Option:class{},featureBusy:false,featureUnknown:false,
+  actionsReceived:0,performance:{now:()=>0},hideFeatureHint(){},bindFeatureHint(){},toggleFeature:request=>calls.push(request)};
+ const control=runInNewContext(source+'\nversionControl',env);
+ const v={key:'activityVersion',labels:['Pulse','Follow voice'],value:0,allowed:false,blocked:'Connect the Wand.'};
+ const flag={name:'Match the light to your speed',version:v};
+ const views=[false,true].map(compact=>{
+  const card=new Item(),sync=control(card,()=>flag,compact);sync();
+  const [menu,info]=card.children[0].children;
+  assert(!menu.disabled && menu.children.length===2);
+  assert.match(menu['aria-label'],/Match the light/);
+  const choose=value=>{menu.value=String(value);menu.events.change()};
+  menu.events.pointerdown();choose(1);
+  assert.match(info.textContent,/V1 · Pulse.*No change.*Connect/);
+  assert.equal(menu.value,'0');
+  menu.events.pointerdown();
+  return {sync,menu,info,choose};
+ });
+ v.allowed=true;v.blocked='';
+ for(const {sync,menu,info,choose} of views){
+  sync();assert.equal(info.textContent,'');choose(1);
+  assert.equal(calls.length,0,'a menu opened offline cannot change a live session');
+  assert.equal(menu.value,'0');
+ }
+ views[0].menu.events.pointerdown();views[0].choose(1);
+ assert.equal(calls.length,1);
+ v.value=1;for(const view of views){view.sync();assert.equal(view.menu.value,'1')}
+ views[1].menu.events.pointerdown();views[1].choose(0);
+ assert.deepEqual(calls.map(c=>[c.parameterSetting,c.parameterValue]),[['activityVersion',1],['activityVersion',0]]);
+ env.performance.now=()=>3000;
+ views[1].choose(0);
+ assert.equal(calls.length,2,'an expired receipt never authorises a write');
+});

@@ -113,7 +113,7 @@ enum WandSetting: String, CaseIterable {
         .autoClickVersion: (.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
         .smoothPageVersion: (.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
         .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
-        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Shorter swipe in place"]),
+        .notificationVersion: (.notificationDrag, ["Drag the banner", "Drag with reversed pointer", "Swipe in place", "Short flick in the old direction", "Short flick in the opposite direction"]),
         .finePageVersion: (.finePageScroll, ["Full first line", "Fine first step"]),
         .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),

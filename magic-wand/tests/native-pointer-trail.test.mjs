@@ -715,6 +715,18 @@ do {
  precondition(WandProbeWindow.external(at:p,windows:other)==remote)
  precondition(WandProbeWindow.external(at:p,windows:WandProbeWindow.near(p,rows:nil))==nil)
  precondition(WandProbeWindow.owner(at:.zero,windows:other)==nil)
+ // The clear part of Notification Centre's screen-sized surface and
+ // click-through overlays have the same bounds as a real hit.
+ let top=WandProbeWindow(owner:remote+1,frame:local[0].frame,number:10)
+ let center=WandProbeWindow(owner:remote,frame:local[0].frame,number:11)
+ let app=WandProbeWindow(owner:mine,frame:local[0].frame,number:12)
+ func resolved(_ n:Int)->WandProbeWindow? {
+    WandProbeWindow.resolveWindow(n,at:p,in:[top,center,app],center:remote).first
+ }
+ precondition(resolved(11)?.confirmedNotificationWindow==true && resolved(11)?.owner==remote)
+ precondition(resolved(12)?.confirmedNotificationWindow==false && resolved(12)?.owner==mine)
+ precondition(resolved(10)?.confirmedNotificationWindow==false && resolved(0)?.owner==top.owner)
+ precondition(resolved(99)?.confirmedNotificationWindow==false)
 }
 precondition(WandScrollRange.reported(top,normalized:false)==nil)
 precondition(WandScrollRange.reported(top,normalized:true)!.blocked(positive:true))

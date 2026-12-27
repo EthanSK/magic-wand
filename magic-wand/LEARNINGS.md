@@ -1,5 +1,15 @@
 # Verified lessons
 
+## 2026-12-27 — Check the recipient before changing a banner swipe
+
+Notification Centre can put one banner in a transparent window covering a
+whole display. A window list alone then picks it even over the page beneath.
+Check the receiving window number and require an actual alert subrole at
+the press. A failed hit can otherwise look like a swipe in the wrong direction
+because ordinary navigation takes over. Compare the horizontal pixel values
+on the final native events, including a turn back through the starting point.
+The emitted event cannot prove the banner was dismissed.
+
 ## 2026-12-27 — Test the same frame on both sides of a display seam
 
 A second open overlay can rasterise the entire scene twice. Use the extent of

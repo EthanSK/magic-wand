@@ -22,7 +22,7 @@ test('mouse-button hold scrolls scroll areas, drags draggable targets and never 
  const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
 struct WandProbeWindow {
- static func inspect(at:CGPoint,on worker:DispatchQueue,debug:Bool,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
+ static func inspect(at:CGPoint,on worker:DispatchQueue,debug:Bool,notifications:Bool,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
 }
 func AXIsProcessTrusted()->Bool {true}
 func CGMainDisplayID()->Int {1}
@@ -280,10 +280,11 @@ precondition(!regular.isEmpty && regular==bannerMove(true,false) && regular==ban
 let travel=regular.map { -Int32($0.split(separator:",")[0])! }.filter{$0 != 0}
 let swiped=bannerMove(true,version:3)
 precondition(swiped.isEmpty && !travel.isEmpty && Harness.wheelPairs.map{$0.0}==travel && Harness.wheelPairs.allSatisfy{$0.1==0},"swipe only, no pointer movement or vertical output")
-precondition(bannerMove(true).isEmpty)
+precondition(bannerMove(true,version:4).isEmpty)
 let original=travel.reduce(0,+),shorter=Harness.wheelPairs.map{$0.0}
 precondition(abs(original)>4 && shorter.reduce(0,+)==3*original-(original>0 ? 8:-8))
-precondition(shorter.count==travel.count && Harness.wheelPairs.allSatisfy{$0.1==0},"same direction, stronger banner only, no extra events")
+precondition(bannerMove(true).isEmpty)
+precondition(shorter.count==travel.count && Harness.wheelPairs.map{$0.0}==shorter.map{ -$0 } && Harness.wheelPairs.allSatisfy{$0.1==0},"flip V4 once, identical strength and count, no pointer movement")
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")

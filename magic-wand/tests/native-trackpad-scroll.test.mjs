@@ -187,11 +187,30 @@ for sign in [-1,1] {
    b.finishMouseButtonHold(now:0.4,released:true)
    let events=b.posted.map{NSEvent(cgEvent:$0)!}
    let distance=events.map{Int($0.scrollingDeltaX)}.reduce(0,+)
-   precondition(distance == -sign*(version==3 ? 32:88))
+   precondition(distance == sign*(version==3 ? -32:version==4 ? -88:88))
    precondition(events.first?.phase == .began && events.last?.phase == .ended)
    precondition(b.posted.count==count+1 && b.posted.allSatisfy{$0.location==anchor})
   }
  }
+}
+// Exercise the real wheel2 delivery boundary, including one-point changes
+// around the gain threshold, crossing the origin, and an exact return.
+for sign in [-1,1] {
+ let b=Harness()
+ b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
+ b.heldScroll.claimBanner()
+ precondition(b.heldScroll.startDrag(now:0.25))
+ b.nativeScroll.onCompletedHorizontal={_,_ in fatalError("banner entered navigation")}
+ for dx in [4,1,11,-12,-9,5] {
+  b.postHeldScroll(x:b.heldScroll.bannerSwipePixels(dx:sign*dx),y:0,at:anchor)
+ }
+ b.finishMouseButtonHold(now:0.40,released:true)
+ let expected=[4,3,33,-36,-11,7,0].map{sign*$0}
+ let events=b.posted.map{NSEvent(cgEvent:$0)!}
+ precondition(events.map{Int($0.scrollingDeltaX)}==expected)
+ precondition(b.posted.map{Int($0.getIntegerValueField(.scrollWheelEventPointDeltaAxis2))}==expected)
+ precondition(events.allSatisfy{$0.scrollingDeltaY==0} && b.posted.allSatisfy{$0.location==anchor})
+ precondition(events.map{$0.phase}==[.began,.changed,.changed,.changed,.changed,.changed,.ended])
 }
 // 5. Sideways then page scrolling in one hold: the swipe is cancelled before the first
 //    line event, so no history commits; a later sideways stroke begins a fresh gesture.

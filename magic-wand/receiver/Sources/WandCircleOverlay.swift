@@ -1720,6 +1720,8 @@ struct WandProbeWindow {
     let frame: CGRect
     var number:Int?=nil
     var debugDrag=false
+    var aboveDesktopApp=false
+    var confirmedNotificationWindow=false
     static func near(_ point: CGPoint, rows: [[String:Any]]? =
         CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements],
                                    kCGNullWindowID) as? [[String:Any]]) -> [Self] {
@@ -1731,7 +1733,7 @@ struct WandProbeWindow {
                   let bounds=row[kCGWindowBounds as String] as? [String:Any],
                   let frame=CGRect(dictionaryRepresentation:bounds as CFDictionary),
                   !frame.isEmpty, frame.insetBy(dx:-3,dy:-3).contains(point) else { return nil }
-            return Self(owner:pid,frame:frame,number:row[kCGWindowNumber as String] as? Int)
+            return Self(owner:pid,frame:frame,number:row[kCGWindowNumber as String] as? Int,aboveDesktopApp:layer>0)
         }
     }
     static func owner(at point:CGPoint, windows:[Self]) -> pid_t? {
@@ -1741,33 +1743,58 @@ struct WandProbeWindow {
         guard let pid=owner(at:point,windows:windows),pid != getpid() else{return nil}
         return pid
     }
-    static func inspect(at point:CGPoint, on worker:DispatchQueue, debug:Bool=false, _ inspect:@escaping ([Self])->Void) {
+    // A banner can occupy a full-display transparent window. This is a
+    // window hit, not an assumption that its entire area is a banner.
+    static func resolveWindow(_ number:Int,at point:CGPoint,in windows:[Self],center:pid_t)->[Self] {
+        guard number>0,let index=windows.firstIndex(where:{$0.number==number && $0.frame.contains(point)})
+        else {return windows}
+        var hit=Array(windows[index...])
+        hit[0].confirmedNotificationWindow=hit[0].owner==center
+        return hit
+    }
+    static func inspect(at point:CGPoint, on worker:DispatchQueue, debug:Bool=false, notifications:Bool=false, _ inspect:@escaping ([Self])->Void) {
         worker.async {
             let windows=near(point)
+            if notifications,let center=windows.first(where:{
+                $0.aboveDesktopApp && $0.frame.contains(point) && $0.owner != getpid() &&
+                NSRunningApplication(processIdentifier:$0.owner)?.bundleIdentifier=="com.apple.notificationcenterui"
+            }) {
+                // Ignore click-through overlays, including the clear part of
+                // Notification Centre itself. Keep external AX on the worker.
+                DispatchQueue.main.async {
+                    let p=CGPoint(x:point.x,y:CGDisplayBounds(CGMainDisplayID()).maxY-point.y)
+                    let number=NSWindow.windowNumber(at:p,belowWindowWithWindowNumber:0)
+                    let hit=resolveWindow(number,at:point,in:windows,center:center.owner)
+                    if owner(at:point,windows:hit)==getpid() { inspectLocal(hit,at:point,debug:debug,inspect) }
+                    else {worker.async { inspect(hit) }}
+                }
+                return
+            }
             // Preserve Debug's drag handles and Settings' controls. Only
             // local hit tests (including the outer resize edge) use AppKit.
             let first=windows.prefix((windows.firstIndex(where:{$0.frame.contains(point)}) ?? windows.count)+1)
             if !windows.isEmpty && first.contains(where:{$0.owner == getpid()}) {
-                DispatchQueue.main.async {
-                    guard debug, let index=windows.firstIndex(where:{$0.frame.contains(point)}),
-                          windows[index].owner==getpid(), let number=windows[index].number,
-                          let view=NSApp.window(withWindowNumber:number)?.contentView as? WandDebugHitTesting
-                    else { inspect(windows); return }
-                    // One asynchronous DOM hit at the actual press. Even a stalled
-                    // web process cannot queue the click or extend hold recognition.
-                    var pending=true
-                    func finish(_ hit:Bool) {
-                        guard pending else { return }
-                        pending=false
-                        var result=windows
-                        result[index].debugDrag=hit
-                        inspect(result)
-                    }
-                    DispatchQueue.main.asyncAfter(deadline:.now()+0.035) {finish(false)}
-                    view.debugDrag(at:point,reply:finish)
-                }
+                DispatchQueue.main.async { inspectLocal(windows,at:point,debug:debug,inspect) }
             } else { inspect(windows) }
         }
+    }
+    @MainActor private static func inspectLocal(_ windows:[Self],at point:CGPoint,debug:Bool,_ inspect:@escaping ([Self])->Void) {
+        guard debug, let index=windows.firstIndex(where:{$0.frame.contains(point)}),
+              windows[index].owner==getpid(), let number=windows[index].number,
+              let view=NSApp.window(withWindowNumber:number)?.contentView as? WandDebugHitTesting
+        else { inspect(windows); return }
+        // One asynchronous DOM hit at the actual press. Even a stalled
+        // web process cannot queue the click or extend hold recognition.
+        var pending=true
+        func finish(_ hit:Bool) {
+            guard pending else { return }
+            pending=false
+            var result=windows
+            result[index].debugDrag=hit
+            inspect(result)
+        }
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.035) {finish(false)}
+        view.debugDrag(at:point,reply:finish)
     }
 }
 

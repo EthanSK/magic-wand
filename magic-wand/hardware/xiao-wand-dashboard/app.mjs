@@ -612,7 +612,7 @@ function showFeatureHint(anchor,lines,links=[]){
     const title=document.createElement('strong');
     title.className='help-section';title.textContent='Why it takes time';
     return [title,row];
-  }),...links.map(row=>flagRelation(row,true)));
+  }),...(links.length?[relatedControls(links,true)]:[]));
   flagTip.setAttribute('role',links.length?'group':'tooltip');
   flagTip.hidden=false;
   if(focusedLink)tipBody.querySelector('[data-flag="'+focusedLink+'"]')?.focus({preventScroll:true});
@@ -895,8 +895,20 @@ function flagLink(id,inHelp){
   if(!inHelp)bindFeatureHint(link,()=>{const flag=featureNodes.get(id)?.flag;return flag?linkFacts(flag):[];});
   syncFlagLink(link);return link;
 }
+// Use the same named section in cards and help. Keep each destination
+// and its live state inside one link, even when its name wraps.
+function relatedControls(rows,inHelp=false){
+  const section=document.createElement('div'),heading=document.createElement('h4');
+  section.className='related-controls';
+  heading.textContent='Related controls';
+  section.append(heading,...rows.map(row=>flagRelation(row,inHelp)));
+  return section;
+}
 function flagRelation(row,inHelp=false){
-  const line=document.createElement(inHelp?'p':'span');line.className='flag-relation';line.append(row.relation+' ');
+  const line=document.createElement(inHelp?'p':'span');line.className='flag-relation';
+  if(row.relation){
+    const label=document.createElement('span');label.textContent=row.relation;line.append(label);
+  }
   if(row.group&&!inHelp){
     // A set of controls has no single destination. List them, each with its own link.
     const button=document.createElement('button');button.type='button';button.className='flag-group';
@@ -905,7 +917,7 @@ function flagRelation(row,inHelp=false){
     bindFeatureHint(button,()=>['Replaces '+row.group,'Only one set runs. Your choices here are saved for when you turn Pointer filtering off.'],true,()=>[row]);
     syncFlagLink(button);line.append(button);return line;
   }
-  row.ids.forEach((id,i)=>{if(i)line.append(row.either?' or ':' ');line.append(flagLink(id,inHelp));});
+  row.ids.forEach((id,i)=>{if(i&&row.either)line.append('or');line.append(flagLink(id,inHelp));});
   return line;
 }
 function syncFlagLink(link){
@@ -984,25 +996,55 @@ function versionControl(container,getFlag,compact=false){
   const field=document.createElement('label'),picker=document.createElement('select'),detail=document.createElement('span');
   field.className='version-control'+(compact?' compact-version':' feature-parameter');
   field.append(picker,detail);container.append(field);
-  picker.addEventListener('change',()=>{
-    const flag=getFlag(),menu=flag.version;
-    if(!menu)return;
-    const v=Number(picker.value);
-    picker.value=String(menu.value);
-    if(v!==menu.value)toggleFeature({canToggle:menu.allowed,label:flag.name+' · '+(v?'V'+v:'Latest'),parameterSetting:menu.key,parameterValue:v});
+  detail.setAttribute('role','status');
+  // Ethan wants to read every version while the Wand sleeps. The menu
+  // is never a queue. A disconnected choice must not apply on reconnect.
+  let inspection='',lastReceipt='',opened;
+  const blocked=m=>featureUnknown?unconfirmed:featureBusy?'Waiting for the Receiver to confirm the change.':
+    performance.now()-actionsReceived>=3000?'Waiting for fresh Receiver status.':m.blocked;
+  const describe=m=>{
+    const reason=blocked(m);
+    const text=[inspection,reason,m.value?m.choice+' this session':''].filter(Boolean).join(' ');
+    if(detail.textContent!==text)detail.textContent=text;
+    picker.setAttribute('aria-description',m.summary+'. '+(reason||'Changes this Receiver session only.'));
+  };
+  const start=()=>{
+    const flag=getFlag(),m=flag?.version;
+    opened=m&&{key:m.key,writable:m.allowed&&!blocked(m)};
+    hideFeatureHint();
+  };
+  picker.addEventListener('pointerdown',start);
+  picker.addEventListener('keydown',event=>{
+    if(!opened || !['ArrowDown','ArrowUp','Enter',' '].includes(event.key))start();
   });
-  picker.addEventListener('pointerdown',()=>hideFeatureHint());
+  picker.addEventListener('blur',()=>{opened=undefined;});
+  picker.addEventListener('change',()=>{
+    const flag=getFlag(),menu=flag?.version;
+    if(!menu)return;
+    const v=Number(picker.value),entry=opened;
+    opened=undefined;
+    picker.value=String(menu.value);
+    if(!Number.isInteger(v)||v<0||v>=menu.labels.length)return;
+    if(!menu.allowed||blocked(menu)||entry&&(!entry.writable||entry.key!==menu.key)){
+      const index=(v||menu.labels.length)-1;
+      inspection='V'+(index+1)+' · '+menu.labels[index]+'. No change made.';
+      describe(menu);
+      return;
+    }
+    inspection='';describe(menu);
+    if(v!==menu.value)toggleFeature({canToggle:true,label:flag.name+' · '+(v?'V'+v:'Latest'),parameterSetting:menu.key,parameterValue:v});
+  });
   bindFeatureHint(picker,()=>{
-    const flag=getFlag(),m=flag.version;
+    const flag=getFlag(),m=flag?.version;
     if(!m)return [];
     return [m.summary,'Preview an earlier version without changing On or Off. All Debug windows share this choice. Reload keeps it. Reset overrides or restart the Receiver to return to Latest.',
       ...m.labels.map((label,i)=>(i+1===m.labels.length?'Latest':'V'+(i+1))+' · '+label),
-      !m.allowed?'Release the buttons and connect the Wand to compare versions.':''].filter(Boolean);
+      blocked(m)].filter(Boolean);
   });
   return ()=>{
-    const flag=getFlag(),m=flag.version;
+    const flag=getFlag(),m=flag?.version;
     field.hidden=!m;
-    if(!m)return;
+    if(!m){inspection='';opened=undefined;return;}
     const signature=JSON.stringify([m.key,m.labels,compact]);
     if(picker.dataset.menu!==signature){
       const option=(i,label)=>new Option(label,String(i));
@@ -1011,10 +1053,14 @@ function versionControl(container,getFlag,compact=false){
       picker.dataset.menu=signature;
     }
     picker.setAttribute('aria-label','Version of '+flag.name);
-    picker.setAttribute('aria-description',m.summary+'. Preview for this Receiver session only.');
-    picker.value=String(m.value);picker.disabled=featureBusy||featureUnknown||!m.allowed;
+    const receipt=JSON.stringify([signature,m.value,blocked(m)]);
+    if(lastReceipt!==receipt){
+      if(opened)opened.writable=false;
+      lastReceipt=receipt;inspection='';
+      picker.value=String(m.value);
+    }
     field.classList.toggle('previewing',m.value>0);
-    detail.textContent=m.value?'This session':'';
+    describe(m);
   };
 }
 let dialogBinding;
@@ -1027,7 +1073,7 @@ function dialogControl(node,header,close){
   }
   dialogBinding={node,button};
   if(!header.syncVersion){
-    header.syncVersion=versionControl(header,()=>dialogBinding.node.flag,true);
+    header.syncVersion=versionControl(header,()=>dialogBinding?.node.flag,true);
     header.insertBefore(header.lastElementChild,button);
   }
   dialogBinding.syncVersion=header.syncVersion;
@@ -1275,11 +1321,11 @@ function createFeatureCard(flag){
     bindFeatureHint(tag,()=>['Uses Accessibility API',flag.accessibility,'The check runs at the press. It does not record the text on the page.'],true);
     status.append(tag);
   }
+  const related=flagLinks(flag).filter(row=>!row.help);
   let timing;
   if(flag.delay){
     const badge=document.createElement('span');
     badge.className='feature-delay';
-    const related=flagLinks(flag).filter(row=>!row.help);
     const parts=[
       ['when','When it applies',d=>d.when==='Ongoing'?'Applies while you move. Each new reading updates the result. It does not keep adding time with each step.':'Only during this part of the action. Ordinary pointing outside it is unaffected.'],
       ['badge','Why it takes time',d=>d.why],
@@ -1301,23 +1347,18 @@ function createFeatureCard(flag){
         }
       };
     });
-    status.append(badge,...related.map(row=>flagRelation(row)));
+    status.append(badge);
   }
   bindFeatureHint(trial,()=>[trial.textContent,baseline.textContent,'This choice survives a page reload. Reset overrides or restart the Receiver to use the saved setting.'],true);
-  status.append(baseline,trial,reason);
-  // Ethan wants his normal switches, even for alternatives. These links
-  // jump to a card without changing its setting or the order of his pins.
-  // An outlined card only keeps its graph live. Ethan mistook that outline
-  // for enabling the brake. Put its actual state next to the other gesture
-  // using the same live reference as the rest of the scroll family.
-  const alternate=flag.id==='native-curve'?'scroll-brake':null;
+  const stateRow=document.createElement('div');
+  stateRow.className='flag-defaults';stateRow.append(baseline,trial,reason);
+  status.append(stateRow);
   if(flag.scrollPeers){
     card.dataset.family='scroll-speed';
-    const peers=document.createElement('div');
-    peers.className='scroll-family';
-    peers.append('Scroll speed',...flag.scrollPeers.filter(id=>id!==alternate).map(id=>flagLink(id,false)));
-    status.append(peers);
+    const ids=flag.scrollPeers.filter(id=>!related.some(row=>row.ids.includes(id)));
+    if(ids.length)related.push({ids,relation:'Scroll speed'});
   }
+  if(related.length)status.append(relatedControls(related));
   if(flag.id==='touch-light')attachChoice(status,flag.id,'layeredRecording','While recording',[
     [true,'Keep red pulsing','Red keeps pulsing through touch and clicks. A click adds steady blue. One light mixes the colours, so it may look purple. This is the default.'],
     [false,'Fade to blue','Touch to fade between red and blue. A click briefly takes over the light.']
@@ -1325,19 +1366,15 @@ function createFeatureCard(flag){
   if(flag.id==='notification-drag')attachBannerTest(status);
   const description=document.createElement('span');
   note.append(description);
-  if(alternate){
-    const hint=document.createElement('span');hint.className='reverse-gesture';
-    hint.append('Moving back up? ',flagLink(alternate,false));
-    note.append(hint);
-  }
   card.append(label,value,button,note,status);
   if(flag.large)attachHandle(card,flag);
   const info=document.createElement('button'),name=document.createElement('span');
   info.type='button';info.className='flag-help';info.textContent='?';
   info.setAttribute('aria-controls',flagTip.id);label.append(name,info);
   card.id='feature-card-'+flag.id;name.id='feature-name-'+flag.id;card.setAttribute('aria-labelledby',name.id);
-  const age=document.createElement('time');age.className='flag-age';status.append(age);
-  const updated=document.createElement('time');updated.className='flag-age flag-updated';updated.hidden=true;status.append(updated);
+  const dates=document.createElement('div');dates.className='flag-dates';status.append(dates);
+  const age=document.createElement('time');age.className='flag-age';dates.append(age);
+  const updated=document.createElement('time');updated.className='flag-age flag-updated';updated.hidden=true;dates.append(updated);
   controlHint(updated,()=>featureAge(flag.id,Date.now(),true)?.note??'',true);
   const node={card,timing,label:name,info,age,updated,value,baseline,note:description,button,trial,reason,flag};
   controlHint(age,'Time since this feature was first added. Moving it between Pinned and More leaves its age unchanged.',true);

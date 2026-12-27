@@ -712,7 +712,9 @@ for v in [0,1,2,3,4,99] {
  expect(h.bannerSwipePixels(dx:24)==0,"no pre-hold swipe")
  precondition(h.startDrag(now:0.23))
  let signed=[2,-2,4,1,19,-20,-4].map{h.bannerSwipePixels(dx:$0)}
- expect(signed==(!swipe ? Array(repeating:0,count:7):v==3 ? [-2,2,-4,-1,-19,20,4]:[-2,2,-4,-3,-57,60,4]),"short swipe, tiny shake and exact reversal")
+ let latest:[Int32]=[2,-2,4,3,57,-60,-4]
+ let expected:[Int32] = !swipe ? Array(repeating:0,count:7):v==3 ? [-2,2,-4,-1,-19,20,4]:v==4 ? latest.map{ -$0 }:latest
+ expect(signed==expected,"short swipe, tiny shake and exact reversal")
  _=h.end(now:1)
  expect(!h.bannerSwipe && !h.reversesBanner,"banner release")
  h.begin(now:2,scrollable:false)

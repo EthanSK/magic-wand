@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.109 (320) reverses notification swipes at the same speed. Debug View lets you browse versions while the Wand is disconnected. Related controls now show each name and its state together.
 - Receiver 1.3.108 (319) adds optional trail transitions, ivy on the HUD, a new look for the recording spell and more worlds in Debug View. Hold still to travel between worlds. Drag to stay and play. Signed releases can check for Mac app updates. Automatic checks and installs start off. Firmware updates stay separate.
 - Receiver 1.3.107 (318) shows two or three arcs when you double-click or triple-click. Keep clicks steady now releases the pointer after 200 ms. Double and triple clicks still have 300 ms. Preview Magic Trail in Settings. Slow down near a target starts off. Draw to Text gets the second reader ready in advance and checks joined letters again. Smooth HUD selection only animates the highlight.
 - Receiver 1.3.106 (317) protects the pointer when scrolling through Settings or taking a screenshot. Hold either button for as long as you like before clicking. The left opens Current app and the right takes a screenshot. Double-click the HUD button to leave Draw to Text. A second reader on your Mac can check your writing.
@@ -419,7 +420,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.108 (319) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
+Receiver 1.3.109 (320) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

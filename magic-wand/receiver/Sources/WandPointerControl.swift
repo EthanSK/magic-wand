@@ -3484,13 +3484,14 @@ final class WandHeldScroll {
     var usesResizeCursor:Bool {resizeVersion != 1}
     var notificationVersion=0
     private(set) var reversesBanner=false
-    private var shortBannerSwipe=false
+    private enum BannerMotion { case original, shortV4, short }
+    private var bannerMotion=BannerMotion.short
     private var bannerTravel:Int64=0
     func claimBanner() {
         guard !dragging else{return}
         reversesBanner=notificationVersion==2
         bannerSwipe=notificationVersion != 1 && notificationVersion != 2
-        shortBannerSwipe=bannerSwipe && notificationVersion != 3
+        bannerMotion=notificationVersion==3 ? .original : notificationVersion==4 ? .shortV4 : .short
         bannerTravel=0
     }
     // Ethan's “normal little flick” on a confirmed notification. Keep the
@@ -3500,14 +3501,18 @@ final class WandHeldScroll {
     func bannerSwipePixels(dx:Int)->Int32 {
         guard bannerSwipe,dragging else{return 0}
         let step=Int64(Int32(clamping:dx))
-        guard shortBannerSwipe else{return Int32(clamping:-step)}
+        guard bannerMotion != .original else{return Int32(clamping:-step)}
         func pixels(_ x:Int64)->Int64 {
             let fine=min(4,max(-4,x))
             return fine + 3*(x-fine)
         }
         let before=bannerTravel
         bannerTravel+=step
-        return Int32(clamping:pixels(before)-pixels(bannerTravel))
+        // Ethan: “flipped and fast enough” in 319. Latest keeps the short
+        // flick gain but sends positive wheel2 for positive pointer dx.
+        // Set the sign ONCE here, never in shared navigation or the pointer.
+        let change=pixels(bannerTravel)-pixels(before)
+        return Int32(clamping:bannerMotion == .shortV4 ? -change : change)
     }
     var bannerSwipe=false
     private(set) var dragging=false
