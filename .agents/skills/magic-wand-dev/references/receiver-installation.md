@@ -9,7 +9,11 @@ before an authorized installation. This reference owns only the Receiver-specifi
 The root `npm run receiver` calls the component command, which calls
 `magic-wand/scripts/build_receiver.sh`. That script builds/signs
 `magic-wand/build.noindex/Wand Receiver.app`; it does not install or launch anything.
-There is no release updater in this repository. Website publication is separate.
+This local build has no updater. Use the [signed app release procedure](../../../../magic-wand/RECEIVER_UPDATES.md)
+for the GitHub release and Sparkle feed. The first signed install still uses
+the guarded replacement below. Check the downloaded app against the published
+commit and verify both signatures and notarization before any replacement.
+Website publication and firmware updates are separate.
 
 The private installation workflow must use
 [`ReceiverReplacement`](../../../../magic-wand/scripts/receiver_replacement.py)
