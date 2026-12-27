@@ -48,7 +48,7 @@ def sense_lights(wand):
         raise ValueError("Each Sense key needs a distinct colour")
     pulse = wand["senseLightFeedback"]["voicePulse"]
     if (not 1 <= pulse["minimumPercent"] <= pulse["peakPercent"] <= 100
-            or not 0 < pulse["floorRatio"] < 1
+            or not 0 < pulse["quietRatio"] < pulse["floorRatio"] < 1
             or not 0 < pulse["stepMs"] < pulse["cycleMs"] / 2
             or pulse["minimumPercent"] * pulse["floorRatio"] * 255 / 100 < 1):
         raise ValueError("Invalid Sense recording light levels or timing")

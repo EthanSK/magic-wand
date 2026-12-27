@@ -247,6 +247,99 @@ extension WandPointerTrail {
     }
 }
 NSApplication.shared.setActivationPolicy(.prohibited)
+extension WandPaintedLight {
+    static func testScrollElements() {
+        let p = CGPoint(x:140,y:180)
+        for size: CGFloat in [1,2,3] {
+            let rim = WandPointerTrail.CursorRim(outline: [CGPoint(x:-2*size,y:-2*size),CGPoint(x:11*size,y:6*size),CGPoint(x:6*size,y:17*size)])
+            for way in [CGVector(dx:0,dy:1),CGVector(dx:0,dy:-1),CGVector(dx:1,dy:0),CGVector(dx:-1,dy:0),CGVector(dx:0.6,dy:-0.8),CGVector(dx:-0.6,dy:0.8)] {
+                for style: WandTrailElement in [.nature,.fire,.electricity] {
+                    var lastSpeed: CGFloat = 0
+                    for strength: CGFloat in [0.04,1] {
+                        let b = WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
+                        b.seed = 1923
+                        b.scroll(p,way:way,strength:strength,style:style,rim:rim)
+                        let tip = rim.exit(way)
+                        precondition((2...4).contains(b.motes.count))
+                        for m in b.motes {
+                            let dx = m.p.x-p.x-tip.x, dy = m.p.y-p.y-tip.y
+                            precondition(abs(dx*way.dy-dy*way.dx)<4 && dx*way.dx+dy*way.dy >= -0.001)
+                            precondition(m.v.dx*way.dx + m.v.dy*way.dy > 0)
+                            precondition(m.kind == (style == .fire ? .coal : style == .nature ? .sprig : .current))
+                        }
+                        let v = b.motes[0].v, speed = hypot(v.dx,v.dy)
+                        precondition(speed > lastSpeed)
+                        lastSpeed = speed
+                        b.advance(0.025)
+                        let f = b.frame()
+                        if style == .fire { precondition(!f.fire[0].isEmpty && !f.fire[2].isEmpty && f.bands[0].isEmpty && f.bands[1].isEmpty) }
+                        if style == .nature { precondition(!f.bands[3].isEmpty && f.bands[0].isEmpty && f.bands[1].isEmpty) }
+                        if style == .electricity { precondition(!f.bands[0].isEmpty || !f.bands[1].isEmpty) }
+                        for _ in 0..<70 { b.advance(0.01) }
+                        precondition(b.empty)
+                        b.scroll(p,way:way,strength:1,travelling:false,style:style,rim:rim)
+                        precondition(b.motes.isEmpty && b.fronts.count == 1)
+                        precondition(b.fronts[0].band == (style == .fire ? 5 : style == .nature ? 3 : 1))
+                    }
+                }
+            }
+        }
+    }
+}
+WandPaintedLight.testScrollElements()
+
+extension WandPointerTrail {
+    func testModeAtEmission() {
+        var mix = WandTrailMix()
+        mix.elementScroll = true
+        for (mic,menu,expected) in [(true,true,WandTrailElement.nature),(true,false,.fire),(false,true,.nature),(false,false,.electricity)] {
+            configure(allowed:true,recording:mic,touching:true,mix:mix,hud:menu)
+            replayTime += 0.1
+            scroll(at:.zero,x:-3,y:4)
+            guard case let .scroll(_,way,_,_,style)? = inbox.last else {fatalError()}
+            precondition(style == expected && way.dx == -0.6 && way.dy == 0.8)
+        }
+        endScrollFeedback()
+        reset()
+    }
+}
+WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).testModeAtEmission()
+do {
+    var m = WandSpellMeter()
+    let title = WandSpellMeter.renderer(.fire,requested:true,photo:true,failed:false)
+    precondition(title == "Fire · Metal")
+    precondition(WandSpellMeter.renderer(.nature,requested:true,photo:true,failed:false)=="Nature · Metal")
+    precondition(WandSpellMeter.renderer(.electricity,requested:true,photo:true,failed:false)=="Storm · Metal")
+    precondition(WandSpellMeter.renderer(.electricity,requested:false,photo:false,failed:false)=="Storm · Core Animation")
+    precondition(WandSpellMeter.renderer(.fire,requested:true,photo:false,failed:true).contains("fallback"))
+    precondition(WandSpellMeter.renderer(.nature,requested:true,photo:false,failed:false).contains("Nature"))
+    var value = m.sample(now:0,cast:1,progress:0,renderer:title,picture:1,gpu:nil,skipped:0)
+    precondition(!value.rate.contains("fps"))
+    for i in 1...60 {
+        m.prepared(0.001)
+        value = m.sample(now:Double(i)/120,cast:1,progress:2,renderer:title,picture:1+UInt(i/2),gpu:2.5,skipped:i==2 ? 3 : 0)
+    }
+    precondition(value.rate.contains("120 fps") && value.rate.contains("Metal 60 fps"))
+    precondition(value.timing.contains("1.00 ms") && value.timing.contains("GPU 2.50 ms"))
+    precondition(value.late.contains("Skips 3") && value.late.contains(">25 ms 0"))
+    let slower=m.sample(now:1.1,cast:1,progress:3,renderer:title,picture:31,gpu:nil,skipped:0)
+    precondition(slower.late.contains(">25 ms 1") && !slower.timing.contains("GPU"))
+    let other=m.sample(now:1.2,cast:2,progress:1,renderer:"Storm",picture:31,gpu:nil,skipped:0)
+    precondition(!other.rate.contains("fps") && other.timing.isEmpty)
+    m.clear(); precondition(!m.active)
+    let parent = CALayer(), badge = WandSpellBadge(), screen = CGRect(x:-1280,y:-200,width:1280,height:720)
+    for scale:CGFloat in [1,2] {
+        badge.show(value,in:parent,screen:screen,pointer:CGPoint(x:-610,y:0),scale:scale)
+        guard let layers=parent.sublayers, layers.count==1,let rows=layers[0].sublayers as? [CATextLayer] else {fatalError()}
+        precondition(rows.count==5 && rows[0].contentsScale==scale && layers[0].frame.minX>600)
+        badge.show(value,in:parent,screen:screen,pointer:CGPoint(x:-90,y:-123),scale:scale)
+        precondition(layers[0].frame.minX<100)
+        badge.show(value,in:parent,screen:screen,pointer:CGPoint(x:-1180,y:-123),scale:scale)
+        badge.remove()
+        precondition(parent.sublayers?.isEmpty != false)
+    }
+}
+
 for original in [true,false] {WandPointerTrail(single:original,travelling:!original).replay()}
 extension WandPointerTrail {
     func anchoredReplay() {
@@ -589,7 +682,7 @@ extension WandPointerTrail {
             replayTime+=wait
             scroll(at:p,x:0,y:y)
             wheelQueue.sync {}
-            guard case let .scroll(_,_,_,travelling)?=inbox.last else {fatalError()}
+            guard case let .scroll(_,_,_,travelling,_)?=inbox.last else {fatalError()}
             return travelling
         }
         // With a fake top edge, time advances only after the real worker returns.
@@ -609,7 +702,7 @@ extension WandPointerTrail {
             replayTime+=time
             scroll(at:point ?? origin,x:dx,y:dy)
             wheelQueue.sync {}
-            guard case let .scroll(_,_,_,travelling)?=inbox.last else {fatalError()}
+            guard case let .scroll(_,_,_,travelling,_)?=inbox.last else {fatalError()}
             return travelling
         }
         precondition(lines(-8,0,0.5))
@@ -1197,6 +1290,338 @@ for (kind,hand,radius):(WandTrailElement,CGFloat,CGFloat) in [(.electricity,1,96
     WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
         .testStory(mode:kind,hand:hand,radius:radius)
 }
+
+// Ethan wants the story to keep going past the original opening. Exercise
+// the same turns through both versions, including the actual canvas handoff. — GPT-6.3 Astra
+extension WandPaintedLight {
+    static func testStoryVersions(_ mode: WandTrailElement) {
+        let start = CGPoint(x: 442, y: 270)
+        let dt: CGFloat = 1/60, hand: CGFloat = mode == .nature ? -1 : 1
+        func play(_ latest: Bool) -> CGFloat {
+            let brush = WandPaintedLight(charged:true, expanding:true, jet:true, elemental:true, closeSpray:true, stories:true)
+            brush.mix.elementScroll = latest
+            brush.nextSky = 811
+            brush.seed = 19191
+            brush.screens = [(CGRect(x:0,y:0,width:1400,height:860),2)]
+            func pad(_ down: Bool) {
+                brush.status(recording:mode == .fire, touching:down, at:start, emitting:false, hud:mode == .nature)
+            }
+            func tick() {
+                replayTime += Double(dt)
+                brush.advance(dt)
+            }
+            func circles(_ turns: Int) {
+                for i in 0...(turns * 30) {
+                    let a = hand * 2 * CGFloat.pi * CGFloat(i) / 30
+                    tick()
+                    brush.move(CGPoint(x:350+92*cos(a),y:270+85*sin(a)),strength:0.85,broke:i==0,dragging:false)
+                }
+            }
+            func canvas() -> WandSpellCanvas {
+                guard let sky = brush.frame().sky else { preconditionFailure("missing story frame") }
+                precondition(sky.mode == mode && (sky.canvas.book != nil) == latest)
+                return sky.canvas
+            }
+            pad(true)
+            circles(32)
+            let live = canvas()
+            precondition(live.progress > WandSpellBook.opening && live.ending == 0)
+            if latest {
+                precondition(live.book!.weight > 0)
+                // Seek a live cast across the final join without replaying
+                // hours of input. Only the story wraps, never the gesture. — GPT-6.3 Astra
+                let end = WandSpellBook.span + WandSpellBook.returnTo
+                brush.journey?.elapsed = end / 2
+                for offset: CGFloat in [-0.001, 0.001] {
+                    brush.journey?.goal = end + offset
+                    brush.journey?.progress = end + offset
+                    let c = canvas()
+                    precondition(c.seed == live.seed && brush.journey?.progress == end + offset)
+                    precondition(c.book!.weight < 0.01 && abs(c.book!.openingLap - WandSpellBook.returnTo) < 0.01)
+                    precondition([c.night,c.pearl,c.heat,c.light,c.dark,c.glint].contains { !$0.isEmpty })
+                }
+            }
+            let held = canvas()
+            pad(false)
+            for _ in 0..<9 { tick() }
+            let fading = canvas()
+            precondition(fading.progress == held.progress && fading.ending > 0 && fading.seed == held.seed)
+            // Even inside the rough-lap grace period a real lift ends the cast.
+            pad(true)
+            circles(latest ? 3 : 2)
+            let fresh = canvas()
+            precondition(fresh.seed != live.seed && fresh.progress < WandSpellBook.opening)
+            pad(false)
+            for _ in 0..<180 { tick() }
+            precondition(brush.empty && brush.frame().sky == nil)
+            return live.progress
+        }
+        let latest = play(true), previous = play(false)
+        precondition(abs(latest + 2 - previous) < 0.001, "only the first two confirmation turns should differ")
+    }
+}
+for mode: WandTrailElement in [.electricity, .nature, .fire] { WandPaintedLight.testStoryVersions(mode) }
+
+// Starting at a different point in the same sequence still repeats all
+// the same encounters in order. Compare neighbours across the entire cycle. — GPT-6.3 Astra
+func storySuccessors(seed: Int, cycle: Int) -> [Int:Int] {
+    let start = WandSpellBook.opening + CGFloat(cycle) * WandSpellBook.span
+    let ids = (0..<WandSpellBook.chapters).map { i in
+        WandSpellBook(start + (CGFloat(i)+0.5) * WandSpellBook.length, seed:seed).scene.id
+    }
+    precondition(Set(ids).count == ids.count)
+    var next = [Int:Int]()
+    for i in ids.indices { next[ids[i]] = ids[(i+1) % ids.count] }
+    return next
+}
+let firstStory = storySuccessors(seed:811, cycle:0)
+precondition(firstStory != storySuccessors(seed:811+1024, cycle:0), "higher seed bits only shifted the story")
+precondition(firstStory != storySuccessors(seed:811, cycle:1), "the next cycle only shifted the story")
+
+// Figure eights and the portal, on Latest. The hand is synthetic: one side of the eight is bigger,
+// it trembles, drifts over the seam between two displays and never keeps perfect time.
+// — Claude Opus 5.6
+extension WandPaintedLight {
+    static func eightTrail(latest: Bool = true) -> WandPaintedLight {
+        let light = WandPaintedLight(charged:true, expanding:true, jet:true, elemental:true, closeSpray:true, stories:true)
+        light.mix.elementScroll = latest
+        light.seed = 4711
+        light.screens = [(CGRect(x:-1440,y:0,width:1440,height:900),2), (CGRect(x:0,y:-90,width:1920,height:1080),1)]
+        return light
+    }
+    static func eight(_ a: CGFloat, _ wide: CGFloat, _ tall: CGFloat, tilt: CGFloat = 0, lopsided: CGFloat = 0, shake: CGFloat = 0) -> CGPoint {
+        let s: CGFloat = 1 + lopsided * cos(a)
+        let u: CGFloat = wide * s * cos(a) + shake * sin(17 * a)
+        let v: CGFloat = tall * s * sin(2 * a) + shake * cos(13 * a)
+        return CGPoint(x: u * cos(tilt) - v * sin(tilt), y: u * sin(tilt) + v * cos(tilt))
+    }
+    func eightStep(_ p: CGPoint, _ dt: CGFloat, start: Bool = false, strength: CGFloat = 0.8) {
+        replayTime += Double(dt)
+        advance(dt)
+        move(p, strength: strength, broke: start, dragging: false)
+        precondition(trace.count <= 160 && lap.count <= 160 && motes.count <= 64 && arcs.count <= 12 && echoes.count <= 3)
+    }
+
+    /// Thirty eights. The story passes lap 24 without a restart, a jump or a second payment.
+    func testInfinity(_ mode: WandTrailElement, hand: CGFloat, tilt: CGFloat) {
+        let dt: CGFloat = 1/60, rate: CGFloat = 1.5
+        status(recording: mode == .fire, touching: true, at: .zero, hud: mode == .nature)
+        var cast: Int?, farthest: CGFloat = 0, last: CGPoint?, drawn = false
+        for i in 0...1200 {
+            let t = CGFloat(i) * dt, cycles: CGFloat = rate * t + 0.02 * sin(5 * t)
+            let q = Self.eight(hand * 2 * CGFloat.pi * cycles, 140, 62, tilt: tilt, lopsided: 0.25, shake: 2)
+            let home = CGPoint(x: -150 + 14 * t, y: 330 + 9 * sin(0.7 * t))
+            let charge = spell
+            eightStep(CGPoint(x: home.x + q.x, y: home.y + q.y), dt, start: i == 0)
+            precondition(spell >= charge, "lost charge at \\(t) s in \\(mode)")
+            precondition(spell <= cycles + 0.1, "an eight was paid for twice: \\(spell) for \\(cycles)")
+            guard let sky = journey else { precondition(t < 2.2, "no story after \\(t) s in \\(mode)"); continue }
+            precondition(sky.mode == mode && (cast == nil || cast == sky.seed) && sky.ending == 0)
+            precondition(sky.progress >= farthest && sky.progress - farthest <= 2.15 * 0.076)
+            cast = sky.seed; farthest = sky.progress
+            if t > 3 {
+                // The whole shape, not the half he is on or the place where the pen is.
+                let middle = CGPoint(x: home.x + 38 * cos(tilt), y: home.y + 38 * sin(tilt)), c = sky.fit.center
+                precondition(woven && hypot(c.x - middle.x, c.y - middle.y) < 28, "portal off the eight at \\(t) s: \\(c), \\(middle)")
+                let size = sky.fit.xx + sky.fit.yy
+                precondition(size > 160 && size < 270, "portal size \\(size)")
+                if let last { precondition(hypot(c.x - last.x, c.y - last.y) < 6, "portal jumped at \\(t) s") }
+            }
+            last = sky.fit.center
+            if i % 24 == 0 { drawn = frame().sky != nil || drawn }
+        }
+        precondition(farthest > 24 && spell > 24 && drawn, "eights stalled: \\(farthest), \\(spell)")
+        // Letting go ends it, like any other spell.
+        status(recording: mode == .fire, touching: false, at: .zero, emitting: false, hud: mode == .nature)
+        precondition(spell == 0 && !woven && trace.isEmpty && journey?.resumable == false)
+        for _ in 0..<240 { replayTime += Double(dt); advance(dt) }
+        precondition(empty && journey == nil)
+    }
+
+    /// Flat, upright, large and round-lobed.
+    static func testEightShapes() {
+        let shapes: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [(170,36,0,60), (90,45,1.5708,120), (300,165,-0.6,120), (72,72,0.3,60)]
+        for (wide, tall, tilt, hz) in shapes {
+            for hand: CGFloat in [-1, 1] {
+                let light = eightTrail()
+                light.status(recording: false, touching: true, at: .zero)
+                let dt = 1 / hz
+                for i in 0...Int(5 * hz) {
+                    let q = eight(hand * 2 * CGFloat.pi * 1.2 * CGFloat(i) * dt, wide, tall, tilt: tilt)
+                    light.eightStep(CGPoint(x: q.x + 20, y: q.y + 300), dt, start: i == 0)
+                }
+                precondition(light.woven && !light.streaking && light.spell >= 4 && light.spell <= 6.6, "\\(wide) by \\(tall): \\(light.spell)")
+                precondition(light.journey!.progress > 3)
+                guard wide > 1.5 * tall else { continue }
+                let f = light.footprint, across = f.axis.dx * sin(tilt) - f.axis.dy * cos(tilt)
+                precondition(abs(across) < 0.15 && abs(f.major - wide) < 0.2 * wide && abs(f.minor - tall) < 0.3 * tall,
+                             "eight fitted as \\(f.major) by \\(f.minor)")
+            }
+        }
+    }
+
+    /// None of these is an eight, however fast it goes. Nor is an eight drawn as slowly as aiming.
+    static func testNotEights() {
+        for hz in [60, 120] {
+            let dt = 1 / CGFloat(hz)
+            for kind in 0..<7 {
+                let light = eightTrail()
+                light.status(recording: false, touching: true, at: .zero)
+                for i in 0...(kind == 6 ? 6 : 2) * hz {
+                    let t = CGFloat(i) * dt, a = 4 * CGFloat.pi * t, x = cos(a), y = sin(a), m = max(abs(x), abs(y))
+                    let back: CGFloat = 1.3 * x
+                    let p: CGPoint
+                    switch kind {
+                    case 0: p = CGPoint(x: 160 * x, y: 120 * sin(7 * a))
+                    case 1: p = CGPoint(x: 170 * x / m, y: 170 * y / m)
+                    case 2: p = CGPoint(x: 10 * x, y: 10 * y)
+                    case 3: p = CGPoint(x: 43 * cos(3 * a), y: 0)
+                    case 4: p = CGPoint(x: 120 * sin(back), y: 80 * sin(2 * back)) // an S, scrubbed there and back
+                    case 5: p = CGPoint(x: 400 * t, y: 70 * y)
+                    default: p = eight(0.6 * CGFloat.pi * t, 70, 32)
+                    }
+                    light.eightStep(p, dt, start: i == 0, strength: kind == 6 ? 0.06 : 1)
+                    precondition(light.spell == 0 && !light.woven && light.journey == nil, "charged by path \\(kind) at \\(hz) Hz")
+                }
+            }
+        }
+        // A straight sweep is still the line spell, though it is really a very thin eight.
+        let line = eightTrail(), old = eightTrail(latest: false)
+        for light in [line, old] {
+            light.status(recording: false, touching: true, at: .zero)
+            for i in 0...360 {
+                let a = 2 * CGFloat.pi * 2.8 * CGFloat(i) / 120
+                light.eightStep(CGPoint(x: 170 * cos(a), y: 7 * sin(2 * a) + 2 * cos(9 * a)), 1/120, start: i == 0, strength: 1)
+                precondition(!light.woven)
+            }
+            precondition(light.streaking && light.journey == nil)
+        }
+        precondition(line.spell == old.spell)
+    }
+
+    /// The version before ignores the same eight. In Latest, leaving it adds nothing, and a new
+    /// element starts a new story.
+    static func testEightEdges() {
+        let dt: CGFloat = 1/120
+        func play(_ light: WandPaintedLight, _ seconds: ClosedRange<Int>) {
+            for i in seconds.lowerBound*120...seconds.upperBound*120 where i > seconds.lowerBound*120 || i == 0 {
+                light.eightStep(eight(4 * CGFloat.pi * CGFloat(i) * dt, 160, 100), dt, start: i == 0, strength: 1)
+            }
+        }
+        let old = eightTrail(latest: false), now = eightTrail()
+        for light in [old, now] { light.status(recording: false, touching: true, at: .zero); play(light, 0...3) }
+        precondition(old.spell == 0 && old.journey == nil && old.trace.isEmpty && !old.woven)
+        precondition(now.spell >= 4 && now.woven && now.journey!.mode == .electricity)
+        let cast = now.journey!.seed
+        now.status(recording: true, touching: true, at: .zero)
+        now.advance(dt)
+        precondition(now.journey == nil)
+        play(now, 3...5)
+        precondition(now.woven && now.journey!.mode == .fire && now.journey!.seed != cast && now.journey!.progress < 5)
+        let charge = now.spell
+        for i in 1...60 {
+            now.eightStep(CGPoint(x: 160 + 9 * CGFloat(i), y: 40 * sin(CGFloat(i) * 0.3)), dt)
+            precondition(now.spell <= charge, "charged after the eight")
+        }
+        now.eightStep(CGPoint(x: 5000, y: 0), dt, start: true)
+        precondition(now.spell == 0 && now.trace.isEmpty && now.lobe == nil && now.journey == nil)
+    }
+
+    /// Pointing out an item must not open a world. The third rough turn
+    /// can still move the centre across a display edge in either direction.
+    static func testCircleIntent() {
+        for mode: WandTrailElement in [.fire, .nature, .electricity] {
+            for hand: CGFloat in [-1, 1] {
+                for hz in [60,120] {
+                    let light = eightTrail(), per = hz / 2
+                    func turn(_ i: Int) {
+                        let n = CGFloat(i) / CGFloat(per)
+                        let a = hand * 2 * CGFloat.pi * n, r = 90 + 6 * sin(3 * a + n)
+                        let q = CGPoint(x: -24 + n * 16 + r * cos(a), y: 310 + 0.9 * r * sin(a) + 3 * sin(5 * a))
+                        light.eightStep(q,1 / CGFloat(hz),start:i == 0,strength:1)
+                    }
+                    light.status(recording: mode == .fire, touching:true, at:.zero, hud:mode == .nature)
+                    for i in 0...2 * per { turn(i); precondition(light.journey == nil) }
+                    precondition(!light.beads.isEmpty && light.spell > 0)
+                    light.status(recording: mode == .fire, touching:false, at:.zero, hud:mode == .nature)
+                    precondition(light.spell == 0 && light.journey == nil)
+                    light.status(recording: mode == .fire, touching:true, at:.zero, hud:mode == .nature)
+                    for i in 0...3 * per {
+                        turn(i)
+                        if i <= 2 * per { precondition(light.journey == nil) }
+                    }
+                    precondition(light.journey?.mode == mode && light.spell >= 3, "third circle at \\(hz) Hz: \\(light.spell)")
+                }
+            }
+        }
+    }
+
+    /// Circles, then an eight, then circles, in one stroke. The charge never drops.
+    static func testCirclesIntoEights() {
+        let light = eightTrail(), r: CGFloat = 80
+        light.status(recording: false, touching: true, at: .zero)
+        var cast: Int?, crossed = false, charge: CGFloat = 0
+        // Every loop leaves the origin going up. 1 is the right-hand circle and -1 the left.
+        for (n, side) in ([1, 1, 1, -1, 1, -1, 1, 1, 1, 1] as [CGFloat]).enumerated() {
+            for i in 0..<60 {
+                let a = 2 * CGFloat.pi * CGFloat(i) / 60
+                light.eightStep(CGPoint(x: side * r * (1 - cos(a)), y: 300 - r * sin(a)), 1/120, start: n == 0 && i == 0, strength: 1)
+                precondition(light.spell >= charge, "charge fell from \\(charge) to \\(light.spell) in loop \\(n)")
+                charge = light.spell
+                crossed = crossed || light.woven
+                if let sky = light.journey { precondition(cast == nil || cast == sky.seed); cast = sky.seed }
+            }
+        }
+        precondition(crossed && !light.woven && charge >= 5 && charge <= 9, "ended at \\(charge)")
+    }
+
+    /// How far the portal strays from the real shape, in the version before and in Latest.
+    static func portalError(_ kind: Int, latest: Bool) -> (center: CGFloat, size: CGFloat, step: CGFloat) {
+        let light = eightTrail(latest: latest), dt: CGFloat = 1/120
+        light.status(recording: false, touching: true, at: .zero)
+        var worst: (center: CGFloat, size: CGFloat, step: CGFloat) = (0, 0, 0), last: CGPoint?
+        for i in 0...720 {
+            let t = CGFloat(i) * dt, a = 4 * CGFloat.pi * t
+            var c = CGPoint(x: 0, y: 320), rx: CGFloat = 110, ry: CGFloat = 110, tilt: CGFloat = 0
+            switch kind {
+            case 0: break
+            case 1: c.x = -480 + 160 * t; rx = 100; ry = 100
+            case 2: rx = 60 + 20 * t; ry = rx
+            default: rx = 140; ry = 140 - 12 * t; tilt = 0.3 * t
+            }
+            let u = rx * cos(a), v = ry * sin(a), k = cos(tilt), s = sin(tilt)
+            light.eightStep(CGPoint(x: c.x + u * k - v * s, y: c.y + u * s + v * k), dt, start: i == 0)
+            guard t > 3 else { continue }
+            guard let fit = light.journey?.fit else { preconditionFailure("no portal for \\(kind)") }
+            worst.center = max(worst.center, hypot(fit.center.x - c.x, fit.center.y - c.y))
+            let x = fit.xx - (rx * k * k + ry * s * s), y = fit.yy - (rx * s * s + ry * k * k), z = fit.xy - (rx - ry) * k * s
+            worst.size = max(worst.size, max(abs(x), abs(y), abs(z)))
+            if let last { worst.step = max(worst.step, hypot(fit.center.x - last.x, fit.center.y - last.y)) }
+            last = fit.center
+        }
+        return worst
+    }
+    static func testPortal() {
+        let still = portalError(0, latest: true)
+        precondition(still.center < 5 && still.size < 8 && still.step < 1.5, "a steady portal must hold still: \\(still)")
+        let drift = portalError(1, latest: true), before = portalError(1, latest: false)
+        precondition(drift.center < 32 && drift.center < 0.6 * before.center && drift.size < 16 && drift.step < 6,
+                     "drifting circle: \\(drift), before: \\(before)")
+        let grown = portalError(2, latest: true)
+        precondition(grown.center < 16 && grown.size < 18, "growing circle: \\(grown)")
+        let oval = portalError(3, latest: true)
+        precondition(oval.center < 16 && oval.size < 28, "changing ellipse: \\(oval)")
+    }
+}
+for (mode, hand, tilt): (WandTrailElement, CGFloat, CGFloat) in [(.electricity, 1, 0), (.nature, -1, 0.5), (.fire, 1, -0.9)] {
+    WandPaintedLight.eightTrail().testInfinity(mode, hand: hand, tilt: tilt)
+}
+WandPaintedLight.testEightShapes()
+WandPaintedLight.testNotEights()
+WandPaintedLight.testEightEdges()
+WandPaintedLight.testCircleIntent()
+WandPaintedLight.testCirclesIntoEights()
+WandPaintedLight.testPortal()
 
 `);
    const result=spawnSync('swift',[program],{encoding:'utf8',timeout:90000});

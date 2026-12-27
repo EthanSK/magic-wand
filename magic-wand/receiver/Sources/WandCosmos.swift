@@ -9,6 +9,9 @@ final class WandCosmos {
         let lap, time, seed, turn: Float
         let thread: CGPoint
         let size: Int
+        var world: SIMD4<Float> = .zero
+        var history: SIMD4<Float> = .zero
+        var element: Float = 0
     }
 
     // Compiling, decoding and waiting for the GPU happen only on this
@@ -38,7 +41,9 @@ final class WandCosmos {
             sun = try map("Sun")
             planet = try map("World")
         }
+        private(set) var gpuMilliseconds: Double?
         func render(_ shot:Exposure) -> CGImage? {
+            gpuMilliseconds = nil
             let n = min(512,max(192,(shot.size+63) & ~63))
             if surface?.width != n {
                 let spec = MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:n,height:n,mipmapped:false)
@@ -49,7 +54,7 @@ final class WandCosmos {
             guard let image = surface, let buffer = queue.makeCommandBuffer(),
                   let encoder = buffer.makeComputeCommandEncoder() else {return nil}
             var uniforms = (SIMD4<Float>(shot.lap,shot.time,shot.seed,shot.turn),
-                            SIMD4<Float>(Float(shot.thread.x),Float(shot.thread.y),0,0))
+                            SIMD4<Float>(Float(shot.thread.x),Float(shot.thread.y),shot.element,0),shot.world,shot.history)
             encoder.setComputePipelineState(pipeline)
             encoder.setBytes(&uniforms,length:MemoryLayout.size(ofValue:uniforms),index:0)
             encoder.setTexture(sun,index:0)
@@ -60,6 +65,11 @@ final class WandCosmos {
             buffer.commit()
             buffer.waitUntilCompleted()
             guard buffer.status == .completed else {return nil}
+            // Command execution only. CPU queueing, copying the finished image
+            // and the system compositor are outside this interval.
+            if buffer.gpuStartTime > 0 && buffer.gpuEndTime > buffer.gpuStartTime {
+                gpuMilliseconds = (buffer.gpuEndTime - buffer.gpuStartTime) * 1000
+            }
             // Hand Core Animation one immutable snapshot. Never mutate a
             // shared backing that could still be on the other screen.
             var pixels = Data(count:n*n*4)
@@ -76,6 +86,9 @@ final class WandCosmos {
     private let worker = DispatchQueue(label:"Wand.Cosmos",qos:.userInitiated)
     private var renderer: Renderer? // worker only
     private var current: CGImage?
+    private(set) var gpuMilliseconds: Double?
+    private(set) var pictureNumber: UInt = 0
+    private(set) var failed = false
     private var cast: Int?
     private var busy = false, unavailable = false
     private var generation: UInt = 0
@@ -84,6 +97,8 @@ final class WandCosmos {
         if cast != nil {generation &+= 1}
         cast = nil
         current = nil
+        gpuMilliseconds = nil
+        failed = unavailable
         last = -.infinity
     }
     func picture(_ exposure: Exposure, cast id:Int, at now:Double) -> CGImage? {
@@ -99,13 +114,19 @@ final class WandCosmos {
                 if self.renderer == nil { self.renderer = try? Renderer(directory:directory) }
                 return self.renderer?.render(exposure)
             }
-            let failed = self.renderer == nil
+            let missing = self.renderer == nil
+            let elapsed = self.renderer?.gpuMilliseconds
             DispatchQueue.main.async { [weak self] in
                 guard let self else {return}
                 busy = false
                 guard ticket == generation else {return}
-                unavailable = failed
-                if let frame {current = frame}
+                unavailable = missing
+                failed = frame == nil
+                // A failed draw returns to the live vector world. Never leave
+                // a frozen photograph or its GPU reading over a moving sky.
+                current = frame
+                gpuMilliseconds = frame == nil ? nil : elapsed
+                if frame != nil { pictureNumber &+= 1 }
             }
         }
         return current

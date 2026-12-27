@@ -101,7 +101,7 @@ final class WandVirtualPuck {
         guard !dead else {return}
         activityLight = enabled && version != 1
         activitySample = nil
-        _ = api?.invokeMethod("activityLight",withArguments:[activityLight,version != 1])
+        _ = api?.invokeMethod("activityLight",withArguments:[activityLight,version != 1,activityLight && version == 0])
     }
     func sampleTravel(_ travel:Double, at now:Double) {
         guard activityLight, !dead else {return}

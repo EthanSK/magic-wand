@@ -160,6 +160,7 @@ export function chartDemand(){
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
   'outer-levels':['Beyond the white room','Hold still in the Debug sky to travel beyond the white room. Move to play where you are.'],
+  'spell-stats':['Show spell stats','Draw circles to see frame rate, timing and CPU use in the corner. Stop to clear the figures.'],
   'cinematic-spells':['Cinematic fire spell','Draw circles while recording to form a sun. Keep circling to pull it into a black hole.'],
   'nature-trail':['Ivy on the HUD','Open the HUD and move the Wand to grow ivy along its path and around the wheel.'],
   'trail-transitions':['Trail transitions','Watch one trail turn into the next as you switch between the HUD, recording and aiming.'],
@@ -174,6 +175,7 @@ export const graphGuides={
   'ink-reader':['Check the preview','Write a short word in Draw to Text. Lift the pen and check the word before submitting.'],
   'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with your mouse. Double-click it to reset.'],
+  'nearest-hud':['First HUD selection','Aim up and lean slightly right as you reach the ring. Compare the first choice with the same movement.'],
   'smooth-hud':['HUD highlight','Aim at a HUD item and lean slightly towards the next one. Watch the outline stretch as you move.'],
   'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
   'hud-follow-up':['What stays open','Release on Select All. The menu should stay open when the key goes up.'],
@@ -296,7 +298,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
-    case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'cinematic-spells':return [hand,pointer];
+    case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'spell-stats': case 'cinematic-spells':return [hand,pointer];
     case 'landing-aim':return [hand,pointer+' · Watch the last few steps as your hand slows.'];
     case 'free-aim':case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];
     case 'smoothing':return [pointer,hand+' · Compare the two traces as you stop.'];
@@ -358,6 +360,7 @@ function observe(id,rows,r){
     case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
+    case 'nearest-hud':return [hud+' · HUD key '+val('hudKey'),'Only the first choice near the edge of an item changes. The same wrist movement reaches the ring.'];
     case 'smooth-hud':return [hud+' · HUD key '+val('hudKey'),'Compare the highlight with this on and off. The selection stays the same.'];
     case 'move-hud':case 'hud-aim':case 'hud-follow-up':
     case 'hud-colours':return [hud,'HUD key '+val('hudKey')+' · App key '+val('appKey')];

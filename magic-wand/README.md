@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.112 (323) checks the whole slider track when you drag. Try the earlier HUD selection at the same sensitivity. Scroll effects start at the pointer edge. Draw circles or figure eights to explore three worlds, and turn on Show spell stats to check the frame rate.
 - Receiver 1.3.111 (322) restores slow two-button shortcuts. Hold the mouse button and press the right button for a screenshot or the left for Current app. Either button can go first.
 - Receiver 1.3.110 (321) explains what stopped a recording or screenshot request when the Wand can’t send it. Start again when you’re ready.
 - Receiver 1.3.109 (320) reverses notification swipes at the same speed. Debug View lets you browse versions while the Wand is disconnected. Related controls now show each name and its state together.
@@ -422,7 +423,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.111 (322) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
+Receiver 1.3.112 (323) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 27 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

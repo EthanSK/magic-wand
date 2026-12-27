@@ -207,6 +207,8 @@ struct WandSettingsView: View {
             toggle(.pointerTrail, "Show trail",
                    "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
             WandTrailRack(model: model, on: on)
+            toggle(.spellStats, "Show spell stats",
+                   "Draw circles to see frame rate and timing in the corner. CPU covers the whole Receiver. GPU time covers the Metal spell only.")
         }
     }
 
@@ -680,7 +682,7 @@ private enum WandTrailChannel: Int, CaseIterable, Identifiable {
         switch self {
         case .movement: return "As you move the pointer"
         case .drag: return "While you hold and drag"
-        case .scroll: return "As you scroll a page"
+        case .scroll: return "As you scroll, light streams from the leading edge of the pointer."
         case .recording: return "While you record with your thumb lifted"
         case .puff: return "When you switch apps with the Wand"
         case .hud: return "While the HUD is open"

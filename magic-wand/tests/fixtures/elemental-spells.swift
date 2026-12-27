@@ -87,3 +87,39 @@ for green in [false, true] {
     }
 }
 print("replayed both spell journeys")
+
+// No hand-authored frame bank. Exhaust a whole spell at the maximum
+// progress rate, sample every encounter in each mode and cross its join.
+precondition(WandSpellBook.span / 2.15 > 2*3600)
+for seed in [0, 811, 65333] {
+    var seen = Set<Int>()
+    for i in 0..<WandSpellBook.chapters {
+        let x = WandSpellBook.opening + WandSpellBook.length * CGFloat(i)
+        let page = WandSpellBook(x+8,seed:seed)
+        precondition(page.index == i && seen.insert(page.scene.id).inserted)
+        precondition(page.weight == 1 && page.handoff == 0)
+        if i>0 {
+            let last = WandSpellBook(x-0.00001,seed:seed)
+            precondition(last.next.id == page.scene.id && last.handoff>0.999)
+        }
+        guard seed == 811 else {continue}
+        for mode in [WandSpellBook.Mode.storm,.nature,.fire] {
+            let c = WandSpellCanvas(fit:CGAffineTransform(a:141,b:21,c:21,d:96,tx:-17,ty:302),
+                minor:90,progress:x+8,time:x/1.7,direction:i%2==0 ? -1:1,seed:seed,thread:opening,
+                pointer:origin,display:screen,ending:0,intensity:1,simple:false,book:page)
+            page.draw(c,mode:mode)
+            let paths = [c.night,c.pearl,c.heat,c.light,c.dark,c.glint]
+            var count=0
+            for p in paths where !p.isEmpty {
+                p.applyWithBlock{_ in count+=1}
+                let b=p.boundingBoxOfPath
+                precondition(!b.isNull && b.width < 640 && b.height < 640)
+            }
+            precondition(count>15 && count<2200)
+        }
+    }
+    let end = WandSpellBook.span+WandSpellBook.returnTo
+    let a = WandSpellBook(end-0.0001,seed:seed), b = WandSpellBook(end+0.0001,seed:seed)
+    precondition(a.weight<0.0001 && b.weight == 0 && abs(a.openingLap-b.openingLap)<0.001)
+    precondition(seen.count==1024)
+}

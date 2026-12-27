@@ -900,3 +900,33 @@ test("Activity light follows pointer pace, settles at rest and leaves a steady q
   const before=rgb(s)[0];s.advance(.8);
   assert(rgb(s)[0]<before/2,"V1 keeps the old pulse");
 });
+
+test("Activity V3 lowers quiet red alone, follows the same meter and does not resend a held level", () => {
+  for (const peak of [voicePulse.minimumPercent,65,100]) {
+    const sent=[];
+    for (const latest of [false,true]) {
+      const s=padSense(true);
+      s.api.recordingBrightness(peak);
+      s.api.activityLight(true,true,latest);
+      s.api.repl("setHUDOpen(true);setWandRecording(true);");s.advance(.4);
+      const quiet=rgb(s), idle=s.lights.length;
+      assert.equal(quiet[0],Math.max(1,Math.round(255*peak/100*(latest?voicePulse.quietRatio:voicePulse.floorRatio))));
+      for(let i=0;i<30;i++) {s.api.recordingLevel(0);s.advance(.1)}
+      assert.equal(s.lights.length,idle);
+      for(let i=0;i<50;i++){
+        s.api.recordingLevel(.5+.5*Math.sin(i*.73));s.advance(.1);
+        assert.deepEqual(rgb(s).slice(1),quiet.slice(1));
+      }
+      sent.push(s.lights.length-idle);
+      for(let i=0;i<6;i++){s.api.recordingLevel(1);s.advance(.1)}
+      // At 10%, a smoothly approached 25.5 remains just below the rounding tie.
+      assert(Math.abs(rgb(s)[0]-255*peak/100)<=0.5);
+      if(peak===65)assert.equal(rgb(s)[0],166);
+      s.advance(.7);assert.deepEqual(rgb(s),quiet);
+      s.api.repl("setWandRecording(false);");s.advance(.5);
+      assert.equal(rgb(s)[0],0);
+    }
+    assert(sent.every(n=>n<=100));
+    if(peak===65)console.log("5 seconds of simulated speech, V2 and V3 light commands",sent);
+  }
+});

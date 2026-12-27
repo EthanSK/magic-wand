@@ -631,6 +631,19 @@ precondition(packets.count == 1)
 transport.suspended = false
 transport.persistent("appSpecific")
 precondition(packets.count == 3 && packets[1]["natureTrail"] as? Bool == false)
+packets.removeAll()
+for build in [525,526] {
+    transport.hudApplicationChanged(build:build)
+    packets.removeAll()
+    for first in [false,true] {
+        transport.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true,nearestOnReach:first)
+    }
+    if build < 526 {precondition(packets.isEmpty)}
+    else {
+        precondition(packets.compactMap{$0["nearestHUDSelection"] as? Bool} == [false,true])
+        precondition(packets.allSatisfy{$0["aimPercent"] as? Int == 125 && $0["smoothHUDSelection"] as? Bool == true})
+    }
+}
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-ivy-'));
  try {

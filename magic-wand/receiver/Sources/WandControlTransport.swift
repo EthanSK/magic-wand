@@ -162,6 +162,7 @@ final class WandControlTransport {
     private var hudAimPercent = 100
     private var keepFollowUpsOpen = false
     private var movableHUD = false, smoothHUDSelection = false, natureTrail = false
+    private var nearestHUDSelection = true
     private var hudApplicationBuild = 0
     func hudApplicationChanged(build: Int?) {
         let next = build ?? 0
@@ -171,9 +172,11 @@ final class WandControlTransport {
     }
     private var hudPowder = 0
     func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false,
-                        smooth: Bool = false, natureTrail: Bool = false) {
+                        smooth: Bool = false, nearestOnReach: Bool = true, natureTrail: Bool = false) {
         let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder ||
             movableHUD != movable || smoothHUDSelection != smooth || (hudApplicationBuild >= 524 && self.natureTrail != natureTrail)
+            || (hudApplicationBuild >= 526 && nearestHUDSelection != nearestOnReach)
+        nearestHUDSelection = nearestOnReach
         self.natureTrail = natureTrail
         smoothHUDSelection = smooth
         movableHUD = movable
@@ -199,6 +202,7 @@ final class WandControlTransport {
             packet["movable"] = movableHUD
         }
         if hudApplicationBuild >= 523 { packet["smoothHUDSelection"] = smoothHUDSelection }
+        if hudApplicationBuild >= 526 { packet["nearestHUDSelection"] = nearestHUDSelection }
         if hudApplicationBuild >= 524 { packet["natureTrail"] = natureTrail }
         _ = send(packet, path:agenticPath, limit:512)
     }

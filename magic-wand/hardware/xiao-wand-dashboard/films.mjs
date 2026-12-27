@@ -40,6 +40,9 @@ export function handPose(id,i,t){
     case 'nod':p.pitch+=16*Math.sin(u*6.28);break;
     default:if(corners.includes(action))p.key=action;
   }
+  if(id==='nearest-hud'){
+    p.key='bottom-left';p.pitch=i%2?19+8*u:10+9*u;p.yaw=i%2?6*u:0;
+  }
   if(id==='smooth-hud'){
     // Use the exact same hand motion before and after. Only the outline changes.
     p.key='bottom-left';p.pitch=i===0?10+17*u:27;

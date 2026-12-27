@@ -88,17 +88,20 @@ private extension CGMutablePath {
 enum WandStormSpell {
     static func draw(_ c: WandSpellCanvas) {
         guard c.progress > 0, c.minor > 0, c.ending < 1 else { return }
-        let p = c.progress, scale = c.detail, strength = c.intensity
+        let passage = WandSpellPassage(c)
+        let p = passage?.opening ?? c.progress, scale = c.detail, strength = c.intensity
+        let weather = 1 - (passage?.presence ?? 0)
+        if let passage { transform(c, passage) }
         let wind = c.direction * (c.time * (1.3 + c.sample(2)) + p * 0.38 + c.ending * 3)
-        let bearing = c.bearing, gust = ramp(p, 0, 1.6), burst = c.release
+        let bearing = c.bearing, gust = ramp(p, 0, 1.6) * weather, burst = c.release
         let season = 14 + 6 * c.sample(1)
         let age = cycle(p / season)
         let gather = ramp(age, 0.045, 0.27), lift = ramp(age, 0.60, 0.84)
-        let depth = gather * (1 - lift) * (1 - ramp(c.ending, 0.03, 0.68))
+        let depth = gather * (1 - lift) * (1 - ramp(c.ending, 0.03, 0.68)) * weather
         let eye = ramp(age, 0.49, 0.8) * (1 - ramp(age, 0.88, 1))
         let front = Int(p / season) &* 43
         let funnels = c.simple ? 1 : 1 + Int(2.5 * c.sample(front + 6))
-        let count = c.simple ? 5 : 10 + Int(4 * c.sample(9))
+        let count = weather > 0 ? (c.simple ? 5 : 10 + Int(4 * c.sample(9))) : 0
 
         // The opening squall bends into a horizontal cloud deck. Looking
         // down its throat later reveals a rotating hurricane with a clear eye.
@@ -140,7 +143,7 @@ enum WandStormSpell {
                 }
             }
         }
-        let power = ramp(p, 1.6, 4.2) * (0.5 + 0.5 * strength)
+        let power = ramp(p, 1.6, 4.2) * (0.5 + 0.5 * strength) * weather
         if power > 0 {
             let beat = c.time * (0.85 + 0.6 * c.sample(4)) + p * 0.13
             let flash = pow(max(0, 1 - cycle(beat) * 2.6), 2)
@@ -159,6 +162,145 @@ enum WandStormSpell {
                 bolt(c, root.toward(c.point(0, 0), 0.68), tip, 214 + i * 17, w * (i == 0 ? 3 : 1.7))
             }
         }
+    }
+
+    private static func transform(_ c: WandSpellCanvas, _ s: WandSpellPassage) {
+        let t = c.direction * c.time, eye = s.actor
+        let glass = ramp(s.stage, 1.6, 3.1), invert = ramp(s.stage, 3.5, 5)
+        s.landscape(c) { bank, key, size in
+            let angle = c.bearing + CGFloat(key & 15) * turn / 16
+            let sign: CGFloat = key & 16 == 0 ? -1 : 1
+            let spin = t * (0.57 + 0.1 * sign) + angle
+            let bend = (0.12 + 0.055 * sin(spin)) * sign * size
+            let knee = bank.toward(eye, 0.44).radial(spin, bend)
+            let weight = size * 0.015
+            c.pearl.blade(bank, eye, weight * 2, bend)
+            // The warm air currents solidify. Fissures in the old ice
+            // become fixed lightning conductors for the migrating eye.
+            c.light.shard(bank, knee, weight * glass)
+            c.glint.shard(knee, eye, weight * glass * 0.68)
+            for i in 0..<(c.simple ? 2 : 3) {
+                let a = spin + CGFloat(i) * turn / 3
+                let tip = bank.radial(a, 0.115 * size)
+                c.heat.blade(bank, tip, weight * 1.4, -weight * sign * 2)
+                c.glint.shard(tip, bank, weight * 0.49 * glass)
+            }
+            // At the far end of the story each grounding island has
+            // become an entire storm, complete with its own moving moon.
+            let moon = ramp(s.stage, 5.2, 7) * size
+            if moon > 1 {
+                c.dark.bead(bank, 0.05 * moon)
+                c.glint.bead(bank.radial(spin * 3, 0.046 * moon), 0.018 * moon)
+            }
+        }
+        s.perform { form, key, r, act in
+            let sign: CGFloat = key & 32 == 0 ? -1 : 1
+            let clock = t * sign + turn * c.sample(8000 + key)
+            let a = s.heading + 0.33 * sin(clock) + invert * sin(clock * 0.66) * 1.88
+            let pose = Pose(eye, a, r)
+            let n = c.simple ? 4 : 6 + key % 3
+            let crest = sin(.pi * act)
+            switch form {
+            case 0: // Ice spears growing inwards seal the hurricane eye.
+                for i in 0..<n {
+                    let b = a + CGFloat(i) * turn / CGFloat(n) + 0.6 * clock
+                    let root = eye.radial(b, r * 0.96)
+                    let tooth = eye.radial(b + 0.45, r * (0.71 - 0.68 * act))
+                    c.pearl.blade(root, eye.radial(b + 1, r), 0.14 * r, -0.06 * r)
+                    c.light.shard(root, tooth, r * (0.065 + 0.08 * act))
+                    c.glint.shard(root.radial(b + 1.5, 0.072 * r), tooth, 0.019 * r)
+                }
+            case 1: // A branching strike prises the shell apart.
+                for side: CGFloat in [-1, 1] {
+                    let gap = side * (0.09 + 0.60 * act)
+                    c.heat.blade(pose.at(-0.92, gap), pose.at(0.92, gap), 0.19 * r, side * 0.16 * r)
+                    var start = eye
+                    for i in 1...4 {
+                        let x = side * CGFloat(i) * 0.28
+                        let y: CGFloat = i % 2 == 0 ? 0.18 : -0.20
+                        let end = pose.at(x, y * side + 0.08 * cos(5 * clock + x))
+                        c.light.shard(start, end, r * 0.089)
+                        c.glint.shard(start, end, r * 0.034)
+                        if i == 2 { c.glint.shard(end, pose.at(x + 0.12, gap), r * 0.024) }
+                        start = end
+                    }
+                }
+            case 2: // The loose ice becomes a rotating archipelago.
+                for i in 0..<n {
+                    let b = a + clock * 0.6 + CGFloat(i) * turn / CGFloat(n)
+                    let h = r * (0.38 + 0.52 * act + 0.1 * sin(clock * 2 + b))
+                    let island = eye.radial(b, h)
+                    let brim = island.radial(b - 1.5, 0.26 * r)
+                    let rim = island.radial(b + 1.5, 0.26 * r)
+                    c.pearl.blade(brim, rim, r * 0.13)
+                    c.heat.shard(island, eye, r * 0.12)
+                    c.glint.blade(brim, rim, 0.035 * r, -0.08 * r)
+                }
+            case 3: // Opposing funnels draw out the islands' undersides.
+                for side: CGFloat in [-1, 1] {
+                    var prev = eye
+                    for i in 1...n {
+                        let u = CGFloat(i) / CGFloat(n)
+                        let width = 0.07 + u * u * (0.34 + 0.32 * crest)
+                        let lean = sin(3 * clock + 4 * u * side) * width * 0.37
+                        let x = u * side * (1.08 - act * 0.24)
+                        let edge = pose.at(x, lean - width)
+                        c.pearl.blade(prev, edge, r * 0.05, -side * r * 0.095)
+                        let far = pose.at(x, lean + width)
+                        c.light.blade(edge, far, r * 0.064, side * r * 0.068)
+                        prev = far
+                    }
+                }
+            case 4: // Two crossing catenaries draw taut into a bridge.
+                for side: CGFloat in [-1, 1] {
+                    let sag = (1 - act) * side * r * 0.52
+                    let a = pose.at(-1.04, 0.2 * side), b = pose.at(1.04, 0.2 * side)
+                    c.light.blade(a, b, r * 0.074, sag)
+                    for i in 0..<n {
+                        let u = CGFloat(i + 1) / CGFloat(n + 1)
+                        let x = u * 2 - 1
+                        let h = side * (0.2 + 2.08 * (1 - act) * u * (1 - u))
+                        c.glint.shard(pose.at(x, h), pose.at(x, 0), r * 0.023)
+                    }
+                }
+            case 5: // Its crossbars articulate into a walking thunderhead.
+                c.light.blade(pose.at(-1.08, 0), pose.at(0.84, 0), r * 0.24)
+                for i in 0..<4 {
+                    let x = CGFloat(i) * 0.38 - 0.63
+                    for side: CGFloat in [-1, 1] {
+                        let step = sin(6 * clock + 3 * x + side * 1.57)
+                        let joint = pose.at(x + 0.23 * step, side * (0.44 + 0.16 * act))
+                        let foot = pose.at(x - 0.16 + 0.33 * step, side * (0.92 - 0.08 * step))
+                        c.heat.shard(pose.at(x, 0), joint, r * 0.087)
+                        c.glint.shard(joint, foot, r * 0.041)
+                    }
+                }
+            case 6: // Lift the legs into translucent sheets of northern light.
+                var prior = pose.at(-1, 0)
+                for i in 0...n {
+                    let x = 2 * CGFloat(i) / CGFloat(n) - 1
+                    let y = 0.24 * sin(4 * x + 2.5 * clock)
+                    let hem = pose.at(x, y + 0.21)
+                    let top = pose.at(x + act * 0.16, y - 0.56 - 0.36 * cos(x * 3 + clock))
+                    c.pearl.blade(hem, top, r * 0.18, r * 0.12 * sign)
+                    c.light.blade(hem, top, r * 0.032, r * 0.12 * sign)
+                    c.glint.shard(prior, hem, 0.027 * r)
+                    prior = hem
+                }
+            default: // Condense the light and let the first drop break.
+                let splash = ramp(act, 0.49, 1)
+                let tip = pose.at(0, -1.18 * (1 - act))
+                c.light.blade(tip, pose.at(0, 0.36), 0.29 * r * (1 - splash))
+                c.pearl.bead(eye, 0.37 * r * (1 - splash))
+                for i in 0..<n {
+                    let b = a + turn * CGFloat(i) / CGFloat(n)
+                    let rim = eye.radial(b, r * (0.31 + 0.68 * splash))
+                    c.heat.blade(rim, eye.radial(b + 1, r), 0.08 * r * splash, -r * 0.12)
+                    c.glint.bead(rim, r * 0.049 * splash)
+                }
+            }
+        }
+        s.heart(c)
     }
 
     // The funnel has one continuous outline. Highlights climb it while
@@ -255,22 +397,59 @@ enum WandNatureSpell {
 
     static func draw(_ c: WandSpellCanvas) {
         guard c.progress > 0, c.minor > 0, c.ending < 1 else { return }
+        let passage = WandSpellPassage(c)
+        let p = passage?.opening ?? c.progress
+        let pool = 1 - (passage?.presence ?? 0)
         let primary = Habitat(rawValue: Int(c.sample(10) * 4))!
         let neighbour = Habitat(rawValue: (primary.rawValue + (c.sample(11) < 0.5 ? 1 : 3)) % 4)!
-        let water = ramp(c.progress, 0, 1.8)
-        let tide = c.direction * (c.time * 0.42 + 0.12 * c.progress + c.ending)
+        let water = ramp(p, 0, 1.8)
+        let tide = c.direction * (c.time * 0.42 + 0.12 * p + c.ending)
         let season = 13 + 4 * c.sample(15)
-        let seasonAge = cycle(c.progress / season)
-        let dusk = 0.5 - 0.5 * cos(.pi * c.progress / season)
-        let bloom = ramp(c.progress, 3.5, 8.5) * (0.63 + 0.65 * dusk)
+        let seasonAge = cycle(p / season)
+        let dusk = 0.5 - 0.5 * cos(.pi * p / season)
+        let bloom = ramp(p, 3.5, 8.5) * (0.63 + 0.65 * dusk)
         let flood = c.release
         let bearing = c.bearing
         let islands = primary == .lagoon ? 3 : primary == .marsh ? 5 : 4
         let channel = 0.38 + 0.2 * c.sample(12)
         let retreat = 1 - ramp(c.ending, 0.14, 0.98)
-        let size = water * (1 + 0.16 * flood) * (0.62 + 0.38 * retreat)
-        let r = size * c.minor
+        let span = water * (1 + 0.16 * flood) * (0.62 + 0.38 * retreat)
+        let size = span * pool, r = span * c.minor
         let center = c.point(0, 0)
+        if let passage { transform(c, passage) }
+        if pool > 0 {
+            spring(c, p, size, tide, season, seasonAge, dusk * pool, bloom, primary, neighbour, islands, channel)
+        }
+        let visitors = 1 - (passage?.migration ?? 0)
+        if !c.display.isEmpty && visitors > 0 {
+            for i in 0..<(c.simple ? 2 : 6) {
+                let habitat = i.isMultiple(of: 2) ? primary : neighbour
+                roam(c, i, habitat, bearing, visitors)
+            }
+            if !c.simple && p > 4 {
+                for i in 0..<4 {
+                    border(c, i, i.isMultiple(of: 2) ? primary : neighbour, retreat, visitors)
+                }
+            }
+        }
+        if flood > 0.01 {
+            // Let the last flower throw a crown of winged seeds. The
+            // common overlay owns the exit clock, interruption and opacity.
+            for i in 0..<(c.simple ? 6 : 16) {
+                let a = bearing + CGFloat(i) * 2.4 + c.direction * c.ending * 1.8
+                let target = c.polar(a, 0.2 + c.ending * (0.55 + 0.94 * c.sample(i + 150)))
+                let length = (0.05 + 0.13 * c.sample(i + 170)) * c.minor * flood * c.clear(target, radius: 16)
+                c.light.blade(target, target.radial(a + 0.32, length), length * 0.16, length * 0.15)
+                c.glint.bead(target, length * 0.12)
+            }
+            flower(c, center, r * 0.36 * flood, tide)
+        }
+    }
+
+    private static func spring(_ c: WandSpellCanvas, _ p: CGFloat, _ size: CGFloat, _ tide: CGFloat,
+                               _ season: CGFloat, _ seasonAge: CGFloat, _ dusk: CGFloat, _ bloom: CGFloat,
+                               _ primary: Habitat, _ neighbour: Habitat, _ islands: Int, _ channel: CGFloat) {
+        let bearing = c.bearing, r = size * c.minor
         let shore = c.simple ? 16 : 36
         for i in 0..<shore {
             let a = CGFloat(i) * turn / CGFloat(shore)
@@ -309,10 +488,10 @@ enum WandNatureSpell {
             let base = c.polar(angle, size * (0.60 + 0.16 * c.sample(67 + i)))
             // Change the habitat one bank at a time. The old fronds fold
             // before new ones unfold, so the pond never jumps to a new map.
-            let seasonAtBank = c.progress / season + 0.28 * share
+            let seasonAtBank = p / season + 0.28 * share
             let localAge = cycle(seasonAtBank)
             let wilt = ramp(localAge, 0, 0.15) * (1 - ramp(localAge, 0.89, 1))
-            let growth = ramp(c.progress, 0.6 + share * 2, 2.3 + share * 4) * wilt
+            let growth = ramp(p, 0.6 + share * 2, 2.3 + share * 4) * wilt
             let span = growth * (0.21 + c.sample(i + 71) * 0.14) * r
             let first = i == 0 || c.sample(81 + i) > 0.55 ? primary : neighbour
             let biome = Habitat(rawValue: (first.rawValue + Int(seasonAtBank)) % 4)!
@@ -346,36 +525,156 @@ enum WandNatureSpell {
             let a = bearing + tide * 1.87 + CGFloat(i) * 0.63
             let orbit = size * (0.17 + CGFloat(i) * 0.062)
             let fish = c.polar(a, orbit)
-            let length = 0.14 * r * ramp(c.progress, 1.3, 2.8)
+            let length = 0.14 * r * ramp(p, 1.3, 2.8)
             let tail = fish.radial(a - c.direction * 1.57, length)
             c.light.blade(fish, tail, length * 0.19, length * 0.09)
             let fin = a - c.direction * 1.57 + 0.41 * sin(a * 9)
             c.glint.blade(tail, tail.radial(fin - 0.65, length * 0.44), length * 0.08)
             c.glint.blade(tail, tail.radial(fin + 0.65, length * 0.44), length * 0.08)
         }
-        if !c.display.isEmpty {
-            for i in 0..<(c.simple ? 2 : 6) {
-                let habitat = i.isMultiple(of: 2) ? primary : neighbour
-                roam(c, i, habitat, bearing)
+    }
+
+    private static func transform(_ c: WandSpellCanvas, _ s: WandSpellPassage) {
+        let seed = s.actor, t = c.time * c.direction
+        let crystal = ramp(s.stage, 1.8, 3.2), insideOut = ramp(s.stage, 4, 6.6)
+        s.landscape(c) { bank, key, size in
+            // Each landing diverts the river and plants its own species.
+            // As gravity turns, water runs both ways along the same bed.
+            let sign: CGFloat = key & 16 == 0 ? -1 : 1
+            let a = c.bearing + CGFloat(key & 15) * turn / 16
+            let tide = a + t * 0.56
+            let curve = sign * size * (0.13 + 0.056 * sin(tide))
+            c.pearl.blade(bank, seed, 0.034 * size, curve)
+            c.dark.blade(bank, seed, 0.009 * size, curve)
+            let bend = atan2(seed.y - bank.y, seed.x - bank.x) + .pi / 2
+            let u = cycle(0.67 * t + a)
+            let h = 4 * u * (1 - u)
+            let drop = bank.toward(seed, u).radial(bend, curve * h)
+            c.glint.bead(drop, 0.015 * size * h)
+            if insideOut > 0 {
+                let twin = bank.toward(seed, 1 - u).radial(bend, curve * h)
+                c.light.bead(twin, size * 0.066 * h * insideOut)
+                c.dark.bead(twin, size * 0.039 * h * insideOut)
+                c.glint.bead(twin, size * 0.018 * h * insideOut)
             }
-            if !c.simple && c.progress > 4 {
-                for i in 0..<4 {
-                    border(c, i, i.isMultiple(of: 2) ? primary : neighbour, retreat)
+            let stem = a + 0.22 * sin(tide * 3)
+            let species = Habitat(rawValue: (key >> 5) & 3)!
+            let span = size * (0.11 + 0.062 * ramp(s.stage, 0, 2))
+            leaf(c, bank, stem, span, species, 0, detailed: false)
+            leaf(c, bank, stem - 1.25, span * 0.81, species, 1, detailed: false)
+            c.glint.shard(bank, bank.radial(stem, span), span * 0.056 * crystal)
+            if !c.simple { flower(c, bank, span * 0.35 * (1 - insideOut), tide) }
+        }
+        s.perform { form, key, r, act in
+            let sign: CGFloat = key & 16 == 0 ? -1 : 1
+            let clock = t * sign + turn * c.sample(8000 + key)
+            let a = s.heading + 0.24 * sin(clock * 1.6) + insideOut * sin(0.49 * clock) * 1.7
+            let body = Pose(seed, a, r)
+            let n = c.simple ? 4 : 6 + key % 3
+            let wave = sin(.pi * act)
+            let species = Habitat(rawValue: (key >> 5) & 3)!
+            switch form {
+            case 0: // A luminous seed carried upstream in a fish's belly.
+                let sway = 0.23 * sin(7 * clock)
+                let tail = body.at(-0.73, sway)
+                c.light.blade(tail, body.at(0.82, 0), 0.28 * r, -sway * 0.24 * r)
+                for side: CGFloat in [-1, 1] {
+                    let tip = body.at(-1.1, side * 0.44 + sway * 1.6)
+                    c.heat.blade(tail, tip, 0.14 * r, 0.12 * r * side)
+                    c.heat.blade(body.at(0.26, 0), body.at(-0.29, side * 0.5), r * 0.13)
+                    c.dark.bead(body.at(0.54, 0.084 * side), 0.049 * r)
                 }
+                c.glint.blade(tail, body.at(0.45, 0), 0.025 * r, -0.17 * r)
+            case 1: // Fins split into roots. Tips find and drink the river.
+                for i in 0..<n {
+                    let b = a + turn * CGFloat(i) / CGFloat(n)
+                    let span = r * (0.38 + 0.6 * act)
+                    let node = seed.radial(b, span * 0.62)
+                    let tip = node.radial(b + 0.62 * sin(clock + b), span * 0.49)
+                    c.heat.blade(seed, node, 0.082 * r, 0.09 * r)
+                    c.light.shard(node, tip, 0.036 * r)
+                    c.light.shard(node, node.radial(b - 0.78, 0.34 * span), 0.031 * r)
+                    c.glint.bead(tip, 0.052 * r * act)
+                }
+            case 2: // The tips lift, arch over and knit into a canopy.
+                for side: CGFloat in [-1, 1] {
+                    let root = body.at(-0.93, 0.46 * side)
+                    let tip = body.at(0.85, (1 - act) * side * 0.53)
+                    let bend = side * r * (0.33 + 0.25 * wave)
+                    c.heat.blade(root, tip, 0.14 * r, bend)
+                    c.light.blade(root, tip, 0.049 * r, bend)
+                    for i in 1...3 {
+                        let u = CGFloat(i) * 0.23
+                        let p = root.toward(tip, u).radial(a + .pi / 2, 4 * u * (1 - u) * bend)
+                        leaf(c, p, a - side * 1.19, r * 0.55, species, i, detailed: false)
+                    }
+                    c.glint.blade(root, seed, r * 0.034, side * r * 0.083)
+                }
+            case 3: // The two banks peel apart into a luna moth's wings.
+                let spread = 0.68 + 0.29 * sin(7 * clock)
+                for side: CGFloat in [-1, 1] {
+                    let tip = body.at(0.65, spread * side * 1.23)
+                    let lobe = body.at(-0.77, spread * side)
+                    c.heat.blade(body.at(-0.31, 0), tip, 0.37 * r * spread, -side * 0.13 * r)
+                    c.light.blade(seed, lobe, r * 0.24 * spread, side * 0.16 * r)
+                    c.light.blade(lobe, body.at(-1.22, 0.54 * side), 0.052 * r, -side * 0.12 * r)
+                    let spot = seed.toward(tip, 0.68)
+                    c.dark.bead(spot, r * 0.11 * spread)
+                    c.glint.bead(spot, r * 0.065 * spread)
+                    c.glint.blade(body.at(0.49, 0), body.at(0.87, 0.24 * side), r * 0.024)
+                }
+                c.dark.blade(body.at(-0.65, 0), body.at(0.63, 0), 0.091 * r)
+            case 4: // Wingbeats hoist an island with suspended roots.
+                c.heat.blade(body.at(-1, 0), body.at(1, 0), 0.24 * r, 0.13 * r)
+                c.pearl.blade(body.at(-1, 0), body.at(1, 0), r * 0.19, -0.1 * r)
+                for i in 0..<n {
+                    let x = CGFloat(i) * 1.48 / CGFloat(n - 1) - 0.74
+                    let root = body.at(x, 0)
+                    let h = (0.89 - abs(x * 0.72)) * (0.63 + 0.37 * act)
+                    let end = body.at(x * 0.58 + 0.12 * sin(2 * clock + x), h)
+                    c.heat.blade(root, end, 0.069 * r, 0.05 * r * sign)
+                    leaf(c, root, a - 1.57 + x, r * h, species, i, detailed: false)
+                    c.glint.bead(end, 0.041 * r)
+                }
+            case 5: // Water rolls off the roots, hesitates and rains upwards.
+                for i in 0..<n {
+                    let x = 1.9 * CGFloat(i) / CGFloat(n - 1) - 0.95
+                    let phase = clock * 0.59 + c.sample(key + i) * turn
+                    let u = cycle(phase)
+                    let y = (1.84 * u - 0.92) * (1 - 2 * act)
+                    let drop = body.at(x, y)
+                    let w = r * sin(.pi * u)
+                    c.pearl.blade(body.at(x, -1), body.at(x, 1), 0.051 * w, 0.06 * w)
+                    c.light.blade(body.at(x, y + (act - 0.5) * 0.68), drop, 0.075 * w)
+                    c.glint.bead(drop, w * 0.063)
+                }
+            case 6: // River braids fold into a suspended lake.
+                for i in 0..<3 {
+                    let v = CGFloat(i - 1)
+                    let h = 0.68 * v * (1 - act)
+                    let p = body.at(-1, h), q = body.at(1, -h)
+                    let bend = (0.57 * v + 0.1 * sin(clock * 2 + v)) * r
+                    c.pearl.blade(p, q, 0.17 * r, bend)
+                    c.light.blade(p, q, 0.037 * r, bend)
+                    let u = cycle(clock * 0.49 + 0.26 * v)
+                    let crest = p.toward(q, u).radial(a + 1.57, 4 * u * (1 - u) * bend)
+                    c.glint.bead(crest, r * 0.056 * sin(.pi * u))
+                }
+            default: // A miniature garden in a dewdrop. It germinates.
+                let drop = r * (0.85 - 0.39 * act)
+                c.pearl.bead(seed, drop)
+                c.heat.bead(seed, 0.83 * drop)
+                c.dark.bead(seed, 0.72 * drop)
+                for i in 0..<n {
+                    let b = a + 0.42 * clock + CGFloat(i) * turn / CGFloat(n)
+                    let bank = seed.radial(b, drop * 0.81)
+                    leaf(c, bank, b + 0.21, 0.63 * r * act, species, i, detailed: false)
+                    c.glint.blade(bank, seed, drop * 0.053, 0.12 * drop)
+                }
+                flower(c, seed, r * 0.38 * wave, a)
             }
         }
-        if flood > 0.01 {
-            // Let the last flower throw a crown of winged seeds. The
-            // common overlay owns the exit clock, interruption and opacity.
-            for i in 0..<(c.simple ? 6 : 16) {
-                let a = bearing + CGFloat(i) * 2.4 + c.direction * c.ending * 1.8
-                let target = c.polar(a, 0.2 + c.ending * (0.55 + 0.94 * c.sample(i + 150)))
-                let length = (0.05 + 0.13 * c.sample(i + 170)) * c.minor * flood * c.clear(target, radius: 16)
-                c.light.blade(target, target.radial(a + 0.32, length), length * 0.16, length * 0.15)
-                c.glint.bead(target, length * 0.12)
-            }
-            flower(c, center, r * 0.36 * flood, tide)
-        }
+        s.heart(c)
     }
 
     private static func leaf(_ c: WandSpellCanvas, _ base: CGPoint, _ a: CGFloat, _ length: CGFloat,
@@ -414,7 +713,8 @@ enum WandNatureSpell {
         }
     }
 
-    private static func border(_ c: WandSpellCanvas, _ index: Int, _ habitat: Habitat, _ retreat: CGFloat) {
+    private static func border(_ c: WandSpellCanvas, _ index: Int, _ habitat: Habitat, _ retreat: CGFloat,
+                               _ presence: CGFloat) {
         let order = (index + Int(4 * c.sample(25))) % 4
         let right = order == 1 || order == 2, bottom = order >= 2
         let d = c.display, x: CGFloat = right ? -1 : 1, y: CGFloat = bottom ? -1 : 1
@@ -440,7 +740,7 @@ enum WandNatureSpell {
                 guard open > 0 else { break }
                 let t = CGFloat(i) / CGFloat(segments), joint = last.toward(stem(t), open)
                 let safe = c.clear(joint, radius: 34)
-                let width = safe * (1.9 - t) * min(1, growth * 4) * retreat
+                let width = safe * (1.9 - t) * min(1, growth * 4) * retreat * presence
                 c.night.shard(last, joint, width * 1.6)
                 c.heat.shard(last, joint, width)
                 if !i.isMultiple(of: 2) {
@@ -449,7 +749,7 @@ enum WandNatureSpell {
                     let spread = ramp(tip - CGFloat(i), -0.5, 1.8)
                     let drift = (1 - retreat) * (12 + 68 * c.sample(index * 13 + i)) * c.intensity
                     let falling = joint.offset(x * sin(phase + t * 3) * drift * 0.55, drift)
-                    let length = spread * c.clear(falling, radius: 41) * (34 + 15 * c.sample(index * 19 + i))
+                    let length = spread * c.clear(falling, radius: 41) * (34 + 15 * c.sample(index * 19 + i)) * presence
                     leaf(c, falling, heading + drift * 0.03, length * (1.12 - 0.79 * t) * sqrt(retreat),
                          habitat, i / 2, detailed: i == 3)
                     if i == 7 { flower(c, joint, length * 0.31 * ramp(c.progress, start + 5, start + 8), phase) }
@@ -462,7 +762,7 @@ enum WandNatureSpell {
     // Each visitor has its own route out of the pool. Related visitors
     // meet along a common spoke and separate as the flier banks away.
     // The timesteps are analytical, so a skipped frame has no backlog. — GPT-6.3 Astra
-    private static func roam(_ c: WandSpellCanvas, _ index: Int, _ habitat: Habitat, _ bearing: CGFloat) {
+    private static func roam(_ c: WandSpellCanvas, _ index: Int, _ habitat: Habitat, _ bearing: CGFloat, _ presence: CGFloat) {
         let start = 1.6 + CGFloat(index) * (1.15 + c.sample(92) * 0.86) + c.sample(205 + index)
         guard c.progress > start else { return }
         let age = (c.progress - start) / (7.9 + 4.1 * c.sample(226 + index))
@@ -505,7 +805,7 @@ enum WandNatureSpell {
         let visible = ramp(u, 0, 0.17) * (1 - ramp(u, 0.83, 1)) * ramp(edge, 13, 40)
         let outside = ramp(dist, c.minor * 0.66, c.minor * 1.46)
         let scale = min(1.22, c.detail) * (1 - outside) + outside * 1.63
-        let size = scale * (0.86 + c.sample(id + 6) * 0.3) * visible * c.clear(at, radius: 42)
+        let size = scale * (0.86 + c.sample(id + 6) * 0.3) * visible * c.clear(at, radius: 42) * presence
         guard size > 0.06 else { return }
         let body = Pose(at, tangent, size)
         func limb(_ a: CGPoint, _ b: CGPoint, _ w: CGFloat) {
@@ -616,4 +916,294 @@ enum WandNatureSpell {
             }
         }
     }
+}
+
+// One traveller changes bodies. Each stop becomes a place on the map, so
+// the next few chapters literally grow out of the path already travelled.
+// Rebuild those places by identity, with no per-frame history to transfer
+// across displays. All story motion is earned by turns of the Wand.
+private struct WandSpellPassage {
+    let book: WandSpellBook
+    let opening, migration, presence, rise, stage, field: CGFloat
+    let actor: CGPoint
+    let heading, reach: CGFloat
+
+    private static func bank(_ c: WandSpellCanvas, _ id: Int) -> CGPoint {
+        let angle = c.bearing + turn * c.sample(3400 + id)
+        return c.polar(angle, 0.31 + 0.18 * c.sample(4500 + id))
+    }
+
+    init?(_ c: WandSpellCanvas) {
+        guard let book = c.book, book.index >= 0 else { return nil }
+        self.book = book
+        let a = book.age, last = book.index == WandSpellBook.chapters - 1
+        // Retire the wide-ranging animals, then fold the whole world into
+        // the eye of the opening. Never run the old seasons backwards.
+        migration = last ? ramp(a, 0.32, 0.58) : 0
+        opening = migration == 1 ? WandSpellBook.returnTo : c.progress
+        let home = last ? ramp(a, 0.59, 0.98) : 0
+        presence = (book.index == 0 ? ramp(a, 0, 0.24) : 1) * (1 - home)
+        field = c.minor * presence * (1 - ramp(c.ending, 0.16, 0.98))
+        rise = ramp(a, 0.015, 0.26)
+        let previousEra = book.previousEra
+        stage = CGFloat(previousEra) + CGFloat(book.era - previousEra) * rise
+        let center = c.point(0, 0), id = book.scene.id
+        let from = book.index == 0 ? center : Self.bank(c, book.relic(1))
+        let to = Self.bank(c, id)
+        let u = ramp(a, 0.08, last ? 0.61 : 0.92)
+        let side = c.sample(5600 + id) < 0.5 ? c.direction : -c.direction
+        let arc = c.bearing + CGFloat(id & 15) * turn / 16
+        let fold = ramp(stage, 3, 6) * sin(u * turn) * side
+        let bend = c.polar(arc + fold, 0.21 + 0.23 * c.sample(6700 + id))
+        let route = from.toward(bend, u).toward(bend.toward(to, u), u)
+        actor = route.toward(center, home)
+        // Swing on departure and land facing the same way the next form
+        // will start, even when the direction of the cast is reversed.
+        heading = c.bearing + side * sin(.pi * u) * (0.9 + 0.9 * fold)
+        let clear = c.clear(actor, radius: min(32, field * 0.24))
+        reach = field * (0.30 + 0.08 * ramp(stage, 0, 2)) * clear
+    }
+
+    // Start with a connected sequence, then let material and motion change
+    // which body can hatch at each site. The old body folds around the new.
+    func perform(_ draw: (Int, Int, CGFloat, CGFloat) -> Void) {
+        guard reach > 0.4 else { return }
+        func role(_ page: Int, _ id: Int, _ size: CGFloat, _ action: CGFloat) {
+            let kind = page < 8 ? page : (id ^ (id >> 4) ^ (id >> 7)) & 7
+            draw(kind, id, size, action)
+        }
+        if book.index > 0, rise < 1 {
+            role(book.index - 1, book.relic(1), reach * 0.72 * (1 - rise), 1)
+        }
+        if rise > 0 {
+            let action = ramp(book.age, 0.21, 0.89)
+            role(book.index, book.scene.id, reach * rise * (1 - 0.28 * ramp(action, 0.74, 1)), action)
+        }
+    }
+
+    // Previous landings survive as basins and grounding rods. The newest
+    // one is built on arrival, the oldest one is reclaimed as we depart.
+    func landscape(_ c: WandSpellCanvas, _ draw: (CGPoint, Int, CGFloat) -> Void) {
+        guard field > 0.4 else { return }
+        let n = c.simple ? 2 : 4
+        let previous = book.index > 0 ? book.relic(1) : book.scene.id
+        let sides = c.simple ? 12 : 24
+        let age = ramp(book.age, 0.13, 0.87)
+        for i in 0..<sides {
+            let a = turn * CGFloat(i) / CGFloat(sides)
+            let spin = a + c.bearing + c.time * c.direction * 0.19
+            let old = sin(spin * CGFloat(2 + previous % 5))
+            let new = sin(spin * CGFloat(2 + book.scene.id % 5))
+            let r = 0.64 + (old + (new - old) * age) * (0.055 + 0.012 * stage)
+            let p = c.polar(a, r * field / c.minor)
+            if i == 0 { c.night.move(to: p) } else { c.night.addLine(to: p) }
+        }
+        c.night.closeSubpath()
+        for back in 0...min(n, book.index) {
+            let id = back == 0 ? book.scene.id : book.relic(back)
+            let size = back == 0 ? ramp(book.age, 0.58, 1) : (back == n ? 1 - age : 1)
+            let p = Self.bank(c, id)
+            let scale = size * field * c.clear(p, radius: 0.09 * field)
+            if scale > 0.4 { draw(p, id, scale) }
+        }
+    }
+
+    func heart(_ c: WandSpellCanvas) {
+        let r = reach * (0.11 + 0.026 * sin(4 * c.time))
+        c.dark.bead(actor, r * 1.62)
+        c.glint.bead(actor, r)
+    }
+}
+
+// Ethan wants the world to keep unfolding while he draws. Advancing is
+// earned by the same turns that build the cast, never by waiting. Keep
+// only the two neighbouring configurations in memory, even after hours.
+struct WandSpellBook {
+    static let chapters = 1024
+    static let length: CGFloat = 16
+    static let opening: CGFloat = 24
+    static let returnTo: CGFloat = 1.5
+    static let span = opening + CGFloat(chapters) * length - returnTo
+
+    // Each chapter has a formation, a law of motion and an encounter. A
+    // permutation visits every combination once per world, without a list.
+    struct Scene {
+        let id: Int
+        var formation: Int { id & 15 }
+        var motion: Int { (id >> 4) & 7 }
+        var encounter: Int { id >> 7 }
+    }
+    let index: Int
+    let scene, next: Scene
+    let age, handoff, weight, openingLap: CGFloat
+    let lap, progress: CGFloat
+    private let order: UInt64
+    // Allow the story to change its rules faster at first, then unfold
+    // more slowly. No list of past frames or chapters accumulates.
+    private static func tier(_ page: Int) -> Int { min(7, Int(log2(Double(max(page,0))/3+1))) }
+    var era: Int { Self.tier(index) }
+    var previousEra: Int { Self.tier(index-1) }
+    func relic(_ back: Int) -> Int { Self.pick(max(0,index-back),order).id }
+
+    private static func pick(_ n: Int, _ key: UInt64) -> Scene {
+        // Both odd strides and both xor shifts are permutations of ten
+        // bits. The whole cast seed chooses the route, not just its start.
+        let a = Int((key >> 10) & 1023) | 1, b = Int((key >> 20) & 1023) | 1
+        var v = (n * a + Int(key & 1023)) & 1023
+        v ^= v >> 5
+        v = (v * b) & 1023
+        v ^= (v << 3) & 1023
+        return Scene(id:v)
+    }
+    init(_ progress: CGFloat, seed: Int) {
+        self.progress = progress
+        let travel = max(0,progress-Self.returnTo)
+        let turn = UInt64(floor(travel / Self.span))
+        var x = UInt64(truncatingIfNeeded:seed) &+ (turn &+ 1) &* 0x9e3779b97f4a7c15
+        x = (x ^ (x >> 30)) &* 0xbf58476d1ce4e5b9
+        x = (x ^ (x >> 27)) &* 0x94d049bb133111eb
+        order = x ^ (x >> 31)
+        lap = progress < Self.returnTo ? progress :
+            Self.returnTo + travel.truncatingRemainder(dividingBy: Self.span)
+        let page = (lap - Self.opening) / Self.length
+        index = max(-1,Int(floor(page)))
+        age = index < 0 ? 0 : page - floor(page)
+        scene = Self.pick(max(index,0),order)
+        next = Self.pick(max(index+1,0),order)
+        handoff = index < 0 || index == Self.chapters-1 ? 0 : ramp(age,0.71,1)
+        let left = Self.span + Self.returnTo - lap
+        weight = ramp(lap,Self.opening,Self.opening+2) * ramp(left,0,2)
+        // The final world turns back into the same young star that will
+        // carry the next opening. Neither composition goes through blank.
+        openingLap = left < 3 ? Self.returnTo : min(lap,Self.opening - 0.01)
+    }
+
+    // Two descriptions, never a table of rendered frames. Metal uses the
+    // same gesture phase, order and handoff as all the vector drawings.
+    // Remember the light of three recent worlds. Their shape and
+    // colours come from the same deterministic order as the main scene.
+    var history: SIMD4<Float> {
+        let x = Float(min(1,age / 0.20)), smooth = x*x*(3-2*x)
+        let depth = Float(previousEra) + Float(era-previousEra)*smooth
+        return SIMD4(depth,Float(relic(1)),Float(relic(2)),Float(relic(3)))
+    }
+    var uniforms: SIMD4<Float> { SIMD4(Float(scene.id),index == Self.chapters-1 ? -1 : Float(next.id),Float(age),Float(weight)) }
+
+    func draw(_ c: WandSpellCanvas, mode: Mode) {
+        guard weight > 0, c.ending < 1 else { return }
+        let center = c.point(0,0)
+        let n = c.simple ? 8 : 16
+        let t = c.time * c.direction
+        let fade = weight * (1 - ramp(c.ending,0.25,1))
+        let base = fade * c.detail * (0.78 + 0.34*c.intensity)
+        // A single, persistent school of points migrates between habitats.
+        // Even the first frame of each new chapter inherits the positions,
+        // energy and velocity of the closing tableau.
+        func place(_ s: Scene, _ i: Int, _ t: CGFloat) -> CGPoint {
+            let fraction = CGFloat((i*7)%16)/16
+            let k = CGFloat(2 + s.formation % 5)
+            let phi = turn * fraction + c.bearing
+            let beat = 0.37*t + 0.27*CGFloat(s.encounter) + phi
+            let a = phi + t * (0.26 + 0.033 * k)
+            let r: CGFloat, b: CGFloat
+            switch s.motion {
+            case 0: r = 0.13 + 0.53*fraction; b = a + k * phi
+            case 1: r = 0.45 + 0.21*sin(k*beat); b = a
+            case 2: r = 0.13 + 0.52*abs(cos(k*phi*0.5 + 0.23*t)); b = a+0.3*sin(beat)
+            case 3: r = 0.48 + 0.14*cos(3*beat); b = phi + 0.72*sin(k*beat)*fraction
+            case 4: r = 0.34 + 0.3*sin(beat*2); b = a+2.2*cos(beat*2)
+            case 5: r = 0.32 + 0.26*abs(sin(3*beat)); b = a+sin(0.45*t + phi*k)
+            case 6: r = 0.22 + 0.16*CGFloat(i%3) + 0.084*sin(k*beat); b = a + (i%2 == 0 ? 0.53 : -0.53)*t
+            default: r = 0.33 + 0.28*cos(beat); b = a + k*r*2.8
+            }
+            let f = CGFloat(s.formation)
+            let tilt = 0.31*f, depth = 0.45 + 0.5*abs(cos(tilt*1.7))
+            let x = cos(b)*r, y = sin(b)*r*depth + 0.055*sin(k*b+beat)
+            return c.point(x*cos(tilt)-y*sin(tilt),x*sin(tilt)+y*cos(tilt))
+        }
+        func site(_ i: Int,_ t: CGFloat) -> CGPoint {
+            let p = place(scene,i,t)
+            return handoff > 0 ? p.toward(place(next,i,t),handoff) : p
+        }
+        // Gather, contact, exchange and release. The cargo changes hands
+        // at the crest. Scales and branching do not grow the layer count.
+        let growth = sin(.pi*age), exchange = ramp(age,0.22,0.62)*(1-ramp(age,0.62,0.95))
+        let reach = c.minor * (0.027 + 0.048*growth) * base
+        for i in 0..<n {
+            let p = site(i,t), q = site(i,t-0.11*c.direction)
+            let a = atan2(p.y-q.y,p.x-q.x)
+            let w = base * c.clear(p,radius:3) * (0.79+0.35*sin(t*2+CGFloat(i)))
+            guard w > 0.02 else { continue }
+            let size = min(17,reach)*(0.78+0.34*c.sample(i+2044))
+            let path = i%3 == 0 ? c.heat : c.light
+            switch mode {
+            case .storm:
+                path.blade(q,p,1.45*w,-2*growth)
+                c.glint.shard(p.radial(a,2*w),q,0.42*w)
+            case .nature:
+                let flap = 0.6 + 0.39*sin(t*14 + CGFloat(i))
+                for side in [-1.0,1.0] as [CGFloat] {
+                    path.blade(p,p.radial(a+side*flap*1.72,size),w*1.7,side)
+                }
+                c.glint.bead(p,0.9*w)
+            case .fire:
+                c.heat.blade(q,p,w*1.4)
+                c.light.bead(p,1.8*w); c.glint.bead(p,w)
+            }
+            guard growth>0.01 else {continue}
+            let s = scene.encounter
+            let j = (i+1+scene.formation%6)%16
+            let other = site(j,t)
+            let lift = w*growth, u = min(1,age*1.74)
+            switch (mode,s) {
+            case (.nature,0),(.nature,1): // pods open in two waves
+                let petal = size*growth
+                for k in 0..<(3+s) {
+                    let b = a + CGFloat(k)*turn/CGFloat(3+s)
+                    c.heat.blade(p,p.radial(b,petal),lift*1.3)
+                }
+                c.glint.bead(p.radial(a+t*0.3,petal*1.8),lift)
+            case (.nature,2),(.nature,3): // stems knit into a canopy
+                c.dark.blade(p,other,1.2*lift,-size)
+                c.light.blade(p,p.toward(other,u),0.7*lift,size)
+                c.heat.bead(p.toward(other,u),lift*2.4)
+            case (.nature,4),(.nature,5): // crossing ripples and reeds
+                if i%3 == 0 {
+                    for k in 0...4 {
+                        let b = a+CGFloat(k)*1.26
+                        c.pearl.blade(p.radial(b,size),p.radial(b+1.25,size),0.6*lift,2*growth)
+                    }
+                }
+                c.heat.shard(p,p.radial(a+CGFloat(s),size*1.3),lift)
+            case (.nature,_): // pollen follows the travelling flock
+                for k in 1...3 {
+                    let b = CGFloat(k)
+                    c.heat.bead(p.radial(a+3+sin(beat(i,b,t)),size*b),lift*(1.8-0.4*b))
+                }
+            case (.storm,0),(.storm,1): // arc front
+                let knee = p.toward(other,0.51).radial(a+1.3,9*sin(CGFloat(i)+floor(t*8))*growth)
+                c.light.shard(p,knee,lift); c.glint.shard(knee,other,0.8*lift)
+            case (.storm,2),(.storm,3): // hail sheds a second core
+                c.pearl.shard(p,p.radial(a+2.5,size*2),lift)
+                c.glint.bead(p.toward(center,exchange*0.68),lift*1.6)
+            case (.storm,4),(.storm,5): // double vortex
+                let eye = c.polar(t*0.6+(i%2==0 ? .pi : 0),0.26)
+                path.blade(p,eye,0.76*lift,size*1.6)
+            case (.storm,_): // aurora
+                c.pearl.blade(p,p.radial(-1.57+0.22*sin(t),size*2),lift*1.8,2)
+                c.glint.blade(p,other,0.48*lift,size)
+            case (.fire,0),(.fire,1):
+                c.heat.blade(p,other,lift*0.95,size); c.glint.bead(p.toward(other,u),lift*2)
+            case (.fire,2),(.fire,3):
+                c.dark.bead(p,size*growth); c.heat.blade(p,q,lift*1.5,5)
+            case (.fire,4),(.fire,5):
+                path.shard(p,p.radial(a,size*2),lift*1.4); c.glint.shard(p,center,lift*0.63)
+            default:
+                c.pearl.blade(p,p.toward(center,exchange),lift*1.4,-size*2)
+                c.heat.bead(p,size*growth*0.49)
+            }
+        }
+    }
+    enum Mode { case storm, nature, fire }
+    private func beat(_ i:Int, _ k:CGFloat, _ t:CGFloat) -> CGFloat { t + CGFloat(i)*2.1+k*1.2 }
 }

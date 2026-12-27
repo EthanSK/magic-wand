@@ -3931,6 +3931,35 @@ struct WandHoldTargetProbe {
     // Snapshot them at the press. A change can never redirect an active drag.
     struct Options {
         var header=true,controls=true,notifications=true,beam=true,swipeBanners=false
+        var wholeTrack=false
+        var checksTracks:Bool {controls && wholeTrack}
+    }
+    // Ethan: "the actual slider bar area, not the handle". A media player
+    // can expose the track as a sibling of a generic hit target. Only a
+    // real slider or scroll bar containing the original press can claim it.
+    // Never infer a track from a progress display, artwork or its aspect.
+    static func track<Node>(at point:CGPoint,root:Node,limit:Int=36,
+                            frame:(Node)->CGRect?,role:(Node)->String?,enabled:(Node)->Bool?,
+                            children:(Node,Int)->[Node],withinBudget:()->Bool)->String? {
+        var remaining=limit
+        func visit(_ item:Node,_ depth:Int)->String? {
+            guard remaining>0,depth<32,withinBudget() else{return nil}
+            remaining-=1
+            guard let rect=frame(item),!rect.isEmpty,rect.contains(point),
+                  let name=role(item),withinBudget() else{return nil}
+            if name=="AXSlider" || name=="AXScrollBar" {
+                return enabled(item) != false && withinBudget() ? name:nil
+            }
+            guard remaining>0, WandHoldTarget.genericRoles.contains(name) ||
+                  ["AXWindow","AXSheet","AXWebArea","AXScrollArea","AXSplitGroup"].contains(name)
+            else{return nil}
+            for next in children(item,remaining).prefix(remaining) {
+                if let found=visit(next,depth+1){return found}
+                if remaining<=0 || !withinBudget(){break}
+            }
+            return nil
+        }
+        return visit(root,0)
     }
     var options=Options()
     var roles:[String]=[]

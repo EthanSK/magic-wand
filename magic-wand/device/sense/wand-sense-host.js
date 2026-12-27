@@ -26,7 +26,7 @@
   // BEGIN GENERATED TOUCH LIGHT
   var TOUCH_LIGHT = {"touch": [0, 0, 60], "press": [0, 0, 220]};
   var CORNER_LIGHT = {"top-left": [255, 45, 140], "top-right": [0, 255, 200], "bottom-left": [0, 240, 0], "bottom-right": [38, 0, 0]};
-  var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "peakPercent": 65, "minimumPercent": 10};
+  var VOICE_PULSE = {"cycleMs": 2000, "stepMs": 50, "floorRatio": 0.15, "quietRatio": 0.024, "peakPercent": 65, "minimumPercent": 10};
   // END GENERATED TOUCH LIGHT
   Object.keys(CORNER_LIGHT).forEach(function (key) {
     CORNER_LIGHT[key] = CORNER_LIGHT[key].map(function (channel) { return channel / 255; });
@@ -180,11 +180,11 @@
     // Ethan: dim at rest, brighter as the actual pointer travels. No
     // position history, and no additional timer or BLE writer. V1 preserves
     // the old outline-driven recording pulse for session comparisons.
-    var meter, reactive = false, steadyVoice = false;
+    var meter, reactive = false, steadyVoice = false, quietRed = false;
     var pace = 0, paceUntil = 0, menuUntil = 0, menuCue = "", menuNext = 0;
-    function activityLight(enabled, steady) {
-      if (dead || (reactive === !!enabled && steadyVoice === !!steady)) return;
-      reactive = !!enabled; steadyVoice = !!steady;
+    function activityLight(enabled, steady, dimSilence) {
+      if (dead || (reactive === !!enabled && steadyVoice === !!steady && quietRed === !!dimSilence)) return;
+      reactive = !!enabled; steadyVoice = !!steady; quietRed = !!dimSilence;
       pace = paceUntil = menuUntil = menuNext = 0;
       if (voiceStarted !== undefined) sampleVoice();
       sync();
@@ -248,7 +248,10 @@
       var ease = Math.max(0, now - voiceSampled) / 0.25;
       voiceTouch = padTouched ? Math.min(1, voiceTouch + ease) : Math.max(0, voiceTouch - ease);
       voiceSampled = now;
-      var pulse = VOICE_PULSE.floorRatio + (1 - VOICE_PULSE.floorRatio) * wave, blue = (1 - wave) * (1 - wave);
+      // Ethan wants the change as he speaks to be visible out of the corner
+      // of his eye. Keep at least one red step even at the lowest peak.
+      var floor = calm && quietRed ? Math.max(100 / (255 * voicePeak), VOICE_PULSE.quietRatio) : VOICE_PULSE.floorRatio;
+      var pulse = floor + (1 - floor) * wave, blue = (1 - wave) * (1 - wave);
       voiceRed = capped(pulse);
       voiceLevels = [pulse + voiceTouch * (1 - blue - pulse), 0, voiceTouch * blue].map(capped);
     }

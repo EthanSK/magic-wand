@@ -611,7 +611,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldExit != debugControlFlags[.writingDoubleClickExit] {
@@ -694,7 +694,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         holdOptions = .init(header:enabledForTouchWand(.headerDrag),controls:enabledForTouchWand(.controlDrag),
                             notifications:enabledForTouchWand(.notificationDrag),beam:enabledForTouchWand(.debugBeamDrag),
-                            swipeBanners:senseRoleRouter.hasReplacementKeys)
+                            swipeBanners:senseRoleRouter.hasReplacementKeys,
+                            wholeTrack:senseRoleRouter.hasReplacementKeys && settings.sessionNumber(.controlDragVersion,otherwise:0)==0)
         heldScroll.hasEarlyRecognition=enabledForTouchWand(.earlyScroll)
         debugControlFlags[.scrollBrake]=settings.sessionFlag(.scrollBrake,otherwise:WandSetting.scrollBrake.defaultFlag)
         heldScroll.hasScrollBrake=senseRoleRouter.hasReplacementKeys && debugControlFlags[.scrollBrake] == true
@@ -937,7 +938,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 powder: enabled && (preview == 0 || preview >= 3) ? trailMix.hud : 0,
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && preview == 0)
+                                nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview == 10))
         let selected: WandPointerTrail? = enabled ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -953,13 +955,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let lifted = pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
         let until = lifted ? (pointerInputPolicy.touchedAt ?? 0) + WandPointerInputPolicy.touchLifetime : 0
         var mix = trailMix
-        if settings.sessionNumber(.pointerTrailVersion, otherwise: 0) == 0 {
+        let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
+        // V10 already had the optional Metal scene, transitions and ivy.
+        // Keep all three intact when comparing the two scroll styles.
+        mix.elementScroll = preview == 0
+        if preview == 0 || preview == 10 {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
         }
         active.configure(allowed:trailAllowed, recording:recording.isRecording,
-                        touching:pointerInputPolicy.touched == true, mix:mix, liftedUntil:until, hud:hudSession || context.isActive)
+                        touching:pointerInputPolicy.touched == true, mix:mix, liftedUntil:until, hud:hudSession || context.isActive,
+                        showStats:debugControlFlags[.spellStats] == true)
     }
 
     func status() {
@@ -2236,7 +2243,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
         WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam,
-                                notifications:contextual && options.notifications && options.swipeBanners) { [weak self] windows in
+                                notifications:contextual && options.notifications && options.swipeBanners,
+                                tracks:contextual && options.checksTracks) { [weak self] windows in
             let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options)
             // Two Chrome hits timed out before reading any roles. A blank
             // answer mustn't turn a beam drag into history navigation. Try
@@ -2321,7 +2329,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard hitBudget > 0 else { return finished("budget") }
         AXUIElementSetMessagingTimeout(application,Float(max(0.001,min(0.02,hitBudget))))
         var hit:AXUIElement?
-        let hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)
+        var hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)
+        // An AX timeout can arrive in less than a millisecond, before any
+        // role is known. Retry the same recipient once, using only time
+        // left in this lookup. Never query our own window from the worker.
+        let tracks=contextual && options.checksTracks && pid != getpid() && windows.first?.confirmedNotificationWindow != true
+        let left=deadline-ProcessInfo.processInfo.systemUptime
+        if tracks,hitResult == .cannotComplete,left>0.003 {
+            AXUIElementSetMessagingTimeout(application,Float(min(0.01,left)))
+            hit=nil
+            hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)
+        }
         guard hitResult == .success,let hit else {
             // A window number can identify the recipient even when the AX
             // point lookup fails. Verify a real banner at the original press
@@ -2335,6 +2353,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     probe.roles=["AXGroup",role]
                     return finished("banner-frame",hitResult)
                 }
+            }
+            if tracks,let candidate=windows.first(where:{$0.frame.contains(point)}),candidate.owner==pid,
+               let role=HoldAttributes(deadline:deadline).track(at:point,in:application,window:candidate.frame) {
+                probe.bundleIdentifier=NSRunningApplication(processIdentifier:pid)?.bundleIdentifier ?? "unknown"
+                probe.roles=[role]
+                return finished("track-frame",hitResult)
             }
             return finished("hit-error",hitResult)
         }
@@ -2358,6 +2382,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             var role:CFTypeRef?
             let roleResult=AXUIElementCopyAttributeValue(item,kAXRoleAttribute as CFString,&role)
             guard roleResult == .success,let name=role as? String else{return finished("role-error",roleResult)}
+            if tracks,owner==pid {
+                let reader=HoldAttributes(deadline:deadline)
+                if WandHoldTarget.controlRoles.contains(name),
+                   (reader.attribute(item,kAXEnabledAttribute as CFString) as? Bool)==false {
+                    return finished("disabled-control")
+                }
+                if probe.roles.isEmpty,WandHoldTarget.genericRoles.contains(name),
+                   let role=reader.track(at:point,in:item) {
+                    probe.roles=[name,role]
+                    return finished("track-child")
+                }
+            }
             probe.roles.append(name)
             // Ethan's beam needs the normal click-and-drag events even in Chrome.
             // Only query the WebArea URL for this exact, directly hit control.
@@ -2430,6 +2466,32 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             var origin=CGPoint.zero,size=CGSize.zero
             guard AXValueGetValue(p as! AXValue,.cgPoint,&origin),AXValueGetValue(s as! AXValue,.cgSize,&size) else{return nil}
             return CGRect(origin:origin,size:size)
+        }
+        func track(at point:CGPoint,in item:AXUIElement,window:CGRect?=nil)->String? {
+            var root=item
+            if let window {
+                guard let all=attribute(item,kAXWindowsAttribute as CFString) as? [AXUIElement],all.count<=24 else{return nil}
+                let matches=all.filter{element in
+                    guard let frame=rect(element),frame.contains(point) else{return false}
+                    return WandResizeEdge.matches(window,frame:frame)
+                }
+                guard matches.count==1,let first=matches.first else{return nil}
+                root=first
+            }
+            // For a direct generic hit look only just beneath it. The
+            // bounded window walk is reserved for a failed hit test.
+            return WandHoldTargetProbe.track(at:point,root:root,limit:window==nil ? 8:36,
+                frame:rect,role:{attribute($0,kAXRoleAttribute as CFString) as? String},
+                enabled:{attribute($0,kAXEnabledAttribute as CFString) as? Bool},
+                children:{ node,count in
+                    let left=deadline-ProcessInfo.processInfo.systemUptime
+                    guard left>0 else{return []}
+                    AXUIElementSetMessagingTimeout(node,Float(min(0.006,left)))
+                    var list:CFArray?
+                    guard AXUIElementCopyAttributeValues(node,kAXChildrenAttribute as CFString,0,count,&list) == .success
+                    else{return []}
+                    return list as? [AXUIElement] ?? []
+                },withinBudget:{ProcessInfo.processInfo.systemUptime<deadline})
         }
         func banner(at point:CGPoint,in application:AXUIElement)->String? {
             // Read only roles and geometry along the hit path. Never ask for

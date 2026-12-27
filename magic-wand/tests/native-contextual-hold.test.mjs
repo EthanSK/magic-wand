@@ -22,7 +22,7 @@ test('mouse-button hold scrolls scroll areas, drags draggable targets and never 
  const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
 struct WandProbeWindow {
- static func inspect(at:CGPoint,on worker:DispatchQueue,debug:Bool,notifications:Bool,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
+ static func inspect(at:CGPoint,on worker:DispatchQueue,debug:Bool,notifications:Bool,tracks:Bool,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
 }
 func AXIsProcessTrusted()->Bool {true}
 func CGMainDisplayID()->Int {1}
@@ -144,6 +144,26 @@ precondition(WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,cl
 precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:300),window:titleWindow,closeButton:closeButton))
 precondition(!WandTitleBarHit.contains(CGPoint(x:500,y:115),window:titleWindow,closeButton:CGRect(x:112,y:210,width:14,height:14)))
 precondition(WandHoldTargetProbe(roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .drag)
+// Native and web media tracks. The handle is at the centre. Both
+// extremes on either axis are real drag targets, adjacent text is not.
+func testTrack(_ p:CGPoint,_ role:String="AXSlider",_ enabled:Bool=true,_ limit:Int=36,_ budget:Bool=true)->String? {
+    let track=CGRect(x:8,y:40,width:200,height:14)
+    let bar=CGRect(x:220,y:12,width:15,height:203)
+    let window=CGRect(x:0,y:0,width:260,height:240)
+    let frames=[window,window,window,window,track,bar]
+    let roles=["AXWindow","AXScrollArea","AXWebArea","AXGroup",role,"AXScrollBar"]
+    return WandHoldTargetProbe.track(at:p,root:0,limit:limit,frame:{frames[$0]},role:{roles[$0]},
+        enabled:{_ in enabled},children:{i,_ in i<3 ? [i+1] : (i==3 ? [4,5]:[])},withinBudget:{budget})
+}
+for point in [CGPoint(x:9,y:47),CGPoint(x:207,y:47)] {
+    precondition(testTrack(point)=="AXSlider")
+    precondition(testTrack(point,"AXSlider",false)==nil && testTrack(point,"AXProgressIndicator")==nil)
+    precondition(testTrack(point,"AXSlider",true,3)==nil && testTrack(point,"AXSlider",true,36,false)==nil)
+}
+for y in [13.0,214.0] {precondition(testTrack(CGPoint(x:230,y:y))=="AXScrollBar")}
+precondition(testTrack(CGPoint(x:10,y:55))==nil)
+precondition(!WandHoldTargetProbe.Options().checksTracks && WandHoldTargetProbe.Options(wholeTrack:true).checksTracks)
+precondition(!WandHoldTargetProbe.Options(controls:false,wholeTrack:true).checksTracks)
 let noExtras=WandHoldTargetProbe.Options(header:false,controls:false,notifications:false,beam:false)
 precondition(WandHoldTargetProbe(options:noExtras,roles:["AXWindow"],stop:"boundary",nativeTitleBar:true).target == .unknown)
 precondition(WandHoldTargetProbe(stop:"web-hit",debugBeam:true).target == .noScroll)

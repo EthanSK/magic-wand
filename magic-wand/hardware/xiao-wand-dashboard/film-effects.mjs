@@ -264,7 +264,7 @@ function capture(c,effect,t,id,action){
 
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
-  if(id==='outer-levels'||id==='cinematic-spells'){
+  if(id==='outer-levels'||id==='cinematic-spells'||id==='spell-stats'){
     const deep=id==='outer-levels';
     dot(c,240,250,117,deep?white:'#000');
     for(let i=0;i<30;i++){
@@ -274,6 +274,13 @@ function press(c,effect,t,id,action){
     }
     dot(c,240,250,deep?21:30,deep?navy:gold);
     if(!deep)dot(c,240,250,25*u,'#000');
+    if(id==='spell-stats'&&t>.15){
+      // Label the illustration without making up a reading.
+      panel(c,281,108,154,69,10,slate,edge);
+      c.fillStyle=cyan;c.font='bold 16px system-ui';c.textAlign='left';
+      c.fillText('Spell stats',293,132);
+      c.fillStyle=white;c.font='15px system-ui';c.fillText('fps   CPU   GPU',293,157);
+    }
     pointer(c,240+112*Math.cos(u*6.28),250+103*Math.sin(u*6.28));
     return;
   }
@@ -370,6 +377,20 @@ function controls(c,effect,t,id,action){
       const h=9+33*Math.abs(Math.sin(11*t+i*.57)*Math.sin(i*.25));
       line(c,196+i*13,265-h,196+i*13,265+h,cyan,7);
     }
+    return;
+  }
+  if(id==='nearest-hud'){
+    const x=240,y=265,moving=action==='point'||action==='slow';
+    const a=moving ? .305*u:0,r=123*(moving ? .69+.31*u:.69*u);
+    const chosen=action==='slow'&&a>Math.PI/12?1:0;
+    ring(c,x,y,123,edge,2);
+    for(let i=0;i<12;i++){
+      const theta=i*Math.PI/6,X=x+Math.sin(theta)*123,Y=y-Math.cos(theta)*123;
+      panel(c,X-20,Y-17,40,34,9,i===chosen?'#644525':slate,i===chosen?gold:edge,i===chosen?4:2);
+      line(c,X-7,Y,X+7,Y,i===chosen?white:edge,4);
+    }
+    line(c,x,y,x+Math.sin(a)*r,y-Math.cos(a)*r,cyan,4);
+    dot(c,x+Math.sin(a)*r,y-Math.cos(a)*r,6,cyan);
     return;
   }
   if(id==='smooth-hud'){

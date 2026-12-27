@@ -1,5 +1,15 @@
 # Verified lessons
 
+## 2026-12-27 — Crossing a figure eight
+
+The second lobe can turn away from the first centre for longer than the
+rest timeout. Keep the charge while the path is bending, without paying
+for that distance as another loop. Compare a slow aiming path against
+fast circles that change to eights, then back again. Check both senses.
+A successful GPU render alone misses the final Core Animation layers.
+Keep the atmosphere behind the moving highlights when Metal warms up
+after a vector frame, and keep the first screen through seam wobble.
+
 ## 2026-12-27 — Hold either button first
 
 The short speech timer decides when to send an unpaired recording press.

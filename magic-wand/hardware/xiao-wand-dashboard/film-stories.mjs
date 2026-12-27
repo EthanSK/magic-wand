@@ -24,6 +24,12 @@ export const stories = {
     ['Watch the colours spread.','hold','aim'],
     ['Drag to stay here and play.','point','aim'],
   ],
+  'spell-stats': [
+    ['Move the pointer.','point','aim'],
+    ['Draw circles to cast a spell.','point','aim'],
+    ['Check the frame rate in the corner.','point','aim'],
+    ['Stop to clear the figures.','rest','still'],
+  ],
   'cinematic-spells': [
     ['Start recording.','click','aim'],
     ['Draw a wide circle.','point','aim'],
@@ -107,6 +113,12 @@ export const stories = {
     ['Point at a card with the mouse.', 'point', 'hud'],
     ['Drag it away from your work.', 'point', 'aim'],
     ['Double-click to put it back.', 'click', 'hud'],
+  ],
+  'nearest-hud': [
+    ['Off. Start towards the top item.', 'bottom-left', 'hud'],
+    ['Lean slightly right. The first choice stays at the top.', 'point', 'hud'],
+    ['On. Start towards the same item.', 'bottom-left', 'hud'],
+    ['Lean the same amount. The closer item on the right wins.', 'slow', 'hud'],
   ],
   'smooth-hud': [
     ['Hold the HUD button. Aim at the top item.', 'bottom-left', 'hud'],
