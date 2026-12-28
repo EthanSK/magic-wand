@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
@@ -224,20 +224,22 @@ function placeInputPanels(firmware){
   $('unmapped-key-heading').hidden=!replacement||hasCurrentKeyMap;
 }
 function activePositions(){
-  return localMode ? actions?.features?.keyPositions : null;
+  if(!localMode)return null;
+  if(flexibleWiring(actions?.versions?.firmware))return actions?.buttonCheck?.active&&actions.buttonCheck.setup?null:actions?.features?.wiring;
+  return actions?.features?.keyPositions;
 }
 function configureInputs(firmware){
-  const wiring=directWiring(firmware);
+  const wiring=physicalWiring(firmware,activePositions());
   const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const replacement=firmware>=15,profile=replacement?15:14;
-  const profileKey=JSON.stringify([positions,firmware,observedRestPin,touchSignalOnly,hasCurrentKeyMap]);
+  const profileKey=JSON.stringify([positions,wiring,firmware,observedRestPin,touchSignalOnly,hasCurrentKeyMap]);
   if(renderedProfile===profileKey)return;
   renderedProfile=profileKey;
   if(replacement){
     const pair=wiring&&positions&&Object.values(positions).filter(p=>p.fitted).length===2;
-    setLabel('pin-summary',pair?'XIAO nRF52840 Sense · two keys, mouse button and touchpad':'XIAO nRF52840 Sense · four keys, mouse button and touchpad');
+    setLabel('pin-summary',flexibleWiring(firmware)?'XIAO nRF52840 Sense · D0 to D10':pair?'XIAO nRF52840 Sense · two keys, mouse button and touchpad':'XIAO nRF52840 Sense · four keys, mouse button and touchpad');
   }
-  const touchPin=inputsForFirmware(firmware,observedRestPin).find(i=>i.group==='touch').pin;
+  const touchPin=inputsForFirmware(firmware,observedRestPin,activePositions()).find(i=>i.group==='touch')?.pin??'Unassigned';
   $('touch-heading').textContent=`Touchpad · ${touchPin}`;
   $('common-wire').textContent=wiring?'GND · Keys LOW, mouse button HIGH':'GND · active LOW';
   $('raw-note').textContent=(wiring?'The side keys read LOW when pressed. The mouse button reads HIGH when pressed.':'LOW closes a switch contact.')+' The touchpad reads HIGH when touched. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.';
@@ -255,7 +257,7 @@ function configureInputs(firmware){
   $('raw-gpio').hidden=!replacement; $('key-inputs').hidden=replacement&&hasCurrentKeyMap;
   for(const group of ['click','touch','key']){
     const container=$(group+'-inputs');container.replaceChildren();
-    for(const input of inputsForFirmware(firmware,observedRestPin).filter(i=>i.group===group))container.append(inputRow(input));
+    for(const input of inputsForFirmware(firmware,observedRestPin,activePositions()).filter(i=>i.group===group))container.append(inputRow(input));
   }
   const descriptions={'isolated-test':'Isolated test',elimination:'By elimination','user-identified':'User identified','no-change':'No recorded change'};
   $('key-evidence').replaceChildren();
@@ -266,8 +268,8 @@ function configureInputs(firmware){
     row.append(name,info);$('key-evidence').append(row);
   }
   $('activity-contacts').hidden=false;
-  const centre=$('holder-controls'),layout=liveContacts(firmware,observedRestPin);
-  const inputs=inputsForFirmware(firmware,observedRestPin);
+  const centre=$('holder-controls'),layout=liveContacts(firmware,observedRestPin,activePositions());
+  const inputs=inputsForFirmware(firmware,observedRestPin,activePositions());
   if(activeHint&&centre.contains(activeHint))hideFeatureHint();
   centre.replaceChildren();
   if(wiring&&!touchSignalOnly){
@@ -290,7 +292,7 @@ function configureInputs(firmware){
   }
   const logical=document.createElement('div');
   logical.className='r58-row logical';
-  const label=document.createElement('span');label.textContent=wiring?'Click from '+layout.press:'Reported mouse button';
+  const label=document.createElement('span');label.textContent=wiring&&!layout.press?'Mouse button unassigned':wiring?'Click from '+layout.press:'Reported mouse button';
   const value=document.createElement('b');value.id='live-mouse-state';
   logical.append(label,value);centre.append(logical);
   if(wiring)controlHint(logical,'The click comes from the mouse switch. Touching the pad alone moves the pointer without clicking.',true);
@@ -299,7 +301,7 @@ function configureInputs(firmware){
     layout.optional?'Only the press signal controls the click. A steady HIGH doesn’t prove a rest wire is fitted.':
     'The two switch contacts can change in the same report.';
   centre.append(note);
-  const contacts=contactsForFirmware(firmware,observedRestPin);
+  const contacts=contactsForFirmware(firmware,observedRestPin,activePositions());
   $('contact-note').hidden=contacts.rest===null;
   $('contact-history').parentElement.querySelector('.note').hidden=contacts.rest===null;
   $('contact-note').textContent=firmware>=17&&observedRestPin!==null?`Observed sequence: ${observedRestPin} leaves rest, then D0 confirms press. D0 opens before ${observedRestPin} returns, or both arrive in one report.`:replacement&&observedRestPin!==null?`Observed after rewire: ${observedRestPin} leaves rest, then D0 confirms press; D0 opens before ${observedRestPin} returns. Firmware 15 still expects D6 as rest; D6 is shown separately. This display does not remap firmware.`:replacement?'Downstroke: D6 leaves rest → both open → D0 confirms press. Return: D0 opens → both open → D6 returns to rest.':'Downstroke: D8 leaves rest → both open → D6 confirms press. Return reverses this sequence.';
@@ -318,7 +320,13 @@ function drawTimeline(now){
   if(!box.width||!box.height)return;
   const W=Math.round(box.width*dpr),H=Math.round(box.height*dpr);if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   const c=canvas.getContext('2d'),w=box.width,h=box.height;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
-  const inputs=inputsForFirmware(pins.firmware,observedRestPin),left=86,right=w-8,top=6,bottom=h-22,rowH=(bottom-top)/inputs.length,x=t=>right-(now-t)/TIMELINE_MS*(right-left);
+  const inputs=inputsForFirmware(pins.firmware,observedRestPin,activePositions());
+  if(!inputs.length){
+    // Before setup only electrical levels are known. High is a voltage, not a press.
+    for(const pin of reportedPins(pins.latest))inputs.push({pin,trace:pin+' HIGH',source:'report',active:1,colour:'#9baeb9'});
+    if(!inputs.length)return;
+  }
+  const left=86,right=w-8,top=6,bottom=h-22,rowH=(bottom-top)/inputs.length,x=t=>right-(now-t)/TIMELINE_MS*(right-left);
   c.font='12px system-ui';c.textBaseline='middle';c.lineWidth=1;
   for(let s=0;s<=TIMELINE_MS/1000;s++){const gx=right-s*1000/TIMELINE_MS*(right-left);c.strokeStyle=s%5?'#1f2a31':'#2e3c45';c.beginPath();c.moveTo(gx,top);c.lineTo(gx,bottom);c.stroke();if(s%5===0){c.fillStyle='#9baeb9';c.textAlign=s?(s===10?'left':'center'):'right';c.fillText(s?`\u2212${s} s`:'now',gx,h-10);}}
   inputs.forEach((input,i)=>{
@@ -341,8 +349,8 @@ const reportTime=now=>reportClock.format(performance.timeOrigin+now);
 function renderR58(now,firmware){
   // Firmware 13 and the three-switch layout keep their original page.
   const show=firmware!==null&&firmware>=14;$('r58').hidden=!show;placeInputPanels(firmware);
-  const mouse=contactsForFirmware(firmware,observedRestPin);
-  $('wiring-note').textContent=mouse.rest===null?`Mouse button ${mouse.press} / GND · Touchpad ${directWiring(firmware)?.touch??'D4'}`:firmware>=17&&observedRestPin!==null?`Mouse press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed Mouse press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: Mouse rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and switch common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
+  const mouse=contactsForFirmware(firmware,observedRestPin,activePositions());
+  $('wiring-note').textContent=flexibleWiring(firmware)&&!mouse.press?'Set up buttons to assign D pins.':mouse.rest===null?`Mouse button ${mouse.press} / GND · Touchpad ${physicalWiring(firmware,activePositions())?.touch??'D4'}`:firmware>=17&&observedRestPin!==null?`Mouse press D0 / rest ${observedRestPin}; Touchpad D4. ${hasCurrentKeyMap?'The physical key positions above match the labelled test.':'Current physical key positions are unverified.'} Holder fit and joint security are separate checks.`:firmware>=15&&observedRestPin!==null?`Observed Mouse press D0 / rest ${observedRestPin}; firmware 15 expects rest D6. Current key assignments and touch-power repair remain unverified. The earlier key positions are retained above as history.`:firmware>=15?'Replacement loom: Mouse rest D6, press D0; Touchpad D4; keys D7, D8, D9, D10. Physical key positions are shown above. Key returns and switch common use GND; individual ground joints still need verification.':show?WIRING_R58:WIRING_THREE;
   // Keep hardware status available even before the first firmware packet.
   $('input-details').hidden=!localMode&&!show;
   if($('input-details').dataset.profile!==String(show)){
@@ -357,13 +365,13 @@ function renderR58(now,firmware){
   const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
   const monitored=fresh?reportedPins(pins.latest):[];
-  setLabel('activity-contacts',monitored.length?'Raw D pins · '+monitored.join(' · '):mouseContactSummary(firmware,observedRestPin));
+  setLabel('activity-contacts',monitored.length?'Raw D pins · '+monitored.join(' · '):mouseContactSummary(firmware,observedRestPin,activePositions()));
   setLabel('r58-freshness',fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`);
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
-  for(const input of inputsForFirmware(firmware,observedRestPin)){
+  for(const input of inputsForFirmware(firmware,observedRestPin,activePositions())){
     const on=r58Active(input,now);
     for(const row of document.querySelectorAll(`.r58-row[data-input="${input.pin}"]`)){
-    const identity=input.group==='key'?Object.keys(positions??{}).find(k=>positions[k].pin===input.pin):input.group==='click'?(pins.level(directWiring(firmware)?.touch,now)===1?'touchAndPress':'press'):'touch';
+    const identity=input.group==='key'?Object.keys(positions??{}).find(k=>positions[k].pin===input.pin):input.group==='click'?(pins.level(physicalWiring(firmware,activePositions())?.touch,now)===1?'touchAndPress':'press'):'touch';
     row.style.setProperty('--input-colour',directWiring(firmware)&&inputColour(identity)||input.colour);row.classList.toggle('on',on===true);row.classList.toggle('unknown',on===null);
     const reading=pins.latest?.[input.pin];
     const count=row.querySelector('[data-report-count]');
@@ -416,7 +424,7 @@ function renderR58(now,firmware){
   }
   const contacts=mouse,click=fresh?clickState(pins.level(contacts.press,now),pins.level(contacts.rest,now),firmware):null;$('click-state').textContent=click??'Unknown';$('click-state').classList.toggle('unknown',click===null);
   const logical=state.fresh(now)?(state.latest.buttons.thumb?'Pressed':'Released'):'Unknown';
-  const wiring=directWiring(firmware);
+  const wiring=physicalWiring(firmware,activePositions());
   if(wiring&&document.getElementById('thumb-state')){
     const on=pin=>fresh&&[0,1].includes(pins.level(pin,now))?pins.level(pin,now)===1:null;
     setLabel('thumb-state',thumbState(on(wiring.touch),on(contacts.press),actions?.features?.settings?.values?.touchLight));
@@ -980,7 +988,7 @@ if(localMode&&skyCanvas)skyCanvas.wandBeam=now=>{
 function liveSample(now,firmware){
   const fresh=state.fresh(now)&&actions?.available&&actions.connected&&actions.ready&&now-actionsReceived<3000;
   if(!fresh)return {time:now};
-  const inputs=inputsForFirmware(firmware,observedRestPin);
+  const inputs=inputsForFirmware(firmware,observedRestPin,activePositions());
   const layout=positionsForFirmware(keyPositions,firmware,activePositions());
   const active=input=>input?r58Active(input,now):null;
   const key=name=>inputs.find(i=>i.group==='key'&&i.pin===layout?.[name]?.pin);
@@ -1600,11 +1608,11 @@ function render(){
   const now=performance.now(),fresh=state.fresh(now),firmware=labelFirmware(state.latest?firmwareNumber(state.latest):null,pins.latest!==null,lastKnownFirmware);
   renderFeatures(now);
   // Firmware 14 moved the mouse button to D6; label pins from the packet's firmware.
-  if(firmware<15)setLabel('pin-summary',`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware)}`).join(' \u00b7 ')}`);
+  if(firmware<15)setLabel('pin-summary',`XIAO nRF52840 Sense \u00b7 left to right: ${BUTTONS.map(b=>`${b.name} ${buttonPin(b,firmware,activePositions())}`).join(' \u00b7 ')}`);
   const hideLegacy=firmware>=15||(localMode&&firmware===null);
   document.querySelector('[data-section=switches]').hidden=hideLegacy;
   $('count-note').hidden=hideLegacy||!localMode;
-  for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware)} \u00b7 ${b.role}`;
+  for(const b of BUTTONS)document.querySelector(`[data-key="${b.key}"] .pin`).textContent=`${buttonPin(b,firmware,activePositions())} \u00b7 ${b.role}`;
   renderR58(now,firmware);
   if(visuals&&!document.hidden)visuals.tick(()=>liveSample(now,firmware),
     fresh&&actions?.available&&actions.connected&&actions.ready&&now-actionsReceived<3000
@@ -1960,6 +1968,12 @@ function renderActions(){
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
   setBlocked(checkButton,actionsBusy||!available||!actions?.connected||!check);
   const learning=check?.active&&check.setup;
+  const flexible=flexibleWiring(actions?.versions?.firmware);
+  $('setup-optional').hidden=!flexible;
+  $('setup-top').parentElement.hidden=flexible;
+  $('setup-old').hidden=flexible;
+  $('setup-flexible').hidden=!flexible;
+  if(flexible&&!learning&&!actions?.features?.wiring)setBlocked(checkButton,true);
   setLabel('button-check',learning?'Cancel setup':check?.active?'Cancel button check':'Check buttons');
   const offer=localMode&&!!directWiring(actions?.versions?.firmware)&&!!check&&!check.active;
   $('button-setup').hidden=!offer;
@@ -1975,7 +1989,7 @@ function renderActions(){
     setLabel('button-check-title',check.setup?'Button setup':'Button check');
     const message=check.setup?(learning?`Wand actions paused · ${check.instruction}`:
       check.phase==='saved'?'Button layout saved for this Wand. Previous pause setting restored.':
-      check.phase==='saveFailed'?'Couldn’t save the layout. Your previous buttons still work.':
+      check.phase==='saveFailed'?'The Wand didn’t confirm the layout. Check the D numbers before trying again.':
       check.phase==='timedOut'?'Setup timed out after 3 minutes. Your button layout hasn’t changed.':
       'Setup ended. Your button layout hasn’t changed.'):
       check.active?`${check.completed} / ${check.total} checked · Wand actions paused. Press and release each key, click the mouse button and touch the pad. Finishes when every control is released.`:check.phase==='complete'?'All controls checked. Previous pause setting restored.':check.phase==='timedOut'?'Button check timed out after 3 minutes. Previous pause setting restored.':check.phase==='pauseChanged'?'Button check ended. Your latest pause choice is active.':`Button check ${check.phase}. Previous pause setting restored.`;
@@ -2049,6 +2063,9 @@ async function pollActions(){
 // Keep setup opt-in. Opening the panel, testing and cancelling never
 // replace a working layout. Save confirms only the Receiver’s own readings.
 function setupNote(){
+  if(flexibleWiring(actions?.versions?.firmware)){
+    setLabel('setup-note','Use a separate mouse or trackpad to save. The Wand remembers the layout when unplugged.');return;
+  }
   setLabel('setup-note',$('setup-top').checked?
     'Add top left for screenshots and top right for the current app menu. Use a separate mouse or trackpad to save.':
     'Saving turns off the two top keys. Hold the mouse button and press bottom left for the current app menu or bottom right for a screenshot. Use a separate mouse or trackpad to save.');
@@ -2056,12 +2073,12 @@ function setupNote(){
 function showSetup(open){
   $('setup-options').hidden=!open;
   $('button-setup').setAttribute('aria-expanded',String(open));
-  if(open){$('setup-top').checked=false;setupNote()}
+  if(open){$('setup-top').checked=false;$('setup-upper').value='three';setupNote()}
 }
 $('button-setup').addEventListener('click',()=>{showSetup($('setup-options').hidden);renderActions()});
 $('setup-top').addEventListener('change',setupNote);
 $('setup-close').addEventListener('click',()=>{showSetup(false);renderActions()});
-$('setup-start').addEventListener('click',()=>buttonRequest({setupButtons:$('setup-top').checked?'five':'three'}));
+$('setup-start').addEventListener('click',()=>buttonRequest({setupButtons:flexibleWiring(actions?.versions?.firmware)?$('setup-upper').value:$('setup-top').checked?'five':'three'}));
 $('setup-save').addEventListener('click',()=>buttonRequest({setupButtons:'save'}));
 $('button-check').addEventListener('click',()=>buttonRequest({checking:!actions?.buttonCheck?.active}));
 async function buttonRequest(request){

@@ -18,6 +18,17 @@ ${extract('WandPointerControl.swift','struct WandDeskSleep','final class WandRev
 struct Info {var update=Update();struct Update {var firmwareNumber=27}}
 func log(_ args:Any...){}
 final class Harness {
+ struct Link {func send(_ cmd:String) {}}
+ var senseLink:Link?
+ struct Layout {
+  let mouse="D4"
+  func checkInputs()->[(pin:String,label:String,rest:Int)] {
+    [("D4","Mouse",0),("D10","Touch",0),("D1","Left",1),("D0","Right",1)]
+  }
+ }
+ struct Router {var layout:Layout?, firmware=0}
+ var senseRoleRouter=Router()
+ ${extract('WandReceiverActions.swift','    var flexibleWiring:Bool','    private func saveWiring')}
  var senseInfo:Info?=Info(),deskSleep=WandDeskSleep(),standbyResume:Bool?
  var senseLatestInput:(text:String,time:Double)?,buttonCheck=WandButtonCheck()
  var deskInputsAtRest=false,checksCancelled=0
@@ -49,6 +60,19 @@ for pin in ["D0","D2","D6","D8","D9","D4","D7","D5"] {
  h.restDetection.parked=false
  h.observeButtonCheck("in "+pin+"=1:6",at:65)
  precondition(h.parkedInterrupt==false)
+}
+for pin in ["D0","D1","D4","D10","D7"] {
+ let rig=Harness();rig.senseInfo?.update.firmwareNumber=31
+ rig.senseRoleRouter.firmware=31
+ let idle="in D4=0:0 D10=0:0 D1=1:0 D0=1:0 D7=0:0"
+ rig.observeButtonCheck(idle,at:0);precondition(!rig.deskInputsAtRest)
+ rig.senseRoleRouter.layout=Harness.Layout()
+ rig.observeButtonCheck(idle,at:1);precondition(rig.deskInputsAtRest)
+ rig.park()
+ let rest=["D0","D1"].contains(pin) ? 1:0
+ rig.observeButtonCheck(idle.replacingOccurrences(of:pin+"="+String(rest)+":0",with:pin+"="+String(1-rest)+":1"),at:63)
+ precondition(rig.deskSleep.sleeping == (pin=="D10" || pin=="D7"))
+ precondition(rig.deskInputsAtRest == (pin=="D7"))
 }
 // Run the same input gate as calibration and the native button check.
 let current="in D2=0:0 D0=0:0 D8=1:0 D6=1:0 D7=1:0 D9=1:0 t0=0"

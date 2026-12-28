@@ -155,7 +155,42 @@ for top in [false,true] {
  precondition(!c.active && c.phase=="cancelled")
  c.start(inputs:all,paused:false,now:0);precondition(c.setup==nil)
 }
-for mode in ["three","five","save","two","reset",""] {
+for mode in ["three","five","left","right","save","two","reset",""] {
  let request=try JSONSerialization.data(withJSONObject:["version":1,"id":String(repeating:"a",count:32),"setupButtons":mode])
- precondition((WandActionPauseRequest.parse(request)?.setupButtons==mode)==["three","five","save"].contains(mode))
+ precondition((WandActionPauseRequest.parse(request)?.setupButtons==mode)==["three","five","left","right","save"].contains(mode))
+}
+
+// Learn every control on every D pin, including D4 and D10. Never use a
+// saved position as an answer. OP1 can overlap the touch that precedes it.
+for upper in [[],["Top left"],["Top right"],["Top left","Top right"]] as [[String]] {
+    for offset in 0...10 {
+        var l=WandPinLearning(upper:upper)
+        let pins=(0..<l.order.count).map{(offset+$0*3)%11}
+        var levels=Array(repeating:0,count:11),counts=levels
+        func report()->String {
+            var result="in"
+            for i in 0...10 {result+=" D\(i)=\(levels[i]):\(counts[i])"}
+            return result
+        }
+        func edge(_ i:Int){levels[i]^=1;counts[i]+=1}
+        func submit(){let s=report();l.observe(s)}
+        submit();precondition(!l.ready)
+        l.acknowledge("learn-");submit()
+        edge(2);edge(3);submit();edge(2);edge(3);submit()
+        precondition(l.pins.isEmpty)
+        edge(pins[0]);submit();precondition(l.pins.isEmpty)
+        edge(pins[0]);submit()
+        precondition(l.touchCommand=="WT"+String(WandPinLearning.digits[pins[0]]))
+        levels=Array(repeating:1,count:11);levels[pins[1]]=0;levels[pins[0]]=0;counts=Array(repeating:0,count:11)
+        submit();precondition(!l.ready)
+        l.acknowledge(l.expected);submit()
+        edge(pins[0]);edge(pins[1]);submit();edge(pins[1]);submit();edge(pins[0]);submit()
+        for i in pins.dropFirst(2){counts[i]+=2;submit()}
+        precondition(l.pins==pins)
+        let slots=[1,0,2,3]+(upper==["Top right"] ? [-1,4] : [4,5])
+        let code=String(slots.map{i in pins.indices.contains(i) ? WandPinLearning.digits[pins[i]] : "-"})
+        precondition(l.code==code)
+        edge(pins[0]);submit();precondition(l.code==nil);edge(pins[0]);submit();precondition(l.code==code)
+        l.observe("in D0=1:0");precondition(!l.ready && l.code==nil)
+    }
 }

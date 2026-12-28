@@ -37,9 +37,25 @@ export function inputColour(name){
   const rgb=INPUT_LIGHTS[name];
   return Array.isArray(rgb)?'#'+rgb.map(n=>n.toString(16).padStart(2,'0')).join(''):null;
 }
+// Read the same physical layout as the Receiver. A missing map means raw
+// readings only. Never label a D port by falling back to the old grip.
+export const flexibleWiring=firmware=>firmware>=SENSE_CONTROL_ROLES.flexibleFirmware;
+export function physicalWiring(firmware,calibration){
+  const legacy=directWiring(firmware);
+  if(!flexibleWiring(firmware))return legacy;
+  const keys=Object.keys(legacy.positions);
+  const values=Object.values(calibration??{});
+  const valid=['mouse','touch','bottom-left','bottom-right'].every(k=>calibration?.[k])&&
+    Object.keys(calibration).every(k=>keys.includes(k)||k==='mouse'||k==='touch')&&
+    values.every(pin=>/^D(?:10|[0-9])$/.test(pin))&&new Set(values).size===values.length;
+  const pin=key=>valid?calibration[key]??null:null;
+  return {...legacy,mouse:pin('mouse'),touch:pin('touch'),positions:Object.fromEntries(keys.map(k=>[k,pin(k)]))};
+}
 export function positionsForFirmware(positions,firmware,calibration=null){
-  const direct=directWiring(firmware);
+  const direct=physicalWiring(firmware,calibration);
   if(!direct)return positions;
+  if(flexibleWiring(firmware))return Object.fromEntries(Object.entries(direct.positions).map(([key,pin])=>
+    [key,{pin,fitted:!!pin,hasCurrentAssignment:true,evidence:pin?'user-identified':'unassigned',minimumFirmware:SENSE_CONTROL_ROLES.flexibleFirmware}]));
   const keys=Object.keys(direct.positions),allowed=new Set(Object.values(direct.positions));
   const selected=Object.keys(calibration??{});
   const lower=selected.length===2&&selected.includes('bottom-left')&&selected.includes('bottom-right');
@@ -52,8 +68,10 @@ export function positionsForFirmware(positions,firmware,calibration=null){
     return [position,{pin,fitted:!!pin,hasCurrentAssignment:true,evidence:pin?'user-identified':'unassigned',minimumFirmware:direct.minimumFirmware}];
   }));
 }
-export const buttonPin = (button, firmware) => directWiring(firmware)
-  ? ({thumb:direct.mouse,index:directWiring(firmware).positions['top-left'],middle:directWiring(firmware).positions['bottom-left']})[button.key]
+export const buttonPin = (button, firmware, calibration=null) => flexibleWiring(firmware)
+  ? (calibration?.[({thumb:'mouse',middle:'bottom-left',index:'top-left'})[button.key]]??'—')
+  : directWiring(firmware)
+  ? ({thumb:directWiring(firmware).mouse,index:directWiring(firmware).positions['top-left'],middle:directWiring(firmware).positions['bottom-left']})[button.key]
   : button.key==='middle' && firmware>=17 ? 'D2' : button.key==='thumb' && firmware!==null && firmware>=14 ? (firmware>=15?'D0':'D6') : button.pin;
 // The firmware to label pins for. Packets say it directly. With no packet (wand
 // asleep, or the page opened before the first one), a received pin report is
@@ -1230,12 +1248,13 @@ export const REPLACEMENT_INPUTS = [
   ...['D7','D8','D9','D10'].map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
 ];
 export const observedRestContact = pin => ['D7','D8'].includes(pin)?pin:null;
-export const inputsForFirmware = (firmware,observedRest=null) => {
-  const direct=directWiring(firmware);
+export const inputsForFirmware = (firmware,observedRest=null,calibration=null) => {
+  const direct=physicalWiring(firmware,calibration);
+  if(direct&&!direct.mouse)return [];
   if(direct)return [
     {pin:direct.mouse,group:'click',name:'Mouse button',trace:`Click ${direct.mouse}`,source:'report',active:direct.mousePressed,colour:'#78b9fa'},
     {pin:direct.touch,group:'touch',name:'Touchpad',trace:`Touch ${direct.touch}`,source:'report',active:1,colour:'#c9a7f5'},
-    ...Object.values(direct.positions).map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
+    ...Object.values(direct.positions).filter(Boolean).map(pin=>({pin,group:'key',name:pin,trace:`Key ${pin}`,source:'report',active:0,colour:'#edc96d'})),
   ];
   if(!(firmware>=15))return R58_INPUTS;
   if(firmware>=SENSE_CONTROL_ROLES.mouse.optionalRestFromFirmware)
@@ -1246,8 +1265,8 @@ export const inputsForFirmware = (firmware,observedRest=null) => {
   const inputs=firmware>=17?REPLACEMENT_INPUTS.map(input=>input.pin==='D10'?{...input,pin:'D2',name:'D2',trace:'Key D2'}:input.pin==='D6'?{...input,pin:bottomRight,group:'key',name:bottomRight,trace:`Key ${bottomRight}`,colour:'#edc96d'}:input.pin==='D9'?{...input,role:'Unassigned'}:input):REPLACEMENT_INPUTS;
   return observedRestContact(observedRest)?inputs.map(input=>input.pin===observedRest?{...input,group:'click',name:'Observed rest contact',trace:`Rest ${observedRest}`,colour:'#9bd7b8'}:input.pin==='D6'&&firmware<17?{...input,name:'Firmware rest contact',trace:'FW rest D6'}:input):inputs;
 };
-export function contactsForFirmware(firmware,observedRest=null) {
-  if(directWiring(firmware))return {press:direct.mouse,rest:null};
+export function contactsForFirmware(firmware,observedRest=null,calibration=null) {
+  if(directWiring(firmware))return {press:physicalWiring(firmware,calibration).mouse,rest:null};
   const mouse=SENSE_CONTROL_ROLES.mouse;
   if(firmware>=mouse.optionalRestFromFirmware)return {press:mouse.press,rest:null};
   return firmware>=15?{press:mouse.press,rest:observedRestContact(observedRest)??'D6'}:{press:'D6',rest:'D8'};
@@ -1258,7 +1277,7 @@ function reportedInput(pin,inputs){
 }
 // No additional GPIO reads: unsampled/reserved pins remain explicitly unknown.
 export function rawGPIO(levels,firmware,fresh,positions=null,observedRest=null,calibration=null){
-  const inputs=inputsForFirmware(firmware,observedRest);
+  const inputs=inputsForFirmware(firmware,observedRest,calibration);
   positions=positionsForFirmware(positions,firmware,calibration);
   return Array.from({length:11},(_,n)=>{
     const pin=`D${n}`,value=levels?.[pin],input=value?reportedInput(pin,inputs):inputs.find(i=>i.pin===pin&&i.source==='report');
@@ -1312,7 +1331,7 @@ export function validatePinReport(levels) {
 export function clickState(press, rest, firmware) {
   // A disconnected rest wire reads high even after release. On the two-wire
   // profile, only the press contact determines the centre paddle's state.
-  if(directWiring(firmware))return press===0||press===1?(press===direct.mousePressed?'Pressed':'Released'):null;
+  if(directWiring(firmware))return press===0||press===1?(press===directWiring(firmware).mousePressed?'Pressed':'Released'):null;
   if(firmware>=SENSE_CONTROL_ROLES.mouse.optionalRestFromFirmware)
     return press===0?'Pressed':press===1?'Released':null;
   if (press===null || press===undefined || rest===null || rest===undefined) return null;
@@ -1382,9 +1401,9 @@ export function debugRefresh({page,revision,previousReader,reader,attempted,busy
 // The firmware can send a second electrical level without using it to
 // trigger a click. In particular a high optional rest pin on v27 proves
 // neither a fitted lead nor a pressed switch.
-export function liveContacts(firmware,observedRest){
-  const inputs=inputsForFirmware(firmware,observedRest);
-  const {press,rest}=contactsForFirmware(firmware,observedRest);
+export function liveContacts(firmware,observedRest,calibration=null){
+  const inputs=inputsForFirmware(firmware,observedRest,calibration);
+  const {press,rest}=contactsForFirmware(firmware,observedRest,calibration);
   const second=rest??inputs.find(i=>i.group==='click'&&i.pin!==press)?.pin??null;
   return {press,second,optional:!rest&&!!second,touch:inputs.find(i=>i.group==='touch')?.pin};
 }
@@ -1412,7 +1431,7 @@ export class PinReports {
     }else if(this.received!==null&&now<=this.received)return changes;
     let previous=this.fresh(now) ? this.latest : null;
     if(previous&&Object.entries(report).some(([pin,value])=>previous[pin]&&(value.changes<previous[pin].changes||(value.level!==previous[pin].level&&value.changes===previous[pin].changes))))previous=null;
-    const inputs=inputsForFirmware(this.firmware,this.observedRest);
+    const inputs=inputsForFirmware(this.firmware,this.observedRest,this.calibration);
     const reported=reportedPins(report);
     const positions=positionsForFirmware(this.keyPositions,this.firmware,this.calibration);
     // Ethan's Live Inputs shows when a physical contact last changed. Never
@@ -1429,7 +1448,7 @@ export class PinReports {
         pinLabel(input,b.level,this.firmware,positions);
       changes.push({pin:input.pin,from:a.level,to:b.level,count,label});
     }
-    const {press,rest}=contactsForFirmware(this.firmware,this.observedRest),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
+    const {press,rest}=contactsForFirmware(this.firmware,this.observedRest,this.calibration),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
     if(p&&(rest===null||r)){
       const baseline=!a||p.changes<a.changes||(rest!==null&&(!b||r.changes<b.changes));
       const pressChanges=baseline?0:p.changes-a.changes;
@@ -1601,12 +1620,12 @@ export class WandState {
     if (!wasFresh) this.previous=null;
     if (this.previous) for (const b of BUTTONS) if (p.buttons[b.key]!==this.previous.buttons[b.key]) {
       if (!p.presses && p.buttons[b.key]) ++this.counts[b.key];
-      this.event(firmwareNumber(p)>=15?`${buttonPin(b,firmwareNumber(p))} ${p.buttons[b.key]?'pressed':'released'}`:`${b.name} ${p.buttons[b.key]?'pressed':'released'} · ${buttonPin(b,firmwareNumber(p))}`,now,'button',buttonPin(b,firmwareNumber(p)));
+      if(!flexibleWiring(firmwareNumber(p)))this.event(firmwareNumber(p)>=15?`${buttonPin(b,firmwareNumber(p))} ${p.buttons[b.key]?'pressed':'released'}`:`${b.name} ${p.buttons[b.key]?'pressed':'released'} · ${buttonPin(b,firmwareNumber(p))}`,now,'button',buttonPin(b,firmwareNumber(p)));
     }
     if (p.presses) {
       if (this.counterLast) for (const b of BUTTONS) {
         const d=(p.presses[b.key]-this.counterLast[b.key])>>>0;
-        if (d && d<100000) { this.counts[b.key]+=d; if (d>1 || !wasFresh || !this.previous || this.previous.buttons[b.key] || !p.buttons[b.key]) this.event(`${firmwareNumber(p)>=15?buttonPin(b,firmwareNumber(p)):b.name}: ${d} press${d===1?'':'es'} reported by board`,now,'button',buttonPin(b,firmwareNumber(p))); }
+        if (d && d<100000) { this.counts[b.key]+=d; if (!flexibleWiring(firmwareNumber(p))&&(d>1 || !wasFresh || !this.previous || this.previous.buttons[b.key] || !p.buttons[b.key])) this.event(`${firmwareNumber(p)>=15?buttonPin(b,firmwareNumber(p)):b.name}: ${d} press${d===1?'':'es'} reported by board`,now,'button',buttonPin(b,firmwareNumber(p))); }
       }
       this.counterLast=p.presses;
     } else this.counterLast=null;
@@ -1677,8 +1696,9 @@ export function connectionLabels(hardware,liveStatus,transport){
 
 // The switch level and the reported click can come from the same pin.
 // Show one event per change, even when both views are visible. — GPT-6.3 Astra
-export function mouseContactSummary(firmware,observedRest){
-  const {press,second,optional,touch}=liveContacts(firmware,observedRest);
+export function mouseContactSummary(firmware,observedRest,calibration=null){
+  const {press,second,optional,touch}=liveContacts(firmware,observedRest,calibration);
+  if(!press)return "Set up buttons to assign D pins.";
   if(!second)return `Mouse button ${press} · No second contact sampled · Touchpad ${touch}`;
   return `Mouse press ${press} · Rest ${second}${optional?' (optional)':''} · Touchpad ${touch}`;
 }

@@ -55,7 +55,7 @@ void status(const char* text){Outbound message;const int n=std::strlen(text);mes
  messages.push_back(message);if(message.beforeMotion)++controlsWaiting;
 }
 `+sketch.slice(start,end)+String.raw`
-unsigned lastBatteryAt=0;bool probesDirty=false;
+unsigned lastBatteryAt=0;bool probesDirty=false,mapDirty=false;
 unsigned wandElapsed(unsigned now,unsigned before){return now-before;}
 void readBattery(){}
 void sendBattery(){status("\nVbattery");}

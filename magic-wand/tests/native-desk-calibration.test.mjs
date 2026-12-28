@@ -24,7 +24,7 @@ final class Virtual {
  func holdSensor(_ on:Bool){holds.append(on)}
  func send(_ message:String){commands.append(message)}
 }
-struct Activity {var active=false,paused=false,isRecording=false,busy=false,ownsPointer=false
+struct Activity {var layout:String?;var active=false,paused=false,isRecording=false,busy=false,ownsPointer=false
  var mouseButtonHeld=false,hasHeldControls=false,circleDown=false,parked=false,deepSleeping=false
  var hasReplacementKeys=true
 }
@@ -33,7 +33,7 @@ struct Orientation {var senseZero:SIMD3<Double>?}
 struct Filter {var orientation=Orientation()}
 enum Flag {case automaticCalibration}
 final class Receiver {
- var ready=true,restoring=false,isSense=true,deskInputsAtRest=true,hudSession=false,hudButtonHeld=false,scrollActive=false
+ var flexibleWiring=false,ready=true,restoring=false,isSense=true,deskInputsAtRest=true,hudSession=false,hudButtonHeld=false,scrollActive=false
  var buttonCheck=Activity(),actionPause=Activity(),recording=Activity(),senseRoleRouter=Activity(),heldScroll=Activity()
  var pointerRouter=Activity(),restDetection=Activity(),deskSleep=Activity(),screenshot=Activity(),senseUpdate=Update()
  var selectedReviewMode:String?,deskCalibrationTimer:Timer?,senseVirtual:Virtual?=Virtual()

@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import Darwin
 import UserNotifications
 
@@ -59,6 +60,7 @@ extension WandReceiver {
             return
         }
         if let mode=request.setupButtons {
+            if mode=="save",flexibleWiring {saveWiring(request.id);return}
             if mode=="save" {saveButtonSetup(request:request.id)}
             else {startButtonCheck(setup:mode)}
             actionPause.acknowledge(request.id);status();return
@@ -68,6 +70,7 @@ extension WandReceiver {
             if checking {startButtonCheck()}
             actionPause.acknowledge(request.id);status();return
         }
+        guard !buttonCheck.active || buttonCheck.learning==nil else{return}
         setActionsPaused(request.paused, request: request.id)
     }
 
@@ -101,6 +104,21 @@ extension WandReceiver {
               firmware>=WandSenseControlRoles.minimumFirmware else{return}
         let now=ProcessInfo.processInfo.systemUptime
         let physical=WandSenseControlRoles.checkInputs(firmware:firmware)
+        if flexibleWiring {
+            if let setup {
+                guard !restoring,!recording.isRecording,!hudSession,!screenshot.ownsPointer,
+                      handwriting==nil,!selectionLocked,!deskCalibration.sampling else{return}
+                let upper = setup=="five" ? ["Top left","Top right"] : setup=="left" ? ["Top left"] : setup=="right" ? ["Top right"] : []
+                buttonCheck.startLearning(WandPinLearning(upper:upper),paused:actionPause.paused,now:now)
+                waitingForRelease=true;deskInputsAtRest=false;senseLatestInput=nil
+                wiringState=""
+                senseLink?.send("WL")
+            } else {
+                guard let layout=senseRoleRouter.layout else{return}
+                buttonCheck.start(inputs:layout.checkInputs().map{.init(pin:$0.pin,label:$0.label,rest:$0.rest)},paused:actionPause.paused,now:now)
+            }
+        } else {
+        guard setup != "left",setup != "right" else{return}
         let selected=setup==nil ? senseRoleRouter.layout?.checkInputs() ?? physical : physical
         let inputs=selected.map {WandButtonCheck.Input(pin:$0.pin,label:$0.label,rest:$0.rest)}
         if let setup {
@@ -111,6 +129,7 @@ extension WandReceiver {
                                      touch:WandSenseControlRoles.directTouch,includeTop:setup=="five")
             buttonCheck.startSetup(plan,paused:actionPause.paused,now:now)
         } else {buttonCheck.start(inputs:inputs,paused:actionPause.paused,now:now)}
+        }
         if let previous=senseLatestInput,now-previous.time<=3 {_=buttonCheck.observe(previous.text,now:now)}
         // The test pause is deliberately not persisted: a receiver restart
         // restores the user's normal saved pause, never a stranded test mode.
@@ -124,8 +143,9 @@ extension WandReceiver {
     func physicalSwitchActivity(_ event:String,firmware:Int) -> Bool {
         let high = firmware >= WandSenseControlRoles.directFirmware && WandSenseControlRoles.mouseRest == 0
             ? WandSenseControlRoles.directMouse : nil
-        let pins = WandSenseControlRoles.checkInputs(firmware:firmware).filter{$0.rest==1 || $0.pin==high}.map(\.pin)
-        return WandButtonCheck.wakeActivity(event,previous:senseLatestInput?.text,switches:pins,activeHigh:high)
+        let mouse=flexibleWiring ? senseRoleRouter.layout?.mouse : high
+        let pins = activeInputs(firmware).filter{$0.rest==1 || $0.pin==mouse}.map(\.pin)
+        return WandButtonCheck.wakeActivity(event,previous:senseLatestInput?.text,switches:pins,activeHigh:mouse)
     }
     func observeButtonCheck(_ event:String,at now:Double) {
         guard event.hasPrefix("in ") else{return}
@@ -133,7 +153,7 @@ extension WandReceiver {
         // Ethan's two-wire direct OP1 rests low. Never count the touch pad as a wake key.
         // Observe them before role routing, regardless of the debug action pause.
         if let firmware=senseInfo?.update.firmwareNumber,firmware>=WandSenseControlRoles.minimumFirmware,
-           physicalSwitchActivity(event, firmware:firmware) {
+           !learningWiring,physicalSwitchActivity(event, firmware:firmware) {
             let wasAsleep=deskSleep.sleeping
             deskSleep.reset()
             if wasAsleep || standbyResume != nil {
@@ -142,11 +162,12 @@ extension WandReceiver {
             }
         }
         if let firmware=senseInfo?.update.firmwareNumber,firmware>=WandSenseControlRoles.minimumFirmware {
-            deskInputsAtRest=WandButtonCheck.allAtRest(event,inputs:WandSenseControlRoles.checkInputs(firmware:firmware))
+            deskInputsAtRest = !learningWiring && WandButtonCheck.allAtRest(event,inputs:activeInputs(firmware))
             if !deskInputsAtRest {cancelDeskCalibration(whileParked:restDetection.parked)}
         }
         senseLatestInput=(event,now)
         guard buttonCheck.active,buttonCheck.observe(event,now:now) else{return}
+        if let command=buttonCheck.learning?.touchCommand {senseLink?.send(command)}
         if !buttonCheck.active {restoreAfterButtonCheck()}else{status()}
     }
     func finishButtonCheck(_ reason:String) {
@@ -154,6 +175,13 @@ extension WandReceiver {
         buttonCheck.finish(reason);restoreAfterButtonCheck()
     }
     func restoreAfterButtonCheck(request:String? = nil) {
+        if buttonCheck.learning != nil {
+            wiringSaveID=nil
+            if buttonCheck.phase != "saved" && buttonCheck.phase != "disconnected" {
+                wiringState=""; waitingForRelease=true
+                senseLink?.send("WR")
+            }
+        }
         buttonCheckTimer?.invalidate();buttonCheckTimer=nil
         setActionsPaused(buttonCheck.previouslyPaused,request:request,persist:false)
         log("BUTTON_CHECK",buttonCheck.phase);status()
@@ -306,5 +334,71 @@ private final class WandBannerTest: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center:UNUserNotificationCenter,willPresent notification:UNNotification,
                                 withCompletionHandler completionHandler:@escaping(UNNotificationPresentationOptions)->Void) {
         completionHandler(notification.request.identifier.hasPrefix(prefix) ? [.banner]:[])
+    }
+}
+
+// A wiring change is a board transaction. No client-supplied pin list and no
+// second saved layout on the Mac. Await the board's post-rename readback.
+extension WandReceiver {
+    var flexibleWiring:Bool {senseRoleRouter.firmware>=WandSenseControlRoles.flexibleFirmware}
+    var learningWiring:Bool {buttonCheck.active && buttonCheck.learning != nil}
+    func activeInputs(_ firmware:Int) -> [(pin:String,label:String,rest:Int)] {
+        flexibleWiring ? senseRoleRouter.layout?.checkInputs() ?? [] : WandSenseControlRoles.checkInputs(firmware:firmware)
+    }
+    private func saveWiring(_ id:String) {
+        if buttonCheck.tick(now:ProcessInfo.processInfo.systemUptime) {
+            restoreAfterButtonCheck(request:id);return
+        }
+        guard learningWiring,let plan=buttonCheck.learning,let code=plan.code,!plan.saving,
+              actionPause.paused,!recording.isRecording,ready,!restoring,!selectionLocked,
+              wiringState==plan.expected,senseInfo?.id==senseLink?.info?.id else {
+            actionPause.acknowledge(id);status();return
+        }
+        wiringSaveID=id;buttonCheck.learning?.beginSave()
+        senseLink?.send(senseTransport == .usb ? "WS"+code : "WC")
+        WandInputLane.shared.asyncAfter(deadline:.now()+1.5) { [weak self] in
+            guard let self,self.wiringSaveID==id else{return}
+            self.finishWiring(false)
+        }
+    }
+    private func finishWiring(_ success:Bool) {
+        let id=wiringSaveID
+        buttonCheck.finish(success ? "saved":"saveFailed")
+        restoreAfterButtonCheck(request:id)
+    }
+    func receiveWiring(_ text:String) -> Bool {
+        if text.hasPrefix("wire ") {
+            let nonce=String(text.dropFirst(5))
+            guard nonce.count==32,nonce.allSatisfy({$0.isHexDigit}),senseTransport == .bluetooth,
+                  wiringSaveID != nil,learningWiring,let code=buttonCheck.learning?.code,
+                  let board=senseInfo?.id,let key=senseUpdateKeys.load(board) else{return true}
+            let message="wand-map-1|\(board)|\(nonce)|\(code)"
+            let tag=HMAC<SHA256>.authenticationCode(for:Data(message.utf8),using:key).map{String(format:"%02x",$0)}.joined()
+            senseLink?.send("WS"+code+tag)
+            return true
+        }
+        guard text.hasPrefix("map ") else{return false}
+        let value=String(text.dropFirst(4))
+        if value=="failed" {
+            if wiringSaveID != nil {finishWiring(false)}
+            return true
+        }
+        if learningWiring && value.hasPrefix("learn") {
+            guard buttonCheck.learning?.expected==value else{return true}
+            wiringState=value;buttonCheck.learning?.acknowledge(value)
+            status();return true
+        }
+        if learningWiring && (wiringSaveID==nil || buttonCheck.learning?.code != value) {return true}
+        guard value != wiringState else{return true}
+        let fw=senseRoleRouter.firmware
+        let layout=WandSenseKeyLayout(firmware:fw,code:value)
+        wiringState=value;waitingForRelease=true;senseLatestInput=nil;deskInputsAtRest=false
+        senseRoleRouter=WandSenseRoleRouter(firmware:fw,swapped:senseRoleRouter.hasSwappedControls,layout:layout)
+        pointerInputPolicy.resetTouch();appliedSenseTouch=nil
+        if let layout {pointerInputPolicy.touchPin=layout.touch}
+        senseSession.reset();senseMouseButtonTimer.reset();senseHUDButtonTimer.reset()
+        if wiringSaveID != nil {finishWiring(layout != nil)}
+        status()
+        return true
     }
 }

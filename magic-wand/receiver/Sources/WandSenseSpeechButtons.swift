@@ -83,6 +83,25 @@ struct WandSenseSpeechButtons {
 struct WandSenseKeyLayout {
     let positions: [String:String]
     let firmware: Int
+    var mouse = WandSenseControlRoles.directMouse
+    var touch = WandSenseControlRoles.directTouch
+
+    // The board's saved six slots are the only physical assignment on flexible
+    // Wands. Never overlay a guessed factory pair or a legacy Mac preset.
+    init?(firmware:Int, code:String) {
+        let digits=Array("0123456789a")
+        let bytes=Array(code)
+        guard firmware>=WandSenseControlRoles.flexibleFirmware,bytes.count==6 else{return nil}
+        let assigned=bytes.filter{$0 != "-"}
+        guard Set(assigned).count==assigned.count,assigned.allSatisfy(digits.contains),
+              !bytes.prefix(4).contains("-") else{return nil}
+        let pins=bytes.map{ c in digits.firstIndex(of:c).map{"D"+String($0)} }
+        self.firmware=firmware
+        mouse=pins[0]!;touch=pins[1]!
+        var keys=["bottom-left":pins[2]!,"bottom-right":pins[3]!]
+        keys["top-left"]=pins[4];keys["top-right"]=pins[5]
+        positions=keys
+    }
     static let lower:Set<String>=["bottom-left","bottom-right"]
     // The new grip already works in this orientation with Swap off.
     // Use the same key routing as a calibrated pair, without saving a
@@ -100,7 +119,7 @@ struct WandSenseKeyLayout {
         let allowed=Set(WandSenseControlRoles.rolePositions.keys.compactMap {
             WandSenseControlRoles.pin($0,firmware:firmware)
         })
-        guard firmware >= WandSenseControlRoles.directFirmware,
+        guard firmware >= WandSenseControlRoles.directFirmware,firmware < WandSenseControlRoles.flexibleFirmware,
               Set(positions.keys) == (includeTop ? Set(WandSenseControlRoles.rolePositions.values):Self.lower),
               Set(positions.values).count==positions.count,
               Set(positions.values).isSubset(of:allowed) else {return nil}
@@ -108,7 +127,7 @@ struct WandSenseKeyLayout {
         self.positions=positions
     }
     private static func file(in support:URL,board:String,firmware:Int)->URL? {
-        guard firmware >= WandSenseControlRoles.directFirmware,board.count==16,board.allSatisfy({$0.isHexDigit}) else {return nil}
+        guard firmware >= WandSenseControlRoles.directFirmware,firmware < WandSenseControlRoles.flexibleFirmware,board.count==16,board.allSatisfy({$0.isHexDigit}) else {return nil}
         return support.appendingPathComponent("key-layout-\(board)-\(firmware).json")
     }
     static func read(in support:URL, board:String, firmware:Int) -> Self? {
@@ -135,7 +154,8 @@ struct WandSenseKeyLayout {
             return (original,actual)
         })
         return WandSenseControlRoles.checkInputs(firmware:firmware).compactMap { input in
-            if input.pin == WandSenseControlRoles.directTouch || input.pin == WandSenseControlRoles.directMouse {return input}
+            if input.pin == WandSenseControlRoles.directTouch {return (touch,input.label,input.rest)}
+            if input.pin == WandSenseControlRoles.directMouse {return (mouse,input.label,input.rest)}
             guard let actual=replacement[input.pin] else{return nil}
             return (actual,input.label,input.rest)
         }
@@ -187,8 +207,9 @@ struct WandSenseRoleRouter {
     private(set) var mouseSteersHUD=false
     private var shortcutKey: String?
     private var lightOrder = [String]()
-    var hudPin: String? {layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
-    var speechPin: String? {layout?.pin(hasSwappedControls ? "hud":"speech") ?? WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
+    private var needsWiring:Bool {firmware>=WandSenseControlRoles.flexibleFirmware && layout==nil}
+    var hudPin: String? {needsWiring ? nil : layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
+    var speechPin: String? {needsWiring ? nil : layout?.pin(hasSwappedControls ? "hud":"speech") ?? WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
     var circleDown:Bool {
         if mouseClaimed {return shortcutKey == "speech"}
         if layout != nil {return held.contains("circleScreenshot")}
@@ -232,6 +253,7 @@ struct WandSenseRoleRouter {
     mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
+        guard !needsWiring else{return 0}
         let old=mask
         let rising = sourceMask & WandSenseButtons.mouseButton == 0 && legacyMask & WandSenseButtons.mouseButton != 0
         if rising {mouseStart=allowShortcut ? now:nil}
@@ -299,7 +321,7 @@ struct WandSenseRoleRouter {
             // level in this report only. Never synthesize an ordinary down.
             let sameReport = writingPair && firmware >= WandSenseControlRoles.directFirmware &&
                 held == ["speech"] && text.split(separator:" ").contains { field in
-                    let prefix = WandSenseControlRoles.directMouse + "=1:"
+                    let prefix = layout.mouse + "=1:"
                     return field.hasPrefix(prefix) && UInt32(field.dropFirst(prefix.count)) != nil
                 }
             let mouseDown = sameReport || sourceMask & WandSenseButtons.mouseButton != 0
@@ -323,7 +345,7 @@ struct WandSenseRoleRouter {
                 // A release reported on the key channel can arrive ahead
                 // of the matching motion frame. Respect the finished click.
                 return !committed && !text.split(separator:" ").contains {
-                    $0.hasPrefix(WandSenseControlRoles.directMouse + "=0:")
+                    $0.hasPrefix(layout.mouse + "=0:")
                 }
             } ?? false
             if shortcutVersion == 0 && heldMouse {mouseStart=nil}
@@ -356,7 +378,7 @@ struct WandSenseRoleRouter {
         return result
     }
     mutating func appHUDSteps(_ text:String, at now:Double) -> [Int] {
-        guard layout == nil,let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return []}
+        guard !needsWiring,layout == nil,let pin=WandSenseControlRoles.pin("appHUD",firmware:firmware) else{return []}
         let changes=appKey.observePin(pin,text,at:now)
         var steps=[Int]()
         for down in changes {
@@ -368,7 +390,7 @@ struct WandSenseRoleRouter {
         return steps
     }
     mutating func observe(_ text: String, at now: Double) -> [Int] {
-        guard layout == nil,hasReplacementKeys else{return []}
+        guard !needsWiring,layout == nil,hasReplacementKeys else{return []}
         return reportedKey.observe(text,at:now).map {down in
             let old=mask;reportedDown=down;eventTime=now;noteHUD(from:old);return mask
         }

@@ -90,7 +90,7 @@ struct WandActionPauseRequest: Equatable {
            command.range(of:"^(use|prefer|clear)\\.[0-9a-f]{32}\\z",options:.regularExpression) != nil {
             return .init(paused:false,id:id,wandChoice:command)
         }
-        if let mode=value["setupButtons"] as? String,["three","five","save"].contains(mode) {
+        if let mode=value["setupButtons"] as? String,["three","five","left","right","save"].contains(mode) {
             return .init(paused:true,id:id,setupButtons:mode)
         }
         if let test=value["testNotification"] as? NSNumber,isBoolean(test),test.boolValue {
@@ -135,12 +135,17 @@ struct WandButtonCheck {
     private(set) var active=false,phase="idle",previouslyPaused=false
     private var deadline=0.0
     private(set) var setup:WandButtonSetup?
+    var learning:WandPinLearning?
+    mutating func startLearning(_ plan:WandPinLearning,paused:Bool,now:Double) {
+        start(inputs:[],paused:paused,now:now)
+        learning=plan
+    }
     mutating func startSetup(_ plan:WandButtonSetup,paused:Bool,now:Double) {
         start(inputs:plan.inputs,paused:paused,now:now)
         setup=plan
     }
     mutating func start(inputs:[Input],paused:Bool,now:Double) {
-        setup=nil
+        setup=nil;learning=nil
         rows=inputs.map {Progress(input:$0)};previouslyPaused=paused
         active=true;phase="active";deadline=now+180
     }
@@ -176,6 +181,12 @@ struct WandButtonCheck {
     }
     @discardableResult mutating func observe(_ event:String,now:Double) -> Bool {
         guard active,event.hasPrefix("in ") else{return false}
+        if learning != nil {
+            if tick(now:now) {return true}
+            let before=learning
+            learning?.observe(event)
+            return before != learning
+        }
         if setup != nil {
             if tick(now:now) {return true}
             let before=setup
@@ -209,6 +220,11 @@ struct WandButtonCheck {
     mutating func finish(_ reason:String) {active=false;phase=reason}
     private var statusKey:String {rows.map {"\($0.level ?? -1):\($0.complete)"}.joined(separator:",")+phase}
     var status:[String:Any] {
+        if let learning {
+            return ["active":active,"phase":phase,"previouslyPaused":previouslyPaused,"setup":true,
+                    "canSave":active && learning.code != nil && !learning.saving,"instruction":learning.message,
+                    "completed":learning.pins.count,"total":learning.order.count,"inputs":learning.progress]
+        }
         if let setup {
             return ["active":active,"phase":phase,"previouslyPaused":previouslyPaused,"setup":true,
                     "canSave":active && setup.canSave,"instruction":setup.message,
@@ -291,5 +307,79 @@ struct WandButtonSetup:Equatable {
         guard let current=next[pin],let prior=previous[pin],pressed==pin || (current.count &- prior.count)==2 else{return}
         if pin != mouse {positions[order[step]]=pin}
         step+=1;pressed=nil;retry=false
+    }
+}
+
+// "Any D" setup. All inputs start pulled down, so a driven HIGH identifies
+// touch. Then the board switches the other ten to pull-ups. Learn a normally
+// closed OP1 separately and ignore incidental pad contact during the click.
+struct WandPinLearning: Equatable {
+    let upper:[String]
+    var order:[String] { ["Touch pad","Mouse button","Bottom left","Bottom right"]+upper }
+    private(set) var pins:[Int]=[]
+    private var last:[Reading]=[]
+    private var held:Int?
+    private var baseline:[Int]=[]
+    private(set) var acknowledged=""
+    private(set) var saving=false
+    private var retry=false
+    private struct Reading:Equatable {let level:Int,count:UInt32}
+    init(upper:[String]) { self.upper=upper }
+    static let digits=Array("0123456789a")
+    var expected:String { "learn"+String(pins.first.map{Self.digits[$0]} ?? "-") }
+    var touchCommand:String? {
+        guard let pin=pins.first,acknowledged=="learn-" else{return nil}
+        return "WT"+String(Self.digits[pin])
+    }
+    mutating func acknowledge(_ state:String) {
+        guard state==expected,acknowledged != state else{return}
+        acknowledged=state;last=[];baseline=[];held=nil
+    }
+    var ready:Bool {acknowledged==expected && !baseline.isEmpty}
+    var code:String? {
+        guard ready,pins.count==order.count,held==nil,baseline==last.map({$0.level}) else{return nil}
+        let names=["Mouse button","Touch pad","Bottom left","Bottom right","Top left","Top right"]
+        return String(names.map{ name in order.firstIndex(of:name).map{Self.digits[pins[$0]]} ?? "-" })
+    }
+    mutating func beginSave() {saving=true}
+    var progress:[[String:Any]] {
+        zip(order,pins).map{ ["label":$0.0,"pin":"D"+String($0.1),"complete":true,"released":true] }
+    }
+    var message:String {
+        if saving {return "Waiting for the Wand to confirm the layout."}
+        if !ready || held != nil {return "Lift your thumb and release all buttons."}
+        if code != nil {return "Check the D numbers below, then save the layout."}
+        if pins.count==order.count {return "Release all buttons and lift your thumb."}
+        let hint=retry ? "Try again, one control at a time. " : ""
+        if pins.isEmpty {return hint+"Touch the pad lightly without clicking, then lift your thumb."}
+        if pins.count==1 {return hint+"Press and release the mouse button."}
+        return hint+"Press and release the "+order[pins.count].lowercased()+" button."
+    }
+    mutating func observe(_ event:String) {
+        guard acknowledged==expected,!saving else{return}
+        let fields=event.split(separator:" ")
+        let next:[Reading]=(0...10).compactMap { n in
+            WandButtonCheck.reading(fields,pin:"D"+String(n)).map { Reading(level:$0.0,count:$0.1) }
+        }
+        guard fields.first=="in",next.count==11 else {last=[];held=nil;baseline=[];retry=true;return}
+        defer {last=next}
+        let levels=next.map{$0.level}
+        if baseline.isEmpty || last.isEmpty {
+            guard pins.isEmpty ? !levels.contains(1) : levels[pins[0]]==0 else{return}
+            baseline=levels;return
+        }
+        let changed=next.indices.filter{ next[$0] != last[$0] && $0 != pins.first }
+        guard !changed.isEmpty else{return}
+        let pin=changed[0],count=next[pin].count &- last[pin].count
+        let rest=pins.count<2 ? 0 : 1
+        guard pins.count<order.count,changed.count==1,!pins.contains(pin),
+              held==nil || held==pin,baseline[pin]==rest,
+              count==1 && levels[pin] != last[pin].level || count==2 && levels[pin]==last[pin].level && held==nil,
+              next.indices.allSatisfy({$0==pin || $0==pins.first || levels[$0]==baseline[$0]}) else {
+            held=nil;retry=true;return
+        }
+        if levels[pin] != rest {held=pin;return}
+        guard held==pin || count==2 else{retry=true;return}
+        held=nil;retry=false;pins.append(pin)
     }
 }

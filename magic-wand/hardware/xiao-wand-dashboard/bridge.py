@@ -347,7 +347,7 @@ class ReceiverObserver:
 # (1 high, 0 low) and n counts that pin's level changes since the board started.
 # The board appends its touch edge clock (D4 on 26/27, D0 on 28). It is not a pin or a
 # replacement for the receiver wall time. Never forward the rest of a log line.
-INPUT_LINE=re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) SENSE_EVENT in ((?:D(?:10|[0-9])=[01]:[0-9]{1,10})(?: D(?:10|[0-9])=[01]:[0-9]{1,10}){0,10})(?: t([04])=([0-9]{1,10}))?')
+INPUT_LINE=re.compile(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ) SENSE_EVENT in ((?:D(?:10|[0-9])=[01]:[0-9]{1,10})(?: D(?:10|[0-9])=[01]:[0-9]{1,10}){0,10})(?: t(10|[0-9])=([0-9]{1,10}))?')
 def parse_input_report(line):
     """Return ({pin:{'level','changes'}}, log time) for one receiver log line, or None.
 
@@ -360,7 +360,7 @@ def parse_input_report(line):
     levels={}
     for item in m.group(2).split():
         pin,value=item.split('=');level,changes=value.split(':')
-        if pin in levels:return None
+        if pin in levels or int(changes)>0xffffffff:return None
         levels[pin]={'level':int(level),'changes':int(changes)}
     if m.group(3) is not None and 'D'+m.group(3) not in levels:return None
     try:at=calendar.timegm(time.strptime(m.group(1),'%Y-%m-%dT%H:%M:%SZ'))
@@ -533,6 +533,12 @@ class ActionControl:
         # The trail level is enough for the preview. Never expose sleep times.
         level=status.get('bedtimeTrailPercent')
         if type(level) is int and 0<=level<=100:result['bedtimeTrailPercent']=level
+        wiring=status.get('wiring')
+        required={'touch','mouse','bottom-left','bottom-right'}
+        if (isinstance(wiring,dict) and required<=set(wiring)<=required|{'top-left','top-right'}
+                and all(isinstance(pin,str) and re.fullmatch(r'D(?:10|[0-9])',pin) for pin in wiring.values())
+                and len(set(wiring.values()))==len(wiring)):
+            result['wiring']=wiring
         positions=status.get('keyPositions')
         if (isinstance(positions,dict) and (len(positions)==4 or set(positions)=={'bottom-left','bottom-right'}) and all(
                 key in ('top-left','top-right','bottom-left','bottom-right') and
@@ -835,7 +841,7 @@ def parse_action_post(headers,body,port):
     if code!=200:return code,value
     if isinstance(value,dict) and set(value)=={'wandChoice'} and isinstance(value['wandChoice'],str) and re.fullmatch(r'(?:use|prefer|clear)\.[0-9a-f]{32}',value['wandChoice']):return 200,value
     if isinstance(value,dict) and set(value)=={'testNotification'} and value['testNotification'] is True:return 200,value
-    if isinstance(value,dict) and set(value)=={'setupButtons'} and value['setupButtons'] in ('three','five','save'):return 200,value
+    if isinstance(value,dict) and set(value)=={'setupButtons'} and value['setupButtons'] in ('three','five','left','right','save'):return 200,value
     if isinstance(value,dict) and set(value)=={'checking'} and type(value['checking']) is bool:return 200,value
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']

@@ -37,7 +37,7 @@ struct WandSenseInfo: Equatable {
     static func parse(_ json: String) -> WandSenseInfo? {
         guard json.utf8.count <= 512, let data = json.data(using: .utf8),
               let v = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              v["protocol"] as? String == protocolName,
+              let wireProtocol = v["protocol"] as? String,
               let firmware = v["firmware"] as? String, firmware.count <= 48,
               let id = v["id"] as? String, id.count == 16, id.allSatisfy({ $0.isHexDigit }),
               let gyro = (v["gyroDpsPerLsb"] as? NSNumber)?.doubleValue, gyro > 0, gyro < 1,
@@ -48,6 +48,9 @@ struct WandSenseInfo: Equatable {
         info.motion = v["imu"] as? Bool ?? false
         info.rateControl = v["rateControl"] as? Bool ?? false
         info.update = .parse(v)
+        // Old Receivers must never interpret a physical D number as a fixed role.
+        let flexible = (info.update.firmwareNumber ?? 0) >= WandSenseControlRoles.flexibleFirmware
+        guard wireProtocol == (flexible ? "wand-sense-2" : protocolName) else {return nil}
         return info
     }
 }
@@ -93,7 +96,7 @@ enum WandSenseLine: Equatable {
             let f = body.split(separator: ",")
             guard f.count == 2, let mv = Int(f[0]), (0...6000).contains(mv), f[1] == "0" || f[1] == "1" else { return nil }
             return .battery(millivolts: mv, charging: f[1] == "1")
-        case "E": return .event(String(body.prefix(80)))
+        case "E": return .event(String(body.prefix(body.hasPrefix("in ") ? 240 : 80)))
         case "U": return WandSenseUpdateReply.parse(body).map { .update($0) }
         default: return nil
         }
@@ -141,6 +144,7 @@ enum WandSenseControlRoles {
     static let minimumFirmware = 17
     static let rolePositions = ["speech":"bottom-right", "hud":"bottom-left", "circleScreenshot":"top-left", "appHUD":"top-right"]
     static let previousContacts = ("D0", "D7")
+    static let flexibleFirmware = 31
     static let directFirmware = 28
     static let twoKeyFirmware = 29
     static let directMouse = "D2", directTouch = "D0"

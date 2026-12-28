@@ -354,7 +354,8 @@ do {
     let pair = ["bottom-left":"D9","bottom-right":"D7"]
     let four = pair.merging(["top-left":"D6","top-right":"D8"]) { a, _ in a }
     precondition(WandSenseRoleRouter(firmware:28).layout == nil)
-    precondition(WandSenseRoleRouter(firmware:100).layout?.positions == pair)
+    precondition(WandSenseRoleRouter(firmware:30).layout?.positions == pair)
+    precondition(WandSenseRoleRouter(firmware:31).layout == nil && WandSenseRoleRouter(firmware:100).layout == nil)
     precondition(WandSenseSpeechButtons.bottomRightPin(firmwareNumber:29) == .d7)
     let older = WandSenseKeyLayout(firmware:28,positions:four)!
     precondition(WandSenseRoleRouter(firmware:29,layout:older).layout?.positions == pair)
@@ -536,4 +537,39 @@ do {
     transport.cancelSpeechPress()
     precondition(transport.speech(down:true) && transport.speech(down:false))
     precondition(packets.map{$0["phase"] as? String} == ["down","cancel","down","up"])
+}
+
+do {
+    var unknown=WandSenseRoleRouter(firmware:31)
+    precondition(unknown.layout==nil && unknown.hudPin==nil && unknown.speechPin==nil)
+    precondition(unknown.frame(7)==0)
+    for bits in ["1:0","0:1","1:2"] {
+        let input="in D9="+bits+" D7="+bits+" D8="+bits
+        precondition(unknown.observe(input,at:1).isEmpty && unknown.appHUDSteps(input,at:1).isEmpty)
+    }
+    for code in ["------","2a47aa","2a47x-","2a-748","2a47", "2a47811"] {
+        precondition(WandSenseKeyLayout(firmware:31,code:code)==nil)
+    }
+    for code in ["4a73--","a4731-","704a-1","70a412","70a14-","70a1-4"] {
+        let layout=WandSenseKeyLayout(firmware:31,code:code)!
+        let rest=layout.checkInputs()
+        precondition(rest.count==code.filter{$0 != "-"}.count)
+        let idle="in "+rest.map{"\($0.pin)=\($0.rest):0"}.joined(separator:" ")
+        for swapped in [false,true] {
+            var r=WandSenseRoleRouter(firmware:31,swapped:swapped,layout:layout)
+            precondition(r.frame(7)==1 && r.frame(0)==0 && r.keySteps(idle,at:0).isEmpty)
+            for (position,pin) in layout.positions {
+                let down=r.keySteps("in \(pin)=0:1",at:0.1)
+                precondition(down.count==1 && down[0].light==position)
+                precondition(down[0].mask==(pin==r.hudPin || position=="top-right" ? 2 : pin==r.speechPin ? 4 : 0))
+                precondition(r.keySteps("in \(pin)=1:2",at:0.2).last?.mask==0)
+            }
+            precondition(r.keySteps("in D5=0:1",at:0.3).isEmpty)
+        }
+        var touch=WandPointerInputPolicy()
+        touch.requiresTouch=true;touch.touchPin=layout.touch
+        let stamp=" t"+layout.touch.dropFirst()+"=120"
+        precondition(touch.observe("in "+layout.touch+"=1:1"+stamp,at:1) && touch.allowsPointer(at:1))
+        precondition(touch.observe("in "+layout.touch+"=0:2"+stamp,at:1.1) && !touch.allowsPointer(at:1.1))
+    }
 }

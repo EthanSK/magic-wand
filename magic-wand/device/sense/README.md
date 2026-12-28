@@ -3,9 +3,36 @@
 A separate hardware profile for the **original Seeed XIAO nRF52840 Sense** wand. The Puck.js
 profile, its firmware and its installed program are unchanged and remain the default.
 
-## Two-key grip
+## Flexible wiring from firmware 31
 
-Use firmware 29 with Receiver 1.3.100 or later for a new two-key build.
+Use Receiver 1.3.119 or later with the original XIAO nRF52840 Sense.
+Choose a separate exposed D0–D10 for each signal. Keep the two lower keys
+and any upper keys normally open to ground. The two-wire OP1 must be closed
+to ground at rest and open on press. Use a 3.3 V active-high touch output
+with a common ground. Do not share a pin with a bus or another output.
+The onboard IMU uses Wire1. D4/D5 are available here because external Wire
+is unused. The same applies to Serial1 on D6/D7 and SPI on D8–D10.
+See the [original Sense pinout](https://wiki.seeedstudio.com/XIAO_BLE/).
+
+Open **Set up buttons** with a separate mouse. Choose any upper keys.
+Start with all controls released. Touch lightly and lift, then click and
+release the OP1. Press each prompted key separately. Check the D numbers
+before saving. Run **Check buttons** and check motion separately. A change
+to the physical layout needs another setup, with no new firmware.
+
+The Wand owns the layout. Protocol 2 reports all eleven debounced levels
+and counts over USB or Bluetooth. An empty map allows diagnostics only.
+Setup starts with weak pull-downs to find driven touch, then switches the
+other pins to pull-ups. Both transports check release before saving.
+Bluetooth saves also require a fresh challenge and the board’s update key.
+Cancellation or disconnect restores the saved layout. Only assigned switch
+contacts wake a configured Wand. Before setup, a pin change can wake it.
+Use USB migration if old firmware sees rewired contacts as held.
+Earlier Receiver versions cannot use protocol 2.
+
+## Earlier two-key grip
+
+Firmware 29 and 30 use Receiver 1.3.100 or later for the fixed two-key build.
 Read the printed D labels on the original Sense. The left key (HUD) closes
 D9 to ground. The right key (speech) closes D7 to ground. Leave Swap off.
 The normally closed OP1 switch runs from D2 to ground and opens on press.

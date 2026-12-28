@@ -197,6 +197,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.119 (330) adds button setup for Sense firmware 31. Connect the keys, mouse switch and touchpad to separate pins from D0 to D10. Use Set up buttons to teach the Wand which is which.
 - Receiver 1.3.118 (329) fixes dragging a window on the first press when its title bar sits above a scrolling page. Hold the mouse button on the title bar, move the Wand and release to drop the window.
 - Receiver 1.3.117 (328) lets the recording flame bend back as you move and settle upright when you stop. Choose Magic Trail V11 for the previous flame.
 - Receiver 1.3.116 (327) adds It’s your bedtime in Magic Trail. The trail gradually dims for two hours before your bedtime in Agent Flow Settings. It stays at 30% until wake-up. Turn it off for your usual brightness.
@@ -429,7 +430,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.118 (329) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
+Receiver 1.3.119 (330) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

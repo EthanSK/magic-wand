@@ -324,6 +324,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var recordingBrightness = WandRecordingLight.defaultPeak
     var hasTouchRecenter=true, hasBetterDoubleTap=true, hasHUDRightClick=true, hasScreenshotTripleClick=true
     var hasPointerDuringHUD=false, hasSustainedScrolling=true
+    var wiringState=""
+    var wiringSaveID:String?
     var buttonCheck=WandButtonCheck()
     var buttonCheckTimer:Timer?
     var senseLatestInput:(text:String,time:Double)?
@@ -1047,7 +1049,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "touchFollow": ["required":pointerInputPolicy.requiresTouch && pointerInputPolicy.touchGateEnabled,"hasTouchReading":pointerInputPolicy.touched != nil,"touched":pointerInputPolicy.touched ?? false,"allowsPointer":pointerInputPolicy.allowsPointer(at:ProcessInfo.processInfo.systemUptime),"hasVerticalInversion":pointerInputPolicy.hasVerticalInversion],
             "keyPositions":senseRoleRouter.layout?.positions ?? [:],
             "speechInputs": ["hasBottomRightD6":senseRoleRouter.speechPin == "D6","hasWireSpeech":!senseRoleRouter.hasReplacementKeys,
-                "speechPin":senseRoleRouter.speechPin ?? "legacy","hudPin":senseRoleRouter.hudPin ?? "legacy"],
+                "speechPin":senseRoleRouter.speechPin ?? (flexibleWiring ? "unassigned":"legacy"),"hudPin":senseRoleRouter.hudPin ?? (flexibleWiring ? "unassigned":"legacy")],
             "motionSensor": isSense ? (senseInfo?.motion ?? false) : true,
             "ready": ready, "options":["controlVersion":controlVersion.rawValue,"flickScroll":flickScrollEnabled,"quietMouseHold":heldScroll.quietStopEnabled,"reviewAxisGestures":reviewAxisEnabled,"orientationCompensation":motionFilter.orientationCompensation], "recording":recording.isRecording,"deskSleeping":deskSleep.sleeping, "lightMode":lightMode, "accessibility": AXIsProcessTrusted(), "bluetoothAuthorization": CBCentralManager.authorization.rawValue,
             "reviewTrace":traceState,
@@ -1070,6 +1072,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let result=testNotificationResult {value["testNotification"]=result}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
         value["buttonCheck"]=buttonCheck.status
+        if flexibleWiring {
+            var pins=senseRoleRouter.layout?.positions ?? [:]
+            pins["mouse"]=senseRoleRouter.layout?.mouse
+            pins["touch"]=senseRoleRouter.layout?.touch
+            value["wiring"]=pins
+        }
         if isSense,let picker=try? JSONEncoder().encode(wandPicker) {
             value["wandSelection"]=try? JSONSerialization.jsonObject(with:picker)
         }

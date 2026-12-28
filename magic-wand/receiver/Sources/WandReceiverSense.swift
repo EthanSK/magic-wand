@@ -20,7 +20,10 @@ extension WandReceiver {
               !hudSession,!hudButtonHeld,!screenshotActive,!screenshot.ownsPointer,handwriting == nil,
               !heldScroll.active,!pointerRouter.mouseButtonHeld,!senseRoleRouter.hasHeldControls else{return false}
         if senseTransport == nil {return true}
-        guard ready,!restoring,!waitingForRelease else{return false}
+        guard ready,!restoring else{return false}
+        // No mapped outputs can cross a transport change in diagnostics.
+        if flexibleWiring && senseRoleRouter.layout == nil {return true}
+        guard !waitingForRelease else{return false}
         if (senseInfo?.update.firmwareNumber ?? 0)<WandSenseControlRoles.minimumFirmware {return true}
         return deskInputsAtRest && pointerInputPolicy.touched != true &&
             ProcessInfo.processInfo.systemUptime-(senseLatestInput?.time ?? -.infinity)<3
@@ -48,6 +51,7 @@ extension WandReceiver {
         if link.fixedID != nil {picker.note="The Receiver is configured for one specific Wand."}
         else if selectionLocked {picker.note="Finish the update before changing Wands."}
         else if link.switching {picker.note="Checking the selected Wand…"}
+        else if flexibleWiring && senseRoleRouter.layout==nil {picker.note="Set up buttons to start."}
         else if waitingForRelease {picker.note="Release the buttons and touchpad to start."}
         else if link.switchFailed {picker.note="Couldn’t connect. Restored your previous selection."}
         else if link.unavailablePorts>0 {picker.note="Checking USB. A busy or unidentified Wand can’t be selected."}
@@ -136,7 +140,9 @@ extension WandReceiver {
         batteryHistory.connect(board: info.id, wake: info.wake)
         if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
         let firmware=info.update.firmwareNumber ?? 0
-        waitingForRelease = firmware>=WandSenseControlRoles.minimumFirmware && (senseLink?.choices.count ?? 0)>1
+        wiringState=""
+        waitingForRelease = firmware>=WandSenseControlRoles.flexibleFirmware ||
+            (firmware>=WandSenseControlRoles.minimumFirmware && (senseLink?.choices.count ?? 0)>1)
         let layout=WandSenseKeyLayout.read(in:support,board:info.id,firmware:firmware)
         senseRoleRouter=WandSenseRoleRouter(firmware:firmware,layout:layout)
         senseSpeechButtons=WandSenseSpeechButtons() // Older three-button layouts only.
@@ -336,11 +342,19 @@ extension WandReceiver {
     func senseLine(_ line: WandSenseLine, _ arrival: Double) {
         if case .update(let reply) = line { senseUpdateReply(reply); return }
         guard let virtual = senseVirtual, let info = senseInfo else { return }
-        if waitingForRelease {
-            guard case .event(let text)=line,let firmware=info.update.firmwareNumber,
-                  WandButtonCheck.allAtRest(text,inputs:WandSenseControlRoles.checkInputs(firmware:firmware)) else{return}
-            waitingForRelease=false
-            status()
+        // A held or incorrectly wired key must never hide the raw inputs
+        // needed to fix it. Block desktop routing, not diagnostics or battery.
+        if case .event(let text)=line {
+            if flexibleWiring && receiveWiring(text) {return}
+            if text.hasPrefix("in ") {
+                observeButtonCheck(text,at:arrival)
+                if waitingForRelease,deskInputsAtRest,!learningWiring,
+                   !flexibleWiring || (!wiringState.isEmpty && senseRoleRouter.layout != nil) {
+                    waitingForRelease=false
+                    status()
+                }
+                if waitingForRelease || learningWiring {log("SENSE_EVENT",text);return}
+            }
         }
         switch line {
         case .frame(let frame):
@@ -387,7 +401,7 @@ extension WandReceiver {
                                              "recording":recording,"hud":hud,
                                              "pointerPath":pointerPath,"lateDropped":lateDropped]]
             }
-            guard let steps = senseSession.accept(frame, arrival: arrival) else { return }
+            guard !waitingForRelease,!learningWiring,let steps = senseSession.accept(frame, arrival: arrival) else { return }
             if senseSession.renewedMouseHold && heldScroll.restartPageAfterLostRelease(now:arrival) {
                 log("SCROLL_RESTART", "fresh press while page held")
             }
@@ -504,7 +518,6 @@ extension WandReceiver {
             }
         case .event(let text):
             if op1Aim != nil {observeOP1(report:text,at:arrival)}
-            observeButtonCheck(text,at:arrival)
             var wasCircle=senseRoleRouter.circleDown
             let writingPair = writingChord(text,at:arrival)
             let allowShortcut = writingPair ||
@@ -693,6 +706,9 @@ extension WandReceiver {
     }
 
     var motionNotice:String? {
+        if flexibleWiring && senseRoleRouter.layout==nil && !buttonCheck.active {
+            return "Choose Set up buttons to match the wires on this Wand."
+        }
         guard isSense,ready,!restoring,waitingForFirstCalibration() else{return nil}
         if buttonCheck.active {return "Motion needs calibration. Finish the button check first."}
         if recording.isRecording {return "Motion needs calibration. Calibration starts after recording."}

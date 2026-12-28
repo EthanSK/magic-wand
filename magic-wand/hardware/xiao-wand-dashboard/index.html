@@ -232,7 +232,9 @@
 <p id="motion-notice" class="notice" role="status"></p>
 <section id="setup-options" class="panel" hidden aria-labelledby="setup-title">
   <h2 id="setup-title">Set up buttons</h2>
-  <p>Start with bottom left, the mouse button and bottom right. You’ll also check touch. Wand actions pause during setup.</p>
+  <p id="setup-flexible" hidden>Start with the touchpad, then the mouse button and keys. Use any D pin from D0 to D10 once. Wand actions pause during setup.</p>
+  <label id="setup-optional" hidden>Top keys <select id="setup-upper"><option value="three">None</option><option value="left">Top left</option><option value="right">Top right</option><option value="five">Both</option></select></label>
+  <p id="setup-old">Start with bottom left, the mouse button and bottom right. You’ll also check touch. Wand actions pause during setup.</p>
   <label><input id="setup-top" type="checkbox" autocomplete="off"> Include the two top keys</label>
   <p id="setup-note"></p>
   <div class="actions"><button id="setup-start" class="primary">Start setup</button><button id="setup-close">Cancel</button></div>
