@@ -2737,8 +2737,8 @@ final class WandSustainedScroll {
     private(set) var usedSmallPage=false
     // Keep the usual first line, gain and continuation. No additional
     // speed mode: this only recovers the first, previously missed stroke.
-    func acceptSmallPage() {
-        guard !hasSmoothPageScroll,hasConfirmedPage,hasScrollDirectionLock,
+    func acceptSmallPage(afterHold:Bool=false) {
+        guard !hasSmoothPageScroll,(hasConfirmedPage || afterHold),hasScrollDirectionLock,
               summary.strokes==0,smallPage.clear(tuning.slowStartTravel) else{return}
         usedSmallPage=true;establishingReference=true
         moving=false;stroking=true;directionX=0;directionY=smallPage.y<0 ? -1:1
@@ -3612,11 +3612,13 @@ final class WandHeldScroll {
     private var lastPage:(time:Double,sign:Double)?
     private var recentPageSign=0.0
     private(set) var wheelTicks=0
-    private var shortPageEligible:Bool {
-        active && sustaining && hasContextualMouseHold && hasPageTarget && scrollable &&
+    private var heldPageEligible:Bool {
+        active && sustaining && hasContextualMouseHold && scrollable &&
             !dragging && !resolving && !directPage && !sustained.hasSmoothPageScroll &&
             sustained.hasScrollDirectionLock
     }
+    private var shortPageEligible:Bool {heldPageEligible && hasPageTarget}
+    private var allowsUnknownSmallPageAfterHold:Bool {hasEarlyRecognition && activeEarlyScrollVersion != 1}
 
     // A recognised page scroll must not arm tap-then-hold drag. In a series
     // of little scrolls a 165 ms stroke can finish before the 180 ms check.
@@ -3630,12 +3632,13 @@ final class WandHeldScroll {
                 lastPage=(now,sustained.velocityY>0 ? 1:-1)
             }
         }
-        guard shortPageEligible,!moved,!hasEarlyScroll,!stale(now:now),now>=started else{return 0}
+        guard heldPageEligible,!moved,!hasEarlyScroll,!stale(now:now),now>=started else{return 0}
         let held=duration ?? elapsed(now:now)
-        let repeating=hasEarlyRecognition && activeEarlyScrollVersion != 1 && held>=0.12 && held<holdSeconds &&
+        let repeating=hasPageTarget && hasEarlyRecognition && activeEarlyScrollVersion != 1 && held>=0.12 && held<holdSeconds &&
             sustained.repeatsPage(sign:recentPageSign)
-        guard repeating || (held>=holdSeconds && qualified(now:now)) else{return 0}
-        sustained.acceptSmallPage()
+        let heldPage=held>=holdSeconds && qualified(now:now) && (hasPageTarget || allowsUnknownSmallPageAfterHold)
+        guard repeating || heldPage else{return 0}
+        sustained.acceptSmallPage(afterHold:heldPage && allowsUnknownSmallPageAfterHold)
         // A release may land between qualification and the first wheel tick.
         // Pay only the missing initial line. Never flush an existing scroll,
         // a horizontal gesture, a direct trial, or an interrupted hold.
@@ -3832,7 +3835,14 @@ final class WandHeldScroll {
         // Before the hold deadline, a flick opens only its own axis.
         // A horizontal swipe never authorizes an early page step.
         let beforeHold = !qualified(now:now)
-        if !beforeHold && shortPageEligible && !moved {sustained.acceptSmallPage()}
+        // Ethan's unknown-target fallback is still scrolling after the normal
+        // hold. An AX miss must not discard the same deliberate small stroke
+        // that a known page accepts. Early flicks and short repeats still need
+        // positive page evidence; the original trial keeps its old threshold.
+        // Found and fixed by GPT-6.1 Sol.
+        if !beforeHold && heldPageEligible && !moved && (hasPageTarget || allowsUnknownSmallPageAfterHold) {
+            sustained.acceptSmallPage(afterHold:allowsUnknownSmallPageAfterHold)
+        }
         if beforeHold {
             guard hasEarlyRecognition else{return (0,0)}
             let sideways=earlyIntent.horizontal && sustained.nativeSwipe

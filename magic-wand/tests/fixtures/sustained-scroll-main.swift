@@ -1,8 +1,7 @@
-import Foundation
-
 // Control V3 held-scroll motion profiles, run through sustained-scroll-sim.swift on the
 // actual WandHeldScroll controller. The hand motion is synthetic: these checks are
 // deterministic regression evidence, not physical acceptance of the wand's feel.
+import Foundation
 
 // These profiles check the shared stroke classifier and curve identically on both
 // axes. The horizontal-only gain scales only a horizontal output's magnitude; its
@@ -339,6 +338,71 @@ for horizontal in [false,true] {
         t+=0.01
     }
 }
+// An unknown AX result is still a scroll fallback after the ordinary hold.
+// Assert actual wheel output: checking only scrollable=true concealed this bug.
+// Before the hold, uncertain pages must retain the existing tap/drag boundary.
+// Found and fixed by GPT-6.1 Sol.
+func unknownPageProfile(hz:Int,sign:Double=1,confirmed:Bool=false,early:Bool=true,version:Int=0,kind:Int=0,answer:Bool=true)->(before:Int,after:Int) {
+    let hold=WandHeldScroll();hold.hasScrollDirectionLock=true
+    hold.hasEarlyRecognition=early;hold.earlyScrollVersion=version
+    hold.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    if answer {check(hold.setTarget(scrollable:true,now:0.004,confirmedPage:confirmed),"target reply admitted")}
+    var before=0,after=0
+    for i in 1...hz/2 {
+        let t=Double(i)/Double(hz),dt=1/Double(hz)
+        var x=0.0,y=0.0
+        switch kind {
+        case 0:y=t<=0.12 ? sign*3:0
+        case 1:y=0.2
+        case 2:y=i%2==0 ? 4:-4
+        case 3:y=i==5 ? 100:0
+        case 4:x=t<=0.12 ? 3:0
+        case 5:x=t<=0.12 ? 3:0;y=x
+        default:break
+        }
+        hold.confirmHeld(now:t);hold.settleTarget(now:t)
+        _=hold.sample(x:x,y:y,dt:dt,now:t)
+        let output=hold.continuation(now:t)
+        if t<hold.holdSeconds {before+=abs(Int(output.x))+abs(Int(output.y))}
+        else {after+=Int(output.y);check(output.x==0,"gentle page never opens a horizontal gesture")}
+    }
+    check(hold.continuation(now:1.31)==(0,0),"stale gentle fallback stops")
+    _=hold.end(now:0.5)
+    check(hold.continuation(now:0.51)==(0,0),"released gentle fallback stops")
+    return(before,after)
+}
+for hz in [104,240] {for sign in [-1.0,1.0] {
+    let known=unknownPageProfile(hz:hz,sign:sign,confirmed:true)
+    for version in [0,2] {
+        let unknown=unknownPageProfile(hz:hz,sign:sign,version:version)
+        check(unknown.before==0,"unknown page waits for ordinary hold")
+        check(Double(unknown.after)*sign>0,"unknown gentle hold emits real wheel output")
+        check(unknown.after==known.after,"equal held movement works with and without AX confirmation")
+    }
+    check(unknownPageProfile(hz:hz,sign:sign,early:false).after==0,"early recognition Off preserves old threshold")
+    check(unknownPageProfile(hz:hz,sign:sign,version:1).after==0,"strong flick preview preserves old threshold")
+    check(Double(unknownPageProfile(hz:hz,sign:sign,answer:false).after)*sign>0,"unanswered AX probe settles into working scroll fallback")
+}}
+// Release can land after qualification but before the next continuation tick.
+// The fallback owes one first line once; an earlier tap still owes none.
+// Found and fixed by GPT-6.1 Sol.
+for end in [0.219,0.221,0.239] {
+    let hold=WandHeldScroll();hold.hasScrollDirectionLock=true
+    hold.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    _=hold.setTarget(scrollable:true,now:0.004,confirmedPage:false)
+    for i in 1...21 {
+        let t=Double(i)/100;hold.confirmHeld(now:t);_=hold.sample(y:i<=12 ? 3:0,dt:0.01,now:t)
+    }
+    hold.settleTarget(now:end)
+    let paid=hold.finishPage(now:end,duration:end)
+    check(end<0.22 ? paid==0:paid>0,"unknown gentle release respects hold and first tick")
+    check(hold.finishPage(now:end,duration:end)==0,"release cannot pay the first line twice")
+}
+for kind in 1...6 {
+    let noise=unknownPageProfile(hz:104,kind:kind)
+    check(noise.before==0 && noise.after==0,"unknown page rejects noise, knock, sideways and diagonal kind \(kind)")
+}
+
 precondition(WandControlVersion.read(3) == .sustainedV3)
 
 if failures.isEmpty {

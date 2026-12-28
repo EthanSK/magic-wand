@@ -185,16 +185,17 @@ do {
 for hz in [100.0,104,167,208,416] {
  for sign in [-1.0,1.0] {
   for rate in [3.9,5.9,6.1,7.5] {
-   for mode in ["page","repeated","noise","drag","unconfirmed","tap","late","end","disabled"] {
+   for mode in ["page","repeated","noise","drag","unconfirmed","tap","late","end","disabled","earlyOff","oldFlick"] {
     let c=WandHeldScroll()
     c.sustained.hasSmoothing=false;c.hasScrollDirectionLock=mode != "disabled"
+    c.hasEarlyRecognition=mode != "earlyOff";c.earlyScrollVersion=mode=="oldFlick" ? 1:0
     c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
     let duration=mode=="tap" ? 0.165 : mode=="repeated" ? 1.366 : mode=="end" ? 0.231:0.271
     var sent=0
     for i in 1...Int(duration*hz) {
         let now=Double(i)/hz
         if c.resolving && now>=(mode=="late" ? 0.24:0.012) {
-            _=c.setTarget(scrollable:mode != "drag",now:now,confirmedPage:mode != "unconfirmed")
+            _=c.setTarget(scrollable:mode != "drag",now:now,confirmedPage:!["unconfirmed","earlyOff","oldFlick"].contains(mode))
         }
         c.settleTarget(now:now);c.confirmHeld(now:now)
         let start=mode=="repeated" ? 0.82:0.05
@@ -204,13 +205,17 @@ for hz in [100.0,104,167,208,416] {
         if mode != "end" && i%max(1,Int(hz/50))==0 {
             let out=c.continuation(now:now)
             expect(out.x==0 && Double(out.y)*sign>=0,"no unwanted direction")
+            if ["unconfirmed","late","earlyOff","oldFlick"].contains(mode) && now<c.holdSeconds {expect(out==(0,0),"uncertain target cannot steal a tap")}
             sent+=Int(abs(out.y))
         }
     }
     let final=c.finishPage(now:duration,duration:duration)
     if sent>0 {expect(final==0,"never double-pay")}
     sent+=Int(abs(final))
-    expect((sent>0)==["page","repeated","end"].contains(mode),"short stroke "+mode+" "+String(hz)+" / "+String(rate))
+    // Unknown and timed-out probes keep the normal held-scroll fallback;
+    // Off and the original flick preview retain their earlier threshold.
+    // Found and fixed by GPT-6.1 Sol.
+    expect((sent>0)==["page","repeated","end","unconfirmed","late"].contains(mode),"short stroke "+mode+" "+String(hz)+" / "+String(rate))
    }
   }
   // A repeated 165 ms page stroke is not a stationary tap before a drag.
