@@ -206,6 +206,8 @@ struct WandSettingsView: View {
             toggle(.pointerTrail, "Show trail", facts.recordingFire
                    ? "Move the Wand to leave a trail of light. While Agent Flow records, the fire follows your pointer, even without a Wand."
                    : "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
+            toggle(.bedtimeTrail, "It’s your bedtime",
+                   "Magic Trail starts to dim two hours before the bedtime you set in Agent Flow. It reaches 30% at bedtime and returns to your usual brightness at wake-up. Without a saved bedtime, or with this off, the trail stays as you set it. Your pointer moves just the same.")
             WandTrailRack(model: model, on: on)
             toggle(.spellStats, "Show spell stats",
                    "Draw circles to see frame rate and timing in the corner. CPU covers the whole Receiver. GPU time covers the Metal spell only.")

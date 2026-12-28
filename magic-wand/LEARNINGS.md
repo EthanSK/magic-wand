@@ -1,5 +1,12 @@
 # Verified lessons
 
+## 2026-12-28 — Bedtime and Magic Trail
+
+Use the shared schedule’s dated interval. The switch for muting speech is
+independent. Apply the light level to the trail layer when a pane appears
+or a setting changes. The spell readout sits outside the dimmed layer.
+Check the first stroke after changing presets and after crossing displays.
+
 ## 2026-12-27 — Short scroll attempts and fine corrections
 
 - Compare three independent signals when a short hold misses a scroll. A hit on an Accessibility scroll area can qualify for early scrolling. A missing or stale answer still permits ordinary scrolling. Wheel events posted to macOS cannot establish whether the app moved its content. Keep any second page lookup within the first deadline and require the same process and the same active hold.

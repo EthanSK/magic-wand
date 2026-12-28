@@ -24,6 +24,12 @@ export const stories = {
     ['Watch the colours spread.','hold','aim'],
     ['Drag to stay here and play.','point','aim'],
   ],
+  'bedtime-trail': [
+    ['Two hours before bed, move the Wand.', 'point', 'aim'],
+    ['The glow gradually softens.', 'slow', 'aim'],
+    ['At bedtime the trail stays at 30%.', 'hold', 'aim'],
+    ['At wake-up your usual brightness returns.', 'point', 'light'],
+  ],
   'spell-stats': [
     ['Move the pointer.','point','aim'],
     ['Draw circles to cast a spell.','point','aim'],

@@ -147,6 +147,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private lazy var singleTrail=WandPointerTrail(single:true)
     private lazy var travellingTrail=WandPointerTrail(travelling:true)
     var trailMix = WandTrailMix()
+    // Schedule lookups never run on the pointer lane. Publish only the visual
+    // multiplier to Debug, never bedtime, wake-up time or the contents of the file.
+    private var bedtimeLevel: Float?
+    private lazy var bedtimeLight = WandTrailBedtime { [weak self] level in
+        WandInputLane.shared.async { [weak self] in
+            guard let self, self.debugControlFlags[.bedtimeTrail] == true,
+                  let active = WandPointerEffects.sink as? WandPointerTrail else { return }
+            self.bedtimeLevel = level
+            DispatchQueue.main.async { active.setBedtimeIntensity(level ?? 1) }
+            self.status()
+        }
+    }
     private var trailActivation: NSObjectProtocol?
     private var lastActivePID: pid_t?
     var nativeScroll=WandNativeScrollGesture()
@@ -631,7 +643,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldExit != debugControlFlags[.writingDoubleClickExit] {
@@ -981,6 +993,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             WandPointerEffects.sink?.reset()
             WandPointerEffects.sink = selected
         }
+        let dim = selected != nil && debugControlFlags[.bedtimeTrail] == true
+        if !dim { bedtimeLevel = nil }
+        bedtimeLight.setEnabled(dim)
+        if let selected {
+            let level = bedtimeLevel ?? 1
+            DispatchQueue.main.async { selected.setBedtimeIntensity(level) }
+        }
         refreshTrailPresence()
     }
 
@@ -1045,6 +1064,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "hasDoubleClickHoldScroll":pointerInputPolicy.hasNativeMouseDrag && !hasContextualMouseHold,
             "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
+        if let bedtimeLevel { value["bedtimeTrailPercent"] = Int((bedtimeLevel * 100).rounded()) }
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let result=testNotificationResult {value["testNotification"]=result}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}

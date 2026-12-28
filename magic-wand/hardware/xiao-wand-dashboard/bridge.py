@@ -528,6 +528,9 @@ class ActionControl:
         # Found and fixed by GPT-6.1 Sol.
         if age < -2:return None
         result={'ageSeconds':max(0,age),'device':status.get('device') if status.get('device') in ('sense','puck') else None}
+        # The trail level is enough for the preview. Never expose sleep times.
+        level=status.get('bedtimeTrailPercent')
+        if type(level) is int and 0<=level<=100:result['bedtimeTrailPercent']=level
         positions=status.get('keyPositions')
         if (isinstance(positions,dict) and (len(positions)==4 or set(positions)=={'bottom-left','bottom-right'}) and all(
                 key in ('top-left','top-right','bottom-left','bottom-right') and

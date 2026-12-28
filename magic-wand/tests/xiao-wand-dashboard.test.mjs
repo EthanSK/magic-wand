@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,3).map(f=>f.id),['free-aim','ink-reader','ink-exit']);
+ assert.deepEqual(pins.slice(0,4).map(f=>f.id),['bedtime-trail','free-aim','ink-reader','ink-exit']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,10).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,11).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -163,7 +163,9 @@ test('battery at the top shows only the receiver estimate, its age or unknown',(
  assert(batteryLive(live,true)&&!batteryLive(live,false)&&!batteryLive({...live,ageSeconds:301},true)&&!batteryLive(null,true));
  // “24 hours” selects a history range. It never predicts runtime.
  const summary=html.replace(/data-hours="(24|72)"/g,'').replace('>24 hours<','>History<');
- assert(!/hours|remaining/i.test(app+model+summary),'no runtime is invented');
+ // The two-hour bedtime fade, like the history range, is a duration the user chose.
+ const withoutBedtime=model.replaceAll(/two hours before (?:your (?:saved|usual) bedtime|bed)/g,'');
+ assert(!/hours|remaining/i.test(app+withoutBedtime+summary),'no runtime is invented');
 });
 
 // Ethan's 100 mAh pack (prototypes/sense-r58.json → battery). The page shows the
@@ -682,7 +684,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['free-aim','ink-reader','ink-exit','nearest-hud','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1269,7 +1271,7 @@ test('Smooth HUD selection only animates the outline and leaves the chosen sensi
 });
 
 test('every flag states what changes in Pinned and More, including mixed changes',()=>{
- const visual=new Set(['spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
+ const visual=new Set(['bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
  const both=new Set(['hud-follow-up','move-hud','shot-cursor']);
  for(const f of receiverFeatures(null).flags){
    assert.deepEqual(f.impact,both.has(f.id)?['Visual','Behaviour']:visual.has(f.id)?['Visual']:['Behaviour'],f.id);

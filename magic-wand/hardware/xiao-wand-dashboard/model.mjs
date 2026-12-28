@@ -172,6 +172,7 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798416943, 'bedtime-trail'],
   [1798405800, 'nearest-hud'],
   [1798405300, 'spell-stats'],
   [1798337820, 'outer-levels cinematic-spells nature-trail trail-transitions'],
@@ -236,6 +237,7 @@ const establishedFlags=new Set((
 // Classify the feature itself, independently of its placement or trial status.
 const visual=['Visual'],behaviour=['Behaviour'],both=['Visual','Behaviour'];
 const visualChanges=new Set([
+  'bedtime-trail',
   'spell-stats',
   'outer-levels','cinematic-spells','nature-trail','trail-transitions',
   'pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice',
@@ -255,6 +257,7 @@ export function impactHint(flag,kind){
   return [kind+' · '+flag.name,kind==='Visual'?'Only what you see changes. The controls work the same way.':'This changes how the Wand works.',flag.note];
 }
 const experiments={
+  'bedtime-trail':'Try switching this off in the two hours before bed. If you find the dimmer trail harder to follow, leave it off.',
   'live-voice':'While recording, speak quietly and then louder. Compare the red light and the flames.',
   'voice-notice':'If Agent Flow is closed, press the speech button. A notice tells you how to try again.',
   'nearest-hud':'Start towards the top item. Lean slightly towards the next one just as you reach the ring. Compare the first choice with this off and on.',
@@ -457,6 +460,7 @@ const purposes=Object.freeze({
   "live-voice":"A quiet part of a recording could leave the red light appearing almost still. You wanted the light and fire to respond as you speak.",
   "voice-notice":"Several button presses during an Agent Flow update gave no sign that recording had not started.",
   'outer-levels':'Explore the space outside the universe without leaving a scene while you play.',
+  'bedtime-trail':'Keep the glow gentle while you wind down for bed.',
   'spell-stats':'See how smoothly a spell runs without looking away from it.',
   'cinematic-spells':'Light a storm, a solar system or a forest as you draw. Magic Trail V10 adds depth only while recording.',
   'nature-trail':'See the same green vines on the wheel and the trail.',
@@ -490,6 +494,7 @@ const decisionHistory=Object.freeze({
   'live-voice':['27 Dec 2026 · You asked for an optional link to the recording volume in Agent Flow.'],
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
   'outer-levels':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. Explore the space outside the universe without leaving a scene while you play.'],
+  'bedtime-trail':['28 Dec 2026 · On by default. You wanted a gentle change over the two hours before your usual bedtime.'],
   'spell-stats':['27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
   'cinematic-spells':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
   'nature-trail':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See the same green vines on the wheel and the trail.'],
@@ -768,7 +773,7 @@ export function resetHint(settings,flags){
 
 export function switchHint(flag){
   const choice=flag.selected===true?'On':flag.selected===false?'Off':'Waiting for the receiver';
-  return [flag.name+' · '+choice,'The outline keeps the graph live. Only the switch changes this setting.',flag.reason,flag.sessionOnly?'This change lasts until you reset the session or restart the Receiver.':'',
+  return [flag.name+' · '+choice,'The outline keeps the graph live. Only the switch changes this setting.',flag.id==='bedtime-trail'&&flag.processingPath,flag.reason,flag.sessionOnly?'This change lasts until you reset the session or restart the Receiver.':'',
     'Decision history',...(decisionHistory[flag.id]??['No earlier decision recorded.'])].filter(Boolean);
 }
 
@@ -790,6 +795,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "holdingStillDetection": "You can start slowly, even with a little wobble. Once you’re moving, the Wand follows how far you get, even around a bend. It settles when you stop or wobble around one spot. The last 60 ms help the Wand decide, with no extra wait to keep going. Movements smaller than a pixel can add up. Off lets hand wobble through too.",
   "pointerFiltering": "It follows the direction you’re aiming and softens movement across it. You can still turn quickly. Switch it off to use the individual controls, including Pointer smoothing.",
   'outerLevels':'The sky only advances during a steady hold. Dragging resets the hold. The extra scenes run in Debug.',
+  'bedtimeTrail':'Magic Trail gradually dims over the two hours before your saved bedtime in Agent Flow Settings. It reaches 30% at bedtime and stays there until your wake-up time. Turn it off to get your usual brightness back. Without a saved schedule, nothing changes. Speech can stay on. Your pointer speed and trail settings stay the same.',
   'spellStats':'Draw circles to see trail frames per second, average preparation time, the longest frame gap and gaps over 25 ms. Receiver CPU includes all its work and can exceed one core. Metal shows its own frame rate and the last measured GPU time. These figures don’t measure display delay.',
   'cinematicSpells':'Metal draws the scene on a separate queue. Your circles set its angle and size. If Metal is unavailable, the original spell stays visible.',
   'natureTrail':'The Receiver grows leaves on the trail. Agentic Mouse draws ivy around the HUD. The cards keep their usual positions.',
@@ -961,7 +967,7 @@ export function receiverFeatures(actions,ageMs=0){
     const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
-  const keys={'nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+  const keys={'bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
@@ -974,6 +980,7 @@ export function receiverFeatures(actions,ageMs=0){
     const reason=!available?'Waiting for the receiver':!live?'Applies when the Wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
       !sense&&inactive?'This feature needs a Sense Wand.':
       !direct&&directControls.includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
+      id==='bedtime-trail'&&inactive?(noTrail?'Turn on Magic Trail.':'Set your bedtime and wake-up time in Agent Flow Settings.'):
       id==='spell-stats'&&inactive?'Turn on Magic Trail and choose Latest, V9 or V10 to cast spells.':
       ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose Latest or V10.':
       id==='landing-aim'&&inactive?(facts.pointerFiltering||control.values?.pointerFiltering?'Turn off Pointer filtering to use the direct pointer controls.':'Turn on Speed response first.'):
@@ -1080,6 +1087,11 @@ export function receiverFeatures(actions,ageMs=0){
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll in smaller steps at low speed. This takes over from Speed up or slow down in the same direction.',!pageScrolling||handScroll),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Averages the whole movement. The pointer can follow a little behind your hand. Turning on Pointer filtering replaces this setting.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Splits each movement into smaller steps. The pointer can feel a little behind.',!direct||playback),
+    flag('bedtime-trail','It’s your bedtime',facts?.settings?.values?.bedtimeTrail,
+      facts?.settings?.values?.bedtimeTrail===true&&Number.isInteger(facts?.bedtimeTrailPercent)
+        ? 'Magic Trail is at '+facts.bedtimeTrailPercent+'% of your usual brightness.'
+        : 'Let Magic Trail dim as bedtime approaches.',
+      noTrail||facts?.settings?.values?.bedtimeTrail===true&&!Number.isInteger(facts?.bedtimeTrailPercent)),
     flag('spell-stats','Show spell stats',facts?.settings?.values?.spellStats,'Draw circles to see the frame rate and timing in a corner of the screen.',noTrail||![0,9,10].includes(trailPreview)),
     flag('outer-levels','Beyond the white room',facts?.settings?.values?.outerLevels,'Hold still in the Debug sky to travel beyond the white room. Move to play where you are.',!sense),
     flag('cinematic-spells','Cinematic spells',facts?.settings?.values?.cinematicSpells,'Draw three circles or two figure eights for a storm. Record for a solar system or open the HUD with Nature trail on for a living forest.',noStoryOptions),

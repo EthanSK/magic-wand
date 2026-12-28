@@ -264,6 +264,20 @@ function capture(c,effect,t,id,action){
 
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
+  if(id==='bedtime-trail'){
+    // Compress two hours into one beat. Keep the pointer itself at full contrast.
+    const light=effect==='light'?1:action==='hold'?.3:action==='slow'?1-.7*u:1;
+    const path=s=>[69+336*s,252+44*Math.sin(s*7.5)];
+    const at=.55+.43*u, start=at-.52;
+    c.save();
+    c.globalAlpha=light;
+    trail(c,at,path,'#3965ff40',33,start);
+    trail(c,at,path,'#538aff',11,start);
+    trail(c,at,path,cyan,4,start);
+    c.restore();
+    pointer(c,...path(at));
+    return;
+  }
   if(id==='outer-levels'||id==='cinematic-spells'||id==='spell-stats'){
     const deep=id==='outer-levels';
     dot(c,240,250,117,deep?white:'#000');

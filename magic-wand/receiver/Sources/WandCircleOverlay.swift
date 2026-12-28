@@ -754,6 +754,16 @@ final class WandPointerTrail {
 
     // Main thread only.
     private var glass: [Glass] = [], active = 0, timer: Timer?
+    private var bedtime: Float = 1
+    /// How bright the light is, from 1 in the day down to 0.3 at bedtime. The host works out when.
+    /// Call it on the main queue. It never wakes the trail or draws a frame, and nothing on the
+    /// input lane or in a frame reads it. — Claude Opus 5.6
+    func setBedtimeIntensity(_ factor: Float) {
+        let level = factor.isFinite ? min(1, max(0.3, factor)) : 1
+        guard level != bedtime else { return }
+        bedtime = level
+        glass.forEach { $0.dim(to: level) }
+    }
     private var nodes: [Node] = [], drops: [Drop] = [], ring: (at: CGPoint, age: Double)?
     private var head = CGPoint.zero, laid = CGPoint.zero, heading = CGVector.zero, course: CGVector?
     private var energy: CGFloat = 0, travel: CGFloat = 0, shed: CGFloat = 0, residue: CGFloat = 0
@@ -1147,7 +1157,7 @@ final class WandPointerTrail {
         if anchored && !preparedDisplays { cacheDisplays() }
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        if glass.isEmpty { glass = [Glass(), Glass()]; glass.forEach { $0.colour(Self.palette(style), fade: false) } }
+        if glass.isEmpty { glass = [Glass(light: bedtime), Glass(light: bedtime)]; glass.forEach { $0.colour(Self.palette(style), fade: false) } }
         clock = ProcessInfo.processInfo.systemUptime; quiet = 0
         // A plain timer. A display link can pause for a covered window and leave a streak stuck.
         let hz = anchored ? min(120, max(60, NSScreen.screens.map { $0.maximumFramesPerSecond }.max() ?? 60)) : 60
@@ -1567,7 +1577,7 @@ final class WandPointerTrail {
             else if let spare = glass.first(where: { candidate in
                 !candidate.live && !displays.contains(where: { $0.rect == candidate.screen })
             }) { pane = spare }
-            else { pane = Glass(); glass.append(pane) }
+            else { pane = Glass(light: bedtime); glass.append(pane) }
             pane.place(area,on:area,top:displayTop,scale:display.scale)
             pane.prepareInk()
             pane.clear()
@@ -1592,7 +1602,7 @@ final class WandPointerTrail {
             if let pane = glass.first(where: { ($0.live || preparedDisplays) && $0.screen == display.rect }) {
                 pane.markActive(now); continue
             }
-            if glass.allSatisfy({$0.live}) {glass.append(Glass())}
+            if glass.allSatisfy({$0.live}) {glass.append(Glass(light: bedtime))}
             guard let pane = glass.first(where: {!$0.live}) else {continue}
             pane.place(display.rect, on:display.rect, top:displayTop, scale:display.scale)
             pane.lastSeen = now
@@ -1835,9 +1845,43 @@ final class WandPointerTrail {
             ink?.show(frame,scale:mask.contentsScale)
         }
         private let shade = CAShapeLayer(), rim = CAShapeLayer(), glint = CAShapeLayer(), ring = CAShapeLayer()
-        private(set) var frame = CGRect.null, screen = CGRect.null, live = false
+        private(set) var frame = CGRect.null, screen = CGRect.null
+        private(set) var live = false {
+            didSet { if live && !oldValue { settle(fading: false) } }
+        }
 
-        init() {
+        // Bedtime. Everything any version draws hangs from `world`, and the spell's readings hang
+        // beside it, so one number here dims all of the light and none of the words.
+        //
+        // The number is handed down to each shape. Fading them as one group would need a picture
+        // of its own as big as the screen, on every frame. Handing it down also looks right: the
+        // wide glow goes first, and where the shapes overlap the thread of the stroke stays
+        // readable on a white page or a black one. — Claude Opus 5.6
+        private var light: Float
+        func dim(to level: Float) {
+            light = level
+            // A blank pane takes it when it next has something to show. Until then, touch nothing.
+            if live { settle(fading: true) }
+        }
+        private func settle(fading: Bool) {
+            guard world.opacity != light else { return }
+            let from = world.presentation()?.opacity ?? world.opacity
+            CATransaction.begin(); CATransaction.setDisableActions(true)
+            world.allowsGroupOpacity = false
+            world.opacity = light
+            if fading && abs(from - light) > 0.02 && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+                // Only the switch moves it this far at once. The window server runs the fade.
+                let ease = CABasicAnimation(keyPath: "opacity")
+                ease.fromValue = from
+                ease.duration = 0.8
+                ease.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                world.add(ease, forKey: "bedtime")
+            } else { world.removeAnimation(forKey: "bedtime") }
+            CATransaction.commit()
+        }
+
+        init(light: Float = 1) {
+            self.light = light
             panel.isOpaque = false; panel.backgroundColor = .clear; panel.hasShadow = false
             panel.ignoresMouseEvents = true; panel.hidesOnDeactivate = false; panel.isReleasedWhenClosed = false
             panel.animationBehavior = .none; panel.level = .statusBar

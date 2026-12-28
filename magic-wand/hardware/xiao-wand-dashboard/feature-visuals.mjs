@@ -160,6 +160,7 @@ export function chartDemand(){
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
   'outer-levels':['Beyond the white room','Hold still in the Debug sky to travel beyond the white room. Move to play where you are.'],
+  'bedtime-trail':['It’s your bedtime','See the same movement in daylight, near bedtime and after waking up.'],
   'spell-stats':['Show spell stats','Draw circles to see frame rate, timing and CPU use in the corner. Stop to clear the figures.'],
   'cinematic-spells':['Cinematic fire spell','Draw circles while recording to form a sun. Keep circling to pull it into a black hole.'],
   'nature-trail':['Realivy mode','Open the HUD and move the Wand to grow ivy along its path and around the wheel.'],
@@ -298,6 +299,7 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
+    case 'bedtime-trail':return [pointer,hand+' · The light changes with the time of day.'];
     case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'spell-stats': case 'cinematic-spells':return [hand,pointer];
     case 'landing-aim':return [hand,pointer+' · Watch the last few steps as your hand slows.'];
     case 'free-aim':case 'slow-aim':case 'stillness':return [pointer,hand+' · '+following+' · See the movement summary for readings held still.'];

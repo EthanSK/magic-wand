@@ -49,7 +49,7 @@ final class FakeOwner: WandSettingsOwner {
         case (.pointerAcceleration,.flag(let value)):settingsFacts.pointerAcceleration=value
         case (.heldScrollSmoothing,.flag(let value)):settingsFacts.heldScrollSmoothing=value
         case (.quietMouseHold,.flag(let value)):settingsFacts.quietMouseHold=value
-        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.movableHUD,.flag(let value)), (.writingScreenshots,.flag(let value)), (.smoothHUDSelection,.flag(let value)), (.nearestHUDSelection,.flag(let value)), (.heldShortcuts,.flag(let value)), (.landingAim,.flag(let value)), (.outerLevels,.flag(let value)), (.cinematicSpells,.flag(let value)), (.natureTrail,.flag(let value)), (.trailTransitions,.flag(let value)), (.writingDoubleClickExit,.flag(let value)), (.writingHistory,.flag(let value)), (.localInkReader,.flag(let value)), (.recordingLevel,.flag(let value)), (.speechUnavailable,.flag(let value)), (.freeAimCorrections,.flag(let value)), (.slowAimRecovery,.flag(let value)), (.customHUDAim,.flag(let value)), (.keepFollowUpsOpen,.flag(let value)), (.activityPulses,.flag(let value)), (.updateRoom,.flag(let value)), (.betterDoubleTap,.flag(let value)), (.relativeScrollBrake,.flag(let value)), (.clickAtPress,.flag(let value)), (.pointerTrail,.flag(let value)), (.spellStats,.flag(let value)), (.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
+        case (.swapBottomKeys,.flag(let value)),(.verticalInversion,.flag(let value)),(.touchRecenter,.flag(let value)),(.touchLight,.flag(let value)),(.layeredRecording,.flag(let value)),(.hudRightClick,.flag(let value)),(.automaticCalibration,.flag(let value)),(.singleHoldResize,.flag(let value)),(.op1Aim,.flag(let value)),(.nativeTripleClick,.flag(let value)),(.screenshotTripleClick,.flag(let value)),(.nativeScrollCurve,.flag(let value)),(.scrollDirectionLock,.flag(let value)),(.smoothPageScroll,.flag(let value)),(.finePageScroll,.flag(let value)),(.pointerPlayback,.flag(let value)),(.gyroRotation,.flag(let value)),(.upwardAim,.flag(let value)),(.headerDrag,.flag(let value)),(.controlDrag,.flag(let value)),(.notificationDrag,.flag(let value)),(.debugBeamDrag,.flag(let value)),(.earlyScroll,.flag(let value)),(.elevationGain,.flag(let value)),(.padFreeDoubleClick,.flag(let value)),(.screenshotCursor,.flag(let value)),(.screenshotPreview,.flag(let value)),(.rainbowScreenshot,.flag(let value)),(.circleScreenshot,.flag(let value)),(.movableHUD,.flag(let value)), (.writingScreenshots,.flag(let value)), (.smoothHUDSelection,.flag(let value)), (.nearestHUDSelection,.flag(let value)), (.heldShortcuts,.flag(let value)), (.landingAim,.flag(let value)), (.outerLevels,.flag(let value)), (.cinematicSpells,.flag(let value)), (.natureTrail,.flag(let value)), (.trailTransitions,.flag(let value)), (.writingDoubleClickExit,.flag(let value)), (.writingHistory,.flag(let value)), (.localInkReader,.flag(let value)), (.recordingLevel,.flag(let value)), (.speechUnavailable,.flag(let value)), (.freeAimCorrections,.flag(let value)), (.slowAimRecovery,.flag(let value)), (.customHUDAim,.flag(let value)), (.keepFollowUpsOpen,.flag(let value)), (.activityPulses,.flag(let value)), (.updateRoom,.flag(let value)), (.betterDoubleTap,.flag(let value)), (.relativeScrollBrake,.flag(let value)), (.clickAtPress,.flag(let value)), (.pointerTrail,.flag(let value)), (.bedtimeTrail,.flag(let value)), (.spellStats,.flag(let value)), (.hudColours,.flag(let value)), (.parkedHUDTouch,.flag(let value)),(.pointerDuringHUD,.flag(let value)),(.sustainedScroll,.flag(let value)),(.fractionalPointer,.flag(let value)),(.longGapProtection,.flag(let value)),(.buttonJoltGuard,.flag(let value)), (.dropJoltGuard,.flag(let value)), (.resumeHUDSelection,.flag(let value)), (.directScrolling,.flag(let value)), (.scrollBrake,.flag(let value)):settingsFacts.controlFlags[setting]=value
         default: fatalError("validation let a wrong type through")
         }
     }
@@ -176,7 +176,7 @@ for setting in [WandSetting.pointerSensitivity, .pointerFiltering, .tapToClick] 
 var fireFacts = puck.facts
 fireFacts.recordingFire = true
 let fire = WandSettingsState(facts: fireFacts)
-for setting in [WandSetting.pointerTrail, .trailMix, .trailLength, .cinematicSpells] {
+for setting in [WandSetting.pointerTrail, .trailMix, .trailLength, .cinematicSpells, .bedtimeTrail] {
     precondition(puck.unavailableReason(setting) == "Needs a Sense wand.", setting.rawValue)
     precondition(puck.sessionUnavailableReason(setting) != nil, setting.rawValue)
     precondition(fire.unavailableReason(setting) == nil, setting.rawValue)
@@ -432,6 +432,25 @@ _ = menuTitle.update(ready:true,paused:false,saveFailed:true)
 precondition(menuTitle.update(ready:true,paused:true) == "Connected · Wand actions paused")
 precondition(menuTitle.update(ready:false,paused:true) == "Connecting…")
 
+// Bedtime only changes the light. Compare a new install, a session preview,
+// a persistent opt-out and reset without altering any part of the user's mix.
+do {
+    let owner = FakeOwner(current), control = WandSettingsController(owner:owner)
+    precondition(WandSetting.bedtimeTrail.defaultFlag && control.state.flag(.bedtimeTrail))
+    let original = control.state
+    try control.change(.bedtimeTrail,.flag(false),scope:.session)
+    precondition(!control.state.flag(.bedtimeTrail) && owner.saved.isEmpty)
+    owner.settingsFacts = current  // The fake has no settings file to reload.
+    try control.resetSession()
+    precondition(control.state.flag(.bedtimeTrail) && control.sessionValues.isEmpty && owner.resetCalled)
+    try control.change(.bedtimeTrail,.flag(false),scope:.saved)
+    let restored = FakeOwner(owner.settingsFacts), saved = WandSettingsController(owner:restored)
+    precondition(!saved.state.flag(.bedtimeTrail))
+    for setting in [WandSetting.trailMix,.trailLength,.pointerTrail,.recordingBrightness,.pointerSensitivity] {
+        precondition(saved.state.value(setting) == original.value(setting))
+    }
+    precondition(owner.saved == ["bedtimeTrail"])
+}
 // A saved light change cannot disturb the motion or session controls.
 do {
     let owner = FakeOwner(current), control = WandSettingsController(owner:owner)

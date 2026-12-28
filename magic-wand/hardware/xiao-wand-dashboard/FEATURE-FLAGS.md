@@ -36,6 +36,14 @@ signed rates in board axes. The arrow points along the offset subtracted from
 the raw gyro readings. Its length is normalised. Zero view resets only the
 illustration. The chart and the calibration stay unchanged.
 
+**It’s your bedtime** is a Visual trial in Main and a saved switch in Settings
+under Magic Trail. It starts on. The trail gradually dims over the two hours
+before your bedtime in Agent Flow Settings. At bedtime it reaches 30% of
+your usual level and stays there until wake-up. The brighter parts of a
+stroke can still overlap. Turning it off or removing the schedule restores
+the usual light. Muting speech is independent. The pointer and the lights
+on the Wand stay the same.
+
 **Gyro rotation** defaults ON for Sense and needs Rotation compensation.
 It uses each calibrated motion report to follow wrist rotation. When rotation
 is slow and the measured force is close to gravity, the receiver corrects
