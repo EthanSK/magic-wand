@@ -1291,6 +1291,10 @@ export function validateKeyPositions(value){
 export const PIN_REPORT_STALE_MS = 12500;
 export const TIMELINE_MS = 10000;
 const REPORT_PINS = new Set(Array.from({length:11},(_,n)=>`D${n}`));
+// Numeric pin order is stable across firmware and never implies edge order.
+export function reportedPins(report){
+  return Object.keys(report??{}).sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)));
+}
 export function validatePinReport(levels) {
   if (!levels || typeof levels!=='object' || Array.isArray(levels)) throw Error('Expected a pin report.');
   const report={};
@@ -1351,18 +1355,19 @@ export function packLine(pack) {
   if (cell) parts.push(cell+(pack.protectionCircuit===true?' with protection circuit':''));
   return parts.length ? `${pack.label} \u00b7 ${parts.join(', ')}` : pack.label;
 }
-function pinEventText(input, level, firmware=14,positions=null) {
-  if(input.group==='unknown')return `${input.pin} ${level?'HIGH':'LOW'} · Unknown command`;
-  if(firmware>=15){
-    if(input.group==='click'&&directWiring(firmware))return `Mouse button ${level===input.active?'pressed':'released'} · ${input.pin}`;
-    if(input.group==='click')return `${input.pin} ${input.name.toLowerCase()} ${level===input.active?'closed':'opened'}`;
-    if(input.group==='touch')return `${input.pin} ${level===input.active?'touched':'not touched'}`;
-    const position=Object.entries(positions??{}).find(([,entry])=>entry.pin===input.pin)?.[0]?.replaceAll('-',' ');
-    return `${position?`${position[0].toUpperCase()+position.slice(1)} (${input.pin})`:input.pin} ${level===input.active?'pressed':'released'}`;
+// The pin and electrical transition are evidence. Position and action names
+// are secondary and can be absent during setup or on an unfamiliar board.
+function pinLabel(input,level,firmware,positions) {
+  if(input.group==='unknown')return input.name;
+  const active=level===input.active;
+  if(input.group==='touch')return active?'Touchpad touched':'Touchpad not touched';
+  if(input.group==='click'&&!directWiring(firmware)){
+    const name=({'Press/click contact':'Mouse press contact','Observed rest contact':'Mouse rest contact','Rest contact':'Firmware rest contact'})[input.name]??input.name;
+    return name+(active?' closed':' opened');
   }
-  if (input.group==='click') return `${input.name} ${level===input.active?'closed':'opened'} · ${input.pin}`;
-  if (input.group==='touch') return `${level===input.active?'Touched':'Not touched'} · ${input.pin}`;
-  return `Key ${level===input.active?'pressed':'released'} · ${input.pin}`;
+  const position=firmware>=15&&Object.entries(positions??{}).find(([,entry])=>entry.pin===input.pin)?.[0]?.replaceAll('-',' ');
+  const name=input.group==='click'?input.name:position?position[0].toUpperCase()+position.slice(1):'Key';
+  return name+(active?' pressed':' released');
 }
 // Firmware 14 pin reports, timed by when this page received them (the bridge's
 // age_ms), not when the input changed on the board.
@@ -1386,26 +1391,30 @@ export function liveContacts(firmware,observedRest){
 
 export class PinReports {
   constructor(firmware=14) { this.firmware=firmware;this.observedRest=null;this.keyPositions=null;this.touchSignalOnly=false;this.reset(); }
-  reset({keepHistory=false}={}) { this.rows=[]; this.latest=null; this.received=null;this.changesAt={};if(!keepHistory)this.contactHistory=[]; }
+  reset({keepHistory=false}={}) { this.lastReportId=null; this.rows=[]; this.latest=null; this.received=null;this.changesAt={};if(!keepHistory)this.contactHistory=[]; }
   setObservedRest(pin){
-    const next=observedRestContact(pin);
-    if(next!==this.observedRest){this.observedRest=next;this.latest=null;this.received=null;this.changesAt={};}
+    // Loading the contact label after the first poll isn't a reconnect.
+    // Clearing raw levels here loses the first real edge. Found and fixed by GPT-6.3 Astra.
+    this.observedRest=observedRestContact(pin);
   }
   setFirmware(firmware) { if(firmware!==null && firmware!==this.firmware){this.firmware=firmware;this.reset();} }
   fresh(now) { return this.received!==null && now-this.received<PIN_REPORT_STALE_MS; }
   level(pin, now) { return this.fresh(now) ? this.latest?.[pin]?.level ?? null : null; }
-  // Returns activity texts for changes since the previous report. Change counters
-  // show changes merged into one report (reports are at least 25 ms apart). No
-  // changes are invented across a stale gap or a board restart (counter went down).
-  accept(levels, now) {
-    const report=validatePinReport(levels), texts=[];
-    // The bridge's first answer can repeat a report already shown (placed at its log
-    // time after a bridge restart); keep the timeline in order and skip it.
-    if (this.received!==null && now<=this.received) return texts;
+  // The bridge cursor orders reports. Reconstructed receive times can tie
+  // or move backwards slightly between polls. Never discard a new ID for that.
+  // Found and fixed by GPT-6.3 Astra.
+  accept(levels, now, id=null) {
+    const report=validatePinReport(levels), changes=[];
+    if(id!==null){
+      if(this.lastReportId!==null&&id<=this.lastReportId)return changes;
+      this.lastReportId=id;
+      if(this.received!==null)now=Math.max(now,this.received);
+    }else if(this.received!==null&&now<=this.received)return changes;
     let previous=this.fresh(now) ? this.latest : null;
     if(previous&&Object.entries(report).some(([pin,value])=>previous[pin]&&(value.changes<previous[pin].changes||(value.level!==previous[pin].level&&value.changes===previous[pin].changes))))previous=null;
     const inputs=inputsForFirmware(this.firmware,this.observedRest);
-    const reported=[...inputs.filter(input=>report[input.pin]).map(input=>input.pin),...Object.keys(report).filter(pin=>!inputs.some(input=>input.pin===pin))];
+    const reported=reportedPins(report);
+    const positions=positionsForFirmware(this.keyPositions,this.firmware,this.calibration);
     // Ethan's Live Inputs shows when a physical contact last changed. Never
     // timestamp the first reading as a click, even after a gap or restart.
     if(!previous)this.changesAt={};
@@ -1413,10 +1422,12 @@ export class PinReports {
     if (previous) for (const input of reported.map(pin=>reportedInput(pin,inputs))) {
       const a=previous[input.pin], b=report[input.pin];
       if (input.source!=='report' || !a || !b || b.changes<a.changes) continue;
-      const seen=a.level!==b.level ? 1 : 0, count=b.changes-a.changes;
-      if (count>0)this.changesAt[input.pin]={now,count};
-      if (seen) texts.push(input.group==='touch'&&this.touchSignalOnly?`${input.pin} ${b.level?'HIGH':'LOW'} · touch source unverified`:pinEventText(input,b.level,this.firmware,positionsForFirmware(this.keyPositions,this.firmware,this.calibration)));
-      if (count>seen) texts.push(`${input.pin}: ${count} level changes reported by board`);
+      const count=b.changes-a.changes;
+      if(!count)continue;
+      this.changesAt[input.pin]={now,count};
+      const label=input.group==='touch'&&this.touchSignalOnly?'Touch signal · source unverified':
+        pinLabel(input,b.level,this.firmware,positions);
+      changes.push({pin:input.pin,from:a.level,to:b.level,count,label});
     }
     const {press,rest}=contactsForFirmware(this.firmware,this.observedRest),a=previous?.[press],b=previous?.[rest],p=report[press],r=report[rest];
     if(p&&(rest===null||r)){
@@ -1431,7 +1442,7 @@ export class PinReports {
     }
     this.latest=report; this.received=now; this.rows.push({now,report});
     while (this.rows.length && now-this.rows[0].now>PIN_REPORT_STALE_MS+TIMELINE_MS) this.rows.shift();
-    return texts;
+    return changes;
   }
 }
 // Step trace for one input over the timeline window: [{start,end,active}] segments.
@@ -1574,7 +1585,12 @@ export class WandState {
     const half=speed*dt*rad/2,k=Math.sin(half)/speed;
     this.pose=unit(product(q,[rate[0]*k,rate[1]*k,rate[2]*k,Math.cos(half)]));
   }
-  event(text,now,source='other',pin=null) { this.events.unshift({text,now,source,pin});this.events.sort((a,b)=>b.now-a.now);this.events.length=Math.min(this.events.length,120); }
+  event(text,now,source='other',pin=null) { this.addEvent({text,now,source,pin}); }
+  addEvent(event) {
+    this.events.unshift(event);
+    this.events.sort((a,b)=>b.now-a.now);
+    this.events.length=Math.min(this.events.length,120);
+  }
   accept(value,now) {
     const p=validatePacket(value);
     if (this.latest) {
@@ -1671,19 +1687,18 @@ export function debugVersion(page,server,build){
   const state=server===false?'Can’t check':!server?'Checking':page===server?'Current':'Update available';
   return 'Debug'+(/^[1-9][0-9]*$/.test(build)?' ('+build+')':'')+' · '+state;
 }
-export function activityPresentation(text){
-  const pins=[...new Set(text.match(/\bD(?:10|[0-9])\b/g)??[])];
-  const prefix='Same report · edge order unknown: ';
-  const combined=text.startsWith(prefix);
-  const clean=part=>part
-    .replace(/^(Mouse button (?:pressed|released)) · D(?:10|[0-9])$/,'$1')
-    .replace(/^(Top (?:left|right)|Bottom (?:left|right)) \(D(?:10|[0-9])\)/,'$1')
-    .replace(/^D(?:10|[0-9]) press\/click contact/,'Mouse press contact')
-    .replace(/^D(?:10|[0-9]) observed rest contact/,'Mouse rest contact')
-    .replace(/^D(?:10|[0-9]) firmware rest contact/,'Firmware rest contact')
-    .replace(/^D(?:10|[0-9]) (touched|not touched)$/,'Touchpad $1')
-    .replace(/^D(?:10|[0-9]) (HIGH|LOW) · touch source unverified$/,'Touch signal $1 · source unverified');
-  return {label:combined?prefix+text.slice(prefix.length).split('; ').map(clean).join('; '):clean(text),pins};
+// One board report has one receipt time. Don't turn a merged count into
+// invented intermediate presses or imply the order of different pins.
+export function activityPresentation(event){
+  if(!event.changes){
+    const {pin,text}=event;
+    const label=pin?text.replace(/^D(?:10|[0-9])[: ]+| · D(?:10|[0-9])$/g,''):text;
+    return [{pin,label}];
+  }
+  const level=value=>value?'HIGH':'LOW';
+  return event.changes.map(({pin,from,to,count,label})=>({
+    pin,transition:count===1?`${level(from)} → ${level(to)}`:`${count} changes · ${level(to)}`,label
+  }));
 }
 
 // Ethan wants installed versions beside the live inputs, not desired source values.

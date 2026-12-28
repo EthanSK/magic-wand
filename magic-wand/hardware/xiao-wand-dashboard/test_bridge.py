@@ -538,7 +538,11 @@ class BridgeTests(unittest.TestCase):
   for i in range(300):s.record_inputs({'D6':{'level':i%2,'changes':i}})
   now[0]=10.5;snap=s.snapshot(-1,-1)['inputs']
   self.assertEqual(snap['cursor'],300);self.assertEqual([r['id'] for r in snap['rows']],[300],'a new page gets only the latest report');self.assertEqual(snap['age_ms'],500)
-  self.assertEqual(len(s.snapshot(-1,0)['inputs']['rows']),256);self.assertEqual([r['id'] for r in s.snapshot(-1,298)['inputs']['rows']],[299,300])
+  first=s.snapshot(-1,0)['inputs']['rows']
+  self.assertEqual(len(first),256)
+  second=s.snapshot(-1,first[-1]['id'])['inputs']['rows']
+  self.assertEqual([r['id'] for r in first+second],list(range(1,301)))
+  self.assertEqual([r['id'] for r in s.snapshot(-1,298)['inputs']['rows']],[299,300])
   self.assertEqual(s.snapshot(-1,-1)['cursor'],0,'pin reports never move the packet cursor')
  def test_receiver_log_reader_follows_appends_and_replacement(self):
   with tempfile.TemporaryDirectory() as d:

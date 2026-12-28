@@ -212,18 +212,20 @@
     <button id="wand-prefer" type="button">Make default</button>
     <small id="wand-note" role="status"></small>
   </div>
-  <div id="action-state" class="action-state" hidden>
-    <div id="actions-notice" role="status" hidden>
-      <strong>Wand actions paused</strong>
-      <span>Readings and any current recording continue.</span>
+  <div class="wand-actions">
+    <div id="action-state" class="action-state" hidden>
+      <div id="actions-notice" role="status" hidden>
+        <strong>Wand actions paused</strong>
+        <span>Readings and any current recording continue.</span>
+      </div>
+      <button id="actions" hidden disabled>Pause wand actions</button>
     </div>
-    <button id="actions" hidden disabled>Pause wand actions</button>
-  </div>
-  <div class="actions">
-    <button id="button-setup" aria-expanded="false" aria-controls="setup-options" hidden>Set up buttons</button>
-    <button id="button-check" hidden disabled>Check buttons</button>
-    <button id="pause" hidden>Pause demo data</button>
-    <button id="export" disabled><svg aria-hidden="true"><use href="#download"/></svg>Save readings</button>
+    <div class="actions">
+      <button id="button-setup" aria-expanded="false" aria-controls="setup-options" hidden>Set up buttons</button>
+      <button id="button-check" hidden disabled>Check buttons</button>
+      <button id="pause" hidden>Pause demo data</button>
+      <button id="export" disabled><svg aria-hidden="true"><use href="#download"/></svg>Save readings</button>
+    </div>
   </div>
 </div>
 <p id="actions-error" class="notice problem" role="alert" hidden></p>
@@ -255,7 +257,7 @@
     <button id="feature-reset" type="button" title="Clear all session overrides and return to saved settings" disabled><svg aria-hidden="true"><use href="#revert"/></svg>Reset overrides</button>
   </div>
   <details class="delay-budget" id="delay-budget">
-    <summary>
+    <summary aria-label="Receiver delay" aria-describedby="delay-status">
       <span class="delay-heading">Receiver delay <span id="delay-status">Waiting for the Receiver</span><span class="delay-more">See breakdown</span></span>
       <span class="delay-main">
         <span class="delay-reading">Pointer movement <strong id="delay-total">—</strong>Reading received → move sent</span>
@@ -346,14 +348,16 @@
 <summary class="card-head"><h2><svg aria-hidden="true"><use href="#keys"/></svg><span id="input-heading">R58 key holder</span></h2><span id="r58-freshness" class="r58-freshness">Waiting for firmware 14 pin reports</span></summary>
 
 <div class="r58-grid">
-<article class="r58-card" data-group="key"><h3 id="key-heading">Keys</h3>
+<article class="r58-card" data-group="key">
+<div class="key-map"><h3 id="key-heading">Keys</h3>
 <div id="key-layout" hidden><div class="holder-layout" aria-label="Four R95 physical key positions">
 <div data-position="top-left"><span>Top left</span><small>Fitted · pin unverified</small><b data-key-level></b></div><div data-position="top-right"><span>Top right</span><small>Fitted · pin unverified</small><b data-key-level></b></div>
 <div class="holder-centre" id="holder-controls" aria-label="Touchpad and mouse button live inputs"></div>
 <div data-position="bottom-left"><span>Bottom left</span><small>Fitted · pin unverified</small><b data-key-level></b></div><div data-position="bottom-right"><span>Bottom right</span><small>Fitted · pin unverified</small><b data-key-level></b></div></div>
 <h4 id="unmapped-key-heading" hidden>Unmapped key signals</h4><div id="unmapped-key-slot"></div>
 </div>
-<div id="keys-live"><div class="key-grid" id="key-inputs"></div><details open id="raw-gpio" hidden><summary>Raw D pins</summary><table><thead><tr><th>Pin</th><th>Level</th><th>Changes</th><th>Meaning</th></tr></thead><tbody id="raw-gpio-rows"></tbody></table><p id="raw-note" class="note">LOW indicates a closed switch. The touchpad is active HIGH. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.</p></details></div></article>
+</div>
+<div id="keys-live"><div class="key-grid" id="key-inputs"></div><details open id="raw-gpio" hidden><summary>Raw D pins</summary><table><thead><tr><th scope="col">Pin</th><th scope="col">Level</th><th scope="col">Changes</th><th scope="col">Meaning</th></tr></thead><tbody id="raw-gpio-rows"></tbody></table><p id="raw-note" class="note">LOW indicates a closed switch. The touchpad is active HIGH. Unknown means readings are missing or stale. This firmware skips pins marked Not sampled.</p></details></div></article>
 
 </div>
 </details>
@@ -404,7 +408,7 @@
 <p class="note">Raw changes count both press and release after the board’s 10 ms filter. A LOW signal alone does not prove a physical press. Reports are at least 25 ms apart; quicker changes can appear together.</p>
 </details>
 </div>
-<section class="bottom-grid"><article class="panel" id="activity-panel"><details open id="button-activity-feed"><summary class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></summary><p class="note" id="activity-contacts" hidden></p><ol id="events"><li>No button changes received.</li></ol></details></article><article class="panel"><details open data-section="data"><summary><h2>Data check</h2></summary><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></details></article></section>
+<section class="bottom-grid"><article class="panel" id="activity-panel"><details open id="button-activity-feed"><summary class="card-head"><h2><svg aria-hidden="true"><use href="#pulse"/></svg>Button activity</h2><span class="note">Newest first</span></summary><p class="note" id="activity-contacts" hidden></p><ol id="events" tabindex="0" aria-label="Button activity"><li>No button changes received.</li></ol></details></article><article class="panel"><details open data-section="data"><summary><h2>Data check</h2></summary><dl class="stats"><div><dt>Received</dt><dd id="packets">0 packets</dd></div><div><dt>Recent receive rate</dt><dd id="rate">—</dd></div><div><dt>Rejected / duplicates</dt><dd id="rejected">0 / 0</dd></div><div id="pointer-row" hidden><dt>Pointer mode</dt><dd id="pointer-path">Unknown</dd></div><div><dt>Common wire</dt><dd id="common-wire">GND · active LOW</dd></div></dl><p id="capabilities" class="note"></p><p class="note">Live mode needs the matching wand sketch. Control Hand and Puck packets are kept separate.</p><p class="note" id="wiring-note">Wiring, left to right: 1 → D10 (10), 2 → D8 (8), 3 → D9 (9). Each switch’s other contact → GND. No 3V3 connection.</p></details></article></section>
 <details data-section="technical" class="technical-versions panel"><summary>Technical details</summary><div id="technical-versions" class="versions"></div></details>
 <footer><span id="dashboard-mode">Demo readings are simulated. Connecting to a device only reads data.</span></footer>
 </main>

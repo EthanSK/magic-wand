@@ -132,3 +132,9 @@ word in Glass Storm passed JavaScript checks but stopped the first frame.
 One endpoint in The Living Dark rounded just beyond one and invalidated
 the whole shelf. The geometry checks in `../../tests/observatory-zones.test.mjs`
 exercise every world after a drag. The browser still has to draw them.
+
+## Button activity and delayed reports (2026-12-28)
+
+On a simulated firmware 30 connection, making the key record arrive after the baseline hid the first of 12 changes. Loading contact names must preserve raw levels. Use the bridge report ID to distinguish new changes when estimated receive times tie, and page from the oldest unread report so a background tab can drain its backlog. A first snapshot, counter reset or stale gap still needs a baseline. Neither a missing entry nor a level alone proves a physical fault.
+
+For layout checks, expand Live inputs with a full activity list alongside the map. Verify that a folded list, a long list and a narrow viewport leave the keys directly below their heading. Check the paused toolbar with a multi-Wand selector at a width between 711 and 1,110 CSS pixels. That combination exposed overlapping connection labels which a single-Wand demo missed.

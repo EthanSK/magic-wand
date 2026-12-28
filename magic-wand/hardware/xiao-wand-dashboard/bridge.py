@@ -200,7 +200,9 @@ class Store:
     def input_snapshot(self,now,after):
         # Called with the lock held. Only new reports after the page's cursor, bounded;
         # `age_ms` lets the page place each report on its own clock.
-        rows=[r for r in self.inputs if r['id']>after][-256:] if after>=0 else list(self.inputs)[-1:]
+        # Drain retained changes in order. Taking only the newest 256 skipped
+        # transitions when a background tab caught up. Found and fixed by GPT-6.3 Astra.
+        rows=[r for r in self.inputs if r['id']>after][:256] if after>=0 else list(self.inputs)[-1:]
         latest=self.inputs[-1] if self.inputs else None
         return {'cursor':self.input_cursor,'age_ms':None if latest is None else max(0,(now-latest['received'])*1000),
                 'rows':[{'id':r['id'],'levels':r['levels'],'age_ms':max(0,(now-r['received'])*1000)} for r in rows]}

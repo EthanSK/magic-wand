@@ -253,12 +253,12 @@ test('centre click state follows both contacts; unknown is never released',()=>{
  assert.equal(r.level('D8',1000+PIN_REPORT_STALE_MS-1),0);assert.equal(r.level('D8',1000+PIN_REPORT_STALE_MS),null,'a missing 10 s report makes it unknown');
 });
 test('pin report fixture gives contact order, merged changes and no invented changes',()=>{
- const r=new PinReports(),events=[];const add=(levels,now)=>events.push(...r.accept(levels,now));
+ const r=new PinReports(),events=[];const add=(levels,now)=>events.push(...r.accept(levels,now).map(row=>[row.pin,row.count,row.label]));
  add(report(1,0,178,178),0);assert.deepEqual(events,[],'the first report is a baseline');
  add(report(1,1,178,179),5000);add(report(0,1,179,179),5030);add(report(1,1,180,179),5200);add(report(1,0,180,180),5230);
- assert.deepEqual(events,['Resting contact opened · D8','Press contact closed · D6','Press contact opened · D6','Resting contact closed · D8']);
- events.length=0;add(report(1,0,182,182),5400);assert.deepEqual(events,['D6: 2 level changes reported by board','D8: 2 level changes reported by board'],'a press merged into one report still counts');
- events.length=0;add(report(1,0,182,182,{D4:{level:1,changes:81},D1:{level:0,changes:53}}),5500);assert.deepEqual(events,['Touched · D4','Key pressed · D1']);
+ assert.deepEqual(events,[['D8',1,'Resting contact opened'],['D6',1,'Press contact closed'],['D6',1,'Press contact opened'],['D8',1,'Resting contact closed']]);
+ events.length=0;add(report(1,0,182,182),5400);assert.deepEqual(events,[['D6',2,'Press contact opened'],['D8',2,'Resting contact closed']],'a press merged into one report still counts');
+ events.length=0;add(report(1,0,182,182,{D4:{level:1,changes:81},D1:{level:0,changes:53}}),5500);assert.deepEqual(events,[['D1',1,'Key pressed'],['D4',1,'Touchpad touched']]);
  events.length=0;add(report(0,1,5,5),40000);assert.deepEqual(events,[],'no changes across a stale gap');
  add(report(0,1,0,0),41000);assert.deepEqual(events,[],'a board restart resets counters without events');
  assert.deepEqual(r.accept(report(1,0,9,9),41000),[],'a repeated or older report is skipped');assert.equal(r.latest.D6.level,0);
@@ -335,8 +335,8 @@ test('observed D8 rest is diagnostic only, with D6 still independently visible',
  const r=new PinReports(15);r.setObservedRest('D8');
  const sample=(d0,d8,n0,n8)=>({D0:{level:d0,changes:n0},D6:{level:1,changes:0},D8:{level:d8,changes:n8}});
  assert.deepEqual(r.accept(sample(1,0,0,0),0),[]);
- assert.deepEqual(r.accept(sample(1,1,0,1),30),['D8 observed rest contact opened']);
- assert.deepEqual(r.accept(sample(0,1,1,1),60),['D0 press/click contact closed']);
+ assert.deepEqual(r.accept(sample(1,1,0,1),30),[{pin:'D8',from:0,to:1,count:1,label:'Mouse rest contact opened'}]);
+ assert.deepEqual(r.accept(sample(0,1,1,1),60),[{pin:'D0',from:1,to:0,count:1,label:'Mouse press contact closed'}]);
  assert.equal(r.contactHistory[0].state,'Pressed');assert.equal(r.contactHistory[0].restPin,'D8');
  r.accept(sample(1,1,2,1),90);r.accept(sample(1,0,2,2),120);
  assert.equal(r.contactHistory[0].state,'Released');assert.equal(r.level('D6',120),1);
@@ -365,7 +365,7 @@ test('reconnect keeps recent activity without reusing levels or duplicating dire
 test('reported detached touch power keeps a real GPIO transition separate from physical touch acceptance',()=>{
  const r=new PinReports(15);r.touchSignalOnly=true;
  r.accept({D4:{level:0,changes:0}},0);
- assert.deepEqual(r.accept({D4:{level:1,changes:1}},30),['D4 HIGH · touch source unverified']);
+ assert.deepEqual(r.accept({D4:{level:1,changes:1}},30),[{pin:'D4',from:0,to:1,count:1,label:'Touch signal · source unverified'}]);
  assert.equal(r.level('D4',30),1);
 });
 
@@ -439,14 +439,33 @@ test('USB detection, bootloader, Bluetooth and firmware remain distinct',()=>{
 });
 
 
-test('activity separates control names from pins without inventing coalesced ordering',()=>{
- assert.deepEqual(activityPresentation('Top right (D8) pressed'),{label:'Top right pressed',pins:['D8']});
- assert.deepEqual(activityPresentation('D4 touched'),{label:'Touchpad touched',pins:['D4']});
- assert.deepEqual(activityPresentation('D7 observed rest contact opened'),{label:'Mouse rest contact opened',pins:['D7']});
- const combined=activityPresentation('Same report · edge order unknown: D0 press/click contact opened; D7 observed rest contact closed');
- assert.equal(combined.label,'Same report · edge order unknown: Mouse press contact opened; Mouse rest contact closed');
- assert.deepEqual(combined.pins,['D0','D7']);
- assert.equal(activityPresentation('D9 pressed').label,'D9 pressed');
+test('direct reports keep each pin with its own transition and one time, even without mapped controls',()=>{
+ const pins=new PinReports(30);
+ pins.calibration={'bottom-left':'D9','bottom-right':'D7'};
+ const levels=n=>Object.fromEntries(Array.from({length:11},(_,i)=>['D'+i,{level:n%2,changes:n}]));
+ pins.accept(levels(0),1000,21);
+ pins.setObservedRest('D7'); // The key record can finish loading after the first poll.
+ assert.equal(pins.level('D9',1000),0);
+ const changes=pins.accept(levels(1),1000,22);
+ const rows=activityPresentation({changes});
+ assert.deepEqual(rows.map(r=>r.pin),Array.from({length:11},(_,i)=>'D'+i));
+ assert(rows.every(r=>r.transition==='LOW → HIGH'));
+ assert.equal(rows[9].label,'Bottom left released');
+ assert.equal(rows[6].label,'Key released','an unassigned top key is still sampled');
+ assert.equal(rows[2].label,'Mouse button pressed');
+ assert.equal(rows[0].label,'Touchpad touched');
+ for(const i of [1,3,4,5,10])assert.equal(rows[i].label,'Unknown command');
+ assert.deepEqual(pins.accept(levels(2),1010,22),[],'ignore a repeated cursor');
+ assert.equal(pins.accept(levels(2),999,23).length,11,'new cursor survives clock jitter');
+ assert.equal(pins.received,1000);
+ const merged=activityPresentation({changes:pins.accept(levels(5),1100,24)});
+ assert.equal(merged.length,11);
+ assert.equal(merged[10].transition,'3 changes · HIGH');
+ pins.reset();
+ assert.deepEqual(pins.accept(levels(0),1200,1),[]);
+ assert.equal(pins.accept(levels(1),1225,2).length,11);
+ assert.deepEqual(activityPresentation({pin:'D10',text:'D10 pressed'}),[{pin:'D10',label:'pressed'}]);
+ assert.deepEqual(activityPresentation({pin:'D6',text:'2 pressed · D6'}),[{pin:'D6',label:'2 pressed'}]);
 });
 
 test('top version row identifies actual receiver and stale or simulated firmware',()=>{
@@ -479,8 +498,8 @@ test('current D6 firmware reports press and release activity after the historica
   const pins=new PinReports(firmware);pins.setObservedRest('D7');
   const sample=(level,changes)=>({D0:{level:1,changes:0},D7:{level:0,changes:0},D6:{level,changes}});
   assert.deepEqual(pins.accept(sample(1,10),1000),[]);
-  assert.deepEqual(pins.accept(sample(0,11),1100),['D6 pressed']);
-  assert.deepEqual(pins.accept(sample(1,12),1200),['D6 released']);
+  assert.deepEqual(pins.accept(sample(0,11),1100),[{pin:'D6',from:1,to:0,count:1,label:'Key pressed'}]);
+  assert.deepEqual(pins.accept(sample(1,12),1200),[{pin:'D6',from:0,to:1,count:1,label:'Key released'}]);
   assert.equal(rawGPIO(sample(0,13),firmware,true,null,'D7').find(row=>row.pin==='D6').level,'LOW (0)');
  }
 });
@@ -488,9 +507,9 @@ test('current D6 firmware reports press and release activity after the historica
 test('reported pins without an app mapping still produce activity and electrical readings',()=>{
  const pins=new PinReports(25);
  assert.deepEqual(pins.accept({D3:{level:1,changes:2}},1000),[]);
- assert.deepEqual(pins.accept({D3:{level:0,changes:3}},1100),['D3 LOW · Unknown command']);
- assert.deepEqual(pins.accept({D3:{level:1,changes:4}},1200),['D3 HIGH · Unknown command']);
- assert.deepEqual(pins.accept({D3:{level:1,changes:6}},1300),['D3: 2 level changes reported by board']);
+ assert.deepEqual(pins.accept({D3:{level:0,changes:3}},1100),[{pin:'D3',from:1,to:0,count:1,label:'Unknown command'}]);
+ assert.deepEqual(pins.accept({D3:{level:1,changes:4}},1200),[{pin:'D3',from:0,to:1,count:1,label:'Unknown command'}]);
+ assert.deepEqual(pins.accept({D3:{level:1,changes:6}},1300),[{pin:'D3',from:1,to:1,count:2,label:'Unknown command'}]);
  const row=rawGPIO({D3:{level:0,changes:7}},25,true).find(row=>row.pin==='D3');
  assert.equal(row.level,'LOW (0)');assert.equal(row.meaning,'Unknown command');assert.equal(row.active,null);
  assert.deepEqual(pins.accept({D3:{level:0,changes:7}},1300+PIN_REPORT_STALE_MS+1),[],'a stale gap is a new baseline, not replayed activity');
@@ -773,8 +792,8 @@ test('direct wiring routes all four keys plus the normally closed mouse and touc
     for(const changes of [1,2]){
       const down=changes===1,edge=down?'pressed':'released';
       levels[pin]={level:down?1-idle[pin]:idle[pin],changes};
-      const message=pin==='D0'?(down?'D0 touched':'D0 not touched'):pin==='D2'?'Mouse button '+edge+' · D2':label+' ('+pin+') '+edge;
-      assert.deepEqual(pins.accept(structuredClone(levels),now+=25),[message]);
+      const message=pin==='D0'?(down?'Touchpad touched':'Touchpad not touched'):label+' '+edge;
+      assert.deepEqual(pins.accept(structuredClone(levels),now+=25),[{pin,label:message,count:1,from:1-levels[pin].level,to:levels[pin].level}]);
     }
   }
  }
@@ -828,7 +847,7 @@ test('Receiver calibration labels the same four contacts in activity and the raw
    for(const level of [0,1]){
      const value={...levels,[pin]:{level,changes:level+1}};
      const [event]=pins.accept(value,t++);
-     assert.ok(event.toLowerCase().includes(label)&&event.includes(pin));
+     assert.ok(event.label.toLowerCase().includes(label)&&event.pin===pin);
      assert.ok(rawGPIO(value,28,true,{},null,map).find(r=>r.pin===pin).meaning.toLowerCase().includes(label));
      levels[pin]=value[pin];
    }

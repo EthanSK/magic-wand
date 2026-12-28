@@ -1,7 +1,7 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
 import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
-import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
+import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
 import {openSerial, openBluetooth, UART_SERVICE} from './transports.mjs';
@@ -16,7 +16,8 @@ document.addEventListener('click',event=>{
 },true);
 let owner=null, generation=0, busy=false, demoTimer=null, demoPaused=false, demoSeq=0;
 const demoHeld={thumb:false,index:false,middle:false}, demoCounts={thumb:0,index:0,middle:0};
-let eventKey='',gpioKey='',contactKey='';
+let displayedEvents=[],gpioKey='',contactKey='';
+const eventNodes=new WeakMap();
 // Ethan's “Magic Wand Debug View” names the tool. The firmware tells us
 // which inputs to show, never what to call the page or tab.
 const localMode=document.documentElement.dataset.localBridge==='1';
@@ -265,7 +266,6 @@ function configureInputs(firmware){
     row.append(name,info);$('key-evidence').append(row);
   }
   $('activity-contacts').hidden=false;
-  setLabel('activity-contacts',mouseContactSummary(firmware,observedRestPin));
   const centre=$('holder-controls'),layout=liveContacts(firmware,observedRestPin);
   const inputs=inputsForFirmware(firmware,observedRestPin);
   if(activeHint&&centre.contains(activeHint))hideFeatureHint();
@@ -279,6 +279,7 @@ function configureInputs(firmware){
   for(const pin of [layout.press,layout.second,layout.touch]){
     const input=inputs.find(i=>i.pin===pin);
     if(!input){
+      if(wiring&&!pin)continue;
       const missing=document.createElement('div');missing.className='r58-row missing';
       missing.textContent='Second mouse contact · Not sampled';
       centre.append(missing);continue;
@@ -355,6 +356,8 @@ function renderR58(now,firmware){
   configureInputs(firmware);
   const positions=positionsForFirmware(keyPositions,firmware,activePositions());
   const fresh=pins.fresh(now)&&(!localMode||state.fresh(now));
+  const monitored=fresh?reportedPins(pins.latest):[];
+  setLabel('activity-contacts',monitored.length?'Raw D pins · '+monitored.join(' · '):mouseContactSummary(firmware,observedRestPin));
   setLabel('r58-freshness',fresh?`${Math.round((now-pins.received)/1000)} s since last pin report`:localMode&&!state.fresh(now)?'No live connection':pins.latest?'No pin report for over 12 seconds':firmware===14?'Waiting for firmware 14 pin reports':`Waiting for firmware ${firmware} pin reports`);
   $('r58-freshness').classList.toggle('problem',!fresh&&pins.latest!==null);
   for(const input of inputsForFirmware(firmware,observedRestPin)){
@@ -395,6 +398,7 @@ function renderR58(now,firmware){
       if(directWiring(firmware))tile.style.setProperty('--input-colour',inputColour(position));
       else tile.style.removeProperty('--input-colour');
       tile.classList.toggle('on',level===0);
+      tile.classList.toggle('unfitted',!entry.fitted);
     }
     const readings=rawGPIO(pins.latest,firmware,fresh,hasCurrentKeyMap?keyPositions:null,observedRestPin,activePositions());
     const signature=JSON.stringify(readings);
@@ -1485,6 +1489,7 @@ function renderDelay(view){
   setLabel('delay-recognise',click?.recognise??'—');setLabel('delay-dispatch',click?.dispatch??'—');
   setLabel('delay-status',ready?'Averages · Last 10 seconds':result.total);
   $('delay-context').hidden=!ready;
+  $('delay-budget').classList.toggle('unavailable',!ready);
   setLabel('delay-motion-note',result.motionNote);setLabel('delay-click-note',result.clickNote);
   setLabel('delay-click-window',click?`${click.count} short ${click.count===1?'tap':'taps'} sent on release. Drags and automatic clicks are excluded.`:
     ready?'No recent tap measured. Press and release the mouse button once.':result.total);
@@ -1638,30 +1643,62 @@ function render(){
   setLabel('gyro-note',fresh&&state.gyroReceived!==null&&now-state.gyroReceived<1500?`Raw gyro readings · last ${MOTION_WINDOW_MS/1000} seconds`:'Last readings · no fresh data');
   $('packets').textContent=`${state.total} packets`;$('rate').textContent=fresh?`${state.rate(now).toFixed(1)} packets/s`:'—';$('rejected').textContent=`${state.invalid} / ${state.duplicates}`;setBlocked($('export'),!state.frames.length);
   const events=activityEvents(state.events,localMode&&firmware>=14?activityPins:[]);
-  const key=JSON.stringify(events);
-  if(key!==eventKey){
-    eventKey=key;
-    const list=$('events');
-    list.replaceChildren();
-    if(!events.length){
-      const li=document.createElement('li');li.textContent='No button changes received.';list.append(li);
-    }
-    for(const event of events){
-      const li=document.createElement('li'),text=document.createElement('span');
-      const meta=document.createElement('span'),pin=document.createElement('span'),time=document.createElement('time');
-      const view=activityPresentation(event.text);
-      // Preserve a combined report as one event. Inferring an order from the
-      // order of pin names would make the two OP1 edges look separately timed.
-      li.classList.toggle('grouped',view.pins.length>2||view.label.length>75);
-      text.textContent=view.label;
-      meta.className='event-meta';pin.className='event-pin';
-      pin.textContent=view.pins.join(' · ');pin.hidden=!view.pins.length;
-      time.textContent=reportTime(event.now);
-      meta.append(pin,time);li.append(text,meta);list.append(li);
-    }
-  }
+  renderActivity(events);
   if(localMode&&restoring)restoreDebug();
   if(localMode&&pendingFeature&&!restoring)followFeatureLink();
+}
+
+function activityItem(event){
+  const li=document.createElement('li'),rows=activityPresentation(event);
+  for(const [index,row] of rows.entries()){
+    const line=document.createElement('div'),detail=document.createElement('span');
+    if(row.pin){
+      const pin=document.createElement('strong');
+      pin.className='event-pin';pin.textContent=row.pin;line.append(pin);
+    }
+    if(row.transition){
+      const transition=document.createElement('b');
+      transition.textContent=row.transition;detail.append(transition,' · ');
+    }
+    detail.append(row.label);line.append(detail);
+    if(!index){
+      const time=document.createElement('time');
+      time.textContent=reportTime(event.now);line.append(time);
+    }
+    li.append(line);
+  }
+  if(rows.length>1){
+    const note=document.createElement('small');
+    note.textContent='Same report · edge order unknown';li.append(note);
+  }
+  return li;
+}
+
+// Keep rows and the reading position when someone scrolls back to compare
+// pins. Only follow incoming activity when already at the newest report.
+function renderActivity(events){
+  if(events.length===displayedEvents.length&&events.every((event,i)=>event===displayedEvents[i]))return;
+  const list=$('events'),keep=new Set(events);
+  const edge=list.getBoundingClientRect().top;
+  const anchor=list.scrollTop>0&&[...list.children].find(row=>row.getBoundingClientRect().bottom>edge);
+  const top=anchor&&anchor.getBoundingClientRect().top;
+  if(!displayedEvents.length)list.replaceChildren();
+  for(const event of displayedEvents)if(!keep.has(event)){
+    eventNodes.get(event).remove();
+    eventNodes.delete(event);
+  }
+  for(const [index,event] of events.entries()){
+    if(eventNodes.has(event))continue;
+    const row=activityItem(event);
+    eventNodes.set(event,row);
+    list.insertBefore(row,list.children[index]??null);
+  }
+  if(!events.length){
+    const empty=document.createElement('li');
+    empty.textContent='No button changes received.';list.append(empty);
+  }
+  displayedEvents=events;
+  if(anchor?.isConnected)list.scrollTop+=anchor.getBoundingClientRect().top-top;
 }
 
 // Keep the pinned Debug tab usable through a receiver replacement. Remember
@@ -1851,9 +1888,19 @@ async function pollLocal(){
     // again from 0; ask for its latest report instead of waiting for new ids.
     const inputs=meta.inputs;
     if(inputs&&Number.isInteger(inputs.cursor)){
-      if(inputs.cursor<inputCursor)inputCursor=-1;
+      if(inputs.cursor<inputCursor){inputCursor=-1;pins.reset({keepHistory:true});activityPins.clear();}
       else{
-        for(const row of inputs.rows??[]){if(!(row.id>inputCursor))continue;try{const texts=pins.accept(row.levels,now-row.age_ms);for(const pin of Object.keys(pins.latest??{}))activityPins.add(pin);if(texts.length>1)state.event(`Same report · edge order unknown: ${texts.join('; ')}`,now-row.age_ms,'pin');else for(const text of texts)state.event(text,now-row.age_ms,'pin');}catch{++state.invalid;}inputCursor=row.id;}
+        for(const row of inputs.rows??[]){
+          if(!(row.id>inputCursor))continue;
+          try{
+            // Keep all monitored pins in Button activity, even with Wand
+            // actions paused or no key assigned. Never infer a pin from a label.
+            const changes=pins.accept(row.levels,now-row.age_ms,row.id);
+            for(const pin of Object.keys(pins.latest??{}))activityPins.add(pin);
+            if(changes.length)state.addEvent({source:'pin',now:pins.received,changes});
+          }catch{++state.invalid;}
+          inputCursor=row.id;
+        }
         if(inputCursor<0&&requestedInputCursor<0)inputCursor=inputs.cursor;
       }
     }
