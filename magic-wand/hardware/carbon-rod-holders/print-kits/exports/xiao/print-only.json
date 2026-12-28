@@ -1,0 +1,21 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "d57677bab5f6b156ddc344d984e2e9b7560d654427cd3b32cafb1ac8f164697c",
+  "file": "R142-XIAO-Holder-and-Spare-Plugs-A1-mini-PETG-print-only.3mf",
+  "sha256": "e87696d9020ad1a31d59bd7080ec873b784fce37fbec56a8271cdc1754741f1c",
+  "gcode_sha256": "0b94924071d13ec44e4f8ec900c8b15a61657a5c24273b2ed90a9bb426052534",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "8087f2c93b8273852b42f5a4e54b188301e3dada9ad7e0a5e21350bba57f3aaf",
+    "layout.frame.json": "ea59a50a0f76099adca70fa5d6a82e729daa4004c35ae0d80dd020857e91622e",
+    "assembly-fit.json": "7e49a0fb276e0e52e0541633e8e0a1afbd1c70823aad48999f99dc7b05b0bb73"
+  }
+}

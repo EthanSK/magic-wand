@@ -481,6 +481,13 @@ whole slide with the actual wiring slack. The joint envelopes used in CAD
 cannot certify a hand-soldered board. For a short keeper, verify the tower
 through the declared final layer and check that no layer is missing.
 
+Fitted observation — 2026-12-28. The material around a small XIAO keeper
+plug was hard to remove. The R141 plate used an outer brim on the plugs
+with supports off. The exact sample is uncertain. The [XIAO kit](hardware/carbon-rod-holders/print-kits/)
+keeps the T intact and puts one first-layer tie at its wide end. Check
+that the pad and head are separate on layer two and clear tapered faces on every copy.
+The slice alone cannot establish how cleanly the tie peels off.
+
 Wire comparison — 2026-12-18. Keep the standard stranded 30 AWG silicone
 leads for this build. Two wires of the same gauge can have different
 insulation diameters and behave differently under the strap. The proposed

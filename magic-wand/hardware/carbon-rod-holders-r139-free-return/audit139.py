@@ -46,14 +46,15 @@ def running_gap(v,roles,ids,parts):
     return result
 
 
-def accessories(v,roles,ids,parts):
-    """Measure post seating, end stops, peg engagement, rails and clip. GPT-6.3 Astra."""
-    check=journals(v,roles,{**ids,'Key_Carrier':ids[CARRIER]},{**parts,'Key_Carrier':parts[CARRIER]})
+def xiao_fit(v,roles,ids,parts,*,spares=None):
+    """Check each locking plug, including any spare, in both sides of the fitted holder."""
     def rows(name):
         return v[v[:,6]==ids[name]]
-    slots={name:peg_passage(name,rows(name),roles,parts[name],slot_top=17.70) for name in [HOLDER,*PEGS]}
+    plugs = {**dict(zip(PEGS,PEGS)), **(spares or {})}
+    slots={name:peg_passage(plugs.get(name,name),rows(name),roles,parts[name],slot_top=17.70)
+           for name in [HOLDER,*plugs]}
     seat={}
-    for peg in PEGS:
+    for peg in plugs:
         for side,slot in slots[HOLDER].items():
             assert slot['clear_x_mm']>slots[peg]['width_mm']
             seat[peg+'_'+side]=seating(rows(HOLDER),rows(peg),roles,parts[HOLDER],parts[peg],int(side),slot_top=17.70)
@@ -70,14 +71,20 @@ def accessories(v,roles,ids,parts):
             assert len(layers)>=minimum and max(np.diff(layers),default=0)<.27
             ribs[label+str(side)]=len(layers)
     arms=ends(rows(KEEPER).astype(float),roles,parts[KEEPER],step_z=1.74)
+    return dict(slots=slots,locks=seat,windows=openings,ribs=ribs,keeper=arms)
+
+
+def accessories(v,roles,ids,parts):
+    """Measure post seating, end stops, peg engagement, rails and clip. GPT-6.3 Astra."""
+    check=journals(v,roles,{**ids,'Key_Carrier':ids[CARRIER]},{**parts,'Key_Carrier':parts[CARRIER]})
+    sense=xiao_fit(v,roles,ids,parts)
     x,y,z,r,h=coordinates(v,roles,ids,parts,CABLE)
     params=read(next(H.glob('carbon-rod-holders-r22-*/parameters.json')))['cable_clip']
     rod=(np.hypot(x,y)-r).min()
     core=(np.hypot(x-params['centres_mm'],y)-r).min()
     print('Cable clip radii',rod,core,flush=True)
     assert rod>3.85 and core>params['layout']['outer_radius_mm']+.5*params['conductor_od_mm']
-    return dict(mouse_switch=check,slots=slots,locks=seat,windows=openings,ribs=ribs,
-                keeper=arms,cable_clip_radii_mm=[round(float(rod),4),round(float(core),4)])
+    return dict(mouse_switch=check,**sense,cable_clip_radii_mm=[round(float(rod),4),round(float(core),4)])
 
 
 def review(v,roles,ids,parts,folder):

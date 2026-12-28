@@ -179,5 +179,15 @@
     "id": "sense-stop-solder-report",
     "status": "evidence",
     "text": "The user reported that the two ends of the sliding keeper bear against solder above the board. The fitted part revisions and size and position of the solder joints are unmeasured."
+  },
+  {
+    "id": "sense-lock-peg-spares",
+    "status": "active",
+    "text": "When printing a XIAO holder with the two removable keeper plugs, include a spare set of matching plugs with the fitted pair. Keep the wedge and pull head intact and make any temporary bed attachment easy to remove without stressing the plug. Preserve a reliable first layer. Respect explicit partial requests. This does not add plugs to unrelated plates."
+  },
+  {
+    "id": "sense-lock-peg-cleanup",
+    "status": "evidence",
+    "text": "One small XIAO plug was reported hard to separate from attached material. The most recent full build, R141, used an outer brim and no automatic support on either lock peg. The individual print and the source of the attachment were not independently identified."
   }
 ]

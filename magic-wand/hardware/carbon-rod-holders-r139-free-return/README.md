@@ -28,6 +28,8 @@ reads the matching assembly. It counts real labelled parts and checks
 their deposited walls in the primary slice, the reopened slice and the
 final file. The two OP1 plugs have different ends. Both are separate
 objects. Never substitute an earlier partial plate for a complete kit.
+This archive predates the spare XIAO plugs. For a new holder print use
+the [current kit rules](../carbon-rod-holders/print-kits/).
 
 ## Removable backing
 
@@ -122,14 +124,9 @@ python3 plate139.py "$WORK"
 python3 audit139.py "$WORK"
 python3 tolerance139.py
 python3 design139.py --register
-python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check \
-  exports/plate/*-print-only.3mf --guide exports/assembly-guide.json \
-  --receipt exports/plate/kit.json
 python3 backing139.py "$BACKING_WORK"
 python3 contact139.py "$BACKING_WORK"
-python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check \
-  exports/supported/*-print-only.3mf --guide exports/assembly-guide.json \
-  --receipt exports/supported/kit.json
+python3 ../../../.agents/skills/magic-wand-print-design/tests/test_key_kit.py KeyKitTests.test_frozen_receipts
 ```
 
 The [cross sections](exports/supported/sections.json) include rails, hinge holes,

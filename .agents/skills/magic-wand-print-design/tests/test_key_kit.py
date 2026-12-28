@@ -25,7 +25,7 @@ class KeyKitTests(unittest.TestCase):
     def setUpClass(cls):
         cls.old,cls.partial=release(137)
         cls.new,cls.full=release(139)
-        cls.corrected=kit.check(cls.new,[cls.full])
+        cls.corrected=kit.check(cls.new,[cls.full],scope=kit.ARCHIVED_WAND)
 
     def test_actual_short_plate(self):
         with self.assertRaises(ValueError) as error:
@@ -58,7 +58,7 @@ class KeyKitTests(unittest.TestCase):
 
     def test_selected_archive_is_the_checked_one(self):
         verified=self.full.parent/'kit.json'
-        self.assertEqual(kit.check(self.new,[self.full],receipt=verified),self.corrected)
+        self.assertEqual(kit.check(self.new,[self.full],scope=kit.ARCHIVED_WAND,receipt=verified),self.corrected)
         with TemporaryDirectory() as d:
             # Same filename, object list and extrusion paths. Even changes
             # outside the G-code still invalidate the checked package.
@@ -67,7 +67,7 @@ class KeyKitTests(unittest.TestCase):
             with ZipFile(other,'a') as z:
                 z.comment=b'changed'
             with self.assertRaisesRegex(ValueError,'checked kit receipt'):
-                kit.check(self.new,[other],receipt=verified)
+                kit.check(self.new,[other],scope=kit.ARCHIVED_WAND,receipt=verified)
 
     def test_incomplete_wand_guide(self):
         data=json.loads(self.new.read_text())
@@ -82,6 +82,94 @@ class KeyKitTests(unittest.TestCase):
                     with self.assertRaises(ValueError,msg=name):
                         kit.plan(guide)
                     parts.append(name)
+
+    def test_frozen_receipts(self):
+        # Reproduce the two pre-spare releases without making their old
+        # quantities or wraparound brim available as a new kit default.
+        for number,folder in ((139,'plate'),(139,'supported'),(141,'plate')):
+            guide,_=release(number)
+            output=guide.parent/folder
+            [archived]=output.glob('*-print-only.3mf')
+            with self.subTest(number=number,folder=folder):
+                kit.check(guide,[archived],scope=kit.ARCHIVED_WAND,receipt=output/'kit.json')
+        with self.assertRaisesRegex(ValueError,'cleanup.*Brim'):
+            kit.check(guide,[archived])
+
+    def test_xiao_spares_by_scope(self):
+        guide,old=release(141)
+        fitted=json.loads(guide.read_bytes())['print_components']['xiao']
+        spares=['XIAO_Keeper_Lock_Peg_Spare','XIAO_Second_Lock_Peg_Spare']
+        self.assertEqual(kit.plan(guide,scope='xiao'),fitted+spares)
+        original=json.loads((old.parent/'kit.json').read_bytes())['requested']
+        self.assertEqual(kit.plan(guide),original+spares)
+        self.assertEqual(kit.plan(guide,scope='keys'),original[:10])
+        self.assertEqual(kit.plan(guide,only=[fitted[0]]),[fitted[0]])
+        self.assertEqual(kit.plan(guide,only=[fitted[-1]]),[fitted[-1]])
+        for wrong in ([],spares[:1],spares[1:],spares[:1]*2,spares+[spares[0]]):
+            with self.assertRaises(ValueError):
+                kit.same(kit.plan(guide),original+wrong)
+
+    def test_xiao_roles_and_labels(self):
+        guide,_=release(141)
+        with TemporaryDirectory() as d:
+            altered=Path(d)/'mock.json'
+            for case in ('missing','repeated','unmapped'):
+                doc=json.loads(guide.read_bytes())
+                names=doc['print_components']['xiao']
+                if case=='missing':
+                    names.pop()
+                elif case=='repeated':
+                    names[-1]=names[-2]
+                else:
+                    doc['modules']['xiao']['actors']['lock_left'].pop('file')
+                altered.write_text(json.dumps(doc))
+                for scope in ('wand','xiao'):
+                    with self.assertRaises(ValueError):
+                        kit.plan(altered,scope=scope)
+
+    def test_real_plug_plates(self):
+        [guide]=kit.CATALOG.parents[2].glob('carbon-rod-holders-r142-*/exports/assembly-guide.json')
+        for scope,size in (('xiao',6),('wand',17)):
+            base=kit.CATALOG.parents[1]/'print-kits'/'exports'/scope
+            [plate]=base.glob('*-print-only.3mf')
+            receipt=kit.check(guide,[plate],scope=scope,receipt=base/'kit.json')
+            self.assertEqual(len(receipt['requested']),size)
+            [stored]=receipt['plates']
+            pegs=[stored['wall_layers'][i] for i,name in stored['objects'].items() if 'Lock_Peg' in name]
+            self.assertEqual(pegs,[12]*4)
+            name='R142_Rod_End'
+            self.assertNotIn(name,receipt['requested'])
+            self.assertEqual(kit.plan(guide,scope=scope,extras=[name]),receipt['requested']+[name])
+
+    def test_plug_layers_and_cleanup(self):
+        guide,_=release(141)
+        names=kit.plan(guide,scope='xiao')
+        with TemporaryDirectory() as d:
+            temp=Path(d)/'bad.3mf'
+            def check(removed=None,feature='Outer wall'):
+                body=['M83']
+                plate=ET.Element('plate')
+                for i,name in enumerate(names):
+                    ET.SubElement(plate,'object',name=name,identify_id=str(i),skipped='false')
+                for layer in range(3):
+                    body.append('; CHANGE_LAYER')
+                    for i,name in enumerate(names):
+                        if layer==2 and name==removed:
+                            continue
+                        role=feature if i==len(names)-1 and not layer else 'Outer wall'
+                        body.extend([f'; OBJECT_ID: {i}',f'; start printing object, unique label id: {i}',
+                                     f'; FEATURE: {role}','G1 X2 Y3 E0.15',f'; stop printing object, unique label id: {i}'])
+                with ZipFile(temp,'w') as z:
+                    z.writestr('Metadata/slice_info.config',b'<config>'+ET.tostring(plate)+b'</config>')
+                    z.writestr('Metadata/plate_1.gcode','\n'.join(body))
+                return kit.check(guide,[temp],scope='xiao')
+            self.assertEqual(check()['requested'],names)
+            for part in names[2:]:
+                with self.assertRaisesRegex(ValueError,'printed height'):
+                    check(removed=part)
+            for role in ('Brim','Support interface','Raft'):
+                with self.assertRaisesRegex(ValueError,'cleanup'):
+                    check(feature=role)
 
     def test_counts_and_wrong_substitution(self):
         names=self.corrected['requested']

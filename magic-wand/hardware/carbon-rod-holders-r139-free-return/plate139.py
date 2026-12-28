@@ -20,8 +20,8 @@ PLATE=OUT/'plate'
 LAYOUT=PLATE/'layout.3mf'
 KIT='R139-Complete-Wand-Free-Return-A1-mini-PETG-print-only.3mf'
 CREDIT='GPT 6.3 R139'
-NAMES=key_kit.plan(NEW)
-SCOPE='wand'
+SCOPE=key_kit.ARCHIVED_WAND
+NAMES=key_kit.plan(NEW,scope=SCOPE)
 FIXTURES={**GUIDES,CABLE:['REMOVE AFTER PRINT - Cable_Clip_12_Wire tear-off pads']}
 # Keep the proven orientation, painted regions, tear-off pads and pin allowance.
 # All XY changes below are translations of the complete groups.

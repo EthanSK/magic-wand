@@ -63,6 +63,9 @@ surface and removal force still need checking.
 
 ## Rebuild and verify
 
+This archive predates the spare XIAO plugs. For a new holder print use
+the [current kit rules](../carbon-rod-holders/print-kits/).
+
 Use the [CAD environment](../carbon-rod-holders-r124-lower-grip/#rebuild-and-check)
 and the project geometry budget. Start from the checked R140 exports.
 Run here with a fresh scratch directory for `WORK`. The last command
@@ -73,8 +76,6 @@ python3 design141.py
 python3 fit141.py
 python3 plate141.py "$WORK"
 python3 audit141.py "$WORK"
-python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check \
-  --scope wand --guide exports/assembly-guide.json \
-  exports/plate/R141-Braced-Hinge-Full-Wand-A1-mini-PETG-print-only.3mf
+python3 ../../../.agents/skills/magic-wand-print-design/tests/test_key_kit.py KeyKitTests.test_frozen_receipts
 python3 design141.py --register
 ```

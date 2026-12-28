@@ -15,6 +15,23 @@ CATALOG = Path(__file__).resolve().parents[4]/'magic-wand/hardware/carbon-rod-ho
 [TWO_KEY] = CATALOG.parents[2].glob('carbon-rod-holders-r129-*/roles129.py')
 PARTS = runpy.run_path(str(TWO_KEY))['PARTS']
 LOCATORS = {role:part for part,role in PARTS.items() if role.endswith('_locator')}
+# Only the frozen R139/R141 builders and R142 rehearsal reproduce the old
+# fitted-only count. New prints of those same guides use today's normal kit.
+ARCHIVED_WAND = 'archived-wand'
+
+
+def xiao_spares(components, actors):
+    """One spare per installed keeper plug. Never add actors to the assembly."""
+    names = components['xiao']
+    locks = [role for role in actors if role in ('lock_left','lock_right')]
+    if not locks and not any(n.endswith('_Lock_Peg') for n in names):
+        return {}
+    pegs = [n for n in names if n.endswith('_Lock_Peg')]
+    if (len(locks)!=2 or len(set(pegs))!=len(pegs) or len(pegs)!=len(locks)
+            or 'XIAO_Rod_Holder' not in names or 'XIAO_Near_Keeper' not in names
+            or not all(actors.get(k,{}).get('file') for k in ('holder','keeper',*locks))):
+        raise ValueError('Match both XIAO keeper plugs to the holder and sliding keeper')
+    return {name+'_Spare':name for name in pegs}
 
 
 def current(catalog=CATALOG):
@@ -33,10 +50,16 @@ def same(expected, actual, stage='plate'):
 
 def plan(guide, *, scope='wand', only=None, extras=()):
     """Default to the whole kit. A named subset must be requested explicitly. GPT-6.3 Astra."""
-    doc = json.loads(Path(guide).read_text())
+    return _plan(json.loads(Path(guide).read_bytes()), scope, only, extras)
+
+
+def _plan(doc, scope, only, extras):
+    """Use one assembly snapshot for the count, plug rules and receipt."""
     components = doc['print_components']
-    if scope not in ('keys','wand'):
+    if scope not in ('keys','wand','xiao',ARCHIVED_WAND):
         raise ValueError('Unknown kit scope')
+    if scope==ARCHIVED_WAND and doc.get('revision') not in ('R139','R141','R142'):
+        raise ValueError('No fitted-only archive for this guide')
     # Reported by user, found and fixed by GPT-6.3 Astra. R137 copied a
     # shortened plate recipe that counted both separate plugs as exclusions.
     keys = components['keys']
@@ -55,6 +78,17 @@ def plan(guide, *, scope='wand', only=None, extras=()):
         if not requested or Counter(requested)-Counter(full):
             raise ValueError('Name the explicit partial request in the matching assembly')
         return requested + extra_names
+    # The XIAO holder's "plugs" lock its sliding keeper. These spares are
+    # independent of the two OP1 plugs and the optional lower rod end.
+    if scope!='keys':
+        actors = doc['modules'].get('xiao',{}).get('actors',{})
+        spares = xiao_spares(components,actors)
+        if scope=='xiao':
+            if not spares or len(components['xiao'])!=4:
+                raise ValueError('No complete two-plug XIAO kit in this guide')
+            return [*components['xiao'], *spares, *extra_names]
+        if scope!='wand':
+            spares = {}
     if not keys:
         raise ValueError('No key assembly in this guide')
     roles = {k for m in doc['modules'].values() for k in m['actors']}
@@ -91,11 +125,11 @@ def plan(guide, *, scope='wand', only=None, extras=()):
                 if len(names)!=len(parts) or len(set(names))!=len(parts) or not all(
                         actors.get(role,{}).get('file') for role in parts):
                     raise ValueError(f'Full kit needs one printed part for each fitted {group} role')
-        requested = full
+        requested = full + list(spares)
     return requested + extra_names
 
 
-def deposition(raw, ids):
+def deposition(raw, ids, *, peel_plugs=()):
     """Require labelled wall moves with positive relative extrusion, beyond a pad. GPT-6.3 Astra."""
     active = pending = None
     layer = 0
@@ -126,7 +160,10 @@ def deposition(raw, ids):
                 raise ValueError('Mismatched end of object')
             active = None
         elif active is not None and line.startswith('; FEATURE:'):
-            wall = line[10:].strip() in ('Inner wall','Outer wall','Overhang wall')
+            feature = line[10:].strip()
+            if ids[active] in peel_plugs and feature.startswith(('Brim','Raft','Support')):
+                raise ValueError(f'Check XIAO plug cleanup for {ids[active]}: {feature}')
+            wall = feature in ('Inner wall','Outer wall','Overhang wall')
         elif active is not None and relative and wall and line.startswith(('G1 ','G2 ','G3 ')):
             move = line.partition(';')[0]
             if ' X' in move or ' Y' in move:
@@ -143,8 +180,13 @@ def deposition(raw, ids):
 
 def check(guide, archives, *, scope='wand', only=None, extras=(), receipt=None):
     """Check the exact native print files together, including split jobs. GPT-6.3 Astra."""
-    expected = plan(guide,scope=scope,only=only,extras=extras)
-    entries, names = [], []
+    source = Path(guide).read_bytes()
+    doc = json.loads(source)
+    expected = _plan(doc,scope,only,extras)
+    spares = {}
+    if only is None and scope in ('xiao','wand'):
+        spares = xiao_spares(doc['print_components'],doc['modules'].get('xiao',{}).get('actors',{}))
+    entries, names, layers = [], [], {}
     for file in map(Path,archives):
         with ZipFile(file) as package:
             paths = [p for p in package.namelist() if p.endswith('.gcode')]
@@ -161,10 +203,16 @@ def check(guide, archives, *, scope='wand', only=None, extras=(), receipt=None):
                 raise ValueError('Empty plate')
             names.extend(ids.values())
             raw = package.read(paths[0])
+            walls = deposition(raw.decode(),ids,peel_plugs={*spares,*spares.values()})
+            layers.update({ids[i]:count for i,count in walls.items()})
             entries.append(dict(file=file.name,sha256=sha256(file.read_bytes()).hexdigest(),
-                                gcode=sha256(raw).hexdigest(),objects=ids,wall_layers=deposition(raw.decode(),ids)))
+                                gcode=sha256(raw).hexdigest(),objects=ids,wall_layers=walls))
     same(expected,names,'sliced kit')
-    verified = dict(guide=sha256(Path(guide).read_bytes()).hexdigest(),scope='partial' if only else scope,
+    for spare,installed in spares.items():
+        if layers[spare]!=layers[installed]:
+            raise ValueError(f'Check the printed height of {spare} against {installed}')
+    recorded = 'wand' if scope==ARCHIVED_WAND else scope
+    verified = dict(guide=sha256(source).hexdigest(),scope='partial' if only else recorded,
                     requested=expected,plates=entries)
     if receipt is not None and verified != json.loads(Path(receipt).read_bytes()):
         raise ValueError('Guide or selected archive differs from the checked kit receipt')
@@ -177,7 +225,7 @@ if __name__=='__main__':
     parser.add_argument('files',nargs='*',type=Path)
     parser.add_argument('--guide',type=Path)
     parser.add_argument('--receipt',type=Path,help='Compare the selected print files with an existing checked kit')
-    parser.add_argument('--scope',choices=['keys','wand'],default='wand')
+    parser.add_argument('--scope',choices=['keys','wand','xiao'],default='wand')
     parser.add_argument('--only',action='append',help='Explicitly requested part, repeat for each')
     parser.add_argument('--extra',action='append',default=[],help='Selected trial sleeve or rod plug')
     args = parser.parse_args()

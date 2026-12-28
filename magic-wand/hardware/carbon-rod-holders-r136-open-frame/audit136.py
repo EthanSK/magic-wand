@@ -219,15 +219,19 @@ def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder,only=None,e
     def body(name):
         return v[(v[:,6]==ids[name])&~prime]
     parts=frame['parts']
-    record['carrier_foot']=foot=carrier_foot(v,roles,ids[CARRIER])
-    print('Foot',foot,flush=True)
-    assert foot['islands']==1 and foot['largest_connected_mm2']>2550
-    assert foot['holder_with_pads_mm2']>2000 and foot['y_span_mm']>60
-    record['carrier_pads']=check_pads(v,roles,ids[CARRIER],parts[CARRIER],recipe.TIES)
+    # Only a checked XIAO kit omits the key assembly. Its plugs and slide
+    # still need the common material, tower, island and spacing checks.
+    xiao_only=kit['scope']=='xiao'
+    if not xiao_only:
+        record['carrier_foot']=foot=carrier_foot(v,roles,ids[CARRIER])
+        print('Foot',foot,flush=True)
+        assert foot['islands']==1 and foot['largest_connected_mm2']>2550
+        assert foot['holder_with_pads_mm2']>2000 and foot['y_span_mm']>60
+        record['carrier_pads']=check_pads(v,roles,ids[CARRIER],parts[CARRIER],recipe.TIES)
+        record['guided']=guided(body(PADDLE),roles,parts[PADDLE],folder,guide)
     record['holder']=review(v,roles,ids,parts,folder)
     if RAILS in ids:
         record['saddle']=saddle(body(RAILS),roles,parts[RAILS])
-    record['guided']=guided(body(PADDLE),roles,parts[PADDLE],folder,guide)
     bounds={}
     for obj in xml.findall('plate/object'):
         name=obj.get('name')
@@ -237,7 +241,8 @@ def section(file,cfg,frame,*,recipe=plate136,guide=NEW,review=holder,only=None,e
         assert not stats['floating'] and stats['second_layer_join_mm2']>3,(name,stats)
         record['parts'][name]=stats
         bounds[name]=[(p[:,:2]-p[:,3:4]/2).min(0),(p[:,:2]+p[:,3:4]/2).max(0)]
-    assert record['parts'][CARRIER]['second_layer_join_mm2']>2000
+    if not xiao_only:
+        assert record['parts'][CARRIER]['second_layer_join_mm2']>2000
     gaps={f'{a} / {b}':round(float(np.linalg.norm(np.maximum(0,
         np.maximum(bounds[a][0]-bounds[b][1],bounds[b][0]-bounds[a][1])))),3) for a,b in itertools.combinations(recipe.NAMES,2)}
     print('Closest',min(gaps.items(),key=lambda t:t[1]),flush=True)

@@ -13,7 +13,7 @@ from plate139 import PADDLE, plate135
 PLATE = OUT / "plate"
 LAYOUT = PLATE / "layout.3mf"
 KIT = "R141-Braced-Hinge-Full-Wand-A1-mini-PETG-print-only.3mf"
-SCOPE = "wand"
+SCOPE = key_kit.ARCHIVED_WAND
 NAMES = key_kit.plan(NEW, scope=SCOPE)
 
 

@@ -1,0 +1,35 @@
+{
+  "guide": "abb0467e6a4ad9475fd42d34120c3150f521fc25a85a529a03501b704ac46af2",
+  "scope": "xiao",
+  "requested": [
+    "XIAO_Rod_Holder",
+    "XIAO_Near_Keeper",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Second_Lock_Peg",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "plates": [
+    {
+      "file": "R142-XIAO-Holder-and-Spare-Plugs-A1-mini-PETG-print-only.3mf",
+      "sha256": "e87696d9020ad1a31d59bd7080ec873b784fce37fbec56a8271cdc1754741f1c",
+      "gcode": "0b94924071d13ec44e4f8ec900c8b15a61657a5c24273b2ed90a9bb426052534",
+      "objects": {
+        "1224": "XIAO_Rod_Holder",
+        "5": "XIAO_Near_Keeper",
+        "1226": "XIAO_Keeper_Lock_Peg",
+        "1228": "XIAO_Second_Lock_Peg",
+        "8605": "XIAO_Keeper_Lock_Peg_Spare",
+        "8607": "XIAO_Second_Lock_Peg_Spare"
+      },
+      "wall_layers": {
+        "1224": 176,
+        "5": 13,
+        "1226": 12,
+        "1228": 12,
+        "8605": 12,
+        "8607": 12
+      }
+    }
+  ]
+}

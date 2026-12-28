@@ -1,0 +1,32 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "20f5894387fa6120cdfb7a3069f7bbe0c6f56075351eb59d9e5fc891ec60c6e0",
+  "file": "R142-Wand-and-Spare-XIAO-Plugs-A1-mini-PETG-print-only.3mf",
+  "sha256": "d35f1e03869276f9dfeb33cde27e0485e6bbe6b2a3164b66d37a00b0a43820c4",
+  "gcode_sha256": "faf0bcb768d764b811200042e5c27fd14d52f1884461bd6d6e76f51df2c34401",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Cable_Clip_12_Wire",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "XIAO_Keeper_Lock_Peg",
+    "XIAO_Keeper_Lock_Peg_Spare",
+    "XIAO_Near_Keeper",
+    "XIAO_Rod_Holder",
+    "XIAO_Second_Lock_Peg",
+    "XIAO_Second_Lock_Peg_Spare"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "248c3968550eda56e8ad63ce4cf311218470ec3e269c9b4cbdcc628fef04c274",
+    "layout.frame.json": "35d9223d9a81015a9a8ec48e0367d1f9fe836c6ee597d86791cb54ffdfb367bd",
+    "assembly-fit.json": "7e49a0fb276e0e52e0541633e8e0a1afbd1c70823aad48999f99dc7b05b0bb73"
+  }
+}
