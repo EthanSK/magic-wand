@@ -4129,6 +4129,7 @@ enum WandResizeEdge {
 /// Native traffic-light geometry identifies an otherwise role-less title bar.
 /// A generic window or custom list alone must still keep scrolling. — GPT-6.1 Sol
 enum WandTitleBarHit {
+    static let maximumHeight:CGFloat = 64
     static func contains(_ point:CGPoint,window:CGRect,closeButton:CGRect)->Bool {
         guard !window.isEmpty,!closeButton.isEmpty,
               [point.x,point.y,window.minX,window.minY,window.width,window.height,
@@ -4136,7 +4137,7 @@ enum WandTitleBarHit {
               window.contains(point),window.contains(closeButton),closeButton.height<=32 else{return false}
         let inset=closeButton.minY-window.minY
         guard inset>=0,inset<=24 else{return false}
-        let bottom=min(window.minY+64,closeButton.maxY+inset)
+        let bottom=min(window.minY+maximumHeight,closeButton.maxY+inset)
         return point.y<bottom
     }
 }

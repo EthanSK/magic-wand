@@ -2306,11 +2306,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             resizeCounts["skipped."+reason,default:0]+=1
         }
         let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
+        let now = ProcessInfo.processInfo.systemUptime
+        let headerDeadline = contextual && options.header && hasNativeDragging
+            ? now + heldScroll.holdSeconds - heldScroll.elapsed(now: now) : nil
         WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam,
                                 notifications:contextual && options.notifications && options.swipeBanners,
                                 tracks:contextual && options.checksTracks) { [weak self] windows in
             let started = ProcessInfo.processInfo.systemUptime
-            let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options)
+            let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options,headerDeadline:headerDeadline)
             // Two Chrome hits timed out before reading any roles. A blank
             // answer mustn't turn a beam drag into history navigation. Try
             // once more off the input lane, at the original press, within
@@ -2356,7 +2359,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // Only the touch wand's contextual hold drags where there is no
                 // scroll at all; unknown and older profiles keep scrolling.
                 let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
-                let applied=current && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
+                let headerSafe = !probe.nativeTitleBar || !contextual ||
+                    (self.holdOptions.header && !self.heldScroll.hasScrollGesture && !self.heldScroll.hasEarlyScroll)
+                let applied=current && headerSafe && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
                 // Only a confirmed Notification Centre banner can claim this hold.
                 // A late answer must never turn a drag into a swipe.
@@ -2379,9 +2384,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             }
         }
     }
-    /// Closest role first, within 60 ms. Never log page addresses or DOM identifiers.
-    /// Stop at a decision or boundary, and report exactly why traversal ended.
-    static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe {
+    /// The regular role walk has 60 ms. Only an external header check can
+    /// use the rest of the existing hold, without waiting on the input lane.
+    /// Never log page addresses or DOM identifiers. — GPT-6.3 Astra
+    static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06,headerDeadline:Double?=nil)->WandHoldTargetProbe {
         var probe=WandHoldTargetProbe(options:options,singleHoldResize:resize)
         let start=ProcessInfo.processInfo.systemUptime
         func finished(_ stop:String,_ error:AXError = .success)->WandHoldTargetProbe {
@@ -2411,7 +2417,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let application=AXUIElementCreateApplication(pid)
         let hitBudget = deadline - ProcessInfo.processInfo.systemUptime
         guard hitBudget > 0 else { return finished("budget") }
-        AXUIElementSetMessagingTimeout(application,Float(max(0.001,min(0.02,hitBudget))))
+        let header = headerDeadline.flatMap { end in
+            WandHeaderProbe.candidate(at: point, windows: windows, deadline: end)
+        }
+        let timeout = header.map { $0.deadline - ProcessInfo.processInfo.systemUptime } ?? min(0.02,hitBudget)
+        AXUIElementSetMessagingTimeout(application,Float(max(0.001,timeout)))
         var hit:AXUIElement?
         var hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)
         // An AX timeout can arrive in less than a millisecond, before any
@@ -2451,6 +2461,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             probe.recipient=owner
             if owner != pid {probe.bundleIdentifier=NSRunningApplication(processIdentifier:owner)?.bundleIdentifier ?? "unknown"}
         } else {probe.recipient=nil}
+        var firstRole: String?
+        if let header, owner == pid, header.matches(hit, at: point, role: &firstRole) {
+            probe.nativeTitleBar = true
+            return finished("header-frame")
+        }
+        if let role = firstRole, WandHoldTarget.scrollRoles.contains(role) {
+            probe.roles = [role]
+            return finished("boundary")
+        }
         let notificationCenter=probe.bundleIdentifier=="com.apple.notificationcenterui"
         var beamButton=false
         var current:AXUIElement?=hit
@@ -2465,7 +2484,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             guard remaining>0 else{return finished("budget")}
             AXUIElementSetMessagingTimeout(item,Float(max(0.001,min(0.01,remaining))))
             var role:CFTypeRef?
-            let roleResult=AXUIElementCopyAttributeValue(item,kAXRoleAttribute as CFString,&role)
+            let roleResult: AXError
+            if probe.roles.isEmpty, let firstRole {
+                role = firstRole as CFString
+                roleResult = .success
+            } else {
+                roleResult = AXUIElementCopyAttributeValue(item,kAXRoleAttribute as CFString,&role)
+            }
             guard roleResult == .success,let name=role as? String else{return finished("role-error",roleResult)}
             if tracks,owner==pid {
                 let reader=HoldAttributes(deadline:deadline)

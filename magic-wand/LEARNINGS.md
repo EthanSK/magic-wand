@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-28 — Dragging a window above a scrolling page
+
+A SwiftUI window can report a scroll area for a press above that area's
+frame. Verify the native title bar against the same window and close button.
+Reuse the original hit on the worker. Two competing requests missed presses
+in a busy app. Keep real scroll hits and reject stale answers after release,
+a window change or the start of scrolling.
+
 ## 2026-12-28 — Movement of the recording flame
 
 The velocity of the last stroke stays nonzero at rest. Drive the attached

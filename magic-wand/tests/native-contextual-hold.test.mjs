@@ -22,6 +22,11 @@ test('mouse-button hold scrolls scroll areas, drags draggable targets and never 
  const nativeEdge=source.slice(edgeStart,edgeEnd);
  const code=`import Foundation
 struct WandProbeWindow {
+ let owner: Int32
+ let frame: CGRect
+ let number: Int?
+ let aboveDesktopApp: Bool
+ static func near(_ point:CGPoint) -> [Self] { [] }
  static func inspect(at:CGPoint,on worker:DispatchQueue,debug:Bool,notifications:Bool,tracks:Bool,_ inspect:@escaping ([Self])->Void){worker.async{inspect([])}}
 }
 func AXIsProcessTrusted()->Bool {true}
@@ -79,9 +84,14 @@ final class Harness {
  static var probeDelay=0.0
  static var probes=0,misses=0
  static var pageReplies:[WandHoldTargetProbe]=[]
+ static var simulatedHeader=false
  static var pageBudget=0.0
- static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06)->WandHoldTargetProbe{
+ static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06,headerDeadline:Double?=nil)->WandHoldTargetProbe{
   probes+=1
+  if simulatedHeader && headerDeadline != nil {
+   precondition(contextual && options.header)
+   return WandHoldTargetProbe(options:options,stop:"header-frame",nativeTitleBar:true)
+  }
   if !pageReplies.isEmpty {
    if pageReplies.count==1 {
     pageBudget=budget
@@ -541,6 +551,57 @@ do {
  h.heldScroll.reset()
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.02,resizeCursor:true))
 }
+// A scroll area below a SwiftUI header can win the hit test above its own
+// frame. Never convert a real scroll hit or a late answer to a drag. — GPT-6.3 Astra
+do {
+ let p=CGPoint(x:4738,y:-791)
+ let body=CGRect(x:4473,y:-772,width:565,height:721)
+ let window=CGRect(x:4473,y:-810,width:565,height:759)
+ let close=CGRect(x:4486,y:-798,width:12,height:14)
+ precondition(WandHeaderProbe.accepts(role:"AXScrollArea",hit:body,at:p))
+ precondition(WandTitleBarHit.contains(p,window:window,closeButton:close))
+ for role in ["AXToolbar","AXHeading","AXStaticText","AXWindow","AXGroup"] {
+  precondition(WandHeaderProbe.accepts(role:role,hit:window,at:p))
+ }
+ for role in ["AXButton","AXWebArea","AXScrollArea","AXTable","AXTextField","AXSlider","AXList"] {
+  precondition(!WandHeaderProbe.accepts(role:role,hit:window,at:p))
+ }
+ precondition(!WandHeaderProbe.accepts(role:"AXScrollArea",hit:.zero,at:p))
+ precondition(!WandHeaderProbe.accepts(role:"AXScrollArea",hit:body,at:CGPoint(x:p.x,y:body.minY)))
+ let h=touchWand(["AXScrollArea"])
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ let probe=WandHoldTargetProbe(stop:"header-frame",nativeTitleBar:true)
+ precondition(probe.target == .drag)
+ precondition(h.heldScroll.setTarget(scrollable:!probe.target.startsNativeDrag(contextual:true),now:0.10))
+ precondition(!h.heldScroll.startDrag(now:0.19))
+ precondition(h.heldScroll.startDrag(now:0.23))
+ h.heldScroll.reset()
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.03))
+ h.heldScroll.begin(now:0,resolving:true,hasContextualMouseHold:true)
+ precondition(!h.heldScroll.setTarget(scrollable:false,now:0.23))
+}
+// One continuous press sends exactly one down, movement and release.
+// A disabled header lookup must leave the underlying page alone. — GPT-6.3 Astra
+for enabled in [true,false] {
+ let h=touchWand(["AXScrollArea"])
+ h.holdOptions.header=enabled
+ Harness.simulatedHeader=true
+ Harness.wheelPairs=[]
+ h.receiveNativeEdge("1")
+ wait(0.25)
+ for _ in 0..<32 {h.handleRaw("10000,0,2680,1")}
+ wait(0.04)
+ precondition(h.heldScroll.dragging == enabled)
+ if enabled {
+  precondition(h.downs==1 && h.buttons==1 && !h.emitted.isEmpty && Harness.wheelPairs.isEmpty)
+ } else {
+  precondition(h.downs==0 && !Harness.wheelPairs.isEmpty)
+ }
+ h.receiveNativeEdge("0")
+ precondition(h.buttons==0 && !h.heldScroll.active && h.downs==(enabled ? 1:0))
+ Harness.simulatedHeader=false
+ Harness.wheelPairs=[]
+}
 // The Mouse identifies the actual card window. A generic AXGroup or
 // a late page result must not make a card scroll. Off-card holds stay put.
 for early in [false,true] {
@@ -913,7 +974,7 @@ live.handleRaw("10000,0,2680,0")
 print("PASS: contextual mouse-button hold and reversible normal native drag")
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-context-hold-'));
- try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),wandSourcePath(new URL('../receiver/Sources/WandVirtualPuck.swift',import.meta.url)),'-Onone',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[wandSourcePath(new URL('..',import.meta.url))],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
+ try {writeFileSync(join(dir,'main.swift'),code);const built=spawnSync('swiftc',[wandSourcePath(new URL('../receiver/Sources/WandHeaderProbe.swift',import.meta.url)),wandSourcePath(new URL('../receiver/Sources/WandRunLoop.swift',import.meta.url)),wandSourcePath(new URL('../receiver/Sources/WandVirtualPuck.swift',import.meta.url)),'-Onone',new URL('../receiver/Sources/WandActionPause.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerControl.swift',import.meta.url).pathname,new URL('../receiver/Sources/WandPointerInputPolicy.swift',import.meta.url).pathname,join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});assert.equal(built.status,0,built.stderr);const run=spawnSync(join(dir,'check'),[wandSourcePath(new URL('..',import.meta.url))],{encoding:'utf8'});assert.equal(run.status,0,run.stdout+run.stderr);}finally{rmSync(dir,{recursive:true,force:true});}
 });
 
 // Match the public AppKit cursor snapshot without driving the real pointer.
