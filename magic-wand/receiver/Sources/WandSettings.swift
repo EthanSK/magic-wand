@@ -19,7 +19,7 @@ struct WandTrailMix: Equatable {
     static let lengthRange = 50...200
     var length = 100
     // Receiver options and the selected version stay outside the six preset channels.
-    var elementScroll = false
+    var elementScroll = false, windFlame = false
     var cinematicSpells = false, natureTrail = false, trailTransitions = false
     var persistence: CGFloat { CGFloat(length) / 100 }
     static let valid = 0...0xfff
@@ -119,7 +119,7 @@ enum WandSetting: String, CaseIterable {
         .shortcutVersion: (.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts"]),
         .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
-        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells"]),
+        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement"]),
         .rainbowVersion: (.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
     ]
     static let previewMenus:[String:Any]=Dictionary(uniqueKeysWithValues:previews.map { key,preview in

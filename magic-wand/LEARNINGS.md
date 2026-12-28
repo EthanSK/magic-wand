@@ -1,5 +1,12 @@
 # Verified lessons
 
+## 2026-12-28 — Movement of the recording flame
+
+The velocity of the last stroke stays nonzero at rest. Drive the attached
+flame from the pointer positions already sampled for each picture. Keep
+the base, edges, glow and embers together when reusing idle frames.
+A change of owner or a pointer warp starts with still air.
+
 ## 2026-12-28 — Bedtime and Magic Trail
 
 Use the shared schedule’s dated interval. The switch for muting speech is

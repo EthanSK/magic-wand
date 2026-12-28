@@ -601,6 +601,59 @@ WandPointerTrail(jet:true, elemental:true, selection:true, stories:true).testDes
 WandPointerTrail(jet:true).testDesktopFire()
 WandPointerTrail(jet:true).testDesktopHandover()
 extension WandPaintedLight {
+    // Check the live, attached flame separately from fire left on a trail.
+    static func testWind(_ hz: Int, _ desktop: Bool) {
+        let dt = 1/CGFloat(hz)
+        func lit(_ latest: Bool) -> WandPaintedLight {
+            let light = WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
+            light.mix.elementScroll = true
+            light.mix.windFlame = latest
+            return light
+        }
+        func advance(_ light: WandPaintedLight, _ p: CGPoint, mac: Bool) {
+            light.status(recording:true,touching:false,at:p,desktop:mac)
+            light.advance(dt)
+            precondition(light.nozzle == p)
+        }
+        for speed: CGFloat in [300,900,2000] {
+            for sign: CGFloat in [-1,1] {
+                let light=lit(true), prior=lit(false)
+                var p=CGPoint(x:80,y:400), serial=0
+                for _ in 0..<hz/2 {
+                    p.x += dt*speed*sign
+                    advance(light,p,mac:desktop); advance(prior,p,mac:desktop)
+                    let picture=light.frame()
+                    precondition(picture.serial != serial && !picture.keepsEdge && !picture.keepsHalo)
+                    serial = picture.serial
+                    precondition(prior.draft.curve == nil)
+                }
+                let curve=light.draft.curve!, foot=CGPoint(x:p.x+1,y:p.y-8)
+                let tip=curve.point(CGPoint(x:foot.x,y:foot.y-46))
+                precondition(curve.point(foot)==foot && (tip.x-foot.x)*sign < -21 && tip.y < foot.y-15)
+                let box=light.frame().tube(6).body.boundingBoxOfPath
+                precondition(box.maxY < p.y-5 && (box.midX-foot.x)*sign < -4)
+                p.x -= dt*speed*sign; advance(light,p,mac:desktop)
+                precondition(light.draft.upper.dx*sign > 0)
+                for _ in 0..<hz/4 {p.x -= dt*speed*sign; advance(light,p,mac:desktop)}
+                precondition(light.draft.curve!.tip.dx*sign > 0)
+                for _ in 0..<hz {advance(light,p,mac:desktop)}
+                precondition(light.draft.curve==nil && !light.draft.moved)
+                for _ in 0..<hz/3 {p.y += dt*speed*sign; advance(light,p,mac:desktop)}
+                let upright=light.draft.curve!
+                precondition((upright.length-1)*sign > 0.04 && upright.tip.dy < -0.99)
+                p.x += 6; advance(light,p,mac:!desktop)
+                precondition(light.draft.curve==nil)
+                p.x -= 980; advance(light,p,mac:!desktop)
+                precondition(light.draft.curve==nil && light.draft.lower == .zero)
+                light.status(recording:true,touching:true,at:p)
+                for _ in 0..<hz/5 {light.advance(dt)}
+                precondition(!light.emitting && light.draft.last==nil && light.thrust==0)
+                light.status(recording:false,touching:false,at:p)
+                for _ in 0..<(2*hz) {light.advance(dt)}
+                precondition(light.empty)
+            }
+        }
+    }
     func testLiftAndAim(_ hz:Int) {
         let p=CGPoint(x:700,y:180),dt=1/CGFloat(hz)
         status(recording:true,touching:true,at:p)
@@ -887,7 +940,10 @@ for sign:CGFloat in [-1,1] {
 WandPaintedLight(charged:true,expanding:true).testLargeLoops()
 WandPaintedLight(charged:true,expanding:true).testOtherPaths()
 WandPaintedLight(charged:true,expanding:true).testFire()
-for hz in [60,120] {WandPaintedLight(charged:true,expanding:true,jet:true).testLiftAndAim(hz)}
+for hz in [60,120] {
+    WandPaintedLight(charged:true,expanding:true,jet:true).testLiftAndAim(hz)
+    for mac in [false,true] { WandPaintedLight.testWind(hz,mac) }
+}
 WandPaintedLight(charged:true,expanding:true,jet:true).testCooling()
 WandPaintedLight(charged:true,expanding:true,jet:true).testOtherPaths()
 WandPaintedLight(charged:true,expanding:true,jet:true).testSparseSquare()

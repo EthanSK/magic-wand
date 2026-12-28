@@ -61,15 +61,15 @@ precondition(monitor.load()==nil)
   } finally {rmSync(dir,{recursive:true,force:true});}
 });
 
-test('bedtime mode is a new Visual trial at the top of Main and keeps the choice with no schedule',()=>{
+test('bedtime mode stays beside Magic Trail in Main and keeps the choice with no schedule',()=>{
   const key='bedtimeTrail',id='bedtime-trail';
   const settings={values:{pointerTrail:true,bedtimeTrail:true},defaults:{bedtimeTrail:true},sessionSupported:[key],sessionSelectable:[key]};
   const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings,bedtimeTrailPercent:65}};
   const pins=()=>receiverFeatures(actions).flags.filter(f=>f.large).map(f=>f.id);
   const card=()=>receiverFeatures(actions).flags.find(f=>f.id===id);
-  assert.equal(pins()[0],id);
-  const prior=pins().slice(1).reverse();
-  assert.deepEqual(pinnedOrder(pins(),prior),[id,...prior]);
+  assert.deepEqual(pins().slice(0,2),['pointer-trail',id]);
+  const prior=pins().slice(2).reverse();
+  assert.deepEqual(pinnedOrder(pins(),prior),['pointer-trail',id,...prior]);
   assert.deepEqual(card().impact,['Visual']);
   assert(card().experiment && card().defaultValue && card().canToggle);
   assert.equal(card().state,'on');

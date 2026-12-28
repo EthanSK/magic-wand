@@ -36,6 +36,11 @@ signed rates in board axes. The arrow points along the offset subtracted from
 the raw gyro readings. Its length is normalised. Zero view resets only the
 illustration. The chart and the calibration stay unchanged.
 
+**Magic Trail** lets the recording flame bend as you move. The base stays
+above the pointer while the tips follow the turn. At rest, the flame rises
+again. Choose V11 to compare the upright flame. Both versions keep your
+recording, scroll, spell and bedtime choices. Touch the Wand pad for a clear aim.
+
 **It’s your bedtime** is a Visual trial in Main and a saved switch in Settings
 under Magic Trail. It starts on. The trail gradually dims over the two hours
 before your bedtime in Agent Flow Settings. At bedtime it reaches 30% of
