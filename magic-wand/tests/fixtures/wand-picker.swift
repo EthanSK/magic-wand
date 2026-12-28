@@ -1,0 +1,68 @@
+// Two known identities with a symbol collision. Connection order must not matter.
+let a="aaaaaaaaaaaaaaaa", b="bbbbbbbbbbbbbbba", c="ccccccccccccccca"
+final class Link {
+    struct Identity {var id:String}
+    enum Route:String {case bluetooth="Bluetooth",usb="USB"}
+    var choices=[a:"a"], wired=[String](), standbyIDs=Set<String>()
+    var roster:WandSenseRoster?=WandSenseRoster(id:a,names:[a:"Older"],preferred:a)
+    var info:Identity?=Identity(id:a), pinnedID:String?=a, fixedID:String?
+    var active:Route? = .bluetooth
+    var switching=false, switchFailed=false, unavailablePorts=0
+    var calls=[String]()
+    func radioEligible(_ id:String)->Bool {id==a || id==b}
+    func choose(_ id:String)->Bool {calls.append(id);return true}
+}
+struct State {var active=false, learning:Bool?, layout:Bool?=true}
+final class Test {
+    var senseLink:Link?=Link()
+    var isSense=true,selectionLocked=false,canSwitchWand=true,flexibleWiring=false,waitingForRelease=false
+    struct Pause {var paused=false}
+    var actionPause=Pause(),ready=true,restoring=false
+    var buttonCheck=State(),senseRoleRouter=State()
+    func saveRoster(_ value:WandSenseRoster)->Bool {senseLink?.roster=value;return true}
+    // Receiver methods
+}
+let t=Test(), link=t.senseLink!
+precondition(t.wandPicker.options.count==1 && t.wandPicker.current=="Older")
+link.roster=WandSenseRoster(id:b,names:[b:"Newer",a:"Older"],preferred:b)
+link.choices[b]="b"
+func item(_ token:String)->WandPicker.Option {t.wandPicker.options.first{$0.token==token}!}
+let older=item("a").emoji,newer=item("b").emoji
+precondition(item("a").state=="In use")
+t.waitingForRelease=true
+precondition(item("a").state=="Release to start")
+t.flexibleWiring=true;t.senseRoleRouter.layout=nil
+precondition(item("a").state=="Needs setup" && !item("a").label.contains("In use"))
+t.actionPause.paused=true
+precondition(item("a").state=="Paused")
+t.buttonCheck.active=true;t.buttonCheck.learning=true
+precondition(item("a").state=="Setting up")
+t.actionPause.paused=false;t.waitingForRelease=false;t.flexibleWiring=false;t.buttonCheck=State()
+t.senseRoleRouter=State()
+precondition(!older.isEmpty && !newer.isEmpty && older != newer)
+precondition(item("b").available && !item("b").connected && item("b").preferred && !item("b").active)
+precondition(item("a").connected && item("a").active && !item("a").preferred)
+link.standbyIDs=[b]
+precondition(item("b").connected && item("b").link=="Bluetooth" && !item("b").active)
+link.wired=[b]
+precondition(item("b").link=="USB" && t.wandPicker.options.count==2)
+link.wired=[b,b]
+precondition(!item("b").available)
+link.wired=[c];link.choices=[b:"b",a:"a",c:"c"]
+precondition(item("a").emoji==older && item("b").emoji==newer && ![older,newer].contains(item("c").emoji))
+t.selectionLocked=true
+precondition(!t.chooseWand("use.b"))
+t.selectionLocked=false;t.canSwitchWand=false
+precondition(!t.chooseWand("use.b") && link.calls.isEmpty)
+t.canSwitchWand=true
+precondition(!t.chooseWand("use.expired") && t.chooseWand("use.b"))
+precondition(link.calls==[b] && link.roster?.preferred==b)
+link.info=nil;link.active=nil;link.standbyIDs=[];link.pinnedID=b
+precondition(t.wandPicker.current==nil && item("b").selected && !item("b").active)
+link.info=Link.Identity(id:b);link.active = .bluetooth
+precondition(t.wandPicker.current==newer+" Newer" && !item("a").active && item("a").available)
+precondition(t.chooseWand("prefer.a") && item("a").preferred && item("b").active && link.calls==[b])
+precondition(WandPicker.currentReport(1,now:5) && WandPicker.currentReport(1,now:11))
+precondition(!WandPicker.currentReport(nil,now:11) && !WandPicker.currentReport(1,now:14))
+precondition(!WandPicker.currentReport(1,now:0))
+print("PASS")

@@ -789,12 +789,40 @@ function wandHint(preference){
     if(!row.known)return 'Use this Wand first so the Receiver can recognise it next time.';
     return (row.preferred?'Clear the startup preference.':'Start with this Wand when several are plugged in.')+' Your current connection stays the same.';
   }
-  if(row.selected)return 'The Receiver has already selected this Wand.';
+  if(row.selected)return row.active?'The Receiver has already selected this Wand.':
+    'The Receiver is already waiting for this Wand. Turn it on or plug it in.';
+  if(!row.available&&row.link==='Offline')return 'Plug this Wand in to use it.';
   if(picker.blocked||!row.available)return picker.note||'Wait until this Wand is available to switch.';
-  return (row.connected?'Switch to this Wand now.':'Try to reconnect to this Wand.')+' Your startup preference stays the same.';
+  return (row.connected?'Switch to this Wand now.':
+    'Turn this Wand on, then try to reconnect. If it doesn’t connect, the Receiver goes back to your current Wand.')+
+    ' Your startup preference stays the same.';
 }
 controlHint($('wand-use'),()=>wandHint(false));
 controlHint($('wand-prefer'),()=>wandHint(true));
+// Say who has the input, what it still needs, and which Wand is only the
+// default. Those are separate facts and can name different Wands.
+function currentWandHint(){
+  const picker=actions?.wandSelection,row=currentWand();
+  if(!row)return ['No Wand is selected.','Click to choose one.'];
+  const state=wandState(row),name=wandName(row),preferred=picker.options.find(item=>item.preferred);
+  return [
+    state==='In use'?name+' controls your Mac. Your other Wands wait until you switch.':
+      state==='Updating'?name+' is updating. Keep it nearby.':
+      row.active?name+' is connected, but it isn’t controlling your Mac yet.':
+      'Waiting for '+name+'. Turn it on or plug it in.',
+    !row.active||state==='In use'||state==='Updating'?'':
+      state==='Paused'?'Wand actions are paused. Choose Resume to use it.':picker.note,
+    !preferred?'':preferred===row?'It’s also your default when several are plugged in.':
+      'Your default when several are plugged in is '+wandName(preferred)+'.',
+    'Click to go to the Wand list.'
+  ].filter(Boolean);
+}
+bindFeatureHint($('wand-current-open'),currentWandHint);
+$('wand-current-open').addEventListener('click',()=>{
+  hideFeatureHint();
+  $('wand-options').focus({preventScroll:true});
+  $('wand-picker').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+});
 controlHint($('routes'),'Shows what this Mac receives over each connection. Only one connection drives the pointer.',true);
 controlHint($('freshness'),'Time since this page last received readings. A sleeping Wand sends fewer updates.',true);
 for(const [id,text] of Object.entries({
@@ -1929,33 +1957,73 @@ if(localMode){notice('Looking for the connected Sense through the local reader�
 
 // Selecting a row only inspects it. The checkmark follows the verified
 // connection, including when a stale second tab tries to switch.
-let wandRows='';
+let wandRows='',inspectedWand='';
+// Ethan: "assign a different emoji to each wand so I can easily identify it."
+// The Receiver chooses it, and sends none when there is only one Wand.
+function wandName(row){return [row.emoji,row.name].filter(Boolean).join(' ');}
+function currentWand(){
+  const rows=actions?.wandSelection?.options??[];
+  return rows.find(x=>x.active)??rows.find(x=>x.selected);
+}
+// Use the same state as native Settings. For older Receivers that only
+// send connection facts the compatibility path still distinguishes setup.
+function wandState(row){
+  if(row.state)return row.state;
+  if(!row.active&&!row.selected)return '';
+  const update=firmwareUpdateView(actions,performance.now()-actionsReceived);
+  if(update&&!update.failed)return 'Updating';
+  if(!row.active)return 'Waiting';
+  if(actions.buttonCheck?.active)return actions.buttonCheck.setup?'Setting up':'Checking buttons';
+  if(actions.paused)return 'Paused';
+  if(flexibleWiring(actions.versions?.firmware)&&!actions.features?.wiring)return 'Needs setup';
+  if(!actions.ready)return 'Starting';
+  return /^Release /.test(actions.wandSelection.note)?'Release to start':'In use';
+}
+function renderCurrentWand(){
+  const badge=$('wand-current'),show=localMode&&(actions?.wandSelection?.options?.length??0)>1;
+  if(badge.hidden===show)badge.hidden=!show;
+  if(!show)return;
+  const row=currentWand(),state=row?wandState(row):'';
+  setLabel('wand-current-emoji',row?.emoji??'');
+  setLabel('wand-current-name',row?.name??'No Wand selected');
+  setLabel('wand-current-state',!row?'Choose one':row.active?row.link+' · '+state:state==='Waiting'?'Waiting to connect':state);
+  badge.toggleAttribute('data-live',state==='In use');
+}
 function renderWandPicker(){
+  renderCurrentWand();
   const picker=actions?.wandSelection, rows=picker?.options??[], root=$('wand-picker'), menu=$('wand-options');
   root.hidden=!localMode||(!rows.length&&!picker?.note);
   if(root.hidden)return;
-  const key=JSON.stringify([rows,!!actions.paused,!!actions.buttonCheck?.active,!!actions.buttonCheck?.setup,!!flexibleWiring(actions?.versions?.firmware),!!actions.features?.wiring]);
+  const labels=rows.map(row=>[wandName(row),row.link,wandState(row),row.preferred?'Default':''].filter(Boolean).join(' · '));
+  const key=JSON.stringify(rows.map((row,index)=>[row.token,labels[index]]));
   if(wandRows!==key){
-    const previous=menu.value;
-    menu.replaceChildren(...rows.map(row=>new Option(
-      [row.name,row.link,row.active?(actions?.buttonCheck?.active?(actions.buttonCheck.setup?'Setting up':'Checking buttons'):actions?.paused?'Paused':flexibleWiring(actions?.versions?.firmware)&&!actions?.features?.wiring?'Needs setup':'In use'):row.selected?'Selected':'',row.preferred?'Default':''].filter(Boolean).join(' · '),row.token)));
-    menu.value=rows.find(x=>x.token===previous)?.token??rows.find(x=>x.selected)?.token??rows[0]?.token??'';
+    // Every row gets a new token when any Wand connects or drops. Keep the
+    // one being looked at, so the list can't jump back in the middle of a choice.
+    const previous=rows.find(x=>x.token===menu.value)??rows.find(x=>wandName(x)===inspectedWand);
+    menu.replaceChildren(...rows.map((row,index)=>new Option(labels[index],row.token)));
+    menu.value=(previous??rows.find(x=>x.selected)??rows[0])?.token??'';
     wandRows=key;
   }
   const row=rows.find(item=>item.token===menu.value), busy=actionsBusy||featureBusy||picker.locked;
+  if(row?.selected)inspectedWand='';
   const simple=rows.length===1&&rows[0].selected;
   menu.disabled=rows.length<2||actionsBusy;
   $('wand-use').hidden=$('wand-prefer').hidden=simple||!row;
-  $('wand-use').disabled=busy||picker.blocked||!row?.available||row.selected;
-  $('wand-use').textContent=row?.connected?'Use now':'Reconnect';
-  $('wand-prefer').disabled=busy||!row?.known;
-  $('wand-prefer').textContent=row?.preferred?'Clear default':'Make default';
+  // Blocked buttons still explain themselves on hover. Disabled ones can't.
+  setBlocked($('wand-use'),!!(busy||picker.blocked||!row?.available||row.selected));
+  setLabel('wand-use',row?.connected?'Use now':'Reconnect');
+  setBlocked($('wand-prefer'),!!(busy||!row?.known));
+  setLabel('wand-prefer',row?.preferred?'Clear default':'Make default');
   const current=rows.find(x=>x.active),preferred=rows.find(x=>x.preferred);
-  const note=[current&&current!==row?'Using '+current.name+' over '+current.link+'.':'',
-    picker.note||(rows.length>1?(preferred?'When several are plugged in, start with '+preferred.name+'.':'Choose a default for the next time several are plugged in.'):'')].filter(Boolean).join(' ');
+  const note=[current&&current!==row?'Connected to '+wandName(current)+' over '+current.link+'.':'',
+    picker.note||(rows.length>1?(preferred?'When several are plugged in, start with '+wandName(preferred)+'.':'Choose a default for the next time several are plugged in.'):'')].filter(Boolean).join(' ');
   if($('wand-note').textContent!==note)$('wand-note').textContent=note;
 }
-$('wand-options').addEventListener('change',renderWandPicker);
+$('wand-options').addEventListener('change',()=>{
+  const row=actions?.wandSelection?.options.find(item=>item.token===$('wand-options').value);
+  inspectedWand=row?wandName(row):'';
+  renderWandPicker();
+});
 $('wand-use').addEventListener('click',()=>buttonRequest({wandChoice:'use.'+$('wand-options').value}));
 $('wand-prefer').addEventListener('click',()=>{
   const token=$('wand-options').value, row=actions?.wandSelection?.options.find(item=>item.token===token);
@@ -2096,7 +2164,7 @@ async function buttonRequest(request){
     (request.checking!==undefined&&!!actions.buttonCheck.saving))))return;
   actionsBusy=true;++actionsEpoch;actionsProblem='';renderActions();
   try{
-    const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
+    const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(request.setupButtons==='save'?9500:6000),cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
     const result=await response.json().catch(()=>null);
     if(result&&typeof result.available==='boolean'){++actionsEpoch;actions=result;actionsReceived=performance.now()}
     if(!result?.confirmed){actionsProblem=result?.reason||'The Receiver didn’t confirm this request. Check the selected Wand and connection.';return}

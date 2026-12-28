@@ -954,3 +954,26 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 #wand-picker small{color:#dfd6bd;font-size:13px}
 #wand-picker small:empty{display:none}
 #wand-picker select:disabled{opacity:1;color:var(--sub);border-color:var(--line)}
+
+/* The current Wand stays in view while you scroll. It takes the update
+   notice's place, so that notice drops below it. */
+#wand-current:not([hidden]) {
+  position:fixed; z-index:40; top:52px; left:50%; transform:translateX(-50%);
+  width:max-content; max-width:min(380px,calc(100vw - 118px));
+}
+#wand-current button {
+  max-width:100%; min-height:36px; padding:5px 16px; border-radius:20px; font-size:13px;
+  background:#0d1722f2; color:#fff2d7; border-color:#d5ae71a6; box-shadow:0 2px 10px #0407126b;
+}
+#wand-current button:hover { background:#203249; border-color:var(--gilt) }
+#wand-current-emoji { flex:none; font-size:19px; line-height:1 }
+#wand-current-emoji:empty { display:none }
+#wand-current-name { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:650 }
+#wand-current-state { flex:none; white-space:nowrap; color:var(--warn) }
+#wand-current[data-live] #wand-current-state { color:var(--live) }
+#wand-current:not([hidden]) ~ #debug-update { top:98px }
+:root:has(#wand-current:not([hidden])) { scroll-padding-top:98px }
+/* The zone picker and its buttons share this row until all three can't fit. */
+@media (max-width:1000px) {
+  :root:has(#wand-current:not([hidden])) #zone-nav { top:96px }
+}

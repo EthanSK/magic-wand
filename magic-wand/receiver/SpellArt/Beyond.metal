@@ -412,3 +412,394 @@ float3 beyond(float2 p, float lap, float time, float seed, float turn, float2 th
     }
     return clamp(c, 0.0, 24.0);
 }
+
+// MARK: The wilds
+//
+// Ethan wants what comes after the white to be wilder, made by the program as it goes, with bodies
+// that act on each other. So nothing here is a clip. A dark mass and its companion are on one real orbit. Each
+// frame follows light backwards from the eye, and both masses bend it on the way. The rest comes
+// out of where the two are at that moment:
+//
+//   the companion swells towards the hole, and spills over when it comes too close
+//   the disc is cut off by the companion's tide, and wears two arms that keep pointing at it
+//   its outer edge lies in the plane of the orbit while its middle keeps the hole's own tilt
+//   the orbit shakes the space around it, twice for every time round
+//
+// A chapter is a set of numbers and never a picture, so one world turns into the next by changing
+// its rules under the same bodies. In between, each chapter lets one law of nature loose, and that
+// is always back to nothing before the chapter ends:
+//
+//   0 overflow   1 plunge   2 light in waves   3 jets   4 resonant rings
+//   5 a prism of gravity    6 a nova           7 a way through to the world before
+//
+// Angles run on `time` at rates that never change, as above. One loop with a fixed limit, no
+// textures and no memory of the last frame. — Claude Opus 5.6
+
+struct WildLaw {
+    float4 orbit;    // separation, eccentricity, tilt, node
+    float4 hole;     // mass, tilt of its disc, node of its disc, size of its disc
+    float4 mate;     // radius, mass, how much of a star it is, how much of a mirror
+    float4 gas;      // heat, liveliness, opacity, how far its colours leave a hot body's
+    float4 sky;      // hue, clouds, where in the sky, width of the view
+};
+struct WildScene {
+    WildLaw law;
+    float4 hole, mate, moon;                       // centre and radius
+    float3 apart, plane, axis;                     // hole to mate, orbit's normal, hole's own normal
+    float3 spout, reach, bow;                      // where the overflow starts, goes and sags
+    float distance, phase, way, time, seed;
+    float pull, star, gloss, stretch, stream, thick;
+    float disc, discIn, discOut, arms;
+    float wake, fringe, jet, rings, prism, nova, shell, mouth, drive;
+    float4 relic;                                  // the sky of the world before
+};
+
+static WildLaw wildLaw(float id, float seed) {
+    float3 a = exHash3(float3(id * 1.7 + 3.0, seed * 61.0, 5.0)), b = exHash3(float3(id * 2.3 + 11.0, seed * 47.0, 17.0));
+    float3 c = exHash3(float3(id * 1.3 + 29.0, seed * 83.0, 31.0)), d = exHash3(float3(id * 3.1 + 7.0, seed * 29.0, 43.0));
+    float3 e = exHash3(float3(id * 2.9 + 19.0, seed * 71.0, 59.0));
+    // The companion is a star, a drop of the black liquid from outside, or a second hole.
+    float star = 1.0 - smoothstep(0.50, 0.62, c.z), gloss = smoothstep(0.50, 0.62, c.z) * (1.0 - smoothstep(0.78, 0.88, c.z));
+    float mass = mix(0.085, 0.045, max(star, gloss));
+    WildLaw w;
+    w.orbit = float4(mix(1.15, 1.60, a.x), 0.06 + 0.30 * a.y, mix(0.35, 1.32, a.z), 1.6 * (b.x - 0.5));
+    w.hole = float4(mix(0.095, 0.165, b.y), mix(0.72, 1.40, b.z), 1.5 * (c.x - 0.5), mix(0.62, 1.02, c.y));
+    w.mate = float4(mix(mass, mix(0.18, 0.29, d.x), max(star, gloss)), mass, star, gloss);
+    w.gas = float4(mix(0.75, 1.35, d.y), d.z, mix(0.50, 0.92, e.x), 0.78 * e.y * e.y);
+    w.sky = float4(e.z, a.y, 2.6 * (d.z - 0.5), mix(1.80, 2.30, b.x));
+    return w;
+}
+
+static WildScene wildCompose(float lap, float time, float seed, float turn, float2 pull, float4 world, float4 past, float drive) {
+    WildScene s;
+    float z = saturate(world.z), era = saturate(past.x / 7.0);
+    bool last = world.y < 0.0;
+    WildLaw w = wildLaw(world.x, seed);
+    float hand = last ? 0.0 : smoothstep(0.71, 1.0, z);
+    if (hand > 0.0) {
+        WildLaw next = wildLaw(world.y, seed);
+        w.orbit = mix(w.orbit, next.orbit, hand); w.hole = mix(w.hole, next.hole, hand);
+        w.mate = mix(w.mate, next.mate, hand); w.gas = mix(w.gas, next.gas, hand); w.sky = mix(w.sky, next.sky, hand);
+    }
+    // It grows out of the dark as the white sets. Laps below 11 belong to the way back to the start.
+    float rise = lap < 11.0 ? 1.0 : smoothstep(18.4, 23.4, lap);
+    // The very last world ends as the young star that the first one opens with.
+    float shed = last ? smoothstep(0.40, 0.66, z) : 0.0, home = last ? smoothstep(0.50, 0.86, z) : 0.0;
+    w.gas.w *= 1.0 - home;
+    float beat = smoothstep(0.04, 0.34, z) * (1.0 - smoothstep(0.54, 0.88, z)) * (1.0 - shed);
+    int kind = int(max(world.x, 0.0)) >> 7;
+    float roche = kind == 0 ? beat : 0.0, plunge = kind == 1 ? beat : 0.0;
+
+    s.time = time; s.seed = seed; s.drive = drive;
+    s.way = -turn;   // p points down and this scene points up
+    s.fringe = (kind == 2 ? beat : 0.0) + 0.30 * era * w.gas.y * (1.0 - shed) * rise;
+    s.jet = ((kind == 3 ? beat : 0.0) + 0.22 * era * w.sky.y * (1.0 - shed) * rise) * (1.0 + 0.4 * drive);
+    s.rings = kind == 4 ? beat : 0.0;
+    s.prism = (kind == 5 ? beat : 0.0) + 0.22 * era;
+    s.nova = kind == 6 ? smoothstep(0.10, 0.17, z) * (1.0 - smoothstep(0.46, 0.76, z)) * (1.0 - shed) : 0.0;
+    s.shell = mix(0.15, 2.0, pow(smoothstep(0.08, 0.86, z), 0.8));
+    s.mouth = kind == 7 ? beat : 0.0;
+    s.relic = s.mouth > 0.0 ? wildLaw(past.y, seed).sky : w.sky;
+
+    // The orbit. It opens with the companion on the side where he began to draw.
+    s.star = mix(w.mate.z, 1.0, home); s.gloss = w.mate.w * (1.0 - home);
+    float mass = w.hole.x * (1.0 + 0.25 * era) * rise * (1.0 - shed);
+    float size = mix(w.mate.x * mix(0.25, 1.0, rise), 0.204 * w.sky.w, home);   // 0.204 of the view is the sun at lap 1.5
+    float e = w.orbit.y, wide = w.orbit.x * (1.0 + 0.5 * (1.0 - rise)) * (1.0 - 0.45 * plunge) * (1.0 - 0.18 * roche);
+    wide = max(wide, (2.2 * mass + 1.5 * w.mate.x) / (1.0 - e));
+    float mean = s.way * (0.55 + 0.15 * seed) * time + atan2(-pull.y, pull.x + 1e-4), swing = mean + e * sin(mean);
+    for (int i = 0; i < 2; i++) { swing -= (swing - e * sin(swing) - mean) / (1.0 - e * cos(swing)); }
+    float2 at = float2(cos(swing) - e, sqrt(1.0 - e * e) * sin(swing));
+    float ci = cos(w.orbit.z), si = sin(w.orbit.z), cn = cos(w.orbit.w), sn = sin(w.orbit.w);
+    float3 along = float3(cn, sn, 0.0), across = float3(-sn * ci, cn * ci, si);
+    s.plane = float3(sn * si, -cn * si, ci);
+    s.apart = normalize(along * at.x + across * at.y);
+    s.phase = atan2(at.y, at.x);
+    s.distance = max(0.05, wide * length(at) * (1.0 - home));
+    float heavy = 0.24 + 0.22 * w.gas.y;           // how much of the swing is the hole's
+    s.hole = float4(-s.apart * s.distance * heavy, mass);
+    s.mate = float4(s.apart * s.distance * (1.0 - heavy) * (1.0 - home), size);
+    s.pull = w.mate.y * rise * (1.0 - shed);
+    float cube = s.distance * s.distance * s.distance;
+    s.stretch = min(0.42, 0.15 / cube) * max(s.star, s.gloss) * (1.0 - shed);
+
+    // The disc.
+    float dn = cos(w.hole.z), ds = sin(w.hole.z);
+    s.axis = float3(ds * sin(w.hole.y), -dn * sin(w.hole.y), cos(w.hole.y));
+    s.discIn = max(1.9 * mass, 0.004);
+    s.discOut = min(w.hole.w * (1.0 + 0.3 * s.rings), 0.52 * s.distance);
+    s.disc = smoothstep(0.15, 0.7, rise) * (1.0 - shed) * smoothstep(1.12, 1.55, s.discOut / s.discIn);
+    s.arms = saturate(0.30 + 0.55 / cube);
+    s.wake = (min(0.016, 0.007 / cube) + 0.014 * plunge) * rise * (1.0 - shed);
+
+    // Overflow leaves the near point of the star. It is carried on by the orbit, so it falls past the
+    // hole on the leading side and joins the disc already going the right way.
+    float3 side = cross(s.plane, s.apart) * s.way;
+    s.stream = s.star * (1.0 - shed) * rise * saturate(0.55 * (1.0 - smoothstep(0.85, 1.55, s.distance)) + roche);
+    s.thick = 0.040 + 0.030 * roche;
+    s.spout = s.mate.xyz - s.apart * size * (1.0 + s.stretch);
+    s.reach = s.hole.xyz + max(s.discOut, 2.5 * mass) * 0.8 * (0.38 * s.apart + 0.92 * side) - s.spout;
+    s.bow = -0.16 * s.distance * side;
+
+    // A moon joins once the story is a few worlds old. The pair pushes and pulls it as they turn.
+    float round = s.way * 0.17 * time + 6.2831853 * seed;
+    float path = max(1.62, wide * (1.0 + e) * (1.0 - heavy) + 1.4 * size + 0.2) + 0.10 * cos(2.0 * (round - s.phase));
+    s.moon = float4((along * cos(round) + across * sin(round)) * path + 0.3 * s.plane * sin(0.7 * round),
+                    0.085 * smoothstep(0.6, 1.7, past.x) * (1.0 - shed));
+    s.law = w;
+    return s;
+}
+
+/// The colour of something this hot. `odd` moves it from a glowing body to a gas with lines of its own.
+static float3 wildTint(float hue, float heat, float odd) {
+    heat = max(heat, 0.0);
+    float3 ember = float3(1.0 - 0.42 * saturate(heat - 1.0), saturate(0.06 + 0.64 * heat), saturate(0.56 * heat * heat - 0.02));
+    float3 line = 0.5 + 0.5 * cos(6.2831853 * (hue + 0.16 * heat + float3(0.0, 0.33, 0.67)));
+    return mix(ember, 1.15 * line * line, odd);
+}
+static float3 wildSky(float3 d, float4 sky, thread const WildScene &s) {
+    float3 q = d * 6.5 + float3(s.seed * 37.0 + sky.z, s.seed * 13.0 - 0.6 * sky.z, 0.02 * s.time);
+    float3 w = q + 1.9 * (float3(exNoise(q * 0.8 + 3.1), exNoise(q * 0.8 + 17.3), exNoise(q * 0.8 + 41.7)) - 0.5);
+    float gas = exFbm(w, 4), lane = exFbm(w * 1.9 + 23.0, 3);
+    float cloud = smoothstep(mix(0.54, 0.40, sky.y), mix(0.76, 0.64, sky.y), gas);
+    float3 cold = 0.5 + 0.5 * cos(6.2831853 * (sky.x + float3(0.0, 0.33, 0.67)));
+    float3 warm = 0.5 + 0.5 * cos(6.2831853 * (sky.x + 0.36 + float3(0.0, 0.28, 0.55)));
+    float3 c = mix(cold * cold, warm * warm, smoothstep(0.34, 0.56, lane)) * cloud * cloud * 0.60;
+    c += float3(1.0, 0.80, 0.60) * exSq(cloud * cloud) * 0.55;
+    return c * (1.0 - 0.85 * smoothstep(0.46, 0.60, lane));
+}
+static float3 wildStars(float3 d, float seed) {
+    return exStars(d, 38.0, seed) + 0.6 * exStars(d.yzx, 67.0, seed + 0.37);
+}
+
+/// How far a point is from the companion's surface. It is drawn out along the line to the hole, and
+/// more to a point on the near side.
+static float wildMateGap(float3 b, float r, thread const WildScene &s) {
+    float c = -dot(b, s.apart) / max(r, 1e-4), c2 = c * c;
+    return r - s.mate.w * (1.0 + s.stretch * (0.55 * c2 + 0.55 * max(c, 0.0) * c2 * c));
+}
+static float3 wildNormal(float r, thread const WildScene &s) {
+    return mix(s.axis, s.plane, 0.8 * smoothstep(0.45, 1.0, r / s.discOut));
+}
+
+// Light from one crossing of the disc, and how much of what lies behind it is hidden.
+static float4 wildDisc(float3 y, float3 ray, thread const WildScene &s) {
+    float r = length(y);
+    if (r < s.discIn || r > 1.25 * s.discOut) { return float4(0.0); }
+    float3 n = normalize(wildNormal(r, s)), e1 = s.apart - n * dot(s.apart, n);
+    e1 = normalize(e1 + 1e-3 * cross(n, float3(0.31, 0.77, 0.55)));
+    float3 e2 = cross(n, e1);
+    float c = dot(y, e1) / r, q = dot(y, e2) / r, phi = atan2(q, c + 1e-6);
+    // Drawn out towards the companion, and just as far on the other side. That is what a tide does.
+    float rim = s.discOut * (1.0 + 0.18 * s.arms * (c * c - q * q));
+    float edge = smoothstep(s.discIn, 1.12 * s.discIn, r) * (1.0 - smoothstep(0.70 * rim, rim, r)) * s.disc;
+    if (edge < 0.003) { return float4(0.0); }
+
+    // The inner gas laps the outer. Wound up for ever it would turn to mush, so two patterns take
+    // turns, and each is only sheared for four seconds.
+    float omega = s.way * 0.41 / (r * sqrt(r)), grain = 0.0;
+    for (int k = 0; k < 2; k++) {
+        float u = 0.25 * s.time + 0.5 * float(k), born = floor(u), age = u - born;
+        float a = phi + s.phase - 4.0 * omega * (age - 0.5);
+        float3 at = float3(1.7 * cos(a), 1.7 * sin(a), 11.0 * r) + 61.0 * fract(born * 0.618034 + 0.37 * float(k));
+        grain += (1.0 - abs(2.0 * age - 1.0)) * (0.62 * exNoise(at) + 0.38 * exNoise(at * 2.6 + 9.0));
+    }
+    float arm = 0.5 + 0.5 * cos(2.0 * (phi + s.way * 3.1 * log(r / s.discIn)));
+    arm = s.arms * arm * arm * arm * smoothstep(1.1 * s.discIn, 0.8 * s.discOut + 0.4 * s.discIn, r);
+    float body = 0.22 + 1.05 * smoothstep(0.24, 0.78, grain) + 1.3 * arm;
+    if (s.rings > 0.01) {
+        // Gas that goes round a whole number of times for each orbit is always kicked in the same
+        // place, and is cleared away. This is what makes the gaps in Saturn's rings.
+        float beats = pow(s.distance / r, 1.5) * 1.5, kick = abs(2.0 * fract(beats) - 1.0);
+        float gap = smoothstep(0.70, 0.92, kick) * (1.0 - smoothstep(9.0, 14.0, beats));
+        body *= mix(1.0, 1.25 * (1.0 - gap), s.rings);
+    }
+
+    // The side that comes towards us is brighter and bluer. Light that climbs out of the well tires.
+    float3 flow = s.way * (e2 * c - e1 * q);
+    float speed = 0.70 * sqrt(s.hole.w / r), shift = sqrt(max(0.10, 1.0 - 1.3 * s.hole.w / r)) / (1.0 + speed * dot(flow, ray));
+    float fall = s.discIn / r, heat = s.law.gas.x * (1.0 + 0.2 * s.drive) * pow(fall, 0.75) * (0.70 + 0.60 * grain) + 0.30 * arm;
+    float3 light = wildTint(s.law.sky.x + 0.45, heat * shift, s.law.gas.w) * body * pow(shift, 1.9) * 2.7 * fall;
+    // What the companion does, the disc shows. It is lit by the star, and by the flash as it passes.
+    float3 over = s.hole.xyz + y - s.mate.xyz;
+    float away = length(over);
+    light += float3(1.0, 0.52, 0.20) * s.star * body * 0.05 / (away * away + 0.05);
+    light += float3(0.9, 1.1, 1.4) * s.nova * body * 1.6 * exp(-exSq((away - s.shell) / 0.10));
+    return float4(light * edge, edge * saturate(s.law.gas.z * body));
+}
+// The nova's skin. Its rim is brightest because we look along it there.
+static float3 wildShell(float3 y, float3 ray, thread const WildScene &s) {
+    float3 n = normalize(y);
+    float slant = max(abs(dot(n, ray)), 0.15), fold = exFbm(n * 2.6 + s.seed * 23.0, 3);
+    float fibre = 1.0 - abs(2.0 * exNoise(n * 8.0 + 5.0 * fold + s.seed * 7.0) - 1.0);
+    fibre *= fibre; fibre *= fibre;
+    float3 c = mix(wildTint(s.law.sky.x, 0.6, 1.0), float3(1.3, 0.42, 0.16), smoothstep(0.32, 0.54, fold));
+    return c * (0.05 + 0.75 * fibre) * s.nova * 0.17 / slant;
+}
+
+static float3 wildMate(float3 x, float3 ray, thread const WildScene &s) {
+    float3 b = x - s.mate.xyz, c = float3(0.0);
+    if (max(s.star, s.gloss) < 0.01) { return c; }
+    const float2 e = float2(0.004, 0.0);
+    float f = wildMateGap(b, length(b), s);
+    float3 gx = b + e.xyy, gy = b + e.yxy, gz = b + e.yyx;
+    float3 n = normalize(float3(wildMateGap(gx, length(gx), s), wildMateGap(gy, length(gy), s), wildMateGap(gz, length(gz), s)) - f);
+    float face = saturate(-dot(n, ray)), inner = saturate(-dot(n, s.apart));
+    if (s.star > 0.01) {
+        float spin = s.way * 0.30 * s.time, cs = cos(spin), sn = sin(spin);
+        float3 o = b / max(s.mate.w, 0.01);
+        o.xz = float2(cs * o.x + sn * o.z, cs * o.z - sn * o.x);
+        float cells = exFbm(o * 5.2 + float3(0.0, 0.21 * s.time, 0.0), 3), flow = exFbm(o * 2.3 + 1.4 * cells + s.seed * 17.0, 4);
+        float heat = smoothstep(0.32, 0.60, 0.62 * flow + 0.38 * cells);
+        float3 skin = mix(float3(1.1, 0.13, 0.014), float3(4.4, 1.75, 0.42), heat);
+        skin = mix(skin, 3.0 * wildTint(s.law.sky.x + 0.5, 0.6 + 0.7 * heat, 1.0), s.law.gas.w);
+        c += s.star * (skin * (0.30 + 0.70 * sqrt(face)) + float3(2.4, 1.3, 0.7) * s.stream * pow(inner, 7.0));
+    }
+    if (s.gloss > 0.01) {
+        // The liquid from outside. All its light is somebody else's.
+        float3 r = reflect(ray, n), a = x - s.hole.xyz, seen = 1.7 * wildSky(r, s.law.sky, s) + wildStars(r, s.seed);
+        float lean = dot(r, s.axis), t = abs(lean) > 1e-3 ? -dot(a, s.axis) / lean : -1.0;
+        if (t > 0.0) {
+            float far = length(a + r * t);
+            float band = smoothstep(0.9 * s.discIn, 1.3 * s.discIn, far) * (1.0 - smoothstep(0.6 * s.discOut, 1.1 * s.discOut, far));
+            seen += wildTint(s.law.sky.x + 0.45, s.law.gas.x * s.discIn / max(far, 0.01), s.law.gas.w) * 13.0 * band * s.disc;
+        }
+        float3 film = 0.5 + 0.5 * cos(6.2831853 * (float3(0.0, 0.33, 0.67) + 1.3 * face + 0.4 * n.y));
+        c += s.gloss * seen * (0.10 + 0.82 * pow(1.0 - face, 5.0)) * mix(float3(1.0), 1.6 * film, 0.35);
+    }
+    return c;
+}
+static float3 wildMoon(float3 x, float3 ray, thread const WildScene &s) {
+    float3 n = (x - s.moon.xyz) / s.moon.w, sun = s.mate.xyz - x, glow = s.hole.xyz - x;
+    float ground = exFbm(n * 2.9 + s.seed * 31.0, 4), rim = pow(1.0 - saturate(-dot(n, ray)), 3.0);
+    float3 soil = mix(float3(0.10, 0.07, 0.06), mix(float3(0.42, 0.33, 0.25), wildTint(s.law.sky.x, 0.5, 1.0) * 0.5, 0.4), smoothstep(0.34, 0.58, ground));
+    float3 lit = float3(3.0, 2.0, 1.2) * s.star * saturate(dot(n, normalize(sun)));
+    lit += wildTint(s.law.sky.x + 0.45, s.law.gas.x, s.law.gas.w) * 1.6 * s.disc * saturate(dot(n, normalize(glow)));
+    return soil * lit + 0.35 * lit * rim * wildTint(s.law.sky.x, 0.4, 1.0);
+}
+
+/// `world` and `past` are the story's own numbers. `drive` is 0, or up to 1 for a harder cast.
+float3 wilds(float2 p, float lap, float time, float seed, float turn, float2 threadPoint,
+             float4 world, float4 past, float drive) {
+    WildScene s = wildCompose(lap, time, seed, turn, threadPoint, world, past, drive);
+    float2 q = float2(p.x, -p.y);
+    float out = length(q);
+    // Ripples leave the pair as a pinwheel with two arms. They bend the view and are not drawn.
+    float crest = s.wake * smoothstep(0.12, 0.55, out)
+        * sin(2.0 * (atan2(q.y, q.x + 1e-6) - s.phase - s.law.orbit.w) + s.way * 9.0 * out);
+    q *= 1.0 + crest;
+    float3 aim = normalize(float3(q * s.law.sky.w / 7.0, -1.0)), v = aim;
+    float3 eye = float3(0.0, 0.0, 7.0), x = eye + aim * (3.7 / -aim.z + 0.04 * exHash(float3(p * 913.0, 3.0)));
+
+    float3 light = float3(0.0), before = x;
+    float clear = 1.0, closest = 9.0, level = 0.0, skin = 0.0, corona = 0.0, ra = 9.0, rb = 9.0, gapB = 9.0;
+    float alongStream = 1.0 / max(dot(s.reach, s.reach), 1e-3);
+    int end = 0;   // 0 the sky, 1 the hole, 2 the companion, 3 the moon, 4 hidden
+    for (int i = 0; i < 64; i++) {
+        float3 a = x - s.hole.xyz, b = x - s.mate.xyz;
+        float a2 = max(dot(a, a), 1e-6), b2 = max(dot(b, b), 1e-6), ia = rsqrt(a2), ib = rsqrt(b2);
+        ra = a2 * ia; rb = b2 * ib;
+        gapB = wildMateGap(b, rb, s);
+        float gapC = s.moon.w > 0.004 ? length(x - s.moon.xyz) - s.moon.w : 9.0;
+        closest = min(closest, ra);
+
+        // Thin things are caught where the ray passes through them, so no step can miss one.
+        if (s.disc > 0.01) {
+            float now = dot(a, wildNormal(ra, s));
+            if (i > 0 && now * level < 0.0) {
+                float4 sheet = wildDisc(mix(before, x, level / (level - now)) - s.hole.xyz, normalize(v), s);
+                light += clear * sheet.rgb;
+                clear *= 1.0 - sheet.a;
+            }
+            level = now;
+        }
+        if (s.nova > 0.01) {
+            float now = rb - s.shell;
+            if (i > 0 && now * skin < 0.0) {
+                light += clear * wildShell(mix(before, x, skin / (skin - now)) - s.mate.xyz, normalize(v), s);
+            }
+            skin = now;
+        }
+        if (ra < 1.02 * s.hole.w) { end = 1; break; }
+        if (gapB < 0.003) { end = 2; break; }
+        if (gapC < 0.003) { end = 3; break; }
+        if (clear < 0.012) { end = 4; break; }
+        if (dot(x, x) > 12.5 && dot(x, v) > 0.0) { break; }
+
+        float stride = min(min(0.36, 0.22 * ra), 0.8 * min(gapB, gapC) + 0.004);
+        float3 glow = float3(0.0);
+        if (s.stream > 0.01) {
+            float u = saturate(dot(x - s.spout, s.reach) * alongStream);
+            float gap = length(x - s.spout - s.reach * u - s.bow * (4.0 * u * (1.0 - u))), wide = s.thick * (1.0 - 0.45 * u) + 0.012;
+            stride = min(stride, 0.40 * gap + 0.35 * wide);
+            if (gap < 2.6 * wide) {
+                float knot = exNoise(float3(13.0 * u - 2.6 * s.time, 18.0 * gap, 9.0 * s.seed));
+                glow += wildTint(s.law.sky.x + 0.45, 0.55 + 0.75 * u, 0.6 * s.law.gas.w)
+                    * s.stream * exp(-exSq(gap / wide)) * (0.30 + 1.9 * knot * knot) * 13.0;
+            }
+        }
+        if (s.jet > 0.01) {
+            float height = dot(a, s.axis), rise = abs(height), side = sqrt(max(a2 - height * height, 0.0));
+            float wide = 0.030 + 0.095 * rise;
+            if (rise < 2.6) { stride = min(stride, 0.35 * side + 0.40 * wide); }
+            if (side < 2.4 * wide) {
+                // Knots thrown out one after another, on a line that winds as it climbs.
+                float knot = 0.55 + 0.45 * sin(10.0 * rise - 5.0 * s.time + 2.0 * s.way * dot(a, s.apart) / wide);
+                glow += mix(float3(0.34, 0.62, 1.5), wildTint(s.law.sky.x, 0.9, 1.0), s.law.gas.w) * s.jet * knot
+                    * exp(-exSq(side / wide) - 1.0 * rise) * smoothstep(1.2 * s.hole.w, 2.6 * s.hole.w + 0.01, rise) * 5.5;
+            }
+        }
+        stride = max(stride, 0.012);
+        light += clear * glow * stride;
+        corona += clear * stride * exp(-2.4 * max(gapB, 0.0)) * 0.030 / (gapB * gapB + 0.010);
+
+        // The path light really takes past one still mass, with both pulls added together. The hole
+        // can catch it, and far out it bends by the amount Einstein gave.
+        float3 la = cross(a, v), lb = cross(b, v);
+        float ia2 = ia * ia, ib2 = ib * ib;
+        v -= stride * 1.5 * (a * (s.hole.w * dot(la, la) * ia2 * ia2 * ia) + b * (s.pull * dot(lb, lb) * ib2 * ib2 * ib));
+        before = x;
+        x += v * stride;
+    }
+    // Still circling, or skimming a surface, when the loop ran out. It would have gone in.
+    if (end == 0 && ra < 2.4 * s.hole.w) { end = 1; }
+    if (end == 0 && (gapB < 0.02 || rb < 2.2 * s.pull)) { end = 2; }
+
+    float3 d = normalize(v);
+    // The time light loses in passing both masses. Adding it up along the way would leave a seam
+    // wherever two neighbours took a different number of steps.
+    float3 offA = cross(s.hole.xyz - eye, aim), offB = cross(s.mate.xyz - eye, aim);
+    float delay = s.hole.w * log(43.0 / (dot(offA, offA) + s.hole.w * s.hole.w + 1e-4))
+        + s.pull * log(43.0 / (dot(offB, offB) + s.pull * s.pull + 1e-4));
+    float3 wave = 0.5 + 0.5 * cos(100.0 * delay * float3(1.0, 1.13, 1.29) - 1.3 * s.time);
+    if (end == 0) {
+        float bent = 1.0 - dot(d, aim), calm = exp(-1.6 * bent);
+        float3 sky = wildSky(d, s.law.sky, s);
+        if (s.prism > 0.02) {
+            // Here gravity bends blue further than red, so every star near a mass is a small spectrum.
+            float3 lean = (d - aim) * 0.10 * s.prism;
+            sky += calm * float3(wildStars(normalize(d - lean), seed).r, wildStars(d, seed).g, wildStars(normalize(d + lean), seed).b);
+        } else { sky += calm * wildStars(d, seed); }
+        sky *= mix(float3(1.0), 0.35 + 1.5 * wave, saturate(s.fringe));
+        light += clear * sky * (1.0 + 8.0 * crest);
+        // Light that went most of the way round before it got out.
+        light += clear * wildTint(s.law.sky.x + 0.45, 1.2, s.law.gas.w) * 1.1 * s.disc * exp(-10.0 * max(0.0, closest / max(s.hole.w, 0.002) - 1.5));
+    } else if (end == 1 && s.mouth > 0.01) {
+        // The hole is a way through. On the far side is the sky of the world he has just left.
+        float3 y = normalize(x - s.hole.xyz), there = normalize(d - 0.9 * y);
+        float open = 0.25 + 0.75 * smoothstep(0.05, 0.75, abs(dot(y, d)));
+        light += clear * s.mouth * open * (2.2 * wildSky(there, s.relic, s) + 1.4 * wildStars(there, seed + 0.61));
+    } else if (end == 2) {
+        light += clear * wildMate(x, d, s);
+    } else if (end == 3) {
+        light += clear * wildMoon(x, d, s);
+    }
+    light += s.star * corona * mix(float3(1.0, 0.40, 0.12), wildTint(s.law.sky.x + 0.5, 0.8, 1.0), s.law.gas.w) * 0.85;
+    if (s.fringe > 0.01) {
+        // Light as long waves. The bands follow the time it lost to both masses, so they join up
+        // round the pair and part again as it opens.
+        light += (end == 0 ? clear : 0.3 * clear) * s.fringe * wave * wave * wave * 0.15 * smoothstep(0.12, 0.75, delay) * exp(-0.9 * out);
+    }
+    light *= 1.0 - 0.45 * smoothstep(0.72, 1.02, length(p));
+    return clamp(light, 0.0, 24.0);
+}

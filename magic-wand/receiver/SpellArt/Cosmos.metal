@@ -673,9 +673,17 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
     float lap=u[0].x,t=u[0].y,seed=u[0].z,turn=u[0].w;
     float4 world=u[2];
     float3 light=float3(0);
+    // What comes after the white, for the version that asks for it. u[1].w is 0 for all the earlier
+    // ones, so `cover` stays 0 and they draw as before. We are already flying down the clear tunnel
+    // when the white sets, so the new system arrives at its far end and opens outwards. One scene
+    // then runs through every chapter. The last one fades into the young sun of the first lap.
+    // Only the ring where two pictures meet pays for both. — Claude Opus 5.6
+    bool wild=u[1].w>.5f && u[1].z<=.5f;
+    float cover=0;
+    if(wild) cover=lap<11.f ? world.w : smoothstep(0.f,.34f,1.34f*smoothstep(18.3f,20.7f,lap)-r);
     if(u[1].z>1.5f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3]);
     else if(u[1].z>.5f) light=wandStormSky(p,lap,t,seed,turn,px,world,u[3]);
-    else {
+    else if(cover<.999f) {
     if(world.w<1) {
     if(lap<11) {
         light=birthOfSpace(p,lap,t,seed,turn,px,sun,planet);
@@ -687,7 +695,7 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
         if(r<opening+feather) light=mix(light,beyond(p,lap,t,seed,turn,u[1].xy),1-smoothstep(opening-feather,opening+feather,r));
     }
     }
-    if(world.w>0) {
+    if(world.w>0 && !wild) {
         // Later worlds bend around images of the ones left behind. Three
         // small lenses share the current pass. No history textures or
         // second render loop, even hours into the same continuous cast.
@@ -741,6 +749,8 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
         light=mix(light,field*transmission+rim,world.w);
     }
     }
+    if(cover>.001f)
+        light=mix(light,wilds(p,lap,t,seed,turn,u[1].xy,world,u[3],saturate(u[1].w-1.f)),cover);
     float alpha=(1-smoothstep(.955f,1.f,r))*mix(.19f,1.f,smoothstep(0.f,1.15f,lap));
     alpha=mix(alpha,1.f-smoothstep(.96f,1.f,r),smoothstep(23.25f,23.96f,lap));
     // Smooth filmic shoulder, true black wherever radiance is zero.

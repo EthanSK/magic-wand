@@ -139,6 +139,35 @@ struct WandButtonCheck {
     private(set) var active=false,phase="idle",previouslyPaused=false
     private var deadline=0.0
     private var keepingCompleted=false
+    // The storage write may succeed just before Bluetooth drops. This is
+    // a one-use receipt for one board, never a command to send or a layout
+    // to install. Only the board can supply its active map after reconnect.
+    private struct Readback {
+        let board:String,firmware:Int,session:Int,code:String
+        let request:String?,previous:String?,expires:Double
+    }
+    private var readback:Readback?
+    mutating func expectReadback(board:String,firmware:Int,session:Int,request:String?,previous:String?,now:Double) {
+        guard active,let sent=learning?.sentCode else{return}
+        readback=Readback(board:board,firmware:firmware,session:session,code:sent,
+                          request:request,previous:previous,expires:now+10)
+    }
+    mutating func reconnect(board:String,firmware:Int,session:Int,now:Double) {
+        guard !active else{return}
+        // Old progress (even a successful check) must never label another Wand.
+        guard phase=="disconnected",let r=readback,r.board==board,r.firmware==firmware,
+              session==r.session+1,now<=r.expires else{self=Self();return}
+    }
+    mutating func observeReadback(board:String,firmware:Int,session:Int,code:String,
+                                 previous:String?,now:Double) -> String? {
+        guard let r=readback else{return nil}
+        readback=nil
+        guard !active,phase=="disconnected",r.board==board,r.firmware==firmware,
+              session==r.session+1,now<=r.expires else{return nil}
+        guard code==r.code else{phase="saveFailed";return nil}
+        phase="saved"
+        return previous==r.previous ? r.request : nil
+    }
     private(set) var setup:WandButtonSetup?
     var learning:WandPinLearning?
     mutating func startLearning(_ plan:WandPinLearning,paused:Bool,now:Double) {
@@ -150,7 +179,7 @@ struct WandButtonCheck {
         setup=plan
     }
     mutating func start(inputs:[Input],paused:Bool,now:Double) {
-        setup=nil;learning=nil
+        setup=nil;learning=nil;readback=nil
         rows=inputs.map {Progress(input:$0)};previouslyPaused=paused
         active=true;phase="active";deadline=now+180;keepingCompleted=false
     }

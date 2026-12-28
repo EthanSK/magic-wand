@@ -499,6 +499,12 @@ class ActionControl:
             if not all(isinstance(row.get(k),str) and len(row[k])<=64 for k in ('name','link')):return {}
             rows.append({**{k:row[k] for k in ('token','name','link')},
                          **{k:row.get(k) is True for k in ('active','selected','preferred','available','connected','known')}})
+            # Older Receivers have no emoji, and one Wand doesn't need one.
+            # Decoration must never cost the page its list of Wands.
+            state=row.get('state')
+            if isinstance(state,str) and 0<len(state)<=32:rows[-1]['state']=state
+            emoji=row.get('emoji')
+            if isinstance(emoji,str) and 0<len(emoji)<=16:rows[-1]['emoji']=emoji
         note=picker.get('note')
         return {'wandSelection':{'options':rows,'note':note[:180] if isinstance(note,str) else '',
                                  'locked':picker.get('locked') is not False,'blocked':picker.get('blocked') is not False}}
@@ -812,8 +818,9 @@ class ActionControl:
                 try:os.unlink(temporary)
                 except OSError:pass
                 return 503,{**self.state(),'confirmed':False}
-            # Save runs a live board challenge/write (1.5 s receiver timeout) plus async status publication.
-            wait=max(timeout,3.5) if choice.get('setupButtons')=='save' else timeout
+            # A successful write can drop Bluetooth before the reply arrives.
+            # Keep polling only the acknowledgement, never resubmit the write.
+            wait=max(timeout,8.0) if choice.get('setupButtons')=='save' else timeout
             end=self.clock()+wait
             while True:
                 status=read_receiver_status(self.support)
@@ -834,7 +841,10 @@ class ActionControl:
             except OSError:pass
             current=self.state()
             restarted=status and status.get('pid')!=pid
-            return (503 if restarted or not current['available'] else 504),{**current,'confirmed':False}
+            detail={}
+            if choice.get('setupButtons')=='save':
+                detail['reason']='No layout confirmation yet. Reconnect the same Wand and check the D numbers before saving again.'
+            return (503 if restarted or not current['available'] else 504),{**current,**detail,'confirmed':False}
 
 def parse_local_post(headers,body,port,limit):
     """Same-origin, bounded JSON for the two native control request shapes. — GPT-6.1 Sol"""

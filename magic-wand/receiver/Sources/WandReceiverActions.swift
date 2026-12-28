@@ -215,6 +215,10 @@ extension WandReceiver {
     }
     func finishButtonCheck(_ reason:String) {
         guard buttonCheck.active else{return}
+        if reason=="disconnected",let owner=wiringOwner,owner.session==senseSessionNumber {
+            buttonCheck.expectReadback(board:owner.board,firmware:owner.firmware,session:owner.session,
+                request:wiringSaveID,previous:actionPause.lastRequest,now:ProcessInfo.processInfo.systemUptime)
+        }
         buttonCheck.finish(reason);restoreAfterButtonCheck()
     }
     func restoreAfterButtonCheck(request:String? = nil) {
@@ -568,6 +572,11 @@ extension WandReceiver {
         senseSession.reset();senseMouseButtonTimer.reset();senseHUDButtonTimer.reset()
         if layout != nil {lostSetup=nil}
         if learningWiring {finishWiring(layout != nil)}
+        else if let info=senseInfo,info.id==senseLink?.info?.id,
+                let request=buttonCheck.observeReadback(board:info.id,firmware:fw,session:senseSessionNumber,
+                    code:layout==nil ? "" : value,previous:actionPause.lastRequest,now:ProcessInfo.processInfo.systemUptime) {
+            actionPause.acknowledge(request)
+        }
         status()
         return true
     }

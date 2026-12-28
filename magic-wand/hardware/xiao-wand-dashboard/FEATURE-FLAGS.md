@@ -36,10 +36,15 @@ signed rates in board axes. The arrow points along the offset subtracted from
 the raw gyro readings. Its length is normalised. Zero view resets only the
 illustration. The chart and the calibration stay unchanged.
 
-**Magic Trail** lets the recording flame bend as you move. The base stays
-above the pointer while the tips follow the turn. At rest, the flame rises
-again. Choose V11 to compare the upright flame. Both versions keep your
-recording, scroll, spell and bedtime choices. Touch the Wand pad for a clear aim.
+**Magic Trail** keeps the recording flame at the foot of the pointer so
+you can read nearby text. It bends away from fast movement in any direction.
+Touch the Wand pad to aim. The fresh end of the blue trail crackles briefly.
+Choose V12 for the taller flame and earlier lightning, or V11 for upright fire.
+
+**Cinematic spells** adds a changing orbit beyond the white room while
+recording with Magic Trail on Latest. Keep circling to change how light,
+gas and the two bodies interact. V1 keeps the previous journey. The original
+drawing stays visible while the next picture loads or if Metal is unavailable.
 
 **It’s your bedtime** is a Visual trial in Main and a saved switch in Settings
 under Magic Trail. It starts on. The trail gradually dims over the two hours

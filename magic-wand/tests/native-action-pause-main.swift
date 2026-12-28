@@ -259,6 +259,32 @@ do {
     attempt.retrySave()
     precondition(attempt.sentCode=="3680--" && !attempt.saving)
     precondition(attempt.pendingReview()?.sentCode==nil)
+    // A board can save successfully but reconnect before it sends its map.
+    // A fresh read can finish the request without reusing a single input.
+    var interrupted=check
+    interrupted.learning=attempt
+    interrupted.expectReadback(board:"first",firmware:31,session:3,request:"save",previous:"start",now:1)
+    interrupted.finish("disconnected")
+    var back=interrupted
+    back.reconnect(board:"first",firmware:31,session:4,now:3)
+    precondition(back.observeReadback(board:"first",firmware:31,session:4,code:"3680--",previous:"start",now:3)=="save")
+    precondition(back.phase=="saved" && !back.active && back.previouslyPaused)
+    precondition(back.observeReadback(board:"first",firmware:31,session:4,code:"3680--",previous:"start",now:4)==nil)
+    for (id,fw,seq,now) in [("other",31,4,4.0),("first",32,4,4.0),("first",31,5,4.0),("first",31,4,12.0)] {
+        var other=interrupted
+        other.reconnect(board:id,firmware:fw,session:seq,now:now)
+        precondition(other.phase=="idle" && other.learning==nil)
+        precondition(other.observeReadback(board:"first",firmware:31,session:4,code:"3680--",previous:"start",now:4)==nil)
+    }
+    var mismatch=interrupted
+    precondition(mismatch.observeReadback(board:"first",firmware:31,session:4,code:"------",previous:"start",now:4)==nil)
+    precondition(mismatch.phase=="saveFailed")
+    var superseded=interrupted
+    precondition(superseded.observeReadback(board:"first",firmware:31,session:4,code:"3680--",previous:"new",now:4)==nil)
+    precondition(superseded.phase=="saved")
+    var cancelled=interrupted
+    cancelled.start(inputs:[],paused:false,now:3)
+    precondition(cancelled.observeReadback(board:"first",firmware:31,session:4,code:"3680--",previous:"start",now:4)==nil && cancelled.active)
     precondition(!check.tick(now:550,recording:false))
     precondition(check.active && check.previouslyPaused && !check.tick(now:729))
     precondition(check.tick(now:730))

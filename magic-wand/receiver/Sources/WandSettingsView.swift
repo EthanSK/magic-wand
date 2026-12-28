@@ -118,6 +118,7 @@ struct WandSettingsView: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
+        .safeAreaInset(edge: .top, spacing: 0) { WandCurrentBadge(picker: facts.picker) }
         .tint(Color(red: 0.43, green: 0.78, blue: 0.88))
         .background(LinearGradient(colors: [Color(red: 0.074, green: 0.125, blue: 0.177),
                                             Color(red: 0.035, green: 0.059, blue: 0.086)],
@@ -154,13 +155,14 @@ struct WandSettingsView: View {
                     ForEach(picker.options, id: \.token) { item in
                         Button(item.label) { model.chooseWand("use." + item.token) }
                             .disabled(picker.blocked || !item.available || item.selected)
+                            .help(useHelp(item, picker))
                     }
                 }
                 .disabled(picker.locked)
                 .help("Choose which Wand moves the pointer now.")
                 Menu("Default when plugged in") {
                     ForEach(picker.options, id: \.token) { item in
-                        Button((item.preferred ? "✓ " : "") + item.name) {
+                        Button((item.preferred ? "✓ " : "") + item.displayName) {
                             model.chooseWand((item.preferred ? "clear." : "prefer.") + item.token)
                         }
                         .disabled(!item.known)
@@ -171,7 +173,7 @@ struct WandSettingsView: View {
                 .help("Choose which Wand to prefer when several are plugged in.")
             }
             if let preferred = picker.options.first(where: { $0.preferred }) {
-                Text("Default with several plugged in · " + preferred.name)
+                Text("Default with several plugged in · " + preferred.displayName)
             }
             if !picker.note.isEmpty { Text(picker.note).foregroundStyle(.secondary) }
             if model.choiceFailed {
@@ -181,6 +183,19 @@ struct WandSettingsView: View {
         .font(.callout)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
+    }
+
+    private func useHelp(_ item: WandPicker.Option, _ picker: WandPicker) -> String {
+        if item.selected {
+            return item.active ? "The Receiver has already selected this Wand."
+                : "The Receiver is already waiting for this Wand. Turn it on or plug it in."
+        }
+        if !item.available {
+            return item.link == "Offline" ? "Plug this Wand in to use it." : "This Wand can’t be selected right now."
+        }
+        if picker.blocked { return picker.note.isEmpty ? "Release the controls to switch." : picker.note }
+        if item.connected { return "Switch to this Wand now. Your default stays the same." }
+        return "Turn this Wand on, then try to reconnect. If it doesn’t connect, the Receiver goes back to your current Wand."
     }
 
     private var pointer: some View {
@@ -547,6 +562,45 @@ private struct WandIntegrationRow: View {
     private func refresh() {
         let running = NSWorkspace.shared.runningApplications.contains { !$0.isTerminated && $0.bundleURL?.standardizedFileURL.path == path }
         status = running ? .running : FileManager.default.fileExists(atPath: path) ? .closed : .missing
+    }
+}
+
+/// Ethan: "floating message saying which wand is in use right at the top." It
+/// stays put while the page scrolls, and only appears with several Wands.
+private struct WandCurrentBadge: View {
+    let picker: WandPicker
+
+    private var active: WandPicker.Option? { picker.options.first(where: { $0.active }) }
+    private var wand: WandPicker.Option? { active ?? picker.options.first(where: { $0.selected }) }
+    private var state: String {
+        if let active { return active.link + " · " + active.state }
+        return wand == nil ? "Choose one below" : "Waiting to connect"
+    }
+    private var help: String {
+        if active != nil { return "Only this Wand can control your Mac. The others wait until you switch with Use Wand." }
+        return wand == nil ? "Choose Use Wand to pick one." : "Waiting for this Wand. Turn it on or plug it in."
+    }
+
+    var body: some View {
+        if picker.options.count > 1 {
+            HStack(spacing: 10) {
+                Text(wand?.displayName ?? "No Wand selected")
+                    .fontWeight(.semibold).lineLimit(1).truncationMode(.middle)
+                Text(state)
+                    .foregroundStyle(active == nil ? Color(red: 0.97, green: 0.81, blue: 0.57) : Color(red: 0.76, green: 0.82, blue: 0.86))
+                    .fixedSize()
+            }
+            .font(.system(size: 13))
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .background(Color(red: 0.051, green: 0.090, blue: 0.133).opacity(0.96), in: Capsule())
+            .overlay(Capsule().stroke(Color(red: 0.93, green: 0.78, blue: 0.58).opacity(0.6)))
+            .shadow(color: .black.opacity(0.4), radius: 8, y: 2)
+            .help(help)
+            .accessibilityElement(children: .combine)
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+        }
     }
 }
 

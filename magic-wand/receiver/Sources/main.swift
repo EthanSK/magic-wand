@@ -995,7 +995,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview == 10 || preview == 11))
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...12).contains(preview)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1021,9 +1021,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // V10 already had the optional Metal scene, transitions and ivy.
         // Keep all three intact when comparing the two scroll styles.
-        mix.elementScroll = preview == 0 || preview == 11
-        mix.windFlame = preview == 0
-        if preview == 0 || preview == 10 || preview == 11 {
+        mix.elementScroll = preview == 0 || preview == 11 || preview == 12
+        mix.windFlame = preview == 0 || preview == 12
+        mix.freshTrail = preview == 0
+        mix.living = preview == 0 && settings.sessionNumber(.cinematicVersion, otherwise:0) == 0
+        if preview == 0 || (10...12).contains(preview) {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true

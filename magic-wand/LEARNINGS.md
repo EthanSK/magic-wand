@@ -1,5 +1,16 @@
 # Verified lessons
 
+## 2026-12-28 — Distinguish connection from control
+
+A saved default, a live radio link and the Wand allowed to send input
+can differ. Derive the badges from one Receiver state and never let a
+standby connection deliver input, layout, update or battery reports to
+the active session. Check a held control on both sides of a handover.
+
+A touch report alone cannot transfer the pointer from a recording mouse
+to the Wand. Replay alternating pad states while the mouse continues, as
+well as actual ownership changes, to detect intermittent gaps in the trail.
+
 ## 2026-12-28 — Keep completed setup available while recording
 
 A setup can finish within the allowed time and still expire before Save

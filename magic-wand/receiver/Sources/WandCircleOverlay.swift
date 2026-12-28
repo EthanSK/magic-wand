@@ -900,7 +900,10 @@ final class WandPointerTrail {
         confirmedVoice = recording
         if !burning { sparkAt = nil; sparking = false }
         let changed = self.touching != touching || self.recording != burning
-        if self.touching != touching {
+        // A resting thumb can change the sensor state while the physical
+        // mouse is painting. Only a real Wand stroke should lift that brush.
+        let mouseContinues = followsMac && desktop && burning && lastInput == nil
+        if self.touching != touching && !mouseContinues {
             // Lifting and re-entering the pad starts a new stroke at the
             // current pointer. A previous fast sweep must not light a tap.
             painting = false; pace = 0; flowX = 0; flowY = 0; lastAt = 0
@@ -1015,6 +1018,11 @@ final class WandPointerTrail {
         }
         // With no thumb on the pad, the fire already follows the Mac's pointer,
         // and this post moved it. Drawing it here as well would draw it twice.
+        if desktop && touching && lastInput == nil && followsMac {
+            // The Wand really moved. Start its new stroke here instead of
+            // joining the two devices with an invented streak.
+            painting = false; pace = 0; flowX = 0; flowY = 0; lastAt = 0
+        }
         if desktop && !touching {
             lastInput = now
             if followsMac {
@@ -1420,6 +1428,15 @@ final class WandPointerTrail {
                 if streams.mix != levels { streams.mix = levels }
                 if jet || follows, let flame { head = flame }
                 burning = flame != nil; onPad = pad
+                if burning && levels.freshTrail {
+                    // Share the scroll renderer’s cached cursor silhouette.
+                    // This is on the drawing lane only, never on pointer input.
+                    if now >= nextRim {
+                        rim = CursorRim.read(NSCursor.currentSystem)
+                        nextRim = now + 0.25
+                    }
+                    streams.cursorBase(rim.exit(CGVector(dx:0,dy:1)))
+                }
                 streams.status(recording: red, touching: pad, at: flame ?? head, emitting: burning, hud: menu, desktop: follows)
             }
             streams.advance(CGFloat(dt))
@@ -1477,8 +1494,15 @@ final class WandPointerTrail {
                         time: Float(c.time), seed: seed, turn: Float(c.direction),
                         thread: c.thread.first ?? .zero, size:Int(min(512,max(width,height)*3)),
                         world:c.book?.uniforms ?? .zero,history:c.book?.history ?? .zero,
-                        element:sky.mode == .nature ? 2 : (sky.mode == .electricity ? 1 : 0)),
+                        element:sky.mode == .nature ? 2 : (sky.mode == .electricity ? 1 : 0),
+                        living:levels.living && sky.mode == .fire, intensity:Float(c.intensity)),
                         cast:c.seed, at:now)
+                    if levels.living, sky.mode == .fire, frame.photo != nil {
+                        // Metal now owns the space beyond the white room. Only
+                        // retire the earlier drawing when a real frame arrived.
+                        let lap = c.book?.openingLap ?? c.progress.truncatingRemainder(dividingBy:24)
+                        frame.beyond = Self.ease(lap, 17.8, 18.3)
+                    }
                 } else {cosmos.clear()}
                 if let edge = transfer {
                     WandPaintedLight.handoff(edge.at, from: edge.from, to: edge.to,
@@ -2595,6 +2619,7 @@ final class WandLightStreams {
     // Latest hands every call to WandPaintedLight. Nil is the travelling light
     // of V2, untouched, for the version picker.
     private let painted: WandPaintedLight?
+    func cursorBase(_ p: CGPoint) { painted?.cursorBase(p) }
     func screens(_ displays: [(rect: CGRect, scale: CGFloat)]) { painted?.screens = displays }
     var mix = WandTrailMix() { didSet { painted?.mix = mix } }
     init(anchored: Bool = false, charged: Bool = false, expanding: Bool = false, jet: Bool = false, elemental: Bool = false, closeSpray: Bool = false, stories: Bool = false) {
@@ -2717,6 +2742,7 @@ final class WandLightStreams {
     struct Frame {
         var sky: Sky?
         var photo: CGImage?
+        var beyond: CGFloat = 0
         var ivyPoints = [CGPoint](), ivyTurns = [CGPoint]()
         var ivyTime = 0.0
         let bands = (0..<4).map { _ in CGMutablePath() }
@@ -2903,7 +2929,7 @@ final class WandLightStreams {
         private var skyMode: WandTrailElement?
         private var photograph: CALayer?
         private var ivy: WandIvy?
-        private func showSky(_ sky: Sky?, scale: CGFloat, photo:CGImage? = nil) {
+        private func showSky(_ sky: Sky?, scale: CGFloat, photo:CGImage? = nil, beyond:CGFloat = 0) {
             if let photo, let sky, let world=halo.first?.superlayer {
                 let layer=photograph ?? CALayer()
                 if photograph == nil {
@@ -2952,8 +2978,7 @@ final class WandLightStreams {
                 let opacity:Float
                 if photo == nil {opacity=sky.opacity}
                 else if index == 0 {opacity=0}
-                else if index == 5 {opacity=sky.opacity*0.82}
-                else {opacity=sky.opacity*(index==4 ? 0.44 : 0.33)}
+                else {opacity=sky.opacity * Float(1-beyond) * (index==5 ? 0.82 : index==4 ? 0.44 : 0.33)}
                 if layer.opacity != opacity {layer.opacity = opacity}
                 if opacity==0 {layer.path=nil} else {Self.lay(path,on:layer,scale)}
             }
@@ -3039,7 +3064,7 @@ final class WandLightStreams {
             }
             if !changed && image.serial != 0 && image.serial == seen { return }
             seen = image.serial
-            showSky(image.sky,scale:scale,photo:image.photo)
+            showSky(image.sky,scale:scale,photo:image.photo,beyond:image.beyond)
             if image.ivyPoints.count > 1 {
                 if ivy == nil {ivy=WandIvy()}
                 ivy?.show(points:image.ivyPoints,turn:image.ivyTurns,time:image.ivyTime,below:body[3],scale:scale)
@@ -3348,6 +3373,11 @@ fileprivate final class WandPaintedLight {
     private var nature: Bool { hud && !recording }
     private var thrust: CGFloat = 0, flare: CGFloat = 0, nozzle = CGPoint.zero
     private var draft = FlameDraft(), macFlame = false
+    private var cursorFoot = CGPoint(x: 7, y: 17)
+    func cursorBase(_ p: CGPoint) {
+        let next = CGPoint(x:min(12,max(5,p.x)), y:min(34,max(11,p.y-3)))
+        if next != cursorFoot {cursorFoot=next; kept=nil}
+    }
 
     // Ethan wants the flame above the pointer to blow backwards in the wind.
     // Use the position already sampled for this picture. Zero travel really is
@@ -3358,7 +3388,23 @@ fileprivate final class WandPaintedLight {
         var curve: FlameCurve?
         var moved = false
 
-        mutating func step(_ p: CGPoint, _ dt: CGFloat, power: CGFloat) {
+        // A bounded high percentile follows the speeds of the current
+        // hand, without collecting a movement history. Very slow aim and
+        // jumps between monitors cannot train a sideways flame.
+        var fast: CGFloat = 1250
+        var curl: CGFloat = 1
+        mutating func step(_ p: CGPoint, _ dt: CGFloat, power: CGFloat, base: CGPoint? = nil) {
+            defer {
+                if let base {
+                    let side = abs(lower.dx)>95 ? (lower.dx>0 ? -1.0 : 1.0) : curl
+                    if abs(lower.dy)<320 || abs(lower.dx)>190 {curl=side}
+                    let pace=hypot(lower.dx,lower.dy)
+                    if moved && pace>220 && dt>0 && dt<0.12 {
+                        fast = min(1650, max(880, fast + dt * (pace>fast ? 430 : -44)))
+                    }
+                    curve = FlameCurve(p, lower, upper, power, base:base, fast:fast, curl:curl)
+                }
+            }
             let previous = last
             last = p
             moved = previous != p
@@ -3389,6 +3435,19 @@ fileprivate final class WandPaintedLight {
     private struct FlameCurve {
         let foot: CGPoint, root: CGVector, tip: CGVector
         let height: CGFloat, length: CGFloat, width: CGFloat
+        private var anchor: CGPoint?
+        // Lean away from travel by rotating from upright. A straight
+        // upward flick uses the side chosen on the preceding bend, so
+        // the tip curls past the pointer instead of flipping at zero X.
+        private static func wind(_ v:CGVector, fast:CGFloat, curl:CGFloat)->CGVector {
+            let speed=hypot(v.dx,v.dy)
+            let t=WandPointerTrail.ease(speed, 78, fast)
+            guard t>0 else {return CGVector(dx:0,dy:-1)}
+            let x = -v.dx/max(1,speed), y = v.dy/max(1,speed)
+            let angle = y < 0 && abs(x)<0.16 ? curl*acos(max(-1,min(1,y))) : atan2(x,y)
+            let lean=angle*t
+            return CGVector(dx:sin(lean),dy:-cos(lean))
+        }
         private static func direction(_ v: CGVector) -> CGVector {
             let speed = hypot(v.dx,v.dy)
             let force = WandPointerTrail.ease(speed,24,145) * min(1,1100 / max(1,speed))
@@ -3406,6 +3465,18 @@ fileprivate final class WandPaintedLight {
             length = min(1.38,max(0.62,1 + stretch + trailing.dy/3200))
             width = 1 / sqrt(length)
         }
+        init(_ p: CGPoint, _ leading: CGVector, _ trailing: CGVector, _ power: CGFloat,
+             base: CGPoint, fast: CGFloat, curl: CGFloat) {
+            // Same design coordinates as V12. Fit the whole attached
+            // flame, including glow and sparks, to the cursor itself.
+            foot = CGPoint(x:p.x+1,y:p.y-8)
+            anchor = CGPoint(x:p.x+base.x,y:p.y+base.y)
+            root=Self.wind(leading,fast:fast,curl:curl)
+            tip=Self.wind(trailing,fast:fast,curl:curl)
+            height = max(1,46*power)
+            length = min(0.55,base.y/48) * (1 + 0.14 * min(1,hypot(leading.dx,leading.dy)/fast))
+            width = min(0.64,base.y/33)
+        }
         func point(_ p: CGPoint) -> CGPoint {
             let rise = foot.y-p.y, side = (p.x-foot.x)*width
             let t = min(1,max(0,rise/height))
@@ -3413,6 +3484,12 @@ fileprivate final class WandPaintedLight {
             // two halves can lean in different directions without a hinge.
             let k = 0.5*t, x = root.dx+(tip.dx-root.dx)*k, y = root.dy+(tip.dy-root.dy)*k
             let wx = root.dx+(tip.dx-root.dx)*t, wy = root.dy+(tip.dy-root.dy)*t
+            if let anchor {
+                let end = CGPoint(x:anchor.x+rise*length*x-side*wy,y:anchor.y+rise*length*y+side*wx)
+                // Ease around the hot spot even with a tall, loud flare.
+                let clearance=max(0,1-abs(end.x-foot.x)/5)
+                return CGPoint(x:end.x,y:max(foot.y+8+clearance*4,end.y))
+            }
             return CGPoint(x:foot.x+rise*length*x-side*wy,
                            y:foot.y+min(1.5,rise*length*y+side*wx))
         }
@@ -4765,7 +4842,7 @@ fileprivate final class WandPaintedLight {
             nozzle = hearth; pulse += dt
             thrust += (1 - thrust) * (1 - exp(-dt / 0.11))
             if responsive && mix.windFlame {
-                draft.step(hearth, dt, power:thrust * sqrt(Self.gain(mix.recording)))
+                draft.step(hearth, dt, power:thrust * sqrt(Self.gain(mix.recording)), base:mix.freshTrail ? cursorFoot : nil)
             }
         } else if thrust > 0 {
             pulse += dt; thrust *= exp(-dt / (touching ? 0.015 : 0.06))
@@ -4780,12 +4857,17 @@ fileprivate final class WandPaintedLight {
                 let source = CGPoint(x: hearth.x + 1 + between(-6, 6), y: hearth.y - between(22, 40))
                 let base = motes.count
                 fling(.ember, draft.curve?.point(source) ?? source, angle: Self.up + between(-0.4, 0.4),
-                      speed: between(80, 170), size: between(0.8, 1.5), span: between(0.4, 0.8), band: random() < 0.55 ? 5 : 6)
+                      speed: between(80, 170), size: between(0.8, 1.5), span: between(0.4, 0.8) * (mix.freshTrail ? 0.45 : 1), band: random() < 0.55 ? 5 : 6)
                 if let curve = draft.curve, base < motes.count {
                     // An ember keeps its own impulse after it leaves the flame.
                     let speed = hypot(motes[base].v.dx,motes[base].v.dy)
                     motes[base].v.dx += curve.tip.dx * speed - 0.16 * draft.lower.dx
-                    motes[base].v.dy = min(-40,curve.tip.dy * speed - 0.12 * draft.lower.dy)
+                    if mix.freshTrail {
+                        motes[base].v.dx *= 0.26
+                        motes[base].v.dy = 0.28 * (curve.tip.dy * speed - 0.12 * draft.lower.dy)
+                    } else {
+                        motes[base].v.dy = min(-40,curve.tip.dy * speed - 0.12 * draft.lower.dy)
+                    }
                 }
             }
         }
@@ -5252,7 +5334,16 @@ fileprivate final class WandPaintedLight {
                 let main = fibre.reach < 4, strand = main ? 0 : j
                 if crisp, bead.zest > 0, bead.mood == .cool || bead.mood == .surge {
                     let rise = Self.ease(bead.age, 0.018, 0.07), calm = Self.ease(u, 0.2, 0.62)
-                    rough = rise * (1 - calm) * min(1, 2.5 * bead.zest)
+                    if mix.freshTrail {
+                        // Scratch only the fresh head. The earlier glow and
+                        // the settled, smooth tail stay on the exact track.
+                        let behind = max(0, travel - bead.travel)
+                        let pulse = Self.ease(behind,3,13) * (1-Self.ease(behind,49,118))
+                        let spark = Self.ease(bead.age,0.002,0.018) * (1-Self.ease(bead.age,0.054,0.14))
+                        rough = pulse * spark * min(1, 2.5 * bead.zest)
+                    } else {
+                        rough = rise * (1 - calm) * min(1, 2.5 * bead.zest)
+                    }
                     out *= 1 + (main ? 0.3 : 0.55) * rough * Self.shoulder(bead.travel / 39, 163 + strand)
                 }
                 if jet, bead.zest > 0 {
@@ -5303,6 +5394,10 @@ fileprivate final class WandPaintedLight {
                     slice.rough = rough
                     slice.crest = main ? 2.1 : min(7.5, 2.4 + 0.34 * abs(out))
                     slice.mark = Int(bead.travel * 8) &+ strand &* 7919
+                    if mix.freshTrail {
+                        let phase = Int(min(0.083,bead.age)*26+Self.grain(slice.mark,31))
+                        slice.mark = slice.mark &+ phase &* 313
+                    }
                     cragged = true
                 }
                 line.append(slice)
@@ -5510,8 +5605,8 @@ fileprivate final class WandPaintedLight {
         }
         let hot = CGPoint(x:foot.x, y:foot.y - 20 * power)
         let outer = CGPoint(x:foot.x, y:foot.y - 32 * power)
-        image.glows.append((draft.curve?.point(hot) ?? hot, 38, min(1, 0.6 * power), 5))
-        image.glows.append((draft.curve?.point(outer) ?? outer, 54, min(1, 0.35 * power), 4))
+        image.glows.append((draft.curve?.point(hot) ?? hot, mix.freshTrail ? 14 : 38, min(1, 0.6 * power), 5))
+        image.glows.append((draft.curve?.point(outer) ?? outer, mix.freshTrail ? 20 : 54, min(1, 0.35 * power), 4))
     }
     /// How far the burst has got from the middle, and how hard it still pushes.
     private func blast() -> (at: CGFloat, push: CGFloat) {
@@ -6037,8 +6132,14 @@ fileprivate final class WandPaintedLight {
             let round: CGFloat = 1 - 0.94 * s.rough * min(1, long / 12)
             for k in 0...1 {
                 let near = k == 0 ? i - 1 : i + 1, other = line[near], m = rim[near]
-                let push: CGFloat = (k == 0 ? side : -side) * high * (0.3 + 0.7 * Self.grain(s.mark, 212 + k))
-                let slip: CGFloat = 0.06 * s.rough * (2 * Self.grain(s.mark, 214 + k) - 1)
+                // V12 always drew a pair at quarter intervals. V13
+                // varies both the peak spacing and which bank it jumps to.
+                var push: CGFloat = (k == 0 ? side : -side) * high * (0.3 + 0.7 * Self.grain(s.mark, 212 + k))
+                if mix.freshTrail {
+                    let sign:CGFloat = k == 0 || Self.grain(s.mark, 681)<0.25 ? side : -side
+                    push=sign*min(s.crest*1.4,long*0.31)*s.rough*(0.22+Self.grain(s.mark,570+k))
+                }
+                let slip: CGFloat = (mix.freshTrail ? 0.105 : 0.06) * s.rough * (2 * Self.grain(s.mark, 214 + k) - 1)
                 let normal = CGVector(dx: n.dx + (m.dx - n.dx) * 0.25, dy: n.dy + (m.dy - n.dy) * 0.25)
                 let x: CGFloat = s.p.x + (other.p.x - s.p.x) * 0.25 + normal.dx * push + dx * slip
                 let y: CGFloat = s.p.y + (other.p.y - s.p.y) * 0.25 + normal.dy * push + dy * slip

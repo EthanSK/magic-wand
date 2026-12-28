@@ -23,29 +23,49 @@ extension WandReceiver {
         guard ready,!restoring else{return false}
         // No mapped outputs can cross a transport change in diagnostics.
         if flexibleWiring && senseRoleRouter.layout == nil {return true}
-        guard !waitingForRelease else{return false}
+        // A newly connected Wand is muted until release. A stuck key must
+        // not trap someone on that Wand. Never transfer a live gesture.
+        if waitingForRelease {return true}
         if (senseInfo?.update.firmwareNumber ?? 0)<WandSenseControlRoles.minimumFirmware {return true}
+        // Every key edge sends its own report. A quiet Wand repeats the
+        // unchanged levels at the ten-second battery heartbeat. Reject a
+        // missed heartbeat, not seven seconds of every resting interval.
         return deskInputsAtRest && pointerInputPolicy.touched != true &&
-            ProcessInfo.processInfo.systemUptime-(senseLatestInput?.time ?? -.infinity)<3
+            WandPicker.currentReport(senseLatestInput?.time,now:ProcessInfo.processInfo.systemUptime)
     }
 
     var wandPicker:WandPicker {
         guard isSense,let link=senseLink else{return WandPicker()}
         var picker=WandPicker()
         let names=link.roster?.labels ?? [:]
+        let symbols=WandPicker.symbols(known:Set(names.keys),visible:Set(link.choices.keys))
+        let standby=link.standbyIDs
         picker.locked=selectionLocked || link.fixedID != nil || link.switching
         picker.blocked = !canSwitchWand
+        // One answer in the menu, Settings and Debug. A radio connection
+        // alone does not imply that this Wand can control the pointer.
+        let controlState:String = {
+            if selectionLocked {return "Updating"}
+            if buttonCheck.active {return buttonCheck.learning != nil ? "Setting up" : "Checking buttons"}
+            if actionPause.paused {return "Paused"}
+            if flexibleWiring && senseRoleRouter.layout==nil {return "Needs setup"}
+            if !ready || restoring {return "Starting"}
+            return waitingForRelease ? "Release to start" : "In use"
+        }()
         for id in link.choices.keys.sorted() {
             let count=link.wired.filter{$0==id}.count
             let active=link.info?.id==id
-            let route=active ? link.active?.rawValue ?? "" : count==1 ? "USB" : "Offline"
+            let radio=standby.contains(id)
+            let route=active ? link.active?.rawValue ?? "" : count==1 ? "USB" : radio ? "Bluetooth" : "Offline"
             let duplicate=count>1
-            let fallback=id==link.roster?.id
+            let fallback=link.radioEligible(id)
             let name=names[id] ?? "Wand "+String(id.suffix(6)).uppercased()
             picker.options.append(.init(token:link.choices[id]!,name:name,
                 link:duplicate ? "Duplicate USB identity" : route,
                 active:active,selected:link.pinnedID==id,preferred:link.roster?.preferred==id,
-                available:!duplicate && (count==1 || fallback),connected:active || count==1,known:names[id] != nil))
+                available:!duplicate && (count==1 || fallback),connected:active || count==1 || radio,
+                known:names[id] != nil,emoji:symbols[id] ?? "",
+                state:active ? controlState : link.pinnedID==id ? "Waiting" : ""))
         }
         picker.options.sort{$0.name.localizedStandardCompare($1.name) == .orderedAscending}
         if link.fixedID != nil {picker.note="The Receiver is configured for one specific Wand."}
@@ -104,6 +124,9 @@ extension WandReceiver {
 
             link.roster=WandSenseRoster.load(senseSelectionURL)
             link.fixedID=deviceSettings.senseID
+            // A name learned over USB alone isn't consent to pair a radio.
+            // Use the same private store that already knows this board.
+            link.hasRadioKey={ [weak self] id in self?.senseUpdateKeys.load(id) != nil }
             link.canChangeTransport={ [weak self] in self?.canSwitchWand == true }
             link.updating={ [weak self] in self?.selectionLocked == true }
             link.onChoices={ [weak self] in self?.status() }
@@ -141,6 +164,7 @@ extension WandReceiver {
         batteryHistory.connect(board: info.id, wake: info.wake)
         if op1Aim != nil {op1Aim=nil;aimFeedback.dismiss()}
         let firmware=info.update.firmwareNumber ?? 0
+        buttonCheck.reconnect(board:info.id,firmware:firmware,session:senseSessionNumber,now:ProcessInfo.processInfo.systemUptime)
         wiringState=""
         waitingForRelease = firmware>=WandSenseControlRoles.flexibleFirmware ||
             (firmware>=WandSenseControlRoles.minimumFirmware && (senseLink?.choices.count ?? 0)>1)
@@ -711,7 +735,11 @@ extension WandReceiver {
             return "Choose Set up buttons to match the wires on this Wand."
         }
         guard isSense,ready,!restoring,waitingForFirstCalibration() else{return nil}
-        if buttonCheck.active {return "Motion needs calibration. Finish the button check first."}
+        if buttonCheck.active {
+            return learningWiring || buttonCheck.setup != nil
+                ? "Motion needs calibration. Finish button setup first."
+                : "Motion needs calibration. Finish the button check first."
+        }
         if recording.isRecording {return "Motion needs calibration. Calibration starts after recording."}
         return "Motion needs calibration. Leave the wand untouched on a desk for about 4 seconds."
     }

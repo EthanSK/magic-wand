@@ -8,6 +8,19 @@ from pathlib import Path
 
 def packet(seq=1):return {'schema':1,'sensor':'wand','seq':seq,'ms':seq*20,'buttons':dict(thumb=False,index=False,middle=False),'imu':dict(ax=0,ay=0,az=1,gx=0,gy=0,gz=0)}
 class BridgeTests(unittest.TestCase):
+ def test_wand_picker_reports_state_and_symbol_without_private_identity(self):
+  row=dict(name='Older',link='Bluetooth',token='a'*32,active=True,connected=True,
+           state='Needs setup',id='private',port='private',address='private')
+  for value in ('🌙',None,'a'*17,42):
+   projection=ActionControl.wand_selection(dict(wandSelection=dict(options=[dict(row,emoji=value)])))['wandSelection']
+   item=projection['options'][0]
+   self.assertEqual(item['state'],'Needs setup')
+   self.assertEqual(item.get('emoji'),'🌙' if value=='🌙' else None)
+   self.assertTrue(item['connected'])
+   self.assertTrue(projection['locked'])
+   self.assertNotIn('private',str(projection))
+  self.assertEqual(ActionControl.wand_selection(dict(wandSelection=dict(options=[dict(row,token='wrong')]))),{})
+
  def test_delay_only_for_fresh_matched_pointer_posts(self):
   delay=dict(queue=0.1,process=0.2,post=0.3,max=0.6,events=12)
   status=dict(updatedAt='2026-12-10T20:00:00Z',connected=True,ready=True,actionsPaused=False,pointerDelay={**delay,'other':3})

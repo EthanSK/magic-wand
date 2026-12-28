@@ -456,3 +456,183 @@ do {
     precondition(pick.switchFailed && pick.pinnedID==new && pick.roster==roster)
     print("PASS: saved default, both USB orders, active radio, stale rows, busy, update, handoff, loss and recovery")
 }
+
+// Two invented enrolled radios and one cable-only name. Every peripheral,
+// advertisement, key answer and reply here is a fixture.
+do {
+    let first="1a2b3c4d5e6f7081",second="ba9876543210abcd",cable="0123456789abcdef",unnamed="feedfacefeedface"
+    func advert(_ id:String) -> [String:Any] {
+        var bytes:[UInt8]=[0xFF,0xFF],rest=Substring(id)
+        while !rest.isEmpty { bytes.append(UInt8(rest.prefix(2),radix:16)!); rest=rest.dropFirst(2) }
+        return [CBAdvertisementDataLocalNameKey:WandSenseLink.name,CBAdvertisementDataManufacturerDataKey:Data(bytes)]
+    }
+    func reply(_ id:String) -> Data { Data(("\n"+priorityIdentity.replacingOccurrences(of:first,with:id)+"\n").utf8) }
+    // Bring one fixture peripheral up to its notification subscription.
+    func attach(_ link:WandSenseLink,_ central:CBCentralManager,_ p:CBPeripheral) -> CBCharacteristic {
+        link.centralManager(central,didConnect:p)
+        let rx=CBCharacteristic(WandSenseLink.uartRX),tx=CBCharacteristic(WandSenseLink.uartTX)
+        let service=CBService(WandSenseLink.uart,[rx,tx]);p.services=[service]
+        link.peripheral(p,didDiscoverServices:nil)
+        link.peripheral(p,didDiscoverCharacteristicsFor:service,error:nil)
+        link.peripheral(p,didUpdateNotificationStateFor:tx,error:nil)
+        return tx
+    }
+    func say(_ link:WandSenseLink,_ p:CBPeripheral,_ tx:CBCharacteristic,_ data:Data) {
+        tx.value=data;link.peripheral(p,didUpdateValueFor:tx,error:nil)
+    }
+    func tick(_ link:WandSenseLink) { WandInputLane.shared.sync{link.pollWithTelemetryAgeForTest(0)} }
+    let telemetry=Data("Ein D0=1:0\n".utf8)
+
+    var roster=WandSenseRoster(id:second)
+    roster.names=[first:"Four buttons",second:"Two keys",cable:"Cable only"]
+    let link=WandSenseLink()
+    link.roster=roster
+    link.hasRadioKey={ $0==first || $0==second || $0==unnamed }
+    var ready=[String](),lines=0,lost=0,arrivals=0,batches=0
+    link.onReady={info,_ in ready.append(info.id)}
+    link.onLine={_,_ in lines+=1}
+    link.onLost={_,_ in lost+=1}
+    link.onArrival={_,_ in arrivals+=1}
+    link.onBatchBegin={batches+=1}
+    link.start()
+    let central=CBCentralManager.latest!
+    precondition(link.pinnedID==second)
+    precondition(link.radioEligible(first) && link.radioEligible(second),"an enrolled Wand with its own key keeps its radio")
+    precondition(!link.radioEligible(cable) && !link.radioEligible(unnamed),"a cable-only name or a key without a name opens no radio")
+    precondition(!link.choose(cable) && !link.choose(unnamed),"a cable-only Wand needs its cable")
+
+    let one=CBPeripheral(),two=CBPeripheral()
+    link.centralManager(central,didDiscover:CBPeripheral(),advertisementData:advert(unnamed),rssi:0)
+    link.centralManager(central,didDiscover:one,advertisementData:advert(first),rssi:0)
+    precondition(central.connects==0,"another Wand's advertisement never becomes the selected connection")
+    tick(link)
+    precondition(central.connects==1 && link.standbyIDs.isEmpty,"an enrolled Wand seen nearby is connected quietly and unverified until it answers")
+    link.centralManager(central,didDiscover:two,advertisementData:advert(second),rssi:0)
+    precondition(central.connects==2)
+    let twoTX=attach(link,central,two)
+    say(link,two,twoTX,reply(second))
+    precondition(link.active == .bluetooth && link.info?.id==second && ready==[second])
+
+    let oneTX=attach(link,central,one)
+    precondition(one.writes.count==1 && one.writes.last?.0==Data("\n?\n".utf8) && link.standbyIDs.isEmpty,
+                 "a standby Wand is asked only who it is")
+    let quiet=[arrivals,batches,lines]
+    say(link,one,oneTX,reply(first))
+    precondition(link.standbyIDs==[first],"its matching identity reply verifies a standby Wand")
+    say(link,one,oneTX,telemetry)
+    tick(link)
+    precondition(quiet==[arrivals,batches,lines] && ready==[second] && link.info?.id==second && link.active == .bluetooth,
+                 "standby bytes never reach the session, its timing or its input")
+    precondition(one.writes.count==1,"a verified standby Wand gets no heartbeat or command")
+    say(link,two,twoTX,telemetry)
+    precondition(lines==1,"the selected Wand's own telemetry still arrives")
+
+    link.centralManager(central,didDisconnectPeripheral:two,error:nil)
+    precondition(lost==1 && link.active==nil && link.pinnedID==second && link.standbyIDs==[first],
+                 "losing the selected Wand never moves input to a standby Wand")
+    say(link,one,oneTX,reply(first));say(link,one,oneTX,telemetry)
+    precondition(link.active==nil && ready==[second] && lines==1)
+
+    let held=central.cancels
+    precondition(link.choose(first) && link.pinnedID==first && link.standbyIDs.isEmpty && central.cancels==held+1,
+                 "choosing a standby Wand releases it for a fresh selected connection")
+    say(link,one,oneTX,reply(first))
+    precondition(link.active==nil,"a released standby connection cannot start the session")
+    tick(link)
+    link.centralManager(central,didDiscover:one,advertisementData:advert(first),rssi:0)
+    let oneAgain=attach(link,central,one)
+    say(link,one,oneAgain,reply(first))
+    precondition(link.active == .bluetooth && link.info?.id==first && !link.switching && ready==[second,first])
+
+    var connects=central.connects
+    tick(link)
+    precondition(central.connects==connects+1,"the previous Wand is awaited where it was verified, without a new search")
+    var twoStandby=attach(link,central,two)
+    say(link,two,twoStandby,reply(second))
+    precondition(link.standbyIDs==[second] && link.info?.id==first)
+
+    let beforeUpdate=central.cancels
+    precondition(link.prepareUpdate(package()) != nil && link.standbyIDs.isEmpty && central.cancels==beforeUpdate+1,
+                 "an update has the radio to itself")
+    link.finishUpdate()
+    connects=central.connects
+    tick(link)
+    precondition(central.connects==connects+1)
+    twoStandby=attach(link,central,two)
+    say(link,two,twoStandby,reply(second))
+    precondition(link.standbyIDs==[second])
+
+    let beforeWrong=central.cancels
+    say(link,two,twoStandby,reply(cable))
+    precondition(link.standbyIDs.isEmpty && central.cancels==beforeWrong+1 && link.info?.id==first && link.active == .bluetooth,
+                 "a standby link answering as another board is released")
+    connects=central.connects
+    tick(link)
+    precondition(central.connects==connects,"and is not tried again from a place that proved wrong")
+
+    // Cycling Bluetooth drops the ordinary retry timer. A fresh advertisement
+    // at the rejected address must still not start another connection.
+    central.state = .poweredOff
+    link.centralManagerDidUpdateState(central)
+    central.state = .poweredOn
+    link.centralManagerDidUpdateState(central)
+    tick(link)
+    link.centralManager(central,didDiscover:two,advertisementData:advert(second),rssi:0)
+    tick(link)
+    precondition(central.connects==connects && link.standbyIDs.isEmpty)
+    let genuine=CBPeripheral()
+    link.centralManager(central,didDiscover:genuine,advertisementData:advert(second),rssi:0)
+    tick(link)
+    precondition(central.connects==connects+1,"reject the wrong place, not the enrolled Wand")
+    let genuineTX=attach(link,central,genuine)
+    say(link,genuine,genuineTX,reply(second))
+    precondition(link.standbyIDs==[second] && link.active==nil && link.pinnedID==first)
+
+    let (fixed,fixedCentral,_)=connectedLink()
+    fixed.roster=roster;fixed.hasRadioKey={_ in true}
+    fixed.centralManager(fixedCentral,didDiscover:CBPeripheral(),advertisementData:advert(second),rssi:0)
+    tick(fixed)
+    precondition(fixedCentral.connects==1 && fixed.standbyIDs.isEmpty && !fixed.radioEligible(cable) && !fixed.choose(second),
+                 "a fixed override keeps one radio and one Wand")
+    var discovery=WandSenseLink.Discovery()
+    precondition(!discovery.poll(at:0,eligible:false))
+    precondition(discovery.poll(at:1,eligible:true) && discovery.poll(at:3,eligible:true))
+    precondition(!discovery.poll(at:4,eligible:true) && !discovery.poll(at:15,eligible:true))
+    precondition(discovery.poll(at:16,eligible:true) && !discovery.poll(at:17,eligible:false))
+    // Cold Receiver, selected Wand already live, then the other wakes.
+    // Repeat reversed and after a restart with no remembered sightings.
+    for bootID in [first,second,second,first] {
+        let later=bootID==first ? second : first
+        let live=WandSenseLink()
+        var pair=WandSenseRoster(id:bootID)
+        pair.names=[first:"First",second:"Second"]
+        live.roster=pair;live.hasRadioKey={_ in true}
+        var delivered=0
+        live.onLine={_,_ in delivered+=1}
+        live.start()
+        let central=CBCentralManager.latest!
+        let primary=CBPeripheral(),late=CBPeripheral()
+        live.centralManager(central,didDiscover:primary,advertisementData:advert(bootID),rssi:0)
+        let primaryTX=attach(live,central,primary)
+        say(live,primary,primaryTX,reply(bootID))
+        precondition(live.info?.id==bootID && central.connects==1)
+        live.canChangeTransport={false}
+        tick(live)
+        live.centralManager(central,didDiscover:late,advertisementData:advert(later),rssi:0)
+        tick(live)
+        precondition(central.connects==1 && live.info?.id==bootID)
+        live.canChangeTransport={true}
+        tick(live)
+        live.centralManager(central,didDiscover:late,advertisementData:advert(later),rssi:0)
+        tick(live)
+        precondition(central.connects==2,"discover a later wake while the other radio stays active")
+        let lateTX=attach(live,central,late)
+        say(live,late,lateTX,reply(later))
+        precondition(live.standbyIDs==[later] && live.info?.id==bootID)
+        say(live,late,lateTX,telemetry)
+        precondition(delivered==0)
+        say(live,primary,primaryTX,telemetry)
+        precondition(delivered==1)
+    }
+    print("PASS: enrolled radios stand by verified and silent, a choice starts fresh, loss never moves input")
+}

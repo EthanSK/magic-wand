@@ -13,6 +13,8 @@ test('A new board can finish its first measurement during pause or an idle HUD, 
  const dir=mkdtempSync(join(tmpdir(),'wand-first-'));
  try {
   const sense=readFileSync(source('WandReceiverSense'),'utf8');
+  const learning=readFileSync(source('WandReceiverActions'),'utf8').match(/^    var learningWiring:Bool .*$/m);
+  assert(learning,'use the receiver’s real wiring check');
   const start=sense.indexOf('    var usesDeskCalibration:Bool');
   const end=sense.indexOf('\n}',start);assert(start>=0 && end>start);
   const main=join(dir,'main.swift'),out=join(dir,'first');
@@ -25,6 +27,7 @@ final class Virtual {
  func send(_ message:String){commands.append(message)}
 }
 struct Activity {var layout:String?;var active=false,paused=false,isRecording=false,busy=false,ownsPointer=false
+ var setup:String?,learning:String?
  var mouseButtonHeld=false,hasHeldControls=false,circleDown=false,parked=false,deepSleeping=false
  var hasReplacementKeys=true
 }
@@ -39,6 +42,7 @@ final class Receiver {
  var selectedReviewMode:String?,deskCalibrationTimer:Timer?,senseVirtual:Virtual?=Virtual()
  var deskCalibration=WandDeskCalibration(),motionFilter=Filter(),pointerInputPolicy=WandPointerInputPolicy()
  var debugControlFlags:[Flag:Bool]=[.automaticCalibration:true]
+ ${learning[0]}
  func status(){}
  init(){
    pointerInputPolicy.requiresTouch=true
@@ -50,6 +54,17 @@ final class Receiver {
    checkDeskCalibration(at:time,time:time,accel:[0,0,8192],gyro:[140,38,53],samples:2,buttons:buttons)
  }
 ${sense.slice(start,end)}
+}
+do {
+ let r=Receiver()
+ r.flexibleWiring=true
+ precondition(r.motionNotice?.contains("Set up buttons")==true)
+ r.buttonCheck.active=true
+ precondition(r.motionNotice?.contains("Finish the button check")==true)
+ r.buttonCheck.learning="pins"
+ precondition(r.motionNotice?.contains("Finish button setup")==true)
+ r.buttonCheck.learning=nil;r.buttonCheck.setup="buttons"
+ precondition(r.motionNotice?.contains("Finish button setup")==true)
 }
 do {
  let r=Receiver(),raw=SIMD3<Double>(140,38,53)

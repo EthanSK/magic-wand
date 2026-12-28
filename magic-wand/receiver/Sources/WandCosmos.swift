@@ -12,6 +12,8 @@ final class WandCosmos {
         var world: SIMD4<Float> = .zero
         var history: SIMD4<Float> = .zero
         var element: Float = 0
+        var living: Bool = false
+        var intensity: Float = 0
     }
 
     // Compiling, decoding and waiting for the GPU happen only on this
@@ -54,7 +56,7 @@ final class WandCosmos {
             guard let image = surface, let buffer = queue.makeCommandBuffer(),
                   let encoder = buffer.makeComputeCommandEncoder() else {return nil}
             var uniforms = (SIMD4<Float>(shot.lap,shot.time,shot.seed,shot.turn),
-                            SIMD4<Float>(Float(shot.thread.x),Float(shot.thread.y),shot.element,0),shot.world,shot.history)
+                            SIMD4<Float>(Float(shot.thread.x),Float(shot.thread.y),shot.element,shot.living ? 1 + min(1,max(0,shot.intensity)) : 0),shot.world,shot.history)
             encoder.setComputePipelineState(pipeline)
             encoder.setBytes(&uniforms,length:MemoryLayout.size(ofValue:uniforms),index:0)
             encoder.setTexture(sun,index:0)

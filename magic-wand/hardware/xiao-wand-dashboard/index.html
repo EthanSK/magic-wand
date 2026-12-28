@@ -32,6 +32,11 @@
   },true);
 })();
 </script>
+<!-- Ethan: "floating message saying which wand is in use right at the top."
+     Shown only with several Wands. It never switches one by itself. -->
+<aside id="wand-current" role="status" hidden>
+  <button type="button" id="wand-current-open"><span id="wand-current-emoji" aria-hidden="true"></span><strong id="wand-current-name"></strong> <span id="wand-current-state"></span></button>
+</aside>
 <aside id="debug-update" role="status" hidden>
   <strong>New version available</strong>
   <button type="button" id="debug-reload"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Reload</button>

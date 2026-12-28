@@ -577,6 +577,13 @@ extension WandPointerTrail {
                       liftedUntil: down ? 0 : replayTime + 12, desktop: true)
         }
         thumb(false); frame(12); precondition(burning && head == mouse)
+        for i in 0..<42 {
+            mouse.x += 5; externalPointer(at: replayTime)
+            thumb(i % 2 == 0); frame()
+            if i > 1 {
+                precondition(painting && burning && followsMac && head == mouse, "a touch without Wand motion never breaks the mouse stroke")
+            }
+        }
         thumb(true); frame(); precondition(burning && head == mouse, "a resting thumb hasn't moved anything")
         mouse.x += 6; move(to: mouse, dragging: false); frame()
         precondition(!burning && onPad && !followsMac, "the Wand aims, so its jet closes")
@@ -601,6 +608,44 @@ WandPointerTrail(jet:true, elemental:true, selection:true, stories:true).testDes
 WandPointerTrail(jet:true).testDesktopFire()
 WandPointerTrail(jet:true).testDesktopHandover()
 extension WandPaintedLight {
+    static func testSmallFlame(_ hz:Int,_ desktop:Bool) {
+        let dt = 1 / CGFloat(hz)
+        for direction in [CGVector(dx:1,dy:0), CGVector(dx:-1,dy:0), CGVector(dx:0,dy:1),
+                          CGVector(dx:0,dy:-1), CGVector(dx:0.6,dy:-0.8)] {
+            let flame = WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
+            flame.mix.elementScroll=true; flame.mix.windFlame=true; flame.mix.freshTrail=true
+            var p=CGPoint(x:410,y:400)
+            func draw(_ speed:CGFloat,mac:Bool) {
+                p.x += dt*direction.dx*speed; p.y += dt*direction.dy*speed
+                flame.status(recording:true,touching:false,at:p,desktop:mac)
+                flame.advance(dt)
+                precondition(flame.nozzle==p)
+            }
+            for _ in 0..<hz {draw(42,mac:desktop)}
+            let quiet=flame.draft.curve!
+            let low=quiet.point(quiet.foot)
+            precondition(low==CGPoint(x:p.x+7,y:p.y+17) && quiet.tip.dy < -0.99)
+            precondition(quiet.height*quiet.length<22)
+            for _ in 0..<hz {draw(1650,mac:desktop)}
+            let hot=flame.draft.curve!
+            precondition(hot.tip.dx*direction.dx + hot.tip.dy*direction.dy < -0.975)
+            let end=hot.point(CGPoint(x:hot.foot.x,y:hot.foot.y-hot.height))
+            precondition(hypot(end.x-p.x,end.y-p.y)>3)
+            if direction.dy<0 {precondition(end.y>p.y+20)}
+            draw(-1650,mac:desktop)
+            let lag=flame.draft.curve!.tip
+            precondition(lag.dx*direction.dx+lag.dy*direction.dy < -0.7)
+            for _ in 0..<hz {draw(0,mac:desktop)}
+            precondition(flame.draft.curve!.tip.dy < -0.99)
+            p.x += 2000;draw(0,mac:desktop)
+            precondition(flame.draft.curve!.tip.dy < -0.99)
+            draw(1200,mac:!desktop)
+            precondition(flame.draft.lower == .zero)
+            flame.status(recording:false,touching:false,at:p)
+            for _ in 0..<(3*hz) {flame.advance(dt)}
+            precondition(flame.empty)
+        }
+    }
     // Check the live, attached flame separately from fire left on a trail.
     static func testWind(_ hz: Int, _ desktop: Bool) {
         let dt = 1/CGFloat(hz)
@@ -942,7 +987,7 @@ WandPaintedLight(charged:true,expanding:true).testOtherPaths()
 WandPaintedLight(charged:true,expanding:true).testFire()
 for hz in [60,120] {
     WandPaintedLight(charged:true,expanding:true,jet:true).testLiftAndAim(hz)
-    for mac in [false,true] { WandPaintedLight.testWind(hz,mac) }
+    for mac in [false,true] { WandPaintedLight.testWind(hz,mac); WandPaintedLight.testSmallFlame(hz,mac) }
 }
 WandPaintedLight(charged:true,expanding:true,jet:true).testCooling()
 WandPaintedLight(charged:true,expanding:true,jet:true).testOtherPaths()
