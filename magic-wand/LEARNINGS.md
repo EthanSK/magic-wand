@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-28 — Keep completed setup available while recording
+
+A setup can finish within the allowed time and still expire before Save
+is available. Restart the timer on progress and protect completed work
+through recording. Check the same board, firmware, session and released
+inputs again before saving. A review draft has no action or save authority.
+The board's authenticated readback is the source of the active layout.
+
 ## 2026-12-28 — Dragging a window above a scrolling page
 
 A SwiftUI window can report a scroll area for a press above that area's

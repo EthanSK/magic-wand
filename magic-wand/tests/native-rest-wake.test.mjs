@@ -44,7 +44,9 @@ final class Harness {
  var pointerRouter=WandPointerRouter(),deliveryPoint:CGPoint?
  var probeTimer:Timer?,queued:[String]=[],entered=0
  func reconcileMouseButtonHold(down:Bool,now:Double,reason:String){};func scheduleDwell(){};func cancelCircleScroll(){};func releaseButtons(){}
- func performPointer(_ actions:[WandPointerRouter.Action]){};func syncRecordingLight(){};func status(){}
+ func performPointer(_ actions:[WandPointerRouter.Action]){}; var buttonCheck=WandButtonCheck()
+ func restoreAfterButtonCheck(){preconditionFailure("No setup open in this test")}
+ func syncRecordingLight(){};func status(){}
  func enterPointerMode(){entered+=1};func queue(_ text:String){queued.append(text)}
  var mouseOnRequests:Int {queued.filter{ $0.contains("setMouseFollow(true)") }.count}
  /// What the device does for a deliberate mouse-button choice: the receiver

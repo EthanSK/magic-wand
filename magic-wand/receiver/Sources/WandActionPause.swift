@@ -46,6 +46,7 @@ struct WandActionPause {
     /// The last dashboard request this receiver applied, echoed in status.json
     /// so the dashboard confirms the receiver's state instead of assuming it.
     private(set) var lastRequest: String?
+    private(set) var refusal: String?
     private var settling: Set<Lane> = []
 
     @discardableResult mutating func pause(at date: Date = Date()) -> Bool {
@@ -58,7 +59,10 @@ struct WandActionPause {
         paused = false; since = nil; settling = Set(Lane.allCases)
         return true
     }
-    mutating func acknowledge(_ request: String) { lastRequest = request }
+    mutating func acknowledge(_ request: String, refusal: String? = nil) {
+        lastRequest = request
+        self.refusal = refusal
+    }
 
     /// One reported button edge. Nothing acts while paused. After resume, the
     /// first edge of each lane decides: a press is fresh input; a release ends a
@@ -90,7 +94,7 @@ struct WandActionPauseRequest: Equatable {
            command.range(of:"^(use|prefer|clear)\\.[0-9a-f]{32}\\z",options:.regularExpression) != nil {
             return .init(paused:false,id:id,wandChoice:command)
         }
-        if let mode=value["setupButtons"] as? String,["three","five","left","right","save"].contains(mode) {
+        if let mode=value["setupButtons"] as? String,["three","five","left","right","save","recover"].contains(mode) {
             return .init(paused:true,id:id,setupButtons:mode)
         }
         if let test=value["testNotification"] as? NSNumber,isBoolean(test),test.boolValue {
@@ -134,6 +138,7 @@ struct WandButtonCheck {
     private var rows:[Progress]=[]
     private(set) var active=false,phase="idle",previouslyPaused=false
     private var deadline=0.0
+    private var keepingCompleted=false
     private(set) var setup:WandButtonSetup?
     var learning:WandPinLearning?
     mutating func startLearning(_ plan:WandPinLearning,paused:Bool,now:Double) {
@@ -147,9 +152,9 @@ struct WandButtonCheck {
     mutating func start(inputs:[Input],paused:Bool,now:Double) {
         setup=nil;learning=nil
         rows=inputs.map {Progress(input:$0)};previouslyPaused=paused
-        active=true;phase="active";deadline=now+180
+        active=true;phase="active";deadline=now+180;keepingCompleted=false
     }
-    fileprivate static func reading(_ fields:[Substring],pin:String) -> (Int,UInt32)? {
+    static func reading(_ fields:[Substring],pin:String) -> (Int,UInt32)? {
         let matches=fields.filter {$0.hasPrefix(pin+"=")}
         guard matches.count==1 else{return nil}
         let parts=matches[0].dropFirst(pin.count+1).split(separator:":",omittingEmptySubsequences:false)
@@ -179,18 +184,22 @@ struct WandButtonCheck {
         }
         return false
     }
-    @discardableResult mutating func observe(_ event:String,now:Double) -> Bool {
+    @discardableResult mutating func observe(_ event:String,now:Double,recording:Bool=false) -> Bool {
         guard active,event.hasPrefix("in ") else{return false}
         if learning != nil {
-            if tick(now:now) {return true}
+            if tick(now:now,recording:recording) {return true}
             let before=learning
             learning?.observe(event)
+            if before?.pins.count != learning?.pins.count {deadline=now+180}
+            keepWhileRecording(recording,now:now)
             return before != learning
         }
         if setup != nil {
-            if tick(now:now) {return true}
+            if tick(now:now,recording:recording) {return true}
             let before=setup
             setup?.observe(event)
+            if before?.completed != setup?.completed {deadline=now+180}
+            keepWhileRecording(recording,now:now)
             return before != setup
         }
         let before=statusKey
@@ -216,7 +225,33 @@ struct WandButtonCheck {
         if now>=deadline && active {finish("timedOut")}
         return statusKey != before
     }
-    mutating func tick(now:Double)->Bool {guard active,now>=deadline else{return false};finish("timedOut");return true}
+    // Ethan completed setup while dictating. Save requires an explicit click
+    // after recording, so only charge time when he can actually review it.
+    // Incomplete checks still expire. A heartbeat never earns more time.
+    // His thumb rests on the pad while he talks, so every role learned is
+    // enough to wait. Save still needs the release. Waiting never saves.
+    private var hasEveryRole:Bool {
+        if let learning {return learning.pins.count==learning.order.count}
+        if let setup {return setup.completed==setup.total}
+        return false
+    }
+    private mutating func keepWhileRecording(_ recording:Bool,now:Double) {
+        if recording && hasEveryRole {keepingCompleted=true}
+        if keepingCompleted && !recording {keepingCompleted=false;deadline=now+180}
+    }
+    // An explicit Save shows Ethan is here, even when the Wand then asks him
+    // to lift his thumb or try again. The old deadline must never discard a
+    // setup a second after a refusal told him to save again.
+    mutating func renewForSave(now:Double) {
+        guard active,learning != nil || setup != nil else{return}
+        deadline=max(deadline,now+180)
+    }
+    mutating func tick(now:Double,recording:Bool=false)->Bool {
+        guard active else{return false}
+        keepWhileRecording(recording,now:now)
+        guard !keepingCompleted,learning?.saving != true,now>=deadline else{return false}
+        finish("timedOut");return true
+    }
     mutating func finish(_ reason:String) {active=false;phase=reason}
     private var statusKey:String {rows.map {"\($0.level ?? -1):\($0.complete)"}.joined(separator:",")+phase}
     var status:[String:Any] {
@@ -341,9 +376,35 @@ struct WandPinLearning: Equatable {
         let names=["Mouse button","Touch pad","Bottom left","Bottom right","Top left","Top right"]
         return String(names.map{ name in order.firstIndex(of:name).map{Self.digits[pins[$0]]} ?? "-" })
     }
+    private(set) var sentCode:String?
+    mutating func sent(_ value:String) -> Bool {
+        guard saving,code==value else{return false}
+        sentCode=value
+        return true
+    }
     mutating func beginSave() {saving=true}
+    mutating func retrySave() {saving=false}
+    // Recheck the electrical baseline on the real board. No previous
+    // counter, held state or learning acknowledgement carries across.
+    func pendingReview() -> Self? {
+        guard code != nil, Set(pins).count==order.count else{return nil}
+        var draft=Self(upper:upper)
+        draft.pins=pins
+        return draft
+    }
+    func released(_ event:String) -> Bool {
+        guard code != nil else{return false}
+        let fields=event.split(separator:" ")
+        return fields.first=="in" && fields.count==12 && (0...10).allSatisfy { n in
+            guard let level=WandButtonCheck.reading(fields,pin:"D"+String(n))?.0 else{return false}
+            return level==baseline[n] && (pins.firstIndex(of:n).map{level==($0<2 ? 0:1)} ?? true)
+        }
+    }
     var progress:[[String:Any]] {
-        zip(order,pins).map{ ["label":$0.0,"pin":"D"+String($0.1),"complete":true,"released":true] }
+        zip(order,pins).map{ label,pin in
+            let released=ready && last.indices.contains(pin) && last[pin].level==baseline[pin]
+            return ["label":label,"pin":"D"+String(pin),"complete":true,"released":released] as [String:Any]
+        }
     }
     var message:String {
         if saving {return "Waiting for the Wand to confirm the layout."}
@@ -366,6 +427,11 @@ struct WandPinLearning: Equatable {
         let levels=next.map{$0.level}
         if baseline.isEmpty || last.isEmpty {
             guard pins.isEmpty ? !levels.contains(1) : levels[pins[0]]==0 else{return}
+            // On review a button might already be down in the very first
+            // report. Wait for its real rest level before taking a baseline.
+            if pins.count==order.count {
+                guard pins.enumerated().allSatisfy({ levels[$0.element]==($0.offset<2 ? 0:1) }) else{return}
+            }
             baseline=levels;return
         }
         let changed=next.indices.filter{ next[$0] != last[$0] && $0 != pins.first }

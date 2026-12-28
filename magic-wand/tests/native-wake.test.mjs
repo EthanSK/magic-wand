@@ -28,9 +28,14 @@ final class Harness {
  }
  struct Router {var layout:Layout?, firmware=0}
  var senseRoleRouter=Router()
- ${extract('WandReceiverActions.swift','    var flexibleWiring:Bool','    private func saveWiring')}
+ ${extract('WandReceiverActions.swift','    var flexibleWiring:Bool','    private var setupPauseReason')}
  var senseInfo:Info?=Info(),deskSleep=WandDeskSleep(),standbyResume:Bool?
  var senseLatestInput:(text:String,time:Double)?,buttonCheck=WandButtonCheck()
+ struct Recorder {var isRecording=false}
+ var recording=Recorder()
+ enum Stage {case refresh}
+ var wiringStage:Stage?,wiringSaveID:String?
+ func beginWiringChallenge(_ id:String){preconditionFailure("Not saving")}
  var deskInputsAtRest=false,checksCancelled=0
  struct Rest {var parked=false}
  var restDetection=Rest(),parkedInterrupt:Bool?

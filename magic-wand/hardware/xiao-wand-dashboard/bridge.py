@@ -520,7 +520,7 @@ class ActionControl:
     def button_check(self,status):
         value=status.get('buttonCheck')
         if not isinstance(value,dict) or type(value.get('active')) is not bool:return None
-        return {key:value[key] for key in ('active','phase','previouslyPaused','completed','total','inputs','setup','canSave','instruction') if key in value}
+        return {key:value[key] for key in ('active','phase','previouslyPaused','completed','total','inputs','setup','canSave','instruction','pauseReason','blocked','saving','recoverable') if key in value}
     def features(self,status):
         """Read-only runtime facts for Ethan's feature flags, never private configuration. — GPT-6.1 Sol"""
         try:age=self.wall()-calendar.timegm(time.strptime(status.get('updatedAt',''),'%Y-%m-%dT%H:%M:%SZ'))
@@ -796,7 +796,9 @@ class ActionControl:
 
     def request(self,paused,timeout=2.0):
         with self.lock:
-            if not self.state()['available']:return 503,{'available':False,'paused':None,'confirmed':False}
+            before=read_receiver_status(self.support)
+            if not before or not self.state(before)['available']:return 503,{'available':False,'paused':None,'confirmed':False}
+            pid=before['pid']
             request=uuid.uuid4().hex
             choice=paused if isinstance(paused,dict) else {'paused':paused}
             data=json.dumps({'version':1,**choice,'id':request},separators=(',',':')).encode()
@@ -810,18 +812,29 @@ class ActionControl:
                 try:os.unlink(temporary)
                 except OSError:pass
                 return 503,{**self.state(),'confirmed':False}
-            end=self.clock()+timeout
-            while self.clock()<end:
+            # Save runs a live board challenge/write (1.5 s receiver timeout) plus async status publication.
+            wait=max(timeout,3.5) if choice.get('setupButtons')=='save' else timeout
+            end=self.clock()+wait
+            while True:
                 status=read_receiver_status(self.support)
+                if status and status.get('pid')!=pid:break
                 if status and status.get('actionsRequest')==request:
+                    current=self.state(status)
+                    reason=status.get('actionsRefusal')
+                    if isinstance(reason,str) and reason:
+                        return 409,{**current,'confirmed':False,'reason':reason[:180]}
+                    if not current['available']:return 503,{**current,'confirmed':False}
                     if choice.get('testNotification'):return 200,{'confirmed':True,'notification':status.get('testNotification','pending')}
-                    return 200,{**self.state(status),'confirmed':True}
+                    return 200,{**current,'confirmed':True}
+                if not self.alive(pid) or self.clock()>=end:break
                 self.sleep(.05)
             # Never leave an unapplied request for a later receiver to act on.
             try:
                 if target.read_bytes()==data:target.unlink()
             except OSError:pass
-            return 504,{**self.state(),'confirmed':False}
+            current=self.state()
+            restarted=status and status.get('pid')!=pid
+            return (503 if restarted or not current['available'] else 504),{**current,'confirmed':False}
 
 def parse_local_post(headers,body,port,limit):
     """Same-origin, bounded JSON for the two native control request shapes. — GPT-6.1 Sol"""
@@ -841,7 +854,7 @@ def parse_action_post(headers,body,port):
     if code!=200:return code,value
     if isinstance(value,dict) and set(value)=={'wandChoice'} and isinstance(value['wandChoice'],str) and re.fullmatch(r'(?:use|prefer|clear)\.[0-9a-f]{32}',value['wandChoice']):return 200,value
     if isinstance(value,dict) and set(value)=={'testNotification'} and value['testNotification'] is True:return 200,value
-    if isinstance(value,dict) and set(value)=={'setupButtons'} and value['setupButtons'] in ('three','five','left','right','save'):return 200,value
+    if isinstance(value,dict) and set(value)=={'setupButtons'} and value['setupButtons'] in ('three','five','left','right','save','recover'):return 200,value
     if isinstance(value,dict) and set(value)=={'checking'} and type(value['checking']) is bool:return 200,value
     if not isinstance(value,dict) or set(value)!={'paused'} or type(value['paused']) is not bool:return 400,'shape'
     return 200,value['paused']

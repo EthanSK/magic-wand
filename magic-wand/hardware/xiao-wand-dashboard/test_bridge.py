@@ -484,6 +484,21 @@ class BridgeTests(unittest.TestCase):
   code,value=a.request(True);self.assertEqual((code,value['paused'],value['confirmed']),(200,True,True))
   code,value=a.request(False);self.assertEqual((code,value['paused'],value['confirmed'],value['since']),(200,False,True,None))
   self.assertEqual([p.name for p in root.iterdir()],['status.json'],'no request or temporary file left behind')
+ def test_save_waits_for_the_same_receivers_readback_without_reposting(self):
+  for restart,refused,expected in [(False,False,200),(False,True,409),(True,False,503)]:
+   seen=[]
+   def receiver(root):
+    request=root/ACTION_REQUEST
+    if request.exists():
+     seen.append(json.loads(request.read_text())['id']);request.unlink()
+    if a.clock()<2.25:return
+    reply={'pid':4243 if restart else 4242,'actionsPaused':refused,'actionsRequest':seen[0]}
+    if refused:reply['actionsRefusal']='Release all controls.'
+    (root/'status.json').write_text(json.dumps(reply))
+   root,a=self.actions({'pid':4242,'actionsPaused':True},alive=lambda pid:pid in (4242,4243),receiver=receiver)
+   code,value=a.request({'setupButtons':'save'})
+   self.assertEqual((code,value['confirmed'],len(seen)),(expected,expected==200,1))
+   if refused:self.assertEqual(value['reason'],'Release all controls.')
  def test_actions_request_never_claims_success_or_leaves_a_late_request(self):
   root,a=self.actions({'pid':4242,'actionsPaused':False})
   code,value=a.request(True);self.assertEqual((code,value['paused'],value['confirmed']),(504,False,False))

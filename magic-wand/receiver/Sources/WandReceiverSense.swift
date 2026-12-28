@@ -51,7 +51,8 @@ extension WandReceiver {
         if link.fixedID != nil {picker.note="The Receiver is configured for one specific Wand."}
         else if selectionLocked {picker.note="Finish the update before changing Wands."}
         else if link.switching {picker.note="Checking the selected Wand…"}
-        else if flexibleWiring && senseRoleRouter.layout==nil {picker.note="Set up buttons to start."}
+        else if buttonCheck.active && buttonCheck.learning != nil {picker.note="Button setup is open. Actions are paused."}
+        else if flexibleWiring && senseRoleRouter.layout==nil {picker.note="Connected. Set up buttons to start."}
         else if waitingForRelease {picker.note="Release the buttons and touchpad to start."}
         else if link.switchFailed {picker.note="Couldn’t connect. Restored your previous selection."}
         else if link.unavailablePorts>0 {picker.note="Checking USB. A busy or unidentified Wand can’t be selected."}

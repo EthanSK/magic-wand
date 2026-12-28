@@ -326,6 +326,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     var hasPointerDuringHUD=false, hasSustainedScrolling=true
     var wiringState=""
     var wiringSaveID:String?
+    var wiringOwner:(board:String, firmware:Int, session:Int)?
+    var wiringStage:WandSaveStage?
+    var lostSetup=WandLostSetup.load(in:support)
     var buttonCheck=WandButtonCheck()
     var buttonCheckTimer:Timer?
     var senseLatestInput:(text:String,time:Double)?
@@ -604,6 +607,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // choice. This is a light/status transition, not a pointer-mode change:
         // do not cancel movement, a held drag, stillness, rest memory or a
         // screenshot's first-tap snapshot. Stopping speech changes none either.
+        if buttonCheck.active && buttonCheck.tick(now:ProcessInfo.processInfo.systemUptime,recording:active) {
+            restoreAfterButtonCheck()
+        }
         log("RECORDING_STATE",active);syncRecordingLight();status()
     }
     /// The device's own follow report (`@FOLLOW`).
@@ -1071,7 +1077,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let result=testNotificationResult {value["testNotification"]=result}
         if let request=actionPause.lastRequest {value["actionsRequest"]=request}
-        value["buttonCheck"]=buttonCheck.status
+        if let reason=actionPause.refusal {value["actionsRefusal"]=reason}
+        value["buttonCheck"]=buttonCheckState
         if flexibleWiring {
             var pins=senseRoleRouter.layout?.positions ?? [:]
             pins["mouse"]=senseRoleRouter.layout?.mouse

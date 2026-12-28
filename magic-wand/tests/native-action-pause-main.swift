@@ -155,9 +155,9 @@ for top in [false,true] {
  precondition(!c.active && c.phase=="cancelled")
  c.start(inputs:all,paused:false,now:0);precondition(c.setup==nil)
 }
-for mode in ["three","five","left","right","save","two","reset",""] {
+for mode in ["three","five","left","right","save","recover","two","reset",""] {
  let request=try JSONSerialization.data(withJSONObject:["version":1,"id":String(repeating:"a",count:32),"setupButtons":mode])
- precondition((WandActionPauseRequest.parse(request)?.setupButtons==mode)==["three","five","left","right","save"].contains(mode))
+ precondition((WandActionPauseRequest.parse(request)?.setupButtons==mode)==["three","five","left","right","save","recover"].contains(mode))
 }
 
 // Learn every control on every D pin, including D4 and D10. Never use a
@@ -193,4 +193,125 @@ for upper in [[],["Top left"],["Top right"],["Top left","Top right"]] as [[Strin
         edge(pins[0]);submit();precondition(l.code==nil);edge(pins[0]);submit();precondition(l.code==code)
         l.observe("in D0=1:0");precondition(!l.ready && l.code==nil)
     }
+}
+
+// A completed check survives a long recording. A new instance can only
+// review complete physical evidence. No recording stop implies consent.
+do {
+    let base=Date(timeIntervalSince1970:1800000000)
+    let iso=ISO8601DateFormatter()
+    var reports:[String]=[]
+    func log(_ seconds:Double,_ line:String) {
+        reports.append(iso.string(from:base.addingTimeInterval(seconds))+" "+line)
+    }
+    let board="123456789abcdef0"
+    var levels=Array(repeating:0,count:11),counts=levels
+    func sample(_ time:Double)->String {
+        let row="in "+(0...10).map{"D\($0)=\(levels[$0]):\(counts[$0])"}.joined(separator:" ")
+        log(time,"SENSE_EVENT "+row);return row
+    }
+    log(0,"SENSE_CONNECTED Bluetooth wand-sense-31 program complete")
+    log(1,"BUTTON_CHECK started")
+    _=sample(1)
+    counts[6]=2;_=sample(24)
+    levels=Array(repeating:1,count:11);levels[6]=0;levels[3]=0
+    counts=Array(repeating:0,count:11)
+    _=sample(25)
+    counts[3]=2;_=sample(67)
+    counts[8]=2;_=sample(84)
+    log(142,"RECORDING_STATE true")
+    counts[0]=2;let released=sample(161)
+    log(181,"BUTTON_CHECK timedOut")
+    log(188,"RECORDING_STATE false")
+    let evidence=reports.joined(separator:"\n")
+    func recover(_ text:String,_ age:Double=200)->WandLostSetup? {
+        WandLostSetup.recover(lines:text,board:board,rosterSince:base.addingTimeInterval(-1),now:base.addingTimeInterval(age))
+    }
+    let proof=recover(evidence)!
+    precondition(proof.board==board && proof.draft.pins==[6,3,8,0])
+    precondition(proof.draft.sentCode==nil)
+    precondition(!proof.draft.ready && proof.draft.code==nil)
+    precondition(recover(evidence,20000)==nil)
+    for corrupted in [
+        evidence.replacingOccurrences(of:"STATE true",with:"STATE false"),
+        evidence.replacingOccurrences(of:"Bluetooth",with:"USB"),
+        evidence.replacingOccurrences(of:"D0=1:2",with:"D0=1:0"),
+        evidence.replacingOccurrences(of:"BUTTON_CHECK timedOut",with:"BUTTON_CHECK cancelled"),
+        evidence.replacingOccurrences(of:"RECORDING_STATE true",with:"SENSE_DISCONNECTED Bluetooth"),
+        evidence.replacingOccurrences(of:"D4=1:0",with:"D5=1:0")
+    ] {precondition(recover(corrupted)==nil)}
+    var check=WandButtonCheck()
+    check.startLearning(proof.draft,paused:true,now:0)
+    check.learning?.acknowledge("learn6")
+    check.observe(released.replacingOccurrences(of:"D3=0",with:"D3=1"),now:0.5,recording:true)
+    precondition(check.learning?.code==nil)
+    check.observe(released,now:1,recording:true)
+    precondition(check.learning?.released(released)==true)
+    precondition(check.learning?.released(released.replacingOccurrences(of:"D3=0",with:"D3=1"))==false)
+    precondition(!check.tick(now:234,recording:true))
+    precondition(check.learning?.code=="3680--")
+    var attempt=check.learning!
+    precondition(!attempt.sent("3680--"))
+    attempt.beginSave()
+    precondition(!attempt.sent("6380--") && attempt.sentCode==nil)
+    precondition(attempt.sent("3680--"))
+    attempt.acknowledge(attempt.expected)
+    attempt.retrySave()
+    precondition(attempt.sentCode=="3680--" && !attempt.saving)
+    precondition(attempt.pendingReview()?.sentCode==nil)
+    precondition(!check.tick(now:550,recording:false))
+    precondition(check.active && check.previouslyPaused && !check.tick(now:729))
+    precondition(check.tick(now:730))
+    check.startLearning(WandPinLearning(upper:[]),paused:false,now:0)
+    precondition(check.tick(now:180,recording:true))
+    print("PASS: incomplete expiry, interrupted setup recovery, fresh release, recording and prior pause")
+}
+
+// Ethan's thumb rests on the pad while he dictates. Every role is learned,
+// so the clock waits for the recording. Save still needs the real release.
+do {
+    var check=WandButtonCheck()
+    var levels=Array(repeating:0,count:11),counts=levels
+    func report(_ now:Double,recording:Bool=false) {
+        let row="in "+(0...10).map{"D\($0)=\(levels[$0]):\(counts[$0])"}.joined(separator:" ")
+        check.observe(row,now:now,recording:recording)
+    }
+    check.startLearning(WandPinLearning(upper:[]),paused:false,now:0)
+    check.learning?.acknowledge("learn-")
+    report(1)
+    counts[6]=2;report(2)
+    precondition(check.learning?.touchCommand=="WT6")
+    levels=Array(repeating:1,count:11);levels[6]=0;levels[3]=0
+    counts=Array(repeating:0,count:11)
+    check.learning?.acknowledge("learn6")
+    report(3)
+    counts[3]=2;report(4)
+    counts[8]=2;report(5)
+    levels[6]=1;counts[6]=1;report(6,recording:true)
+    counts[0]=2;report(7,recording:true)
+    precondition(check.learning?.pins==[6,3,8,0] && check.learning?.code==nil)
+    precondition(check.status["canSave"] as? Bool == false,"a resting thumb still blocks Save")
+    precondition(!check.tick(now:400,recording:true) && check.active,"learned roles wait for the recording")
+    precondition(!check.tick(now:500,recording:false))
+    levels[6]=0;counts[6]=2;report(501)
+    precondition(check.learning?.code=="3680--" && check.status["canSave"] as? Bool == true)
+    precondition(!check.tick(now:679) && check.tick(now:680) && check.phase=="timedOut")
+
+    // One learned role is not a setup. Recording never keeps a partial one.
+    check.startLearning(WandPinLearning(upper:[]),paused:false,now:0)
+    check.learning?.acknowledge("learn-")
+    levels=Array(repeating:0,count:11);counts=levels
+    report(1);counts[6]=2;report(2)
+    precondition(check.learning?.pins==[6] && check.tick(now:182,recording:true))
+
+    // A refused Save is not idleness. Only setup earns the full window again.
+    check.startLearning(WandPinLearning(upper:[]),paused:false,now:0)
+    check.renewForSave(now:179)
+    precondition(!check.tick(now:358) && check.tick(now:359))
+    check.renewForSave(now:400)
+    precondition(!check.active && !check.tick(now:1000),"a finished setup is never revived")
+    check.start(inputs:inputs,paused:false,now:0)
+    check.renewForSave(now:179)
+    precondition(check.tick(now:180),"an ordinary button check keeps its own clock")
+    print("PASS: learned roles outlast a recording with the thumb down; a refused Save keeps its window")
 }

@@ -69,7 +69,8 @@ final class Harness {
  var clickFollowChoice:(following:Bool,paused:Bool,restore:Bool?,rest:WandRestFollowMemory)?
 ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=WandRestFollowMemory()':''}
  let restDetection=Rest()
- struct ButtonCheck {var active=false};var buttonCheck=ButtonCheck()
+ var buttonCheck=WandButtonCheck(),restoredButtonChecks=0
+ func restoreAfterButtonCheck(){restoredButtonChecks+=1}
  var ready=true,restoring=false,scrollActive=false,acceptHUDContext=true
  var buttons=0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:1000,height:1000)]
  var pointerEventsPosted=0
@@ -160,11 +161,19 @@ do {
  held.context.set(true);held.handleHUDButton("0",currentApp:true)
  precondition(held.controls.phases.last=="choose")
  let blocked=Harness()
- blocked.buttonCheck.active=true;blocked.handleHUDButton("1",currentApp:true)
- blocked.buttonCheck.active=false;blocked.buttons=1;blocked.handleHUDButton("1",currentApp:true)
+ blocked.buttonCheck.start(inputs:[],paused:false,now:ProcessInfo.processInfo.systemUptime)
+ blocked.recordingChanged(true)
+ precondition(blocked.buttonCheck.active && blocked.restoredButtonChecks==0)
+ blocked.handleHUDButton("1",currentApp:true)
+ blocked.buttonCheck.finish("cancelled");blocked.buttons=1;blocked.handleHUDButton("1",currentApp:true)
  blocked.buttons=0;blocked.screenshotActive=true;blocked.handleHUDButton("1",currentApp:true)
  blocked.screenshotActive=false;blocked.actionPause.pause();blocked.handleHUDButton("1",currentApp:true)
  precondition(blocked.controls.phases.isEmpty && !blocked.hudSession)
+ let expired=Harness()
+ expired.buttonCheck.start(inputs:[],paused:false,now:ProcessInfo.processInfo.systemUptime-181)
+ expired.recordingChanged(false)
+ expired.recordingChanged(false)
+ precondition(expired.restoredButtonChecks==1 && !expired.buttonCheck.active)
 }
 // Ethan's hold-to-show HUD. Holding the HUD button shows and steers it; releasing
 // uses the outlined card; Agentic Mouse closes it after an ordinary action

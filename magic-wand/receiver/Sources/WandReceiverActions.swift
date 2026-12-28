@@ -33,7 +33,10 @@ extension WandReceiver {
     func readActionRequest() {
         guard let request = WandActionPauseRequest.take(at: actionRequestPath) else { return }
         if let choice=request.wandChoice {
-            if chooseWand(choice) {actionPause.acknowledge(request.id);status()}
+            let accepted=chooseWand(choice)
+            actionPause.acknowledge(request.id,refusal:accepted ? nil :
+                (wandPicker.locked ? "Finish the update before changing Wands." : "Couldn’t change Wands. Check the selection and release all controls."))
+            status()
             return
         }
         if request.testNotification {
@@ -61,16 +64,35 @@ extension WandReceiver {
         }
         if let mode=request.setupButtons {
             if mode=="save",flexibleWiring {saveWiring(request.id);return}
-            if mode=="save" {saveButtonSetup(request:request.id)}
-            else {startButtonCheck(setup:mode)}
-            actionPause.acknowledge(request.id);status();return
+            if mode=="recover", !canRecoverButtons {
+                actionPause.acknowledge(request.id,refusal:"This Wand has no recent setup to recover. Start a new setup.")
+                status();return
+            }
+            if mode=="save" {saveButtonSetup(request:request.id);return}
+            if buttonCheck.active {
+                actionPause.acknowledge(request.id,refusal:"Finish the current button check or setup first.")
+            } else {
+                startButtonCheck(setup:mode)
+                actionPause.acknowledge(request.id,refusal:buttonCheck.active ? nil :
+                    (recording.isRecording ? "Finish recording, then start setup." : "Connect the Wand and finish any open menu, drawing, screenshot, update or calibration first."))
+            }
+            status();return
         }
         if let checking=request.checking {
+            guard wiringSaveID==nil else {
+                actionPause.acknowledge(request.id,refusal:"The Wand is saving the button layout. Wait for confirmation.")
+                status();return
+            }
             if !checking,buttonCheck.active {buttonCheck.finish("cancelled");restoreAfterButtonCheck(request:request.id);return}
-            if checking {startButtonCheck()}
-            actionPause.acknowledge(request.id);status();return
+            if checking && !buttonCheck.active {startButtonCheck()}
+            actionPause.acknowledge(request.id,refusal:checking && (!buttonCheck.active || learningWiring || buttonCheck.setup != nil)
+                ? "Finish setup and connect a Wand with saved buttons to check them." : nil)
+            status();return
         }
-        guard !buttonCheck.active || buttonCheck.learning==nil else{return}
+        if buttonCheck.active && (buttonCheck.learning != nil || buttonCheck.setup != nil) {
+            actionPause.acknowledge(request.id,refusal:setupPauseReason)
+            status();return
+        }
         setActionsPaused(request.paused, request: request.id)
     }
 
@@ -78,15 +100,22 @@ extension WandReceiver {
     // from the connected Wand and saves only after a separate confirmation.
     // The dashboard can never post a pin, board ID or file path. — GPT-6.3 Astra
     private func saveButtonSetup(request:String) {
-        guard buttonCheck.active,let plan=buttonCheck.setup else{return}
+        guard buttonCheck.active,let plan=buttonCheck.setup else{
+            actionPause.acknowledge(request,refusal:"Connect the same Wand and open button setup before saving.");status();return
+        }
         let now=ProcessInfo.processInfo.systemUptime
-        guard !buttonCheck.tick(now:now) else{restoreAfterButtonCheck(request:request);return}
+        guard !buttonCheck.tick(now:now,recording:recording.isRecording) else{restoreAfterButtonCheck(request:request);return}
+        buttonCheck.renewForSave(now:now)
         guard plan.canSave,ready,isSense,!restoring,actionPause.paused,!recording.isRecording,
               senseInfo?.id==plan.board,senseInfo?.update.firmwareNumber==plan.firmware,
               let input=senseLatestInput,now-input.time<=3,
               WandButtonCheck.allAtRest(input.text,inputs:WandSenseControlRoles.checkInputs(firmware:plan.firmware)),
               let layout=WandSenseKeyLayout(firmware:plan.firmware,positions:plan.positions,includeTop:plan.includeTop)
-              else{return}
+        else{
+            actionPause.acknowledge(request,refusal:recording.isRecording ? setupPauseReason :
+                "Check the connected Wand, release every control and try saving again.")
+            status();return
+        }
         do {
             try layout.save(in:support,board:plan.board)
             var next=WandSenseRoleRouter(firmware:plan.firmware,swapped:senseRoleRouter.hasSwappedControls,layout:layout)
@@ -108,8 +137,18 @@ extension WandReceiver {
             if let setup {
                 guard !restoring,!recording.isRecording,!hudSession,!screenshot.ownsPointer,
                       handwriting==nil,!selectionLocked,!deskCalibration.sampling else{return}
-                let upper = setup=="five" ? ["Top left","Top right"] : setup=="left" ? ["Top left"] : setup=="right" ? ["Top right"] : []
-                buttonCheck.startLearning(WandPinLearning(upper:upper),paused:actionPause.paused,now:now)
+                guard let board=senseInfo?.id,board==senseLink?.info?.id else{return}
+                let plan:WandPinLearning
+                if setup=="recover" {
+                    guard canRecoverButtons,let draft=lostSetup?.draft else{return}
+                    plan=draft
+                } else {
+                    let upper = setup=="five" ? ["Top left","Top right"] : setup=="left" ? ["Top left"] : setup=="right" ? ["Top right"] : []
+                    plan=WandPinLearning(upper:upper)
+                    lostSetup=nil // A new setup replaces the earlier draft.
+                }
+                wiringOwner=(board,firmware,senseSessionNumber)
+                buttonCheck.startLearning(plan,paused:actionPause.paused,now:now)
                 waitingForRelease=true;deskInputsAtRest=false;senseLatestInput=nil
                 wiringState=""
                 senseLink?.send("WL")
@@ -136,7 +175,7 @@ extension WandReceiver {
         setActionsPaused(true,persist:false)
         buttonCheckTimer=WandRunLoop.commonTimer(interval:1,repeats:true){[weak self] _ in
             guard let self else{return}
-            if self.buttonCheck.tick(now:ProcessInfo.processInfo.systemUptime) {self.restoreAfterButtonCheck()}
+            if self.buttonCheck.tick(now:ProcessInfo.processInfo.systemUptime,recording:self.recording.isRecording) {self.restoreAfterButtonCheck()}
         }
         log("BUTTON_CHECK","started");status()
     }
@@ -166,7 +205,11 @@ extension WandReceiver {
             if !deskInputsAtRest {cancelDeskCalibration(whileParked:restDetection.parked)}
         }
         senseLatestInput=(event,now)
-        guard buttonCheck.active,buttonCheck.observe(event,now:now) else{return}
+        if wiringStage == .refresh, let request=wiringSaveID {
+            beginWiringChallenge(request)
+            return
+        }
+        guard buttonCheck.active,buttonCheck.observe(event,now:now,recording:recording.isRecording) else{return}
         if let command=buttonCheck.learning?.touchCommand {senseLink?.send(command)}
         if !buttonCheck.active {restoreAfterButtonCheck()}else{status()}
     }
@@ -176,7 +219,11 @@ extension WandReceiver {
     }
     func restoreAfterButtonCheck(request:String? = nil) {
         if buttonCheck.learning != nil {
-            wiringSaveID=nil
+            wiringSaveID=nil;wiringStage=nil;wiringOwner=nil
+            // A sleeping Wand or an expired review is not Ethan's decision.
+            // Keep that draft in memory for another review of the same Wand.
+            // Cancelling, saving or an unconfirmed save ends it for good.
+            if buttonCheck.phase != "timedOut" && buttonCheck.phase != "disconnected" {lostSetup=nil}
             if buttonCheck.phase != "saved" && buttonCheck.phase != "disconnected" {
                 wiringState=""; waitingForRelease=true
                 senseLink?.send("WR")
@@ -337,6 +384,9 @@ private final class WandBannerTest: NSObject, UNUserNotificationCenterDelegate {
     }
 }
 
+// recheck: the save command drew no reply, so the board was asked what it holds.
+enum WandSaveStage {case refresh, challenge, confirmation, recheck}
+
 // A wiring change is a board transaction. No client-supplied pin list and no
 // second saved layout on the Mac. Await the board's post-rename readback.
 extension WandReceiver {
@@ -345,21 +395,109 @@ extension WandReceiver {
     func activeInputs(_ firmware:Int) -> [(pin:String,label:String,rest:Int)] {
         flexibleWiring ? senseRoleRouter.layout?.checkInputs() ?? [] : WandSenseControlRoles.checkInputs(firmware:firmware)
     }
+    private var setupPauseReason:String {
+        if wiringSaveID != nil {return "The Wand is saving the button layout. Wait for confirmation."}
+        if recording.isRecording {return "Finish recording, then save the layout or cancel setup to resume."}
+        return "Button setup pauses Wand actions. Save the layout or cancel setup to resume."
+    }
+    private var canRecoverButtons:Bool {
+        guard let old=lostSetup,old.expires>Date(),senseTransport == .bluetooth,
+              let info=senseInfo,info.id==old.board,info.update.firmwareNumber==31,
+              senseLink?.info?.id==old.board,senseLink?.roster?.id==old.board,
+              senseLink?.fixedID==nil,senseRoleRouter.layout==nil,wiringState=="------",
+              ready,!restoring,!buttonCheck.active,!selectionLocked else{return false}
+        return true
+    }
+    var buttonCheckState:[String:Any] {
+        var value=buttonCheck.status
+        if canRecoverButtons {value["recoverable"]=true}
+        if buttonCheck.active && (buttonCheck.learning != nil || buttonCheck.setup != nil) {
+            value["pauseReason"]=setupPauseReason
+            value["saving"]=wiringSaveID != nil
+            if recording.isRecording && value["canSave"] as? Bool == true {
+                value["blocked"]="Finish recording, then save. Your completed setup will wait."
+            }
+        }
+        return value
+    }
+    private var sameLearningSession:Bool {
+        guard let owner=wiringOwner,let info=senseInfo else{return false}
+        return owner.board==info.id && owner.board==senseLink?.info?.id &&
+            owner.session==senseSessionNumber && owner.firmware==info.update.firmwareNumber &&
+            owner.firmware==senseRoleRouter.firmware && learningWiring
+    }
+    private var wiringRefusal:String? {
+        guard sameLearningSession,ready,!restoring,actionPause.paused else{return "Check the selected Wand and start setup again."}
+        if selectionLocked {return "Finish the update before saving the layout."}
+        if recording.isRecording {return "Finish recording, then save. Your completed setup will wait."}
+        guard let plan=buttonCheck.learning,plan.code != nil,wiringState==plan.expected else{return "Release all buttons and lift your thumb, then save."}
+        return nil
+    }
+    // One live request at a time. A stale sample may request a fresh read,
+    // never stand in for physical release. Nothing queues behind a recording.
     private func saveWiring(_ id:String) {
-        if buttonCheck.tick(now:ProcessInfo.processInfo.systemUptime) {
+        let now=ProcessInfo.processInfo.systemUptime
+        if buttonCheck.tick(now:now,recording:recording.isRecording) {
             restoreAfterButtonCheck(request:id);return
         }
-        guard learningWiring,let plan=buttonCheck.learning,let code=plan.code,!plan.saving,
-              actionPause.paused,!recording.isRecording,ready,!restoring,!selectionLocked,
-              wiringState==plan.expected,senseInfo?.id==senseLink?.info?.id else {
-            actionPause.acknowledge(id);status();return
+        buttonCheck.renewForSave(now:now)
+        if let refusal=wiringRefusal {
+            actionPause.acknowledge(id,refusal:refusal);status();return
+        }
+        guard wiringSaveID==nil else{
+            if wiringSaveID != id {actionPause.acknowledge(id,refusal:setupPauseReason);status()}
+            return
         }
         wiringSaveID=id;buttonCheck.learning?.beginSave()
-        senseLink?.send(senseTransport == .usb ? "WS"+code : "WC")
+        if now-(senseLatestInput?.time ?? -.infinity)>3 {
+            wiringStage = .refresh;senseLink?.send("W?")
+        } else {beginWiringChallenge(id)}
+        // A slow challenge must not use up the time allotted for readback.
+        WandInputLane.shared.asyncAfter(deadline:.now()+1.5) { [weak self] in
+            guard let self,self.wiringSaveID==id,!self.awaitingReadback else{return}
+            self.refuseWiring("The Wand didn’t reply. Check the connection, then save again.")
+        }
+        status()
+    }
+    private func submitLayout(_ command:String,code:String) {
+        guard let id=wiringSaveID,sameLearningSession,buttonCheck.learning?.sent(code)==true else{return}
+        wiringStage = .confirmation
+        senseLink?.send(command)
+        // Silence after the save command is not proof of failure. The write
+        // or its reply may be late or lost. Ask the board what it holds. Only
+        // its own readback decides, and nothing is assumed on the Mac.
+        WandInputLane.shared.asyncAfter(deadline:.now()+1.0) { [weak self] in
+            guard let self,self.wiringSaveID==id,self.wiringStage == .confirmation else{return}
+            self.wiringStage = .recheck;self.senseLink?.send("W?")
+        }
         WandInputLane.shared.asyncAfter(deadline:.now()+1.5) { [weak self] in
             guard let self,self.wiringSaveID==id else{return}
-            self.finishWiring(false)
+            self.refuseWiring("The Wand hasn’t confirmed the layout yet. Check the D numbers before saving again.")
         }
+    }
+    private var awaitingReadback:Bool {wiringStage == .confirmation || wiringStage == .recheck}
+    private var wiringNotSaved:String {"The Wand didn’t save the layout. Lift your thumb, release the buttons, then save again."}
+    private func refuseWiring(_ reason:String) {
+        guard let id=wiringSaveID else{return}
+        wiringSaveID=nil;wiringStage=nil;buttonCheck.learning?.retrySave()
+        if let input=senseLatestInput {buttonCheck.learning?.observe(input.text)}
+        actionPause.acknowledge(id,refusal:reason);status()
+    }
+    private var confirmedRelease:Bool {
+        guard let input=senseLatestInput,let plan=buttonCheck.learning else{return false}
+        let age=ProcessInfo.processInfo.systemUptime-input.time
+        return (0...3).contains(age) && plan.released(input.text)
+    }
+    private func beginWiringChallenge(_ id:String) {
+        guard wiringSaveID==id else{return}
+        if let reason=wiringRefusal {refuseWiring(reason);return}
+        guard confirmedRelease,let code=buttonCheck.learning?.code else{
+            refuseWiring("Lift your thumb and release the buttons, then save again.");return
+        }
+        if senseTransport == .usb {submitLayout("WS"+code,code:code)}
+        else if senseTransport == .bluetooth,let board=wiringOwner?.board,senseUpdateKeys.load(board) != nil {
+            wiringStage = .challenge;senseLink?.send("WC")
+        } else {refuseWiring("Connect this Wand by USB to save the layout.")}
     }
     private func finishWiring(_ success:Bool) {
         let id=wiringSaveID
@@ -369,26 +507,57 @@ extension WandReceiver {
     func receiveWiring(_ text:String) -> Bool {
         if text.hasPrefix("wire ") {
             let nonce=String(text.dropFirst(5))
+            guard wiringStage == .challenge else{return true}
+            if let reason=wiringRefusal {refuseWiring(reason);return true}
+            guard confirmedRelease else{refuseWiring("Release the controls, then save again.");return true}
             guard nonce.count==32,nonce.allSatisfy({$0.isHexDigit}),senseTransport == .bluetooth,
                   wiringSaveID != nil,learningWiring,let code=buttonCheck.learning?.code,
                   let board=senseInfo?.id,let key=senseUpdateKeys.load(board) else{return true}
             let message="wand-map-1|\(board)|\(nonce)|\(code)"
             let tag=HMAC<SHA256>.authenticationCode(for:Data(message.utf8),using:key).map{String(format:"%02x",$0)}.joined()
-            senseLink?.send("WS"+code+tag)
+            submitLayout("WS"+code+tag,code:code)
             return true
         }
         guard text.hasPrefix("map ") else{return false}
         let value=String(text.dropFirst(4))
         if value=="failed" {
-            if wiringSaveID != nil {finishWiring(false)}
+            // The board refused and is still learning. Nothing was written,
+            // so keep Ethan's completed setup for another explicit Save. Each
+            // attempt needs its own fresh release and a new challenge.
+            refuseWiring(wiringStage == .challenge ? "Connect this Wand by USB to save the layout." : wiringNotSaved)
             return true
         }
         if learningWiring && value.hasPrefix("learn") {
+            // A draft still goes through the board's normal two learning
+            // stages. No old baseline is accepted after reconnecting.
+            guard sameLearningSession else{return true}
+            if value=="learn-",let plan=buttonCheck.learning,plan.acknowledged != plan.expected,
+               let touch=plan.pins.first {
+                wiringState=value
+                senseLink?.send("WT"+String(WandPinLearning.digits[touch]))
+                return true
+            }
             guard buttonCheck.learning?.expected==value else{return true}
+            // A periodic learning report can already be in transit as the
+            // board saves. It cannot prove failure, even after a status query.
             wiringState=value;buttonCheck.learning?.acknowledge(value)
             status();return true
         }
-        if learningWiring && (wiringSaveID==nil || buttonCheck.learning?.code != value) {return true}
+        if learningWiring {
+            guard sameLearningSession,let plan=buttonCheck.learning else{return true}
+            if plan.acknowledged.isEmpty && wiringState.isEmpty && plan.sentCode==nil {
+                // A report from normal mode after WL may be in flight. Wait
+                // for a second response before retrying a lost start command.
+                wiringState=value
+                return true
+            }
+            if plan.acknowledged.isEmpty && plan.sentCode==nil {
+                senseLink?.send("WL");return true
+            }
+            // A late readback is valid only after an explicit write attempt in
+            // this very session. Never adopt a pre-existing map as a new save.
+            guard plan.sentCode==value else{return true}
+        }
         guard value != wiringState else{return true}
         let fw=senseRoleRouter.firmware
         let layout=WandSenseKeyLayout(firmware:fw,code:value)
@@ -397,7 +566,8 @@ extension WandReceiver {
         pointerInputPolicy.resetTouch();appliedSenseTouch=nil
         if let layout {pointerInputPolicy.touchPin=layout.touch}
         senseSession.reset();senseMouseButtonTimer.reset();senseHUDButtonTimer.reset()
-        if wiringSaveID != nil {finishWiring(layout != nil)}
+        if layout != nil {lostSetup=nil}
+        if learningWiring {finishWiring(layout != nil)}
         status()
         return true
     }

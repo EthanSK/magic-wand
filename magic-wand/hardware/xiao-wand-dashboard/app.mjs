@@ -464,7 +464,7 @@ let featureBusy=false,featureUnknown=false;
 // never edit saved settings or optimistically claim a change. — GPT-6.1 Sol
 async function toggleFeature(flag){
   if(featureBusy||featureUnknown||!flag.canToggle)return;
-  featureBusy=true;renderedFeatures=null;renderFeatures(performance.now());
+  featureBusy=true;++actionsEpoch;renderedFeatures=null;renderActions();renderFeatures(performance.now());
   $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
   try{
     const response=await fetch('/api/features',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
@@ -474,10 +474,10 @@ async function toggleFeature(flag){
       const id=featureUnknown&&/^[0-9a-f]{32}$/.test(result.id??'')?` Request ${result.id}.`:'';
       throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
-    actions=result.state;actionsReceived=performance.now();
+    ++actionsEpoch;actions=result.state;actionsReceived=performance.now();
     $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting==='sensorRate'?`${flag.label} selected for this session. Check the sensor rate for confirmation.`:flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
   }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
-  finally{featureBusy=false;renderedFeatures=null;renderFeatures(performance.now());}
+  finally{featureBusy=false;renderedFeatures=null;renderActions();renderFeatures(performance.now());}
 }
 $('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.available===true,label:'Session overrides'}));
 // Keep the same keyboard targets while the receiver publishes new totals.
@@ -813,14 +813,15 @@ controlHint(document.querySelector('[data-section=more] > summary'),'Compare the
 controlHint(document.querySelector('.feature-processing > summary'),'See how the delays overlap and which settings take priority.');
 controlHint(document.querySelector('#sensor-trial details summary'),'See which readings count towards battery use at each rate.');
 
-controlHint($('actions'),()=>!actions?.available?'Waiting for Wand Receiver.':actions.paused?'Resume pointer movement and Wand commands.':'Pause pointer movement, clicks, scrolling, HUD, screenshots and dictation commands. Live readings and any recording continue.');
-controlHint($('actions-notice'),'Wand actions are paused. The keys, touchpad and motion sensor still report readings.',true);
+controlHint($('actions'),()=>actions?.buttonCheck?.pauseReason||(!actions?.available?'Waiting for Wand Receiver.':actions.paused?'Resume pointer movement and Wand commands.':'Pause pointer movement, clicks, scrolling, HUD, screenshots and dictation commands. Live readings and any recording continue.'));
+controlHint($('actions-notice'),()=>actions?.buttonCheck?.pauseReason||'Wand actions are paused. The keys, touchpad and motion sensor still report readings.',true);
 controlHint($('button-setup'),'Teach the Receiver which key is which on this Wand. Your current layout stays in use until you save. This leaves motion calibration alone.');
 controlHint($('setup-top'),'Top left takes screenshots. Top right opens the current app menu. Both actions also have two-button shortcuts.');
 controlHint($('setup-start'),'Pause Wand actions and follow the prompts. Use a separate mouse or trackpad to save or cancel.');
 controlHint($('setup-close'),'Close setup without changing anything.');
-controlHint($('setup-save'),'Use these buttons on this Wand. Restore the previous pause setting.');
-controlHint($('button-check'),()=>!actions?.available?'Waiting for Wand Receiver.':!actions?.connected?'Wake the Wand to check its controls.':actions?.buttonCheck?.active?'End the button check and restore the previous pause setting.':'Temporarily pause actions to test the keys. Touch the pad lightly, then lift. Press the pad or the black strip above it to test the mouse button.');
+controlHint($('setup-recover'),'Check the last complete setup that timed out during recording. This Wand will check for released buttons before you can save.');
+controlHint($('setup-save'),()=>actions?.buttonCheck?.blocked||(!actions?.ready||!actions?.connected?'Waiting for the Wand to be ready before saving.':'Save on the selected Wand. Wait for the Wand to confirm, then restore the previous pause setting.'));
+controlHint($('button-check'),()=>!actions?.available?'Waiting for Wand Receiver.':!actions?.connected?'Wake the Wand to check its controls.':actions?.buttonCheck?.saving?(actions.buttonCheck.pauseReason||'The Wand is saving the button layout. Wait for confirmation.'):actions?.buttonCheck?.active&&actions.buttonCheck.setup?'Cancel button setup without changing the saved layout and restore the previous pause setting.':actions?.buttonCheck?.active?'End the button check and restore the previous pause setting.':flexibleWiring(actions?.versions?.firmware)&&!actions?.features?.wiring?'Set up buttons on this Wand before checking them.':'Temporarily pause actions to test the keys. Touch the pad lightly, then lift. Press the pad or the black strip above it to test the mouse button.');
 const batteryView=batteryPanel({controlHint,readDebug,setBlocked,setLabel,change:changeLogging});
 // The open hint otherwise covers Pause logging as the chart expands.
 for(const button of [$('battery-toggle'),...$('battery-history').querySelectorAll('button')]){
@@ -1529,7 +1530,8 @@ function renderDelay(view){
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([actions?.features?.settings,view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
-  setLabel('motion-notice',view.motionNotice);
+  const needsWiring=view.live&&flexibleWiring(actions?.versions?.firmware)&&!actions?.features?.wiring&&!actions?.buttonCheck?.active;
+  setLabel('motion-notice',needsWiring?(actions?.buttonCheck?.recoverable?'Previous button setup is ready to review. Choose Review previous setup to check it, or Set up buttons to start again.':view.motionNotice||'Choose Set up buttons to match the wires on this Wand.'):view.motionNotice);
   renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
   setBlocked($('feature-reset'),!view.available||featureBusy||featureUnknown);
   $('feature-rates').hidden=false;
@@ -1932,11 +1934,11 @@ function renderWandPicker(){
   const picker=actions?.wandSelection, rows=picker?.options??[], root=$('wand-picker'), menu=$('wand-options');
   root.hidden=!localMode||(!rows.length&&!picker?.note);
   if(root.hidden)return;
-  const key=JSON.stringify(rows);
+  const key=JSON.stringify([rows,!!actions.paused,!!actions.buttonCheck?.active,!!actions.buttonCheck?.setup,!!flexibleWiring(actions?.versions?.firmware),!!actions.features?.wiring]);
   if(wandRows!==key){
     const previous=menu.value;
     menu.replaceChildren(...rows.map(row=>new Option(
-      [row.name,row.link,row.active?'In use':row.selected?'Selected':'',row.preferred?'Default':''].filter(Boolean).join(' · '),row.token)));
+      [row.name,row.link,row.active?(actions?.buttonCheck?.active?(actions.buttonCheck.setup?'Setting up':'Checking buttons'):actions?.paused?'Paused':flexibleWiring(actions?.versions?.firmware)&&!actions?.features?.wiring?'Needs setup':'In use'):row.selected?'Selected':'',row.preferred?'Default':''].filter(Boolean).join(' · '),row.token)));
     menu.value=rows.find(x=>x.token===previous)?.token??rows.find(x=>x.selected)?.token??rows[0]?.token??'';
     wandRows=key;
   }
@@ -1964,41 +1966,43 @@ function renderActions(){
   updateKeys(actions?.features?.settings?.values);
   const button=$('actions'),banner=$('actions-notice'),available=actions?.available===true,paused=available&&actions.paused===true;
   button.hidden=!localMode;
-  setBlocked(button,actionsBusy||!available);
+  setBlocked(button,actionsBusy||!available||!!actions?.buttonCheck?.pauseReason);
   const check=actions?.buttonCheck,checkButton=$('button-check');checkButton.hidden=!localMode;
-  setBlocked(checkButton,actionsBusy||!available||!actions?.connected||!check);
+  setBlocked(checkButton,actionsBusy||featureBusy||!available||!actions?.connected||!check||!!check.saving);
   const learning=check?.active&&check.setup;
   const flexible=flexibleWiring(actions?.versions?.firmware);
   $('setup-optional').hidden=!flexible;
   $('setup-top').parentElement.hidden=flexible;
   $('setup-old').hidden=flexible;
   $('setup-flexible').hidden=!flexible;
-  if(flexible&&!learning&&!actions?.features?.wiring)setBlocked(checkButton,true);
+  if(flexible&&!check?.active&&!actions?.features?.wiring)setBlocked(checkButton,true);
   setLabel('button-check',learning?'Cancel setup':check?.active?'Cancel button check':'Check buttons');
   const offer=localMode&&!!directWiring(actions?.versions?.firmware)&&!!check&&!check.active;
   $('button-setup').hidden=!offer;
+  $('setup-recover').hidden=!offer||!check?.recoverable;
+  setBlocked($('setup-recover'),!offer||!check?.recoverable||actionsBusy||featureBusy||!actions?.ready||!actions.connected);
   setBlocked($('button-setup'),actionsBusy||!actions?.ready||!actions.connected);
   if(!offer)showSetup(false);
-  setBlocked($('setup-start'),!offer||actionsBusy||!actions?.ready||!actions.connected);
+  setBlocked($('setup-start'),!offer||actionsBusy||featureBusy||!actions?.ready||!actions.connected);
   setBlocked($('setup-close'),actionsBusy);
-  $('setup-top').disabled=actionsBusy;
+  $('setup-top').disabled=$('setup-upper').disabled=actionsBusy||featureBusy;
   $('setup-save').hidden=!learning||!check.canSave;
-  setBlocked($('setup-save'),actionsBusy||!actions?.ready||!actions.connected);
+  setBlocked($('setup-save'),actionsBusy||featureBusy||!actions?.ready||!actions.connected||!!check?.blocked);
   $('button-check-panel').hidden=!check||check.phase==='idle'||!$('setup-options').hidden;
   if(check){
     setLabel('button-check-title',check.setup?'Button setup':'Button check');
-    const message=check.setup?(learning?`Wand actions paused · ${check.instruction}`:
+    const message=check.setup?(learning?`Wand actions paused · ${check.blocked||check.instruction}`:
       check.phase==='saved'?'Button layout saved for this Wand. Previous pause setting restored.':
       check.phase==='saveFailed'?'The Wand didn’t confirm the layout. Check the D numbers before trying again.':
-      check.phase==='timedOut'?'Setup timed out after 3 minutes. Your button layout hasn’t changed.':
-      'Setup ended. Your button layout hasn’t changed.'):
+      check.phase==='timedOut'?'Setup expired. Review the previous setup if available, or set up the buttons again.':
+      'Setup ended. Check the layout when the Wand is connected.'):
       check.active?`${check.completed} / ${check.total} checked · Wand actions paused. Press and release each key, click the mouse button and touch the pad. Finishes when every control is released.`:check.phase==='complete'?'All controls checked. Previous pause setting restored.':check.phase==='timedOut'?'Button check timed out after 3 minutes. Previous pause setting restored.':check.phase==='pauseChanged'?'Button check ended. Your latest pause choice is active.':`Button check ${check.phase}. Previous pause setting restored.`;
     setLabel('button-check-state',message);
-    const container=$('button-check-inputs'),signature=JSON.stringify([check.phase,check.inputs]);
+    const container=$('button-check-inputs'),signature=JSON.stringify([check.phase,!!check.setup,!!check.active,check.inputs]);
     if(container.dataset.readings!==signature){
       container.dataset.readings=signature;
       container.replaceChildren();
-      if(!check.setup||learning||check.phase==='saved')for(const input of check.inputs??[]){
+      if(!check.setup||learning||check.phase==='saved'||check.phase==='saveFailed')for(const input of check.inputs??[]){
         const row=document.createElement('span');row.dataset.checkPin=input.pin;
         row.textContent=`${input.complete?'✓':'○'} ${input.label} · ${input.pin}`;
         row.classList.toggle('complete',input.complete);container.append(row);
@@ -2006,8 +2010,11 @@ function renderActions(){
     }
   }
 
-  setLabel('actions',paused?'Resume':'Pause wand actions');
-  const actionLabel=paused?'Resume wand actions':'Pause wand actions';
+  setLabel('actions',learning?'Paused for setup':paused?'Resume':'Pause wand actions');
+  const pauseText=banner.querySelector('span');
+  const why=check?.pauseReason||'Readings and any current recording continue.';
+  if(pauseText&&pauseText.textContent!==why)pauseText.textContent=why;
+  const actionLabel=learning?'Paused for setup':paused?'Resume wand actions':'Pause wand actions';
   if(button.getAttribute('aria-label')!==actionLabel)button.setAttribute('aria-label',actionLabel);
   button.classList.toggle('primary',paused);
 
@@ -2078,31 +2085,39 @@ function showSetup(open){
 $('button-setup').addEventListener('click',()=>{showSetup($('setup-options').hidden);renderActions()});
 $('setup-top').addEventListener('change',setupNote);
 $('setup-close').addEventListener('click',()=>{showSetup(false);renderActions()});
+$('setup-recover').addEventListener('click',()=>buttonRequest({setupButtons:'recover'}));
 $('setup-start').addEventListener('click',()=>buttonRequest({setupButtons:flexibleWiring(actions?.versions?.firmware)?$('setup-upper').value:$('setup-top').checked?'five':'three'}));
 $('setup-save').addEventListener('click',()=>buttonRequest({setupButtons:'save'}));
 $('button-check').addEventListener('click',()=>buttonRequest({checking:!actions?.buttonCheck?.active}));
 async function buttonRequest(request){
-  if(actionsBusy||featureBusy||(request.wandChoice?!actions?.available:(!actions?.buttonCheck||!actions.connected)))return;
-  actionsBusy=true;actionsProblem='';renderActions();
+  if(actionsBusy||featureBusy||(request.wandChoice?!actions?.available:(!actions?.buttonCheck||!actions.connected||
+    (request.setupButtons==='recover'&&!actions.buttonCheck.recoverable)||
+    (request.setupButtons==='save'&&(!actions.buttonCheck.canSave||!!actions.buttonCheck.blocked))||
+    (request.checking!==undefined&&!!actions.buttonCheck.saving))))return;
+  actionsBusy=true;++actionsEpoch;actionsProblem='';renderActions();
   try{
-    const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
-    const result=await response.json();
-    if(result?.available){actions=result;actionsReceived=performance.now()}
-    if(!result?.confirmed)throw Error('unconfirmed');
-    if(request.setupButtons==='save'&&result.buttonCheck?.phase!=='saved')actionsProblem='Still waiting to save. Release the controls, finish any recording and try again.';
+    const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)});
+    const result=await response.json().catch(()=>null);
+    if(result&&typeof result.available==='boolean'){++actionsEpoch;actions=result;actionsReceived=performance.now()}
+    if(!result?.confirmed){actionsProblem=result?.reason||'The Receiver didn’t confirm this request. Check the selected Wand and connection.';return}
+    if(request.setupButtons==='save'&&result.buttonCheck?.phase!=='saved'){
+      if(result.buttonCheck?.active)actionsProblem='Still waiting to save. Release the controls, finish any recording and try again.';
+      else if(!result.buttonCheck||result.buttonCheck.phase==='idle')actionsProblem='Setup ended before saving. Start setup again.';
+    }
     else if(request.setupButtons&&request.setupButtons!=='save'&&!result.buttonCheck?.active)actionsProblem='Setup needs an idle Wand. Close the menu and finish any recording or calibration first.';
+    else if(request.checking===true&&!result.buttonCheck?.active)actionsProblem='Button check needs a ready Wand with saved buttons.';
   }catch{actionsProblem='Wand Receiver didn’t confirm the request. Check the current state before trying again.'}
-  finally{actionsProblemUntil=Date.now()+6000;actionsBusy=false;renderActions()}
+  finally{if(actionsProblem)actionsProblemUntil=Date.now()+6000;actionsBusy=false;renderActions()}
 }
 $('actions').addEventListener('click',async()=>{
-  if(actionsBusy||actions?.available!==true)return;
-  actionsBusy=true;actionsProblem='';renderActions();
+  if(actionsBusy||actions?.available!==true||actions.buttonCheck?.pauseReason)return;
+  actionsBusy=true;++actionsEpoch;actionsProblem='';renderActions();
   try{
     const response=await fetch('/api/actions',{method:'POST',signal:AbortSignal.timeout(6000),cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({paused:actions.paused!==true})});
     const value=await response.json().catch(()=>null);
-    if(value&&typeof value.available==='boolean'){actions=value;actionsReceived=performance.now();}
-    if(!value?.confirmed)throw Error('unconfirmed');
-  }catch{actionsProblem='Wand Receiver didn\u2019t confirm the change. Showing its current state.';actionsProblemUntil=Date.now()+4000;}
+    if(value&&typeof value.available==='boolean'){++actionsEpoch;actions=value;actionsReceived=performance.now();}
+    if(!value?.confirmed){actionsProblem=value?.reason||'The Receiver didn’t confirm the request. Check the connection and the action status above.';actionsProblemUntil=Date.now()+6000;}
+  }catch{actionsProblem='Couldn’t reach the Receiver. Check the Wand action status before trying again.';actionsProblemUntil=Date.now()+6000;}
   finally{actionsBusy=false;renderActions();}
 });
 // The R58 record (pack ratings) changes only when the repository does; fetch it once.

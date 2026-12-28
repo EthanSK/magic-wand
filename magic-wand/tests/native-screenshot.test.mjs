@@ -105,6 +105,8 @@ final class Harness {
  func transition(to next:Int,at:CGPoint){if buttons & 1 == 0 && next & 1 != 0 {downs+=1};if buttons & 1 != 0 && next & 1 == 0 {ups+=1};buttons=next}
  func releaseButtons(){transition(to:0,at:.zero)}
  func queue(_ s:String){commands.append(s)}
+ var buttonCheck=WandButtonCheck()
+ func restoreAfterButtonCheck(){preconditionFailure("No setup open in this test")}
  func syncRecordingLight(){}
  func status(){}
  var clickGate:String?,closedHUD:[String]=[]
