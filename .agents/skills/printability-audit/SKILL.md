@@ -29,7 +29,7 @@ Use the current coordinator/author roles in the [model-authoring split](../magic
 
 User-requested — 2026-11-08: improve speed; “whittle it down to useful required checks”. Remove duplicate work, retaining checks that catch blocked holes, weak joints and failed prints.
 
-**Freeze and scope.** Settle geometry/settings before final review. Gather specifications once; send the relevant authored requests, constraints, changed features, exact artifacts and evidence, not the whole chat. Reuse coverage only when its hashes/dependencies still match: geometry, transforms, settings, relevant neighbours/toolpaths and checker. Documentation edits do not invalidate geometry evidence. Review changed features and dependencies; broaden for first deliveries, unknowns or physical failures.
+**Freeze and scope.** Settle geometry/settings before final review. When CAD and slicing have different owners, read and follow [Shared exports](references/geometry-budget.md#shared-exports) before starting a slice to avoid waiting on each other or testing stale meshes. Gather specifications once; send the relevant authored requests, constraints, changed features, exact artifacts and evidence, not the whole chat. Reuse coverage only when its hashes/dependencies still match: geometry, transforms, settings, relevant neighbours/toolpaths and checker. Documentation edits do not invalidate geometry evidence. Review changed features and dependencies; broaden for first deliveries, unknowns or physical failures.
 
 **Required delivery checks**, batched through established checkers:
 

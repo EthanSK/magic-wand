@@ -1,6 +1,12 @@
 {
-  "current": "r142",
+  "current": "r143",
   "versions": [
+    {
+      "id": "r143",
+      "label": "R143 \u00b7 Keyboard mount",
+      "guide": "../../carbon-rod-holders-r143-keyboard-mount/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r142",
       "label": "R142 \u00b7 Rounded rod plug",

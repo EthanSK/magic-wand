@@ -652,6 +652,31 @@ h3 { margin: 0; font: 700 1.25rem/1.2 var(--body); letter-spacing: -0.01em; }
 .spec td:nth-child(2) { width: 32%; font-family: var(--mono); }
 .spec td:last-child { color: var(--slate); }
 
+/* ---------------------------------------------------------------- extensions */
+/* Both pictures share one camera, so switching moves only the Wand. The radios do the work without a script. — Claude Opus 5.6 */
+.extension-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 12px 56px; margin-bottom: 26px; }
+.extension-head h3 { font-size: 1.6rem; }
+.extension-head .fine { margin: 6px 0 0; }
+.extension-view { overflow: hidden; border-radius: 22px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
+.extension-compare { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; width: fit-content; padding: 20px 20px 0; color: var(--slate); font-size: 0.93rem; }
+.extension-switch { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--puck); box-shadow: inset 0 0 0 1px var(--rule); }
+.extension-switch label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; font-weight: 650; cursor: pointer; transition: background-color 0.15s, color 0.15s; }
+.extension-switch label:hover { color: var(--ink); }
+.extension-switch input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.extension-switch label:has(:checked) { background: var(--ink); color: var(--puck); }
+.extension-switch label:has(:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+/* The top left of both pictures is empty, so the switch can sit in it. — Claude Opus 5.6 */
+.extension-stage { display: grid; margin-top: -4%; }
+.extension-stage img { grid-area: 1 / 1; display: block; width: 100%; height: auto; }
+.extension-stage [data-position="pointing"],
+.extension-view:has([value="pointing"]:checked) [data-position="typing"] { visibility: hidden; }
+.extension-view:has([value="pointing"]:checked) [data-position="pointing"] { visibility: visible; }
+.extension-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 32px; margin-top: 24px; }
+.extension-foot p { margin: 0; color: var(--slate); }
+@media (forced-colors: active) {
+  .extension-switch label:has(:checked) { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+}
+
 /* ---------------------------------------------------------------- build */
 .build-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 40px 64px; }
 .build-copy > p:first-child { margin-top: 0; font-size: 1.12rem; }
@@ -681,7 +706,7 @@ h3 { margin: 0; font: 700 1.25rem/1.2 var(--body); letter-spacing: -0.01em; }
   .flow::before { content: none; }
 }
 @media (max-width: 960px) {
-  .hero-head, .section-head { grid-template-columns: 1fr; }
+  .hero-head, .section-head, .extension-head { grid-template-columns: 1fr; }
   .control-grid { grid-template-columns: 1fr; gap: 16px; }
   .grip-bar { display: none; }
   .needs li { grid-template-columns: 1fr; }
@@ -698,6 +723,7 @@ h3 { margin: 0; font: 700 1.25rem/1.2 var(--body); letter-spacing: -0.01em; }
   .help { grid-column: 1 / -1; grid-row: 2; }
   .inside-notes, .hardware-notes, .build-columns, .grip-notes { grid-template-columns: 1fr; }
   .parts { grid-row: auto; }
+  .extension-stage { margin-top: 0; }
   .spec th, .spec td:nth-child(2) { width: auto; }
 }
 @media (max-width: 560px) {
@@ -709,6 +735,7 @@ h3 { margin: 0; font: 700 1.25rem/1.2 var(--body); letter-spacing: -0.01em; }
   .mode { min-width: 0; }
   .stage { aspect-ratio: 1 / 1.05; }
   .lights, .howto-links, .flow { grid-template-columns: 1fr; }
+  .extension-compare { padding: 14px 14px 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {

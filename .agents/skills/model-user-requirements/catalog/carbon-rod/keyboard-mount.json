@@ -1,0 +1,17 @@
+[
+  {
+    "id": "keyboard-lap-use",
+    "status": "active",
+    "text": "Keep a removable, adjustable Apple keyboard mount as an experimental extension. Support pointing with the Wand while reclining with the keyboard on the lap. Leave room to type and reach the Wand controls. Keep the models, assembly and open fit questions together so others can try it later."
+  },
+  {
+    "id": "keyboard-rear-fork",
+    "status": "candidate",
+    "text": "Prefer the middle of the upper edge near F6. Explore a fork across two key positions for stability, or a side position for either hand. Keep the keys free throughout their travel."
+  },
+  {
+    "id": "keyboard-split-ball",
+    "status": "candidate",
+    "text": "Try a slide-on Wand attachment and a push-fit ball joint with gaps in the socket so it can flex. Check that it holds position when released and still moves smoothly enough for fine pointing."
+  }
+]

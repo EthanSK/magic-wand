@@ -1,0 +1,88 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {assemblyComponents, selectAssemblyComponent, validateGuide} from '../hardware/carbon-rod-holders/assembly/assembly-data.mjs';
+import {stockLength, stockRodUrl} from '../hardware/carbon-rod-holders/assembly/stock-rod.mjs';
+
+const catalogUrl = new URL('../hardware/carbon-rod-holders/assembly/catalog.json', import.meta.url);
+const read = url => JSON.parse(readFileSync(url));
+const hash = url => createHash('sha256').update(readFileSync(url)).digest('hex');
+const version = read(catalogUrl).versions.find(entry => entry.id === 'r143');
+const guideUrl = new URL(version.guide, catalogUrl);
+const guide = validateGuide(read(guideUrl));
+
+test('R143 is an optional keyboard mount on the existing two-key Wand', () => {
+  const components = assemblyComponents(guide, version.groupKeys);
+  const {component, view} = selectAssemblyComponent(components, 'keyboard', null, version.groupKeys);
+  assert.equal(component, 'keyboard');
+  const mount = components[component].views[view];
+  assert.equal(guide.physical_fit_verified, false);
+  assert.ok(components.keys.views.press && components.whole.views.whole);
+  assert.equal(new URL(mount.actors.rod.file, guideUrl).href, stockRodUrl.href);
+  const headings = new Set();
+  for (const {samples} of mount.steps) {
+    for (const frame of samples) {
+      const rod = frame.rod;
+      if (!rod) continue;
+      const axis = [rod[1], rod[5], rod[9]];
+      assert.ok(Math.abs(stockLength * Math.hypot(...axis) - 500) < .001);
+      headings.add(axis.map(value => value.toFixed(3)).join(','));
+    }
+  }
+  assert.ok(headings.size > 2, 'The mounted Wand must actually turn');
+});
+
+test('the plate and both native slicing checks belong to this assembly', () => {
+  const frameUrl = new URL('plate/layout.frame.json', guideUrl);
+  const frame = read(frameUrl);
+  const report = read(new URL('checks.json', frameUrl));
+  assert.equal(report.guide, hash(guideUrl));
+  assert.equal(report.layout, hash(new URL('layout.3mf', frameUrl)));
+  assert.equal(report.layout, frame.layout_sha256);
+  assert.equal(report.physical_fit_verified, false);
+  assert.ok(frame.names.length >= 2);
+  for (const name of frame.names) {
+    const part = frame.parts[name];
+    assert.equal(part.source_sha256, hash(new URL(part.source, frameUrl)));
+    for (const pass of [report.primary, report.reopened]) {
+      assert.equal(pass.native.return_code, 0);
+      assert.ok(pass.footprint[name].contact_mm2 > 0);
+      assert.deepEqual(pass.footprint[name].floating, []);
+      assert.ok(pass.sections[name].least_previous_layer_overlap.area_mm2 > 0);
+    }
+  }
+});
+
+test('the guide shows both complete poses and the checked motion clears the reference keys', () => {
+  const model = read(new URL('geometry143.json', guideUrl));
+  const checks = read(new URL('plate/checks.json', guideUrl));
+  const {stills, actors, steps} = guide.modules.keyboard;
+  assert.equal(model.guide, hash(guideUrl));
+  assert.equal(model.physical_fit_verified, false);
+  assert.deepEqual(model.wand_hits, {});
+  assert.ok(model.cap_clearance_mm > 0 && model.lead_clearance_mm > 0);
+  assert.ok(model.lowest_part_while_typing_mm > model.caps_top_mm);
+  assert.ok(model.viewer.wand_parts > 1 && model.viewer.poses > 1);
+  assert.equal(checks.assembly.slide_samples, steps[0].samples.length);
+  assert.equal(checks.assembly.lift_samples, steps.at(-1).samples.length);
+  assert.ok(checks.assembly.peak_slide_overlap_mm3.case < .05);
+  assert.equal(checks.assembly.peak_slide_overlap_mm3.keys, 0);
+  assert.deepEqual(guide.print_components.keyboard, Object.keys(model.parts));
+  for (const {file} of Object.values(actors)) {
+    if (file) assert.equal(guide.sources.meshes_sha256[file], hash(new URL(file, guideUrl)), file);
+  }
+  const view = ([step, sample]) => steps[step].samples[sample];
+  const park = view(stills.park), aim = view(stills.aim);
+  for (const id of ['case', 'mount', 'caps_near']) assert.deepEqual(park[id], aim[id]);
+  for (const id of ['ball', 'rod', 'plug_end']) assert.notDeepEqual(park[id], aim[id]);
+});
+
+test('both published illustrations were rendered from the current assembly', () => {
+  const receipt = read(new URL('illustrations.json', guideUrl));
+  assert.equal(receipt.guide, hash(guideUrl));
+  for (const tag of Object.keys(guide.modules.keyboard.stills)) {
+    const image = new URL('../../docs/extensions/' + tag + '.webp', import.meta.url);
+    assert.equal(receipt.images[tag], hash(image));
+  }
+});

@@ -12,6 +12,10 @@ The [published Magic Wand website](https://ethansk.github.io/magic-wand/) keeps 
 
 The current [carbon-rod holder test prototype](magic-wand/hardware/carbon-rod-holders-r16-repair/README.md) has five keys, a separate sliding battery cage and a XIAO board holder. Use the [current 3D viewer](magic-wand/hardware/carbon-rod-holders/preview/) and the revision’s print and assembly checks before a physical trial.
 
+## Magic Wand extensions
+
+[Keyboard mount](magic-wand/hardware/carbon-rod-holders-r143-keyboard-mount/) · An unprinted concept for pointing and typing with a compact Apple keyboard on your lap. The design notes cover the fit, the moving joint and the first physical tests.
+
 ## Development
 
 ```sh

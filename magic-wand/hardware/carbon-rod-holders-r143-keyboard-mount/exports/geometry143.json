@@ -1,0 +1,174 @@
+{
+  "revision": "R143",
+  "physical_fit_verified": false,
+  "designed_by": "Claude Opus 5.6",
+  "guide": "c3b4342cc3cc0de37302e2685e68ecafc599685d15d43b7864f31fb3ee7dfce0",
+  "parts": {
+    "Keyboard_Mount": {
+      "printed": {
+        "file": "Keyboard_Mount-print.stl",
+        "sha256": "08e91e5cebe39991fb1fb08b297c7d635171a4f1c1b2a47ade4e2e77165d1639",
+        "triangles": 6494,
+        "volume_mm3": 16004.5,
+        "size_mm": [
+          71.78,
+          56.06,
+          89.0
+        ]
+      },
+      "assembly": {
+        "file": "Keyboard_Mount-assembly.stl",
+        "sha256": "6a1be97c1c2c27e832169684d3e2cbe49825e43fe9f0826ed4439960ebb11635",
+        "triangles": 6494,
+        "volume_mm3": 16004.5,
+        "size_mm": [
+          89.0,
+          71.78,
+          56.06
+        ]
+      },
+      "clip_to_print": [
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          -1.0,
+          0.0,
+          0.0,
+          29.0
+        ]
+      ]
+    },
+    "Wand_Ball": {
+      "printed": {
+        "file": "Wand_Ball-print.stl",
+        "sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+        "triangles": 10864,
+        "volume_mm3": 4820.6,
+        "size_mm": [
+          16.0,
+          20.0,
+          32.0
+        ]
+      },
+      "assembly": {
+        "file": "Wand_Ball-assembly.stl",
+        "sha256": "15200cfce7daab03498b27749b66ce4a35a3a9bbff932d7171b887584b57292f",
+        "triangles": 10864,
+        "volume_mm3": 4820.6,
+        "size_mm": [
+          16.0,
+          20.0,
+          32.0
+        ]
+      },
+      "ball_to_print": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          5.656854
+        ]
+      ]
+    }
+  },
+  "assumed_keyboard_mm": {
+    "width": 278.9,
+    "depth": 114.9,
+    "front": 4.1,
+    "rear": 10.9,
+    "key_pitch": 19.0,
+    "key_gap": 2.6,
+    "deck_behind_f_keys": 3.0,
+    "cap_height": 1.5,
+    "f6_f7_gap_right_of_centre": 4.75,
+    "port_height": 5.0,
+    "plug": [
+      12.4,
+      7.0
+    ]
+  },
+  "ball_on_rod_y_mm": -155.0,
+  "viewer": {
+    "components": 9,
+    "wand_parts": 66,
+    "poses": 505,
+    "slack_mm": 0.0682
+  },
+  "cap_clearance_mm": 0.5,
+  "lead_clearance_mm": 1.2,
+  "wand_hits": {},
+  "tilt_room": {
+    "20": {
+      "tip_up_deg": 12.0,
+      "stopped_by": [
+        "tube / board"
+      ],
+      "tip_down_deg": 40.0,
+      "then_by": []
+    },
+    "40": {
+      "tip_up_deg": 9.5,
+      "stopped_by": [
+        "plug_end / board"
+      ],
+      "tip_down_deg": 39.5,
+      "then_by": [
+        "ball / mount"
+      ]
+    },
+    "60": {
+      "tip_up_deg": 14.0,
+      "stopped_by": [
+        "tube / board"
+      ],
+      "tip_down_deg": 35.0,
+      "then_by": [
+        "ball / mount"
+      ]
+    },
+    "90": {
+      "tip_up_deg": 16.5,
+      "stopped_by": [
+        "tube / board"
+      ],
+      "tip_down_deg": 33.0,
+      "then_by": [
+        "ball / mount"
+      ]
+    }
+  },
+  "lowest_part_while_typing_mm": 36.4,
+  "caps_top_mm": 12.4,
+  "estimates": {
+    "tongue_grip_N": 6.9,
+    "tongue_stress_MPa": 8.5,
+    "jaw_stiffness_N_per_mm": 6.8,
+    "jaw_peak_stress_MPa": 20.9,
+    "ball_push_or_pull_N": 6.5,
+    "ball_friction_N_mm": 5.4,
+    "wand_overhang_N_mm": 60.8,
+    "hook_load_N": 1.11
+  }
+}
