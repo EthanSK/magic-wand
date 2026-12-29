@@ -1,0 +1,207 @@
+{
+  "revision": "R145",
+  "physical_fit_verified": false,
+  "designed_by": "Claude Opus 5.6",
+  "guide": "6ad87adf3634cb867778ce4bd92bc4b9658f42d7b0a31204599187d65bd31797",
+  "parts": {
+    "Keyboard_Mount": {
+      "printed": {
+        "file": "Keyboard_Mount-print.stl",
+        "sha256": "9e956cdc90018adcf4ee128e989649689dd5102d8ce9f59cf02eed55aaed31b1",
+        "triangles": 6508,
+        "volume_mm3": 16045.5,
+        "size_mm": [
+          72.02,
+          56.15,
+          89.0
+        ]
+      },
+      "assembly": {
+        "file": "Keyboard_Mount-assembly.stl",
+        "sha256": "d177a60bdfc7e3a3bb365ace9722872496a292c1a2de68e06a2dbb688c36590c",
+        "triangles": 6508,
+        "volume_mm3": 16045.5,
+        "size_mm": [
+          89.0,
+          72.02,
+          56.15
+        ]
+      },
+      "clip_to_print": [
+        [
+          0.0,
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          29.0
+        ]
+      ]
+    },
+    "Wand_Ball": {
+      "printed": {
+        "file": "Wand_Ball-print.stl",
+        "sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+        "triangles": 10864,
+        "volume_mm3": 4820.6,
+        "size_mm": [
+          16.0,
+          20.0,
+          32.0
+        ]
+      },
+      "assembly": {
+        "file": "Wand_Ball-assembly.stl",
+        "sha256": "15200cfce7daab03498b27749b66ce4a35a3a9bbff932d7171b887584b57292f",
+        "triangles": 10864,
+        "volume_mm3": 4820.6,
+        "size_mm": [
+          16.0,
+          20.0,
+          32.0
+        ]
+      },
+      "ball_to_print": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          5.656854
+        ]
+      ]
+    }
+  },
+  "assumed_keyboard_mm": {
+    "width": 278.9,
+    "depth": 114.9,
+    "front": 4.1,
+    "rear": 10.9,
+    "key_pitch": 19.0,
+    "key_gap": 2.6,
+    "deck_behind_f_keys": 3.0,
+    "cap_height": 1.5,
+    "f6_f7_gap_right_of_centre": 4.75,
+    "port_height": 5.0,
+    "plug": [
+      12.4,
+      7.0
+    ]
+  },
+  "ball_on_rod_y_mm": -155.0,
+  "viewer": {
+    "components": 9,
+    "wand_parts": 64,
+    "poses": 505,
+    "slack_mm": 0.0623
+  },
+  "axial_extents_from_ball_mm": {
+    "holder": [
+      -173.85,
+      -107.73
+    ],
+    "clip": [
+      77.0,
+      107.0
+    ],
+    "xiao": [
+      107.72,
+      151.9
+    ]
+  },
+  "extra_lead_mm": 155.0,
+  "fork_sweep": {
+    "configurations": 42,
+    "minimum_gap_mm": 0.23
+  },
+  "cap_clearance_mm": 0.88,
+  "lead_clearance_mm": 1.2,
+  "wand_hits": {},
+  "tilt_room": {
+    "-20": {
+      "tip_up_deg": 40.0,
+      "stopped_by": [],
+      "tip_down_deg": 12.0,
+      "then_by": [
+        "keys_carrier / board",
+        "tube / board"
+      ]
+    },
+    "-40": {
+      "tip_up_deg": 39.5,
+      "stopped_by": [
+        "ball / mount"
+      ],
+      "tip_down_deg": 11.0,
+      "then_by": [
+        "tube / board"
+      ]
+    },
+    "-55": {
+      "tip_up_deg": 36.0,
+      "stopped_by": [
+        "ball / mount"
+      ],
+      "tip_down_deg": 13.5,
+      "then_by": [
+        "tube / board"
+      ]
+    },
+    "-60": {
+      "tip_up_deg": 35.0,
+      "stopped_by": [
+        "ball / mount"
+      ],
+      "tip_down_deg": 14.0,
+      "then_by": [
+        "keys_carrier / board",
+        "tube / board"
+      ]
+    },
+    "-90": {
+      "tip_up_deg": 33.0,
+      "stopped_by": [
+        "ball / mount"
+      ],
+      "tip_down_deg": 15.5,
+      "then_by": [
+        "keys_carrier / board"
+      ]
+    }
+  },
+  "lowest_part_while_typing_mm": 40.2,
+  "caps_top_mm": 12.4,
+  "estimates": {
+    "tongue_grip_N": 6.9,
+    "tongue_stress_MPa": 8.5,
+    "jaw_stiffness_N_per_mm": 6.8,
+    "jaw_peak_stress_MPa": 20.9,
+    "ball_push_or_pull_N": 6.5,
+    "ball_friction_N_mm": 5.4,
+    "wand_overhang_N_mm": 60.8,
+    "hook_load_N": 1.11,
+    "hook_holds_to_lean_deg": 40.0,
+    "band_adds_N_mm_per_N": 8.0
+  }
+}

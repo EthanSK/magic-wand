@@ -18,6 +18,9 @@ How it should feel:
   your hand carries the Wand and slow aiming should not stick and jump.
 * Pull the Wand straight up to use it freehand. The ball stays on the tube.
 
+keyboard_profile.py chooses the side and layout. In R145 the hook opens away from
+you, so the XIAO end can leave that way and the keys come towards you.
+
 Clip coordinates: X runs right along the keyboard and is 0 at the gap between F6
 and F7. Y runs away from you and is 0 at the keyboard's rear face. Z is up from
 its flat underside.
@@ -61,7 +64,7 @@ PLUG = (12.4, 7.)           # ASSUMED moulding on the charging lead
 # ---- The clip
 HALF = 29.                  # half width. Spreads a sideways push over the rear edge.
 WALL, SHY = 3.2, .6         # rear wall, and its clearance to the keyboard
-LIP = 2.3                   # the lip stops this far onto the deck, short of the caps
+LIP = 2.0 if current.short_fork else 2.3  # depth on the deck, short of the caps
 TOP = 14.1                  # upper face of the shelf that carries everything
 REACH, LEAF = 48.6, 2.4     # tongue length and thickness
 TOUCH = -40.                # where the tongue presses on the underside
@@ -83,8 +86,18 @@ PIVOT = np.array([0., 12., TOP + 1. + SPRING + RING])     # ball centre, behind 
 TUBE = 4.                   # the purchased 8 mm tube
 HOOK = 4.35                 # inside radius of the hook
 STRUT, END = 4.4, -60.      # its thickness, and how far left it reaches
-BEYOND = 28.                # degrees past the top. The tail dips .5 mm to get out.
+AWAY = current.hook_away    # the mouth faces away from you instead of towards you
+# Degrees past the top. The tail dips .5 mm to get out of 28, or 1 mm out of 40.
+# On a leaning keyboard the keys want to swing down towards you, which pulls the
+# tube at an outward mouth. This lip stops it up to about that lean, before
+# counting any friction. — Claude Opus 5.6
+BEYOND = 40. if AWAY else 28.
 RAIL = PIVOT[2] + LIFT      # tube centre while typing
+
+# ---- An optional rubber band around both jaws, to set how firmly the ball turns
+BAND = current.band_ledge
+SHELF = np.radians((57.5, 65.5))    # the ledge under the band, on the stiff part of each jaw
+PROUD = 1.3                         # how far it stands out
 
 # ---- The sleeve
 FREE = 3.92                 # bore radius before fitting. The slit lets it open to the tube.
@@ -204,7 +217,13 @@ def clip():
 def tines():
     out = []
     for x in (-PITCH, 0., PITCH):
-        shape = [(x + 2.95, -LIP + .6), (x - .5, -5.2), (x - .78, -5.), (x - .78, -3.6), (x - 2.4, -LIP + .6)]
+        if current.short_fork:
+            # Shorten the lead-in around F6/F7. Hold the printing slope to 1:1
+            # and leave the spring and broad seating face intact. — GPT-6.3 Astra
+            shape = [(x + 2.36, -LIP + .6), (x - .30, -4.05), (x - .57, -3.91),
+                     (x - .57, -3.08), (x - 2.1, -LIP + .6)]
+        else:
+            shape = [(x + 2.95, -LIP + .6), (x - .5, -5.2), (x - .78, -5.), (x - .78, -3.6), (x - 2.4, -LIP + .6)]
         tine = flat(shape, 9.5, REAR + 2.5)
         below = M.hull_points([(x + dx, y, z) for dx in (-6., 6.) for y, z in
                                ((-9., deck(-9.)), (1., deck(1.)), (-9., 5.), (1., 5.))])
@@ -252,18 +271,43 @@ def socket():
         a = np.linspace(*PADS, 24)
         sector = [(y, z), *[(y + side * 20. * np.sin(t), z - 20. * np.cos(t)) for t in a]]
         parts.append(pad ^ across(outline(sector), -JAW, 12.))
+    if BAND:
+        parts += [ledge(side) for side in (-1., 1.)]
     return M.batch_boolean(parts, mf.OpType.Add)
 
 
-# The hook rises from the shelf like a leaf and curls over the tail. It opens
-# towards you, so turning the Wand is a sideways swing with no lifting. The tail
-# touches its top while you type. — Claude Opus 5.6
+def ledge(side):
+    """A rib along the outside of one jaw that stops a rubber band sliding down.
+
+    Ethan wants to adjust the friction. A band squeezes both jaws onto the ball
+    just below its middle, so it clears the ball at the open sides. Each extra
+    loop makes the joint firmer. The spring legs below stay as they were. The rib
+    follows the print upwards and starts with a 45 degree ramp. — Claude Opus 5.6
+    """
+    y, z = PIVOT[1:]
+    low, high = SHELF
+    start = leg_x(high)[0][1] - .6      # clear of the jaw's bevelled edge at both angles
+    points = []
+    # The ramp starts just inside the jaw, so no edge lies exactly on its surface.
+    for x, out in ((start, -.1), (start - PROUD - .2, PROUD), (-JAW + .9, PROUD), (-JAW + .5, PROUD - .4)):
+        # The upper face is square to the jaw, so the band seats against it.
+        for t, r in ((low, RING + .8), (high, RING + .8), (high, RING + SPRING + out), (low + .02, RING + SPRING + out)):
+            points.append((x, y + side * r * np.sin(t), z - r * np.cos(t)))
+    return M.hull_points(points)
+
+
+# The hook rises from the shelf like a leaf and curls over the tail. It opens the
+# way the tail swings out, so turning the Wand is a sideways swing with no lifting.
+# That is towards you in R143. R144 swings the other way but kept this mouth, so
+# its Wand has to climb over the top. The tail touches the top while you type.
+# — Claude Opus 5.6
 def hook():
     y = PIVOT[1] + HOOK
     centre = RAIL + TUBE - HOOK
     path = [((y + STRUT, z), (-1., 0.), STRUT, z - TOP) for z in np.linspace(TOP - 2.5, centre, 15)]
     rise = centre - TOP
-    for t in np.radians(np.linspace(0., 90. + BEYOND, 25))[1:]:
+    # Five degree steps on the longer curl put a corner exactly where the tube rests.
+    for t in np.radians(np.linspace(0., 90. + BEYOND, 27 if AWAY else 25))[1:]:
         thick = STRUT - 1.4 * t / np.radians(90. + BEYOND)
         n = np.array([np.cos(t), np.sin(t)])
         path.append(((PIVOT[1], centre) + n * (HOOK + thick), -n, thick, rise + (HOOK + STRUT / 2.) * t))
@@ -271,7 +315,14 @@ def hook():
     for point, normal, thick, s in path:
         start = -JAW - .8 - max(s, 0.)
         stations.append((point, normal, thick, max(start - 14.5, END), start))
-    return strap(stations, .6)
+    leaf = strap(stations, .6)
+    if AWAY:
+        # Ethan wants the keys to swing towards him and the XIAO away. Facing the
+        # mouth away from him lets the tube leave in that direction, with the ball
+        # still seated. The post then stands over the rear wall, behind the keys.
+        # — Claude Opus 5.6
+        leaf = leaf.mirror((0., 1., 0.)).translate((0., 2. * PIVOT[1], 0.))
+    return leaf
 
 
 def seated():
@@ -332,7 +383,9 @@ def flex(points, tongue=0., jaws=0.):
     out = p.copy()
     out[low, 2] += tongue * tongue_lift(p[low, 1])
     local = p[:, 1:] - PIVOT[1:]
-    ring = (HAND * p[:, 0] > -JAW - .05) & (p[:, 2] > TOP + .9) & (np.hypot(*local.T) < RING + SPRING + .05)
+    # The band ledges ride on the jaws, so they move with them.
+    edge = RING + SPRING + (PROUD if BAND else 0.) + .05
+    ring = (HAND * p[:, 0] > -JAW - .05) & (p[:, 2] > TOP + .9) & (np.hypot(*local.T) < edge)
     side = np.where(local[ring, 0] < 0., -1., 1.)
     shift = MOVE(np.c_[local[ring, 0] * side, local[ring, 1]]) * jaws
     out[ring, 1] += shift[:, 0] * side
@@ -430,10 +483,19 @@ def estimates():
     lever = -WAND_Y                         # ball to the buttons
     hold = .040 * 9.81 * lever              # 40 g, taken as if all of it were at the buttons
     arm = -(END + 5.)
+    more = {}
+    if AWAY:
+        # Weight pushes the tube along the lean and into the curl. The lip still
+        # faces it until the lean reaches the wrap. This assumes the key side is
+        # the heavy one and leaves out friction.
+        more['hook_holds_to_lean_deg'] = BEYOND
+    if BAND:
+        # Two strands pull on each jaw, for every newton of band tension.
+        more['band_adds_N_mm_per_N'] = round(2. * 2. * GRIP * BALL, 1)
     return dict(tongue_grip_N=round(grip, 1), tongue_stress_MPa=round(3. * YOUNG * BITE * LEAF / (2. * length**2), 1),
                 jaw_stiffness_N_per_mm=round(STIFF, 1), jaw_peak_stress_MPa=round(STRESS * SPREAD, 1),
                 ball_push_or_pull_N=round(snap(), 1), ball_friction_N_mm=round(2. * STIFF * PRE * GRIP * BALL, 1),
-                wand_overhang_N_mm=round(hold, 1), hook_load_N=round(hold / arm, 2))
+                wand_overhang_N_mm=round(hold, 1), hook_load_N=round(hold / arm, 2), **more)
 
 
 def export():

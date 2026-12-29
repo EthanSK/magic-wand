@@ -28,5 +28,10 @@
     "id": "keyboard-point-away",
     "status": "active",
     "text": "For pointing, rotate the mounted Wand so the XIAO end points away from the person at the keyboard and the two-key holder swings towards them. Show this direction in the assembly animation and pointing illustration."
+  },
+  {
+    "id": "keyboard-print-component",
+    "status": "active",
+    "text": "Keep the keyboard mount in the Magic Wand assembly as its own printable component. Its plate should contain the attachment parts needed for an existing Wand."
   }
 ]

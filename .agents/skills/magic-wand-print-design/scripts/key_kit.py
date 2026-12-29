@@ -34,6 +34,20 @@ def xiao_spares(components, actors):
     return {name+'_Spare':name for name in pegs}
 
 
+def keyboard_parts(doc):
+    """The clip and ball for a Wand you already have, never part of its own kit.
+
+    Each one must be the same named mesh the assembly shows in use. A guide from
+    before the mount, or with a part left out, has no keyboard kit. — Claude Opus 5.6
+    """
+    names = list(doc['print_components'].get('keyboard', ()))
+    actors = doc['modules'].get('keyboard',{}).get('actors',{})
+    shown = [Path(actors.get(role,{}).get('file','')).name for role in ('mount','ball')]
+    if not names or shown!=[name+'-assembly.stl' for name in names]:
+        raise ValueError('No complete keyboard mount in this guide')
+    return names
+
+
 def current(catalog=CATALOG):
     """Use the exact revision selected by Wand Assembly. GPT-6.3 Astra."""
     index = json.loads(catalog.read_text())
@@ -56,7 +70,7 @@ def plan(guide, *, scope='wand', only=None, extras=()):
 def _plan(doc, scope, only, extras):
     """Use one assembly snapshot for the count, plug rules and receipt."""
     components = doc['print_components']
-    if scope not in ('keys','wand','xiao',ARCHIVED_WAND):
+    if scope not in ('keys','wand','xiao','keyboard',ARCHIVED_WAND):
         raise ValueError('Unknown kit scope')
     if scope==ARCHIVED_WAND and doc.get('revision') not in ('R139','R141','R142'):
         raise ValueError('No fitted-only archive for this guide')
@@ -69,6 +83,10 @@ def _plan(doc, scope, only, extras):
     # The rounded rod plug goes with the next print once. Neither it nor
     # the sleeve trials can replace a required fitting or become recurring.
     allowed = [*components.get('grip', ()), *components.get('plug', ())]
+    if scope=='keyboard':
+        # The mounted Wand leaves off the grip and rounded plug, so neither can
+        # ride along on this plate.
+        full, allowed = keyboard_parts(doc), []
     if Counter(extra_names)-Counter(allowed) or set(extra_names).intersection(full):
         raise ValueError('Use only the optional grips or rod plug from this assembly')
     if only is not None:
@@ -78,6 +96,8 @@ def _plan(doc, scope, only, extras):
         if not requested or Counter(requested)-Counter(full):
             raise ValueError('Name the explicit partial request in the matching assembly')
         return requested + extra_names
+    if scope=='keyboard':
+        return full
     # The XIAO holder's "plugs" lock its sliding keeper. These spares are
     # independent of the two OP1 plugs and the optional lower rod end.
     if scope!='keys':
@@ -225,7 +245,7 @@ if __name__=='__main__':
     parser.add_argument('files',nargs='*',type=Path)
     parser.add_argument('--guide',type=Path)
     parser.add_argument('--receipt',type=Path,help='Compare the selected print files with an existing checked kit')
-    parser.add_argument('--scope',choices=['keys','wand','xiao'],default='wand')
+    parser.add_argument('--scope',choices=['keys','wand','xiao','keyboard'],default='wand')
     parser.add_argument('--only',action='append',help='Explicitly requested part, repeat for each')
     parser.add_argument('--extra',action='append',default=[],help='Selected trial sleeve or rod plug')
     args = parser.parse_args()

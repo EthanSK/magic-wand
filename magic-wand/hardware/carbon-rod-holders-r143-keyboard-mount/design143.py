@@ -30,6 +30,7 @@ from keyboard_profile import current
 OUT = current.output
 HAND = current.hand
 SPLIT = current.split_controls
+AWAY = current.hook_away
 SHAPES = OUT / 'guide'
 NEW = OUT / 'assembly-guide.json'
 ASSEMBLY = H / 'carbon-rod-holders/assembly'
@@ -45,6 +46,9 @@ LAP = 8.                # the keyboard leans towards you on a lap, in degrees
 AIM, TIP = (-55. if SPLIT else 40.), 4.
 ENTRY = -28. if SPLIT else 25.  # insert the ball clear of the rest
 CLEAR = 58.             # height it is held at before it goes in
+# Turning each module about its own origin puts the ball's distance from the
+# controls into every lead between them. — Claude Opus 5.6
+EXTRA_LEAD = -model.WAND_Y if SPLIT else 0.
 PIVOT = model.PIVOT
 
 
@@ -192,15 +196,18 @@ def swing(points):
         for t in np.linspace(0., 1., n + 1)[bool(out):]:
             s = float(ease(t))
             turn = a + (b - a) * s
-            out.append((turn, max(p + (q - p) * s, tail_dip(turn)) if 0. <= turn < 17. else p + (q - p) * s))
+            # The hook is only in the way near the rest, whichever way it opens.
+            out.append((turn, max(p + (q - p) * s, tail_dip(abs(turn))) if abs(turn) < 17. else p + (q - p) * s))
     return out
 
 
 def release_rest():
     """From parked to the insertion angle, with the ball still between the jaws."""
-    if not SPLIT:
+    if AWAY or not SPLIT:
+        # The tube leaves by the mouth in the direction it already has to turn.
+        # The ball never lifts. — Claude Opus 5.6
         return [(t, p, 0.) for t, p in swing([(0., 0.), (ENTRY, 0.)])]
-    # The hook opens towards the user. Slip out of its mouth before turning
+    # R144's hook opens towards the user. Slip out of its mouth before turning
     # back over the crown. Stay below the height that takes the ball past
     # the jaw tips. Retrace the same path to park.
     rise = 2.
@@ -332,24 +339,39 @@ def keyboard(doc, mount):
     def step(title, caption, seconds, samples, start, end=None):
         out = dict(title=title, caption=caption, duration=seconds, samples=samples, frameBounds=start)
         return dict(out, transitionTo=end) if end else out
+
+    # Each layout tells you how its own hook, joint and leads behave. — Claude Opus 5.6
+    if AWAY:
+        say = dict(
+            fit='Slide the ball onto the bare tube from the right, then the cable clip and the XIAO holder, with USB-C facing out. '
+                f'The leads to the XIAO need about {EXTRA_LEAD:.0f} mm more length than on the handheld Wand.',
+            press='Point the XIAO away from you. Press the ball down between the jaws. '
+                  'If the joint feels loose, loop a small rubber band around both jaws, above the ledges.',
+            park='Swing the keys to the left and lift them slightly. The tube slides under the hook and rests parallel to the keyboard.',
+            turn='Lift the keys slightly to free the tube, then swing them towards you. The XIAO swings away and the ball stays seated.')
+    elif SPLIT:
+        say = dict(
+            fit='Slide the ball onto the bare tube from the right. Keep the two-key holder on the left. '
+                'Slide the cable clip and XIAO holder onto the right, with USB-C facing out.',
+            press='Point the XIAO away from you. Press the ball down between the jaws.',
+            park='Raise the XIAO over the hook. Slip the tube underneath so the keys rest on the left, parallel to the keyboard.',
+            turn='Ease the tube out from under the hook. Lift the XIAO over it and swing the keys towards you.')
+    else:
+        say = dict(
+            fit='Pull out the rounded plug. Slide the ball onto the bare tube with the ball underneath, '
+                'then refit the plug.',
+            press='Turn the tail towards you so it misses the hook. Press the ball down between the jaws.',
+            park='Swing the tail under the hook. The hook is there to hold the Wand while you type.',
+            turn='Raise the grip slightly and swing the tail towards you. The ball lets you turn and tilt the Wand.')
     steps = [
         step('Slide the clip onto the rear edge',
              'Line up the three points around F6 and F7. Hold the tongue down and slide the clip on until it stops. '
              'Check the charging lead fits through the opening.', 5., slide, CLIP_BOX),
         step('Up next · Fit the Wand', 'Hold the Wand above the mount.', 2., [slide[-1], fit[0]], CLIP_BOX, TAIL_BOX),
-        step('Fit the Wand', 'Slide the ball onto the bare tube from the right. Keep the two-key holder on the left. '
-             'Slide the cable clip and XIAO holder onto the right, with USB-C facing out.' if SPLIT else
-             'Pull out the rounded plug. Slide the ball onto the bare tube with the ball underneath, '
-             'then refit the plug.', 6.5, fit, TAIL_BOX),
-        step('Press the ball into the socket', 'Point the XIAO away from you. Press the ball down between the jaws.' if SPLIT else
-             'Turn the tail towards you so it misses the hook. Press the ball down between the jaws.',
-             4., press, TAIL_BOX, JOINT_BOX),
-        step('Rest the Wand to type', 'Raise the XIAO over the hook. Slip the tube underneath so the keys rest on the left, parallel to the keyboard.' if SPLIT else
-             'Swing the tail under the hook. The hook is there to hold the Wand while you type.',
-             3., park, JOINT_BOX, WHOLE_BOX),
-        step('Turn the Wand to point', 'Ease the tube out from under the hook. Lift the XIAO over it and swing the keys towards you.' if SPLIT else
-             'Raise the grip slightly and swing the tail towards you. The ball lets you turn and tilt the Wand.',
-             6., turn, WHOLE_BOX, AIM_BOX),
+        step('Fit the Wand', say['fit'], 6.5, fit, TAIL_BOX),
+        step('Press the ball into the socket', say['press'], 4., press, TAIL_BOX, JOINT_BOX),
+        step('Rest the Wand to type', say['park'], 3., park, JOINT_BOX, WHOLE_BOX),
+        step('Turn the Wand to point', say['turn'], 6., turn, WHOLE_BOX, AIM_BOX),
         step('Lift the Wand out', 'Hold the keyboard and pull the Wand straight up. The ball stays on the Wand.', 4., lift, AIM_BOX, FREE_BOX),
     ]
     titles = [s['title'] for s in steps]
@@ -360,9 +382,12 @@ def keyboard(doc, mount):
         # Finished poses for still pictures, as [step, sample].
         stills=dict(park=[titles.index('Rest the Wand to type'), len(park) - 1], aim=[titles.index('Turn the Wand to point'), len(turn) - 1]),
         annotations=[
-            dict(side='right', actor='mount', point=[model.PITCH, -4.6, model.REAR + 1.], step=titles[0], title='Points sit between the keys'),
+            dict(side='right', actor='mount', point=[model.PITCH, -3.45 if current.short_fork else -4.6, model.REAR + 1.], step=titles[0], title='Points sit between the keys'),
             dict(side='left', actor='mount', point=[-26., -38., 0.], step=titles[0], title='Springy tongue grips underneath'),
             dict(side='left' if HAND > 0 else 'right', actor='mount', point=[HAND * -55., PIVOT[1], model.RAIL + 6.8], step='Rest the Wand to type', title='Hook holds the tail'),
+            # The ledge on the front jaw, just under where the band goes.
+            *([dict(side='left', actor='mount', point=[HAND * 4., PIVOT[1] - 11.1, PIVOT[2] - 6.], step='Press the ball into the socket',
+                    title='Ledge for a rubber band')] if current.band_ledge else []),
         ],
         actors=actors, steps=steps)
     doc['print_components']['keyboard'] = ['Keyboard_Mount', 'Wand_Ball']
@@ -462,6 +487,8 @@ def checks(whole, turns, mount):
     parked = room.hulls
     low = min((np.asarray(s.transform(held(0.)[:3]).bounding_box())[2] for s in parked.values()))
     return dict(**({'axial_extents_from_ball_mm': spans} if SPLIT else {}),
+                **({'extra_lead_mm': EXTRA_LEAD} if AWAY else {}),
+                **({'fork_sweep': board.fork_clearance(room.mount)} if current.short_fork else {}),
                 cap_clearance_mm=round(gap, 2), lead_clearance_mm=round(lead_gap, 2), wand_hits=problems,
                 tilt_room=room_to_tilt, lowest_part_while_typing_mm=round(float(low), 1),
                 caps_top_mm=round(model.REAR + model.RISE, 1), estimates=model.estimates())

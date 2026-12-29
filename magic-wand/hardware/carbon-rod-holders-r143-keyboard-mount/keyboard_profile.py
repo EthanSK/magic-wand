@@ -11,6 +11,13 @@ class Profile:
     mark: str
     designer: str
     split_controls: bool = False
+    # The hook opens away from you, the way the XIAO end leaves to point. Its lip
+    # then has to hold the tube when the keyboard leans. — Claude Opus 5.6
+    hook_away: bool = False
+    # A small ledge on each jaw keeps a rubber band in place, so the joint can be
+    # made firmer or looser without printing it again. — Claude Opus 5.6
+    band_ledge: bool = False
+    short_fork: bool = False
 
     @property
     def revision(self):

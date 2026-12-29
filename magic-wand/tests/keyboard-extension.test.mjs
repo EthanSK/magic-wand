@@ -8,7 +8,7 @@ import {stockLength, stockRodUrl} from '../hardware/carbon-rod-holders/assembly/
 const catalogUrl = new URL('../hardware/carbon-rod-holders/assembly/catalog.json', import.meta.url);
 const read = url => JSON.parse(readFileSync(url));
 const hash = url => createHash('sha256').update(readFileSync(url)).digest('hex');
-for (const number of [143, 144]) describe('R' + number, () => {
+for (const number of [143, 144, 145]) describe('R' + number, () => {
   const version = read(catalogUrl).versions.find(entry => entry.id === 'r' + number);
   const guideUrl = new URL(version.guide, catalogUrl);
   const guide = validateGuide(read(guideUrl));
@@ -42,7 +42,9 @@ for (const number of [143, 144]) describe('R' + number, () => {
     assert.equal(report.layout, hash(new URL('layout.3mf', frameUrl)));
     assert.equal(report.layout, frame.layout_sha256);
     assert.equal(report.physical_fit_verified, false);
-    assert.ok(frame.names.length >= 2);
+    // The keyboard is a separate print choice for an existing Wand. — GPT-6.3 Astra
+    assert.deepEqual(frame.names, guide.print_components.keyboard);
+    assert.deepEqual(Object.keys(frame.parts), frame.names);
     for (const name of frame.names) {
       const part = frame.parts[name];
       assert.equal(part.source_sha256, hash(new URL(part.source, frameUrl)));
@@ -77,7 +79,7 @@ for (const number of [143, 144]) describe('R' + number, () => {
     const park = view(stills.park), aim = view(stills.aim);
     // Stock mesh +Y runs from the controls to the tail. Parking must be level along
     // the keyboard's X axis, with the retaining hook over the opposite end.
-    const side = number === 144 ? -1 : 1;
+    const side = number === 143 ? 1 : -1;
     assert.deepEqual([park.rod[1], park.rod[5], park.rod[9]], [-side, 0, 0]);
     const hook = guide.modules.keyboard.annotations.find(a => a.title === 'Hook holds the tail');
     assert.ok(side * hook.point[0] < 0);
@@ -92,7 +94,7 @@ for (const number of [143, 144]) describe('R' + number, () => {
     for (const id of ['ball', 'rod', 'keys_carrier', 'xiao_board']) assert.notDeepEqual(park[id], aim[id]);
   });
 
-  if (number === 144) test('the two keys face the user and the XIAO points away during aiming', () => {
+  if (number !== 143) test('the two keys face the user and the XIAO points away during aiming', () => {
     const {steps, stills} = guide.modules.keyboard;
     const [turn, end] = stills.aim;
     // The case leans on the lap. Measure along its front-to-back axis,
@@ -115,20 +117,23 @@ for (const number of [143, 144]) describe('R' + number, () => {
     for (const pose of steps[turn + 1].samples) away(pose);
     for (const pose of poses) {
       const shift = Math.hypot(...[3, 7, 11].map(i => pose.ball[i] - parked.ball[i]));
-      assert.ok(shift <= 2.01, 'keep the ball captured while clearing the rest');
+      assert.ok(shift <= (number === 144 ? 2.01 : .01), 'keep the ball captured while clearing the rest');
+      // R145's hook opens the way the XIAO swings, so it never has to go back
+      // towards the user or over the top first. — Claude Opus 5.6
+      if (number === 145) assert.ok(depth(pose, 'xiao_board') > -.01, 'leave the rest in the pointing direction');
     }
     assert.deepEqual(aim.morphs.mount, parked.morphs.mount);
     for (const i of [3, 7, 11]) assert.equal(aim.ball[i], parked.ball[i]);
   });
 
-  if (number === 144) test('the joint separates the keys from the XIAO, leaving the rest and both ends bare', () => {
+  if (number !== 143) test('the joint separates the keys from the XIAO, leaving the rest and both ends bare', () => {
     const {actors, steps, stills, annotations} = guide.modules.keyboard;
     const [step, sample] = stills.park;
     const park = steps[step].samples[sample];
     const hook = annotations.find(a => a.title === 'Hook holds the tail').point[0];
     assert.ok(park.keys_carrier[3] < park.ball[3] && park.ball[3] < hook);
     assert.ok(hook < park.cable_clip[3] && park.cable_clip[3] < park.xiao_holder[3]);
-    const {holder, clip, xiao} = read(new URL('geometry144.json', guideUrl)).axial_extents_from_ball_mm;
+    const {holder, clip, xiao} = read(new URL('geometry' + number + '.json', guideUrl)).axial_extents_from_ball_mm;
     assert.ok(holder[1] < 0 && clip[0] > hook && clip[1] < xiao[0]);
     const bare = ['grip_sleeve', 'plug_end'];
     for (const id of bare) assert.ok(!(id in actors));
@@ -151,6 +156,25 @@ for (const number of [143, 144]) describe('R' + number, () => {
         }
       }
     }
+  });
+
+  // The mount prints as a kit of its own, checked on the exact file. The longer
+  // leads may need extending on the existing Wand. — Claude Opus 5.6
+  if (number === 145) test('the print kit holds the clip and ball, and the guide warns about the longer leads', () => {
+    const kitUrl = new URL('plate/kit.json', guideUrl);
+    const kit = read(kitUrl);
+    assert.equal(kit.guide, hash(guideUrl));
+    assert.equal(kit.scope, 'keyboard');
+    assert.deepEqual(kit.requested, guide.print_components.keyboard);
+    const [plate] = kit.plates;
+    assert.equal(plate.sha256, hash(new URL(plate.file, kitUrl)));
+    const geometry = read(new URL('geometry145.json', guideUrl));
+    const lead = geometry.extra_lead_mm;
+    assert.equal(geometry.fork_sweep.configurations, 42);
+    assert.ok(geometry.fork_sweep.minimum_gap_mm > .2);
+    assert.equal(plate.gcode, read(new URL('checks.json', kitUrl)).primary.gcode);
+    const fit = guide.modules.keyboard.steps.find(s => s.title === 'Fit the Wand');
+    assert.ok(lead > 0 && fit.caption.includes(lead + ' mm'));
   });
 
   test('both published illustrations were rendered from the current assembly', () => {

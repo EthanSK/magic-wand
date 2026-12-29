@@ -17,7 +17,7 @@
 
 The two views use the same full-length Wand and camera. This version parks with the controls on the right. While pointing, the tail sweeps over the keys. In the pictured position the tail reaches the reference keyboard after about 9.5° of upward tilt from level. Check your reach before pushing further.
 
-For the handle on the left, use the [R144 clip](../carbon-rod-holders-r144-left-keyboard/). It moves the hook to the right while keeping the charging opening aligned. Both clips use the same ball sleeve.
+For the handle on the left, use the [R145 clip](../carbon-rod-holders-r145-easy-swing/). Its hook sits on the right and opens the way the Wand swings to point. The earlier [R144 clip](../carbon-rod-holders-r144-left-keyboard/) needs the Wand lifted over the hook. All three use the same ball sleeve.
 
 ## What to try first
 

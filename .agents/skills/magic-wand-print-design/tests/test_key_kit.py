@@ -214,6 +214,37 @@ class KeyKitTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kit.plan(guide,extras=[expected[0]])
 
+    def test_keyboard_mount_is_its_own_kit(self):
+        # The mount fits a Wand that already exists. It never joins or replaces
+        # that Wand's own parts. — Claude Opus 5.6
+        [guide]=kit.CATALOG.parents[2].glob('carbon-rod-holders-r144-*/exports/assembly-guide.json')
+        parts=['Keyboard_Mount','Wand_Ball']
+        self.assertEqual(kit.plan(guide,scope='keyboard'),parts)
+        # Trying the ball on the tube first is an explicit partial.
+        self.assertEqual(kit.plan(guide,scope='keyboard',only=['Wand_Ball']),['Wand_Ball'])
+        for scope in ('wand','keys','xiao'):
+            self.assertFalse(set(parts)&set(kit.plan(guide,scope=scope)))
+        for wrong in (dict(extras=['R142_Rod_End']),dict(only=['Pin_Clip']),dict(only=['Wand_Ball']*2)):
+            with self.assertRaises(ValueError,msg=wrong):
+                kit.plan(guide,scope='keyboard',**wrong)
+        with self.assertRaises(ValueError):
+            kit.plan(guide,only=['Wand_Ball'])
+        with self.assertRaisesRegex(ValueError,'keyboard mount'):
+            kit.plan(self.new,scope='keyboard')
+        with TemporaryDirectory() as d:
+            altered=Path(d)/'guide.json'
+            for case in ('missing','swapped','unmapped'):
+                doc=json.loads(guide.read_bytes())
+                if case=='missing':
+                    doc['print_components']['keyboard'].pop()
+                elif case=='swapped':
+                    doc['print_components']['keyboard'].reverse()
+                else:
+                    doc['modules']['keyboard']['actors']['ball'].pop('file')
+                altered.write_text(json.dumps(doc))
+                with self.assertRaisesRegex(ValueError,'keyboard mount',msg=case):
+                    kit.plan(altered,scope='keyboard')
+
     def test_grips_are_optional(self):
         trial=json.loads(self.new.read_text())['print_components']['grip'][0]
         self.assertNotIn(trial,kit.plan(self.new))

@@ -97,3 +97,23 @@ def lead():
     beads = [M.sphere(1.6, 16).translate(tuple(p)) for p in path]
     shape += M.batch_boolean([M.batch_hull([a, b]) for a, b in zip(beads, beads[1:])], mf.OpType.Add)
     return shape.transform(behind)
+
+
+def fork_clearance(mount):
+    """Sensitivity check, not a measured keyboard. — GPT-6.3 Astra"""
+    trials = []
+    # F5 through F8 bound all three prongs. Extend the broad lower part of
+    # each cap through 1.2 mm of travel, enclosing every intermediate pose.
+    for ledge, gap, pitch, radius in ((3., 2.6, 19., 1.8), (2.8, 2.4, 19.1, 1.5),
+                                      (2.6, 2.4, 19., 1.5), (2.5, 2.3, 19., 1.5),
+                                      (2.4, 2.2, 19., 1.5), (2.3, 2.4, 19., 1.5)):
+        width = (pitch - gap) / 2.
+        travel = ((-1.6, 0.), (model.RISE - .35, 0.), (model.RISE, .35))
+        row = [on_deck(slab(x - width, -16.9, x + width, -ledge, radius, travel))
+               for x in pitch * np.array([-1.5, -.5, .5, 1.5])]
+        caps = mf.Manifold.batch_boolean(row, mf.OpType.Add)
+        for dx in np.linspace(-.3, .3, 7):
+            clearance = mount.min_gap(caps.translate((dx, 0., 0.)), 2.)
+            assert clearance > .2, (ledge, gap, pitch, dx, clearance)
+            trials.append(clearance)
+    return dict(configurations=len(trials), minimum_gap_mm=round(min(trials), 3))

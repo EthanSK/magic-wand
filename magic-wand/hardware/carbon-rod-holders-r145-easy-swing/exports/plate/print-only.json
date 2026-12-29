@@ -1,0 +1,16 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "13c416346236912f4a9cfb07497f2a93b22702b50f682fe865d0228bb4f93538",
+  "file": "R145-Keyboard-Mount-A1-mini-PETG-print-only.3mf",
+  "sha256": "e49c737b640bb4d20babf949ca8e4adcce4f527a45be269a706352942aa7e245",
+  "gcode_sha256": "dbce28ef6e4fc0c53c7d8e9ecf0ce8b752381de46931eb90b55c395df811beeb",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "Keyboard_Mount",
+    "Wand_Ball"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "4ce8052c7afb8741d027269b72fbfb4973dc6418d2ac95e39b5475470552ec83",
+    "layout.frame.json": "4dd347e68b28c3fedb7cde10301d6ba5c65b3bdb379eb951feabc9aed2d66477"
+  }
+}

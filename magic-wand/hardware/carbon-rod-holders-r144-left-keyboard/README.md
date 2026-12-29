@@ -1,5 +1,7 @@
 # R144 · Keyboard mount with the handle on the left
 
+**Replaced by [R145](../carbon-rod-holders-r145-easy-swing/) before printing.** This hook opens towards you while the XIAO end swings away, so pointing means lifting the Wand over it.
+
 **Unprinted concept.** [Open the keyboard assembly](http://127.0.0.1:8849/magic-wand/hardware/carbon-rod-holders/assembly/?version=r144&component=keyboard) with the [local viewer running](../carbon-rod-holders-r143-keyboard-mount/#files-and-checks) or [compare both positions on the website](https://ethansk.github.io/magic-wand/#extensions).
 
 ![Two-key holder on the left, ball in the middle and XIAO on the right](../../../docs/extensions/r144/park.webp)

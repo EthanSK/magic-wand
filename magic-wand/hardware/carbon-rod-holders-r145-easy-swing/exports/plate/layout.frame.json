@@ -1,0 +1,72 @@
+{
+  "names": [
+    "Keyboard_Mount",
+    "Wand_Ball"
+  ],
+  "parts": {
+    "Keyboard_Mount": {
+      "source": "../Keyboard_Mount-print.stl",
+      "source_sha256": "9e956cdc90018adcf4ee128e989649689dd5102d8ce9f59cf02eed55aaed31b1",
+      "print_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          64.91029262542725
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          149.2780021429062
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -0.0
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "volume_mm3": 16045.504
+    },
+    "Wand_Ball": {
+      "source": "../Wand_Ball-print.stl",
+      "source_sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+      "print_to_machine": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          130.50888919830322
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          124.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          -9.681293988705875e-08
+        ],
+        [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      ],
+      "volume_mm3": 4820.614
+    }
+  },
+  "profile_source_sha256": "85e6fbf12a824d20eb25125b1d71a246b0a32904dd1d45883574f90b1f7ecf91",
+  "layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4"
+}

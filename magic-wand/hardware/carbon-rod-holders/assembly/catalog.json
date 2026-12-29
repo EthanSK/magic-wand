@@ -1,6 +1,12 @@
 {
-  "current": "r144",
+  "current": "r145",
   "versions": [
+    {
+      "id": "r145",
+      "label": "R145 \u00b7 Keyboard mount \u00b7 Left rest",
+      "guide": "../../carbon-rod-holders-r145-easy-swing/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r144",
       "label": "R144 \u00b7 Keyboard mount \u00b7 Left rest",
