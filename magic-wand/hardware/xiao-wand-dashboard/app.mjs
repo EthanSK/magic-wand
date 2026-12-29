@@ -21,6 +21,19 @@ const eventNodes=new WeakMap();
 // Ethan's “Magic Wand Debug View” names the tool. The firmware tells us
 // which inputs to show, never what to call the page or tab.
 const localMode=document.documentElement.dataset.localBridge==='1';
+// The Receiver owns the setting. Wait for the first snapshot so a saved
+// Off never flashes the observatory on a new page. A lost poll cannot opt in.
+const still=()=>document.documentElement.dataset.wandStill==='1';
+if(localMode)document.documentElement.dataset.wandStill='1';
+function applyMotion(values){
+  if(!localMode||!values)return;
+  const paused=values.wandAnimations===false;
+  if(paused===still())return;
+  if(paused)document.documentElement.dataset.wandStill='1';
+  else delete document.documentElement.dataset.wandStill;
+  if(paused&&finishRoom)finishRoom();
+  document.dispatchEvent(new Event('wand-motion-change'));
+}
 const updateKeys=libraryKeys($('wand-keys'),localMode);
 let localCursor=-1,localSession=null,localMeta=null,inputCursor=-1,lastKnownFirmware=null;
 const activityPins=new Set();
@@ -460,14 +473,15 @@ function renderHardware(update){
 }
 let actions=null,actionsReceived=-Infinity,actionsBusy=false,actionsProblem='',actionsProblemUntil=0,r58Profile=null,renderedFeatures=null;
 let featureBusy=false,featureUnknown=false;
-// Dashboard trials use the receiver's settings controller and its receipt. They
-// never edit saved settings or optimistically claim a change. — GPT-6.1 Sol
+// Only the named Power Mode route saves this visual preference. Ordinary
+// Debug trials and reset remain session-only. Wait for the native receipt.
 async function toggleFeature(flag){
   if(featureBusy||featureUnknown||!flag.canToggle)return;
   featureBusy=true;++actionsEpoch;renderedFeatures=null;renderActions();renderFeatures(performance.now());
   $('feature-result').textContent=`Changing ${flag.label.toLowerCase()}…`;
   try{
-    const response=await fetch('/api/features',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
+    const savePower=flag.setting==='wandAnimations';
+    const response=await fetch(savePower?'/api/power-mode':'/api/features',{method:'POST',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(savePower?{enabled:!flag.selected}:flag.reset?{resetSession:true}:flag.parameterSetting?{setting:flag.parameterSetting,value:flag.parameterValue}:{setting:flag.setting,enabled:flag.inverted?flag.selected===true:flag.selected!==true})});
     const result=await response.json();
     if(result.confirmed!==true){
       featureUnknown=result.outcome==='unknown';
@@ -475,8 +489,8 @@ async function toggleFeature(flag){
       throw Error((result.reason??'The receiver could not confirm this change.')+id);
     }
     ++actionsEpoch;actions=result.state;actionsReceived=performance.now();
-    $('feature-result').textContent=result.error??(flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting==='sensorRate'?`${flag.label} selected for this session. Check the sensor rate for confirmation.`:flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
-  }catch(error){$('feature-result').textContent=error.message??'Session change unavailable.';}
+    $('feature-result').textContent=result.error??(savePower?'Power Mode saved in Settings.':flag.reset?'Session overrides cleared. Saved settings restored.':flag.parameterSetting==='sensorRate'?`${flag.label} selected for this session. Check the sensor rate for confirmation.`:flag.parameterSetting?`${flag.label} set for this receiver session.`:`${flag.label} ${flag.selected===true?'off':'on'} for this receiver session.`);
+  }catch(error){$('feature-result').textContent=error.message??'Could not confirm the change.';}
   finally{featureBusy=false;renderedFeatures=null;renderActions();renderFeatures(performance.now());}
 }
 $('feature-reset').addEventListener('click',()=>toggleFeature({reset:true,canToggle:actions?.available===true,label:'Session overrides'}));
@@ -714,9 +728,17 @@ function controlHint(element,detail,info=false){
   if(typeof detail==='string')element.setAttribute('aria-description',detail);
   bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
 }
+const power=$('wand-power');
+controlHint(power,()=>$('power-hint').textContent);
+power.addEventListener('click',()=>{
+  if(blocked(power))return;
+  const mode=receiverFeatures(actions,performance.now()-actionsReceived).flags.find(item=>item.setting==='wandAnimations');
+  if(mode?.canToggle)toggleFeature(mode);
+});
 const tester=$('try-trail'), nativeTester=window.webkit?.messageHandlers?.tryTrail;
-controlHint(tester,nativeTester?'Move the pointer to try a trail or pick one at random. Your live trail stays the same.':'See where to try the Core Animation trails in Wand Receiver.');
+controlHint(tester,()=>still()?'Turn on Power Mode at the top of Settings to try a trail.':nativeTester?'Move the pointer to try a trail or pick one at random. Your live trail stays the same.':'See where to try the Core Animation trails in Wand Receiver.');
 tester.addEventListener('click',()=>{
+  if(still())return;
   if(nativeTester)nativeTester.postMessage('open');
   else {
     const note=$('trail-location');
@@ -785,7 +807,7 @@ skyScroll.addEventListener('click',()=>{
   hideFeatureHint();
   const controls=$('debug-controls');
   controls.focus({preventScroll:true});
-  controls.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  controls.scrollIntoView({block:'start',behavior:still()||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
 });
 controlHint($('source'),'The Receiver chooses the connection. USB takes priority when a data cable is available.',true);
 controlHint($('wand-options'),()=>$('wand-options').options.length<2?
@@ -831,7 +853,7 @@ bindFeatureHint($('wand-current-open'),currentWandHint);
 $('wand-current-open').addEventListener('click',()=>{
   hideFeatureHint();
   $('wand-options').focus({preventScroll:true});
-  $('wand-picker').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  $('wand-picker').scrollIntoView({block:'center',behavior:still()||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
 });
 controlHint($('routes'),'Shows what this Mac receives over each connection. Only one connection drives the pointer.',true);
 controlHint($('freshness'),'Time since this page last received readings. A sleeping Wand sends fewer updates.',true);
@@ -923,7 +945,7 @@ function revealFeature(id){
   card.tabIndex=-1;
   card.addEventListener('blur',()=>card.removeAttribute('tabindex'),{once:true});
   card.focus({preventScroll:true});
-  card.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
+  card.scrollIntoView({block:'center',behavior:still()||matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth'});
   // Wait until the card is on screen, or a long scroll hides the blinks.
   const observer=new IntersectionObserver(entries=>{
     if(!entries.some(entry=>entry.isIntersecting)||revealed?.card!==card)return;
@@ -1158,7 +1180,7 @@ function refreshDialogControl(){
   if(selected===null)button.removeAttribute('aria-pressed');
   else button.setAttribute('aria-pressed',selected);
   button.textContent=featureBusy?'Updating…':selected==='true'?'On':selected==='false'?'Off':'Unavailable';
-  button.setAttribute('aria-description',node.flag.reason||'Changes this Receiver session.');
+  button.setAttribute('aria-description',node.flag.reason||(node.flag.setting==='wandAnimations'?'Saved in Settings.':'Changes this Receiver session.'));
   setBlocked(button,blocked(node.button));
 }
 
@@ -1587,7 +1609,16 @@ function renderDelay(view){
 }
 function renderFeatures(now){
   $('feature-panel').hidden=!localMode;if(!localMode)return;
+  applyMotion(actions?.features?.settings?.values);
+  setBlocked(tester,still());
   const view=receiverFeatures(actions,now-actionsReceived),key=JSON.stringify([actions?.features?.settings,view.flags,view.calibration,view.summary,featureBusy,featureUnknown,actions?.testNotification,actionsBusy]);
+  const mode=view.flags.find(item=>item.setting==='wandAnimations');
+  power.hidden=false;
+  setBlocked(power,!mode?.canToggle||featureBusy||featureUnknown);
+  const selected=view.available?mode?.selected:undefined;
+  setLabel('wand-power',typeof selected==='boolean'?'Power Mode · '+(selected?'On':'Off'):'Power Mode');
+  if(typeof selected==='boolean')power.setAttribute('aria-pressed',String(selected));
+  else power.removeAttribute('aria-pressed');
   const needsWiring=view.live&&flexibleWiring(actions?.versions?.firmware)&&!actions?.features?.wiring&&!actions?.buttonCheck?.active;
   setLabel('motion-notice',needsWiring?(actions?.buttonCheck?.recoverable?'Previous button setup is ready to review. Choose Review previous setup to check it, or Set up buttons to start again.':view.motionNotice||'Choose Set up buttons to match the wires on this Wand.'):view.motionNotice);
   renderSensorRate(sensorRateView(actions,view),featureBusy||featureUnknown);
@@ -1631,7 +1662,7 @@ function renderFeatures(now){
     baseline.textContent=typeof flag.defaultValue==='boolean'?(flag.defaultValue?'Default on':'Default off'):'';
     if(note.textContent!==flag.note)note.textContent=flag.note;
     node.info.setAttribute('aria-label','About '+label.textContent);
-    button.setAttribute('aria-label',`${label.textContent} for this session`);
+    button.setAttribute('aria-label',flag.setting==='wandAnimations'?label.textContent+' · Saved in Settings':`${label.textContent} for this session`);
     if(hasSelection)button.setAttribute('aria-pressed',String(selected));
     else button.removeAttribute('aria-pressed');
     // Preserve keyboard focus through a pending receipt. The shared request
@@ -1783,7 +1814,7 @@ const updateNotice=$('debug-update'),reloadButton=$('debug-reload'),reloadView=$
 // ordinary Reload do not start it. Continue a short transition across reload.
 let finishRoom=null,roomDeadline=0,shownRevision=null;
 function showUpdateRoom(revision,until=Date.now()+4300){
-  if(!localMode||!revision||revision===shownRevision||actions?.features?.settings?.values?.updateRoom===false)return;
+  if(!localMode||still()||!revision||revision===shownRevision||actions?.features?.settings?.values?.updateRoom===false)return;
   const left=Math.min(4300,until-Date.now());
   if(!(left>0))return;
   finishRoom?.();

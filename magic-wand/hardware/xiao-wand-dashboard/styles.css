@@ -987,3 +987,13 @@ button.contradiction-badge:is(:hover,:focus-visible,[data-pinned]) {outline:2px 
 @media (max-width:1000px) {
   :root:has(#wand-current:not([hidden])) #zone-nav { top:96px }
 }
+
+.section-actions #wand-power { color:var(--text); font-weight:650; background:#232c37; border-color:#51606d }
+.section-actions #wand-power[aria-pressed=true] { background:#163539; border-color:#478c81 }
+.section-actions #wand-power:before { content:none }
+/* A still Debug page continues to report real inputs and status. */
+html[data-wand-still] *,html[data-wand-still] *::before,html[data-wand-still] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}

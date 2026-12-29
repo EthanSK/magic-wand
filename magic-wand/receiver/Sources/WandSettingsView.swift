@@ -100,6 +100,11 @@ struct WandSettingsView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 14) {
+                // Keep Ethan’s switch in sight even with every section closed.
+                toggle(.wandAnimations, "Power Mode",
+                       "Show Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Turn this off for a still HUD. Your controls and individual effects stay set. To keep the trail without the ivy, turn off Realivy mode in Debug.")
+                    .padding(14)
+                    .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                 connection
                 pointer
                 // Agent Flow can show the recording fire on a Mac with no Wand.
@@ -118,6 +123,7 @@ struct WandSettingsView: View {
             .padding(20)
             .frame(maxWidth: .infinity)
         }
+        .transaction { if !model.state.flag(.wandAnimations) { $0.disablesAnimations = true } }
         .safeAreaInset(edge: .top, spacing: 0) { WandCurrentBadge(picker: facts.picker) }
         .tint(Color(red: 0.43, green: 0.78, blue: 0.88))
         .background(LinearGradient(colors: [Color(red: 0.074, green: 0.125, blue: 0.177),
@@ -215,9 +221,13 @@ struct WandSettingsView: View {
 
     private var trail: some View {
         let on = model.state.flag(.pointerTrail)
+        let animated = model.state.flag(.wandAnimations)
         let name = WandTrailReading(WandTrailMix(rawValue: model.state.number(.trailMix)), base: nil).title
         return section(.trail, "Magic Trail", icon: "sparkles",
-                       summary: on ? "\(name) · \(model.state.number(.trailLength))% length" : "Off") {
+                       summary: !animated && on ? "Paused" : on ? "\(name) · \(model.state.number(.trailLength))% length" : "Off") {
+            if !animated {
+                WandSettingNotes(reason: "Power Mode is off. You can still change your trail for later.", error: nil)
+            }
             toggle(.pointerTrail, "Show trail", facts.recordingFire
                    ? "Move the Wand to leave a trail of light. While Agent Flow records, the fire follows your pointer, even without a Wand."
                    : "Move the Wand to leave a trail of light. While recording, lift your thumb for flames and touch the pad to aim. Your mouse or trackpad clears the trail.")
@@ -879,7 +889,7 @@ private struct WandTrailRack: View {
             if reduceMotion {
                 WandSettingNotes(reason: "Reduce Motion is on, so the trail is hidden. Your mix is ready for when you turn it off.", error: nil)
             }
-            preview(playing: !locked)
+            if model.state.flag(.wandAnimations) { preview(playing: !locked) }
             VStack(alignment: .leading, spacing: 16) {
                 presets(now)
                 WandSettingSlider(model: model, setting: .trailLength, title: "Trail length", name: "Trail length",
@@ -961,7 +971,7 @@ private struct WandTrailRack: View {
         if mix == last { previous = nil }
     }
     private func play(_ channels: [WandTrailChannel], from old: WandTrailMix) {
-        guard !reduceMotion, !channels.isEmpty else { return }
+        guard model.state.flag(.wandAnimations), !reduceMotion, !channels.isEmpty else { return }
         let next = WandTrailRun(channels: channels, from: old)
         run = next
         // Ending the run pauses the timeline, so an open window costs nothing.
@@ -1067,7 +1077,7 @@ private struct WandTrailRack: View {
     private var stage: some View {
         let mix = self.mix, run = self.run
         return Button { play(WandTrailChannel.allCases, from: mix) } label: {
-            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: run == nil)) { time in
+            TimelineView(.animation(minimumInterval: 1.0 / 60, paused: run == nil || !model.state.flag(.wandAnimations))) { time in
                 Canvas { context, size in
                     let width = size.width / CGFloat(WandTrailChannel.allCases.count)
                     for channel in WandTrailChannel.allCases {
@@ -1081,7 +1091,7 @@ private struct WandTrailRack: View {
             .frame(height: 118)
             .background(Color(red: 0.016, green: 0.029, blue: 0.046))
             .overlay(alignment: .topTrailing) {
-                if !reduceMotion {
+                if !reduceMotion && model.state.flag(.wandAnimations) {
                     Image(systemName: "play.fill").font(.system(size: 9))
                         .foregroundStyle(Color.white.opacity(0.5)).padding(8)
                 }
@@ -1089,10 +1099,10 @@ private struct WandTrailRack: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .allowsHitTesting(!reduceMotion)
+        .allowsHitTesting(!reduceMotion && model.state.flag(.wandAnimations))
         .help("Click to play all six effects.")
         .accessibilityLabel("Play all six effects")
-        .accessibilityHidden(reduceMotion)
+        .accessibilityHidden(reduceMotion || !model.state.flag(.wandAnimations))
     }
 
     /// Four stops on a native slider. A drag saves at most once per stop, so the

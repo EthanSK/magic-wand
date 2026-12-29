@@ -1,5 +1,37 @@
 # Verified lessons
 
+## 2026-12-29 — Keep temporary controls when a saved preference changes
+
+Debug and Settings use the same saved Power Mode preference. Check both
+directions with a temporary trail choice in force. Give the saved
+setting a narrow bridge route that accepts only its own boolean.
+Test the ordinary temporary switch route separately. With motion off,
+also check screenshot recognition, open previews and an idle HUD.
+
+## 2026-12-29 — Match the appearance packet to the installed HUD
+
+A Receiver can update before its companion. Test the same scene with
+both versions. Leave the new field out for an older listener and say
+which build supports it. When the listener changes, send the current
+choice again. Check the earlier ivy setting and the rest of the packet
+stay identical while close-ups change.
+
+## 2026-12-29 — Two taps on a touched pad
+
+With a thumb on the pad, the second press can start a native drag with
+a click count of one. Show the drag brackets at the accepted press,
+even while still. Reserve paired arcs for a real double click. Check
+the native counts at event delivery and replay both results through
+the drawing code. A drawing helper alone cannot prove which one ran.
+
+## 2026-12-29 — Follow a cast across display edges
+
+Test a circle before a cast and again during one. The same path can
+highlight a subject first and keep a spell alive later. Move a single
+cast across screens with different origins and scales. Check the same
+seed, the moving light and the figures in the corner. A test that
+extracts the Swift drawing code also needs its new effect sources.
+
 ## 2026-12-29 — Verify the whole screenshot, including the far edge
 
 A recogniser can accept the right gesture and still crop the subject.

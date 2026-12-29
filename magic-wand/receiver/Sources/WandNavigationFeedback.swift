@@ -360,6 +360,20 @@ enum WandNoticeReveal {
 
 /// One dismissible calibration notice. A fresh calibration replaces it.
 final class WandNavigationFeedback {
+    // The same permission covers calibration, clicks and update notices.
+    // Keep their text, duration, buttons and static symbols unchanged.
+    // Only present() registers a window, on the main thread. Never retain one.
+    private static let shown = NSHashTable<WandNavigationFeedback>.weakObjects()
+    private static var motion = true
+    static func allowMotion(_ enabled: Bool) {
+        motion = enabled
+        guard !enabled else { return }
+        for notice in shown.allObjects {
+            if notice.closing != nil { notice.dismiss(); continue }
+            notice.backdrop.stop()
+            notice.panel?.contentView?.layer?.mask = nil
+        }
+    }
     // A brief acknowledgement is enough even if you miss it. — GPT-6.3 Astra
     static let calibrationDuration:TimeInterval=3
     static let calibrationTitle="Wand calibrated"
@@ -435,7 +449,8 @@ final class WandNavigationFeedback {
 
     private func present(_ panel:NSPanel,_ motif:WandPulseBackdrop.Motif,_ screen:NSScreen,_ duration:TimeInterval) {
         closing?.invalidate();closing=nil
-        let reduced=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        Self.shown.add(self)
+        let reduced = !Self.motion || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         panel.alphaValue=1
@@ -470,7 +485,7 @@ final class WandNavigationFeedback {
     }
 
     @objc private func closeNow() {
-        guard closing==nil, let panel,let mask=panel.contentView?.layer?.mask,
+        guard Self.motion, closing==nil, let panel,let mask=panel.contentView?.layer?.mask,
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {dismiss();return}
         // Manual dismissal starts exactly where the opening animation got to.
         panel.ignoresMouseEvents=true

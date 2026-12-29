@@ -40,6 +40,13 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
     private var settingsModel: WandSettingsModel?
     private let dashboardService: WandReceiverDashboard
     private var diagnostics: WandDiagnosticsView?
+    private var animationsEnabled = true
+    func setAnimations(_ enabled: Bool) {
+        animationsEnabled = enabled
+        receiver.experiment.animationsEnabled = enabled
+        WandNavigationFeedback.allowMotion(enabled)
+        diagnostics?.animationsEnabled = enabled
+    }
     private var pageHealth = WandPageHealth()
     private var currentPane: Pane = .diagnostics
     private weak var paneSwitcher: NSToolbarItemGroup?
@@ -150,6 +157,7 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
                     receiver?.circling.cancel()
                 }
             }
+            page.animationsEnabled = animationsEnabled
             diagnostics = page
             page.refreshZoom()
             view = page
@@ -392,11 +400,14 @@ enum WandResizeCursor {
 final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegate, WandDebugHitTesting {
     var previewChanged: ((CGRect) -> Void)?
     private var sampler: WandTrailTester?
+    var animationsEnabled = true {
+        didSet { if !animationsEnabled { sampler?.closePreview() } }
+    }
     private final class SamplerButton: NSObject, WKScriptMessageHandler {
         weak var owner: WandDiagnosticsView?
         func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
             guard let page = owner, message.webView === page.browser, message.frameInfo.isMainFrame,
-                  message.body as? String == "open", page.canProbe,
+                  message.body as? String == "open", page.animationsEnabled, page.canProbe,
                   let window = page.window, window.isKeyWindow, window.contentView === page,
                   let url = page.browser.url,
                   WandHoldTargetProbe.isDebugBeamPage(url,dashboard:WandReceiverDashboard.url) else { return }

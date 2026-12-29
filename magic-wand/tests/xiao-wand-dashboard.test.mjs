@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,9).map(f=>f.id),['flow-circling','header-drag','pointer-trail','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,11).map(f=>f.id),['wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,17).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,19).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -121,7 +121,7 @@ test('debug pause control starts hidden and shows only the receiver-reported sta
  assert.match(html,/Readings and any current recording continue/);
  assert.match(app,/Resume wand actions/);
  const posts=[...app.matchAll(/fetch\(([^,]+),\{method:'POST'/g)].map(m=>m[1]);
- assert.deepEqual(posts,["'/api/features'","'/api/actions'","'/api/battery-history'","'/api/actions'","'/api/actions'"],'only trials, the battery log, a test banner, button checks and pause requests can write')
+ assert.deepEqual(posts,["savePower?'/api/power-mode':'/api/features'","'/api/actions'","'/api/battery-history'","'/api/actions'","'/api/actions'"],'only Power Mode, trials, the battery log, a test banner, button checks and pause requests can write')
  assert.match(app,/body:JSON\.stringify\(\{testNotification:true\}\)/);
  assert.match(app,/body:JSON\.stringify\(\{paused:actions\.paused!==true\}\)/);
  assert(!/sendBeacon|beforeunload|pagehide[^\n]*actions/.test(app),'closing a tab never resumes actions');
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['flow-circling','header-drag','pointer-trail','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1305,8 +1305,72 @@ test('Smooth HUD selection only animates the outline and leaves the chosen sensi
  }
 });
 
+test('Home close-ups are a separate visual trial and never change the saved ivy choice',async()=>{
+ const {featureHint,switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const values={calmHUDScenes:true,natureTrail:true,pointerTrail:true,pointerTrailVersion:0};
+ const settings={values,defaults:{...values},sessionSupported:Object.keys(values),sessionSelectable:Object.keys(values)};
+ const features={device:'sense',controlVersion:3,settings,supportsCalmHUDScenes:true,hudPicturesEnabled:true};
+ const actions={available:true,ready:true,connected:true,features};
+ const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
+ const card=()=>cards().find(f=>f.id==='calm-hud');
+ assert.equal(cards()[1].id,'calm-hud');
+ assert.equal(card().state,'on');
+ assert.ok(card().experiment && card().canToggle && card().defaultValue);
+ assert.match(featureHint(card()).join(' '),/Realivy mode.*full scene/);
+ assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
+ const pins=cards().map(c=>c.id),saved=pins.slice(2).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['wand-animations','calm-hud',...saved]);
+ values.calmHUDScenes=false;
+ assert.equal(card().state,'off');
+ assert.equal(values.natureTrail,true);
+ features.supportsCalmHUDScenes=false;
+ assert.equal(card().state,'inactive');assert.match(card().reason,/548/);
+ features.supportsCalmHUDScenes=true;
+ values.natureTrail=false;
+ assert.match(card().reason,/Realivy/);
+ values.natureTrail=true;features.hudPicturesEnabled=false;
+ assert.match(card().reason,/intensity/);
+ features.hudPicturesEnabled=true;values.pointerTrailVersion=8;
+ assert.match(card().reason,/Magic Trail/);
+ values.pointerTrailVersion=0;actions.connected=false;
+ assert.equal(card().state,'inactive');
+ actions.connected=true;
+ assert.equal(card().state,'off');assert.equal(card().selected,false);
+});
+
+test('Power Mode pauses the effects, independently of input, capture and the saved mix',async()=>{
+ const {featureHint,switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ const values={wandAnimations:true,pointerTrail:true,agentFlowCircling:true,smoothHUDSelection:true,natureTrail:true,pointerTrailVersion:0};
+ const settings={values,defaults:{...values},sessionSupported:Object.keys(values),sessionSelectable:Object.keys(values)};
+ const features={device:'sense',controlVersion:3,settings,touchFollow:{required:true}};
+ const actions={available:true,ready:true,connected:true,features};
+ const card=id=>receiverFeatures(actions).flags.find(f=>f.id===id);
+ const main=card('wand-animations');
+ assert.equal(main.state,'on');
+ assert.ok(main.large&&main.experiment&&main.canToggle&&main.defaultValue);
+ assert.match(featureHint(main).join(' '),/screenshots/);
+ assert.match(switchHint(main).join(' '),/29 Dec/);
+ assert.match(switchHint(main).join(' '),/saves your choice/);
+ actions.connected=false;
+ assert.equal(card('wand-animations').state,'on');
+ assert.equal(card('wand-animations').canToggle,true);
+ actions.connected=true;
+ const before=card('flow-circling').state;
+ values.wandAnimations=false;
+ assert.equal(card('wand-animations').state,'off');
+ for(const id of ['pointer-trail','smooth-hud']){
+   assert.equal(card(id).state,'inactive');assert.match(card(id).reason,/Power Mode/);
+   assert.equal(card(id).selected,true);
+ }
+ assert.equal(card('flow-circling').state,before);
+ values.wandAnimations=true;
+ assert.equal(card('pointer-trail').state,'on');
+ values.pointerTrail=false;
+ assert.equal(card('wand-animations').state,'on');
+ assert.equal(card('pointer-trail').state,'off');
+});
 test('every flag states what changes in Pinned and More, including mixed changes',()=>{
- const visual=new Set(['recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
+ const visual=new Set(['wand-animations','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
  const both=new Set(['hud-follow-up','move-hud','shot-cursor']);
  for(const f of receiverFeatures(null).flags){
    assert.deepEqual(f.impact,both.has(f.id)?['Visual','Behaviour']:visual.has(f.id)?['Visual']:['Behaviour'],f.id);
@@ -1462,24 +1526,24 @@ test('spell stats stay separate from the optional Metal, ivy and transition choi
  const settings={values:{pointerTrail:true,spellStats:true,natureTrail:true,trailTransitions:true,cinematicSpells:true},defaults:{spellStats:false}};
  settings.sessionSupported=settings.sessionSelectable=Object.keys(settings.values);
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
- for(const v of [0,1,8,9,10,11,12,13,14,15,16,17,0]){
+ for(const v of [0,1,8,9,10,11,12,13,14,15,16,17,18,19,0]){
    settings.values.pointerTrailVersion=v;
    const flags=receiverFeatures(actions).flags;
    const card=flags.find(f=>f.id==='spell-stats');
    if(v===17)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/uses circles/);
    if(v>=14&&v<17)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/changes of direction/);
-   assert.equal(card.state,[0,9,10,11,12,13,14,15,16,17].includes(v)?'on':'inactive');
+   assert.equal(card.state,[0,9,10,11,12,13,14,15,16,17,18,19].includes(v)?'on':'inactive');
    assert.equal(card.defaultValue,false);
    assert.ok(card.diagnostic&&card.experiment&&card.large);
    for(const id of ['cinematic-spells','nature-trail','trail-transitions'])
-     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15,16,17].includes(v)?'on':'inactive');
+     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15,16,17,18,19].includes(v)?'on':'inactive');
  }
  settings.values.pointerTrail=false;
  assert.equal(receiverFeatures(actions).flags.find(f=>f.id==='spell-stats').state,'inactive');
  assert.equal(settings.values.spellStats,true);
 });
 
-test('circling once and casting on the third loop are independent, including after upgrading a saved pin order',async()=>{
+test('circling once and casting with changes of direction are independent, including after upgrading a saved pin order',async()=>{
  const {featureHint,switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
  const {stories}=await import('../hardware/xiao-wand-dashboard/film-stories.mjs');
  const values={pointerTrail:true,pointerTrailVersion:0,agentFlowCircling:true,circlingVersion:0,movableHUD:true,natureTrail:true,cinematicSpells:true};
@@ -1489,19 +1553,19 @@ test('circling once and casting on the third loop are independent, including aft
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['flow-circling','header-drag','pointer-trail','move-hud','nature-trail'];
- const oldOrder=pins.filter(id=>id!=='move-hud').reverse();
+ const revised=['wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail'];
+ const oldOrder=pins.filter(id=>id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);
  assert.deepEqual(pinnedOrder(pins,changed),changed);
  assert.match(featureHint(flag('move-hud')).join(' '),/straight away.*Each screen.*Double-click/);
  assert.match(featureHint(flag('nature-trail')).join(' '),/sway.*Reduce Motion/);
  const trail=flag('pointer-trail');
- assert.match(featureHint(trail).join(' '),/three times.*first two loops stay clear.*lightning/);
- assert.match(trail.contradiction.join(' '),/Previous contradiction.*Quick changes.*third.*V16/);
+ assert.match(featureHint(trail).join(' '),/changing direction.*Circling alone.*V18.*lightning/);
+ assert.match(trail.contradiction.join(' '),/Previous contradiction.*Three circles.*wandering stroke.*Quick changes.*third.*V16/);
  assert.ok(trail.contradiction.slice(1).every(line=>switchHint(trail).includes(line)));
  assert.match(stories['flow-circling'][1][0],/once/);
- assert.match(stories['cinematic-spells'][1][0],/three times/);
+ assert.match(stories['cinematic-spells'][1][0],/changing direction/);
  for(const selected of [true,false,true])for(const v of [0,1,2,3,0]){
    Object.assign(values,{agentFlowCircling:selected,circlingVersion:v,pointerTrail:!selected});
    const row=flag('flow-circling');
@@ -1520,9 +1584,9 @@ test('circling once and casting on the third loop are independent, including aft
  assert.equal(flag('flow-circling').version.current,'Whole subject');
 });
 
-test('Magic Trail keeps its on/off choice through seventeen previews and back to a glint on touch',async()=>{
+test('Magic Trail keeps its on/off choice through nineteen previews and back to second-press feedback',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns','Loop spells and forked lightning','A glint on touch']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns','Loop spells and forked lightning','A glint on touch','Spells across screens','Drag start and calmer blue waves']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1530,13 +1594,16 @@ test('Magic Trail keeps its on/off choice through seventeen previews and back to
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(card().processingPath,/storm.*solar system.*forest/);
- assert.match(featureAge('pointer-trail',Date.now(),true).note,/glint.*V17/);
- for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,0]){
+ assert.match(featureAge('pointer-trail',Date.now(),true).note,/brackets.*blue waves.*V19/);
+ for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
    assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);
    assert.equal(card().processingPath.includes('Two arcs'),v===0);
    if(!v)assert.match(card().processingPath,/bends back.*V11/);
+   if(!v)assert.match(card().processingPath,/second press.*brackets.*purple trail/);
+   if(v===19)assert.match(card().processingPath,/earlier blue waves.*drag without/);
+   if(v===18)assert.match(card().processingPath,/third circle/);
    if(v===17)assert.match(card().processingPath,/blue glint.*Latest/);
    if(v===16)assert.match(card().processingPath,/circles clear.*changes of direction/);
    if(v===15)assert.match(card().processingPath,/sparks.*aim/);

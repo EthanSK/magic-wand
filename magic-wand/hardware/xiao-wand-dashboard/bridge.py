@@ -610,7 +610,7 @@ class ActionControl:
                 stamp=calibration.get('savedAt')
                 if calibration['saved'] and type(stamp) in (int,float) and 0<stamp<=time.time()+5:details['savedAt']=stamp
             result['deskCalibration']=details
-        for key in ('steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
+        for key in ('supportsCalmHUDScenes','hudPicturesEnabled','steadyReading','directPointerSmoothing','pointerCatchup','pointerOutputInterpolation','directPointerStillnessRejection','touchToAimHUD','nativeMouseDrag','hasDoubleClickHoldScroll','hasContextualMouseHold','guideVisible'):
             value=status.get(key)
             if type(value) is bool:result[key]=value
         for group,keys in [('options',('flickScroll','quietMouseHold','reviewAxisGestures','orientationCompensation')),('touchFollow',('required','hasVerticalInversion'))]:
@@ -745,7 +745,12 @@ class ActionControl:
     def set_history(self,enabled: bool) -> tuple:
         return self._settings_request('batteryHistory',enabled,3.0,False,history=True)
 
-    def _settings_request(self,setting,enabled,timeout,reset,*,history=False):
+    def set_power_mode(self,enabled: bool) -> tuple:
+        # Ethan wants this one preference shared by Debug and Settings.
+        # Neither the key nor the persistence scope comes from the browser.
+        return self._settings_request('wandAnimations',enabled,3.0,False,power=True)
+
+    def _settings_request(self,setting,enabled,timeout,reset,*,history=False,power=False):
         with self.lock:
             before=read_receiver_status(self.support);state=self.state(before)
             controls=(state.get('features') or {}).get('settings') or {}
@@ -753,8 +758,13 @@ class ActionControl:
                 return 503,{'confirmed':False,'reason':'Waiting for the receiver.'}
             # These native session flags do not restart either app or control
             # speech capture. They remain usable while dictating. — GPT-6.1 Sol
-            if history:
-                # Only this named recorder can persist a choice from the page.
+            if power:
+                if (history or reset or setting!='wandAnimations' or type(enabled) is not bool or
+                        setting not in controls.get('sessionSelectable',[]) or
+                        type(controls.get('values',{}).get(setting)) is not bool):
+                    return 409,{'confirmed':False,'reason':'Power Mode unavailable.'}
+            elif history:
+                # Battery history has its own dedicated route too.
                 # Session flags and Reset can never enter this branch.
                 if setting!='batteryHistory' or type(enabled) is not bool or reset or not state.get('batteryHistory'):
                     return 409,{'confirmed':False,'reason':'Battery history unavailable.'}
@@ -772,7 +782,7 @@ class ActionControl:
             try:fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL|getattr(os,'O_NOFOLLOW',0),0o600)
             except OSError:return 409,{'confirmed':False,'reason':'Another settings request is pending.'}
             key='resetSession' if reset else setting
-            payload={'version':1,'id':request,'scope':'saved' if history else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
+            payload={'version':1,'id':request,'scope':'saved' if history or power else 'session',**({'resetSession':True} if reset else {'settings':{setting:enabled}})}
             data=json.dumps(payload,separators=(',',':')).encode()
             try:
                 os.write(fd,json.dumps({'id':request,'pid':os.getpid()}).encode())
@@ -1100,17 +1110,18 @@ def make_handler(store,assets,port,actions=None,build=None):
             except (BrokenPipeError,ConnectionResetError):pass
         def do_POST(self):
             path=urlparse(self.path).path
-            if path not in ('/api/actions','/api/features','/api/battery-history'):self.send_error(405);return
+            if path not in ('/api/actions','/api/features','/api/battery-history','/api/power-mode'):self.send_error(405);return
             if actions is None:self.send_error(409);return
             try:length=int(self.headers.get('Content-Length',''))
             except ValueError:self.send_error(411);return
             body=self.rfile.read(length) if 0<=length<=(64 if path=='/api/actions' else 160) else None
-            if path=='/api/battery-history':
+            if path in ('/api/battery-history','/api/power-mode'):
                 code,value=parse_local_post(self.headers,body,port,32)
                 if code!=200:self.send_error(code);return
                 if not isinstance(value,dict) or set(value)!={'enabled'} or type(value['enabled']) is not bool:
                     self.send_error(400);return
-                self.reply(*actions.set_history(value['enabled']));return
+                setter=actions.set_power_mode if path=='/api/power-mode' else actions.set_history
+                self.reply(*setter(value['enabled']));return
             code,value=(parse_action_post if path=='/api/actions' else parse_feature_post)(self.headers,body,port)
             if code!=200:self.send_error(code);return
             self.reply(*(actions.request(value) if path=='/api/actions' else actions.trial(reset=True) if value.get('resetSession') is True else actions.trial(value['setting'],value['enabled'])))

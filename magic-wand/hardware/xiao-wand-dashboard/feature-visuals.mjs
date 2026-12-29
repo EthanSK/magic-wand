@@ -178,6 +178,8 @@ export const graphGuides={
   'ink-reader':['Check the preview','Write two words with a gap and a short pause between them. Check that both appear in order before you submit.'],
   'ink-history':['Keep a few attempts','Try a short word. Debug shows button presses and keeps the handwriting itself private.'],
   'move-hud':['Moving the menu','Drag a card with the Wand or mouse. Double-click to reset the HUD on this screen.'],
+  'wand-animations':['Power Mode','Compare the trail and the HUD while you move. Your pointer follows the same path.'],
+  'calm-hud':['HUD close-ups','Open Home and compare how much of the landscape you see behind each label.'],
   'nearest-hud':['First HUD selection','Aim up and lean slightly right as you reach the ring. Compare the first choice with the same movement.'],
   'smooth-hud':['HUD highlight','Aim at a HUD item and lean slightly towards the next one. Watch the outline stretch as you move.'],
   'hud-aim':['Menu and hand movement','Aim at the same item at two sensitivities. Watch how far you need to move.'],
@@ -366,6 +368,8 @@ function observe(id,rows,r){
     case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];
     case 'ink-reader':case 'ink-history':return [button+' · '+touch,'Check the preview in Draw to Text.'];
+    case 'wand-animations':return [hud+' · HUD key '+val('hudKey'),'Your controls work with or without animations.'];
+    case 'calm-hud':return [hud+' · HUD key '+val('hudKey'),'Look at the Home cards. The ivy stays in place.'];
     case 'nearest-hud':return [hud+' · HUD key '+val('hudKey'),'Only the first choice near the edge of an item changes. The same wrist movement reaches the ring.'];
     case 'smooth-hud':return [hud+' · HUD key '+val('hudKey'),'Compare the highlight with this on and off. The selection stays the same.'];
     case 'move-hud':case 'hud-aim':case 'hud-follow-up':
@@ -433,7 +437,7 @@ export function instruments(hint,controls){
     set(note,status.look);
     set(message,status.message);
     for(const [k,el] of values)set(el,k==='heldMs'&&last[k]!=null&&!last.sinceDown?'≥'+reading(k,last[k]):reading(k,last[k]));
-    drawInstrument(graph,f.id,series,{large:true,reduced:motion.matches});
+    drawInstrument(graph,f.id,series,{large:true,reduced:motion.matches||document.documentElement?.dataset?.wandStill==='1'});
   }
   const defaultLegend=find('.live-legend').textContent;
   function expand(node){
@@ -511,7 +515,7 @@ export function instruments(hint,controls){
   function paint(card,history){
     const {node,canvas,labelNode}=cards.get(card),id=node.flag.id;
     set(labelNode,feedback(node.flag,history).caption);
-    drawInstrument(canvas,id,history,{reduced:motion.matches});
+    drawInstrument(canvas,id,history,{reduced:motion.matches||document.documentElement?.dataset?.wandStill==='1'});
   }
   function tick(read,signal){
     const plan=demand.next(signal,dialog.open&&focus?.card,held,!!document.querySelector('dialog[open]:not(.instrument-stage)'));

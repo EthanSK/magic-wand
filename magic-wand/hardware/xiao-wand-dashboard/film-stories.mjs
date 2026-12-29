@@ -8,7 +8,7 @@ export const stories = {
     ['Watch the light follow your path.', 'point', 'aim'],
     ['Slow down to aim at a word.', 'slow', 'aim'],
     ['Click once to draw lightning to the pointer.', 'click', 'click'],
-    ['Two arcs on each side confirm a double click.', 'double', 'click'],
+    ['Small brackets show a drag starting. Two arcs on each side confirm a double click.', 'double', 'click'],
     ['Three arcs on each side confirm a triple click.', 'triple', 'click'],
     ['Scroll to see the direction.', 'scroll', 'scroll'],
   ],
@@ -47,15 +47,15 @@ export const stories = {
   ],
   'spell-stats': [
     ['Move the pointer.','point','aim'],
-    ['Draw circles to cast a spell.','point','aim'],
+    ['Keep changing direction to cast.','point','aim'],
     ['Check the frame rate in the corner.','point','aim'],
     ['Stop to clear the figures.','rest','still'],
   ],
   'cinematic-spells': [
-    ['Start recording.','click','aim'],
-    ['Circle the same spot three times.','point','aim'],
-    ['Keep circling to gather stars.','point','aim'],
-    ['Keep going to pull the sun in.','point','aim'],
+    ['Start a wandering line.','point','aim'],
+    ['Keep changing direction.','point','aim'],
+    ['Watch light fly out from the trail.','point','aim'],
+    ['Keep moving to send it farther.','point','aim'],
   ],
   'nature-trail': [
     ['Open the HUD.','click','aim'],
@@ -134,6 +134,18 @@ export const stories = {
     ['Point at a card with the mouse.', 'point', 'hud'],
     ['Drag it straight away.', 'point', 'aim'],
     ['Double-click to reset this screen.', 'click', 'hud'],
+  ],
+  'wand-animations': [
+    ['Move the pointer.', 'point', 'hud'],
+    ['With animations on, a trail follows.', 'slow', 'hud'],
+    ['Turn off Power Mode in Settings.', 'rest', 'hud'],
+    ['The pointer still moves.', 'point', 'hud'],
+  ],
+  'calm-hud': [
+    ['Open the Home HUD.', 'bottom-left', 'hud'],
+    ['Off shows the full landscape.', 'point', 'hud'],
+    ['On brings one detail closer.', 'slow', 'hud'],
+    ['The labels stay in place.', 'rest', 'hud'],
   ],
   'nearest-hud': [
     ['Off. Start towards the top item.', 'bottom-left', 'hud'],

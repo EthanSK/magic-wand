@@ -33,7 +33,7 @@ final class Harness {
  let aimFeedback=Feedback()
  var nativeClicks=WandNativeClicks()
  static var events:[Posted]=[],counts:[Int64]=[]
- static var testsCounts=false
+ static var testsCounts=false, failNextButton=false
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()
  func catchUpPointerMove(dx:Int,dy:Int,from point:CGPoint)->(point:CGPoint,handled:Bool){(point,false)}
@@ -51,6 +51,7 @@ final class Harness {
  func currentPointerOrigin()->CGPoint {external ?? pointerOrigin.origin(system:CGPoint(x:100,y:100),now:ProcessInfo.processInfo.systemUptime)}
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Event? {Event(.init(kind:buttons & 1 != 0 ? "drag":"move",from:from,to:to))}
  static func mouseButtonEvent(button:CGMouseButton,down:Bool,at:CGPoint,clickCount:Int64)->Event? {
+  if failNextButton {failNextButton=false;return nil}
   if testsCounts {counts.append(clickCount)} else {precondition(clickCount==1,"interpolated movement cannot create a multi-click")}
   return Event(.init(kind:down ? "down":"up",from:at,to:at))
  }
@@ -198,14 +199,13 @@ core.enqueue(from:p(100),target:p(110),buttons:0,now:Double.nan)
 precondition(!core.pending)
 core.enqueue(from:p(100),target:p(110),buttons:0,now:0);core.cancel()
 precondition(core.next(at:0.001,buttons:0) == nil)
-// The crest belongs to the real posted count. A drag may still be held
-// when it appears. No pre-emptive preview, duplicate on release or extra down.
+// Compare the physical run against real posts, including a held second
+// press. No preview, duplicate on release or additional native event. — GPT-6.3 Astra
 final class ClickWitness:WandPointerFeedback {
  var counts=[Int64]()
  func click(at point:CGPoint,count:Int64,tap:Bool) {
   precondition(Harness.events.last?.kind=="down" && Harness.counts.last==count)
-  precondition(tap == (count==1))
-  counts.append(count)
+  counts.append(!tap && count==1 ? -1 : count)
  }
  func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?){}
  func endSelection(){}
@@ -216,10 +216,10 @@ final class ClickWitness:WandPointerFeedback {
 let witness=ClickWitness(),sequence=Harness()
 WandPointerEffects.sink=witness
 Harness.events=[];Harness.testsCounts=true
-func press(_ down:Bool,_ time:Double,_ event:Int?,_ tap:Bool=false) {
- sequence.nativeClicks.beginEdge(down:down,now:time,travel:0,padLifted:true)
- if let event {sequence.transition(to:event,at:p(100),op1Tap:tap)}
- if tap {sequence.transition(to:0,at:p(100),op1Tap:true)}
+func press(_ down:Bool,_ time:Double,_ event:Int?,_ tap:Bool=false,lifted:Bool=true,x:Double=100,travel:Double=0) {
+ sequence.nativeClicks.beginEdge(down:down,now:time,travel:travel,padLifted:lifted)
+ if let event {sequence.transition(to:event,at:p(x),op1Tap:tap)}
+ if tap {sequence.transition(to:0,at:p(x),op1Tap:true)}
  sequence.nativeClicks.endEdge()
 }
 press(true,0,nil)
@@ -235,6 +235,39 @@ precondition(Harness.counts==[1,1,2,2,3,3])
 press(true,0.43,nil);press(false,0.6,nil)
 press(true,0.7,1);press(false,0.9,0)
 precondition(witness.counts==[1,2,3] && Harness.counts.suffix(2)==[1,1])
+func beginRun(lifted:Bool=false) {
+ sequence.nativeClicks.cancel()
+ Harness.events=[];Harness.counts=[];witness.counts=[]
+ press(true,0,nil,lifted:lifted);press(false,0.085,1,true,lifted:lifted)
+ precondition(witness.counts==[1])
+}
+for lifted in [false,true] {
+ beginRun(lifted:lifted)
+ sequence.heldScroll.begin(now:0.185,hasNativeMouseDrag:true)
+ press(true,0.185,1,lifted:lifted)
+ precondition(sequence.buttons==1 && witness.counts==(lifted ? [1,2]:[1,-1]) && Harness.events.count==3)
+ press(false,0.27,0,lifted:lifted)
+ sequence.heldScroll.reset()
+ press(true,0.37,nil,lifted:lifted);press(false,0.455,1,true,lifted:lifted)
+ precondition(witness.counts==(lifted ? [1,2,3]:[1,-1,3]) && Harness.events.count==6)
+ precondition(Harness.counts == (lifted ? [1,1,2,2,3,3] : [1,1,1,1,3,3]))
+}
+for (gap,x) in [(0.01,100.0),(0.31,100),(0.1,105)] {
+ beginRun()
+ press(true,0.085+gap,nil,lifted:false,x:x)
+ press(false,0.17+gap,1,true,lifted:false,x:x)
+ precondition(witness.counts==[1,1] && Harness.counts==[1,1,1,1])
+}
+beginRun()
+sequence.heldScroll.begin(now:0.185,hasNativeMouseDrag:true)
+press(true,0.185,1,lifted:false)
+press(false,0.27,0,lifted:false,travel:6)
+press(true,0.37,nil,lifted:false);press(false,0.455,1,true,lifted:false)
+precondition(witness.counts==[1,-1,1] && Harness.counts==[1,1,1,1,1,1])
+beginRun()
+Harness.failNextButton=true
+press(true,0.185,1,lifted:false);press(false,0.27,0,lifted:false)
+precondition(witness.counts==[1])
 WandPointerEffects.sink=nil
 print("PASS: default off, exact deltas, retargeting bound, stale discard, native click/drag, guards and cancellation")
 `;

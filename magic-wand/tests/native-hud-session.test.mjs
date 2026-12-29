@@ -656,6 +656,40 @@ for build in [525,526] {
         precondition(packets.allSatisfy{$0["aimPercent"] as? Int == 125 && $0["smoothHUDSelection"] as? Bool == true})
     }
 }
+func closeUp(_ on: Bool) {
+    transport.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true,calmScenes:on,natureTrail:true)
+}
+transport.hudApplicationChanged(build:547)
+closeUp(false)
+precondition(!transport.supportsCalmHUDScenes && packets.last?["calmHUDScenes"] == nil)
+packets.removeAll()
+closeUp(true)
+precondition(packets.isEmpty)
+transport.hudApplicationChanged(build:548)
+precondition(transport.supportsCalmHUDScenes && transport.hudPicturesEnabled)
+closeUp(true); closeUp(false); closeUp(false); closeUp(true)
+precondition(packets.count == 3 && packets.compactMap{$0["calmHUDScenes"] as? Bool} == [true,false,true])
+let common=packets.map { packet in packet.filter{$0.key != "calmHUDScenes"} as NSDictionary }
+precondition(common.allSatisfy{$0 == common[0] && $0["natureTrail"] as? Bool == true && $0["aimPercent"] as? Int == 125})
+transport.persistent("open")
+precondition(packets.last?["calmHUDScenes"] == nil)
+transport.hudApplicationChanged(build:547)
+precondition(packets.last?["calmHUDScenes"] == nil && packets.last?["natureTrail"] as? Bool == true)
+transport.hudApplicationChanged(build:549)
+precondition(packets.last?["calmHUDScenes"] as? Bool == true)
+func motion(_ on:Bool) {
+    transport.hudPreferences(aim:125,followUps:true,colours:false,powder:3,movable:true,smooth:true,animations:on,calmScenes:true,natureTrail:true)
+}
+motion(false)
+precondition(packets.last?["hudAnimations"] as? Bool == false)
+precondition(packets.last?["aimPercent"] as? Int == 125 && packets.last?["natureTrail"] as? Bool == true)
+transport.hudApplicationChanged(build:548)
+precondition(packets.last?["hudAnimations"] == nil && packets.last?["natureTrail"] as? Bool == false)
+precondition(packets.last?["smoothHUDSelection"] as? Bool == false && packets.last?["trailIntensity"] as? Int == 0)
+motion(true)
+precondition(packets.last?["smoothHUDSelection"] as? Bool == true && packets.last?["trailIntensity"] as? Int == 3)
+transport.hudApplicationChanged(build:549)
+precondition(packets.last?["hudAnimations"] as? Bool == true && packets.last?["natureTrail"] as? Bool == true)
 `;
  const dir=mkdtempSync(join(tmpdir(),'wand-ivy-'));
  try {

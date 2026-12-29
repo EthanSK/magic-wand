@@ -286,7 +286,8 @@ class BridgeTests(unittest.TestCase):
   status={'pid':4242,'updatedAt':'2026-12-10T20:00:00Z','device':'sense'}
   _,a=self.actions(status);a.wall=lambda:calendar.timegm(time.strptime(status['updatedAt'],'%Y-%m-%dT%H:%M:%SZ'))
   gaps=dict(total=500,over=2,limited=1,longestUs=49000,lastOverUs=34000,lastUs=4200,limitUs=25000)
-  for key,valid,invalid in [('pointerIntervals',gaps,[dict(gaps,total=1),dict(gaps,limited=3),dict(gaps,lastUs=True),dict(gaps,longestUs=50001)]),('pointerCatchupCombined',7,[True,-1,2**53])]:
+  for key,valid,invalid in [('supportsCalmHUDScenes',True,[0,1,"true"]),('hudPicturesEnabled',False,[0,1,'yes']),
+                            ('pointerIntervals',gaps,[dict(gaps,total=1),dict(gaps,limited=3),dict(gaps,lastUs=True),dict(gaps,longestUs=50001)]),('pointerCatchupCombined',7,[True,-1,2**53])]:
    self.assertNotIn(key,a.features(status))
    self.assertEqual(a.features({**status,key:valid})[key],valid)
    for bad in invalid:self.assertNotIn(key,a.features({**status,key:bad}))
@@ -412,6 +413,30 @@ class BridgeTests(unittest.TestCase):
   self.assertEqual(facts['rates']['sensorHz'],416)
   self.assertEqual(len(facts['rateComparison']),1);self.assertNotIn('secret',json.dumps(facts))
   self.assertEqual(sorted(p.name for p in root.iterdir()),['status.json'])
+ def test_power_mode_saves_one_named_setting_only(self):
+  status=self.trial_status()
+  status['settings'].update(sessionSupported=['wandAnimations','pointerSmoothing'],sessionSelectable=['wandAnimations','pointerSmoothing'],sessionOnly=['pointerSmoothing'],values={'wandAnimations':True,'pointerSmoothing':False})
+  def receiver(root):
+   request=root/'settings.request'
+   if not request.exists():return
+   value=json.loads(request.read_text())
+   self.assertEqual(value['scope'],'saved')
+   self.assertEqual(value['settings'],{'wandAnimations':False})
+   request.unlink()
+   status['settings']['values']['wandAnimations']=False
+   status['settingsRequest']={'id':value['id'],'applied':['wandAnimations'],'errors':{}}
+   (root/'status.json').write_text(json.dumps(status))
+  root,a=self.actions(status,receiver=receiver)
+  self.assertEqual(a.set_power_mode(1)[0],409)
+  self.assertEqual(a._settings_request('pointerSmoothing',True,1,False,power=True)[0],409)
+  code,value=a.set_power_mode(False)
+  self.assertEqual(code,200)
+  self.assertTrue(value['confirmed'])
+  control=value['state']['features']['settings']
+  self.assertIs(control['values']['wandAnimations'],False)
+  self.assertEqual(control['sessionOnly'],['pointerSmoothing'])
+  _,old=self.actions(self.trial_status())
+  self.assertEqual(old.set_power_mode(True)[0],409)
  def test_session_trial_uses_native_receipt_and_never_saved_configuration(self):
   status=self.trial_status()
   def receiver(root):

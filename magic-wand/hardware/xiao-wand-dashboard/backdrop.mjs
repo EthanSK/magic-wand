@@ -123,7 +123,8 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   const clock=skyClock(),frames=idleFrames(canvas);
   const room=canvas.parentElement;
   let x=0,y=0,wantX=0,wantY=0,dirty=true,opening=0,offset=0;
-  const active=()=>visible && !document.documentElement?.hasAttribute?.("data-updating-sky") && !document.hidden && !quiet.matches && !failed;
+  const disabled=()=>document.documentElement?.dataset?.wandStill==='1';
+  const active=()=>!disabled() && visible && !document.documentElement?.hasAttribute?.("data-updating-sky") && !document.hidden && !quiet.matches && !failed;
   const button=document.getElementById?.('wand-debug-observatory-beam');
   const beam=button&&portalCast(button,room,active,sync);
   // Ethan's circular idle button affects only this view. A deliberate
@@ -282,7 +283,12 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
     cancelNap();
     if(!active()){
       stop();
-      if(quiet.matches)canvas.classList.remove('lit');
+      if(quiet.matches||disabled())canvas.classList.remove('lit');
+      if(disabled()){
+        navigation?.cancel();travelling=false;door.close();approach=zoom=0;
+        playing=false;hover=0;drawnCursor=null;widen(0);
+        generation++;engine?.dispose();engine=null;
+      }
       return;
     }
     if(frame)return;
@@ -300,7 +306,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
         const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'low-power'});
         if(!gl){fallback();return;}
         const scene=await observatory(canvas,gl,{outerLevels:outerLevels()});
-        if(failed||token!==generation){scene.dispose();return;}
+        if(failed||disabled()||token!==generation){scene.dispose();return;}
         scene.setOuterLevels?.(outerLevels());
         engine=scene;
       }catch{if(token===generation)fallback();}
@@ -316,6 +322,7 @@ export function animateBackdrop(canvas,loadScene=()=>import('./lair.mjs')) {
   new ResizeObserver(()=>{dirty=true;sync();}).observe(canvas);
   new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;return sync();}).observe(canvas);
   quiet.addEventListener('change',sync);
+  document.addEventListener('wand-motion-change',sync);
   document.addEventListener('visibilitychange',sync);
   document.addEventListener('wand-room-change',sync);
   window.addEventListener('scroll',()=>{

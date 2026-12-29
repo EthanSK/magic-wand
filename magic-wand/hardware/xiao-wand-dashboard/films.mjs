@@ -48,6 +48,7 @@ export function handPose(id,i,t){
     const {end,k}=circlingPose(action,t);
     return {...p,press:0,yaw:17*k*Math.cos(2*Math.PI*end),pitch:action==='reverse'?10:10-9*k*Math.sin(2*Math.PI*end)};
   }
+  if(id==='calm-hud'){p.key='bottom-left';p.pitch=20;p.yaw=0;}
   if(id==='nearest-hud'){
     p.key='bottom-left';p.pitch=i%2?19+8*u:10+9*u;p.yaw=i%2?6*u:0;
   }
@@ -110,7 +111,7 @@ function createPlayer(hint){
   const find=s=>dialog.querySelector(s);
   const canvas=find('canvas'),close=find('header button'),play=find('footer button'),progress=find('input'),time=find('time'),caption=find('p');
   let id,duration,at=0,request=null,start=0,video=null,channel=null;
-  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced=()=>document.documentElement?.dataset?.wandStill==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Ethan wants the full film only after opening its preview. Keep the
   // switch and title on the same dialog. No media element on the cards.
@@ -227,6 +228,10 @@ function createPlayer(hint){
   });
   dialog.onkeydown=e=>{if(!video&&e.code==='Space'&&!e.target.matches('button,input')){e.preventDefault();toggle()}};
   document.addEventListener('visibilitychange',()=>{if(document.hidden){video?.pause();stop()}});
+  // A user can still step through a diagram or explicitly play an example.
+  document.addEventListener('wand-motion-change',()=>{
+    if(reduced()){video?.pause();stop()}
+  });
   play.onclick=toggle;
   progress.oninput=()=>{at=Number(progress.value);start=performance.now()-at*1000;paint()};
   return open;

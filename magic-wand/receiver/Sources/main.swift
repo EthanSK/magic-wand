@@ -649,13 +649,18 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             recordingBrightness = brightness
             senseVirtual?.setRecordingBrightness(brightness)
         }
+        let oldMotion=debugControlFlags[.wandAnimations]
         let oldExit=debugControlFlags[.writingDoubleClickExit]
         let oldMeter=debugControlFlags[.recordingLevel]
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .wandAnimations, .calmHUDScenes, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
+        }
+        if oldMotion != debugControlFlags[.wandAnimations] {
+            let enabled = animationsEnabled
+            DispatchQueue.main.async { receiverApplication.setAnimations(enabled) }
         }
         if oldExit != debugControlFlags[.writingDoubleClickExit] {
             writingButtons.cancelExit()
@@ -970,6 +975,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard let title=menuTitle.update(ready:ready,paused:actionPause.paused,saveFailed:saveFailed) else{return}
         DispatchQueue.main.async { [weak self] in self?.connectionMenuItem?.title=title }
     }
+    // Ethan wants one switch for the artwork. Keep this out of trailAllowed:
+    // Agent Flow uses that input safety check to recognise a screenshot.
+    // Leave saved mixes, session trials and hand gestures intact.
+    private var animationsEnabled: Bool { debugControlFlags[.wandAnimations] != false }
     private var trailAllowed: Bool {
         isSense && ready && !restoring && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer && !deskSleep.sleeping
     }
@@ -977,12 +986,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// asleep, away or missing makes no difference. Every other rule still counts, and
     /// Magic Trail's own settings still decide how it looks. — Claude Opus 5.6
     private var desktopFire: Bool {
-        recordingFire.burning && debugControlFlags[.pointerTrail] == true && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer
+        animationsEnabled && recordingFire.burning && debugControlFlags[.pointerTrail] == true && !actionPause.paused && !screenshotActive && !screenshot.ownsPointer
     }
     /// What Agent Flow's settings say when the fire can't show. The two oldest preview
     /// trails never had a recording fire.
     private var fireStatus: WandRecordingFire.Status {
-        guard debugControlFlags[.pointerTrail] == true,
+        guard animationsEnabled, debugControlFlags[.pointerTrail] == true,
               ![1, 2].contains(settings.sessionNumber(.pointerTrailVersion, otherwise: 0)) else { return .trailOff }
         if trailMix.recording == 0 { return .fireOff }
         return actionPause.paused ? .paused : .ready
@@ -999,7 +1008,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let enabled = isSense && debugControlFlags[.pointerTrail] == true
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // Previews 1 and 2 have no recording fire, so Agent Flow has no use for them.
-        let shows = enabled || (recordingFire.enabled && debugControlFlags[.pointerTrail] == true && preview != 1 && preview != 2)
+        let shows = animationsEnabled && (enabled || (recordingFire.enabled && debugControlFlags[.pointerTrail] == true && preview != 1 && preview != 2))
         controls.hudPreferences(aim: debugControlFlags[.customHUDAim] == true ? hudAimSensitivity : 100,
                                 followUps: debugControlFlags[.keepFollowUpsOpen] == true,
                                 colours: debugControlFlags[.hudColours] == true,
@@ -1007,6 +1016,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
+                                animations: animationsEnabled,
+                                calmScenes: isSense && debugControlFlags[.calmHUDScenes] == true,
                                 natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview >= 10))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
@@ -1042,11 +1053,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         mix.fallingIvy = preview == 0 || preview >= 16
         mix.keepChapter = preview == 0 || preview >= 16
         mix.loopCasting = preview == 0 || preview >= 17
-        mix.touchGlint = preview == 0
+        mix.touchGlint = preview == 0 || preview >= 18
+        mix.roaming = preview == 0 || preview >= 19
+        mix.dragCue = preview == 0
         let film = settings.sessionNumber(.cinematicVersion, otherwise:0)
         mix.living = mix.freshTrail && (film == 0 || film == 2 || film == 3)
         mix.changingWorlds = mix.touchFlame && (film == 0 || film == 3)
         mix.wildlife = mix.changingWorlds && film == 0
+        mix.openSky = mix.roaming && film == 0
         if preview == 0 || preview >= 10 {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
@@ -1100,6 +1114,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             "hasDoubleClickHoldScroll":pointerInputPolicy.hasNativeMouseDrag && !hasContextualMouseHold,
             "hasContextualMouseHold":hasContextualMouseHold,
             "inputExecution":["dedicated":WandInputLane.shared.isActive]]
+        value["supportsCalmHUDScenes"] = controls.supportsCalmHUDScenes
+        value["hudPicturesEnabled"] = controls.hudPicturesEnabled
         if let bedtimeLevel { value["bedtimeTrailPercent"] = Int((bedtimeLevel * 100).rounded()) }
         if let since=actionPause.since {value["actionsPausedAt"]=since.timeIntervalSince1970}
         if let result=testNotificationResult {value["testNotification"]=result}
@@ -3825,7 +3841,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             // Ethan wants to see a double click while the second press
             // is still down. The number already sent to macOS is the only
             // authority. Never infer a count from motion or pending taps.
-            if button == .left, down, event != nil, op1Tap || count > 1 {
+            // Ethan wants the actual start of a drag to show while still.
+            // A press on the pad can post count one. Preserve every native
+            // count and let the trail distinguish this from a tap. — GPT-6.3 Astra
+            if button == .left, down, event != nil,
+               op1Tap || count > 1 || heldScroll.hasNativeMouseDrag || (heldScroll.dragging && !heldScroll.bannerSwipe) {
                 WandPointerEffects.sink?.click(at:point,count:count,tap:op1Tap)
             }
             if button == .left && !down { WandPointerEffects.sink?.endSelection() }

@@ -66,6 +66,8 @@
   <symbol id="icon-spell-stats" viewBox="0 0 24 24"><path d="M3 3v17h18M6 14l4-5 4 3 6-8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="20" cy="4" r="1.5"/></symbol>
   <symbol id="icon-outer-levels" viewBox="0 0 24 24"><g transform="rotate(-33 12 12)"><ellipse cx="12" cy="12" rx="11" ry="4"/><circle cx="12" cy="12" r="7"/><circle cx="4" cy="9" r="1.6" fill="currentColor"/></g></symbol>
   <symbol id="icon-cinematic-spells" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 5l1.8 5.2L19 12l-5.2 1.8L12 19l-1.8-5.2L5 12l5.2-1.8Z" stroke-linejoin="round"/></symbol>
+  <symbol id="icon-wand-animations" viewBox="0 0 24 24"><path d="M3 5v14m5-14v14M13 5q10 7 0 14M16 3q12 9 0 18" stroke-linecap="round"/></symbol>
+  <symbol id="icon-calm-hud" viewBox="0 0 24 24"><path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M5 16l5-6 3 4 2-2 4 4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="15.5" cy="8" r="1.4"/></symbol>
   <symbol id="icon-nature-trail" viewBox="0 0 24 24"><path d="M5 17C1 6 12 6 20 3c1 9-1 18-12 16M3 22C8 13 12 11 16 8m-6 5 1-4m1 6 4-1" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="icon-trail-transitions" viewBox="0 0 24 24"><path d="M2 6h3c6 0 7 12 14 12h3m-4-4 4 4-4 4M2 18h3c6 0 7-12 14-12h3m-4-4 4 4-4 4" stroke-linejoin="round" stroke-linecap="round"/></symbol>
   <symbol id="icon-free-aim" viewBox="0 0 24 24"><g stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="9" r="5"/><path d="M15 2v4m0 6v4m-7-7h4m6 0h4M2 21c1-7 3-9 5-6s4 4 6 1"/></g></symbol>
@@ -171,6 +173,8 @@
   </div>
 </header>
 <div class="section-actions" role="group" aria-label="Debug sections">
+  <button type="button" class="small" id="wand-power" hidden disabled aria-label="Power Mode" aria-describedby="power-hint">Power Mode</button>
+  <span id="power-hint" hidden>Save Power Mode in Settings. It controls Magic Trail, spells, click and scroll effects, recording flames and HUD animations. Your controls and individual settings stay the same.</span>
   <button type="button" class="small" id="try-trail" aria-controls="trail-location">Try a trail</button>
   <button type="button" class="small" id="collapse-all">Collapse all</button>
   <button type="button" class="small" id="expand-all">Expand all</button>
@@ -319,7 +323,7 @@
   </details>
   <details data-section="pinned" class="pinned-flags" open>
     <summary>Pinned feature flags</summary>
-    <p class="feature-session-banner">Hover to see live readings. Click a card to keep it live or open the graph for details. Drag the dotted handle to reorder. Switches reset when the Receiver restarts.</p>
+    <p class="feature-session-banner">Hover to see live readings. Click a card to keep it live or open the graph for details. Drag the dotted handle to reorder. Power Mode is saved. Other switches reset when the Receiver restarts.</p>
     <div id="feature-flags" class="feature-flags"></div>
   </details>
   <details open id="sensor-trial" class="sensor-trial" aria-labelledby="sensor-title" hidden>

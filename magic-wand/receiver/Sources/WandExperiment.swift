@@ -180,6 +180,9 @@ final class WandExperiment {
     private var screenID: NSNumber?
     private var toggle: NSButton?
     private let backdrop = WandExperimentBackdrop()
+    var animationsEnabled = true {
+        didSet { if !animationsEnabled { backdrop.stop() } }
+    }
     var onChange: (() -> Void)?
     var manualClick: Bool { configuration?.manualClick ?? false }
     private var appliedManualClick = false, manualClickSupported = false
@@ -340,7 +343,8 @@ final class WandExperiment {
             self.delivery?.stringValue = deliveryText
             self.place(panel)
             if !panel.isVisible { panel.orderFrontRegardless() }
-            self.backdrop.show(look, size: panel.frame.size, scale: panel.backingScaleFactor)
+            self.backdrop.show(look, size: panel.frame.size, scale: panel.backingScaleFactor,
+                               reduceMotion: !self.animationsEnabled || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
         }
     }
 

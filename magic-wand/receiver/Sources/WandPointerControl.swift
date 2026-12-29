@@ -823,6 +823,10 @@ private struct WandGyroRotation {
     private var quiet=0.0,needsReference=true
     private var rollCos=1.0,rollSin=0.0,yawScale=1.0
     // Ethan: use the last reliable direction when aiming at the ceiling.
+    // Deliberately upward only. A symmetric downward rule stopped the
+    // reversal past vertical but shifted a normal 85° downward aim by 27°
+    // with just 0.07 g of sideways acceleration in replay. Do not mirror
+    // these tests with abs(y). Keep the ordinary roll response below.
     // Carry screen-right in the same body frame as gravity. Switching the
     // comparison on and off only selects the result. — GPT-6.3 Astra
     private var right:SIMD3<Double>?

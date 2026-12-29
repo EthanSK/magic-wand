@@ -163,6 +163,13 @@ final class WandControlTransport {
     private var keepFollowUpsOpen = false
     private var movableHUD = false, smoothHUDSelection = false, natureTrail = false
     private var nearestHUDSelection = true
+    // Ethan wants one quieter detail of each Home scene, independently
+    // of the ivy. Older Mouse builds reject an unfamiliar field, including
+    // the rest of the appearance packet. Never add it to input. — GPT-6.3 Astra
+    private var hudAnimations = true
+    private var calmHUDScenes = false
+    var hudPicturesEnabled: Bool { natureTrail }
+    var supportsCalmHUDScenes: Bool { hudApplicationBuild >= 548 }
     private var hudApplicationBuild = 0
     func hudApplicationChanged(build: Int?) {
         let next = build ?? 0
@@ -172,10 +179,14 @@ final class WandControlTransport {
     }
     private var hudPowder = 0
     func hudPreferences(aim: Int, followUps: Bool, colours: Bool, powder: Int = 0, movable: Bool = false,
-                        smooth: Bool = false, nearestOnReach: Bool = true, natureTrail: Bool = false) {
+                        smooth: Bool = false, nearestOnReach: Bool = true, animations: Bool = true, calmScenes: Bool = false, natureTrail: Bool = false) {
         let changed = aim != hudAimPercent || followUps != keepFollowUpsOpen || hudPowder != powder ||
             movableHUD != movable || smoothHUDSelection != smooth || (hudApplicationBuild >= 524 && self.natureTrail != natureTrail)
             || (hudApplicationBuild >= 526 && nearestHUDSelection != nearestOnReach)
+            || (supportsCalmHUDScenes && calmHUDScenes != calmScenes)
+            || hudAnimations != animations
+        hudAnimations = animations
+        calmHUDScenes = calmScenes
         nearestHUDSelection = nearestOnReach
         self.natureTrail = natureTrail
         smoothHUDSelection = smooth
@@ -203,7 +214,16 @@ final class WandControlTransport {
         }
         if hudApplicationBuild >= 523 { packet["smoothHUDSelection"] = smoothHUDSelection }
         if hudApplicationBuild >= 526 { packet["nearestHUDSelection"] = nearestHUDSelection }
-        if hudApplicationBuild >= 524 { packet["natureTrail"] = natureTrail }
+        // 549 can keep the still artwork. On older versions restrict only
+        // the appearance fields they already understand. Never change aim.
+        if hudApplicationBuild >= 549 {
+            packet["hudAnimations"] = hudAnimations
+        } else if !hudAnimations {
+            if hudApplicationBuild >= 519 { packet["trailIntensity"] = 0 }
+            if hudApplicationBuild >= 523 { packet["smoothHUDSelection"] = false }
+        }
+        if supportsCalmHUDScenes { packet["calmHUDScenes"] = calmHUDScenes }
+        if hudApplicationBuild >= 524 { packet["natureTrail"] = natureTrail && (hudAnimations || hudApplicationBuild >= 549) }
         _ = send(packet, path:agenticPath, limit:512)
     }
     // A hint describes the current input state. It cannot advance a

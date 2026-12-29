@@ -304,23 +304,31 @@ function press(c,effect,t,id,action){
     pointer(c,...path(at));
     return;
   }
-  if(id==='outer-levels'||id==='cinematic-spells'||id==='spell-stats'){
-    const deep=id==='outer-levels';
-    dot(c,240,250,117,deep?white:'#000');
+  if(id==='cinematic-spells'||id==='spell-stats'){
+    const path=v=>[233+97*Math.cos(9*v),247+64*Math.sin(15*v)];
+    trail(c,u,path,'#538aff',6,Math.max(0,u-.29));
+    const [x,y]=path(u);
+    for(let i=0;i<36;i++){
+      const a=i*2.4+u, r=(1+i%9)*(6+16*u);
+      dot(c,x+Math.cos(a)*r,y+Math.sin(a)*r*.64,1+i%3,i%2?white:cyan);
+    }
+    if(id==='spell-stats'&&t>.15){
+      panel(c,243,108,192,69,10,slate,edge);
+      c.fillStyle=cyan;c.font='bold 15px system-ui';c.textAlign='left';
+      c.fillText('Helix jet · GPT Astra',254,132);
+      c.fillStyle=white;c.fillText('fps   CPU   GPU',254,157);
+    }
+    pointer(c,x,y);
+    return;
+  }
+  if(id==='outer-levels'){
+    dot(c,240,250,117,white);
     for(let i=0;i<30;i++){
       const a=i*2.4+u*2,r=24+i*2.9;
-      dot(c,240+Math.cos(a)*r,250+Math.sin(a)*r*.71,deep?2+i%8:1.6,
-          deep?'hsl('+((310*u+21*i)%360)+' 78% 48%)':white);
+      dot(c,240+Math.cos(a)*r,250+Math.sin(a)*r*.71,2+i%8,
+          'hsl('+((310*u+21*i)%360)+' 78% 48%)');
     }
-    dot(c,240,250,deep?21:30,deep?navy:gold);
-    if(!deep)dot(c,240,250,25*u,'#000');
-    if(id==='spell-stats'&&t>.15){
-      // Label the illustration without making up a reading.
-      panel(c,281,108,154,69,10,slate,edge);
-      c.fillStyle=cyan;c.font='bold 16px system-ui';c.textAlign='left';
-      c.fillText('Spell stats',293,132);
-      c.fillStyle=white;c.font='15px system-ui';c.fillText('fps   CPU   GPU',293,157);
-    }
+    dot(c,240,250,21,navy);
     pointer(c,240+112*Math.cos(u*6.28),250+103*Math.sin(u*6.28));
     return;
   }
@@ -426,6 +434,36 @@ function controls(c,effect,t,id,action){
     for(let i=0;i<13;i++){
       const h=9+33*Math.abs(Math.sin(11*t+i*.57)*Math.sin(i*.25));
       line(c,196+i*13,265-h,196+i*13,265+h,cyan,7);
+    }
+    return;
+  }
+  if(id==='wand-animations'){
+    const x=66+340*u,y=210+56*Math.sin(5*u);
+    if(action==='slow')for(let i=1;i<=15;i++){
+      const t=Math.max(0,u-i*.018);
+      dot(c,66+340*t,210+56*Math.sin(5*t),8-i*.46,'#67dcff');
+    }
+    dot(c,x,y,10,white);
+    return;
+  }
+  if(id==='calm-hud'){
+    // The viewfinder crops the landscape only. The labels never move.
+    const zoom=1+1.35*(action==='slow'?u:action==='rest'?1:0);
+    for(let i=-1;i<=1;i++){
+      const x=240+133*i,y=242+36*Math.abs(i);
+      c.save();
+      panel(c,x-61,y-76,122,152,18,['#427e89','#316481','#62547c'][i+1],null);
+      c.clip();
+      const sun=x+19*zoom;
+      dot(c,sun,y-37*zoom,13*zoom,'#ffe4a9');
+      for(let n=-3;n<=3;n++){
+        const hill=x+(n*39+4)*zoom;
+        dot(c,hill,y+(66+16*Math.sin(3*i+n*2))*zoom,57*zoom,['#18453c','#0a3845','#35274a'][i+1]);
+      }
+      c.restore();
+      panel(c,x-61,y-76,122,152,18,null,i===0?gold:edge,3);
+      line(c,x-28,y+19,x+28,y+19,white,6);
+      line(c,x-19,y+31,x+19,y+31,white,4);
     }
     return;
   }

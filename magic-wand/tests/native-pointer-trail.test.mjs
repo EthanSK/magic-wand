@@ -14,7 +14,7 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  assert.doesNotMatch(file+controller,/AXUIElementCreateSystemWide\(/);
  assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
- const spellArt=['WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
+ const spellArt=['WandOrbitEffects','WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const capture=readFileSync(new URL('../receiver/Sources/WandCircling.swift',import.meta.url),'utf8');
  const loops=capture.match(/^struct WandRoughLoops \{[\s\S]*?^\}/m);
@@ -1264,6 +1264,61 @@ extension WandPaintedLight {
 WandPaintedLight.testElements()
 WandPaintedLight.testNewClicks()
 extension WandPointerTrail {
+    func testOnPadFeedback(_ latest: Bool) {
+        var levels = WandTrailMix()
+        levels.dragCue = latest
+        let p = CGPoint(x: 130, y: 80)
+        configure(allowed:true, recording:false, touching:true, mix:levels)
+        click(at:p, count:1, tap:true)
+        click(at:p, count:1, tap:false)
+        let marks = inbox.compactMap { event -> Int? in
+            if case let .impact(_, .electricity, count) = event { return count }
+            return nil
+        }
+        precondition(marks == [1] && selecting == nil)
+        precondition((contact?.drag == true) == latest)
+        if latest {
+            precondition(contact?.p == p)
+            var frame = streams.frame(head:p)
+            WandPaintedLight.brackets(p, 0.4, levels, in:&frame)
+            let path = frame.tube(0).body
+            precondition(!path.isEmpty && frame.selection == nil && !path.contains(p))
+            for dx:CGFloat in [-11,11] {
+                precondition(path.contains(CGPoint(x:p.x+dx, y:p.y)))
+            }
+            var gone = streams.frame(head:p)
+            WandPaintedLight.brackets(p, 1, levels, in:&gone)
+            precondition(gone.tube(0).body.isEmpty)
+        }
+        move(to:CGPoint(x:135,y:80),dragging:true,selectionOrigin:p)
+        precondition(selecting != nil)
+        endSelection()
+        precondition(selecting == nil)
+        reset()
+    }
+}
+for latest in [false,true] {
+    WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).testOnPadFeedback(latest)
+}
+extension WandPaintedLight {
+    static func testBlueUnderlining() {
+        func widths(_ latest:Bool, _ force:CGFloat, _ mode: Mood = .cool) -> Lanes {
+            let b = WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
+            b.mix.dragCue = latest
+            b.seed=572; b.texture=20; b.crestAt=280
+            b.status(recording:mode == .fire,touching:true,at:.zero,hud:mode == .vine)
+            for i in 0..<12 { b.move(CGPoint(x:14*i,y:0),strength:force,broke:i==0,dragging:mode == .surge) }
+            return b.beads.last!.girth
+        }
+        for force:CGFloat in [0.05,0.7,1] { precondition(widths(false,force)==widths(true,force)) }
+        for mode:Mood in [.fire,.vine,.surge] { precondition(widths(false,0.24,mode)==widths(true,0.24,mode)) }
+        let old=widths(false,0.11), new=widths(true,0.11)
+        precondition(new[0]==old[0] && new[1]==old[1] && old[2]>0 && new[2]==0)
+        precondition(widths(true,0.14)[2]>0)
+    }
+}
+WandPaintedLight.testBlueUnderlining()
+extension WandPointerTrail {
     func testElementRouting() {
         let p = CGPoint(x: 140, y: 180)
         configure(allowed: true, recording: false, touching: true, mix: .init(), hud: true)
@@ -2037,7 +2092,55 @@ for (hz,n,mode) in [(60,1,WandTrailElement.nature),(120,2,.fire),(120,1,.electri
     WandPaintedLight.eightTrail().keepMoving(hz,n,mode)
 }
 
-// Latest shares its rough-loop decision with capture, independent of the mic.
+// V19. Repeated circles can highlight a subject, then carry a world
+// that was already lit by an irregular stroke, even when its size changes.
+extension WandPaintedLight {
+    func testRoaming(_ hz:Int, mode:WandTrailElement, scale:CGFloat) {
+        mix.roaming = true; mix.cinematicSpells = true; mix.openSky = true
+        let dt = 1/CGFloat(hz)
+        for i in 0...hz*6 {
+            let t=CGFloat(i)*dt, a=t*CGFloat.pi*4
+            let r=110+6*cos(3*a)+2*sin(9*a)
+            eightStep(CGPoint(x:16*t+r*cos(a),y:370+0.61*r*sin(a)),dt,start:i==0)
+            precondition(journey == nil, "circling should leave the page clear")
+        }
+        for _ in 0..<hz {replayTime+=Double(dt); advance(dt)}
+        for i in 0...hz*6 {
+            let a = CGFloat(i)*dt*CGFloat.pi*2
+            let x = 145*cos(a)+10*cos(9*a)
+            let y = 350+120*sin(a)+9*sin(8*a)
+            eightStep(CGPoint(x:x,y:y),dt,start:i==0)
+            precondition(journey == nil, "a rough edge still goes around one subject")
+        }
+        for _ in 0..<hz {replayTime+=Double(dt);advance(dt)}
+        let rate:CGFloat = scale > 1 ? 1.0 : 0.53
+        for i in 0...hz*9 {
+            let t=CGFloat(i)*dt*rate
+            let p=CGPoint(x:115*cos(6*t)+24*sin(15*t),y:350+83*sin(9.7*t)+13*cos(17*t))
+            eightStep(p,dt,start:i==0)
+        }
+        guard let id = journey?.seed else {fatalError("missing roaming cast at \\(hz) Hz, rate \\(rate)")}
+        precondition(frame().sky?.effect != nil && journey?.mode == mode)
+        for i in 1...hz*6 {
+            let lap=CGFloat(i)*dt/0.8, a=2*CGFloat.pi*lap
+            let r=90*(1+(scale-1)*min(1,max(0,(lap-3.1)/0.8)))
+            eightStep(CGPoint(x:r*cos(a)+12*lap,y:350+r*sin(a)),dt)
+            precondition(journey?.seed == id && journey?.running == true, "lost the cast while resizing")
+        }
+        status(recording:mode == .fire,touching:false,at:.zero,emitting:false,hud:mode == .nature)
+        for _ in 0..<hz*3 {replayTime+=Double(dt); advance(dt)}
+        precondition(journey == nil && frame().sky == nil)
+    }
+}
+for hz in [60,120] {
+    for mode in [WandTrailElement.electricity,.nature,.fire] {
+        for factor:CGFloat in [2.35,0.43] {
+            WandPaintedLight.currentTrail(mode).testRoaming(hz,mode:mode,scale:factor)
+        }
+    }
+}
+
+// V17 and V18 share their rough-loop decision with capture, independent of the mic.
 // Replaying the UI clock here never calls the screenshot service.
 extension WandPaintedLight {
     static func currentTrail(_ mode: WandTrailElement) -> WandPaintedLight {

@@ -153,6 +153,8 @@ const recipes={
   'ink-reader':timeline(button,touch),
   'ink-history':timeline(button,touch),
   'move-hud':timeline(hud,button,dragging),
+  'wand-animations':timeline(hud,hudKey,speed),
+  'calm-hud':timeline(hud,hudKey,speed),
   'nearest-hud':timeline(hud,hudKey,speed),
   'smooth-hud':timeline(hud,hudKey,speed),
   'hud-aim':timeline(hud,speed,hudKey),
