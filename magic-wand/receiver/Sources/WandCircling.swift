@@ -4,18 +4,205 @@ import Darwin
 import Security
 import ImageIO
 
-/// Ethan's “Agent Flow circling”. Only posted Wand moves contribute. A circle
-/// around text is often an oval. Test winding about its centre, not a fit to a
-/// particular radius. No dependency on the trail, frame rate or display scale.
-struct WandSubjectLoops {
+/// Ethan's “way easier” circles. Every turn counts for spells, even if
+/// Agent Flow already has a screenshot of this subject. No fitted radius,
+/// synthetic closing stroke or dependence on display scale.
+struct WandRoughLoops {
+    static let breakInterval = 0.32
     struct Sample {
         let p: CGPoint, time: Double
     }
+    struct Lap {
+        let box: CGRect, sign: CGFloat, start: Double, end: Double, count: Int
+        func follows(_ next: CGRect) -> Bool {
+            let w = max(box.width,next.width), h = max(box.height,next.height)
+            return min(box.width,next.width) >= w*0.5 && min(box.height,next.height) >= h*0.5
+                && abs(box.midX-next.midX) < 0.46*w && abs(box.midY-next.midY) < 0.46*h
+        }
+    }
+    private var path: [Sample] = []
+    private var lastCheck = -Double.infinity
+    private var previous: Lap?
+
+    // Measure turns inside the proposed box. A shallow oval around a word
+    // should take no more effort than a round outline around a button.
+    private func winding(_ points: ArraySlice<Sample>, in box: CGRect) -> CGFloat? {
+        guard let head = points.first, let tail = points.last else { return nil }
+        let sx = 2/box.width, sy = 2/box.height
+        func local(_ p: CGPoint) -> CGPoint {
+            CGPoint(x:(p.x-box.midX)*sx,y:(p.y-box.midY)*sy)
+        }
+        let a = local(head.p), b = local(tail.p)
+        var prior = a, angle: CGFloat = 0, travel: CGFloat = 0, area: CGFloat = 0
+        var beginning: CGPoint?, ending: CGPoint?
+        var length: CGFloat = 0, cx: CGFloat = 0, cy: CGFloat = 0
+        var xx: CGFloat = 0, xy: CGFloat = 0, yy: CGFloat = 0
+        for sample in points.dropFirst() {
+            let q = local(sample.p)
+            guard q.x*q.x+q.y*q.y >= 0.085 else { return nil }
+            if beginning == nil && hypot(q.x-a.x,q.y-a.y) > 0.44 { beginning = q }
+            if hypot(q.x-b.x,q.y-b.y) > 0.44 { ending = q }
+            let step = hypot(q.x-prior.x,q.y-prior.y)
+            if sample.time != tail.time && step < 0.105 { continue }
+            let cross = prior.x*q.y-prior.y*q.x
+            let turn = atan2(cross,prior.x*q.x+prior.y*q.y)
+            guard abs(turn) < 1.51 else { return nil }
+            angle += turn
+            travel += abs(turn)
+            length += step
+            guard length < 9.3, travel < 9.55 else { return nil }
+            area += cross
+            cx += (prior.x+q.x)*cross
+            cy += (prior.y+q.y)*cross
+            let weight = abs(cross)
+            xx += weight*(prior.x*prior.x+q.x*q.x)
+            yy += weight*(prior.y*prior.y+q.y*q.y)
+            xy += weight*(prior.x*prior.y+q.x*q.y)
+            prior = q
+        }
+        // Count one nearly complete turn early. Subsequent laps must do
+        // almost the whole trip so the missing arc doesn't add up to a lap.
+        let closing = b.x*a.y-b.y*a.x
+        area += closing
+        guard abs(angle) >= (previous == nil ? 5.85 : 6.13), abs(angle) <= 6.76,
+              abs(angle) >= travel*0.71, abs(area) > 2.28, let first = beginning, let last = ending else { return nil }
+
+        // A lobe of an eight also winds once. Its centre of area is offset
+        // towards the bulb and its ends cross instead of joining smoothly.
+        // Compare in the rim's own axes, so a tilted oval still qualifies.
+        func dot(_ x: CGFloat, _ y: CGFloat, _ u: CGFloat, _ v: CGFloat) -> CGFloat {
+            yy*x*u - xy*(x*v+y*u) + xx*y*v
+        }
+        cx += (b.x+a.x)*closing
+        cy += (b.y+a.y)*closing
+        let determinant = xx*yy-xy*xy
+        guard dot(cx,cy,cx,cy) < 0.16*0.16*9*abs(area)*determinant else { return nil }
+        let ax = first.x-a.x, ay = first.y-a.y, bx = b.x-last.x, by = b.y-last.y
+        let alignment = dot(ax,ay,bx,by)
+        let magnitude = sqrt(dot(ax,ay,ax,ay)*dot(bx,by,bx,by))
+        // A square can join at a sharp corner while filling most of the box.
+        guard abs(area) > 6.85 || alignment > (previous == nil ? 0.72 : 0.55)*magnitude else { return nil }
+        // Check that this is one continuous rim. A figure eight cuts
+        // through the centre at its crossing, even when a wobble briefly
+        // aligns the two ends. Use the oval's axes so tilt doesn't matter.
+        if previous == nil, abs(area) < 6.85 {
+            let scale = determinant / abs(area-closing)
+            var error: CGFloat = 0
+            for point in points {
+                let q = local(point.p)
+                let radius = dot(q.x,q.y,q.x,q.y)
+                error += abs(radius-scale)
+            }
+            let firstRadius = dot(a.x,a.y,a.x,a.y), lastRadius = dot(b.x,b.y,b.x,b.y)
+            let crossing = min(firstRadius,lastRadius) < 0.5*scale || max(firstRadius,lastRadius) > 1.7*scale
+            if error > (crossing ? 0.18 : 0.27)*CGFloat(points.count)*scale { return nil }
+        }
+        return angle.sign == .minus ? -1 : 1
+    }
+
+    mutating func move(_ p: CGPoint, at now: Double) -> Lap? {
+        guard p.x.isFinite, p.y.isFinite, now.isFinite else { self = Self(); return nil }
+        if let last = path.last {
+            let dt = now-last.time, d = hypot(last.p.x-p.x,last.p.y-p.y)
+            if dt < 0 || dt > Self.breakInterval || d > 380 { self = Self() }
+            else if dt < 0.008 || d < 2.5 { return nil }
+        }
+        path.append(Sample(p:p,time:now))
+        if now-path[0].time > 3.2 || path.count > 400 {
+            path.removeFirst(min(8,path.count-1))
+            previous = nil
+        }
+        guard path.count >= 10, now-lastCheck >= 0.015 else { return nil }
+        lastCheck = now
+        var box = CGRect(origin:p,size:.zero)
+        for i in path.indices.reversed() {
+            let a = path[i]
+            box = box.union(CGRect(origin:a.p,size:.zero))
+            guard path.count-i >= 10, now-a.time >= 0.22, box.width >= 24, box.height >= 24,
+                  hypot((a.p.x-p.x)/box.width,(a.p.y-p.y)/box.height) <= 0.29,
+                  let sign = winding(path[i...],in:box) else { continue }
+            // A preceding lobe swept in the opposite direction is evidence
+            // of a figure eight, even when the crossing itself wobbled.
+            if i > 6 {
+                var priorArea: CGFloat = 0
+                let since = a.time - 1.1*(now-a.time)
+                for j in stride(from:i-1,through:0,by:-1) {
+                    if path[j].time < since { break }
+                    let l = path[j].p, k = path[j+1].p
+                    priorArea += (l.x-a.p.x)*(k.y-a.p.y)-(l.y-a.p.y)*(k.x-a.p.x)
+                }
+                if sign*priorArea < -box.width*box.height*0.44 { continue }
+            }
+            var count = 1
+            if let prev = previous, prev.sign == sign, prev.follows(box),
+               a.time-prev.end < min(0.45,0.42*(now-a.time)) { count = prev.count+1 }
+            let result = Lap(box:box,sign:sign,start:a.time,end:now,count:count)
+            path.removeAll(keepingCapacity:true)
+            path.append(Sample(p:p,time:now))
+            previous = result
+            return result
+        }
+        return nil
+    }
+}
+
+struct WandSubjectLoops {
+    typealias Sample = WandRoughLoops.Sample
     struct Region {
         let box: CGRect, start: Double, end: Double
-        // Only an uninterrupted larger lap can revise this gesture's first shot.
         var replacing: Double? = nil
     }
+    private var loops = WandRoughLoops()
+    private var legacy: DeliberateLoops?
+    private var subject: (frame: CGRect, first: Double, continuous: Bool)?
+
+    init(version: Int = 0) {
+        if version == 1 { legacy = DeliberateLoops() }
+    }
+    mutating func confirmed(_ region: Region) {
+        if legacy != nil { legacy?.confirmed(region); return }
+        guard let active = subject, region.replacing == active.first, active.continuous else { return }
+        subject?.frame = region.box
+    }
+    mutating func skipped(_ region: Region) {
+        // A different subject can be circled while the first image is
+        // still transferring. No queue or replay. Only a fresh complete
+        // loop may offer this never-submitted subject again.
+        if region.replacing == nil && subject?.first == region.end { subject = nil }
+    }
+    mutating func move(_ p: CGPoint, at now: Double) -> Region? {
+        if legacy != nil { return legacy?.move(p,at:now) }
+        guard let lap = loops.move(p,at:now) else { return nil }
+        let frame = lap.box.insetBy(dx:-5,dy:-5).integral
+        if let active = subject {
+            let old = active.frame, overlap = old.intersection(frame)
+            let former = old.width*old.height, area = frame.width*frame.height
+            let covered = overlap.isNull ? 0 : overlap.width*overlap.height
+            if lap.count > 1 {
+                // Keep matching the last confirmed crop. A failed revision
+                // does not become the baseline for the next larger lap.
+                if active.continuous, covered >= 0.90*former, area >= 1.35*former {
+                    return Region(box:frame,start:lap.start,end:now,replacing:active.first)
+                }
+                return nil
+            }
+            // Starting again in the same place should neither duplicate a
+            // screenshot nor revise one from before a stop or reversal.
+            if covered >= min(former,area)*0.60 {
+                subject?.continuous = false
+                return nil
+            }
+        }
+        subject = (frame,now,true)
+        return Region(box:frame,start:lap.start,end:now)
+    }
+}
+
+// V1 retains its original two matching turns and final half turn, including
+// the original square and same-gesture expansion tests.
+private struct DeliberateLoops {
+    typealias Sample = WandSubjectLoops.Sample
+    typealias Region = WandSubjectLoops.Region
     private struct Lap {
         let box: CGRect, sign: CGFloat, start: Double
         func matches(_ next: CGRect) -> Bool {
@@ -114,6 +301,7 @@ struct WandSubjectLoops {
         return nil
     }
 }
+
 /// Validate the opposite end of this connected local stream, before sending any
 /// request or image. A process name or a PID from a notification is insufficient.
 private func signedPeer(_ fd: Int32, bundle: String) -> pid_t? {
@@ -211,15 +399,20 @@ final class WandCircling {
     private var epoch: UInt = 0, draining = false
     private var pending: [WandSubjectLoops.Sample] = []
     private var live: WandShotDeadline?
-    private var active = false
+    private var active = false, version = 0
     private var detector = WandSubjectLoops(), generation: UInt = 0
-    func cancel() {
-        guard active else { return }
+    func configure(enabled: Bool, version: Int) {
+        // The input lane owns active and cancels any old half gesture
+        // before the worker can see samples for a different version.
+        guard version != self.version || (!enabled && active) else { return }
         active = false
-        lock.lock(); epoch &+= 1; pending.removeAll(keepingCapacity:true)
+        lock.lock()
+        self.version = version
+        epoch &+= 1; pending.removeAll(keepingCapacity:true)
         let shot = live; lock.unlock()
         _ = shot?.close(false)
     }
+    func cancel() { configure(enabled:false,version:version) }
     func post(_ p:CGPoint, at time:Double) {
         active = true
         lock.lock()
@@ -233,8 +426,8 @@ final class WandCircling {
         while true {
             lock.lock()
             if pending.isEmpty { draining = false; lock.unlock(); return }
-            let points = pending, stamp = epoch; pending = []; lock.unlock()
-            if generation != stamp { detector = .init(); generation = stamp }
+            let points = pending, stamp = epoch, selected = version; pending = []; lock.unlock()
+            if generation != stamp { detector = .init(version:selected); generation = stamp }
             for point in points {
                 guard let region = detector.move(point.p,at:point.time) else { continue }
                 let deadline = WandShotDeadline()
@@ -242,7 +435,7 @@ final class WandCircling {
                 let take = stamp == epoch && live == nil
                 if take { live = deadline }
                 lock.unlock()
-                guard take else { continue }
+                guard take else { detector.skipped(region); continue }
                 Task.detached(priority:.userInitiated) {
                     let ok = await CircleDelivery.transfer(region,deadline:deadline)
                     self.finish(deadline,region:region,stamp:stamp,accepted:ok)

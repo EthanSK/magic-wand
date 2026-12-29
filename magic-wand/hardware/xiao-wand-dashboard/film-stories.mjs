@@ -26,7 +26,7 @@ export const stories = {
   ],
   'flow-circling': [
     ['Start recording in Agent Flow.', 'click', 'aim'],
-    ['Draw a few loops around the word.', 'point', 'aim'],
+    ['Circle the word once.', 'point', 'aim'],
     ['One screenshot joins the recording.', 'slow', 'aim'],
     ['The same area stays quiet.', 'hold', 'aim'],
     ['Widen the loop to update that screenshot.', 'drag', 'aim'],
@@ -51,8 +51,8 @@ export const stories = {
   ],
   'cinematic-spells': [
     ['Start recording.','click','aim'],
-    ['Move quickly in different directions.','point','aim'],
-    ['Keep changing direction to gather stars.','point','aim'],
+    ['Circle the same spot three times.','point','aim'],
+    ['Keep circling to gather stars.','point','aim'],
     ['Keep going to pull the sun in.','point','aim'],
   ],
   'nature-trail': [
@@ -130,8 +130,8 @@ export const stories = {
   'move-hud': [
     ['Open the Wand menu.', 'bottom-left', 'hud'],
     ['Point at a card with the mouse.', 'point', 'hud'],
-    ['Drag it away from your work.', 'point', 'aim'],
-    ['Double-click to put it back.', 'click', 'hud'],
+    ['Drag it straight away.', 'point', 'aim'],
+    ['Double-click to reset this screen.', 'click', 'hud'],
   ],
   'nearest-hud': [
     ['Off. Start towards the top item.', 'bottom-left', 'hud'],

@@ -41,34 +41,47 @@ you can read nearby text. It bends away from fast movement in any direction.
 Touch the Wand pad to aim. The fresh end of the blue trail crackles briefly.
 Choose V12 for the taller flame and earlier lightning, or V11 for upright fire.
 
-**Magic Trail V16** adds a loop of fire at sharp turns during recording.
+**Magic Trail V17** starts a spell on the third loop around the same spot.
+The first two loops keep the middle clear. Keep circling to build the spell.
+Stop to start over. This works with the microphone on or off. The blue
+trail has longer waves, forks at sharp turns and spills forward at a stop.
+With **Realivy mode** on, watch the leaves sway around the HUD. Fire lights
+the ivy trail when the HUD is open during recording.
+
+**Magic Trail V16** keeps circles clear and uses quick changes of direction
+to cast spells. It adds a loop of fire at sharp turns during recording.
 In Realivy mode a loose leaf sails past a sharp turn and flutters down, even after the vine fades.
 A brief figure eight during a spell keeps your place in the story.
 V15 keeps sparks alone and the earlier timing. Both keep the small flame while you aim.
 
 **Cinematic spells V4** adds an African sunset to the nature spell. Keep
-changing direction with the HUD open to bring the elephants to the river.
-V3 keeps the forest before the changing worlds. Choose Magic Trail Latest
-or V15 for these worlds. Quick circles keep the centre clear on both.
+circling with the HUD open to bring the elephants to the river.
+V3 keeps the forest before the changing worlds. Choose Magic Trail Latest,
+V16 or V15 for these worlds.
 The trail stays visible while the next picture loads or if Metal is unavailable.
 
 **Agent Flow circling** starts on in Main. During a live microphone recording,
-draw about two and a half loops around the same area. A green outline and
+circle a subject once with the Wand. Rough ovals and squares count. A green outline and
 “Screenshot taken” confirm it. One full larger loop around the same subject
 updates that attachment with Agent Flow 687 or later. A pause ends the gesture.
 The screenshot buttons still work separately. Allow Screen Recording for
-Wand Receiver. Automatic captures need both updated apps.
+Wand Receiver. Automatic captures need both updated apps. V1 waits for
+about two and a half matching loops. Changing this version leaves the
+spell gesture alone and turning off Magic Trail still lets you take a screenshot.
+
+**Move the Wand HUD** lets you press a card and drag straight away with
+the Wand or mouse. Each screen remembers its own position. Double-click
+without moving to reset the HUD on that screen when you release.
 
 **Preview trails in Agent Flow** starts on in Main. With Magic Trail and the
 recording fire enabled, choose the bolt, flame or leaf while dictating. Click
 the same choice again for Auto. Only the appearance changes.
 
-**Magic Trail** now keeps the centre of a circle clear. A figure eight builds
-light along its edges. Several seconds of quick changes in different directions
-bring out the storm, the solar system or the forest. V13 keeps the earlier
+**Magic Trail** adds light along the edges of a figure eight.
+V13 keeps the earlier
 circle trigger. V14 hides the steady flame on contact. Latest lets you aim
 with the small flame and sparks once as you touch the pad. With **Cinematic
-spells** on Latest, keep changing direction to move through different worlds.
+spells** and Magic Trail on Latest, keep circling to move through different worlds.
 V2 keeps the earlier skies. **Spell stats** includes lines and the buildup.
 
 **Try a trail** at the top of Debug View uses the native renderer in the

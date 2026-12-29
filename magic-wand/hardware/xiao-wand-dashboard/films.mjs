@@ -2,7 +2,8 @@ const offPad={'pad-free-double':[0,1,2],'touch-light':[2,3],scroll:[1,2,3,4,5],t
 // Ethan wants a small demonstration on each main flag and each active option
 // in More. One seekable player, with no timers or animation on the cards.
 import {drawHand} from './film-hand.mjs';
-import {drawEffect} from './film-effects.mjs';
+import {drawEffect,circlingPose} from './film-effects.mjs';
+import {SENSE_CONTROL_ROLES} from './control-roles.mjs';
 import {stories} from './film-stories.mjs';
 
 const beat=8;
@@ -39,6 +40,12 @@ export function handPose(id,i,t){
     case 'circle':case 'draw':p.yaw=18*Math.cos(u*6.28);p.pitch+=13*Math.sin(u*6.28);break;
     case 'nod':p.pitch+=16*Math.sin(u*6.28);break;
     default:if(corners.includes(action))p.key=action;
+  }
+  // The example follows a free pointer. A mouse press would cancel circling.
+  if(id==='flow-circling'){
+    if(action==='click')return {...p,touch:0,press:0,key:p.press?SENSE_CONTROL_ROLES.positions.speech:undefined};
+    const {end,k}=circlingPose(action,t);
+    return {...p,press:0,yaw:17*k*Math.cos(2*Math.PI*end),pitch:10-9*k*Math.sin(2*Math.PI*end)};
   }
   if(id==='nearest-hud'){
     p.key='bottom-left';p.pitch=i%2?19+8*u:10+9*u;p.yaw=i%2?6*u:0;

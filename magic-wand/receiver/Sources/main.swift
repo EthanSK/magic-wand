@@ -663,7 +663,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         writingHistory.configure(isSense && debugControlFlags[.writingHistory] == true,
                                  secondReader: debugControlFlags[.localInkReader] == true)
-        if debugControlFlags[.agentFlowCircling] != true { circling.cancel() }
+        circling.configure(enabled:debugControlFlags[.agentFlowCircling] == true,
+                           version:settings.sessionNumber(.circlingVersion,otherwise:0))
         if oldMeter == true && debugControlFlags[.recordingLevel] != true { senseVirtual?.clearRecordingLevel() }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
             senseVirtual?.setPulseRate(voice:true,rate:0)
@@ -1006,7 +1007,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...15).contains(preview)))
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...16).contains(preview)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1032,19 +1033,20 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // V10 already had the optional Metal scene, transitions and ivy.
         // Keep all three intact when comparing the two scroll styles.
-        mix.elementScroll = preview == 0 || (11...15).contains(preview)
-        mix.windFlame = preview == 0 || (12...15).contains(preview)
-        mix.freshTrail = preview == 0 || (13...15).contains(preview)
-        mix.wildCasting = preview == 0 || (14...15).contains(preview)
-        mix.touchFlame = preview == 0 || preview == 15
-        mix.prominences = preview == 0
-        mix.fallingIvy = preview == 0
-        mix.keepChapter = preview == 0
+        mix.elementScroll = preview == 0 || (11...16).contains(preview)
+        mix.windFlame = preview == 0 || (12...16).contains(preview)
+        mix.freshTrail = preview == 0 || (13...16).contains(preview)
+        mix.wildCasting = preview == 0 || (14...16).contains(preview)
+        mix.touchFlame = preview == 0 || (15...16).contains(preview)
+        mix.prominences = preview == 0 || preview == 16
+        mix.fallingIvy = preview == 0 || preview == 16
+        mix.keepChapter = preview == 0 || preview == 16
+        mix.loopCasting = preview == 0
         let film = settings.sessionNumber(.cinematicVersion, otherwise:0)
         mix.living = mix.freshTrail && (film == 0 || film == 2 || film == 3)
         mix.changingWorlds = mix.touchFlame && (film == 0 || film == 3)
         mix.wildlife = mix.changingWorlds && film == 0
-        if preview == 0 || (10...15).contains(preview) {
+        if preview == 0 || (10...16).contains(preview) {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
@@ -2305,17 +2307,42 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         guard hasNativeDragging,debugControlFlags[.movableHUD]==true else{return}
         let panels=context.movablePanels
         guard !panels.isEmpty else{return}
+        heldScroll.beginPanelProbe()
         DispatchQueue.main.async { [weak self] in
             let screenPoint=CGPoint(x:point.x,y:CGDisplayBounds(CGMainDisplayID()).maxY-point.y)
             let number=NSWindow.windowNumber(at:screenPoint,belowWindowWithWindowNumber:0)
-            guard panels.contains(number) else{return}
             WandInputLane.shared.async { [weak self] in
-                guard let self,self.heldTargetToken==token,self.context.movablePanels.contains(number),
+                guard let self,self.heldTargetToken==token else{return}
+                let now=ProcessInfo.processInfo.systemUptime
+                guard panels.contains(number),self.context.movablePanels.contains(number),
                       self.debugControlFlags[.movableHUD]==true,self.hasNativeDragging,
-                      self.heldScroll.setTarget(scrollable:false,now:ProcessInfo.processInfo.systemUptime,wandPanel:true) else{return}
+                      self.heldScroll.setTarget(scrollable:false,now:now,wandPanel:true,panelWindow:number) else{
+                    self.heldScroll.missPanel()
+                    return
+                }
+                self.pickUpWandPanel(dx:0,dy:0,now:now)
                 log("BOTTOM_HOLD_WAND_PANEL")
             }
         }
+    }
+    // Start as soon as BOTH the real card and deliberate travel are known,
+    // in either order. Only the existing press anchor gets a native down.
+    func pickUpWandPanel(dx:Int,dy:Int,now:Double) {
+        let allowed=hasNativeDragging && ready && !restoring && !actionPause.paused &&
+            !recordingPointerPaused && !screenshot.ownsPointer && handwriting==nil && !scrollActive &&
+            buttons==0 && pointerInputPolicy.allowsPointer(at:now) &&
+            pointerInputPolicy.permitsPointer(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD,allowHeldPointer:hasPointerDuringHUD)
+        guard let step=heldScroll.panelStep(dx:dx,dy:dy,allowed:allowed),let point=heldScrollAnchor,
+              let number=heldScroll.panelWindow else{return}
+        // The wheel can disappear or become click-through between the hit
+        // and first movement. Never press the newly exposed app underneath.
+        guard debugControlFlags[.movableHUD]==true,context.movablePanels.contains(number),AXIsProcessTrusted()
+            else{heldScroll.retirePanel();return}
+        guard heldScroll.startDrag(now:now,immediate:true) else{return}
+        finishNativeScroll(cancelled:true)
+        transition(to:1,at:point)
+        let moved=postPointerMove(dx:step.x,dy:step.y,from:point)
+        if deliveryPoint != nil {deliveryPoint=moved}
     }
     func probeHoldTarget(at point:CGPoint,token:UUID) {
         probeWandPanel(at:point,token:token)
@@ -3403,7 +3430,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // it cannot stop or resume follow. Keep legacy non-touch choices intact.
         // Found and fixed by GPT-6.1 Sol.
         let stopWithoutClick = !pointerInputPolicy.requiresTouch && heldScroll.quietStopEnabled && released && !shortRelease && scrollFollowBefore && !heldScroll.hasScrollGesture && !heldScroll.dragging && !scrollActive
-        let manualTap = (pointerInputPolicy.requiresTouch || manualClickExperiment) && released && shortRelease && !earlyScroll && (pointerInputPolicy.requiresTouch || scrollFollowBefore) && !heldScroll.dragging && !scrollActive
+        let manualTap = !heldScroll.retiredPanel && (pointerInputPolicy.requiresTouch || manualClickExperiment) && released && shortRelease && !earlyScroll && (pointerInputPolicy.requiresTouch || scrollFollowBefore) && !heldScroll.dragging && !scrollActive
         let exitFollow = !pointerInputPolicy.requiresTouch && !manualClickExperiment && released && shortRelease && !earlyScroll && scrollFollowBefore && !heldScroll.dragging && !scrollActive
         if exitFollow && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer && AXIsProcessTrusted() {
             dwell.follow(false);restDetection.pointerStopped();scheduleDwell()
@@ -3548,6 +3575,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if !heldScroll.hasNativeMouseDrag && (controlVersion.usesHeldScroll || heldScroll.hasExplicitMouseScroll) && heldScroll.active {
             dwell.reset();scheduleDwell()
             heldScroll.settleTarget(now:now)
+            if heldScroll.probingPanel {
+                pickUpWandPanel(dx:sample.x,dy:sample.y,now:now)
+                if heldScroll.confirmedPanel {return}
+            }
             if heldScroll.scrollable {
                 let hadEarlyIntent=heldScroll.earlyHorizontal
                 let lines=heldScroll.sample(x:sample.angularX,y:sample.angularY,dt:Double(v[0])/1_000_000,now:now,share:sample.pointerShare)

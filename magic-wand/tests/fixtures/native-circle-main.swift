@@ -455,8 +455,8 @@ do {
 // across a display seam, with jitter, mirrored turns and imperfect ovals.
 var soundTag: UInt8 = 0
 precondition(getxattr(first.path,"com.ethansk.wand.manualScreenshot",&soundTag,1,0,XATTR_NOFOLLOW)==1 && soundTag==49)
-func regionTest(_ hz: Int, _ shape: Int) -> [WandSubjectLoops.Region] {
-    var pen = WandSubjectLoops(), results = [WandSubjectLoops.Region]()
+func regionTest(_ hz: Int, _ shape: Int, version: Int = 0) -> [WandSubjectLoops.Region] {
+    var pen = WandSubjectLoops(version:version), results = [WandSubjectLoops.Region]()
     for i in 0..<(hz*6) {
         let t=Double(i)/Double(hz), a=t*2*Double.pi*(shape==2 ? -1:1)
         var x=150*cos(a), y=48*sin(a)
@@ -466,20 +466,92 @@ func regionTest(_ hz: Int, _ shape: Int) -> [WandSubjectLoops.Region] {
         if shape==5 { y=38*sin(3.1*a) }
         if shape==6 { x=20*cos(a); y=13*sin(a) }
         if shape==7 { x=70*cos(a); y=90*sin(a) }
-        if shape==8 { x+=Double(i/hz)*1200 }
-        if shape==9 && i%(2*hz)==0 { pen = WandSubjectLoops() }
+        // A change of display or a cancelled gesture halfway through must
+        // never join two partial arcs into one screenshot.
+        if shape==8 { x+=Double(i/(hz/2))*1200 }
+        if shape==9 && i%(hz/2)==0 { pen = WandSubjectLoops(version:version) }
         if let result = pen.move(CGPoint(x:x-20,y:y-500),at:t) { results.append(result) }
     }
     return results
 }
 for hz in [60,120,180] {
     for kind in 0...9 {
-        let shots = regionTest(hz,kind)
+        let shots = regionTest(hz,kind), older = regionTest(hz,kind,version:1)
         if [0,1,2,6,7].contains(kind) {
-            precondition(shots.count==1 && (2.35...2.85).contains(shots[0].end))
+            precondition(shots.count==1 && (0.90...1.10).contains(shots[0].end))
             precondition(shots[0].box.contains(CGPoint(x:-20,y:-500)))
-        } else { precondition(shots.isEmpty) }
+            precondition(older.count==1 && (2.35...2.85).contains(older[0].end))
+        } else { precondition(shots.isEmpty && older.isEmpty) }
     }
+}
+
+// The same rough, tilting, drifting loop should offer a crop on lap one
+// and signal lap three without taking repeated pictures of this subject.
+for hz in [30,60,104,120,208,416] {
+    for sign in [-1.0,1.0] {
+        var loops = WandRoughLoops(), pen = WandSubjectLoops()
+        var laps: [WandRoughLoops.Lap] = [], shots: [WandSubjectLoops.Region] = []
+        for i in 0...Int(3.4*Double(hz)) {
+            let t = Double(i)/Double(hz), angle = t*sign*2*Double.pi+1.3
+            let u = 100*cos(angle) + 5*sin(4*angle)
+            let v = 56*sin(angle) + 4*cos(6*angle)
+            let p = CGPoint(x:-55 + 18*t + 0.8*u - 0.6*v, y:-120 + 10*t + 0.6*u + 0.8*v)
+            if let lap = loops.move(p,at:t) { laps.append(lap) }
+            if let frame = pen.move(p,at:t) { shots.append(frame) }
+        }
+        precondition(laps.map(\.count) == [1,2,3], "Drifting oval, \(hz) Hz, \(sign): \(laps)")
+        precondition(laps.allSatisfy { $0.sign == sign })
+        precondition((2.8...3.3).contains(laps[2].end))
+        precondition(shots.count == 1 && shots[0].end == laps[0].end && shots[0].end <= 1.2)
+        precondition(shots[0].box.contains(CGPoint(x:-55,y:-120)))
+    }
+}
+
+// At the crossing a wobbling eight can momentarily join its own ends.
+// Reject the false first lap without delaying a very small, fast oval.
+for sign in [-1.0,1.0] {
+    for eight in [true,false] {
+        var pen = WandSubjectLoops(), times: [Double] = []
+        let tilt = 14*Double.pi/16
+        for i in 0...360 {
+            let t = Double(i)/120
+            let a = t*(eight ? 0.8 : 3)*2*Double.pi + 4*Double.pi/13
+            let x = eight ? 40*cos(a)+5*sin(9*a) : 20*cos(a)+sin(6*a)
+            let y = eight ? 44*sin(2*a)+4*cos(8*a) : 13*sin(a)
+            let p = CGPoint(x:x*cos(tilt)-y*sin(tilt), y:sign*(x*sin(tilt)+y*cos(tilt)))
+            if let shot = pen.move(p,at:t) { times.append(shot.end) }
+        }
+        if eight { precondition(times.isEmpty) }
+        else { precondition(times.count == 1 && times[0] <= 0.38) }
+    }
+}
+
+// A pause or a different subject starts a new spell. Only the new subject
+// can offer another shot. No crop from a partial loop or its mirror image.
+do {
+    var loops = WandRoughLoops(), pen = WandSubjectLoops()
+    var laps: [WandRoughLoops.Lap] = [], shots: [WandSubjectLoops.Region] = []
+    func arc(_ start: Double, centre: Double, turns: Double, sign: Double = 1, size: Double = 1) {
+        for i in 0...Int(120*turns) {
+            let t = Double(i)/120, a = t*sign*2*Double.pi
+            let p = CGPoint(x:centre + 89*size*cos(a), y:50*size*sin(a))
+            if let lap = loops.move(p,at:start+t) { laps.append(lap) }
+            if let frame = pen.move(p,at:start+t) { shots.append(frame) }
+        }
+    }
+    arc(0,centre:-210,turns:0.75)
+    precondition(laps.isEmpty && shots.isEmpty)
+    arc(1.2,centre:-210,turns:2)
+    arc(3.8,centre:-210,turns:2,sign:-1,size:1.3)
+    arc(6.4,centre:130,turns:1)
+    precondition(laps.map(\.count) == [1,2,1,2,1])
+    precondition(shots.count == 2 && shots.allSatisfy { $0.replacing == nil })
+    precondition(shots[0].box.midX<0 && shots[1].box.midX>0)
+    pen.skipped(shots[1])
+    arc(7.4,centre:130,turns:0.5)
+    precondition(shots.count == 2)
+    arc(7.9,centre:130,turns:1)
+    precondition(shots.count == 3 && shots[2].replacing == nil && shots[2].end > 8.6)
 }
 
 // A real square may start anywhere, on either side of a display seam.
@@ -502,7 +574,7 @@ for hz in [60,120,180] {
                 }
             }
             precondition(results.count==2, "Expected one initial crop and one revision: \(hz) \(sign) \(corners) \(results)")
-            precondition(results[0].replacing == nil && (2.3...2.85).contains(results[0].end))
+            precondition(results[0].replacing == nil && (0.90...1.10).contains(results[0].end))
             precondition(results[1].replacing == results[0].end && (4.85...6.3).contains(results[1].end))
         }
     }

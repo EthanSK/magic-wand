@@ -262,11 +262,15 @@ function capture(c,effect,t,id,action){
   else pointer(c,...point(u));
 }
 
+export function circlingPose(action,t){
+  const u=phase(t,.1,.81), expand=action==='drag';
+  return {end:action==='point'?u:action==='click'?0:1+u, k:expand?1+.4*Math.min(1,u*4):1};
+}
+
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
   if(id==='flow-circling'){
-    const end=action==='point'?u*2.5:action==='click'?0:2.5+u;
-    const expand=action==='drag', k=expand?1+.4*Math.min(1,u*4):1;
+    const {end,k}=circlingPose(action,t), expand=action==='drag';
     const path=s=>[235+107*k*Math.cos(2*Math.PI*s),230+52*k*Math.sin(2*Math.PI*s)];
     c.save();
     c.fillStyle='#e9f8ff'; c.font='600 20px system-ui'; c.textAlign='center';

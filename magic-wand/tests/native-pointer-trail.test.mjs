@@ -16,7 +16,10 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
  const spellArt=['WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
- const renderer=settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
+ const capture=readFileSync(new URL('../receiver/Sources/WandCircling.swift',import.meta.url),'utf8');
+ const loops=capture.match(/^struct WandRoughLoops \{[\s\S]*?^\}/m);
+ assert.ok(loops);
+ const renderer=loops[0]+'\n'+settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
    .replaceAll('ProcessInfo.processInfo.systemUptime','replayTime')
    .replace('extension WandPointerTrail: WandPointerFeedback {}','')
    .replace('if !panel.isVisible { panel.orderFrontRegardless() }','precondition(!panel.isVisible)')
@@ -1285,6 +1288,26 @@ extension WandPointerTrail {
     }
 }
 extension WandPointerTrail {
+    func testRecordingIvy() {
+        var levels=WandTrailMix()
+        levels.loopCasting=true; levels.natureTrail=true
+        for hud in [false,true] {
+            for voice in [false,true] {
+                for preview in [false,true] {
+                    configure(allowed:true,recording:voice,touching:true,mix:levels,hud:hud,desktop:true,previewing:preview)
+                    precondition(recordingIvy == (hud && voice && !preview))
+                    precondition(recording == (voice && !hud))
+                }
+            }
+        }
+        for key in [\\WandTrailMix.natureTrail,\\WandTrailMix.loopCasting] {
+            var without=levels
+            without[keyPath:key]=false
+            configure(allowed:true,recording:true,touching:true,mix:without,hud:true)
+            precondition(!recordingIvy && !recording)
+        }
+        reset()
+    }
     func testIgnition() {
         let p = CGPoint(x:370,y:250)
         func live(_ voice: Bool, _ menu: Bool = false) {
@@ -1306,6 +1329,7 @@ extension WandPointerTrail {
     }
 }
 WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).testIgnition()
+WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).testRecordingIvy()
 let elementalTrail = WandPointerTrail(jet: true, elemental: true)
 elementalTrail.testElementRouting()
 
@@ -2012,6 +2036,120 @@ extension WandPaintedLight {
 for (hz,n,mode) in [(60,1,WandTrailElement.nature),(120,2,.fire),(120,1,.electricity)] {
     WandPaintedLight.eightTrail().keepMoving(hz,n,mode)
 }
+
+// Latest shares its rough-loop decision with capture, independent of the mic.
+// Replaying the UI clock here never calls the screenshot service.
+extension WandPaintedLight {
+    static func currentTrail(_ mode: WandTrailElement) -> WandPaintedLight {
+        let brush = eightTrail()
+        brush.mix.loopCasting = true; brush.mix.wildCasting = true
+        brush.mix.natureTrail = true; brush.mix.trailTransitions = true
+        brush.mix.keepChapter = true; brush.mix.freshTrail = true
+        brush.status(recording:mode == .fire,touching:true,at:.zero,hud:mode == .nature)
+        return brush
+    }
+    func testThirdLap(_ hz: Int, mode: WandTrailElement, hand: CGFloat) {
+        let dt = CGFloat(1)/CGFloat(hz)
+        var first:CGFloat?, id:Int?
+        for i in 0...hz*5 {
+            let t=CGFloat(i)*dt, a=hand*CGFloat.pi*4*t
+            let r = 124 + 6*cos(a*3) + 2*sin(a*9)
+            let p=CGPoint(x:16*t + r*cos(a),y:370 + 0.61*r*sin(a))
+            eightStep(p,dt,start:i==0)
+            if i < hz*5/4 { precondition(journey == nil) }
+            if let world=journey {
+                if first == nil { first=t; id=world.seed }
+                precondition(world.mode == mode && world.seed == id)
+            }
+        }
+        precondition((first ?? 9) < 1.84 && (journey?.progress ?? 0)>5, "no third-loop cast")
+        precondition(frame().sky != nil)
+        for _ in 0..<hz/2 {replayTime+=Double(dt);advance(dt)}
+        precondition(circuitLap == nil && journey?.running != true)
+        for i in 0...hz/2 {
+            let a=CGFloat(i)*dt*4*CGFloat.pi
+            eightStep(CGPoint(x:640+120*cos(a),y:360+70*sin(a)),dt)
+            precondition(journey?.running != true)
+        }
+        status(recording:mode == .fire,touching:false,at:.zero,emitting:false,hud:mode == .nature)
+        precondition(circuitLap == nil)
+        for _ in 0..<hz*3 { replayTime+=Double(dt); advance(dt) }
+        precondition(journey == nil && motes.isEmpty)
+    }
+    func testFalseCircuits(_ hz:Int) {
+        let dt=CGFloat(1)/CGFloat(hz)
+        for style in 0..<3 {
+            for i in 0..<hz*6 {
+                let t=CGFloat(i)*dt, a=t*10.1
+                var p = CGPoint(x:4*cos(a*5),y:3*sin(a*3))
+                if style==1 {p=Self.eight(a,165,80,tilt:0.40,lopsided:0.14,shake:1.2)}
+                if style==2 {p=CGPoint(x:220*cos(a*1.27),y:163*sin(a*2.37))}
+                eightStep(p,dt,start:i==0)
+                precondition(journey == nil, "crossing or jitter earned a world")
+            }
+        }
+    }
+    func testShortReturn(_ hz:Int) {
+        let dt=CGFloat(1)/CGFloat(hz), steps=hz/8
+        var far:CGFloat=0, x:CGFloat=0, lit=0
+        for leg in 0..<16 {
+            let goal:CGFloat = leg == 7 ? 160 : leg.isMultiple(of:2) ? 240 : 0
+            let start=x
+            for i in 1...steps {
+                x=start+(goal-start)*CGFloat(i)/CGFloat(steps)
+                eightStep(CGPoint(x:x,y:1.8*sin(x/44)),dt,start:leg==0 && i==1,strength:1)
+                if let spark=motes.first(where:{ $0.root != nil }), let base=spark.root {
+                    far=max(far,abs(spark.p.x-base.x))
+                }
+                if streaking {lit+=1}
+                precondition(journey == nil)
+                if leg>=6 {precondition(streaking, "short return at "+String(hz)+" Hz, leg "+String(leg)+", sample "+String(i))}
+            }
+        }
+        precondition(lit>0 && far>55)
+        for _ in 0..<hz { replayTime+=Double(dt);advance(dt) }
+        precondition(!streaking && motes.isEmpty)
+        for i in 0...hz {
+            let a=CGFloat(i)*dt*8*CGFloat.pi
+            eightStep(CGPoint(x:145*cos(a),y:0),dt,start:i==0)
+        }
+        precondition(streaking && journey == nil)
+    }
+    func testCoast(_ speed:CGFloat, _ lift:Bool) {
+        let dt:CGFloat=1/120
+        for i in 0...40 { eightStep(CGPoint(x:CGFloat(i)*speed,y:314),dt,start:i==0,strength:1) }
+        let target=pen
+        if lift { status(recording:false,touching:false,at:target!,emitting:false) }
+        for _ in 0..<13 { replayTime+=Double(dt); advance(dt) }
+        precondition(pen == target)
+        let past=motes.filter { $0.kind == .filament && $0.p.x > target!.x+12 && $0.v.dx>0 }
+        precondition(speed > 10 ? past.count == 3 : past.isEmpty)
+        for _ in 0..<240 { replayTime+=Double(dt); advance(dt) }
+        precondition(motes.isEmpty && momentum == nil)
+    }
+    func testKindling() {
+        for i in 0...40 {eightStep(CGPoint(x:i*9,y:300),1/120,start:i==0)}
+        let vine=frame()
+        precondition(vine.woody && !vine.ivyPoints.isEmpty)
+        kindleIvy=true
+        let pair=frame()
+        precondition(pair.woody && pair.ivyPoints == vine.ivyPoints && !pair.tube(5).body.isEmpty)
+        precondition(material == .nature && !recording)
+        kindleIvy=false
+        precondition(frame().tube(5).body.isEmpty)
+    }
+}
+for hz in [64,120,240] {
+    for mode in [WandTrailElement.electricity,.nature,.fire] {
+        WandPaintedLight.currentTrail(mode).testThirdLap(hz, mode:mode, hand:hz==120 ? -1 : 1)
+    }
+    WandPaintedLight.currentTrail(.electricity).testFalseCircuits(hz)
+    WandPaintedLight.currentTrail(.electricity).testShortReturn(hz)
+}
+for lift in [false,true] {
+    for speed:CGFloat in [4,22] { WandPaintedLight.currentTrail(.electricity).testCoast(speed,lift) }
+}
+WandPaintedLight.currentTrail(.nature).testKindling()
 
 // V15. Contact lights the tiny fire. Only an actual pointer owner can supply
 // its root. A wandering Mac mouse does not start a second Wand jet.

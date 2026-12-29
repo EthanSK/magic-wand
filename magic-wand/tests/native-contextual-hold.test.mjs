@@ -38,7 +38,15 @@ func log(_ v:Any...) {logged.append(v.map{"\\($0)"}.joined(separator:" "))}
 enum Tap {case cghidEventTap}
 final class CGEvent {var location=CGPoint.zero;init?(source:Int?){ };func post(tap:Tap){}}
 final class Rest {var activated=false;func pointerActivated(){activated=true};func pointerStopped(){activated=false}}
-final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
+final class SwitchAppContext {var switchAppAdjusting=false,isActive=false;var movablePanels:[Int]=[]}
+enum NSWindow {
+ static var hit=0
+ static var lastPoint=CGPoint.zero
+ static func windowNumber(at p:CGPoint,belowWindowWithWindowNumber:Int)->Int {
+  lastPoint=p
+  return hit
+ }
+}
 enum WandResizeCursor {
  static var hit=false
  struct Match { let rawValue:String;let isResize:Bool }
@@ -48,7 +56,9 @@ final class Harness {
  var nativeClicks=WandNativeClicks(),pointerTravel=0.0,counts:[Int64]=[]
  var hasTouchGatedHUDAim=true
  var holdOptions=WandHoldTargetProbe.Options()
- func probeWandPanel(at:CGPoint,token:UUID){}
+ enum Flag {case movableHUD}
+ var debugControlFlags:[Flag:Bool]=[.movableHUD:true]
+ ${method('probeWandPanel')}
  var hasNativeDragging=true,hasHeldScrolling=true,allowsSingleHoldResize=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasPadFreeDoubleClick=true,hasScreenshotTripleClick=true
  // This legacy-ownership fixture keeps the manual experiment off; its active
@@ -150,7 +160,7 @@ final class Harness {
  func postHeldScroll(x:Int32,y:Int32,at:CGPoint?){_ = Self.wheelEvents(x:x,y:y,at:at)}
  func postSustainedScroll(x:Int32,y:Int32,at:CGPoint?){_ = Self.wheelEvents(x:x,y:y,at:at)}
  static func wheelEvents(x:Int32,y:Int32,at:CGPoint?)->[CGEvent]{wheelPairs.append((x,y));return []}
- ${['beginMouseButtonHold','probeHoldTarget','restoreMouseAfterScroll','finishScroll','finishMouseButtonHold','reconcileMouseButtonHold','handleRaw','consumeEarlyScrollIntent','finishHorizontalStrokeIfNeeded'].map(method).join('\n')}
+ ${['beginMouseButtonHold','probeHoldTarget','restoreMouseAfterScroll','finishScroll','finishMouseButtonHold','reconcileMouseButtonHold','pickUpWandPanel','handleRaw','consumeEarlyScrollIntent','finishHorizontalStrokeIfNeeded'].map(method).join('\n')}
 }
 func wait(_ seconds:Double){RunLoop.main.run(until:Date().addingTimeInterval(seconds))}
 func press(_ roles:[String],delay:Double=0,resize:Bool=true)->Harness {
@@ -716,6 +726,83 @@ for delay in [0.12,0.31] {
  h.receiveNativeEdge("0")
  precondition(!h.heldScroll.active && h.buttons==0)
  Harness.simulatedHeader=false; Harness.wheelPairs=[]; Harness.probeDelay=0
+}
+// The hit test runs on the main queue and may complete before or after
+// the first reports. A card must pick up at the actual down location.
+func panelHarness(_ roles:[String]=["AXGroup"])->Harness {
+ let h=touchWand(roles)
+ h.context.movablePanels=[31,42]; NSWindow.hit=42
+ h.deliveryPoint=CGPoint(x:-550,y:175)
+ h.hudSession=true;h.context.isActive=true
+ h.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+ Harness.wheelPairs=[]
+ return h
+}
+for firstMotion in [false,true] {
+ let h=panelHarness(), anchor=h.deliveryPoint!
+ h.receiveNativeEdge("1")
+ if !firstMotion {wait(0.035)}
+ precondition(h.downs==0, "No speculative down from a press")
+ h.deliveryPoint=CGPoint(x:-447,y:225)
+ for _ in 0..<3 {h.handleRaw("10000,2080,0,1")}
+ if firstMotion {
+  precondition(h.downs==0 && h.emitted.isEmpty,"unresolved press")
+  wait(0.035)
+ }
+ precondition(NSWindow.lastPoint==CGPoint(x:anchor.x,y:800-anchor.y))
+ precondition(h.heldScroll.dragging && h.buttons==1 && !h.heldScroll.qualified(now:ProcessInfo.processInfo.systemUptime))
+ precondition(h.downs==1 && h.edges.first?.1==anchor && h.moveOrigins.first==anchor && !h.emitted.isEmpty)
+ precondition(Harness.wheelPairs.isEmpty)
+ h.receiveNativeEdge("0")
+ precondition(h.edges.map{$0.0}==[1,0] && !h.heldScroll.active)
+}
+for kind in ["lift","stale","miss","disabled","cancel","tap","quiet","off-pad"] {
+ let h=panelHarness(["AXScrollArea"])
+ if kind=="disabled" {h.debugControlFlags[.movableHUD]=false}
+ if kind=="miss" {NSWindow.hit=99}
+ if kind=="off-pad" {h.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)}
+ h.receiveNativeEdge("1")
+ if kind != "quiet" && kind != "tap" {for _ in 0..<3 {h.handleRaw("10000,2080,0,1")}}
+ if kind=="lift" {h.pointerInputPolicy.observe("in D4=0:2",at:ProcessInfo.processInfo.systemUptime)}
+ if kind=="stale" {h.context.movablePanels=[31]}
+ if kind=="cancel" {h.finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,released:false)}
+ if kind=="tap" {h.receiveNativeEdge("0")}
+ wait(0.035)
+ precondition(!h.heldScroll.dragging && h.emitted.isEmpty && h.buttons==0,kind)
+ if kind=="tap" {precondition(h.downs==1);continue}
+ precondition(h.downs==0,kind)
+ if kind=="quiet" {
+  h.pickUpWandPanel(dx:2,dy:1,now:ProcessInfo.processInfo.systemUptime)
+  h.pickUpWandPanel(dx:-2,dy:-1,now:ProcessInfo.processInfo.systemUptime)
+  h.receiveNativeEdge("0")
+  precondition(h.downs==1 && h.buttons==0 && h.emitted.isEmpty)
+ } else {h.finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,released:false)}
+}
+for disappearing in [false,true] {
+ let h=panelHarness()
+ h.receiveNativeEdge("1");wait(0.035)
+ precondition(h.heldScroll.confirmedPanel)
+ if disappearing {h.context.movablePanels=[]} else {h.debugControlFlags[.movableHUD]=false}
+ h.pickUpWandPanel(dx:22,dy:0,now:ProcessInfo.processInfo.systemUptime)
+ h.context.movablePanels=[42]; h.debugControlFlags[.movableHUD]=true
+ h.pickUpWandPanel(dx:8,dy:0,now:ProcessInfo.processInfo.systemUptime)
+ h.receiveNativeEdge("0")
+ precondition(h.downs==0 && h.emitted.isEmpty,"no click through a retired HUD")
+}
+// Count 1,1 is intentional for pad-down clicks. A real second-press
+// drag still owns the pointer immediately and bypasses the panel lookup.
+for moving in [false,true] {
+ let h=panelHarness(), t=ProcessInfo.processInfo.systemUptime
+ h.hasScreenshotTripleClick=false
+ h.receiveNativeEdge("1",at:t);wait(0.03);h.receiveNativeEdge("0",at:t+0.12)
+ h.receiveNativeEdge("1",at:t+0.23)
+ precondition(h.buttons==1 && h.heldScroll.hasNativeMouseDrag && !h.heldScroll.probingPanel)
+ if moving {
+  for i in 0..<10 {h.handleRaw("10000,4200,0,1",sampleTime:t+0.23+Double(i)*0.01)}
+  precondition(h.dragMoves>0)
+ }
+ h.receiveNativeEdge("0",at:t+0.35)
+ precondition(h.edges.map{$0.0}==[1,0,1,0] && h.counts==[1,1,1,1] && Harness.wheelPairs.isEmpty)
 }
 // The Mouse identifies the actual card window. A generic AXGroup or
 // a late page result must not make a card scroll. Off-card holds stay put.

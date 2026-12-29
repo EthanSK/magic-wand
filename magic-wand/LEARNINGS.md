@@ -1,5 +1,15 @@
 # Verified lessons
 
+## 2026-12-29 — Check the whole return stroke
+
+Two taps on a touched pad can each carry click count one. Test the
+receiving HUD panel as well as the posted events. Deliver movement both
+before and after the window check. A short return in a back-and-forth
+sweep shortens the following leg too. Replay both legs through the actual
+brush, then stop and start again. At high input rates compare the story's
+progress over time as well as its first visible frame. Several small
+reports can contribute to a single brush sample.
+
 ## 2026-12-29 — Follow one spell through short changes of shape
 
 A one-minute trace with a broad crossing kept activating the spell, but

@@ -18,6 +18,9 @@ final class WandIvy {
     private let atlas: CGImage?
     private let garden = CALayer()
     private let bark = CAShapeLayer(), tendril = CAShapeLayer()
+    private var woody = false
+    private let green = CGColor(srgbRed: 0.104, green: 0.227, blue: 0.041, alpha: 0.90)
+    private let chestnut = CGColor(srgbRed: 0.46, green: 0.25, blue: 0.105, alpha: 0.97)
     private let capacity = 48
     private var shoots = [CALayer]()
     private var visible = 0
@@ -34,7 +37,7 @@ final class WandIvy {
             stem.lineJoin = .round
             garden.addSublayer(stem)
         }
-        bark.strokeColor = CGColor(srgbRed: 0.104, green: 0.227, blue: 0.041, alpha: 0.90)
+        bark.strokeColor = green
         bark.lineWidth = 2.35
         tendril.strokeColor = CGColor(srgbRed: 0.78, green: 0.89, blue: 0.32, alpha: 0.91)
         tendril.lineWidth = 1.02
@@ -95,10 +98,15 @@ final class WandIvy {
     /// Corners come from the trail's existing turn detector. The caller already
     /// disables implicit animations in its transaction for each painted frame.
     func show(points: [CGPoint], turn: [CGPoint], time: Double, below: CALayer, scale: CGFloat,
-              falling: [Airborne] = []) {
+              falling: [Airborne] = [], woody: Bool = false) {
         guard atlas != nil, let world = below.superlayer, time.isFinite,
               points.count > 1 || !falling.isEmpty else { clear(); return }
         if garden.superlayer !== world { world.insertSublayer(garden, below: below) }
+        if self.woody != woody {
+            self.woody = woody
+            bark.strokeColor = woody ? chestnut : green
+            bark.lineWidth = woody ? 3.3 : 2.35
+        }
         if !shown { garden.isHidden = false; shown = true }
         if bark.contentsScale != scale { bark.contentsScale = scale; tendril.contentsScale = scale }
         let oldCount = visible
@@ -160,7 +168,12 @@ final class WandIvy {
                 let t = CGFloat(sample)/CGFloat(count)
                 let twist = sin((walked + size*t)*0.226)*1.07
                 let x = a.x + dx*t, y = a.y + dy*t
-                stem.addLine(to: CGPoint(x: x + nx*twist, y: y + ny*twist))
+                // Ethan wants a streak of real wood in the shaft. Let it
+                // twist just outside the green core, opposite the hot sap,
+                // tapering back into the vine before the aiming tip.
+                let u = walked + size*t
+                let grain = woody ? min(1,(anchorLength-u)/25) * (2.7 + 0.65*sin(u*0.047)) : 0
+                stem.addLine(to: CGPoint(x: x + nx*(twist-grain), y: y + ny*(twist-grain)))
                 thread.addLine(to: CGPoint(x: x - nx*twist, y: y - ny*twist))
             }
             while CGFloat(node)*spacing <= walked+size {

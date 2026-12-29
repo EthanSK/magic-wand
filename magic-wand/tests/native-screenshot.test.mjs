@@ -42,11 +42,11 @@ final class Rest {var parked=false;func pointerActivated(){};func pointerStopped
 final class Controls {var phases:[String]=[];var starts=0;var available=true
  func persistent(_ phase:String,x:Double=0,y:Double=0,mouseX:Double?=nil){phases.append(phase)}
  func screenshotStart()->Bool{starts+=1;return available}}
-final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
+final class SwitchAppContext {var movablePanels:[Int]=[];var switchAppAdjusting=false,isActive=false}
 final class Harness {
  ${circlingFixture}
  struct Capture {var isRecording=false}
- enum CircleFlag {case agentFlowCircling}
+ enum CircleFlag {case agentFlowCircling,movableHUD}
  var debugControlFlags = [CircleFlag.agentFlowCircling:false], recording=Capture()
  var trailAllowed=true, selectedReviewMode:String?, hasPointerPlayback=false
  var refusals:[WandActionBlock]=[]
@@ -144,7 +144,7 @@ final class Harness {
 ${bottom}
 ${follow}
  }}
- ${['setScreenshotActive','screenshotContextChanged','takeScreenshotPointer','screenshotMouseButton','startScreenshotShortcut','superviseScreenshot','checkScreenshot','latchScreenshotIfReady','handleScreenshotRaw','finishScreenshotDrag','endScreenshot','recognizeMouseButtonRecenter','recenterPointer','recordingChanged','manualPointerDuringRecording','deviceFollowChanged','enterPointerMode','postPointerMove','emitPointerMovement','performPointer','handleRaw','consumeEarlyScrollIntent','finishHorizontalStrokeIfNeeded','clearMissingHUD','handleFrame','reconcileMouseButtonHold','scheduleDwell','noteClickGate'].map(method).join('\n')}
+ ${['setScreenshotActive','screenshotContextChanged','takeScreenshotPointer','screenshotMouseButton','startScreenshotShortcut','superviseScreenshot','checkScreenshot','latchScreenshotIfReady','handleScreenshotRaw','finishScreenshotDrag','endScreenshot','recognizeMouseButtonRecenter','recenterPointer','recordingChanged','manualPointerDuringRecording','deviceFollowChanged','enterPointerMode','postPointerMove','emitPointerMovement','performPointer','pickUpWandPanel','handleRaw','consumeEarlyScrollIntent','finishHorizontalStrokeIfNeeded','clearMissingHUD','handleFrame','reconcileMouseButtonHold','scheduleDwell','noteClickGate'].map(method).join('\n')}
 }
 func wait(_ s:Double){RunLoop.main.run(until:Date().addingTimeInterval(s))}
 let move="10000,2680,0,4",heldMove="10000,2680,0,5",still="10000,0,0,4"

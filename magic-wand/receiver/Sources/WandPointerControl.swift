@@ -3699,6 +3699,7 @@ final class WandHeldScroll {
         circle=WandCircularScroll(tuning:tuning)
     }
     func reset(){
+        panelGrip=nil
         lastPage=nil;recentPageSign=0;wheelTicks=0
         directPage=false;clearDirectPage();earlyVertical=false;hasPageTarget=false;lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyScrollIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
     func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){
@@ -3746,10 +3747,48 @@ final class WandHeldScroll {
     /// before the existing tap/hold decision, so a late, cancelled or unknown
     /// answer never flips a hold that is already acting.
     private(set) var resolving=false
+    // Ethan can start pulling a movable HUD card while AppKit is still
+    // identifying the window. Track only where the grab is now relative
+    // to the press. A missed hit, lift or cancelled press owns no motion.
+    private struct PanelGrip {
+        var confirmed=false
+        var window:Int?
+        var x=0,y=0
+    }
+    private var panelGrip:PanelGrip?
+    var probingPanel:Bool {panelGrip != nil && !dragging}
+    var confirmedPanel:Bool {panelGrip?.confirmed == true}
+    var panelWindow:Int? {panelGrip?.window}
+    var retiredPanel:Bool {confirmedPanel && panelWindow==nil}
+    func beginPanelProbe() {
+        guard active,resolving,!dragging else{return}
+        panelGrip=PanelGrip()
+    }
+    func missPanel() {panelGrip=nil}
+    func retirePanel() {panelGrip?.window=nil}
+    func panelStep(dx:Int,dy:Int,allowed:Bool)->(x:Int,y:Int)? {
+        guard active,var grip=panelGrip,!dragging else{return nil}
+        grip.x=allowed ? grip.x+dx:0
+        grip.y=allowed ? grip.y+dy:0
+        panelGrip=grip
+        // Match the existing click tolerance. A still press is a tap, not
+        // a speculative mouse down while a shortcut can still own it.
+        guard grip.confirmed,hypot(Double(grip.x),Double(grip.y))>4 else{return nil}
+        return (grip.x,grip.y)
+    }
     @discardableResult
-    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false,wandPanel:Bool=false)->Bool {
-        let confirmedNativeDrag = !scrollable && (wandPanel || (resizeCursor && hasContextualMouseHold)) && (resolving || self.scrollable)
+    func setTarget(scrollable:Bool,now:Double,confirmedPage:Bool=false,bundleIdentifier:String?=nil,resizeCursor:Bool=false,wandPanel:Bool=false,panelWindow:Int?=nil)->Bool {
+        // AXGroup can win the race with the exact window hit. Promote only
+        // this pending grab, never a committed scroll, banner or other drag.
+        let panel=wandPanel && !hasEarlyScroll && bannerMotion==nil && !confirmedPanel &&
+            (resolving || self.scrollable || probingPanel)
+        let confirmedNativeDrag = !scrollable && (panel || (resizeCursor && hasContextualMouseHold && (resolving || self.scrollable)))
         guard active,((resizeCursor || wandPanel) ? confirmedNativeDrag : resolving),!dragging,!moved,!qualified(now:now) else{return false}
+        if wandPanel {
+            if panelGrip==nil {panelGrip=PanelGrip()}
+            panelGrip?.confirmed=true
+            panelGrip?.window=panelWindow
+        }
         // An unknown target keeps ordinary scrolling, never a speculative flick.
         hasPageTarget=hasContextualMouseHold && scrollable && confirmedPage
         sustained.hasConfirmedPage=hasPageTarget
@@ -3772,6 +3811,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
+        panelGrip=nil
         hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;sustained.reset();dropClick=moved || hasEarlyScroll || now-started>=holdSeconds
         fraction=0;circle.reset();circular=false;return dropClick
     }
