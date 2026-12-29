@@ -319,6 +319,7 @@ extension WandReceiver {
     /// Touch uses the same short-tap timing as the existing mouse recenter.
     /// Startup levels, repeated heartbeats, long holds and other held controls are not taps.
     func handleSenseTouchEvent(_ text:String, at arrival:Double) {
+        let lifted = pointerInputPolicy.confirmedLift(at:arrival)
         guard pointerInputPolicy.observe(text,at:arrival) else{return}
         let eligible=handwriting == nil && !senseRoleRouter.mouseClaimed && hasTouchRecenter && ready && !restoring && !actionPause.paused && !screenshot.ownsPointer &&
             !heldScroll.active && !pointerRouter.mouseButtonHeld && !hudSession
@@ -328,6 +329,13 @@ extension WandReceiver {
             center=touchRecenter.edge(down:current,now:edge,eligible:eligible,touchOnly:hasBetterDoubleTap)
         }
         refreshSenseTouchFollowing()
+        // A light touch is separate from a recenter or click. Require a real
+        // down edge from a fresh, released pad, even when touch-to-move is off.
+        if lifted, pointerInputPolicy.touched == true, pointerInputPolicy.touchEdgeTime != nil,
+           ready, !restoring, !actionPause.paused, !screenshot.ownsPointer, handwriting == nil,
+           !heldScroll.active, !pointerRouter.mouseButtonHeld, !senseRoleRouter.mouseClaimed {
+            (WandPointerEffects.sink as? WandPointerTrail)?.padDown(at:arrival)
+        }
         if center {
             recenterPointer()
             // Recentring is a discrete command; an unheld pad still cannot follow.

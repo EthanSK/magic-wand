@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,writeFileSync,mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
+import {fileURLToPath} from 'node:url';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 
 test('touch double tap recentres once; baseline, heartbeat, hold and paused inputs cannot',{skip:process.platform!=='darwin'},()=>{
- const root=new URL('../receiver/Sources/',import.meta.url).pathname;
+ const root=fileURLToPath(new URL('../receiver/Sources/',import.meta.url));
  const source=readFileSync(root+'WandReceiverSense.swift','utf8');
  const a=source.indexOf('    func handleSenseTouchEvent(');let b=source.indexOf('{',a)+1,depth=1;
  while(depth){if(source[b]==='{')depth++;if(source[b]==='}')depth--;b++;}
@@ -14,6 +15,17 @@ test('touch double tap recentres once; baseline, heartbeat, hold and paused inpu
  const dir=mkdtempSync(join(tmpdir(),'wand-touch-center-'));
  try{
   writeFileSync(join(dir,'main.swift'),`import Foundation
+final class WandPointerTrail: WandPointerFeedback {
+ func move(to point:CGPoint,dragging:Bool,selectionOrigin:CGPoint?){}
+ func endSelection(){}
+ func click(at point:CGPoint,count:Int64,tap:Bool){}
+ func scroll(at point:CGPoint,x:Double,y:Double){}
+ func endScrollFeedback(){}
+ func reset(){}
+ var landings:[Double]=[]
+ func padDown(at time:Double){landings.append(time)}
+}
+
 struct Pause {var paused=false}
 struct Shot {var ownsPointer=false}
 struct Hold {var active=false}
@@ -89,6 +101,27 @@ precondition(!r.recognizeMouseButtonRecenter(down:false,now:6.1))
 precondition(!r.recognizeMouseButtonRecenter(down:true,now:6.2))
 precondition(!r.recognizeMouseButtonRecenter(down:false,now:6.3))
 precondition(r.pendingRecenter==nil,"mouse-button double click is no longer recenter on this Sense")
+// The visual sees a real, recent release-to-contact edge only. No heartbeats,
+// connection baselines, stale reports or gaps should manufacture a touch.
+do {
+ let rig=Rig(), trail=WandPointerTrail()
+ WandPointerEffects.sink=trail
+ rig.pointerInputPolicy.requiresTouch=true;rig.hasTouchRecenter=false
+ func edge(_ n:Int,_ t:Double){
+    rig.handleSenseTouchEvent("in D4="+String(n%2)+":"+String(n)+" t4="+String(100*n),at:t)
+ }
+ edge(1,0);edge(1,1);edge(2,2);edge(5,3)
+ edge(6,4);edge(7,20)
+ precondition(trail.landings.isEmpty)
+ edge(8,21);edge(9,22);edge(9,22.1)
+ rig.actionPause.paused=true;edge(10,23);edge(11,24)
+ rig.actionPause.paused=false;edge(11,25)
+ rig.pointerInputPolicy.touchGateEnabled=false;rig.hudSession=true
+ edge(12,26);edge(13,27)
+ rig.pointerInputPolicy.resetTouch();edge(15,28)
+ precondition(trail.landings == [22,27] && rig.centers==0)
+ WandPointerEffects.sink=nil
+}
 print("PASS")`);
   const built=spawnSync('swiftc',[root+'WandPointerInputPolicy.swift',root+'WandPointerControl.swift',root+'WandRunLoop.swift',join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(built.status,0,built.stderr);

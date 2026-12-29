@@ -1070,12 +1070,17 @@ test('every flag has a dated example and real inputs, including inactive control
  assert.equal(handPose('pad-free-double',1,.42).touch,0);
  assert.equal(handPose('pad-free-double',3,.42).touch,1);
  assert.equal(handPose('upward-aim',3,.42).pitch,84);
+ assert.equal(handPose('pointer-trail',0,0).touch,0);
+ assert.equal(handPose('pointer-trail',0,.25).touch,1);
+ assert.equal(handPose('pointer-trail',0,.25).press,0);
+ assert.match(stories['flow-circling'][5][0],/back and forth/);
  assert.equal(handPose('flow-circling',0,.42).key,'bottom-right');
  for(let step=1;step<stories['flow-circling'].length;step++){
    const poses=Array.from({length:21},(_,i)=>handPose('flow-circling',step,i/20));
    assert(poses.every(p=>p.touch===1&&p.press===0&&!p.key));
    assert(poses.some(p=>p.yaw<0)&&poses.some(p=>p.yaw>0));
-   assert(poses.some(p=>p.pitch<10)&&poses.some(p=>p.pitch>10));
+   if(step===5)assert(poses.every(p=>p.pitch===10));
+   else assert(poses.some(p=>p.pitch<10)&&poses.some(p=>p.pitch>10));
  }
  assert(handPose('flow-circling',4,1).yaw>handPose('flow-circling',1,1).yaw);
  const packet={imuFlags:3,imu:{gx:4,gy:1,gz:-3,ax:0,ay:1,az:0},gyroZero:[1,1,1]};
@@ -1457,16 +1462,17 @@ test('spell stats stay separate from the optional Metal, ivy and transition choi
  const settings={values:{pointerTrail:true,spellStats:true,natureTrail:true,trailTransitions:true,cinematicSpells:true},defaults:{spellStats:false}};
  settings.sessionSupported=settings.sessionSelectable=Object.keys(settings.values);
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
- for(const v of [0,1,8,9,10,11,12,13,14,15,16,0]){
+ for(const v of [0,1,8,9,10,11,12,13,14,15,16,17,0]){
    settings.values.pointerTrailVersion=v;
    const flags=receiverFeatures(actions).flags;
    const card=flags.find(f=>f.id==='spell-stats');
-   if(v>=14)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/changes of direction/);
-   assert.equal(card.state,[0,9,10,11,12,13,14,15,16].includes(v)?'on':'inactive');
+   if(v===17)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/uses circles/);
+   if(v>=14&&v<17)assert.match(flags.find(f=>f.id==='cinematic-spells').note,/changes of direction/);
+   assert.equal(card.state,[0,9,10,11,12,13,14,15,16,17].includes(v)?'on':'inactive');
    assert.equal(card.defaultValue,false);
    assert.ok(card.diagnostic&&card.experiment&&card.large);
    for(const id of ['cinematic-spells','nature-trail','trail-transitions'])
-     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15,16].includes(v)?'on':'inactive');
+     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15,16,17].includes(v)?'on':'inactive');
  }
  settings.values.pointerTrail=false;
  assert.equal(receiverFeatures(actions).flags.find(f=>f.id==='spell-stats').state,'inactive');
@@ -1478,7 +1484,7 @@ test('circling once and casting on the third loop are independent, including aft
  const {stories}=await import('../hardware/xiao-wand-dashboard/film-stories.mjs');
  const values={pointerTrail:true,pointerTrailVersion:0,agentFlowCircling:true,circlingVersion:0,movableHUD:true,natureTrail:true,cinematicSpells:true};
  const settings={defaults:{...values},values,sessionSelectable:Object.keys(values),
-   previews:{agentFlowCircling:{key:'circlingVersion',labels:['Two and a half loops','First clear loop']}}};
+   previews:{agentFlowCircling:{key:'circlingVersion',labels:['Two and a half loops','First clear loop','Circles and repeated sweeps']}}};
  const actions={available:true,connected:true,ready:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
@@ -1496,14 +1502,14 @@ test('circling once and casting on the third loop are independent, including aft
  assert.ok(trail.contradiction.slice(1).every(line=>switchHint(trail).includes(line)));
  assert.match(stories['flow-circling'][1][0],/once/);
  assert.match(stories['cinematic-spells'][1][0],/three times/);
- for(const selected of [true,false,true])for(const v of [0,1,0]){
+ for(const selected of [true,false,true])for(const v of [0,1,2,0]){
    Object.assign(values,{agentFlowCircling:selected,circlingVersion:v,pointerTrail:!selected});
    const row=flag('flow-circling');
    assert(row.version.allowed && row.canToggle && row.large && row.experiment && row.defaultValue);
    assert.equal(row.state,selected?'on':'off');
    assert.equal(row.version.value,v);
-   assert.equal(row.version.choice,v?'V1':'Latest');
-   assert.match(row.processingPath,v?/V1 needs about two and a half matching loops/:/once.*green outline.*another subject/);
+   assert.equal(row.version.choice,v?'V'+v:'Latest');
+   assert.match(row.processingPath,v===1?/V1 needs about two and a half matching loops/:v===2?/V2 needs one loop.*HUD closed/:/once.*sweep.*HUD open.*green outline.*another subject/);
    assert.equal(flag('pointer-trail').selected,!selected);
    assert.equal(values.pointerTrailVersion,0);
  }
@@ -1511,12 +1517,12 @@ test('circling once and casting on the third loop are independent, including aft
  assert.equal(flag('flow-circling').state,'inactive');
  assert(!flag('flow-circling').version.allowed);
  actions.connected=true;
- assert.equal(flag('flow-circling').version.current,'First clear loop');
+ assert.equal(flag('flow-circling').version.current,'Circles and repeated sweeps');
 });
 
-test('Magic Trail keeps its on/off choice through sixteen previews and back to loop spells',async()=>{
+test('Magic Trail keeps its on/off choice through seventeen previews and back to a glint on touch',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns','Loop spells and forked lightning']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns','Loop spells and forked lightning','A glint on touch']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1524,13 +1530,14 @@ test('Magic Trail keeps its on/off choice through sixteen previews and back to l
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(card().processingPath,/storm.*solar system.*forest/);
- assert.match(featureAge('pointer-trail',Date.now(),true).note,/V16.*quick changes/);
- for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,0]){
+ assert.match(featureAge('pointer-trail',Date.now(),true).note,/glint.*V17/);
+ for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
    assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);
    assert.equal(card().processingPath.includes('Two arcs'),v===0);
    if(!v)assert.match(card().processingPath,/bends back.*V11/);
+   if(v===17)assert.match(card().processingPath,/blue glint.*Latest/);
    if(v===16)assert.match(card().processingPath,/circles clear.*changes of direction/);
    if(v===15)assert.match(card().processingPath,/sparks.*aim/);
    if(v===11)assert.match(card().processingPath,/upright/);

@@ -41,6 +41,10 @@ you can read nearby text. It bends away from fast movement in any direction.
 Touch the Wand pad to aim. The fresh end of the blue trail crackles briefly.
 Choose V12 for the taller flame and earlier lightning, or V11 for upright fire.
 
+**Magic Trail V18** adds a glint beside the pointer when your thumb lands
+on the pad. Look for a flick of leaves with the HUD open or a spark while
+recording. Touch alone never clicks. V17 keeps the earlier touch response.
+
 **Magic Trail V17** starts a spell on the third loop around the same spot.
 The first two loops keep the middle clear. Keep circling to build the spell.
 Stop to start over. This works with the microphone on or off. The blue
@@ -61,7 +65,10 @@ V16 or V15 for these worlds.
 The trail stays visible while the next picture loads or if Metal is unavailable.
 
 **Agent Flow circling** starts on in Main. During a live microphone recording,
-circle a subject once with the Wand. Rough ovals and squares count. A green outline and
+circle a subject once with the Wand. Rough ovals and squares count. You
+can also sweep back and forth twice along a line in any direction. Both work
+with the HUD open when the pointer moves. Moving a control or scrolling
+won’t take a screenshot. V2 keeps circles alone outside the HUD. A green outline and
 “Screenshot taken” confirm it. One full larger loop around the same subject
 updates that attachment with Agent Flow 687 or later. A pause ends the gesture.
 The screenshot buttons still work separately. Allow Screen Recording for

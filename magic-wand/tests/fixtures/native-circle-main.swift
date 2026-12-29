@@ -481,7 +481,46 @@ for hz in [60,120,180] {
             precondition(shots.count==1 && (0.90...1.10).contains(shots[0].end))
             precondition(shots[0].box.contains(CGPoint(x:-20,y:-500)))
             precondition(older.count==1 && (2.35...2.85).contains(older[0].end))
+        } else if kind == 4 {
+            precondition(shots.count == 1 && shots[0].end >= 1.5 && older.isEmpty)
+            precondition(regionTest(hz,kind,version:2).isEmpty)
         } else { precondition(shots.isEmpty && older.isEmpty) }
+    }
+}
+
+// A deliberate underline during recording. A single pass and an out-and-back
+// remain ordinary pointing. Slim oscillations never cast the third-loop spell.
+do {
+    let live = WandCircling()
+    for version in [0,1,2,0] {
+        live.configure(enabled:true,version:version)
+        precondition(live.acceptsHUDPointer == (version == 0))
+    }
+    for hz in [30,60,120,208,416] {
+        for angle in [0.0,0.63,Double.pi/2] {
+            for kind in 0..<7 {
+                var pen = WandSubjectLoops(), casts = WandRoughLoops(), prior = WandSubjectLoops(version:2)
+                var hits = [WandSubjectLoops.Region]()
+                for i in 0...4*hz {
+                    let t = Double(i)/Double(hz), a = t*2*Double.pi
+                    var x = 125*cos(a), y = 0.0
+                    if kind == 1 { x += 2*t; y = 6*sin(a)+t }
+                    if kind == 2 { y = 13*sin(2*a) } // shallow eight
+                    if kind == 3 { x = 8*cos(a) }    // jitter
+                    if kind == 4 { x = t*210 }       // one pass
+                    if kind == 5 { x = 125*cos(min(t,1)*2*Double.pi) }
+                    if kind == 6 && i%hz == 0 { pen = WandSubjectLoops() }
+                    let point = CGPoint(x:-530+x*cos(angle)-y*sin(angle),y:207+x*sin(angle)+y*cos(angle))
+                    precondition(casts.move(point,at:t) == nil && prior.move(point,at:t) == nil)
+                    if let region = pen.move(point,at:t) { hits.append(region); pen.confirmed(region) }
+                }
+                if kind <= 1 {
+                    precondition(hits.count == 1 && hits[0].end >= 1.5 && hits[0].end < 2.1)
+                    precondition(hits[0].box.contains(CGPoint(x:-530,y:207)))
+                    precondition(min(hits[0].box.width,hits[0].box.height) >= 38)
+                } else { precondition(hits.isEmpty) }
+            }
+        }
     }
 }
 

@@ -42,10 +42,11 @@ export function handPose(id,i,t){
     default:if(corners.includes(action))p.key=action;
   }
   // The example follows a free pointer. A mouse press would cancel circling.
+  if(id==='pointer-trail'&&action==='touch')return {...p,touch:segment(t,.1,.17)};
   if(id==='flow-circling'){
     if(action==='click')return {...p,touch:0,press:0,key:p.press?SENSE_CONTROL_ROLES.positions.speech:undefined};
     const {end,k}=circlingPose(action,t);
-    return {...p,press:0,yaw:17*k*Math.cos(2*Math.PI*end),pitch:10-9*k*Math.sin(2*Math.PI*end)};
+    return {...p,press:0,yaw:17*k*Math.cos(2*Math.PI*end),pitch:action==='reverse'?10:10-9*k*Math.sin(2*Math.PI*end)};
   }
   if(id==='nearest-hud'){
     p.key='bottom-left';p.pitch=i%2?19+8*u:10+9*u;p.yaw=i%2?6*u:0;

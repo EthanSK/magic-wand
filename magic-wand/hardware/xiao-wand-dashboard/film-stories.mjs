@@ -3,6 +3,7 @@
 // These are examples, never the live setting, measured motion or a saved result.
 export const stories = {
   'pointer-trail': [
+    ['Touch the pad for a glint by the pointer.', 'touch', 'contact'],
     ['Move quickly across the screen.', 'point', 'aim'],
     ['Watch the light follow your path.', 'point', 'aim'],
     ['Slow down to aim at a word.', 'slow', 'aim'],
@@ -30,6 +31,7 @@ export const stories = {
     ['One screenshot joins the recording.', 'slow', 'aim'],
     ['The same area stays quiet.', 'hold', 'aim'],
     ['Widen the loop to update that screenshot.', 'drag', 'aim'],
+    ['Or sweep back and forth twice along another line.', 'reverse', 'aim'],
   ],
   'recording-preview': [
     ['Start recording in Agent Flow.', 'click', 'aim'],

@@ -2,6 +2,7 @@
 // These replays never contact Agent Flow or capture the screen.
 export const circlingFixture = `
  struct CircleSpy {
+   var acceptsHUDPointer = true
    var points = [CGPoint]()
    mutating func post(_ point:CGPoint,at time:Double) { points.append(point) }
    mutating func cancel() { points.removeAll() }

@@ -907,6 +907,20 @@ final class WandPointerTrail {
     private var landedAt = -Double.infinity, leftAt = -Double.infinity, tappedAt = -Double.infinity
     private var meant = true, restUntil = 0.0
     private var cue: WandFlameCue?, cuedAt = -Double.infinity
+    // Ethan wants a subtle response on first touching the pad, including
+    // before the first move. Only a hardware edge can start it. Never let
+    // a stale contact or a visual wake take pointer ownership from the Mac.
+    private var contact: (time:Double, p:CGPoint?)?
+    func padDown(at arrival: Double) {
+        lock.lock(); defer { lock.unlock() }
+        guard stories, mix.touchGlint, allowed, !reducedMotion, selecting == nil,
+              mix.movement > 0 || recording else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now >= arrival, now - arrival < 0.12, now - tappedAt > 0.075,
+              !meant || now - leftAt >= 0.12 else { return }
+        contact = (arrival, nil)
+        send(.plume)
+    }
     // The host has already applied the user's LED brightness, channel mix,
     // fades and cadence. Read its requested red byte, never a second clock.
     // A light sample alone cannot start a recording, wake a trail or move it.
@@ -958,7 +972,7 @@ final class WandPointerTrail {
                 if cue == .lift { cue = nil }
             } else {
                 landedAt = now
-                if !followsMac { prompt(.touch, at: now) }
+                if !mix.touchGlint && !followsMac { prompt(.touch, at: now) }
             }
         }
         if left {
@@ -1058,6 +1072,7 @@ final class WandPointerTrail {
         let catching = stories && configured && !confirmedVoice && burning && !nextPreview && !switched
         confirmedVoice = recording
         if !burning { sparkAt = nil; sparking = false }
+        if !allowed || switched || old != .pointer(recording:burning, hud:self.hud, mix:mix) { contact = nil }
         let changed = switched || self.touching != touching || self.recording != burning
         // A resting thumb can change the sensor state while the physical
         // mouse is painting. Only a real Wand stroke should lift that brush.
@@ -1128,6 +1143,7 @@ final class WandPointerTrail {
     // or scroll that left no movement in the pointer origin history.
     func externalPointer(at time: Double) {
         lock.lock()
+        if let contact, time >= contact.time { self.contact = nil }
         guard let lastInput, time >= lastInput else {
             if desktop { rouse() }
             lock.unlock(); return
@@ -1245,7 +1261,7 @@ final class WandPointerTrail {
         if jet {
             wandPoint = point
             // A click proves the touch, however short, and even if it is posted after the lift.
-            tappedAt = now
+            tappedAt = now; contact = nil
             if !touching { meant = true; restUntil = liftedUntil }
             if !followsMac && plume(at: now) != nil { prompt(.click, at: now) }
             if mix.movement == 0 && plume(at: now) != nil { send(.plume) }
@@ -1288,6 +1304,7 @@ final class WandPointerTrail {
                      travelling: travelling, style:style))
     }
     private func discard() {
+        contact = nil
         forgetRange()
         lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; sparking = false; selecting = nil; redLight = nil; cue = nil
         inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0; painting = false
@@ -1322,7 +1339,7 @@ final class WandPointerTrail {
         lock.lock()
         if anchored { reducedMotion = still }
         posted = false; resting = false; awake = !still && (!inbox.isEmpty || followsMac)
-        if still { inbox.removeAll(); selecting = nil }
+        if still { inbox.removeAll(); selecting = nil; contact = nil }
         let shouldWake = awake
         lock.unlock()
         if anchored { installObservers() }
@@ -1534,7 +1551,7 @@ final class WandPointerTrail {
         let started = CACurrentMediaTime()
         // AppKit answers before the lock, so an input post never waits for it.
         let testing = Self.sampleBounds
-        let at = !testing.isNull || lock.withLock({ followsMac }) ? pointer() : nil
+        let at = !testing.isNull || lock.withLock({ followsMac || (contact != nil && contact?.p == nil) }) ? pointer() : nil
         // Don't leave a second jet over the sample or bridge a stroke across it.
         if let at, testing.contains(at) {
             let entering = !insideSample
@@ -1566,6 +1583,19 @@ final class WandPointerTrail {
         let levels = mix, red = recording, menu = hud
         // The HUD still owns the shape. Only an actual recording can light the wood.
         let kindleIvy = recordingIvy
+        // Sample the exact cursor once on the drawing lane. Don't replay a
+        // delayed touch. The live flame already has a touch response.
+        if let hit = contact {
+            let age = now - hit.time
+            if age > 0.23 || (hit.p == nil && age > 0.12) { contact = nil }
+            else if hit.p == nil, let at {
+                if red && flame != nil {
+                    if cue != .click { cue = .touch; cuedAt = now }
+                    contact = nil
+                } else { contact?.p = at }
+            }
+        }
+        let glint = contact
         // Keep the timer responsive to a touch or mouse handover. Only
         // repaint a settled plume at 30 Hz, with no input delay. A touch or a
         // lift after a long rest still gets every frame while it answers.
@@ -1676,7 +1706,7 @@ final class WandPointerTrail {
                 if !canChange { transfer = nil }
             }
             if let edge = transfer, now - edge.time >= 0.32 { transfer = nil }
-            empty = streams.empty && selectionPath == nil && ignition == nil && transfer == nil
+            empty = streams.empty && selectionPath == nil && ignition == nil && transfer == nil && glint == nil
             if !(empty && blank) {
                 if selection { streams.screens(displays) }
                 var frame = streams.frame(head:head)
@@ -1723,6 +1753,11 @@ final class WandPointerTrail {
                 }
                 frame.selection = selectionPath
                 frame.fireOpacity = fire
+                if let glint, let p = glint.p {
+                    if streams.empty && flame == nil { head = p }
+                    let kind = WandTrailElement.pointer(recording:red, hud:menu, mix:levels)
+                    WandPaintedLight.contact(p, CGFloat((now-glint.time)/0.23), kind, levels, ember:kindleIvy, in:&frame)
+                }
                 if let ignition {
                     let age = CGFloat((now - ignition.start)/0.47)
                     WandPaintedLight.kindling(ignition.p, age, levels.recording, in: &frame)
@@ -7280,6 +7315,36 @@ private extension WandPaintedLight {
                 tear(a,c,2.1*w,into:image.tube(4).body)
                 tear(a,b,w,into:image.tube(5).body)
             }
+        }
+    }
+
+    // A tiny, tapered glint beside the hotspot. The normal click owns
+    // the centre. Use the existing colour, dimming and display layers.
+    static func contact(_ p: CGPoint, _ t: CGFloat, _ kind: WandTrailElement, _ mix: WandTrailMix,
+                        ember: Bool, in image: inout Frame) {
+        let level = kind == .fire ? mix.recording : mix.movement
+        let pulse = (0.25 + 0.75 * ease(t,0,0.16)) * (1-ease(t,0.20,1))
+        let light = pulse * sqrt(gain(level))
+        guard light > 0.025 else { return }
+        let lift = ease(t,0,0.9), x = p.x - 9, y = p.y - 3*lift
+        if kind == .electricity {
+            let flick = lift*1.5, line: [(CGPoint,CGFloat)] = [
+                (CGPoint(x:x-2, y:y+6),0.03),
+                (CGPoint(x:x+flick, y:y+1),0.78*light),
+                (CGPoint(x:x-3, y:y-1),0.70*light),
+                (CGPoint(x:x+2, y:y-7),0.03)]
+            image.filament(line, band:0, core:0.38)
+        } else if kind == .nature {
+            let root = CGPoint(x:x+1,y:y+2), bud = CGPoint(x:x-7+3*lift,y:y-3-4*lift)
+            let leafSize = light*sqrt(gain(mix.hud))
+            leaf(root,bud,2.2*leafSize,into:image.tube(3).body)
+            leaf(root,bud,0.34*leafSize,into:image.tube(3).core)
+        }
+        if kind == .fire || ember {
+            let root = CGPoint(x:x,y:y+3), tip = CGPoint(x:x-1+2*lift,y:y-4-5*lift)
+            let heat = ember ? light*0.58*sqrt(gain(mix.recording)) : light
+            tear(root,tip,2*heat,into:image.tube(4).body)
+            tear(root,tip,0.9*heat,into:image.tube(6).body)
         }
     }
 

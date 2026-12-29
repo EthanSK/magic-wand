@@ -2254,6 +2254,81 @@ extension WandPointerTrail {
 }
 WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).exerciseBriefTouch()
 
+// Thumb contact is a small, short visual at the live cursor, never a move
+// or a click. No position is read on the input lane. V17 keeps its old spark.
+extension WandPointerTrail {
+    func contactTest() {
+        var levels = WandTrailMix()
+        levels.touchFlame=true; levels.touchGlint=true; levels.loopCasting=true; levels.natureTrail=true
+        var at = CGPoint(x:150,y:150), reads=0
+        mouseLocation = { [unowned self] in
+            reads += 1; return CGPoint(x:at.x,y:self.displayTop-at.y)
+        }
+        func line(_ held:Bool, fire:Bool=false, menu:Bool=false, allowed:Bool=true){
+            configure(allowed:allowed,recording:fire,touching:held,mix:levels,hud:menu)
+        }
+        func frame(_ n:Int=1) {
+            for _ in 0..<n {
+                replayTime+=1.0/120
+                if !awake && posted {wake()} else if awake {tick()}
+            }
+        }
+        func rest(){line(false);frame(80);precondition(timer == nil && !awake && contact == nil)}
+        line(true);frame();precondition(!posted && !awake && reads==0)
+        rest()
+        line(true);padDown(at:replayTime);precondition(reads==0)
+        frame(10);precondition(contact?.p==at && reads==1 && head==at && !blank)
+        precondition(wandPoint == nil && lastInput == nil && selecting == nil)
+        frame(80);precondition(reads==1 && contact==nil && !awake && timer==nil)
+        line(false);frame(2);line(true);padDown(at:replayTime)
+        precondition(contact == nil, "brief gap")
+        rest()
+        move(to:at,dragging:false);at.x += 90;frame(50)
+        line(true,menu:true);padDown(at:replayTime);frame()
+        precondition(contact?.p==at && head==at && reads==2)
+        click(at:at);precondition(contact == nil)
+        rest()
+        line(true);padDown(at:replayTime);click(at:at)
+        precondition(contact == nil && cue == nil)
+        rest()
+        line(true);padDown(at:replayTime);externalPointer(at:replayTime);frame()
+        precondition(contact == nil && lastInput == nil)
+        rest()
+        line(true,fire:true);padDown(at:replayTime);frame()
+        precondition(contact?.p == at && !blank && !burning)
+        rest()
+        line(true,fire:true);padDown(at:replayTime);move(to:at,dragging:false);frame()
+        precondition(contact == nil && burning && head==at)
+        rest()
+        line(true,fire:true,menu:true);padDown(at:replayTime);frame()
+        precondition(contact?.p==at && !burning && recordingIvy)
+        rest()
+        levels.touchGlint=false;line(true);padDown(at:replayTime);frame()
+        precondition(contact==nil && !awake)
+        rest()
+        levels.touchGlint=true;line(true,allowed:false);padDown(at:replayTime)
+        precondition(contact==nil)
+        line(true);padDown(at:replayTime-1);precondition(contact==nil)
+        reduced=true;padDown(at:replayTime);frame()
+        precondition(contact==nil && !awake)
+        reduced=false;reset()
+
+        for mode in [WandTrailElement.electricity,.nature,.fire] {
+            for age:CGFloat in [0.08,0.3,0.6,1] {
+                var f = WandLightStreams.Frame()
+                WandPaintedLight.contact(at,age,mode,levels,ember:mode == .nature,in:&f)
+                if age==1 {precondition(f.extent.isNull);continue}
+                precondition(!f.extent.isNull && f.extent.maxX < at.x && f.extent.width < 25)
+                precondition(f.sky == nil && f.charge == nil && f.selection == nil)
+                precondition(f.bands[0].isEmpty == (mode != .electricity))
+                precondition(f.bands[3].isEmpty == (mode != .nature))
+                precondition(f.fire[0].isEmpty == (mode == .electricity))
+            }
+        }
+    }
+}
+WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).contactTest()
+
 // Debug previews have no access to the overlay, recogniser or mic state.
 let trial = WandTrailSample()
 let keys = WandTrailSample.choices.compactMap{$0["id"]}

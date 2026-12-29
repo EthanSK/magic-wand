@@ -146,6 +146,84 @@ struct WandRoughLoops {
     }
 }
 
+/// Ethan also points out a line by moving "back and forth" along it.
+/// Screenshot recognition only. The spell engine still sees ordinary loops.
+/// Use actual turns in screen coordinates, so a tilted underline works too.
+private struct WandLineSweeps {
+    typealias Sample = WandRoughLoops.Sample
+    typealias Lap = WandRoughLoops.Lap
+    private var path: [Sample] = [], ends = [0], peak = 0
+    private var previous: Lap?
+
+    mutating func move(_ p: CGPoint, at now: Double) -> Lap? {
+        guard p.x.isFinite, p.y.isFinite, now.isFinite else { self = Self(); return nil }
+        if let old = path.last {
+            let dt = now-old.time, d = hypot(p.x-old.p.x,p.y-old.p.y)
+            if dt < 0 || dt > WandRoughLoops.breakInterval || d > 380 || path.count >= 640 {
+                self = Self()
+            } else if dt < 0.008 || d < 2.5 { return nil }
+        }
+        path.append(Sample(p:p,time:now))
+        let start = ends.last!, a = path[start].p, b = path[peak].p
+        let x = b.x-a.x, y = b.y-a.y, span = hypot(x,y)
+        if hypot(p.x-a.x,p.y-a.y) >= span { peak = path.count-1; return nil }
+        // A small hook is not a change of direction. Wait until the hand
+        // actually heads back, with no hold or timer on click or movement.
+        guard span >= 20, (b.x-p.x)*x+(b.y-p.y)*y >= span*min(24,max(10,span*0.15)) else { return nil }
+        ends.append(peak)
+        peak = path.count-1
+        guard ends.count == 4 else { return nil }
+        defer {
+            ends.removeFirst()
+            let offset = ends[0]
+            path.removeFirst(offset)
+            for i in ends.indices { ends[i] -= offset }
+            peak -= offset
+        }
+        // Three passes with consistent endpoints, speed and rhythm.
+        // A single pass and a plain out-and-back cannot qualify.
+        let lo = path[ends[0]], hi = path[ends[1]]
+        let dx = hi.p.x-lo.p.x, dy = hi.p.y-lo.p.y, width = hypot(dx,dy)
+        guard width >= 44, now-lo.time < 5 else { return nil }
+        let ux = dx/width, uy = dy/width
+        var rect = CGRect(origin:lo.p,size:.zero)
+        var slow = 0.0, fast = Double.infinity
+        for i in 0..<3 {
+            let range = ends[i]...ends[i+1]
+            let left = path[range.lowerBound], right = path[range.upperBound]
+            let dt = right.time-left.time
+            fast = min(fast,dt); slow = max(slow,dt)
+            guard dt >= 0.105, slow < 2.15*fast, range.count >= 5 else { return nil }
+            let ex = right.p.x-left.p.x, ey = right.p.y-left.p.y
+            let reach = hypot(ex,ey), sign: CGFloat = i==1 ? -1:1
+            let turn = right.p, goal = i==1 ? lo.p : hi.p
+            guard reach >= 44, (ex*ux+ey*uy)*sign >= width*0.68, reach <= 1.34*width,
+                  abs((turn.x-goal.x)*uy-(turn.y-goal.y)*ux) <= min(18,0.12*width+1),
+                  hypot(turn.x-goal.x,turn.y-goal.y) < 0.27*width else { return nil }
+            var last: CGFloat = 0, back: CGFloat = 0
+            var low: CGFloat = 0, high: CGFloat = 0, l: CGFloat = 0, h: CGFloat = 0
+            for point in path[range] {
+                rect = rect.union(CGRect(origin:point.p,size:.zero))
+                let rx = point.p.x-left.p.x, ry = point.p.y-left.p.y
+                let along = (rx*ex+ry*ey)/reach, side = (rx*ey-ry*ex)/reach
+                guard abs(side) <= min(20,0.077*width+2.5) else { return nil }
+                back += max(0,last-along); last = along
+                if along < reach*0.5 { low += side; l += 1 } else { high += side; h += 1 }
+            }
+            // A shallow eight has opposite curls within a pass. A small
+            // swirl around a line stays mostly to one side of each pass.
+            guard back < reach*0.16, l>0, h>0 else { return nil }
+            if low*high < 0, min(abs(low/l),abs(high/h)) > 2.5 { return nil }
+        }
+        let box = rect.insetBy(dx:-15*abs(uy),dy:-15*abs(ux))
+        let prior = previous.flatMap { $0.follows(box) && now-$0.end < 1.55 ? $0 : nil }
+        let lap = Lap(box:box,sign:1,start:max(prior?.end ?? lo.time,lo.time),
+                      end:now,count:(prior?.count ?? 0)+1)
+        previous = lap
+        return lap
+    }
+}
+
 struct WandSubjectLoops {
     typealias Sample = WandRoughLoops.Sample
     struct Region {
@@ -154,10 +232,12 @@ struct WandSubjectLoops {
     }
     private var loops = WandRoughLoops()
     private var legacy: DeliberateLoops?
+    private var line: WandLineSweeps?
     private var subject: (frame: CGRect, first: Double, continuous: Bool)?
 
     init(version: Int = 0) {
         if version == 1 { legacy = DeliberateLoops() }
+        if version == 0 { line = WandLineSweeps() }
     }
     mutating func confirmed(_ region: Region) {
         if legacy != nil { legacy?.confirmed(region); return }
@@ -172,7 +252,12 @@ struct WandSubjectLoops {
     }
     mutating func move(_ p: CGPoint, at now: Double) -> Region? {
         if legacy != nil { return legacy?.move(p,at:now) }
-        guard let lap = loops.move(p,at:now) else { return nil }
+        let lap: WandRoughLoops.Lap
+        if let closed = loops.move(p,at:now) {
+            if line != nil { line = WandLineSweeps() }
+            lap = closed
+        } else if let sweep = line?.move(p,at:now) { lap = sweep }
+        else { return nil }
         let frame = lap.box.insetBy(dx:-5,dy:-5).integral
         if let active = subject {
             let old = active.frame, overlap = old.intersection(frame)
@@ -412,6 +497,9 @@ final class WandCircling {
         let shot = live; lock.unlock()
         _ = shot?.close(false)
     }
+    // Only the input lane reads this. V1 and V2 retain the original
+    // exclusion for all HUD sessions, including ordinary pointer travel.
+    var acceptsHUDPointer: Bool { version == 0 }
     func cancel() { configure(enabled:false,version:version) }
     func post(_ p:CGPoint, at time:Double) {
         active = true

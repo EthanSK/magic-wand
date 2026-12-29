@@ -135,9 +135,33 @@ for gate in 0..<6 {
 }
 let widgets=Harness();Harness.events=[]
 widgets.hudSession=true;widgets.hudButtonHeld=true
+widgets.hudActive=true;widgets.recording.isRecording=true;widgets.debugControlFlags[.agentFlowCircling]=true
 widgets.pointerInputPolicy.requiresTouch=true;widgets.pointerInputPolicy.observe("in D4=1:1",at:0)
 _=widgets.queueInterpolatedPointerMove(dx:8,dy:0,now:0);widgets.tickPointerInterpolation(now:0.002)
 precondition(Harness.events.last?.to==p(108),"held widgets HUD does not suppress touch pointing")
+precondition(widgets.circling.points.last == p(108),"actual pointing still counts in a held HUD")
+for block in 0...9 {
+ let live=Harness()
+ live.hudSession=true;live.hudActive=true;live.hudButtonHeld=true
+ live.recording.isRecording=true;live.debugControlFlags[.agentFlowCircling]=true
+ live.emitPointerMovement(from:p(104),to:p(106))
+ live.emitPointerMovement(from:p(106),to:p(106))
+ precondition(live.circling.points == [p(106)])
+ switch block {
+ case 0: live.circling.acceptsHUDPointer=false
+ case 1: live.debugControlFlags[.agentFlowCircling]=false
+ case 2: live.recording.isRecording=false
+ case 3: live.pointerInHUD=true
+ case 4: live.pointerRouter.mouseButtonHeld=true
+ case 5: live.selectedReviewMode="review"
+ case 6: live.hasPointerPlayback=true
+ case 7: live.scrollActive=true
+ case 8: live.trailAllowed=false
+ default: live.buttons=1
+ }
+ live.emitPointerMovement(from:p(106),to:p(108))
+ precondition(live.circling.points.isEmpty,"clip an incomplete gesture on an ineligible event")
+}
 for control in [false,true] {
  let menu=Harness();Harness.events=[]
  menu.hudSession=true;menu.hasPointerDuringHUD=false
@@ -146,6 +170,19 @@ for control in [false,true] {
  menu.pointerInputPolicy.observe("in D4=1:1",at:0)
  _=menu.queueInterpolatedPointerMove(dx:8,dy:0,now:0);menu.tickPointerInterpolation(now:0.002)
  precondition(control ? Harness.events.isEmpty : Harness.events.last?.to==p(108))
+}
+for held in [false,true] {
+ let live=Harness();Harness.events=[]
+ live.recording.isRecording=true;live.debugControlFlags[.agentFlowCircling]=true
+ live.hudActive=true;live.hudSession=true;live.hudButtonHeld=held
+ live.pointerInputPolicy.requiresTouch=true;live.hasPointerOutputInterpolation=false
+ let now=ProcessInfo.processInfo.systemUptime
+ live.pointerInputPolicy.observe("in D4=1:1",at:now)
+ _=live.postPointerMove(dx:8,dy:0,from:p(100))
+ precondition(Harness.events.last?.to==p(108) && live.circling.points==[p(108)])
+ live.pointerInputPolicy.parkedHUD=true;live.pointerInputPolicy.touchAfterRelease=true
+ _=live.postPointerMove(dx:15,dy:0,from:p(108))
+ precondition(Harness.events.count==1 && live.circling.points==[p(108)])
 }
 let touch=Harness();Harness.events=[]
 touch.pointerInputPolicy.requiresTouch=true;touch.pointerInputPolicy.observe("in D4=1:1",at:0)

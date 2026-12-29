@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2026-12-29 — Separate pad contact from pointer travel
+
+The pad can report the same touch for many frames. Check the first
+press after a confirmed lift, a held pad, a late frame and a click at
+the same spot. Only a fresh contact should add the glint. For Agent Flow
+screenshots, replay the actual posted pointer path with the HUD open.
+Changing a control without moving the pointer must leave no trace in
+the next sweep. A single out-and-back is too little evidence.
+
 ## 2026-12-29 — Check the whole return stroke
 
 Two taps on a touched pad can each carry click count one. Test the

@@ -264,17 +264,19 @@ function capture(c,effect,t,id,action){
 
 export function circlingPose(action,t){
   const u=phase(t,.1,.81), expand=action==='drag';
-  return {end:action==='point'?u:action==='click'?0:1+u, k:expand?1+.4*Math.min(1,u*4):1};
+  return {end:action==='reverse'?2*u:action==='point'?u:action==='click'?0:1+u, k:expand?1+.4*Math.min(1,u*4):1};
 }
 
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
   if(id==='flow-circling'){
     const {end,k}=circlingPose(action,t), expand=action==='drag';
-    const path=s=>[235+107*k*Math.cos(2*Math.PI*s),230+52*k*Math.sin(2*Math.PI*s)];
+    const sweep=action==='reverse';
+    const path=s=>[235+107*k*Math.cos(2*Math.PI*s),sweep?248:230+52*k*Math.sin(2*Math.PI*s)];
     c.save();
     c.fillStyle='#e9f8ff'; c.font='600 20px system-ui'; c.textAlign='center';
-    c.fillText('Subject',235,237);
+    c.fillText(sweep?'Another line':'Subject',235,237);
+    if(sweep&&end>1.65){c.strokeStyle='#6bf9ad';c.lineWidth=3;c.strokeRect(122,216,226,56);}
     if(end>0)trail(c,end,path,'#69d5ff',4,Math.max(0,end-0.87));
     if(action==='slow'||(expand&&u>.83)){c.strokeStyle='#6bf9ad';c.lineWidth=3;c.strokeRect(235-113*k,230-58*k,226*k,116*k);}
     pointer(c,...path(end)); c.restore();
@@ -385,6 +387,16 @@ function press(c,effect,t,id,action){
   if(effect==='click'||effect==='contact'){
     const count=action==='triple'?3:action==='double'?2:1;
     if(id==='pointer-trail'){
+      if(action==='touch'){
+        const age=phase(t,.17,.54);
+        if(age>0&&age<1){
+          c.save();c.globalAlpha=1-age;
+          line(c,x+7,y-6,x+15+age*8,y-11,cyan,3);
+          line(c,x+15+age*8,y-11,x+14+age*8,y-6,cyan,2);
+          line(c,x+14+age*8,y-6,x+21+age*8,y-9,cyan,2);c.restore();
+        }
+        pointer(c,x,y);return;
+      }
       // The latest click replaces the previous mark. Leave the middle clear.
       const active=Math.min(count,Math.max(0,Math.floor((t-.17)*2*count)+1));
       if(active===1)pulse(c,x,y,phase(t,.17,.52),5,cyan);

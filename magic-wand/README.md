@@ -199,6 +199,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.128 (339) · Touch the pad for a small glint in Magic Trail. During an Agent Flow recording, circle an area or sweep back and forth twice along a line to add a screenshot.
 - Receiver 1.3.127 (338) · Loop once while recording in Agent Flow for a screenshot. Keep circling to cast on the third loop. Double-click a HUD to reset that screen or drag it straight away. Blue turns throw branching lightning.
 - Receiver 1.3.126 (337) lets you pan in the Wand assembly viewer. Click twice, then hold the third click and move the Wand. Release to go back to your previous tool.
 - Receiver 1.3.125 (336) adds a loop of fire at sharp turns while recording. A brief figure eight keeps your place in a spell. With the HUD open, keep casting to see elephants and giraffes at sunset.
@@ -440,7 +441,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.127 (338) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 29 December 2026.
+Receiver 1.3.128 (339) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 29 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

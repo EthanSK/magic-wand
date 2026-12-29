@@ -1007,7 +1007,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...16).contains(preview)))
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || preview >= 10))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1033,20 +1033,21 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // V10 already had the optional Metal scene, transitions and ivy.
         // Keep all three intact when comparing the two scroll styles.
-        mix.elementScroll = preview == 0 || (11...16).contains(preview)
-        mix.windFlame = preview == 0 || (12...16).contains(preview)
-        mix.freshTrail = preview == 0 || (13...16).contains(preview)
-        mix.wildCasting = preview == 0 || (14...16).contains(preview)
-        mix.touchFlame = preview == 0 || (15...16).contains(preview)
-        mix.prominences = preview == 0 || preview == 16
-        mix.fallingIvy = preview == 0 || preview == 16
-        mix.keepChapter = preview == 0 || preview == 16
-        mix.loopCasting = preview == 0
+        mix.elementScroll = preview == 0 || preview >= 11
+        mix.windFlame = preview == 0 || preview >= 12
+        mix.freshTrail = preview == 0 || preview >= 13
+        mix.wildCasting = preview == 0 || preview >= 14
+        mix.touchFlame = preview == 0 || preview >= 15
+        mix.prominences = preview == 0 || preview >= 16
+        mix.fallingIvy = preview == 0 || preview >= 16
+        mix.keepChapter = preview == 0 || preview >= 16
+        mix.loopCasting = preview == 0 || preview >= 17
+        mix.touchGlint = preview == 0
         let film = settings.sessionNumber(.cinematicVersion, otherwise:0)
         mix.living = mix.freshTrail && (film == 0 || film == 2 || film == 3)
         mix.changingWorlds = mix.touchFlame && (film == 0 || film == 3)
         mix.wildlife = mix.changingWorlds && film == 0
-        if preview == 0 || (10...16).contains(preview) {
+        if preview == 0 || preview >= 10 {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
@@ -3276,9 +3277,13 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let inSample = WandPointerEffects.inPreview(newPoint)
             if !inSample, debugControlFlags[.agentFlowCircling] == true, recording.isRecording, trailAllowed,
                buttons == 0, !pointerRouter.mouseButtonHeld, !heldScroll.active, !scrollActive,
-               !hudSession, !hudButtonHeld, !hudActive, selectedReviewMode == nil, handwriting == nil,
-               !hasPointerPlayback, newPoint != point {
-                circling.post(newPoint,at:ProcessInfo.processInfo.systemUptime)
+               !pointerInHUD, (circling.acceptsHUDPointer || (!hudSession && !hudButtonHeld && !hudActive)),
+               selectedReviewMode == nil, handwriting == nil,
+               !hasPointerPlayback {
+                // A held HUD can still post ordinary pointer travel. Never
+                // feed aim-only packets, a control adjustment, or cached deltas.
+                if newPoint != point { circling.post(newPoint,at:ProcessInfo.processInfo.systemUptime) }
+                else if !circling.acceptsHUDPointer { circling.cancel() }
             } else { circling.cancel() }
             if !inSample && !screenshot.ownsPointer && newPoint != point {
                 // A second down alone can still be a double click. Wait for
