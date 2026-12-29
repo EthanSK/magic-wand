@@ -189,3 +189,78 @@ test('toolbar shortcuts work without intercepting form typing or button arrows',
     else globalThis.window = previousWindow;
   }
 });
+
+// Include the implicit loss of capture after each click, as in a real browser.
+function mouseSession(input, run) {
+  const previous = globalThis.window, handlers = new Map();
+  const canvas = { addEventListener: (type, cb) => handlers.set(type, cb), focus() {}, setPointerCapture() {} };
+  globalThis.window = { addEventListener: (type, cb) => handlers.set('window:' + type, cb) };
+  try {
+    bindFreeViewControls({ canvas, input, height: () => 600, wheel: () => false, render() {} });
+    const send = (type, timeStamp, extra = {}) => handlers.get(type)({
+      pointerId: 1, pointerType: 'mouse', button: 0, clientX: 50, clientY: 30, timeStamp,
+      preventDefault() {}, ...extra,
+    });
+    const click = (t, extra) => {
+      send('pointerdown', t, extra);
+      send('pointerup', t + 40, extra);
+      send('lostpointercapture', t + 40, extra);
+    };
+    run(send, click);
+  } finally {
+    if (previous === undefined) delete globalThis.window;
+    else globalThis.window = previous;
+  }
+}
+
+test('hold the third click to pan in the screen plane until release, even from Zoom', () => {
+  for (const mode of ['turn', 'zoom']) {
+    const input = view();
+    input.turn(88, 412);
+    input.setMode(mode);
+    const before = input.snapshot();
+    mouseSession(input, (send, click) => {
+      click(0);
+      click(150, { clientX: 52 });
+      send('pointerdown', 300);
+      send('pointermove', 1800, { clientX: 105, clientY: 75 });
+      assert.equal(input.mode, mode);
+      assert.deepEqual(input.snapshot().rotation, before.rotation);
+      assert.equal(input.distance, before.distance);
+      const expected = view();
+      expected.restore(before);
+      expected.move(55, 45, 600);
+      vectorNear(input.target, expected.target);
+      send('pointerup', 2000);
+      send('pointermove', 2050);
+      vectorNear(input.target, expected.target);
+      send('pointerdown', 2100);
+      assert.equal(input.pointers.get(1).dragMode, mode);
+      send('pointermove', 2200, { clientY: 75 });
+      vectorNear(input.target, expected.target);
+      assert.notDeepEqual(input.snapshot(), expected.snapshot());
+    });
+  }
+});
+
+test('a drag, interruption, modifier or unrelated click breaks the triple-click sequence', () => {
+  for (const reason of ['slow', 'far', 'drag', 'touch', 'right', 'shift', 'blur', 'wheel', 'pointercancel', 'lostpointercapture']) {
+    const input = view();
+    mouseSession(input, (send, click) => {
+      click(0);
+      if (reason === 'drag' || reason === 'pointercancel' || reason === 'lostpointercapture') {
+        send('pointerdown', 120);
+        if (reason === 'drag') {
+          send('pointermove', 160, { clientY: 80 });
+          send('pointerup', 180);
+        } else send(reason, 180);
+      } else {
+        click(120, { touch: {pointerType: 'touch'}, right: {button: 2}, shift: {shiftKey: true} }[reason]);
+        if (reason === 'blur') send('window:blur', 180);
+        if (reason === 'wheel') send('wheel', 180);
+      }
+      send('pointerdown', reason === 'slow' ? 950 : 300, { clientX: reason === 'far' ? 135 : 50 });
+      assert.equal(input.pointers.get(1).dragMode, 'turn', reason);
+    });
+  }
+});

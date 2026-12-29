@@ -53,5 +53,10 @@
     "id": "viewer-play-from-detail",
     "status": "active",
     "text": "Play and dragging the timeline must show real assembly movement from the key detail view. Keep the selected revision and component. Test the transport at the ends and across view changes."
+  },
+  {
+    "id": "viewer-triple-pan",
+    "status": "active",
+    "text": "In the shared 3D viewer, let two left clicks followed by a held third click pan across the screen. Restore the usual drag on release."
   }
 ]

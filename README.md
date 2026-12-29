@@ -14,7 +14,7 @@ The current [carbon-rod holder test prototype](magic-wand/hardware/carbon-rod-ho
 
 ## Magic Wand extensions
 
-[Keyboard mount](magic-wand/hardware/carbon-rod-holders-r143-keyboard-mount/) · An unprinted concept for pointing and typing with a compact Apple keyboard on your lap. The design notes cover the fit, the moving joint and the first physical tests.
+[Keyboard mount](magic-wand/hardware/carbon-rod-holders-r144-left-keyboard/) · An unprinted concept for pointing and typing with a compact Apple keyboard on your lap. The design notes cover the fit, the moving joint and the first physical tests.
 
 ## Development
 

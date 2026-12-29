@@ -17,6 +17,10 @@ VIEWER = HARDWARE / 'carbon-rod-holders' / 'assembly'
 GUIDE = HARDWARE / 'carbon-rod-holders-r57-pin-hinge' / 'exports' / 'assembly-guide.json'
 # Pin the public runtime to the checked R57 release. Local viewer experiments stay local.
 RUNTIME_REV = '7fc0b0c4b328626401544a4ce7c42bf1b9709f0c'
+# Ship only the reviewed shared drag controls with R57. Pin the Git blob for
+# free-view-controls.mjs so local experiments cannot change the public toolbar.
+CONTROLS = HARDWARE / 'printed-loop-wand/preview/free-view-controls.mjs'
+CONTROLS_BLOB = '5bfa81043b4801fd658031f5afa5907958113e90'
 IMPORT = re.compile(r'''(\b(?:from|import)\s*)(['"])(\.\.?/[^'"\n]+)\2''')
 ASSET = re.compile(r'''new URL\(\s*['"](\.\.?/[^'"\n]+\.stl)['"]\s*,\s*import\.meta\.url\)''')
 HTML_REFERENCE = re.compile(r'''((?:href|src)=")([^"\n]+\.(?:css|mjs|svg))(")''')
@@ -36,6 +40,8 @@ def relative_url(origin: Path, target: Path) -> str:
 
 
 def runtime_source(path: Path) -> bytes:
+    if path == CONTROLS:
+        return subprocess.check_output(['git', 'cat-file', 'blob', CONTROLS_BLOB], cwd=REPOSITORY)
     return subprocess.check_output(
         ['git', 'show', f'{RUNTIME_REV}:{path.relative_to(REPOSITORY).as_posix()}'], cwd=REPOSITORY,
     )

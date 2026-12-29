@@ -11,8 +11,12 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
-GUIDE = HERE / "exports/assembly-guide.json"
+sys.path.insert(0, str(HERE))
+from keyboard_profile import current, original
+GUIDE = current.output / 'assembly-guide.json'
 WEBSITE = HERE.parents[2] / "docs/extensions"
+if current != original:
+    WEBSITE /= current.revision.lower()
 SCENE = bpy.context.scene
 
 
@@ -109,7 +113,7 @@ def studio() -> bpy.types.Object:
     SCENE.collection.objects.link(camera)
     SCENE.camera = camera
     lens.type, lens.clip_end = "ORTHO", 5000.
-    camera.rotation_euler = (-Vector((.55, -1.1, 1.22))).to_track_quat("-Z", "Y").to_euler()
+    camera.rotation_euler = (-Vector((current.hand * .55, -1.1, 1.22))).to_track_quat("-Z", "Y").to_euler()
     return camera
 
 

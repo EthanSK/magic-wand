@@ -37,11 +37,13 @@ import trimesh
 
 HERE = Path(__file__).resolve().parent
 H = HERE.parent
-OUT = HERE / 'exports'
+from keyboard_profile import current, original
+OUT = current.output
+HAND = current.hand
 sys.path.insert(0, str(H.parents[1] / '.agents/skills/magic-wand-print-design/scripts'))
 from development_mark import variant
 
-AUTHOR, REVISION = 'OPUS5.6', 'R143'
+AUTHOR, REVISION = current.mark, current.revision
 M, C = mf.Manifold, mf.CrossSection
 BUILD = 'development'       # 'manufacturer' leaves the credit off both parts
 
@@ -177,7 +179,9 @@ def clip():
     # An opening behind the port, for a charging lead with room to spare. The
     # pointed end is its ceiling during the print.
     low, high = .3, REAR - .8
-    a, b, mid = PORT[0] - 8.5, PORT[0] + 8.5, (low + high) / 2.
+    # Build the cantilevers in print order. Offset the cut before reflecting
+    # the clip so the port stays fixed on the keyboard. — GPT-6.3 Astra
+    a, b, mid = HAND * PORT[0] - 8.5, HAND * PORT[0] + 8.5, (low + high) / 2.
     port = C([[(b, low), (b, high), (a, high), (a - (high - low) / 2., mid), (a, low)]])
     port = port if port.area() > 0 else C([[(a, low), (a - (high - low) / 2., mid), (a, high), (b, high), (b, low)]])
     port = port.offset(-1., mf.JoinType.Round, circular_segments=32).offset(1., mf.JoinType.Round, circular_segments=32)
@@ -273,6 +277,8 @@ def hook():
 def seated():
     """The mount as it sits on the keyboard with the ball in place. — Claude Opus 5.6"""
     body = clip() + tines() + socket() + hook()
+    if HAND < 0:
+        body = body.mirror((1., 0., 0.))
     # The credit goes on the underside of the tongue's end, away from every contact and root.
     down = np.array([[1., 0., 0., 0.], [0., -1., 0., 0.], [0., 0., -1., 0.]])
     body = variant(body.transform(down), build=BUILD, label=f'{AUTHOR} {REVISION}',
@@ -326,7 +332,7 @@ def flex(points, tongue=0., jaws=0.):
     out = p.copy()
     out[low, 2] += tongue * tongue_lift(p[low, 1])
     local = p[:, 1:] - PIVOT[1:]
-    ring = (p[:, 0] > -JAW - .05) & (p[:, 2] > TOP + .9) & (np.hypot(*local.T) < RING + SPRING + .05)
+    ring = (HAND * p[:, 0] > -JAW - .05) & (p[:, 2] > TOP + .9) & (np.hypot(*local.T) < RING + SPRING + .05)
     side = np.where(local[ring, 0] < 0., -1., 1.)
     shift = MOVE(np.c_[local[ring, 0] * side, local[ring, 1]]) * jaws
     out[ring, 1] += shift[:, 0] * side
@@ -365,7 +371,7 @@ def wand_ball():
     for end in (-1., 1.):
         lead = M.cylinder(1.2, FREE + 1., FREE - .2, 96).rotate((90. * end, 0., 0.)).translate((0., end * (LONG / 2. + .02), LIFT))
         body -= lead
-    for x, label, pitch in ((-1., AUTHOR, .68), (1., REVISION, .8)):
+    for x, label, pitch in ((-1., original.mark, .68), (1., original.revision, .8)):
         # Turn each cheek to face up, mark it, and turn it back.
         face = np.array([[0., x, 0., 0.], [0., 0., 1., 0.], [x, 0., 0., 0.]])
         back = np.linalg.inv(np.vstack([face, [0., 0., 0., 1.]]))[:3]
@@ -375,7 +381,9 @@ def wand_ball():
 
 
 # Print poses. The mount stands on its right-hand side. — Claude Opus 5.6
-PRINT_MOUNT = np.array([[0., 1., 0., 0.], [0., 0., -1., 0.], [-1., 0., 0., HALF]])
+# Roll onto the handle side. This keeps the hook above the shelf and the
+# port roof self-supporting. Reverse both axes to preserve winding.
+PRINT_MOUNT = np.array([[0., HAND, 0., 0.], [0., 0., -1., 0.], [-HAND, 0., 0., HALF]])
 PRINT_BALL = np.array([[1., 0., 0., 0.], [0., 1., 0., 0.], [0., 0., 1., BALL * np.sqrt(.5)]])
 
 

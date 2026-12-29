@@ -7,7 +7,7 @@ See the scope for Sunny Whang’s contributions and third-party material.
 
 ## Carbon rod extensions
 
-[Keyboard mount](../magic-wand/hardware/carbon-rod-holders-r143-keyboard-mount/) · The two-key Wand clips to the top of a compact Apple keyboard. Includes the editable design, prototype plate and an illustrated guide. Physical fit is untested.
+[Keyboard mount](../magic-wand/hardware/carbon-rod-holders-r144-left-keyboard/) · The two-key Wand clips to the top of a compact Apple keyboard. Includes the editable design, prototype plate and an illustrated guide. Physical fit is untested.
 
 ## Printed loop wands
 

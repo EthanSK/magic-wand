@@ -13,5 +13,10 @@
     "id": "keyboard-split-ball",
     "status": "candidate",
     "text": "Try a slide-on Wand attachment and a push-fit ball joint with gaps in the socket so it can flex. Check that it holds position when released and still moves smoothly enough for fine pointing."
+  },
+  {
+    "id": "keyboard-left-rest",
+    "status": "active",
+    "text": "Place the handle and keys on the left of the pivot. Let the Wand swing left onto a rest parallel to the top edge of the keyboard."
   }
 ]

@@ -26,13 +26,15 @@ import mount143 as model
 
 HERE = Path(__file__).resolve().parent
 H = HERE.parent
-OUT = HERE / 'exports'
+from keyboard_profile import current
+OUT = current.output
+HAND = current.hand
 SHAPES = OUT / 'guide'
 NEW = OUT / 'assembly-guide.json'
 ASSEMBLY = H / 'carbon-rod-holders/assembly'
 [PRIOR] = H.glob('carbon-rod-holders-r142-*/exports/assembly-guide.json')
-REVISION = 'R143'
-LABEL = f'{REVISION} · Keyboard mount'
+REVISION = current.revision
+LABEL = f'{REVISION} · Keyboard mount' + (' · Left rest' if HAND < 0 else '')
 sys.path.append(str(ASSEMBLY))
 from register_assembly import register_assembly
 
@@ -77,11 +79,14 @@ SCENE = spin('x', LAP)
 def held(turn, tilt=0., up=0., beside=(0., 0.)):
     """Where the ball puts the Wand, from R142 rod coordinates to clip coordinates.
 
-    turn 0 lies along the back edge with the buttons on the right. A positive turn
+    Turn 0 parks parallel to the rear edge on the chosen side. A positive turn
     swings the tip away from you. A positive tilt raises the tip. — Claude Opus 5.6
     """
     seat = shift(*(PIVOT + [*beside, up]))
-    return seat @ spin('z', turn) @ spin('y', -tilt) @ spin('z', -90.) @ shift(0., -model.WAND_Y, model.LIFT)
+    # Rotate the complete fitted Wand, including the sleeve. Reflecting it
+    # would swap the controls and produce a backwards key carrier.
+    heading = turn if HAND > 0 else 180. - turn
+    return seat @ spin('z', heading) @ spin('y', -tilt) @ spin('z', -90.) @ shift(0., -model.WAND_Y, model.LIFT)
 
 
 def flat12(m, digits=5):
@@ -177,7 +182,7 @@ def swing(points):
 
 def box(lo, hi):
     """A camera box around a clip-coordinate region, in the scene. — Claude Opus 5.6"""
-    ends = np.array([[x, y, z, 1.] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ SCENE.T
+    ends = np.array([[HAND * x, y, z, 1.] for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]) @ SCENE.T
     return [np.round(ends[:, :3].min(0), 1).tolist(), np.round(ends[:, :3].max(0), 1).tolist()]
 
 
@@ -271,7 +276,7 @@ def keyboard(doc, mount):
         up = 9.5 * t / .35 if t < .35 else 9.5 + 95. * part(t, .35, 1.)
         free_hand = part(t, .4, 1.)
         lift.append(frame(shape=bend(jaws=opening(up)),
-                          rod=held(AIM + 22. * free_hand, TIP + 7. * free_hand, up, (24. * free_hand, 26. * free_hand))))
+                          rod=held(AIM + 22. * free_hand, TIP + 7. * free_hand, up, (HAND * 24. * free_hand, 26. * free_hand))))
 
     def step(title, caption, seconds, samples, start, end=None):
         out = dict(title=title, caption=caption, duration=seconds, samples=samples, frameBounds=start)
@@ -285,7 +290,9 @@ def keyboard(doc, mount):
              'then refit the plug.', 6.5, fit, TAIL_BOX),
         step('Press the ball into the socket', 'Turn the tail towards you so it misses the hook. Press the ball down between the jaws.',
              4., press, TAIL_BOX, JOINT_BOX),
-        step('Rest the Wand to type', 'Swing the tail under the hook. The hook is there to hold the Wand while you type.', 3., park, JOINT_BOX, WHOLE_BOX),
+        step('Rest the Wand to type', 'Swing the tail under the hook. The hook is there to hold the Wand while you type.' if HAND > 0 else
+             'Swing the handle to the left until the Wand lines up with the top edge. Slip the tail under the hook on the right.',
+             3., park, JOINT_BOX, WHOLE_BOX),
         step('Turn the Wand to point', 'Raise the grip slightly and swing the tail towards you. The ball lets you turn and tilt the Wand.',
              6., turn, WHOLE_BOX, AIM_BOX),
         step('Lift the Wand out', 'Hold the keyboard and pull the Wand straight up. The ball stays on the Wand.', 4., lift, AIM_BOX, FREE_BOX),
@@ -294,13 +301,13 @@ def keyboard(doc, mount):
     doc['modules']['keyboard'] = dict(
         label='Keyboard mount', status='Concept · Unprinted',
         note='The keyboard is a reference shape. Check the space behind F6 and F7, the port and the thickness on yours before printing.',
-        stagedActors=True, annotationsByStep=True, frameBounds=WHOLE_BOX, rotation=[.93, 0., .42],
+        stagedActors=True, annotationsByStep=True, frameBounds=WHOLE_BOX, rotation=[.93, 0., HAND * .42],
         # Finished poses for still pictures, as [step, sample].
         stills=dict(park=[titles.index('Rest the Wand to type'), len(park) - 1], aim=[titles.index('Turn the Wand to point'), len(turn) - 1]),
         annotations=[
             dict(side='right', actor='mount', point=[model.PITCH, -4.6, model.REAR + 1.], step=titles[0], title='Points sit between the keys'),
             dict(side='left', actor='mount', point=[-26., -38., 0.], step=titles[0], title='Springy tongue grips underneath'),
-            dict(side='left', actor='mount', point=[-55., PIVOT[1], model.RAIL + 6.8], step='Rest the Wand to type', title='Hook holds the tail'),
+            dict(side='left' if HAND > 0 else 'right', actor='mount', point=[HAND * -55., PIVOT[1], model.RAIL + 6.8], step='Rest the Wand to type', title='Hook holds the tail'),
         ],
         actors=actors, steps=steps)
     doc['print_components']['keyboard'] = ['Keyboard_Mount', 'Wand_Ball']
@@ -400,8 +407,8 @@ def build():
     assert not result["wand_hits"], result["wand_hits"]
     NEW.write_text(json.dumps(doc, separators=(',', ':'), allow_nan=False) + '\n')
     shown = json.loads(subprocess.check_output(['node', HERE / 'verify143.mjs', PRIOR, NEW], text=True, stderr=subprocess.DEVNULL))
-    write(OUT / 'geometry143.json', dict(
-        revision=REVISION, physical_fit_verified=False, designed_by='Claude Opus 5.6', guide=sha(NEW), parts=parts,
+    write(current.geometry, dict(
+        revision=REVISION, physical_fit_verified=False, designed_by=current.designer, guide=sha(NEW), parts=parts,
         assumed_keyboard_mm=dict(width=model.WIDE, depth=model.DEEP, front=model.FRONT, rear=model.REAR, key_pitch=model.PITCH,
                                  key_gap=model.GAP, deck_behind_f_keys=model.LEDGE, cap_height=model.RISE,
                                  f6_f7_gap_right_of_centre=model.CENTRE, port_height=model.PORT[1], plug=model.PLUG),
@@ -410,11 +417,11 @@ def build():
 
 
 def register():
-    assert read(OUT / 'geometry143.json')['guide'] == sha(NEW)
+    assert read(current.geometry)['guide'] == sha(NEW)
     assert all(sha(OUT / k) == v for k, v in read(NEW)['sources']['meshes_sha256'].items())
-    assert read(ASSEMBLY / 'catalog.json')['current'] in ('r142', 'r143')
-    register_assembly(NEW, 'r143', LABEL, make_current=True, group_keys=True)
-    assert read(OUT / 'geometry143.json')['guide'] == sha(NEW)
+    assert read(ASSEMBLY / 'catalog.json')['current'] in (f'r{current.number-1}', REVISION.lower())
+    register_assembly(NEW, REVISION.lower(), LABEL, make_current=True, group_keys=True)
+    assert read(current.geometry)['guide'] == sha(NEW)
 
 
 if __name__ == '__main__':

@@ -15,7 +15,8 @@ from plate131 import checks
 from kit111 import reslice
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "exports"
+from keyboard_profile import current
+OUT = current.output
 PLATE = OUT / "plate"
 LAYOUT = PLATE / "layout.3mf"
 TEMPLATE = HERE.parent / "carbon-rod-holders-r142-round-plug/exports/qualification.3mf"
@@ -41,7 +42,7 @@ def compose(parts: list[Path]) -> Path:
                       (build, "{*}item"), (options.find("assemble"), "assemble_item"), (ranges, "object")]:
         for old in root.findall(tag):
             root.remove(old)
-    pair.put(plate, "plater_name", "R143 · Keyboard mount · Fit test")
+    pair.put(plate, "plater_name", f"{current.revision} · Keyboard mount · Fit test")
     meshes = [trimesh.load_mesh(path) for path in parts]
     assert len(meshes) == 2
     # Keep this one row behind the timelapse tower. A larger revision must be repacked.
@@ -57,7 +58,7 @@ def compose(parts: list[Path]) -> Path:
         position = np.eye(4)
         position[:3, 3] = (cursor - mesh.bounds[0, 0], 124 - mesh.bounds[:, 1].mean(), -mesh.bounds[0, 2])
         cursor += mesh.extents[0] + gap
-        leaf_id, parent_id = str(1430 + 2*index), str(1431 + 2*index)
+        leaf_id, parent_id = str(current.number*10 + 2*index), str(current.number*10 + 2*index + 1)
         owner, part, parent, place, link = map(deepcopy, (obj, skin, group, item, instance))
         leaf, = owner.findall("part")
         for record, metadata, number in [(part, leaf, leaf_id), (parent, owner, parent_id)]:

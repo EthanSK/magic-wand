@@ -2,7 +2,7 @@
 
 **Unprinted concept for the two-key carbon Wand.** Rest a compact Apple Magic Keyboard on your lap, type, then reach over the function row to steer the Wand. The aim is to use a pointer while leaning back, without reaching across a desk or speaking commands.
 
-[Compare typing and pointing](https://ethansk.github.io/magic-wand/#extensions) · [Assembly guide data](exports/assembly-guide.json) · [Prototype plate](exports/plate/layout.3mf) · [Offline slice checks](exports/plate/checks.json)
+[Compare the newer left-facing positions](https://ethansk.github.io/magic-wand/#extensions) · [Assembly guide data](exports/assembly-guide.json) · [Prototype plate](exports/plate/layout.3mf) · [Offline slice checks](exports/plate/checks.json)
 
 ![The Wand resting across the top edge of the keyboard](../../../docs/extensions/park.webp)
 
@@ -17,7 +17,7 @@
 
 The two views use the same full-length Wand and camera. This version parks with the controls on the right. While pointing, the tail sweeps over the keys. In the pictured position the tail reaches the reference keyboard after about 9.5° of upward tilt from level. Check your reach before pushing further.
 
-For a left-facing version, mirror the hook and recheck the sweep, control orientation, port position and print direction. Mirroring the entire clip would also move the charging cutout.
+For the handle on the left, use the [R144 clip](../carbon-rod-holders-r144-left-keyboard/). It moves the hook to the right while keeping the charging opening aligned. Both clips use the same ball sleeve.
 
 ## What to try first
 
@@ -40,7 +40,7 @@ The [compact keyboard dimensions](https://www.classic-phones.com/products/magic-
 
 ## Files and checks
 
-[Open the local assembly](http://127.0.0.1:8849/magic-wand/hardware/carbon-rod-holders/assembly/?version=r143&component=keyboard) after starting `npm run serve:assembly --workspace magic-wand` from the repository root. Select **R143 → Keyboard mount**. The [website comparison](https://ethansk.github.io/magic-wand/#extensions) also works without a local checkout.
+[Open the local assembly](http://127.0.0.1:8849/magic-wand/hardware/carbon-rod-holders/assembly/?version=r143&component=keyboard) after starting `npm run serve:assembly --workspace magic-wand` from the repository root. Select **R143 → Keyboard mount**. The [left-facing website comparison](https://ethansk.github.io/magic-wand/#extensions) also works without a local checkout.
 
 - [Clip and joint](mount143.py) owns the dimensions. [Reference keyboard](keyboard143.py) shares them. [Assembly](design143.py) takes the complete fitted Wand from R142. The [motion report](exports/geometry143.json) records assumed dimensions and sampled clearances. The keycaps, case and charging lead are scenery.
 - The separate [clip](exports/Keyboard_Mount-print.stl) and [ball sleeve](exports/Wand_Ball-print.stl) are the only printed parts for this extension. The clip prints on its right side to keep the springs in the plane of the layers. The ball stands on its flat foot. The editable A1 mini PETG plate uses a 0.4 mm nozzle, 0.2 mm layers and no supports. Keep it separate from the normal Wand kit.

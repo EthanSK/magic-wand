@@ -1,0 +1,184 @@
+{
+  "revision": "R144",
+  "physical_fit_verified": false,
+  "designed_by": "GPT-6.3 Astra",
+  "guide": "09be943a862c44d9ddea11ed5b6b23fe182f4bf7e9978f976e4349dfbf3bd8a8",
+  "parts": {
+    "Keyboard_Mount": {
+      "printed": {
+        "file": "Keyboard_Mount-print.stl",
+        "sha256": "82bb7e79207d79a6ff1f33e04c935d1928833eeb0a83443457ff327ed9d93907",
+        "triangles": 6456,
+        "volume_mm3": 16012.4,
+        "size_mm": [
+          71.78,
+          56.06,
+          89.0
+        ]
+      },
+      "assembly": {
+        "file": "Keyboard_Mount-assembly.stl",
+        "sha256": "fce59bfd96cb269b461d635947508cb5972b2e67d18f06c74b9e2282bc2a34aa",
+        "triangles": 6456,
+        "volume_mm3": 16012.4,
+        "size_mm": [
+          89.0,
+          71.78,
+          56.06
+        ]
+      },
+      "clip_to_print": [
+        [
+          0.0,
+          -1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          -1.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0,
+          29.0
+        ]
+      ]
+    },
+    "Wand_Ball": {
+      "printed": {
+        "file": "Wand_Ball-print.stl",
+        "sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+        "triangles": 10864,
+        "volume_mm3": 4820.6,
+        "size_mm": [
+          16.0,
+          20.0,
+          32.0
+        ]
+      },
+      "assembly": {
+        "file": "Wand_Ball-assembly.stl",
+        "sha256": "15200cfce7daab03498b27749b66ce4a35a3a9bbff932d7171b887584b57292f",
+        "triangles": 10864,
+        "volume_mm3": 4820.6,
+        "size_mm": [
+          16.0,
+          20.0,
+          32.0
+        ]
+      },
+      "ball_to_print": [
+        [
+          1.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          0.0,
+          1.0,
+          5.656854
+        ]
+      ]
+    }
+  },
+  "assumed_keyboard_mm": {
+    "width": 278.9,
+    "depth": 114.9,
+    "front": 4.1,
+    "rear": 10.9,
+    "key_pitch": 19.0,
+    "key_gap": 2.6,
+    "deck_behind_f_keys": 3.0,
+    "cap_height": 1.5,
+    "f6_f7_gap_right_of_centre": 4.75,
+    "port_height": 5.0,
+    "plug": [
+      12.4,
+      7.0
+    ]
+  },
+  "ball_on_rod_y_mm": -155.0,
+  "viewer": {
+    "components": 9,
+    "wand_parts": 66,
+    "poses": 505,
+    "slack_mm": 0.0682
+  },
+  "cap_clearance_mm": 0.5,
+  "lead_clearance_mm": 1.2,
+  "wand_hits": {},
+  "tilt_room": {
+    "20": {
+      "tip_up_deg": 12.5,
+      "stopped_by": [
+        "tube / board"
+      ],
+      "tip_down_deg": 38.0,
+      "then_by": [
+        "grip 1 / lead",
+        "grip 4 / lead",
+        "grip_sleeve / lead"
+      ]
+    },
+    "40": {
+      "tip_up_deg": 10.0,
+      "stopped_by": [
+        "plug_end / board"
+      ],
+      "tip_down_deg": 22.0,
+      "then_by": [
+        "grip 0 / lead",
+        "grip 1 / lead",
+        "grip 2 / lead",
+        "grip 3 / lead",
+        "grip 4 / lead",
+        "grip 5 / lead",
+        "grip_sleeve / lead"
+      ]
+    },
+    "60": {
+      "tip_up_deg": 14.0,
+      "stopped_by": [
+        "tube / board"
+      ],
+      "tip_down_deg": 35.0,
+      "then_by": [
+        "ball / mount"
+      ]
+    },
+    "90": {
+      "tip_up_deg": 16.5,
+      "stopped_by": [
+        "tube / board"
+      ],
+      "tip_down_deg": 33.0,
+      "then_by": [
+        "ball / mount"
+      ]
+    }
+  },
+  "lowest_part_while_typing_mm": 36.4,
+  "caps_top_mm": 12.4,
+  "estimates": {
+    "tongue_grip_N": 6.9,
+    "tongue_stress_MPa": 8.5,
+    "jaw_stiffness_N_per_mm": 6.8,
+    "jaw_peak_stress_MPa": 20.9,
+    "ball_push_or_pull_N": 6.5,
+    "ball_friction_N_mm": 5.4,
+    "wand_overhang_N_mm": 60.8,
+    "hook_load_N": 1.11
+  }
+}

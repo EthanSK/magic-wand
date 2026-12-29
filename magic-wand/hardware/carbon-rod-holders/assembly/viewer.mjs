@@ -109,7 +109,9 @@ function renderAnnotations() {
     line.hidden = dot.hidden = !visible;
     const row = module.annotationsByStep ? stepRows[card.dataset.side]++ : columnIndex;
     const rowY = height * (.24 + row * .27);
-    const cardTop = Math.max(42, Math.min(height - card.offsetHeight - 32, rowY - card.offsetHeight / 2));
+    // Leave the orientation control clear when the keyboard hook is on the right.
+    const top = module.annotationsByStep && card.dataset.side === 'right' ? 96 : 42;
+    const cardTop = Math.max(top, Math.min(height - card.offsetHeight - 32, rowY - card.offsetHeight / 2));
     card.style.top = `${cardTop}px`;
     if (!visible) continue;
     const startX = card.dataset.side === 'left' ? card.offsetLeft + card.offsetWidth : card.offsetLeft;

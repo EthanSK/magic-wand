@@ -1,23 +1,52 @@
 // Shared immediate mouse/touch bindings and view helpers for the accessory
 // viewers. Keep these controls identical across old and current geometry.
 import { installAssemblyControls } from './assembly-controls.mjs?v=playback-host';
+// The Wand sends mouse events. pointerdown.detail is usually zero and click
+// arrives too late to choose a drag, so count completed clicks on this canvas.
+const CLICK_MS = 500;
+const near = (start, event) => Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 8;
+
 export function bindFreeViewControls({ canvas, input, height, width = height, render, wheel, chooseMode, fit, changed = () => {} }) {
+  let clicks = 0, press = null;
+  function resetClicks() { clicks = 0; press = null; }
+
   canvas.addEventListener('pointerdown', event => {
+    const plain = event.pointerType === 'mouse' && event.button === 0 && event.isPrimary !== false &&
+      !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey;
+    if (!plain || !press || press.id !== event.pointerId || event.timeStamp - press.time > CLICK_MS ||
+        !near(press, event)) resetClicks();
+    // Triple-click and hold: Pan belongs only to the held third press.
+    const pan = clicks === 2;
+    if (pan) resetClicks();
+    else if (plain) press = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp };
     if (![0, 1, 2].includes(event.button)) return;
     event.preventDefault();
     canvas.focus({ preventScroll: true });
-    const mode = event.button === 1 || event.button === 2 || event.shiftKey ? 'move' : input.mode;
+    const mode = pan || event.button === 1 || event.button === 2 || event.shiftKey ? 'move' : input.mode;
     input.pointerDown(event.pointerId, event.clientX, event.clientY, mode);
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener('pointermove', event => {
+    if (press?.id === event.pointerId && !near(press, event)) resetClicks();
     if (input.pointerMove(event.pointerId, event.clientX, event.clientY, height(), width())) { changed(); render(); }
   });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(type, event => input.pointerUp(event.pointerId));
+  canvas.addEventListener('pointerup', event => {
+    if (press?.id === event.pointerId && event.button === 0 && near(press, event) &&
+        event.timeStamp - press.time <= CLICK_MS) clicks++;
+    else resetClicks();
+    input.pointerUp(event.pointerId);
+  });
+  for (const type of ['pointercancel', 'lostpointercapture']) canvas.addEventListener(type, event => {
+    // Normal pointerup automatically releases capture after every click.
+    if (type === 'pointercancel' || input.pointers.has(event.pointerId)) resetClicks();
+    input.pointerUp(event.pointerId);
+  });
+  canvas.addEventListener('blur', resetClicks);
   canvas.addEventListener('contextmenu', event => event.preventDefault());
   canvas.addEventListener('auxclick', event => event.preventDefault());
-  window.addEventListener('blur', () => input.cancel());
+  window.addEventListener('blur', () => { resetClicks(); input.cancel(); });
   canvas.addEventListener('wheel', event => {
+    resetClicks();
     const distance = input.distance;
     if (wheel(event)) {
       if (input.distance !== distance && Number.isFinite(event.clientX) && Number.isFinite(event.clientY)) {
@@ -47,6 +76,8 @@ export function bindFreeViewControls({ canvas, input, height, width = height, re
 }
 
 export function installViewTools({ view, input, fit, render, assembly }) {
+  const pan = document.querySelector('[data-mode="move"]');
+  if (pan) pan.title = 'To pan from any mode, click twice, then hold the third click and drag.';
   const reset = document.getElementById('reset');
   reset.parentElement.style.cssText = 'display:grid;grid-template-columns:36px 36px 1fr 1.4fr;gap:6px';
   const frame = document.createElement('button');

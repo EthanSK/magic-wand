@@ -12,6 +12,7 @@ from plate143 import digest, LAYOUT, PLATE, OUT, TEMPLATE, checks
 from audit130 import native_paths, verify118
 from mass104 import count
 from interfaces143 import clearances
+from keyboard_profile import current
 from paths143 import assembly_paths
 
 GRID = checks.GRID
@@ -87,7 +88,7 @@ def audit(work: Path) -> None:
     frame = json.loads(LAYOUT.with_suffix(".frame.json").read_text())
     assert digest(TEMPLATE) == frame["profile_source_sha256"] and digest(LAYOUT) == frame["layout_sha256"]
     names = checks.NAMES = verify118.NAMES = frame["names"]
-    geometry = json.loads((OUT/"geometry143.json").read_text())
+    geometry = json.loads(current.geometry.read_text())
     assert geometry["guide"] == digest(OUT/"assembly-guide.json")
     assert names == list(geometry["parts"])
     for key in names:
