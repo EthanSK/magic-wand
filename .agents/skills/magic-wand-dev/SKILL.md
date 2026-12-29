@@ -106,6 +106,8 @@ Use GPT-6.3 Astra for all user-facing wording in this project unless Ethan speci
 
 ## Gesture and tutorial guidance
 
+User-requested — 2026-12-29. For Ethan’s “one click and drag header”, let any Mac app [mark the existing drag target](../../../magic-wand/WINDOW_DRAG.md). Keep the design and size the user liked. Use the same Drag window headers setting. Check the first press on the title and empty space, adjacent controls, scrolling, resizing and release. Keep the public integration guide, examples and tests in step when the contract changes.
+
 For Drag notifications, keep Ethan’s “flipped and fast enough” correction separate from sensitivity. Preserve the direction and gain tested at the native event boundary in `magic-wand/tests/native-trackpad-scroll.test.mjs`. Check a confirmed banner, a missed hit, reversing mid-flick, the fixed pointer and ordinary Back and Forward independently. A navigation event means the banner path did not run. Do not change direction to tune speed. User-requested — 2026-12-27.
 
 For gestures, “distance establishes whether the movement is intentional”, “direction consistency distinguishes movement from shaking” and “speed determines how strongly to respond”. Use net progress, so wobble cannot accumulate into travel. These are guidelines. Preserve explicit exceptions and existing feature decisions over the general rule. Apply the parts that fit the gesture. For fine text selection, start moving from the current position as soon as direction is clear, without replaying discarded movement or waiting for a timer. User-requested — 2026-12-25.

@@ -3,7 +3,7 @@ import {runInNewContext} from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {featureAge,firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
 import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore,experimentHelp,impactHint} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,6).map(f=>f.id),['pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,7).map(f=>f.id),['header-drag','pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,15).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,16).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['header-drag','pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1139,7 +1139,7 @@ test('each drag and motion exception has a switch with its own default and help'
  const actions={available:true,ready:true,connected:true,pointerPath:'direct',features:{device:'sense',hasContextualMouseHold:true,settings}};
  for(const [key,id] of Object.entries(keys)){
   const flag=()=>receiverFeatures(actions).flags.find(f=>f.id===id);
-  assert.equal(flag().large,!['header-drag','control-drag','beam-drag','early-scroll','elevation-gain'].includes(id));
+  assert.equal(flag().large,!['control-drag','beam-drag','early-scroll','elevation-gain'].includes(id));
   assert(flag().canToggle && flag().processingPath && flag().defaultValue,key);
   assert.equal(flag().selected,true);
   settings.values[key]=false;
@@ -1173,7 +1173,7 @@ test('developer notes reflect explicit feedback independently from ranking and s
 
 test('More remembers demotion order independently of switches, and saved pins ignore previous editions',()=>{
  const flags=receiverFeatures(null).flags;
- const order=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+ const order=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
  assert.deepEqual(movedToMore,order);
  for(const id of order)assert.equal(flags.find(f=>f.id===id).large,false,id);
  for(const bad of [false,true]){
@@ -1189,6 +1189,9 @@ test('More remembers demotion order independently of switches, and saved pins ig
  for(const bad of [null,{},'bad',[],['gone']])assert.deepEqual(pinnedOrder(pins,bad),pins);
  for(const i of [-1,NaN,1.2,pins.length])assert.deepEqual(movePin(pins,0,i),pins);
  assert.equal(flags.find(f=>f.id==='notification-drag').large,true);
+ const header=flags.find(f=>f.id==='header-drag');
+ assert(header.large && header.experiment);
+ assert.match(featureAge('header-drag',Date.now(),true).note,/custom header/);
  assert.deepEqual(flags.filter(f=>f.accessibility).map(f=>f.id).sort(),
   ['beam-drag','control-drag','drag','early-scroll','header-drag','notification-drag','pointer-trail','scroll','single-resize']);
 });
@@ -1331,7 +1334,7 @@ test('new controls start Experimental, independent of their default, rating and 
  const backfill=['held-shortcuts','live-voice','voice-notice','ink-exit','ink-screenshot','ink-reader','ink-history','free-aim'];
  for(const id of backfill)assert(flags.some(f=>f.id===id&&f.large&&f.experiment),id);
  assert.deepEqual(flags.filter(f=>!f.large&&f.experiment).map(f=>f.id),[]);
- assert.equal(flags.filter(f=>!f.large&&!f.experiment&&f.id!=='hud-aim').length,47);
+ assert.equal(flags.filter(f=>!f.large&&!f.experiment&&f.id!=='hud-aim').length,46);
  assert.match(experimentHelp('future-control','Future control','Try it.'),/Future control/);
  for(const f of flags.filter(f=>f.large)) {
    if(['scroll','smoothing','pointer-trail','press-point'].includes(f.id))assert.equal(f.experiment,null);

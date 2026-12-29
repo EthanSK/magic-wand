@@ -1,5 +1,18 @@
 # Verified lessons
 
+## 2026-12-29 — Custom drag targets
+
+Use the direct Accessibility hit. A parent can contain a button, a scroll view
+and a drag area. Reading a marker from the parent could give all three the same
+behaviour. Check the marker with the existing role request so unmarked pages
+need no extra round trip. When an overlay sits above a marked header, use
+the actual AppKit click recipient again during the final check. A transparent
+Wand trail or window manager can cover the screen in the window list and
+still let the click through. Compare the direct AX hit with a read-only
+AppKit point test in the installed target, including a background window.
+For an isolated contextual hold test include
+`docs/sim/espruino.js` as well as the device sources and Receiver.
+
 ## 2026-12-29 — Keep trail previews isolated from spell recognition
 
 Use the same light geometry in a separate clipped layer tree. Omitting the

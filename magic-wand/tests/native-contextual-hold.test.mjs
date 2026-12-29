@@ -90,6 +90,7 @@ final class Harness {
   probes+=1
   if simulatedHeader && headerDeadline != nil {
    precondition(contextual && options.header)
+   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
    return WandHoldTargetProbe(options:options,stop:"header-frame",nativeTitleBar:true)
   }
   if !pageReplies.isEmpty {
@@ -599,6 +600,54 @@ do {
  let body=CGRect(x:4473,y:-772,width:565,height:721)
  let window=CGRect(x:4473,y:-810,width:565,height:759)
  let close=CGRect(x:4486,y:-798,width:12,height:14)
+ // Custom headers are opt-in even inside a scroll view, away from the
+ // traffic lights. Only the actual hit counts, never a matching label.
+ let handle=CGRect(x:4573,y:-600,width:220,height:40)
+ let inside=CGPoint(x:4588,y:-580)
+ // A transparent overlay may precede the window even after a valid hit.
+ let target=WandProbeWindow(owner:12,frame:window,number:123,aboveDesktopApp:false)
+ let layer=WandProbeWindow(owner:13,frame:window,number:456,aboveDesktopApp:true)
+ let cover=WandProbeWindow(owner:13,frame:window,number:789,aboveDesktopApp:false)
+ let moved=WandProbeWindow(owner:12,frame:window.offsetBy(dx:4,dy:0),number:123,aboveDesktopApp:false)
+ let drag=WandHeaderProbe(candidate:target,deadline:ProcessInfo.processInfo.systemUptime+1,nativeStrip:true)
+ // AppKit can need more than 20 ms under a clear overlay. The
+ // original press deadline is the budget and a late reply is dropped.
+ precondition(!drag.confirmsClick { fatalError("never wait on AppKit from its own thread") })
+ let probes=DispatchGroup()
+ DispatchQueue.global().async(group:probes) {
+  precondition(drag.confirmsClick { Thread.sleep(forTimeInterval:0.035);return true })
+  precondition(!drag.confirmsClick { false })
+  let due=WandHeaderProbe(candidate:target,deadline:ProcessInfo.processInfo.systemUptime+0.02,nativeStrip:true)
+  precondition(!due.confirmsClick { Thread.sleep(forTimeInterval:0.035);return true })
+ }
+ while probes.wait(timeout:.now()) != .success { RunLoop.current.run(until:Date(timeIntervalSinceNow:0.005)) }
+ precondition(drag.stillUnderPointer(p,in:[target]) { _ in fatalError("No overlay") })
+ precondition(drag.stillUnderPointer(p,in:[layer,target]) { $0==123 })
+ precondition(!drag.stillUnderPointer(p,in:[layer,target]) { $0==456 })
+ precondition(!drag.stillUnderPointer(p,in:[layer,moved]) { _ in true })
+ precondition(!drag.stillUnderPointer(p,in:[cover,target]) { _ in true })
+ precondition(!drag.stillUnderPointer(p,in:[layer]) { _ in true })
+ let expired=WandHeaderProbe(candidate:target,deadline:0,nativeStrip:true)
+ precondition(!expired.stillUnderPointer(p,in:[target]) { _ in true })
+ let marker="MagicWand.WindowDrag"
+ let logical=CGRect(x:100,y:80,width:565,height:759)
+ let shown=logical.insetBy(dx:2,dy:4)
+ precondition(WandHeaderProbe.sameWindow(shown,frame:logical,marked:true))
+ precondition(!WandHeaderProbe.sameWindow(shown,frame:logical,marked:false))
+ precondition(!WandHeaderProbe.sameWindow(shown.offsetBy(dx:1,dy:0),frame:logical,marked:true))
+ precondition(!WandHeaderProbe.sameWindow(logical.insetBy(dx:6,dy:6),frame:logical,marked:true))
+ precondition(!WandHeaderProbe.sameWindow(logical,frame:shown,marked:true))
+ precondition(WandHeaderProbe.sameWindow(logical,frame:logical,marked:false))
+ precondition(!WandTitleBarHit.contains(inside,window:window,closeButton:close))
+ for role in ["AXHeading","AXGroup","AXStaticText","AXImage","AXButton"] {
+  precondition(WandHeaderProbe.marked(marker,role:role,hit:handle,at:inside))
+  precondition(!WandHeaderProbe.marked(nil,role:role,hit:handle,at:inside))
+  precondition(!WandHeaderProbe.marked(marker+".other",role:role,hit:handle,at:inside))
+  precondition(!WandHeaderProbe.marked(marker,role:role,hit:handle,at:p))
+ }
+ for role in ["AXApplication","AXWindow","AXScrollArea","AXWebArea","AXList","AXSlider","AXScrollBar","AXSplitter"] {
+  precondition(!WandHeaderProbe.marked(marker,role:role,hit:handle,at:inside))
+ }
  precondition(WandHeaderProbe.accepts(role:"AXScrollArea",hit:body,at:p))
  precondition(WandTitleBarHit.contains(p,window:window,closeButton:close))
  for role in ["AXToolbar","AXHeading","AXStaticText","AXWindow","AXGroup"] {
@@ -642,6 +691,30 @@ for enabled in [true,false] {
  precondition(h.buttons==0 && !h.heldScroll.active && h.downs==(enabled ? 1:0))
  Harness.simulatedHeader=false
  Harness.wheelPairs=[]
+}
+// Ethan moves immediately. Recognition of a possible scroll stroke
+// can precede the header reply even when no wheel event has been sent.
+for delay in [0.12,0.31] {
+ let h=touchWand(["AXScrollArea"],delay:delay)
+ h.holdOptions.header=true; Harness.simulatedHeader=true; Harness.wheelPairs=[]
+ h.receiveNativeEdge("1")
+ var provisional=false
+ for _ in 0..<35 {
+  wait(0.011); h.handleRaw("10000,0,2680,1")
+  if h.heldScroll.resolving && h.heldScroll.hasScrollGesture && !h.heldScroll.hasEarlyScroll &&
+     h.heldScroll.wheelTicks==0 { provisional=true }
+ }
+ wait(0.04)
+ precondition(provisional,"exercise immediate movement before the target resolves")
+ if delay<h.heldScroll.holdSeconds {
+  precondition(h.heldScroll.dragging && h.downs==1 && h.buttons==1 && !h.emitted.isEmpty &&
+               Harness.wheelPairs.isEmpty,"a timely confirmed header must own uncommitted motion")
+ } else {
+  precondition(!h.heldScroll.dragging && h.downs==0 && !Harness.wheelPairs.isEmpty,"never steal a late scroll")
+ }
+ h.receiveNativeEdge("0")
+ precondition(!h.heldScroll.active && h.buttons==0)
+ Harness.simulatedHeader=false; Harness.wheelPairs=[]; Harness.probeDelay=0
 }
 // The Mouse identifies the actual card window. A generic AXGroup or
 // a late page result must not make a card scroll. Off-card holds stay put.

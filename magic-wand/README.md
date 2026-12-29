@@ -24,6 +24,8 @@ The website runs the wand’s own device code in your browser, with the Mac side
 
 ## Controls
 
+Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DRAG.md).
+
 <!-- wand:controls -->
 **Speech button** (`D30`) · Speech to text
 
@@ -197,6 +199,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.124 (335) lets you move a window with one hold on a custom header in supported apps. Drag window headers also works on standard title bars.
 - Receiver 1.3.123 (334) adds Try a trail to Debug View. Keep changing direction to discover new worlds. Touch the pad for a small spark while recording. Widen a loop in Agent Flow to update its screenshot.
 - Receiver 1.3.122 (333) keeps circles clear. During an Agent Flow recording, circle a subject about three times to add a screenshot. Change direction quickly for a few seconds to cast a spell. Press once and flick sideways to dismiss a notification.
 - Receiver 1.3.121 (332) keeps your Wands available together. Look for the symbol beside each name in Settings and Debug. The top of the window shows which Wand controls your Mac.
@@ -434,7 +437,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.123 (334) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
+Receiver 1.3.124 (335) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

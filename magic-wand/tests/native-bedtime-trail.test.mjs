@@ -68,7 +68,7 @@ test('bedtime mode stays with the Magic Trail controls in Main and keeps the cho
   const pins=()=>receiverFeatures(actions).flags.filter(f=>f.large).map(f=>f.id);
   const card=()=>receiverFeatures(actions).flags.find(f=>f.id===id);
   const recent=pins().slice(0,pins().indexOf(id)+1);
-  assert.deepEqual(recent,['pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats',id]);
+  assert.deepEqual(recent,['header-drag','pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats',id]);
   const prior=pins().slice(recent.length).reverse();
   assert.deepEqual(pinnedOrder(pins(),prior),[...recent,...prior]);
   assert.deepEqual(card().impact,['Visual']);

@@ -2349,7 +2349,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             ? now + heldScroll.holdSeconds - heldScroll.elapsed(now: now) : nil
         WandProbeWindow.inspect(at:point,on:holdTargetQueue,debug:contextual && options.beam,
                                 notifications:contextual && options.notifications && options.swipeBanners,
-                                tracks:contextual && options.checksTracks) { [weak self] windows in
+                                tracks:contextual && (options.checksTracks || headerDeadline != nil)) { [weak self] windows in
             let started = ProcessInfo.processInfo.systemUptime
             let first=Self.holdTargetProbe(at:point,windows:windows,resize:resize,contextual:contextual,options:options,headerDeadline:headerDeadline)
             // Two Chrome hits timed out before reading any roles. A blank
@@ -2397,8 +2397,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 // Only the touch wand's contextual hold drags where there is no
                 // scroll at all; unknown and older profiles keep scrolling.
                 let drags=self.hasNativeDragging && probe.target.startsNativeDrag(contextual:self.heldScroll.hasContextualMouseHold)
+                // Ethan moves on the first press. A candidate stroke while AX
+                // is resolving has not committed this hold to scrolling.
+                // setTarget also requires an unresolved, unmoved, live press
+                // before the cutoff. Keep real wheel and early swipe output.
                 let headerSafe = !probe.nativeTitleBar || !contextual ||
-                    (self.holdOptions.header && !self.heldScroll.hasScrollGesture && !self.heldScroll.hasEarlyScroll)
+                    (self.holdOptions.header && self.heldScroll.wheelTicks == 0 && !self.heldScroll.hasEarlyScroll)
                 let applied=current && headerSafe && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
                 // Only a confirmed Notification Centre banner can claim this hold.
@@ -2456,9 +2460,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let hitBudget = deadline - ProcessInfo.processInfo.systemUptime
         guard hitBudget > 0 else { return finished("budget") }
         let header = headerDeadline.flatMap { end in
-            WandHeaderProbe.candidate(at: point, windows: windows, deadline: end)
+            WandHeaderProbe.candidate(at: point, windows: windows, deadline: end, roleDeadline: deadline)
         }
-        let timeout = header.map { $0.deadline - ProcessInfo.processInfo.systemUptime } ?? min(0.02,hitBudget)
+        let timeout = header.flatMap { $0.nativeStrip ? $0.deadline - ProcessInfo.processInfo.systemUptime : nil } ?? min(0.02,hitBudget)
         AXUIElementSetMessagingTimeout(application,Float(max(0.001,timeout)))
         var hit:AXUIElement?
         var hitResult=AXUIElementCopyElementAtPosition(application,Float(point.x),Float(point.y),&hit)

@@ -240,7 +240,7 @@ const addedAt=new Map([
 ].flatMap(([seconds,ids])=>ids.split(' ').map(id=>[id,seconds*1000])));
 // Last moved to More first. Keep this separate from the date a flag
 // was introduced, the user's own pinned order and the native defaults.
-export const movedToMore=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','header-drag','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
+export const movedToMore=['hud-aim','native-curve','hud-colours','op1-aim','shot-preview','elevation-gain','resume-hud','sensor-step-limit','early-scroll','single-resize','smooth-page','scroll-smoothing','pad-free-double','scroll-direction-lock','desk-calibration','gyro-rotation','upward-aim','control-drag','beam-drag','output-interpolation','playback','rotation','flick','auto-click'];
 // Ethan wants new features marked Experimental until explicitly accepted.
 // A default, a pin, or a positive rating says nothing about trial status.
 // Keep the pre-trial controls here so even a brand-new ID gets the badge.
@@ -249,7 +249,7 @@ const establishedFlags=new Set((
   // nine trials in those 48 cards. New arrivals in More are still trials.
   'native-curve hud-colours op1-aim shot-preview elevation-gain resume-hud move-hud slow-aim '+
   'pointer-trail press-point hud-aim smoothing scroll early-scroll single-resize scroll-smoothing pad-free-double scroll-direction-lock desk-calibration '+
-  'gyro-rotation upward-aim header-drag control-drag beam-drag playback rotation flick auto-click acceleration native-triple '+
+  'gyro-rotation upward-aim control-drag beam-drag playback rotation flick auto-click acceleration native-triple '+
   'touch drag guide touch-light touch-centre hud-right-click screenshot held-hud-pointer scroll-latch fractional-steps '+
   'circle-shot shot-cursor swap quiet-hold output-interpolation catchup hud-touch rainbow-shot review-axis inversion smooth-page sensor-step-limit'
 ).split(' '));
@@ -333,7 +333,7 @@ export function experimentHelp(id,label,note){
 }
 const accessibility={
   'pointer-trail':'Checks the scroll bar while scrolling to see if the page has reached its limit. If the app doesn’t share a range, the lines keep showing the Wand’s input. No page text or images are read.',
-  'header-drag':'Checks the window around the press, including its title bar and window controls.',
+  'header-drag':'Checks the title bar and any drag area the app marks under the pointer when you press.',
   'control-drag':'Reads the type of control under the pointer. A slider or scroll bar can take priority over the page.',
   'single-resize':'Looks for handles or edges while the Wand checks the resize arrow. Either can start a drag. The Wand doesn’t wait for both answers.',
   'notification-drag':'Checks for a banner or stack under your pointer. If the first check fails, the Receiver checks the banner’s position. Without a confirmed banner, a sideways flick can still navigate the app.',
@@ -360,6 +360,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798505373,'header-drag','You can drag a custom header in apps that mark it for the Wand. The buttons beside it still work.'],
   [1798502783,'notification-drag','A single press and a short sideways flick now drag the banner. V5 sends a swipe without moving the pointer.'],
   [1798505357,'pointer-trail','Touch the pad for a spark and keep aiming with a small flame. Choose V14 to hide the flame on contact.'],
   [1798505356,'cinematic-spells','Keep going past the opening for changing landscapes and waves. V2 keeps the earlier sky.'],
@@ -756,6 +757,7 @@ const decisionHistory=Object.freeze({
     "24 Dec 2026 · Two clicks off the pad worked well. Kept on and moved to More."
   ],
   "header-drag": [
+    "29 Dec 2026 · Apps can mark an existing drag area so the first press moves the window, even above a scrolling page.",
     "23 Dec 2026 · Kept on so holding a window’s title bar still moves the window."
   ],
   "control-drag": [
@@ -887,7 +889,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "rainbowScreenshot": "Off uses your line colour from Settings. Previous strokes keep their original colour.",
   "circleScreenshot": "You can draw an open shape. The screenshot includes everything between the four outermost points.",
   "automaticCalibration": "Checks all three directions while resting. Off keeps your last calibration.",
-  "headerDrag": "On checks the area around the window buttons when the app gives no clearer answer. Off skips that check. Drag speed stays the same.",
+  "headerDrag": "On checks the title bar and any drag area the app marks for the Wand. Off skips both checks. Other drag controls still work.",
   "controlDrag": "Press anywhere on a recognised slider track, including either side of the handle. Hold and move to drag. The app decides how the slider responds. If the Wand can’t identify the control, a hold can still scroll the page. Off checks what’s behind the control. You can still tap and hold the second click to drag.",
   "notificationDrag": "Press the mouse button once over a banner. Keep holding as you flick sideways, then release. The pointer follows your hand for the first four points, then moves three times as far. Your Mac decides whether to dismiss it. Off uses ordinary scrolling. Use Send test notification to practise.",
   "debugBeamDrag": "On lets you drag the beam and pinned card handles with one hold. Off lets the page scroll. The Wand in the sky follows your pointer either way.",
@@ -1096,7 +1098,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist turns as you move. After 40 ms of steady readings, gravity helps correct the angle.',!sense||!rotation||zero?.known!==true),
     flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keeps your aim level when you point towards the ceiling. If you wake it pointing straight up and aim feels off, briefly lower the tip.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
-    flag('header-drag','Drag window headers',facts?.settings?.values?.headerDrag,'Hold once on a window title bar to move the window.',!contextual||facts?.settings?.values?.nativeDragging===false),
+    flag('header-drag','Drag window headers',facts?.settings?.values?.headerDrag,'Hold the mouse button on the title bar or a custom header in a supported app. Move the Wand to drag the window.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('control-drag','Drag sliders and scroll bars',facts?.settings?.values?.controlDrag,'Hold the track or handle to drag a slider or scroll bar inside a page.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('notification-drag','Drag notifications',facts?.settings?.values?.notificationDrag,'Press once and hold over a banner. Flick sideways to drag it away. Turn this off for ordinary scrolling.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('beam-drag','Drag in Debug',facts?.settings?.values?.debugBeamDrag,'Hold over the sky to aim the beam or drag a handle to move a pinned card.',!contextual||facts?.settings?.values?.nativeDragging===false),
@@ -1226,7 +1228,7 @@ export function receiverFeatures(actions,ageMs=0){
     // cards. Keep a manual ordering of the other pins intact.
     if(flag.large){
       const since=addedAt.get(flag.id);
-      if(['notification-drag','spell-stats','cinematic-spells','pointer-trail','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
+      if(['header-drag','notification-drag','spell-stats','cinematic-spells','pointer-trail','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
       if(since>=addedAt.get('landing-aim'))return -since;
       if(['held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'].includes(flag.id))
         return -since;
