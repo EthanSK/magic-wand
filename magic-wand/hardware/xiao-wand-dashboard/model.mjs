@@ -333,7 +333,7 @@ export function experimentHelp(id,label,note){
 }
 const accessibility={
   'pointer-trail':'Checks the scroll bar while scrolling to see if the page has reached its limit. If the app doesn’t share a range, the lines keep showing the Wand’s input. No page text or images are read.',
-  'header-drag':'Checks the title bar and any drag area the app marks under the pointer when you press.',
+  'header-drag':'Hold on a title bar or a custom header and move the Wand. On a Codex tab, move sideways to scroll. To move a tab, tap it, then hold and drag.',
   'control-drag':'Reads the type of control under the pointer. A slider or scroll bar can take priority over the page.',
   'single-resize':'Looks for handles or edges while the Wand checks the resize arrow. Either can start a drag. The Wand doesn’t wait for both answers.',
   'notification-drag':'Checks for a banner or stack under your pointer. If the first check fails, the Receiver checks the banner’s position. Without a confirmed banner, a sideways flick can still navigate the app.',
@@ -342,13 +342,13 @@ const accessibility={
   'scroll':'When you hold the mouse button, the Wand checks what is under the pointer to choose a drag or scroll.',
   'drag':'Checks controls and scroll areas when you press. Once a drag starts, it follows ordinary pointer movement.'
 };
-const revisedPins=new Set(['pointer-trail','flow-circling','move-hud','nature-trail']);
+const revisedPins=new Set(['header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
 // Keep only visible IDs, once each. New pins keep their default slots.
 // This stores presentation order in this viewer, never a receiver setting.
 export function pinnedOrder(ids,saved){
   if(!Array.isArray(saved))return ids.slice();
   // Orders saved before Move the Wand HUD returned to Main lack that
-  // pin. Surface the four revised controls once. The next manual order
+  // pin. Surface the revised controls once. The next manual order
   // includes the returned pin and wins over these suggested positions.
   const earlier=ids.includes('move-hud')&&!saved.includes('move-hud');
   const retained=[...new Set(saved.filter(k=>ids.includes(k)&&!(earlier&&revisedPins.has(k))))],known=new Set(retained);
@@ -365,6 +365,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798583198,'header-drag','Hold and move sideways to scroll through Codex tabs. Tap, then hold and drag to move a tab. A title bar or custom header still takes one press.'],
   [1798582731,'pointer-trail','Touch the pad for a glint beside the pointer, even before you move. Choose V17 for the earlier touch response.'],
   [1798582730,'flow-circling','Sweep back and forth along a line or circle a subject while recording, even with the HUD open. V2 keeps circles alone outside the HUD.'],
   [1798580415,'pointer-trail','Circle a spot three times to cast. Blue lightning forks at turns. Choose V16 to cast with quick changes of direction.'],
@@ -784,6 +785,7 @@ const decisionHistory=Object.freeze({
     "24 Dec 2026 · Two clicks off the pad worked well. Kept on and moved to More."
   ],
   "header-drag": [
+    "29 Dec 2026 · A Codex tab could move on the first hold because the tab row sits in the title bar. One hold now scrolls the row.",
     "29 Dec 2026 · Apps can mark an existing drag area so the first press moves the window, even above a scrolling page.",
     "23 Dec 2026 · Kept on so holding a window’s title bar still moves the window."
   ],
@@ -1279,7 +1281,7 @@ export function receiverFeatures(actions,ageMs=0){
     // cards. Keep a manual ordering of the other pins intact.
     if(flag.large){
       const since=addedAt.get(flag.id);
-      if(revisedPins.has(flag.id)||['header-drag','notification-drag','spell-stats','cinematic-spells','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
+      if(revisedPins.has(flag.id)||['notification-drag','spell-stats','cinematic-spells','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
       if(since>=addedAt.get('landing-aim'))return -since;
       if(['held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'].includes(flag.id))
         return -since;

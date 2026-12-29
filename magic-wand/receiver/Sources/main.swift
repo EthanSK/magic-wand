@@ -2548,9 +2548,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if owner != pid {probe.bundleIdentifier=NSRunningApplication(processIdentifier:owner)?.bundleIdentifier ?? "unknown"}
         } else {probe.recipient=nil}
         var firstRole: String?
-        if let header, owner == pid, header.matches(hit, at: point, role: &firstRole) {
-            probe.nativeTitleBar = true
-            return finished("header-frame")
+        if let header, owner == pid,
+           let match = header.match(hit, at: point, role: &firstRole, bundle: probe.bundleIdentifier) {
+            switch match {
+            case .tabs:
+                return finished("codex-tabs")
+            case .unresolved:
+                return finished("header-unresolved")
+            case .title:
+                probe.nativeTitleBar = true
+                return finished("header-frame")
+            }
         }
         if let role = firstRole, WandHoldTarget.scrollRoles.contains(role) {
             probe.roles = [role]

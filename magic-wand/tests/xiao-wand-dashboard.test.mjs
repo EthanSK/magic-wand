@@ -17,7 +17,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,9).map(f=>f.id),['pointer-trail','flow-circling','move-hud','nature-trail','cinematic-spells','header-drag','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,9).map(f=>f.id),['header-drag','pointer-trail','flow-circling','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
    assert(pins.slice(0,17).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['pointer-trail','flow-circling','move-hud','nature-trail','cinematic-spells','header-drag','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['header-drag','pointer-trail','flow-circling','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1204,7 +1204,7 @@ test('More remembers demotion order independently of switches, and saved pins ig
  assert.equal(flags.find(f=>f.id==='notification-drag').large,true);
  const header=flags.find(f=>f.id==='header-drag');
  assert(header.large && header.experiment);
- assert.match(featureAge('header-drag',Date.now(),true).note,/custom header/);
+ assert.match(featureAge('header-drag',Date.now(),true).note,/scroll through Codex tabs.*hold and drag.*custom header/);
  assert.deepEqual(flags.filter(f=>f.accessibility).map(f=>f.id).sort(),
   ['beam-drag','control-drag','drag','early-scroll','header-drag','notification-drag','pointer-trail','scroll','single-resize']);
 });
@@ -1489,7 +1489,7 @@ test('circling once and casting on the third loop are independent, including aft
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['pointer-trail','flow-circling','move-hud','nature-trail'];
+ const revised=['header-drag','pointer-trail','flow-circling','move-hud','nature-trail'];
  const oldOrder=pins.filter(id=>id!=='move-hud').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);

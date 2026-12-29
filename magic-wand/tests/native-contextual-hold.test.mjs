@@ -95,13 +95,14 @@ final class Harness {
  static var probeDelay=0.0
  static var probes=0,misses=0
  static var pageReplies:[WandHoldTargetProbe]=[]
- static var simulatedHeader=false
+ static var simulatedHeader=false, codexTabs=false
  static var pageBudget=0.0
  static func holdTargetProbe(at point:CGPoint,windows:[WandProbeWindow],resize:Bool,contextual:Bool,options:WandHoldTargetProbe.Options,budget:TimeInterval=0.06,headerDeadline:Double?=nil)->WandHoldTargetProbe{
   probes+=1
   if simulatedHeader && headerDeadline != nil {
    precondition(contextual && options.header)
    if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
+   if codexTabs {return WandHoldTargetProbe(options:options,bundleIdentifier:"com.openai.codex",stop:"codex-tabs")}
    return WandHoldTargetProbe(options:options,stop:"header-frame",nativeTitleBar:true)
   }
   if !pageReplies.isEmpty {
@@ -603,6 +604,65 @@ do {
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.225,resizeCursor:true))
  h.heldScroll.reset()
  precondition(!h.heldScroll.setTarget(scrollable:false,now:0.02,resizeCursor:true))
+}
+// Codex may report the full-window empty overlay, not the tab under it.
+// The tiny semantic group and the drawn tabs are siblings in the banner.
+do {
+ typealias Part=WandHeaderProbe.Part<Int>
+ let window=CGRect(x:-1200,y:-80,width:1200,height:800)
+ let bar=CGRect(x:-1200,y:-80,width:1200,height:56)
+ let tab=CGRect(x:-480,y:-70,width:90,height:34)
+ let icon=CGRect(x:-390,y:-70,width:32,height:34)
+ var nodes:[Part]=[
+  Part(role:"AXWindow",subrole:"AXStandardWindow",frame:window,shellTab:false,children:[1]),
+  Part(role:"AXWebArea",subrole:"",frame:window,shellTab:false,children:[2,3,7]),
+  Part(role:"AXGroup",subrole:"AXEmptyGroup",frame:window,shellTab:false,children:[]),
+  Part(role:"AXGroup",subrole:"AXLandmarkBanner",frame:bar,shellTab:false,children:[4,6]),
+  Part(role:"AXTabGroup",subrole:"",frame:CGRect(x:-481,y:-54,width:2,height:2),shellTab:false,children:[5]),
+  Part(role:"AXRadioButton",subrole:"AXTabButton",frame:tab,shellTab:false,children:[]),
+  Part(role:"AXGroup",subrole:"",frame:icon,shellTab:true,children:[]),
+  Part(role:"AXGroup",subrole:"AXLandmarkMain",frame:window,shellTab:false,children:[8]),
+  Part(role:"AXRadioButton",subrole:"AXTabButton",frame:bar,shellTab:false,children:[])
+ ]
+ func lookup(_ x:CGFloat,skip:Int = -1)->WandHeaderProbe.Match {
+  WandHeaderProbe.codexHeader(at:CGPoint(x:x,y:-55),window:0) { $0==skip ? nil:nodes[$0] }
+ }
+ precondition(lookup(-405) == .tabs && lookup(-374) == .tabs)
+ precondition(lookup(-481) == .title && lookup(-355) == .title)
+ precondition(lookup(-405,skip:4) == .unresolved)
+ nodes[3]=Part(role:"AXGroup",subrole:"AXLandmarkMain",frame:bar,shellTab:false,children:[4,6])
+ precondition(lookup(-405) == .title,"never infer a tab from an ordinary web page")
+ nodes[1]=Part(role:"AXGroup",subrole:"",frame:window,shellTab:false,children:[1])
+ precondition(lookup(-405) == .unresolved,"a malformed tree cannot stall a press")
+ var result=WandHoldTargetProbe(bundleIdentifier:"com.openai.codex",stop:"codex-tabs")
+ precondition(result.target == .scroll)
+ result.options.header=false
+ precondition(result.target == .unknown)
+ result.options.header=true;result.bundleIdentifier="other.app"
+ precondition(result.target == .unknown)
+ Harness.simulatedHeader=true;Harness.codexTabs=true
+ let row=touchWand(["AXGroup","AXWindow"])
+ Harness.wheelPairs=[]
+ row.receiveNativeEdge("1")
+ wait(0.25)
+ for _ in 0..<38 {row.handleRaw("10000,2080,0,1")}
+ wait(0.04)
+ precondition(row.heldScroll.scrollable && !row.heldScroll.dragging,"confirmed tab strip must scroll")
+ row.receiveNativeEdge("0")
+ precondition(!Harness.wheelPairs.isEmpty && row.downs==0 && row.buttons==0,"scroll, never pick up the tab on the first hold")
+ precondition(Harness.wheelPairs.contains{$0.0 != 0},"sideways movement reaches the horizontal wheel")
+ Harness.wheelPairs=[]
+ let reorder=touchWand(["AXGroup","AXWindow"])
+ let start=ProcessInfo.processInfo.systemUptime
+ reorder.receiveNativeEdge("1",at:start);wait(0.025);reorder.receiveNativeEdge("0",at:start+0.05)
+ precondition(reorder.downs==1 && reorder.buttons==0,"the initial tap still clicks the tab")
+ let calls=Harness.probes
+ reorder.receiveNativeEdge("1",at:start+0.15)
+ for _ in 0..<32 {reorder.handleRaw("10000,2080,0,1")}
+ reorder.receiveNativeEdge("0",at:start+0.7)
+ precondition(Harness.probes==calls && Harness.wheelPairs.isEmpty && reorder.dragMoves>0)
+ precondition(reorder.edges.map{$0.0} == [1,0,1,0])
+ Harness.simulatedHeader=false;Harness.codexTabs=false
 }
 // A scroll area below a SwiftUI header can win the hit test above its own
 // frame. Never convert a real scroll hit or a late answer to a drag. — GPT-6.3 Astra

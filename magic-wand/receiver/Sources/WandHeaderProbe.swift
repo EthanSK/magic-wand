@@ -58,7 +58,42 @@ struct WandHeaderProbe {
             ["AXWindow", "AXToolbar", "AXHeading", "AXStaticText"].contains(role)
     }
 
-    func matches(_ hit: AXUIElement, at point: CGPoint, role firstRole: inout String?) -> Bool {
+    enum Match { case title, tabs, unresolved }
+
+    // Ethan scrolls the Codex tab row on the first hold and reorders on a
+    // tap-then-hold. A full-window AXEmptyGroup can shield the entire row
+    // from a direct hit. Read only the same window's banner. Its AXTabGroup
+    // can be a two-point proxy, with normal-sized buttons outside its frame.
+    struct Part<Node> {
+        let role: String, subrole: String
+        let frame: CGRect
+        let shellTab: Bool
+        let children: [Node]
+    }
+
+    static func codexHeader<Node>(at point: CGPoint, window: Node,
+                                  read: (Node) -> Part<Node>?) -> Match {
+        var remaining = 72
+        func visit(_ node: Node, depth: Int, banner: Bool) -> Match? {
+            guard remaining > 0, depth < 26, let part = read(node) else { return .unresolved }
+            remaining -= 1
+            let inside = part.frame.contains(point)
+            if banner && inside && (part.subrole == "AXTabButton" || part.shellTab) { return .tabs }
+            // Skip page content and sidebars, including tabs inside a webpage.
+            if part.subrole.hasPrefix("AXLandmark") && part.subrole != "AXLandmarkBanner" { return nil }
+            let row = banner || part.subrole == "AXLandmarkBanner"
+            guard inside || (row && part.role == "AXTabGroup") else { return nil }
+            guard ["AXWindow","AXGroup","AXScrollArea","AXWebArea","AXTabGroup"].contains(part.role) else { return nil }
+            for child in part.children {
+                if let result = visit(child, depth: depth+1, banner: row) { return result }
+            }
+            return part.subrole == "AXLandmarkBanner" ? .title : nil
+        }
+        return visit(window, depth: 0, banner: false) ?? .title
+    }
+
+    func match(_ hit: AXUIElement, at point: CGPoint, role firstRole: inout String?,
+               bundle: String) -> Match? {
         func attributes(_ item: AXUIElement, _ names: [String], limit: Double = .infinity) -> [Any]? {
             let left = min(limit, deadline - ProcessInfo.processInfo.systemUptime)
             var result: CFArray?
@@ -85,44 +120,58 @@ struct WandHeaderProbe {
         if nativeStrip {
             values = attributes(hit, identity + details)
         } else {
-            guard let pair = attributes(hit, identity, limit: 0.01) else { return false }
+            guard let pair = attributes(hit, identity, limit: 0.01) else { return nil }
             firstRole = pair[0] as? String
             guard pair[1] as? String == Self.dragIdentifier,
-                  let extra = attributes(hit, details) else { return false }
+                  let extra = attributes(hit, details) else { return nil }
             values = pair + extra
         }
-        guard let values, let role = values[0] as? String else { return false }
+        guard let values, let role = values[0] as? String else { return nil }
         firstRole = role
         let info = Array(values.dropFirst(2))
         let area = rect(info) ?? .zero
         let marked = Self.marked(values[1] as? String, role: role, hit: area, at: point)
-        guard marked || (nativeStrip && Self.accepts(role: role, hit: area, at: point)) else { return false }
+        guard marked || (nativeStrip && Self.accepts(role: role, hit: area, at: point)) else { return nil }
         let target: AXUIElement
         if role == "AXWindow" { target = hit }
         else {
-            guard CFGetTypeID(info[2] as CFTypeRef) == AXUIElementGetTypeID() else { return false }
+            guard CFGetTypeID(info[2] as CFTypeRef) == AXUIElementGetTypeID() else { return nil }
             target = info[2] as! AXUIElement
         }
         guard AXUIElementGetPid(target, &pid) == .success, pid == candidate.owner,
               let win = attributes(target, bounds + [kAXCloseButtonAttribute, "AXFullScreen"]),
               let frame = rect(win), Self.sameWindow(candidate.frame, frame: frame, marked: marked),
-              win[3] as? Bool == false else { return false }
+              win[3] as? Bool == false else { return nil }
         if !marked {
             guard CFGetTypeID(win[2] as CFTypeRef) == AXUIElementGetTypeID(),
                   let button = attributes(win[2] as! AXUIElement, bounds), let close = rect(button),
-                  WandTitleBarHit.contains(point, window: frame, closeButton: close) else { return false }
+                  WandTitleBarHit.contains(point, window: frame, closeButton: close) else { return nil }
+        }
+        // A tab can only rule out a window drag. Always recheck the
+        // window after the lookup before allowing a title-bar drag.
+        if !marked, bundle == "com.openai.codex" {
+            let names = bounds + [kAXRoleAttribute, kAXSubroleAttribute, "AXDOMClassList", kAXChildrenAttribute]
+            let region = Self.codexHeader(at: point, window: target) { node in
+                guard let v = attributes(node, names), let frame = rect(v), let role = v[2] as? String else { return nil }
+                return Part(role: role, subrole: v[3] as? String ?? "", frame: frame,
+                            shellTab: (v[4] as? [String])?.contains("@container/app-shell-tab") == true,
+                            children: v[5] as? [AXUIElement] ?? [])
+            }
+            if region != .title { return region }
         }
         // The first lookup resolved transparent surfaces with AppKit. A second
         // unfiltered CG list would reject the same press under a clear overlay.
         // Recheck the click recipient only on that path. Never block the input
         // lane or AppKit, and never extend the original hold deadline.
         let windows = WandProbeWindow.near(point)
-        return stillUnderPointer(point, in: windows) { number in
+        let current = stillUnderPointer(point, in: windows) { number in
             confirmsClick {
                 let location = CGPoint(x: point.x, y: CoreGraphics.CGDisplayBounds(CoreGraphics.CGMainDisplayID()).maxY - point.y)
                 return NSWindow.windowNumber(at: location, belowWindowWithWindowNumber: 0) == number
             }
         }
+        guard current else { return nil }
+        return .title
     }
 
     // A busy window server can take over 20 ms to answer. Wait on the

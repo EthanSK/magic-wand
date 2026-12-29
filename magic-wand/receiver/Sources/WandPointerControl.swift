@@ -4175,6 +4175,7 @@ struct WandHoldTargetProbe {
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
         if viewerDrag {return .drag}
+        if options.header && stop == "codex-tabs" && bundleIdentifier == "com.openai.codex" {return .scroll}
         if options.beam && debugBeam && stop=="web-hit" {return .noScroll}
         if options.beam && debugBeam && stop=="boundary" && roles.first=="AXButton" && roles.last=="AXWebArea" {return .noScroll}
         if (options.header && nativeTitleBar) || (singleHoldResize && nativeResizeEdge) {return .drag}

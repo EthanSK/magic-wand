@@ -1,5 +1,14 @@
 # Verified lessons
 
+## 2026-12-29 — Check the real tab buttons under a window header
+
+Codex can report a window-sized AXEmptyGroup over the tabs. The banner's
+AXTabGroup may be only two points across even when each AXTabButton has
+a full frame. Check the button under the pointer and the plain title bar
+beside it. Test a single hold for scrolling and a tap followed by a drag
+for reordering separately. A tab inside the page cannot establish a hit
+on the window's tab row.
+
 ## 2026-12-29 — Separate pad contact from pointer travel
 
 The pad can report the same touch for many frames. Check the first
