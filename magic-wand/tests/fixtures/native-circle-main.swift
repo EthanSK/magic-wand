@@ -478,7 +478,9 @@ for hz in [60,120,180] {
     for kind in 0...9 {
         let shots = regionTest(hz,kind), older = regionTest(hz,kind,version:1)
         if [0,1,2,6,7].contains(kind) {
-            precondition(shots.count==1 && (0.90...1.10).contains(shots[0].end))
+            precondition(shots.count==1 && (kind==6 ? (1.8...2.2) : (1.0...1.4)).contains(shots[0].end))
+            let first = regionTest(hz,kind,version:3)
+            precondition(first.count==1 && (0.90...1.10).contains(first[0].end))
             precondition(shots[0].box.contains(CGPoint(x:-20,y:-500)))
             precondition(older.count==1 && (2.35...2.85).contains(older[0].end))
         } else if kind == 4 {
@@ -492,9 +494,9 @@ for hz in [60,120,180] {
 // remain ordinary pointing. Slim oscillations never cast the third-loop spell.
 do {
     let live = WandCircling()
-    for version in [0,1,2,0] {
+    for version in [0,1,2,3,0] {
         live.configure(enabled:true,version:version)
-        precondition(live.acceptsHUDPointer == (version == 0))
+        precondition(live.acceptsHUDPointer == (version == 0 || version == 3))
     }
     for hz in [30,60,120,208,416] {
         for angle in [0.0,0.63,Double.pi/2] {
@@ -541,7 +543,7 @@ for hz in [30,60,104,120,208,416] {
         precondition(laps.map(\.count) == [1,2,3], "Drifting oval, \(hz) Hz, \(sign): \(laps)")
         precondition(laps.allSatisfy { $0.sign == sign })
         precondition((2.8...3.3).contains(laps[2].end))
-        precondition(shots.count == 1 && shots[0].end == laps[0].end && shots[0].end <= 1.2)
+        precondition(shots.count == 1 && shots[0].end > laps[0].end && shots[0].end <= 1.4)
         precondition(shots[0].box.contains(CGPoint(x:-55,y:-120)))
     }
 }
@@ -561,14 +563,14 @@ for sign in [-1.0,1.0] {
             if let shot = pen.move(p,at:t) { times.append(shot.end) }
         }
         if eight { precondition(times.isEmpty) }
-        else { precondition(times.count == 1 && times[0] <= 0.38) }
+        else { precondition(times.count == 1 && (0.5...0.8).contains(times[0])) }
     }
 }
 
 // A pause or a different subject starts a new spell. Only the new subject
 // can offer another shot. No crop from a partial loop or its mirror image.
 do {
-    var loops = WandRoughLoops(), pen = WandSubjectLoops()
+    var loops = WandRoughLoops(), pen = WandSubjectLoops(version:3)
     var laps: [WandRoughLoops.Lap] = [], shots: [WandSubjectLoops.Region] = []
     func arc(_ start: Double, centre: Double, turns: Double, sign: Double = 1, size: Double = 1) {
         for i in 0...Int(120*turns) {
@@ -613,7 +615,7 @@ for hz in [60,120,180] {
                 }
             }
             precondition(results.count==2, "Expected one initial crop and one revision: \(hz) \(sign) \(corners) \(results)")
-            precondition(results[0].replacing == nil && (0.90...1.10).contains(results[0].end))
+            precondition(results[0].replacing == nil && (1.0...1.4).contains(results[0].end))
             precondition(results[1].replacing == results[0].end && (4.85...6.3).contains(results[1].end))
         }
     }
@@ -638,6 +640,53 @@ do {
                 if desktop.move(q,at:t) != nil { accepted = true }
             }
             precondition(accepted)
+        }
+    }
+}
+
+// V4. The returned boxes use screen points, including negative coordinates.
+// A tiny accidental loop must not attach on first contact. Only a completed
+// outline can set bounds. An open line leaving it cannot stretch them.
+for hz in [30,60,120,208,416] {
+    for sign in [-1.0,1.0] {
+        func draw(_ kind: Int, version: Int = 0) -> [WandSubjectLoops.Region] {
+            var pen = WandSubjectLoops(version:version)
+            var shots: [WandSubjectLoops.Region] = []
+            for i in 0...6*hz {
+                let t = Double(i)/Double(hz), a = sign*t*2*Double.pi
+                let grow = max(0.0,min(1.0,(t-1)*1.5))
+                var x = 110*cos(a), y = 80*sin(a)
+                switch kind {
+                case 1: x = 16*cos(a); y = 24*sin(a)
+                case 2: x = (16+95*grow)*cos(a); y = (24+85*grow)*sin(a)
+                case 3: x = x*(1+0.45*grow)+43*grow; y *= (1-0.1*grow)
+                case 4: x += 11*t; y += 4*t
+                case 5: if t>=2 { x += 420 }
+                case 6: x *= 1+0.6*grow; y *= 1+0.7*grow
+                case 7: if t>=1 { x += (t-1)*540; y = 0 }
+                case 8: x = 16*cos(a); y = 24*sin(a); if t>1.04 { return shots }
+                case 9: if t>=2 { x *= 1.65; y *= 1.28 }
+                default: break
+                }
+                let now = 100+t+(kind==9 && t>=2 ? 1.0 : 0)
+                if let r = pen.move(CGPoint(x:x-410,y:y-54),at:now) {
+                    shots.append(r)
+                    pen.confirmed(r)
+                }
+            }
+            return shots
+        }
+        let regular = draw(0), tiny = draw(1), bigger = draw(2)
+        precondition(regular.count == 1 && (101.03...101.3).contains(regular[0].end))
+        precondition(tiny.count == 1 && tiny[0].end > 101.8)
+        precondition(draw(8).isEmpty && draw(8,version:3).count == 1)
+        precondition(bigger.count == 1 && bigger[0].box.width > 195 && bigger[0].box.height > 185)
+        precondition(draw(4).count == 1 && draw(5).count == 2 && draw(9).count == 1)
+        precondition(draw(7).isEmpty)
+        for kind in [3,6] {
+            let enlarged = draw(kind)
+            precondition(enlarged.count == 2 && enlarged[1].replacing == enlarged[0].end)
+            precondition(enlarged[1].box.contains(enlarged[0].box) && enlarged[1].box.width > 310)
         }
     }
 }

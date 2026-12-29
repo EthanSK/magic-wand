@@ -288,7 +288,7 @@ const experiments={
   'ink-history':'Write a test word. Adding another stroke updates that attempt. Turning this off deletes the saved attempts.',
   'ink-reader':'Write two words with a pause and a gap. Check the preview before you submit. If a word is missing, add a stroke or undo it.',
   'outer-levels':'Hold the beam still in the sky until the colour changes. Drag a world to stay there. You can also pick a scene from the sky menu.',
-  'flow-circling':'Record in Agent Flow. Circle a word once. Open the HUD and sweep back and forth twice along a different line. Look for two screenshots in the recording.',
+  'flow-circling':'Record in Agent Flow. Circle a sentence and go a little past the start. Open the HUD and sweep back and forth twice along a different line. Look for two screenshots in the recording.',
   'recording-preview':'While recording in Agent Flow, click the bolt, flame or leaf to try a trail. Click it again to go back to Auto.',
   'spell-stats':'Try a long spell. The figures update twice a second and clear with the spell. Turn this off to keep the corner clear.',
   'cinematic-spells':'With Magic Trail on Latest, circle the same spot three times. Keep circling to see the scene change. Turn this off to compare the simpler effects.',
@@ -367,6 +367,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 const updatedAt=new Map([
   [1798583198,'header-drag','Hold and move sideways to scroll through Codex tabs. Tap, then hold and drag to move a tab. A title bar or custom header still takes one press.'],
   [1798582731,'pointer-trail','Touch the pad for a glint beside the pointer, even before you move. Choose V17 for the earlier touch response.'],
+  [1798583812,'flow-circling','Complete the loop and keep going a little way. Tiny loops need a second turn. A wider outline can keep both edges in the same screenshot.'],
   [1798582730,'flow-circling','Sweep back and forth along a line or circle a subject while recording, even with the HUD open. V2 keeps circles alone outside the HUD.'],
   [1798580415,'pointer-trail','Circle a spot three times to cast. Blue lightning forks at turns. Choose V16 to cast with quick changes of direction.'],
   [1798580414,'flow-circling','One clear loop can add a screenshot during a recording. V1 waits for about two and a half loops.'],
@@ -547,7 +548,7 @@ const decisionHistory=Object.freeze({
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
   'outer-levels':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. Explore the space outside the universe without leaving a scene while you play.'],
   'bedtime-trail':['28 Dec 2026 · On by default. You wanted a gentle change over the two hours before your usual bedtime.'],
-  'flow-circling':['29 Dec 2026 · You also point out a line by moving back and forth, sometimes with the HUD open. Only actual pointer movement counts.', '29 Dec 2026 · Two and a half turns took too long and the outlines had to match too closely. Try one rough loop. V1 keeps the longer gesture.', '29 Dec 2026 · You wanted the larger area to replace the first screenshot when you widen a loop.', '29 Dec 2026 · Circle something during a recording to add one screenshot. Your screenshot buttons still work at any time.'],
+  'flow-circling':['29 Dec 2026 · The first curl could capture too soon and miss the far edge. V3 keeps that earlier timing.', '29 Dec 2026 · You also point out a line by moving back and forth, sometimes with the HUD open. Only actual pointer movement counts.', '29 Dec 2026 · Two and a half turns took too long and the outlines had to match too closely. Try one rough loop. V1 keeps the longer gesture.', '29 Dec 2026 · You wanted the larger area to replace the first screenshot when you widen a loop.', '29 Dec 2026 · Circle something during a recording to add one screenshot. Your screenshot buttons still work at any time.'],
   'recording-preview':['29 Dec 2026 · Starts on so you can try different trails while talking about them. Your recording and the light on your Wand stay the same.'],
   'spell-stats':['29 Dec 2026 · A line spell or the first turns of a circle can show the figures too.','27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
   'cinematic-spells':['29 Dec 2026 · You wanted to see elephants and other animals on safari as you cast with the HUD open.', '29 Dec 2026 · You liked the story and wanted something different after the black hole. The storm also moves on sooner.', '28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
@@ -874,7 +875,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerFiltering": "It follows the direction you’re aiming and softens movement across it. You can still turn quickly. Switch it off to use the individual controls, including Pointer smoothing.",
   'outerLevels':'The sky only advances during a steady hold. Dragging resets the hold. The extra scenes run in Debug.',
   'bedtimeTrail':'Magic Trail gradually dims over the two hours before your saved bedtime in Agent Flow Settings. It reaches 30% at bedtime and stays there until your wake-up time. Turn it off to get your usual brightness back. Without a saved schedule, nothing changes. Speech can stay on. Your pointer speed and trail settings stay the same.',
-  'agentFlowCircling':'While the mic is recording in Agent Flow, circle the subject once with the Wand. Rough ovals and squares count. You can also sweep back and forth twice along a line in any direction. Both work with the HUD open if the pointer moves. Adjusting a control or scrolling won’t take a screenshot. A green outline and “Screenshot taken” confirm the capture. Keep going in a much bigger loop to replace it, or circle another subject to add one. Small changes won’t add copies. Stop moving to finish. Choose V2 for circles alone outside the HUD. V1 waits for about two and a half matching loops. Wand Receiver needs Screen Recording access. The screenshot buttons still work separately.',
+  'agentFlowCircling':'While the mic is recording in Agent Flow, circle the subject once and go a little past the start. Make two turns around a small word or icon. Rough ovals and squares count. You can also sweep back and forth twice along a line in any direction. Both work with the HUD open if the pointer moves. Adjusting a control or scrolling won’t take a screenshot. A green outline and “Screenshot taken” confirm the capture. Widen the loop to include more of the same subject. The larger screenshot keeps the edges of your first loop. Circle another subject to add one. Small changes won’t add copies. Stop moving to finish. V3 takes the first clear loop. Choose V2 for circles alone outside the HUD. V1 waits for about two and a half matching loops. Wand Receiver needs Screen Recording access. The screenshot buttons still work separately.',
   'recordingPreview':'Turn on Magic Trail and the recording fire in Agent Flow. During a recording, use the bolt, flame or leaf beside the recorder controls. Only the trail changes. Click the same button again to return to Auto. A new recording always starts on Auto.',
   'spellStats':'Cast a spell to see trail frames per second, average preparation time, the longest frame gap and gaps over 25 ms. Receiver CPU includes all its work and can exceed one core. Metal shows its own frame rate and the last measured GPU time. These figures don’t measure display delay.',
   'cinematicSpells':'With Magic Trail on Latest, circle the same spot three times to start a storm, a solar system while recording or a forest with the HUD open. In the forest, keep casting to see elephants, giraffes and antelopes crossing the river. V3 keeps the earlier forest. Keep going for changing landscapes, crystals and waves. Without Metal, the trail still lights up. Choose Cinematic spells V2 for the earlier worlds.',
@@ -1241,13 +1242,17 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='flow-circling'&&value===3){
+      row.processingPath='V3 takes the first clear loop, even around a tiny target. You can also sweep along a line with the HUD open during an Agent Flow recording. '+row.processingPath;
+      row.experiment='Record in Agent Flow. Circle a small icon once. Compare the timing with Latest.';
+    }
     if(row.id==='flow-circling'&&value===2){
       row.processingPath='V2 needs one loop with the HUD closed while the mic is recording in Agent Flow. Sweeping along a line won’t take a screenshot. '+row.processingPath;
       row.experiment='While recording, circle a word once with the HUD closed. Choose Latest to try a sweep or use the HUD.';
     }
     if(row.id==='flow-circling'&&value===1){
       row.processingPath='V1 needs about two and a half matching loops while the mic is recording in Agent Flow. '+row.processingPath;
-      row.experiment='While recording, circle a word three times with the Wand. Choose Latest to try one loop.';
+      row.experiment='While recording, circle a word three times with the Wand. Choose Latest to try a shorter gesture.';
     }
     if(row.id==='pointer-trail'&&value===17)row.processingPath='V17 keeps the touch response while recording. The blue glint and leaf twitch need Latest. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===16)row.processingPath='V16 keeps circles clear. Quick changes of direction cast spells. Sharp turns send out loops of fire or falling leaves. '+row.processingPath;

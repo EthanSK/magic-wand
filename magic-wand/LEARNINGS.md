@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-29 — Verify the whole screenshot, including the far edge
+
+A recogniser can accept the right gesture and still crop the subject.
+Replay the same uneven outline at several report rates. Check both
+edges of the accepted rectangle, including negative screen coordinates.
+A completed, larger loop may extend the crop. An exit stroke or a pause
+must never enlarge it. Test small targets separately from a long line.
+
 ## 2026-12-29 — Check the real tab buttons under a window header
 
 Codex can report a window-sized AXEmptyGroup over the tabs. The banner's

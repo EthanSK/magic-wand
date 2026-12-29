@@ -232,16 +232,88 @@ struct WandSubjectLoops {
     }
     private var loops = WandRoughLoops()
     private var legacy: DeliberateLoops?
+    // Ethan sometimes starts small, then widens the same gesture to
+    // include the whole answer. Wait for real follow-through, and extend
+    // only with another completed outline. A trip to the next subject,
+    // an isolated point and an open tail must never enlarge a screenshot.
+    private struct Bounds {
+        var pending: WandRoughLoops.Lap?
+        var last: Sample?
+        var offeredAt = -Double.infinity
+        var confirmedAt = -Double.infinity
+        var expanded = CGRect.null
+
+        mutating func observe(_ p: CGPoint, _ now: Double) -> Bool {
+            defer { last = Sample(p:p,time:now) }
+            guard let last else { return false }
+            if now < last.time || now-last.time > WandRoughLoops.breakInterval ||
+                hypot(p.x-last.p.x,p.y-last.p.y) > 380 {
+                pending = nil
+                return true
+            }
+            return false
+        }
+
+        // The first return can be a curl inside a stroke. For a small
+        // target ask for a second lap. For a normal target a short arc is
+        // enough. No timer capturing after a stop, cancellation or lift.
+        mutating func continued(_ p: CGPoint, _ now: Double) -> WandRoughLoops.Lap? {
+            guard let lap = pending else { return nil }
+            let box = lap.box
+            guard now-lap.end <= min(0.7,max(0.24,lap.end-lap.start)),
+                  box.insetBy(dx:-box.width*0.11,dy:-box.height*0.11).contains(p) else {
+                pending = nil
+                return nil
+            }
+            guard box.width*box.height >= 4400, max(box.width,box.height) >= 80,
+                  now-lap.end >= 0.065 else { return nil }
+            let u = (p.x-box.midX)/box.width, v = (p.y-box.midY)/box.height
+            let r = hypot(u,v)
+            guard r >= 0.175, r < 0.82 else { pending = nil; return nil }
+            let x = (edge.x-box.midX)/box.width, y = (edge.y-box.midY)/box.height
+            let angle = atan2(x*v-y*u,x*u+y*v)*lap.sign
+            guard angle >= 0.96, angle < 2.7 else { return nil }
+            pending = nil
+            return lap
+        }
+        var edge = CGPoint.zero
+
+        // Preserve Agent Flow's recording and replacement checks. Old
+        // versions only compared the latest lap with the saved crop and
+        // lost the far edge when the next lap changed aspect or shifted.
+        mutating func enlarged(_ box: CGRect, from old: CGRect) -> CGRect? {
+            let total = old.width*old.height
+            let candidate = old.union(box)
+            let intersection = old.intersection(box)
+            let covered = intersection.width*intersection.height
+            let area = box.width*box.height
+            guard !intersection.isNull, covered >= 0.58*min(total,area),
+                  area > 1.10*total || box.width > old.width*1.16 || box.height > old.height*1.16,
+                  candidate.width*candidate.height <= 1.24*(area+total-covered) else { return nil }
+            // Don't grow the capture by following a series of translations.
+            // Both axes must still be explained by the same observed loops.
+            let union = expanded.union(candidate)
+            guard union.width <= max(old.width,box.width)*1.36,
+                  union.height <= max(old.height,box.height)*1.36 else { return nil }
+            expanded = union
+            return union.width*union.height >= total*1.35 ? union : nil
+        }
+    }
+    private var bounds: Bounds?
     private var line: WandLineSweeps?
     private var subject: (frame: CGRect, first: Double, continuous: Bool)?
 
     init(version: Int = 0) {
         if version == 1 { legacy = DeliberateLoops() }
-        if version == 0 { line = WandLineSweeps() }
+        if version == 0 || version == 3 { line = WandLineSweeps() }
+        if version == 0 { bounds = Bounds() }
     }
     mutating func confirmed(_ region: Region) {
         if legacy != nil { legacy?.confirmed(region); return }
         guard let active = subject, region.replacing == active.first, active.continuous else { return }
+        if let b = bounds, region.end <= b.confirmedAt { return }
+        bounds?.confirmedAt = region.end
+        bounds?.expanded = .null
         subject?.frame = region.box
     }
     mutating func skipped(_ region: Region) {
@@ -252,18 +324,35 @@ struct WandSubjectLoops {
     }
     mutating func move(_ p: CGPoint, at now: Double) -> Region? {
         if legacy != nil { return legacy?.move(p,at:now) }
+        if bounds?.observe(p,now) == true { subject?.continuous = false }
         let lap: WandRoughLoops.Lap
+        var firstReturn = false
         if let closed = loops.move(p,at:now) {
             if line != nil { line = WandLineSweeps() }
+            bounds?.pending = nil
             lap = closed
-        } else if let sweep = line?.move(p,at:now) { lap = sweep }
+            firstReturn = closed.count == 1
+        } else if let sweep = line?.move(p,at:now) {
+            bounds?.pending = nil
+            lap = sweep
+        } else if let round = bounds?.continued(p,now) { lap = round }
         else { return nil }
         let frame = lap.box.insetBy(dx:-5,dy:-5).integral
         if let active = subject {
             let old = active.frame, overlap = old.intersection(frame)
             let former = old.width*old.height, area = frame.width*frame.height
             let covered = overlap.isNull ? 0 : overlap.width*overlap.height
-            if lap.count > 1 {
+            if bounds != nil, covered >= min(former,area)*0.58 {
+                if active.continuous, let bigger = bounds?.enlarged(frame,from:old),
+                   let b = bounds, now-b.offeredAt >= 0.35 {
+                    let start = max(lap.start,active.first,b.confirmedAt)
+                    guard start < now else { return nil }
+                    bounds?.offeredAt = now
+                    return Region(box:bigger,start:start,end:now,replacing:active.first)
+                }
+                return nil
+            }
+            if bounds == nil, lap.count > 1 {
                 // Keep matching the last confirmed crop. A failed revision
                 // does not become the baseline for the next larger lap.
                 if active.continuous, covered >= 0.90*former, area >= 1.35*former {
@@ -278,6 +367,12 @@ struct WandSubjectLoops {
                 return nil
             }
         }
+        if bounds != nil, firstReturn {
+            bounds?.pending = lap
+            bounds?.edge = p
+            return nil
+        }
+        if bounds != nil { bounds = Bounds(last:Sample(p:p,time:now),offeredAt:now) }
         subject = (frame,now,true)
         return Region(box:frame,start:lap.start,end:now)
     }
@@ -499,7 +594,7 @@ final class WandCircling {
     }
     // Only the input lane reads this. V1 and V2 retain the original
     // exclusion for all HUD sessions, including ordinary pointer travel.
-    var acceptsHUDPointer: Bool { version == 0 }
+    var acceptsHUDPointer: Bool { version == 0 || version == 3 }
     func cancel() { configure(enabled:false,version:version) }
     func post(_ p:CGPoint, at time:Double) {
         active = true

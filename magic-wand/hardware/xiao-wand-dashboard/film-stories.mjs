@@ -27,7 +27,7 @@ export const stories = {
   ],
   'flow-circling': [
     ['Start recording in Agent Flow.', 'click', 'aim'],
-    ['Circle the word once.', 'point', 'aim'],
+    ['Circle once and go a little past the start.', 'point', 'aim'],
     ['One screenshot joins the recording.', 'slow', 'aim'],
     ['The same area stays quiet.', 'hold', 'aim'],
     ['Widen the loop to update that screenshot.', 'drag', 'aim'],
