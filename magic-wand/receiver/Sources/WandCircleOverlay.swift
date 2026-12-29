@@ -287,15 +287,101 @@ private final class WandTraceView:NSView {
         }
         let box=shot.rect.offsetBy(dx:-origin.x,dy:-origin.y)
         guard bounds.intersects(box),let layer else{return}
-        let outline=CAShapeLayer(),path=Self.border(box)
+        let path=Self.border(box)
         if !success {path.move(to:box.origin);path.addLine(to:CGPoint(x:box.maxX,y:box.maxY))}
-        outline.path=path;outline.strokeColor=(success ? NSColor.systemGreen:NSColor.systemOrange).cgColor
+        let outline=Self.outline(path,success ? .systemGreen:.systemOrange)
+        layer.addSublayer(outline)
+        fade(outline,duration:0.55)
+        DispatchQueue.main.asyncAfter(deadline:.now()+0.56) {outline.removeFromSuperlayer()}
+    }
+    // Both kinds of screenshot share this one line. It rests invisible, so
+    // only its animation ever shows it.
+    private static func outline(_ path:CGPath,_ color:NSColor)->CAShapeLayer {
+        let outline=CAShapeLayer()
+        outline.path=path;outline.strokeColor=color.cgColor
         outline.fillColor=nil;outline.lineWidth=2;outline.lineJoin = .round
         outline.shadowColor=NSColor.black.cgColor;outline.shadowOpacity=0.8
         outline.shadowRadius=1;outline.shadowOffset = .zero
-        outline.opacity=0;layer.addSublayer(outline)
-        fade(outline,duration:0.55)
-        DispatchQueue.main.asyncAfter(deadline:.now()+0.56) {outline.removeFromSuperlayer()}
+        outline.opacity=0
+        return outline
+    }
+    /// A circled screenshot has no dim crop guide to brighten, so its box
+    /// arrives as well as leaves. Its size never moves. It marks what was
+    /// really taken. With Reduce Motion it just shows, then goes.
+    func confirm(_ rect:CGRect,duration:Double) {
+        guard let layer else{return}
+        CATransaction.begin();CATransaction.setDisableActions(true)
+        defer {CATransaction.commit()}
+        let outline=Self.outline(Self.border(rect.offsetBy(dx:-origin.x,dy:-origin.y)),.systemGreen)
+        layer.addSublayer(outline)
+        let still=NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let pulse=CAKeyframeAnimation(keyPath:"opacity")
+        pulse.values=still ? [1.0,1.0,0.0]:[0.0,1.0,1.0,0.0]
+        pulse.keyTimes=still ? [0.0,0.85,1.0]:[0.0,0.15,0.4,1.0]
+        pulse.duration=duration
+        outline.add(pulse,forKey:"confirm")
+    }
+}
+
+/// Ethan: "we have the green box fade in, pulse in like we do for the normal
+/// screenshot mode. Once a screenshot is taken". The caller shows it only when
+/// Agent Flow has accepted the picture, with the bounds that were captured.
+/// "If the circle grows in size, we should take a new screenshot to replace the
+/// old one", so a newer box takes the place of one still fading.
+///
+/// Main thread, in global points from the top left. Each display gets a small
+/// pane over its own part of the box. The line is drawn whole in every one, so
+/// it is cut by the seam between screens and never closed along it. The panes
+/// ignore the mouse, take no focus and leave the pointer alone. — Claude Opus 5.6
+enum WandCircleFeedback {
+    private static let duration=0.8
+    private static var panels=[NSPanel](),turn=0
+    private static var explicit:UUID?,held:(rect:CGRect,until:Double)?
+
+    static func show(rect:CGRect) {
+        guard Thread.isMainThread else{DispatchQueue.main.async {show(rect:rect)};return}
+        guard !rect.isNull,!rect.isInfinite,rect.minX.isFinite,rect.minY.isFinite,rect.width>2,rect.height>2 else{return}
+        // His own screenshot comes first. Its list of windows to leave out is
+        // already fixed, so a pane opened now could end up in the picture.
+        guard explicit==nil else{held=(rect,ProcessInfo.processInfo.systemUptime+1);return}
+        clear()
+        guard let top=NSScreen.screens.first?.frame.maxY else{return}
+        for screen in NSScreen.screens {
+            let area=CGRect(x:screen.frame.minX,y:top-screen.frame.maxY,width:screen.frame.width,height:screen.frame.height)
+            guard area.intersects(rect) else{continue}
+            let piece=area.intersection(rect.insetBy(dx:-4,dy:-4).integral)
+            let frame=CGRect(x:piece.minX,y:top-piece.maxY,width:piece.width,height:piece.height)
+            let view=WandTraceView(frame:CGRect(origin:.zero,size:frame.size),origin:piece.origin)
+            let p=NSPanel(contentRect:frame,styleMask:[.borderless,.nonactivatingPanel],
+                          backing:.buffered,defer:false,screen:nil)
+            p.animationBehavior = .none;p.backgroundColor = .clear;p.isOpaque=false;p.hasShadow=false;p.ignoresMouseEvents=true
+            p.hidesOnDeactivate=false;p.collectionBehavior=[.canJoinAllSpaces,.fullScreenAuxiliary,.ignoresCycle]
+            // Never layer zero, which is all a circled capture keeps of this app.
+            p.level = .screenSaver;p.contentView=view;p.setFrame(frame,display:false)
+            panels.append(p)
+            view.displayIfNeeded();p.orderFrontRegardless()
+            view.confirm(rect,duration:duration)
+        }
+        // Only the newest box may put the panes away.
+        let mine=turn
+        DispatchQueue.main.asyncAfter(deadline:.now()+duration+0.02) {if turn==mine {clear()}}
+    }
+    private static func clear() {
+        turn &+= 1;held=nil
+        for panel in panels {panel.orderOut(nil)}
+        panels.removeAll()
+    }
+    /// An explicit screenshot is reading the screen. Returns the panes it must leave out.
+    fileprivate static func begin(explicit id:UUID)->Set<CGWindowID> {
+        explicit=id
+        return Set(panels.compactMap{CGWindowID(exactly:$0.windowNumber)})
+    }
+    fileprivate static func end(explicit id:UUID) {
+        guard explicit==id else{return}
+        explicit=nil
+        guard let waiting=held else{return}
+        held=nil
+        if ProcessInfo.processInfo.systemUptime<waiting.until {show(rect:waiting.rect)}
     }
 }
 
@@ -379,8 +465,10 @@ final class WandCircleOverlay {
         let queue=WandCaptureQueue()
         queue.capture={ [weak self] shot,complete in
             guard #available(macOS 15.2,*),let self,!self.panels.isEmpty else{complete(false);return}
-            let excluded=Set(self.panels.compactMap{CGWindowID(exactly:$0.0.windowNumber)})
-            guard excluded.count==self.panels.count else{complete(false);return}
+            let own=Set(self.panels.compactMap{CGWindowID(exactly:$0.0.windowNumber)})
+            guard own.count==self.panels.count else{complete(false);return}
+            // The green box from a circled screenshot may still be fading.
+            let excluded=own.union(WandCircleFeedback.begin(explicit:shot.id))
             let rect=shot.rect, showsCursor=shot.showsCursor
             log("CIRCLE_CAPTURE","started")
             Task.detached(priority:.userInitiated) {
@@ -399,6 +487,7 @@ final class WandCircleOverlay {
             log("CIRCLE_SCREENSHOT",success ? "saved":"capture or save failed")
             self?.results.append((shot,success))
             self?.presentNext()
+            WandCircleFeedback.end(explicit:shot.id)
         }
         return queue
     }()
@@ -652,6 +741,9 @@ import QuartzCore
 /// Call `reset()` before a Wand screenshot, and before dropping this object.
 /// — Claude Opus 5.6
 final class WandPointerTrail {
+    // Main thread only. Do not sample the OS cursor during normal Wand use.
+    static var sampleBounds = CGRect.null
+    private var insideSample = false
     // Only the newest live trail samples the app. Read at most eight times
     // a second while scrolling, with a single request in flight. A stale,
     // missing or unsupported range falls back to the original feedback.
@@ -799,6 +891,17 @@ final class WandPointerTrail {
     private var confirmedVoice = false
     private var sparkAt: (p: CGPoint, start: Double)?
     private var liftedUntil: Double = 0
+    // Latest. Ethan: "when I touch it ... can I spark the flame a bit? And then it rests and it
+    // can be slightly more inflamed ... while I'm touching the touchpad versus not". And "I see
+    // like a glitch of a flame sometimes ... when I don't touch it and it jolts".
+    //
+    // A touch lights at once and never waits to be believed. A brush too short to be a thumb just
+    // can't earn the thumb-up plume, so a jolt fades before it blooms. A contact that drops out and
+    // comes straight back is still the same touch. It is all judged from the edges the host sends,
+    // under the lock, with no timer of its own. — Claude Opus 5.6
+    private var landedAt = -Double.infinity, leftAt = -Double.infinity, tappedAt = -Double.infinity
+    private var meant = true, restUntil = 0.0
+    private var cue: WandFlameCue?, cuedAt = -Double.infinity
     // The host has already applied the user's LED brightness, channel mix,
     // fades and cadence. Read its requested red byte, never a second clock.
     // A light sample alone cannot start a recording, wake a trail or move it.
@@ -827,7 +930,40 @@ final class WandPointerTrail {
         return 0.22 + 0.78 * redLight.fraction
     }
     private func plume(at now: Double) -> CGPoint? {
-        jet && recording && !touching && !reducedMotion && now < liftedUntil ? wandPoint : nil
+        guard mix.touchFlame else {
+            return jet && recording && !touching && !reducedMotion && now < liftedUntil ? wandPoint : nil
+        }
+        // Ethan: "I've got the touchpad down. We don't see the flame ... We should now because it's
+        // actually much more subtle". Only over a real Wand position, and never on a sleeping Wand.
+        guard jet, recording, allowed, !reducedMotion else { return nil }
+        return touching || now < min(liftedUntil, restUntil) ? wandPoint : nil
+    }
+    // Call under the lock.
+    private func prompt(_ kind: WandFlameCue, at now: Double) {
+        guard jet, mix.touchFlame, recording, allowed, !reducedMotion, wandPoint != nil else { return }
+        // A tap can land, click and lift inside one frame. The click is the part to show.
+        if kind == .lift, cue == .click { return }
+        cue = kind; cuedAt = now
+    }
+    // Call under the lock, once `configure` has settled who owns the fire. `wandLed` is whether the
+    // Wand owned it before. A thumb resting while the mouse paints says nothing here.
+    private func feel(landed: Bool, left: Bool, wandLed: Bool, at now: Double) {
+        if landed {
+            if meant && now - leftAt < 0.12 {
+                if cue == .lift { cue = nil }
+            } else {
+                landedAt = now
+                if !followsMac { prompt(.touch, at: now) }
+            }
+        }
+        if left {
+            meant = now - landedAt >= 0.08 || tappedAt >= landedAt
+            leftAt = now
+            if !meant { cue = nil } else if wandLed && now < liftedUntil { prompt(.lift, at: now) }
+        }
+        // A brush leaves an earlier plume its own ending, neither cut short nor renewed.
+        if !touching && meant { restUntil = liftedUntil }
+        if !recording { cue = nil }
     }
     // V3–5 colour a real Wand stroke. Recording never owns the Mac cursor.
     // Use the same gap that separates two strokes so brief packet gaps
@@ -852,7 +988,7 @@ final class WandPointerTrail {
     var mouseLocation: () -> CGPoint = { NSEvent.mouseLocation }
     // The Mac's pointer takes over. Paint already on the glass dries as usual.
     private func handOver() {
-        lastInput = nil; appAction = nil; selecting = nil; wandPoint = nil
+        lastInput = nil; appAction = nil; selecting = nil; wandPoint = nil; cue = nil
     }
     // A settled fire paints 30 times a second. Let its timer wake no more often
     // than that, and bring it straight back for a movement, a touch or a stop.
@@ -921,6 +1057,7 @@ final class WandPointerTrail {
         // A resting thumb can change the sensor state while the physical
         // mouse is painting. Only a real Wand stroke should lift that brush.
         let mouseContinues = followsMac && desktop && (burning || nextPreview) && lastInput == nil
+        let landed = touching && !self.touching, left = self.touching && !touching, wandLed = !followsMac
         if self.touching != touching && !mouseContinues {
             // Lifting and re-entering the pad starts a new stroke at the
             // current pointer. A previous fast sweep must not light a tap.
@@ -941,6 +1078,7 @@ final class WandPointerTrail {
             if jet && lives { clearOnFrame = awake }
             else { DispatchQueue.main.async { [weak self] in self?.clear() } }
         }
+        feel(landed: landed, left: left, wandLed: wandLed, at: now)
         if changed || purge { rouse() }
         if start { DispatchQueue.main.async { [weak self] in self?.prepareDisplays() } }
         // A lift can follow a long pause. Queue the edge even if the main
@@ -1101,6 +1239,10 @@ final class WandPointerTrail {
         lastInput = now
         if jet {
             wandPoint = point
+            // A click proves the touch, however short, and even if it is posted after the lift.
+            tappedAt = now
+            if !touching { meant = true; restUntil = liftedUntil }
+            if !followsMac && plume(at: now) != nil { prompt(.click, at: now) }
             if mix.movement == 0 && plume(at: now) != nil { send(.plume) }
         }
         selecting = nil
@@ -1142,7 +1284,7 @@ final class WandPointerTrail {
     }
     private func discard() {
         forgetRange()
-        lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; sparking = false; selecting = nil; redLight = nil
+        lastInput = nil; appAction = nil; firePoint = nil; wandPoint = nil; sparkAt = nil; sparking = false; selecting = nil; redLight = nil; cue = nil
         inbox.removeAll(); pace = 0; flowX = 0; flowY = 0; lastAt = 0; lastScroll = 0; painting = false
         scrollPower = 0; lastWheel = 0; sweepX = 0; sweepY = 0
     }
@@ -1380,12 +1522,33 @@ final class WandPointerTrail {
         return path
     }
 
+    private var lastMeasuredPicture: UInt = 0
     private func tick() {
         let now = ProcessInfo.processInfo.systemUptime, gap = max(0, now - clock)
         let dt = min(gap, anchored ? 0.75 : 0.04)
         let started = CACurrentMediaTime()
         // AppKit answers before the lock, so an input post never waits for it.
-        let at = lock.withLock({ followsMac }) ? pointer() : nil
+        let testing = Self.sampleBounds
+        let at = !testing.isNull || lock.withLock({ followsMac }) ? pointer() : nil
+        // Don't leave a second jet over the sample or bridge a stroke across it.
+        if let at, testing.contains(at) {
+            let entering = !insideSample
+            insideSample = true
+            lock.lock()
+            discard()
+            clock = now
+            resting = true
+            timer?.fireDate = Date(timeIntervalSinceNow:1.0/30)
+            lock.unlock()
+            if entering {
+                CATransaction.begin(); CATransaction.setDisableActions(true)
+                eraseTrail()
+                CATransaction.commit()
+            }
+            sleep()
+            return
+        }
+        insideSample = false
         lock.lock()
         resting = false
         let follows = at != nil && followsMac
@@ -1397,9 +1560,11 @@ final class WandPointerTrail {
         let flame = follows ? (recording ? at : nil) : (jet ? plume(at: now) : firePoint), pad = touching && !follows
         let levels = mix, red = recording, menu = hud
         // Keep the timer responsive to a touch or mouse handover. Only
-        // repaint a settled, thumb-off plume at 30 Hz, with no input delay.
+        // repaint a settled plume at 30 Hz, with no input delay. A touch or a
+        // lift after a long rest still gets every frame while it answers.
         let stillSelection = selecting.map { now - $0.at > 0.2 && streams.empty } ?? false
-        let settled = now - (follows ? lastAt : lastInput ?? now) > 0.75 && !(follows && sparkAt != nil)
+        let settled = now - (follows ? lastAt : lastInput ?? now) > 0.75 && !(follows && sparkAt != nil) &&
+            !(levels.touchFlame && now - cuedAt < 0.5)
         let idle = (jet || follows) && !clearOnFrame && inbox.isEmpty &&
             (stillSelection || (burning && flame != nil && settled) || (follows && previewing && settled && streams.empty))
         let cadence = idle ? 1.0 / 30 : interval
@@ -1415,6 +1580,9 @@ final class WandPointerTrail {
         let source = canChange && (water || pad || now < liftedUntil || now - (lastInput ?? 0) < 0.2) ? wandPoint : nil
         let element: WandTrailElement = water && !levels.elementScroll ? .water : .pointer(recording: red, hud: menu, mix: levels)
         clearOnFrame = false
+        // A cue that sat behind a stalled main thread is old news. Never flare late.
+        let struck = now - cuedAt < 0.25 ? cue : nil
+        cue = nil
         let pending = inbox, age = inbox.isEmpty ? 0 : max(0, started - queuedFrom), discarded = dropped
         dropped = 0
         inbox = []
@@ -1422,13 +1590,20 @@ final class WandPointerTrail {
         let events = trimLateMoves(pending, age:age)
         let skipped = discarded + (pending.count - events.count)
         var scrolling = false, edge = false, panels = 0
+        var spell = false, ending = false, gpu: Double?
         CATransaction.begin(); CATransaction.setDisableActions(true)
         defer {
+            // Submission is not display presentation. Never block on a
+            // fence or treat a repeated picture as a second GPU sample.
+            let committing = WandTrailTiming.detailed ? CACurrentMediaTime() : 0
             CATransaction.commit()
-            let cost = CACurrentMediaTime() - started
+            let submitted = CACurrentMediaTime()
+            let cost = submitted - started
             if meter.active { meter.prepared(cost) }
             WandTrailTiming.shared.record(queue:age,prepare:cost,gap:gap,cadence:cadence,idle:idle,
-                                          panels:panels,skipped:skipped,scrolling:scrolling,edge:edge)
+                                          panels:panels,skipped:skipped,scrolling:scrolling,edge:edge,
+                                          hud:menu,recording:red,desktop:follows,spell:spell,ending:ending,
+                                          gpu:gpu,submit:submitted-committing)
         }
         if handover {
             eraseTrail()
@@ -1455,7 +1630,7 @@ final class WandPointerTrail {
                     }
                     streams.cursorBase(rim.exit(CGVector(dx:0,dy:1)))
                 }
-                streams.status(recording: red, touching: pad, at: flame ?? head, emitting: burning, hud: menu, desktop: follows)
+                streams.status(recording: red, touching: pad, at: flame ?? head, emitting: burning, hud: menu, desktop: follows, cue: struck)
             }
             streams.advance(CGFloat(dt))
             for event in events {
@@ -1514,11 +1689,12 @@ final class WandPointerTrail {
                         thread: c.thread.first ?? .zero, size:Int(min(512,max(width,height)*3)),
                         world:c.book?.uniforms ?? .zero,history:c.book?.history ?? .zero,
                         element:sky.mode == .nature ? 2 : (sky.mode == .electricity ? 1 : 0),
-                        living:levels.living && sky.mode == .fire, intensity:Float(c.intensity)),
+                        living:levels.living && sky.mode == .fire, intensity:Float(c.intensity),
+                        page:levels.changingWorlds ? c.book?.index : nil),
                         cast:c.seed, at:now)
-                    // While Metal starts, the charge already has its own light.
-                    // Only a genuine failure needs the compatibility artwork.
-                    frame.litStorm = levels.wildCasting && sky.mode == .electricity && !cosmos.failed
+                    // The new skies own the whole portal. While Metal loads or if
+                    // unavailable, the moving trail itself still carries the charge.
+                    frame.litStorm = levels.changingWorlds || (levels.wildCasting && sky.mode == .electricity && !cosmos.failed)
                     if levels.living, sky.mode == .fire, frame.photo != nil {
                         // Metal now owns the space beyond the white room. Only
                         // retire the earlier drawing when a real frame arrived.
@@ -1529,6 +1705,14 @@ final class WandPointerTrail {
                 if let edge = transfer {
                     WandPaintedLight.handoff(edge.at, from: edge.from, to: edge.to,
                                              age: CGFloat((now-edge.time)/0.32), in: &frame)
+                }
+                if WandTrailTiming.detailed {
+                    spell = frame.sky != nil || frame.charge != nil || frame.wildTime != nil
+                    ending = (frame.sky?.canvas.ending ?? 0) > 0
+                    if cosmos.pictureNumber != lastMeasuredPicture {
+                        lastMeasuredPicture = cosmos.pictureNumber
+                        gpu = cosmos.gpuMilliseconds
+                    }
                 }
                 frame.selection = selectionPath
                 frame.fireOpacity = fire
@@ -2420,7 +2604,17 @@ final class WandSpellBadge {
 /// — GPT-6.3 Astra
 final class WandTrailTiming {
     static let shared = WandTrailTiming()
+    // Ethan asked for an app-scoped opt-in on his own Mac. There are no
+    // extra timers, positions, sound data or files. Reuse the existing
+    // 60 second ring. Queue and input durations already live in this snapshot.
+    static let detailed = ProcessInfo.processInfo.environment["AGENTIC_WAND_TIMING"] == "1"
+    struct Detail: Encodable {
+        var hud = 0, recording = 0, desktop = 0, spells = 0, metalFrames = 0, afterStop = 0
+        var maxGPUms = 0.0, maxSubmitMs = 0.0
+        var totalGPUms = 0.0
+    }
     struct Sample: Encodable {
+        var detail: Detail?
         var second = 0, lateFrames = 0, idleFrames = 0
         var frames = 0, multiDisplay = 0, skippedMoves = 0, gapsOver25ms = 0
         var scrollFrames = 0, edgeFrames = 0, probes = 0, knownRanges = 0, contentSamples = 0
@@ -2437,7 +2631,8 @@ final class WandTrailTiming {
         if history[i].second != second { history[i] = Sample(second:second) }
         action(&history[i])
     }
-    func record(queue: Double, prepare: Double, gap: Double, cadence: Double, idle: Bool, panels: Int, skipped: Int, scrolling: Bool, edge: Bool) {
+    func record(queue: Double, prepare: Double, gap: Double, cadence: Double, idle: Bool, panels: Int, skipped: Int, scrolling: Bool, edge: Bool,
+                hud:Bool, recording:Bool, desktop:Bool, spell:Bool, ending:Bool, gpu:Double?, submit:Double) {
         update { sample in
             if idle { sample.idleFrames += 1 }
             if gap > cadence * 1.5 { sample.lateFrames += 1 }
@@ -2449,6 +2644,19 @@ final class WandTrailTiming {
             sample.maxQueueMs = max(sample.maxQueueMs, queue * 1000)
             sample.maxPrepareMs = max(sample.maxPrepareMs, prepare * 1000)
             sample.totalPrepareMs += prepare * 1000
+            if Self.detailed {
+                var d = sample.detail ?? Detail()
+                if hud { d.hud += 1 }
+                if recording { d.recording += 1 }
+                if desktop { d.desktop += 1 }
+                if spell { d.spells += 1 }
+                if ending { d.afterStop += 1 }
+                if let gpu, gpu.isFinite, gpu >= 0 {
+                    d.metalFrames += 1; d.maxGPUms = max(d.maxGPUms,gpu); d.totalGPUms += gpu
+                }
+                d.maxSubmitMs = max(d.maxSubmitMs,submit*1000)
+                sample.detail = d
+            }
             sample.maxGapMs = max(sample.maxGapMs, gap * 1000)
             if !idle && gap > 0.025 { sample.gapsOver25ms += 1 }
         }
@@ -2714,6 +2922,9 @@ struct WandScrollRange {
 
 
 
+/// What his thumb just did to the little recording flame. Latest only.
+enum WandFlameCue { case touch, lift, click }
+
 // The Debug sky beam (beam.mjs) is a hot core, five counter-winding strands and
 // a travelling pressure wave. Ethan wanted those streams to strike the glass and
 // throw off light. Animate the trail left by posted positions, never the pointer.
@@ -2740,6 +2951,9 @@ final class WandLightStreams {
     private(set) var energy: CGFloat = 0
     // Latest hands every call to WandPaintedLight. Nil is the travelling light
     // of V2, untouched, for the version picker.
+    // Debug's Try a trail paints with the real materials. It never
+    // needs a spell tracker, even while drawing a perfect loop.
+    func previewOnly() { painted?.previewOnly = true }
     private let painted: WandPaintedLight?
     func cursorBase(_ p: CGPoint) { painted?.cursorBase(p) }
     func screens(_ displays: [(rect: CGRect, scale: CGFloat)]) { painted?.screens = displays }
@@ -2750,8 +2964,8 @@ final class WandLightStreams {
     var empty: Bool { painted?.empty ?? (path.isEmpty && sparks.isEmpty && strikes.isEmpty) }
 
     /// A stationary Wand click can still be red without lighting a fire.
-    func status(recording: Bool, touching: Bool, at p: CGPoint, emitting: Bool, hud: Bool = false, desktop: Bool = false) {
-        painted?.status(recording: recording, touching: touching, at: p, emitting: emitting, hud: hud, desktop: desktop)
+    func status(recording: Bool, touching: Bool, at p: CGPoint, emitting: Bool, hud: Bool = false, desktop: Bool = false, cue: WandFlameCue? = nil) {
+        painted?.status(recording: recording, touching: touching, at: p, emitting: emitting, hud: hud, desktop: desktop, cue: cue)
     }
     func puff(at p: CGPoint) { painted?.puff(p) }
 
@@ -3271,7 +3485,8 @@ final class WandLightStreams {
 /// `jet` is V6. Ethan: "the red thing doesn't look very different to the blue thing. It should be
 /// more fire, like actual flames coming out of the trail, like a jet engine almost, or rocket".
 /// With his thumb off the pad he is not aiming, so a jet stands above the tip. With it on, there
-/// is only a slim exhaust behind the pointer, and any flames keep their distance. — Claude Opus 5.6
+/// is only a slim exhaust behind the pointer, and any flames keep their distance. Latest's flame is
+/// small enough to stay lit under his thumb, at the cursor's foot and never over its tip. — Claude Opus 5.6
 fileprivate final class WandPaintedLight {
     typealias Frame = WandLightStreams.Frame
     private typealias Lanes = SIMD8<Double>
@@ -3511,6 +3726,9 @@ fileprivate final class WandPaintedLight {
     private var hud = false
     private var nature: Bool { hud && !recording }
     private var thrust: CGFloat = 0, flare: CGFloat = 0, nozzle = CGPoint.zero
+    // Latest leaves the jet open under a thumb. The newest cue leans on `thrust`, and there is only
+    // ever one, so quick touches and clicks replace each other and can never add up.
+    private var flick: (cue: WandFlameCue, age: CGFloat, thrown: Bool)?
     private var draft = FlameDraft(), macFlame = false
     private var cursorFoot = CGPoint(x: 7, y: 17)
     func cursorBase(_ p: CGPoint) {
@@ -3734,7 +3952,7 @@ fileprivate final class WandPaintedLight {
 
     // MARK: Input
 
-    func status(recording now: Bool, touching pad: Bool, at p: CGPoint, emitting active: Bool = true, hud: Bool = false, desktop: Bool = false) {
+    func status(recording now: Bool, touching pad: Bool, at p: CGPoint, emitting active: Bool = true, hud: Bool = false, desktop: Bool = false, cue: WandFlameCue? = nil) {
         let previousMode = material
         self.hud = elemental && hud && mix.hud > 0
         if freestyle && ((touching && !pad) || desktop != macFlame || previousMode != (self.hud ? .nature : now ? .fire : .electricity)) {
@@ -3747,15 +3965,23 @@ fileprivate final class WandPaintedLight {
         if jet {
             // A touch closes the jet, whatever the caller says. Letting go lights the trail, but
             // only during a recording, so ending one can never relight anything. — Claude Opus 5.6
-            if pad || !now { flare = 0 } else if touching { flare = 1 }
+            //
+            // Latest keeps it burning under his thumb, and takes a lift only from its cue. A trail
+            // that has just been wiped starts out "touched", which would otherwise read as a lift.
+            if pad || !now { flare = 0 } else if touching && !mix.touchFlame { flare = 1 }
+            if !now || pad != touching { flick = nil }
             // Letting go also ends a spell, so nothing goes on charging without a hand on it.
             if touching, !pad, (spell > 0 || elemental) { journey?.resumable = false; dispel() }
             touching = pad; recording = now
-            emitting = now && active && !pad && mix.recording > 0
+            emitting = now && active && (!pad || mix.touchFlame) && mix.recording > 0
+            if let cue, now { flick = (cue, 0, false) }
             // `p` is only sure to be the Wand's own position while it emits.
             // A different owner can have an entirely different first position.
             if !emitting || desktop != macFlame {
-                if draft.last != nil { draft = FlameDraft(); kept = nil }
+                // Latest hands the fire over at the pointer they share, as a thumb lands or lifts.
+                // Keep its lean there, or it would snap upright in the middle of a sweep.
+                let shared = mix.touchFlame && emitting && draft.last.map { hypot($0.x - p.x, $0.y - p.y) < 24 } == true
+                if !shared, draft.last != nil { draft = FlameDraft(); kept = nil }
                 macFlame = desktop
             }
             if emitting { hearth = p } else { ash = 0 }
@@ -3813,8 +4039,10 @@ fileprivate final class WandPaintedLight {
                 if freestyle && !now && zeal > 0 { scatter.add(p, step:step) }
                 spill(at: from, along: chord, step: step, gain: zeal)
             }
-            if expanding { orbit(from, p, step: step, zeal: zeal) }
-            else { gather(p, zeal: zeal) }
+            if !previewOnly {
+                if expanding { orbit(from, p, step: step, zeal: zeal) }
+                else { gather(p, zeal: zeal) }
+            }
         }
         let might = self.might
 
@@ -4252,6 +4480,7 @@ fileprivate final class WandPaintedLight {
             }
         }
     }
+    var previewOnly = false
     private var scatter = Scatter()
     private var freestyle: Bool { infinite && mix.wildCasting }
     private var scatterActive: Bool {
@@ -4265,13 +4494,18 @@ fileprivate final class WandPaintedLight {
         return SkyFit(Footprint(center: CGPoint(x:a.midX,y:a.midY),
             axis: CGVector(dx: wide ? 1 : 0, dy: wide ? 0 : 1), major:major, minor:minor))
     }
+    // Ethan likes the opening, but wants the mouse storm to move on sooner.
+    // This clock starts after a successful cast. It never earns a gesture.
+    private var chapterPace: CGFloat {
+        mix.changingWorlds && mix.cinematicSpells && material == .electricity ? 3.05 : 2.15
+    }
     private func scatterStep(_ dt: CGFloat) {
         scatter.advance(dt, woven: woven, line: streaking, moving: castTravel > 0)
         guard scatterActive, castTravel > 0, vigour > 0, !dragging else { return }
         let fit = scatteredFit(), now = ProcessInfo.processInfo.systemUptime
         if let sky = journey, sky.resumable, sky.mode == material, sky.running || now - sky.last < 0.65 {
             journey?.running = true
-            journey?.goal = min(sky.progress+1, sky.goal+dt*2.15)
+            journey?.goal = min(sky.progress+1, sky.goal+dt*chapterPace)
             return
         }
         nextSky &+= 0x9e3779b9
@@ -5094,19 +5328,22 @@ fileprivate final class WandPaintedLight {
     /// hairline of a careful move. When he lets go the whole trail catches. — Claude Opus 5.6
     private func ignite(_ dt: CGFloat) {
         flare *= exp(-dt / 0.3)
+        let (aim, pace) = breathe(dt)
         if emitting {
             nozzle = hearth; pulse += dt
-            thrust += (1 - thrust) * (1 - exp(-dt / 0.11))
+            thrust += (aim - thrust) * (1 - exp(-dt / pace))
             if responsive && mix.windFlame {
                 draft.step(hearth, dt, power:thrust * sqrt(Self.gain(mix.recording)), base:mix.freshTrail ? cursorFoot : nil)
             }
+            spit()
         } else if thrust > 0 {
-            pulse += dt; thrust *= exp(-dt / (touching ? 0.015 : 0.06))
+            pulse += dt; thrust *= exp(-dt / (touching && !mix.touchFlame ? 0.015 : 0.06))
             if thrust < 0.03 { thrust = 0 }
         }
         let zeal = Self.gain(mix.recording)
         guard recording, zeal > 0 else { fuel = 0; return }
-        if emitting {
+        // Under a thumb he is aiming, so nothing drifts up past the tip. It only burns brighter.
+        if emitting && !touching {
             ash = min(3, ash + dt * 7 * zeal)
             while ash >= 1 {
                 ash -= 1
@@ -5162,6 +5399,46 @@ fileprivate final class WandPaintedLight {
             guard flare > 0.2, random() < 0.4 else { continue }
             fling(.ember, bead.p, angle: Self.up + between(-0.7, 0.7), speed: between(60, 170),
                   size: between(0.8, 1.6), span: between(0.35, 0.7), band: random() < 0.55 ? 5 : 6)
+        }
+    }
+
+    /// Latest. Where the flame is heading, and how fast. Ethan: "can I spark the flame a bit? And
+    /// then it rests and it can be slightly more inflamed ... while I'm touching the touchpad".
+    ///
+    /// A touch starts to rise on its first frame, but only draws its breath once it has lasted
+    /// longer than a jolt. A click is certain, so it answers at full speed. A lift lets go slowly.
+    /// — Claude Opus 5.6
+    private func breathe(_ dt: CGFloat) -> (aim: CGFloat, pace: CGFloat) {
+        let rest: CGFloat = mix.touchFlame && touching ? 1.12 : 1
+        guard var now = flick else { return (rest, 0.11) }
+        let before = now.age
+        now.age += dt
+        flick = now.age < 0.8 ? now : nil
+        switch now.cue {
+        case .touch:
+            guard now.age >= 0.05 else { return (rest, 0.11) }
+            return (rest + 0.3 * exp(-(now.age - 0.05) / 0.16), 0.055)
+        case .click:
+            return (rest + 0.34 * exp(-now.age / 0.12), 0.045)
+        case .lift:
+            // The trail still catches as he lets go. It swells over a few frames instead of
+            // jumping, so a contact that drops out for a moment never shows.
+            if before < 0.08 { flare = max(flare, Self.ease(now.age, 0, 0.08)) }
+            return (rest + 0.16 * exp(-now.age / 0.28), 0.11)
+        }
+    }
+    /// A few sparks pop out sideways as a real touch takes, and two embers leave as he lets go.
+    /// They clear the tip on either side. A click's own impact already throws some.
+    private func spit() {
+        guard let now = flick, !now.thrown, now.age >= 0.06 else { return }
+        flick?.thrown = true
+        guard now.cue != .click else { return }
+        let landing = now.cue == .touch, tall = 46 * thrust * sqrt(Self.gain(mix.recording))
+        for i in 0..<(landing ? 4 : 2) {
+            let side: CGFloat = i % 2 == 0 ? -1 : 1
+            let source = CGPoint(x: hearth.x + 1 + side * between(1, 4), y: hearth.y - 8 - tall * between(0.35, 0.7))
+            fling(landing ? .spark : .ember, draft.curve?.point(source) ?? source, angle: Self.up + side * between(0.7, 1.3),
+                  speed: between(50, 115), size: between(0.7, 1.2), span: between(0.2, 0.36), band: i < 2 ? 5 : 6)
         }
     }
 
@@ -6653,7 +6930,7 @@ private extension WandPaintedLight {
             sky.fade += (1-sky.fade)*(1-exp(-interval/0.15))
             // An eight pays half a lap at each crossing, less often than quick circles pay. Spread it
             // out, so the world flows and does not go in steps.
-            let pace: CGFloat = woven ? min(2.15, max(0.45, (sky.goal - sky.progress) / 0.45)) : 2.15
+            let pace: CGFloat = woven ? min(chapterPace, max(0.45, (sky.goal - sky.progress) / 0.45)) : chapterPace
             sky.progress = min(sky.goal, sky.progress + pace * interval)
             sky.threaded += ((woven ? 1 : 0) - sky.threaded) * (1-exp(-interval/0.2))
             sky.grace = woven ? 2.8 : 1.5
@@ -6788,6 +7065,9 @@ private extension WandPaintedLight {
                                   direction:direction, seed:sky.seed, thread:sky.thread, pointer:hearth,
                                   display:screen, ending:sky.ending, intensity:sky.intensity, simple:small, book:book)
         image.sky = WandLightStreams.Sky(opacity:Float(visibility), mode:sky.mode, canvas:ink)
+        // Don't build the old paths under a cinematic world. This used
+        // to spend CPU on every portal even when fully covered.
+        if mix.cinematicSpells && mix.changingWorlds { return }
         switch sky.mode {
         case .nature:
             WandNatureSpell.draw(ink)

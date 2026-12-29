@@ -4945,5 +4945,8 @@ final class WandScrollTiming {
     }
 }
 enum WandPointerEffects {
+    // Input-lane copy supplied only while the native trail tester has focus.
+    static var sampleBounds = CGRect.null
+    static func inPreview(_ point: CGPoint) -> Bool { sampleBounds.contains(point) }
     static weak var sink:WandPointerFeedback?
 }

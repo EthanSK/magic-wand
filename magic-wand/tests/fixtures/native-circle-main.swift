@@ -476,8 +476,57 @@ for hz in [60,120,180] {
     for kind in 0...9 {
         let shots = regionTest(hz,kind)
         if [0,1,2,6,7].contains(kind) {
-            precondition(shots.count==1 && (2.6...3.1).contains(shots[0].end))
+            precondition(shots.count==1 && (2.35...2.85).contains(shots[0].end))
             precondition(shots[0].box.contains(CGPoint(x:-20,y:-500)))
         } else { precondition(shots.isEmpty) }
+    }
+}
+
+// A real square may start anywhere, on either side of a display seam.
+// The bigger outline replaces only the same continuing subject.
+for hz in [60,120,180] {
+    for sign in [-1.0,1.0] {
+        for corners in [false,true] {
+            var pen = WandSubjectLoops()
+            var results = [WandSubjectLoops.Region]()
+            for i in 0..<(hz*11) {
+                let t = Double(i)/Double(hz)
+                let a = t*sign*2*Double.pi+0.53
+                var scale = t<4 ? 1.0 : (t<7 ? 1.34:1.37)
+                scale += 0.015*sin(3*a)
+                if corners {scale /= max(abs(sin(a)),abs(cos(a)))}
+                let p = CGPoint(x:130*scale*cos(a)+sin(t), y:-200+55*scale*sin(a))
+                if let r = pen.move(p,at:t) {
+                    results.append(r)
+                    pen.confirmed(r)
+                }
+            }
+            precondition(results.count==2, "Expected one initial crop and one revision: \(hz) \(sign) \(corners) \(results)")
+            precondition(results[0].replacing == nil && (2.3...2.85).contains(results[0].end))
+            precondition(results[1].replacing == results[0].end && (4.85...6.3).contains(results[1].end))
+        }
+    }
+}
+
+// This is a genuine qualifying stroke on a display left of the main one.
+// Only the live path may feed it to screenshot recognition.
+do {
+    let panel = CGRect(x:-710,y:201,width:592,height:244)
+    WandPointerEffects.sampleBounds = panel
+    defer { WandPointerEffects.sampleBounds = .null }
+    for hz in [60,120,208,416] {
+        for rate in [1.0,1.5,2.0] {
+            var sample = WandSubjectLoops(), desktop = WandSubjectLoops()
+            var accepted = false
+            for i in 0..<(hz*6) {
+                let t = Double(i)/Double(hz), a = 2 * Double.pi * t * rate
+                let p = CGPoint(x:panel.midX + 114*cos(a), y:panel.midY + 76*sin(a))
+                let q = CGPoint(x:p.x + 800, y:p.y)
+                precondition(WandPointerEffects.inPreview(p) && !WandPointerEffects.inPreview(q))
+                if !WandPointerEffects.inPreview(p) { precondition(sample.move(p,at:t) == nil) }
+                if desktop.move(q,at:t) != nil { accepted = true }
+            }
+            precondition(accepted)
+        }
     }
 }

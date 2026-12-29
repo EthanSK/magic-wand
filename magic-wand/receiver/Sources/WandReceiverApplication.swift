@@ -141,6 +141,15 @@ final class WandReceiverApplication: NSObject, NSApplicationDelegate, NSWindowDe
         switch pane {
         case .diagnostics:
             let page = diagnostics ?? WandDiagnosticsView(service: dashboardService)
+            // AppKit owns conversion and focus. The input lane receives only
+            // the rectangle, never a synchronous call back to the window.
+            page.previewChanged = { [weak receiver] area in
+                WandPointerTrail.sampleBounds = area
+                WandInputLane.shared.async { [weak receiver] in
+                    WandPointerEffects.sampleBounds = area
+                    receiver?.circling.cancel()
+                }
+            }
             diagnostics = page
             page.refreshZoom()
             view = page
@@ -381,6 +390,31 @@ enum WandResizeCursor {
 // A plain, local WebKit client. It never opens a second device connection,
 // injects a settings API or launches a browser on ordinary app activation.
 final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegate, WandDebugHitTesting {
+    var previewChanged: ((CGRect) -> Void)?
+    private var sampler: WandTrailTester?
+    private final class SamplerButton: NSObject, WKScriptMessageHandler {
+        weak var owner: WandDiagnosticsView?
+        func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+            guard let page = owner, message.webView === page.browser, message.frameInfo.isMainFrame,
+                  message.body as? String == "open", page.canProbe,
+                  let window = page.window, window.isKeyWindow, window.contentView === page,
+                  let url = page.browser.url,
+                  WandHoldTargetProbe.isDebugBeamPage(url,dashboard:WandReceiverDashboard.url) else { return }
+            let preview = WandTrailTester(frame:page.bounds)
+            preview.boundsChanged = page.previewChanged
+            page.sampler = preview
+            preview.onClose = { [weak page] in
+                page?.sampler = nil
+                if let page { page.window?.makeFirstResponder(page.browser) }
+            }
+            page.addSubview(preview)
+            window.makeFirstResponder(preview)
+        }
+    }
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow !== window { sampler?.closePreview() }
+        super.viewWillMove(toWindow:newWindow)
+    }
     private let service: WandReceiverDashboard
     // WKWebView owns diagnostics layout. Settings reads the same size through AppStorage.
     func refreshZoom() {
@@ -399,8 +433,11 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
         self.service = service
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .nonPersistent()
+        let trigger = SamplerButton()
+        configuration.userContentController.add(trigger,name:"tryTrail")
         browser = WKWebView(frame: .zero, configuration: configuration)
         super.init(frame: .zero)
+        trigger.owner = self
         browser.navigationDelegate = self
         browser.underPageBackgroundColor = NSColor(srgbRed: 0.035, green: 0.059, blue: 0.086, alpha: 1)
         browser.frame = bounds
@@ -417,7 +454,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
 
     required init?(coder: NSCoder) { nil }
 
-    var canProbe: Bool { !stopped && recovery == nil && !browser.isHidden && !browser.isLoading }
+    var canProbe: Bool { sampler == nil && !stopped && recovery == nil && !browser.isHidden && !browser.isLoading }
 
     // Ethan: hold to catch a world, even outside the universe. A self AX
     // lookup can fail immediately. Ask the currently visible DOM instead,
@@ -484,6 +521,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     }
 
     func stop() {
+        sampler?.closePreview()
         stopped = true
         recovery?.cancel()
         deadline?.cancel()
@@ -492,6 +530,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     }
 
     private func retry() {
+        sampler?.closePreview()
         guard !stopped, recovery == nil else { return }
         browser.isHidden = true
         message.isHidden = false
@@ -511,6 +550,7 @@ final class WandDiagnosticsView: NSView, WKNavigationDelegate, WKDownloadDelegat
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+        sampler?.closePreview()
         deadline?.cancel()
         let task = DispatchWorkItem { [weak self] in
             guard let self, !self.stopped, self.browser.isLoading else { return }

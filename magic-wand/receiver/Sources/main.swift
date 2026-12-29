@@ -1006,7 +1006,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...13).contains(preview)))
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...14).contains(preview)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1032,12 +1032,15 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // V10 already had the optional Metal scene, transitions and ivy.
         // Keep all three intact when comparing the two scroll styles.
-        mix.elementScroll = preview == 0 || (11...13).contains(preview)
-        mix.windFlame = preview == 0 || (12...13).contains(preview)
-        mix.freshTrail = preview == 0 || preview == 13
-        mix.wildCasting = preview == 0
-        mix.living = mix.freshTrail && settings.sessionNumber(.cinematicVersion, otherwise:0) == 0
-        if preview == 0 || (10...13).contains(preview) {
+        mix.elementScroll = preview == 0 || (11...14).contains(preview)
+        mix.windFlame = preview == 0 || (12...14).contains(preview)
+        mix.freshTrail = preview == 0 || (13...14).contains(preview)
+        mix.wildCasting = preview == 0 || preview == 14
+        mix.touchFlame = preview == 0
+        let film = settings.sessionNumber(.cinematicVersion, otherwise:0)
+        mix.living = mix.freshTrail && (film == 0 || film == 2)
+        mix.changingWorlds = mix.touchFlame && film == 0
+        if preview == 0 || (10...14).contains(preview) {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
@@ -1046,7 +1049,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // recording has none. The lights and dashboard keep their own recording state.
         // Without a working Wand, an old touch or an open HUD can't hold the fire back.
         let desktop = desktopFire, allowed = trailAllowed
-        let touching = desktop ? allowed && pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime)
+        let touching = (desktop || mix.touchFlame) ? allowed && pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime)
                                : pointerInputPolicy.touched == true
         let look = desktop && debugControlFlags[.recordingPreview] == true ? recordingFire.appearance : nil
         let lit = look.map { $0 == .fire } ?? (recordingFire.enabled ? recordingFire.capturing : recording.isRecording)
@@ -3213,13 +3216,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
             experiment.postedPointerEvent()
-            if debugControlFlags[.agentFlowCircling] == true, recording.isRecording, trailAllowed,
+            let inSample = WandPointerEffects.inPreview(newPoint)
+            if !inSample, debugControlFlags[.agentFlowCircling] == true, recording.isRecording, trailAllowed,
                buttons == 0, !pointerRouter.mouseButtonHeld, !heldScroll.active, !scrollActive,
                !hudSession, !hudButtonHeld, !hudActive, selectedReviewMode == nil, handwriting == nil,
                !hasPointerPlayback, newPoint != point {
                 circling.post(newPoint,at:ProcessInfo.processInfo.systemUptime)
             } else { circling.cancel() }
-            if !screenshot.ownsPointer && newPoint != point {
+            if !inSample && !screenshot.ownsPointer && newPoint != point {
                 // A second down alone can still be a double click. Wait for
                 // an actual posted selection drag before marking it in purple.
                 let selection = buttons & 1 != 0 && heldScroll.hasNativeMouseDrag && hasContextualMouseHold

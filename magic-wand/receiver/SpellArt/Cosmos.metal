@@ -780,6 +780,187 @@ float3 wandNatureSky(float2 p, float lap, float t, float seed, float turn, float
     return result*(1.f-.61f*smoothstep(.71f,1.f,length(p)));
 }
 
+// V3. Ethan kept meeting the same black hole in different costumes. Move
+// the horizon, gravity, matter and even the number of light sources. Each
+// page inherits the previous light through a travelling refraction front.
+// Work stays independent of cast length. No particle history buffer.
+static float3 travelField(float2 p, float id, float page, float element, float time,
+                          float turn, float seed, float px) {
+    int shape=int(id)&15, motion=(int(id)>>4)&7, event=int(id)>>7;
+    float3 key=orbitRandom(float2(id+31.f*seed,seed*61.f));
+    float k=float(shape)/15.f, tide=time*(.24f+.34f*key.y)*turn;
+    float t=tide+key.x*tau;
+    // Deal a fresh order after every six chapters. Alternating parity
+    // guarantees the last of one deal and first of the next always differ.
+    int lane=int(page)&1;
+    float3 deal=orbitRandom(float2(floor(page/6.f)+seed*59.f,element+float(lane)));
+    int slot=((int(page)/2)%3*(deal.y>.5f?2:1)+int(deal.x*3.f))%3;
+    int family=slot*2+((lane+int(seed*97.f))&1);
+    float2 q=orbitRotate(p,(key.y-.5f)*1.82f+.08f*sin(t*.37f));
+    float2 wind=orbitRotate(float2(1,0),float(motion)*.78539816f);
+    // A changing down direction carries debris into the next terrain.
+    // A curl in the hand changes the handedness of the transport.
+    q=orbitRotate(q,turn*(key.z-.5f)*.75f*sin(t*.54f));
+    float phase=dot(q,wind)*(1.9f+3.f*k)+t;
+    float wave=sin(phase)+.4f*sin(phase*2.23f-t*.83f);
+    float2 crosswind=float2(-wind.y,wind.x);
+    float surge=.5f+.5f*sin(.63f*t+float(event)*.7854f);
+    // Advection, specular folds, shear and compression. The perturbation
+    // travels across the field independently of the camera.
+    if(motion<2) q+=crosswind*wave*.095f;
+    else if(motion<4) q-=wind*(.13f*cos(phase)+.05f*sin(3.f*q.x+t));
+    else if(motion<6) q+=crosswind*(.18f*sin(q.y*3.f+t))+.12f*sin(q.yx*4.f-t);
+    else q=orbitRotate(q,.37f*wave);
+    if(element>1.5f) {
+        // Veins follow branching growth away from a moving central stem.
+        float stem=q.x+.21f*sin(3.f*q.y-t*.4f);
+        q.y-=.21f*abs(stem);
+        q.x+=.085f*sin(7.f*q.y-t)*sin(5.f*stem);
+    } else if(element>.5f) {
+        // Wind shear and a travelling fracture in the front.
+        float crack=wssFracture(q.y+.08f*sin(t),key.y*97.f);
+        q.x+=.064f*crack;
+        q.y+=.097f*wave*smoothstep(-.028f,.028f,q.x+.3f*crack-.53f*sin(t));
+    } else {
+        // Curved space shears the field around two travelling masses.
+        float2 knot=.54f*float2(cos(t*.78f),sin(t*.59f));
+        float2 a=q-knot, b=q+knot;
+        q-=.063f*a/(.042f+dot(a,a))+.039f*b/(.022f+dot(b,b));
+    }
+    float2 offset=wind*(surge*1.7f-.85f)+crosswind*(key.z-.5f);
+    float2 v=q-offset;
+    float lens=exp(-dot(v,v)*(4.f+12.f*key.x));
+    if(event<2) q-=.73f*v*lens;
+    else if(event<4) q+=crosswind*smoothstep(-.05f,.05f,dot(v,wind))*.15f*lens;
+    else if(event<6) q+=float2(-v.y,v.x)*lens*1.8f;
+    else q+=wind*(.16f*lens*sin(24.f*length(v)-5.f*t));
+
+    float3 deep, glint;
+    if(element>1.5f) {
+        deep=mix(float3(.008,.094,.037),float3(.004,.13,.16),key.y);
+        glint=mix(float3(.93,1,.24),float3(.24,1,.72),key.x);
+    } else if(element>.5f) {
+        deep=mix(float3(.013,.025,.16),float3(.062,.008,.17),key.x);
+        glint=mix(float3(.05,.61,1),float3(.49,.33,1),key.z);
+    } else {
+        deep=mix(float3(.123,.005,.017),float3(.035,.007,.11),key.y);
+        glint=mix(float3(1,.234,.045),float3(.96,.049,.39),key.x);
+    }
+    float3 hot=mix(glint,float3(1),.76f);
+    float3 c=deep*.08f;
+    float grain=dust(5.f*q-t*.16f+key.x*21.f);
+    // Shadowed fault scarps. Depth-ordered summits cut off the storm
+    // behind them. Filaments split into the valleys, never into one eye.
+    if(family==0){
+        float sunX=offset.x-.24f;
+        float2 sky=q-float2(sunX,-.28f);
+        float glow=exp(-2.2f*length(sky));
+        c+=deep*grain+glint*glow*(.16f+.62f*gas(q*4.f-float2(t*.4f,0)));
+        for(int j=0;j<5;j++){
+            float z=float(j)*.25f;
+            float x=q.x*(1.55f+2.f*k)+t*(.12f+.27f*z);
+            float n=gas(float2(x,key.y*57.f+float(j)*2.2f));
+            float d=q.y+.72f-.35f*float(j)-.67f*n+.15f*wave;
+            float shade=.12f+.4f*(1.f-z);
+            c=mix(c,deep*shade*(grain+.25f),smoothstep(-px,px,d));
+            c+=glint*(.22f+.78f*glow)*exp(-abs(d)*42.f)*(.15f+.85f*n);
+        }
+        float2 arc=float2(sky.x+.19f*wave,sky.y+.4f);
+        if(element>.5f && element<1.5f)
+            c+=wssLightning(arc,15.f*key.x,px)*(.36f+.5f*surge);
+    } else if(family==1) {
+        // Crossing pressure fronts. Highlights refract into the lower
+        // surface. Backlit islands pierce it, splitting the reflections.
+        float2 a=q*(4.5f+4.f*k);
+        float h=0;
+        for(int j=0;j<5;j++){
+            a=orbitRotate(a,1.21f);
+            float crest=sin(a.x+t*(1.18f+.33f*float(j))+.6f*sin(a.y-h));
+            h+=crest*.3f;
+            a=a*1.27f+.35f*crest;
+        }
+        float depth=h+.92f*(grain-.52f)+q.y*.45f;
+        float2 refractAt=q+.085f*sin(a*.25f+h);
+        float water=gas(refractAt*4.f+t*.34f);
+        c+=deep*(.6f+1.5f*water)+glint*(.05f+.32f*water)*exp(-3.f*abs(depth));
+        c=mix(c,deep*(.04f+.66f*grain),smoothstep(.05f,.13f,depth));
+        c+=hot*.94f*exp(-30.f*abs(depth-.05f))*(.2f+grain);
+        c+=glint*.23f*pow(saturate(.5f+.5f*sin(17.f*h+a.x*.3f)),8.f);
+    } else if(family==2) {
+        // Cleavage planes advance in sixty-degree steps through a
+        // birefringent lattice. Polished facets give way to veins.
+        float2 a=(q+wind*t*.10f)*(2.5f+k*4.3f);
+        float2 cell=float2(1.f,1.73205f);
+        float2 l=(fract(a/cell)-.5f)*cell, b=(fract(a/cell+.5f)-.5f)*cell;
+        float2 hex=dot(l,l)<dot(b,b)?l:b;
+        float3 salt=orbitRandom(floor(3.f*(a-hex)+.5f));
+        float2 f=abs(hex);
+        float edge=.5f-max(f.x,dot(f,float2(.5f,.8660254f)));
+        float cut=dot(hex,orbitRotate(float2(1,0),floor(6.f*salt.z)*1.0472f));
+        float light=.5f+.5f*sin(t+salt.x*5.f+cut*2.5f+q.x*3.f);
+        float vein=abs(cut+.2f*wave+.1f*cos(t));
+        c+=deep*(.45f+.67f*salt.y)+glint*(light*light)*(.18f+.63f*edge);
+        c+=glint*exp(-edge*22.f)*(.06f+light*.67f);
+        c+=hot*exp(-38.f*vein)*light*light;
+        c+=hot*smoothstep(.86f,1.f,light)*smoothstep(0.f,.02f,cut)*.53f;
+    } else if(family==3) {
+        // A shear fault reverses gravity. Upper and lower material
+        // condense along opposing paths at different depths.
+        float seam=q.y+.23f*wave;
+        c+=deep*(.4f+grain)*exp(-abs(seam));
+        for(int j=0;j<4;j++){
+            float z=float(j)*.33f;
+            float2 a=float2(q.x+t*(z-.54f)*.17f,seam);
+            a.y+=.31f*tanh(seam*5.f)*tide*(.26f+z);
+            a*=float2(12.f+14.f*z,3.f+5.f*z);
+            float3 salt=orbitRandom(floor(a)+float(j)*23.f);
+            float2 f=fract(a)-.5f;
+            float d=length(float2(f.x,f.y*(.44f+salt.y)));
+            float halo=exp(-d*9.f)*salt.x*salt.x;
+            c+=mix(glint,hot,salt.z)*halo*(.45f+z)*smoothstep(0.f,.16f,abs(seam));
+        }
+        c+=glint*.35f*exp(-abs(seam)*6.f)+hot*.84f*exp(-abs(seam)*94.f)*grain;
+    } else if(family==4) {
+        // Transparent curtains fold over one another with grazing light.
+        c+=starlight(q,23.f,4.f,seed*100.f);
+        for(int j=0;j<7;j++){
+            float z=float(j)/6.f;
+            float x=q.x*(2.3f+1.4f*k)+z*2.f;
+            float fold=sin(x+t*.42f)+.4f*sin(x*3.1f-t+z);
+            float d=q.y+fold*.29f+.7f-z*1.44f;
+            float rib=dust(float2(x*18.f+z,t*.39f));
+            float shine=exp(-max(d,0.f)*8.f)*smoothstep(-.019f,0.f,d);
+            c=c*(1.f-.25f*shine)+deep*shine+glint*shine*(rib*grain+.06f);
+            c+=hot*(rib*.31f+.04f)*exp(-abs(d)*96.f);
+        }
+    } else {
+        // A branching canopy is built from a recursive fork. Light
+        // travels from the roots to the newest growth and back.
+        float2 a=float2(q.x+.28f*sin(t*.4f),.93f-q.y);
+        c+=deep*gas(q*4.f+t*.21f)*1.2f;
+        for(int j=0;j<7;j++){
+            float z=float(j)/7.f;
+            float dist=length(a-float2(0,clamp(a.y,0.f,.54f)));
+            float pulse=.5f+.5f*cos(z*5.f-t*2.f+a.y);
+            c+=glint*exp(-dist*13.f)*(.09f+.26f*pulse);
+            c+=hot*exp(-dist*52.f)*(.12f+.55f*pulse);
+            a.x=abs(a.x);
+            a=orbitRotate(a-float2(0,.46f),.39f+.39f*k+.12f*wave)*1.33f;
+        }
+    }
+    if(element>1.5f) {
+        float2 spores=q+.015f*wave-float2(.015f*t,.08f*t);
+        c+=glint*starlight(spores,18.f,2.9f,key.z*98.f);
+    } else if(element>.5f) {
+        // Keep the branches narrow and local. No whole-screen flashes.
+        float2 fork=orbitRotate(q-offset,.29f*sin(t));
+        c+=wssLightning(fork,19.f*key.x,px)*pow(surge,4.f)*.52f;
+    } else {
+        c+=starlight(q,34.f,2.8f,key.z*45.f)*(.44f+.51f*grain);
+    }
+    return c*(.82f+.35f*lens)+glint*.075f*lens;
+}
+
 kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> planet [[texture(1)]],
                         texture2d<float,access::write> dest [[texture(2)]],
                         constant float4 *u [[buffer(0)]], uint2 gid [[thread_position_in_grid]]) {
@@ -797,11 +978,16 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
     // Only the ring where two pictures meet pays for both. — Claude Opus 5.6
     // The same switch gives every cast its own seasons, skies and planets, in all three elements.
     float fresh=u[1].w>.5f ? 1.f : 0.f;
-    bool wild=fresh>0.f && u[1].z<=.5f;
+    float stageKey=u[1].z;
+    int stage=int(stageKey)/4;
+    float element=stageKey-float(4*stage);
+    float travel=stage>0 ? world.w : 0.f;
+    if(travel<.9999f){
+    bool wild=fresh>0.f && element<=.5f;
     float cover=0;
     if(wild) cover=lap<11.f ? world.w : smoothstep(0.f,.34f,1.34f*smoothstep(18.3f,20.7f,lap)-r);
-    if(u[1].z>1.5f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3],fresh);
-    else if(u[1].z>.5f) light=wandStormSky(p,lap,t,seed,turn,px,world,u[3],fresh);
+    if(element>1.5f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3],fresh);
+    else if(element>.5f) light=wandStormSky(p,lap,t,seed,turn,px,world,u[3],fresh);
     else if(cover<.999f) {
     if(world.w<1) {
     if(lap<11) {
@@ -870,6 +1056,19 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
     }
     if(cover>.001f)
         light=mix(light,wilds(p,lap,t,seed,turn,u[1].xy,world,u[3],saturate(u[1].w-1.f)),cover);
+    }
+    if(travel>0.f) {
+        float page=max(0.f,float(stage-2));
+        float front=world.y<0.f ? 0.f : smoothstep(.71f,1.f,world.z);
+        // Resolve just the lit side except in the band at a boundary.
+        float split=.47f*p.x+.14f*sin(4.f*p.y+t*.54f+seed);
+        float blend=smoothstep(-.29f,.29f,2.f*front-1.f-split);
+        float2 bent=p+float2(.065f,.017f)*(4.f*blend*(1.f-blend));
+        float3 incoming=float3(0);
+        if(blend<1.f) incoming=travelField(bent,world.x,page,element,t,turn,seed,px);
+        if(blend>0.f) incoming=mix(incoming,travelField(bent,world.y,page+1.f,element,t,turn,seed,px),blend);
+        light=mix(light,incoming,travel);
+    }
     float alpha=(1-smoothstep(.955f,1.f,r))*mix(.19f,1.f,smoothstep(0.f,1.15f,lap));
     alpha=mix(alpha,1.f-smoothstep(.96f,1.f,r),smoothstep(23.25f,23.96f,lap));
     // Smooth filmic shoulder, true black wherever radiance is zero.

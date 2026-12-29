@@ -13,6 +13,8 @@ struct WandSubjectLoops {
     }
     struct Region {
         let box: CGRect, start: Double, end: Double
+        // Only an uninterrupted larger lap can revise this gesture's first shot.
+        var replacing: Double? = nil
     }
     private struct Lap {
         let box: CGRect, sign: CGFloat, start: Double
@@ -25,7 +27,17 @@ struct WandSubjectLoops {
     private var path: [Sample] = []
     private var laps: [Lap] = []
     private var lastCheck = -1.0
-    private var latched: Lap?
+    private var subject: (frame: CGRect, sign: CGFloat, first: Double)?
+    mutating func confirmed(_ region: Region) {
+        guard var current = subject, region.replacing == current.first else { return }
+        current.frame = region.box
+        subject = current
+    }
+
+    private func covers(_ old: CGRect, with next: CGRect) -> Bool {
+        let common = old.intersection(next)
+        return !common.isNull && common.width * common.height >= old.width * old.height * 0.90
+    }
     private func winding(_ points: ArraySlice<Sample>, in box: CGRect) -> CGFloat? {
         guard box.width >= 24, box.height >= 24, points.count >= 10 else { return nil }
         var previous: CGPoint?, net: CGFloat = 0, length: CGFloat = 0
@@ -48,24 +60,20 @@ struct WandSubjectLoops {
             else if dt < 0.008 || d < 2.5 { return nil }
         }
         path.append(Sample(p:p,time:now))
-        if let seen = latched {
-            if seen.box.insetBy(dx:-seen.box.width*0.35,dy:-seen.box.height*0.35).contains(p) {
-                path = [path.last!]; return nil
-            }
-            latched = nil
-        }
         if now-path[0].time > 2.6 || path.count > 340 {
             path.removeFirst(min(8,path.count-1)); laps.removeAll()
         }
         guard path.count >= 10, now-lastCheck >= 0.022 else { return nil }
         lastCheck = now
         if laps.count == 2, let first = laps.first,
-           let t = winding(path[...],in:laps[1].box), first.sign*t >= 1.5 * .pi {
+           let t = winding(path[...],in:laps[1].box), first.sign*t >= .pi {
             let a = first.box, b = laps[1].box
             let mean = CGRect(x:(a.minX+b.minX)/2,y:(a.minY+b.minY)/2,
                               width:(a.width+b.width)/2,height:(a.height+b.height)/2)
             let answer = Region(box:mean.insetBy(dx:-5,dy:-5).integral,start:first.start,end:now)
-            self = Self(); latched = first; path = [Sample(p:p,time:now)]
+            self = Self()
+            subject = (answer.box,first.sign,now)
+            path = [Sample(p:p,time:now)]
             return answer
         }
         // An approach to a subject need not itself be part of the first lap.
@@ -78,6 +86,25 @@ struct WandSubjectLoops {
                   let angle = winding(path[i...],in:box),
                   abs(angle) >= 2*CGFloat.pi-0.19 && abs(angle) < 2*CGFloat.pi+0.28 else { continue }
             let lap = Lap(box:box,sign:angle.sign == .minus ? -1 : 1,start:a.time)
+            // Keep following the outline after the initial two and a half
+            // loops. One complete larger lap qualifies. Grow relative to the
+            // last *accepted* crop, so failed transfers can be tried again.
+            if let active = subject {
+                let frame = box.insetBy(dx:-5,dy:-5).integral
+                let old = active.frame
+                if active.sign == lap.sign && i <= 8 && covers(old,with:frame) {
+                    path = [Sample(p:p,time:now)]
+                    if frame.width * frame.height >= old.width * old.height * 1.35 {
+                        return Region(box:frame,start:a.time,end:now,replacing:active.first)
+                    }
+                    return nil
+                }
+                if active.sign == lap.sign && lap.matches(old) {
+                    path = [Sample(p:p,time:now)]
+                    return nil
+                }
+                subject = nil
+            }
             if let previous = laps.last, (!previous.matches(box) || previous.sign != lap.sign
                     || i > 8 || laps.count > 1) { laps.removeAll() }
             laps.append(lap)
@@ -142,7 +169,10 @@ private enum CircleDelivery {
         }
         guard connected == 0, let pid = signedPeer(fd,bundle:"com.ethansk.VoiceInkPlusPlus") else { return false }
         let box = region.box
-        let values = [region.start,region.end,box.minX,box.minY,box.width,box.height]
+        // A revision has a tagged, longer header. A legacy reader rejects
+        // it before authorising any pixels. Initial shots remain compatible.
+        let fields = [region.start,region.end,box.minX,box.minY,box.width,box.height]
+        let values = region.replacing.map { [-2.0,$0] + fields } ?? fields
         func write(_ data: Data) -> Bool {
             data.withUnsafeBytes { bytes in
                 guard let base = bytes.baseAddress else { return false }
@@ -215,14 +245,27 @@ final class WandCircling {
                 guard take else { continue }
                 Task.detached(priority:.userInitiated) {
                     let ok = await CircleDelivery.transfer(region,deadline:deadline)
-                    self.finish(deadline,accepted:ok)
+                    self.finish(deadline,region:region,stamp:stamp,accepted:ok)
                 }
-                worker.asyncAfter(deadline:.now()+3) { self.finish(deadline,accepted:false) }
+                worker.asyncAfter(deadline:.now()+3) { self.finish(deadline,region:region,stamp:stamp,accepted:false) }
             }
         }
     }
-    private func finish(_ shot:WandShotDeadline,accepted:Bool) {
-        lock.lock(); defer {lock.unlock()}
-        if live === shot { live = nil; _ = shot.close(accepted) }
+    private func finish(_ shot:WandShotDeadline,region:WandSubjectLoops.Region,stamp:UInt,accepted:Bool) {
+        lock.lock()
+        guard live === shot else { lock.unlock(); return }
+        let delivered = shot.close(accepted) && epoch == stamp
+        live = nil
+        lock.unlock()
+        guard delivered else { return }
+        worker.async {
+            if self.generation == stamp { self.detector.confirmed(region) }
+        }
+        DispatchQueue.main.async {
+            self.lock.lock()
+            let current = self.epoch == stamp
+            self.lock.unlock()
+            if current { WandCircleFeedback.show(rect:region.box) }
+        }
     }
 }

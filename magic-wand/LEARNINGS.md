@@ -1,5 +1,21 @@
 # Verified lessons
 
+## 2026-12-29 — Keep trail previews isolated from spell recognition
+
+Use the same light geometry in a separate clipped layer tree. Omitting the
+world artwork alone still lets the older charge detector run. Exercise the
+actual sampler with repeated loops and verify there is no charge, portal or
+input owner, including while different looks are selected mid-stroke.
+
+Render the same instant at both ends of a chapter handoff. Tiny differences
+in displacement at the endpoints can flicker even with the same camera.
+Use an envelope that evaluates to exactly zero at each end. Measure GPU
+work, submission and presentation separately. A layer commit is not proof
+that a frame reached a screen.
+
+Check the macOS SDK before the native suite. The handwriting API used by
+the app needs the macOS 27 SDK, even for a test that never opens a panel.
+
 ## 2026-12-29 — Measure the input and the picture separately
 
 Check posting time and the device clock before attributing delayed motion to

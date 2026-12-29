@@ -345,7 +345,10 @@ summary:hover { color:var(--accent) }
 .more-flags>summary,.pinned-flags>summary,details.panel>summary { padding:13px 17px }
 #more-count { padding:2px 8px; color:var(--sub); background:#242c3d; border-radius:7px; font:12px/1.5 var(--mono) }
 .more-flags[open],details.panel[open] { padding-bottom:var(--pad) }
-.section-actions { display:flex; justify-content:flex-end; gap:7px; margin:8px 0 12px }
+.section-actions #try-trail { margin-right:auto; color:var(--text); background:#17314b; border-color:#35587f }
+.section-actions #try-trail:before { border:none; content:""; width:18px; height:10px; transform:skewX(-26deg); border-radius:50%; background:linear-gradient(110deg,#72dfff,#adb5ff,#41e5a4); clip-path:polygon(0 60%,35% 0,60% 62%,100% 18%,57% 100%,34% 42%) }
+#trail-location { color:var(--sub); margin:0 0 14px }
+.section-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:7px; margin:8px 0 12px }
 .section-actions button { color:var(--sub); background:transparent }
 .pinned-flags { margin-top:var(--gap) }
 .pinned-flags[open]>summary { padding-inline:0 }

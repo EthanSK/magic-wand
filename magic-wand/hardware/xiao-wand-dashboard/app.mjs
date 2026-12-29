@@ -714,6 +714,16 @@ function controlHint(element,detail,info=false){
   if(typeof detail==='string')element.setAttribute('aria-description',detail);
   bindFeatureHint(element,()=>[typeof detail==='function'?detail():detail],info);
 }
+const tester=$('try-trail'), nativeTester=window.webkit?.messageHandlers?.tryTrail;
+controlHint(tester,nativeTester?'Move the pointer to try a trail or pick one at random. Your live trail stays the same.':'See where to try the Core Animation trails in Wand Receiver.');
+tester.addEventListener('click',()=>{
+  if(nativeTester)nativeTester.postMessage('open');
+  else {
+    const note=$('trail-location');
+    note.hidden=!note.hidden;
+    tester.setAttribute('aria-expanded',String(!note.hidden));
+  }
+});
 const beamControl=$('wand-debug-observatory-beam');
 // Ethan: Pinned and More fold separately. Preserve the actual nodes, including
 // active charts and edits. The same stable names survive a Receiver update.

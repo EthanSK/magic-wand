@@ -265,13 +265,14 @@ function capture(c,effect,t,id,action){
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
   if(id==='flow-circling'){
-    const end=action==='point'?u*3:action==='click'?0:3+u;
-    const path=s=>[235+107*Math.cos(2*Math.PI*s),230+52*Math.sin(2*Math.PI*s)];
+    const end=action==='point'?u*2.5:action==='click'?0:2.5+u;
+    const expand=action==='drag', k=expand?1+.4*Math.min(1,u*4):1;
+    const path=s=>[235+107*k*Math.cos(2*Math.PI*s),230+52*k*Math.sin(2*Math.PI*s)];
     c.save();
     c.fillStyle='#e9f8ff'; c.font='600 20px system-ui'; c.textAlign='center';
     c.fillText('Subject',235,237);
     if(end>0)trail(c,end,path,'#69d5ff',4,Math.max(0,end-0.87));
-    if(action==='slow'){c.strokeStyle='#6bf9ad';c.lineWidth=3;c.strokeRect(122,172,226,116);}
+    if(action==='slow'||(expand&&u>.83)){c.strokeStyle='#6bf9ad';c.lineWidth=3;c.strokeRect(235-113*k,230-58*k,226*k,116*k);}
     pointer(c,...path(end)); c.restore();
     return;
   }

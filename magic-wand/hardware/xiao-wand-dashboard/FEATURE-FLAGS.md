@@ -47,8 +47,9 @@ gas and the two bodies interact. V1 keeps the previous journey. The original
 drawing stays visible while the next picture loads or if Metal is unavailable.
 
 **Agent Flow circling** starts on in Main. During a live microphone recording,
-draw about three loops around the same subject to add one screenshot of that
-area. A pause ends the gesture. The same area stays quiet until a new recording.
+draw about two and a half loops around the same area. A green outline and
+“Screenshot taken” confirm it. One full larger loop around the same subject
+updates that attachment with Agent Flow 687 or later. A pause ends the gesture.
 The screenshot buttons still work separately. Allow Screen Recording for
 Wand Receiver. Automatic captures need both updated apps.
 
@@ -59,7 +60,14 @@ the same choice again for Auto. Only the appearance changes.
 **Magic Trail** now keeps the centre of a circle clear. A figure eight builds
 light along its edges. Several seconds of quick changes in different directions
 bring out the storm, the solar system or the forest. V13 keeps the earlier
-circle trigger. **Spell stats** includes line spells and the buildup.
+circle trigger. V14 hides the steady flame on contact. Latest lets you aim
+with the small flame and sparks once as you touch the pad. With **Cinematic
+spells** on Latest, keep changing direction to move through different worlds.
+V2 keeps the earlier skies. **Spell stats** includes lines and the buildup.
+
+**Try a trail** at the top of Debug View uses the native renderer in the
+Mac app. The preview can’t cast, change your settings or take a screenshot.
+In a browser the same button explains where to find the Mac preview.
 
 **Drag notifications** uses a single press and a short sideways drag.
 V5 keeps the earlier swipe that left the pointer in place.

@@ -14,7 +14,7 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  assert.doesNotMatch(file+controller,/AXUIElementCreateSystemWide\(/);
  assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
- const spellArt=['WandCosmos','WandIvy'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
+ const spellArt=['WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const renderer=settings.slice(settings.indexOf('struct WandTrailMix'),settings.indexOf('/// One everyday setting.'))+file.slice(start)
    .replaceAll('ProcessInfo.processInfo.systemUptime','replayTime')
@@ -549,6 +549,11 @@ extension WandPointerTrail {
         mouse = CGPoint(x: 500, y: 300)
         agentFlow(true); frame(); precondition(burning && head == mouse)
 
+        // A second live trail must not draw over the tester while recording.
+        Self.sampleBounds = CGRect(x: mouse.x-70, y: mouse.y-50, width: 140, height: 100)
+        for _ in 0..<8 { mouse.x += 3; frame(); precondition(!burning && streams.empty && resting) }
+        Self.sampleBounds = .null
+        frame(4); precondition(burning && head == mouse)
         // Magic Trail's own settings still decide.
         var quiet = WandTrailMix(); quiet.recording = 0
         agentFlow(true, mix: quiet); frame(); out("recording effect off")
@@ -1900,6 +1905,182 @@ extension WandPaintedLight {
 for hz in [60,120] {
     for mode: WandTrailElement in [.electricity,.nature,.fire] { WandPaintedLight.testScatter(mode, hz) }
 }
+// V15. Contact lights the tiny fire. Only an actual pointer owner can supply
+// its root. A wandering Mac mouse does not start a second Wand jet.
+extension WandPointerTrail {
+    func exerciseTouchFlame(desktop: Bool) {
+        var levels = WandTrailMix()
+        levels.freshTrail = true; levels.touchFlame = true; levels.windFlame = true
+        var mouse = CGPoint(x: 380, y: 280)
+        let pen = CGPoint(x: 260, y: 220)
+        mouseLocation = { [unowned self] in CGPoint(x: mouse.x, y: self.displayTop - mouse.y) }
+        func pad(_ down: Bool, mic: Bool = true, menu: Bool = false, valid: Double = 12.5) {
+            configure(allowed: true, recording: mic, touching: down, mix: levels,
+                      liftedUntil: down || valid == 0 ? 0 : replayTime + valid,
+                      hud: menu, desktop: desktop)
+        }
+        func frame(_ count: Int = 1) {
+            for _ in 0..<count {
+                replayTime += 1.0 / 120
+                if !awake && posted { wake() } else if awake { tick() }
+            }
+        }
+        pad(false); frame(8)
+        if desktop {
+            precondition(followsMac && burning && head == mouse)
+            for i in 1...12 {
+                mouse.x += 4; externalPointer(at:replayTime)
+                pad(i.isMultiple(of: 2)); frame()
+                precondition(followsMac && burning && head == mouse && !onPad)
+            }
+        } else {
+            precondition(!burning && !awake && !posted, "recording alone never invents a location")
+        }
+        pad(true); move(to: pen, dragging: false); frame(12)
+        precondition(onPad && burning && head == pen && !streams.empty)
+        frame(130)
+        precondition(awake && onPad && burning && head == pen && !streams.empty, "settled thumb")
+        var paints = 0
+        for _ in 0..<120 {
+            let old = clock; frame()
+            if clock != old { paints += 1 }
+        }
+        precondition((28...32).contains(paints), "resting held flame shares idle cadence")
+        click(at:pen, count:2); frame(4)
+        precondition(burning && onPad && head == pen)
+        for i in 1...24 {
+            let p = CGPoint(x: pen.x + CGFloat(i)*4, y: pen.y)
+            move(to:p, dragging:false); frame()
+            precondition(burning && onPad && head == p && !followsMac)
+        }
+        mouse = CGPoint(x: pen.x + 96, y: pen.y)
+        pad(false); frame(5)
+        precondition(burning && !onPad && head == mouse)
+        if desktop {
+            mouse.x += 20; externalPointer(at:replayTime); frame(8)
+            precondition(followsMac && burning && head == mouse)
+        } else {
+            pad(false,valid:0); frame(240)
+            precondition(!awake && !burning && timer == nil, "unknown contact never relights")
+            externalPointer(at:replayTime); pad(true); frame(16)
+            precondition(!awake && !burning, "contact cannot reclaim a foreign cursor")
+        }
+        pad(true, menu:true); move(to:pen, dragging:false); frame(8)
+        precondition(!burning, "nature owns HUD")
+        pad(true, mic:false); frame(240)
+        precondition(!awake && !burning && timer == nil)
+        reset()
+    }
+}
+for mac in [false,true] {
+    WandPointerTrail(jet:true, elemental:true, selection:true, stories:true).exerciseTouchFlame(desktop:mac)
+}
+extension WandPointerTrail {
+    func exerciseBriefTouch() {
+        var levels=WandTrailMix()
+        levels.touchFlame=true; levels.windFlame=true; levels.freshTrail=true
+        let pen=CGPoint(x:220,y:160)
+        func update(_ held: Bool, lift: Bool = true, lit: Bool = true) {
+            configure(allowed:true,recording:lit,touching:held,mix:levels,liftedUntil:(!held && lift) ? replayTime+12.5:0)
+        }
+        func step(_ n:Int) {
+            for _ in 0..<n {
+                replayTime += 1.0/120
+                if !awake && posted {wake()} else if awake {tick()}
+            }
+        }
+        update(false,lift:false); step(2)
+        update(true); move(to:pen, dragging:false); step(3)
+        update(false); precondition(cue == nil && plume(at: replayTime) == nil, "25 ms brush must not earn idle fire")
+        step(125); precondition(!awake && !burning)
+        update(true); precondition(cue == .touch); step(24)
+        update(false); precondition(cue == .lift)
+        step(2); update(true); precondition(cue == nil, "short heartbeat gaps are not fresh touches")
+        click(at:pen, count:1); update(false)
+        precondition(cue == .click && plume(at: replayTime) == pen)
+        step(12); precondition(burning)
+        update(false,lift:false); step(240)
+        precondition(!awake && !burning && timer == nil)
+        update(true); step(20); update(false,lit:false); step(240)
+        precondition(!awake && !burning && timer == nil && cue == nil)
+        reset()
+    }
+}
+WandPointerTrail(jet:true,elemental:true,selection:true,stories:true).exerciseBriefTouch()
+
+// Debug previews have no access to the overlay, recogniser or mic state.
+let trial = WandTrailSample()
+let keys = WandTrailSample.choices.compactMap{$0["id"]}
+precondition(Set(keys).count == keys.count)
+for key in keys {
+    precondition(WandTrailSample.another(than:key) != key)
+    var visible = 0
+    for j in 0..<96 {
+        let age = Double(j)/60
+        var snapshot = WandLightStreams.Frame()
+        _ = trial.draw(key,point:CGPoint(x:260+140*sin(age*6),y:130+78*cos(age*7)),at:age+1,in:&snapshot)
+        precondition(snapshot.sky == nil && snapshot.charge == nil && snapshot.wildTime == nil)
+        if !snapshot.extent.isNull { visible += 1 }
+    }
+    precondition(visible > 40, key)
+    trial.clear()
+    var off = WandLightStreams.Frame()
+    precondition(!trial.draw(key,point:nil,at:10,in:&off) && off.extent.isNull)
+}
+let measurements = WandTrailTiming()
+measurements.record(queue:0.03,prepare:0.004,gap:0.041,cadence:0.01,idle:false,panels:2,
+                    skipped:3,scrolling:false,edge:false,hud:true,recording:true,desktop:false,
+                    spell:true,ending:false,gpu:0.71,submit:0.003)
+let summary = measurements.recent(at:replayTime).last!
+precondition(summary.frames == 1 && summary.gapsOver25ms == 1 && summary.multiDisplay == 1)
+if ProcessInfo.processInfo.environment["AGENTIC_WAND_TIMING"] == "1" {
+    precondition(summary.detail?.hud == 1 && summary.detail?.recording == 1)
+    precondition(summary.detail?.maxGPUms == 0.71 && summary.detail?.maxSubmitMs == 3)
+} else { precondition(summary.detail == nil) }
+precondition(measurements.recent(at:replayTime+65).isEmpty)
+// Play every style without a live cursor or a visible window. An old style
+// must leave no strokes in a new one, even mid-sweep.
+func replayTrailLab() {
+    let ids = WandTrailLab.catalog.compactMap { $0["id"] }
+    let names = WandTrailLab.catalog.compactMap { $0["name"] }
+    precondition(ids.count >= 8 && ids.count == names.count && ids.count == WandTrailLab.catalog.count)
+    precondition(!ids.contains("") && !names.contains("") && Set(ids).count == ids.count && Set(names).count == names.count)
+    var lab = WandTrailLab()
+    for hz in [30, 60, 120, 240] {
+        var at = 0.0
+        for id in ids {
+            var lit = 0
+            for i in 0...hz {
+                let t = Double(i) / Double(hz)
+                let p = CGPoint(x: 260 + 126 * cos(t * 8), y: 180 + 94 * sin(t * 11))
+                var frame = WandLightStreams.Frame()
+                let painting = lab.draw(id: id, point: p, at: at, in: &frame)
+                let bounds = frame.extent
+                precondition(frame.glows.count <= 3)
+                if i == 0 { precondition(!painting && bounds.isNull) }
+                if !bounds.isNull {
+                    precondition(painting && !bounds.isInfinite && bounds.width < 450 && bounds.height < 390)
+                    lit += 1
+                }
+                at += 1 / Double(hz)
+            }
+            precondition(lit > hz * 3 / 4)
+        }
+        var f = WandLightStreams.Frame()
+        precondition(!lab.draw(id: ids.last!, point: CGPoint(x: 1_200, y: -180), at: at, in: &f))
+        precondition(!lab.draw(id: "missing", point: .zero, at: at, in: &f))
+        precondition(!lab.draw(id: ids[0], point: .zero, at: .nan, in: &f))
+        for tick in 0..<hz * 2 {
+            let t = Double(tick) / Double(hz)
+            let p = t < 1 ? CGPoint(x: 5 + 360 * t, y: 50) : nil
+            var next = WandLightStreams.Frame()
+            let lit = lab.draw(id: ids[0], point: p, at: t, in: &next)
+            if t > 1.8 { precondition(!lit && next.extent.isNull) }
+        }
+        lab.reset()
+    }
+}
+replayTrailLab()
 
 `);
    const result=spawnSync('swift',[program],{encoding:'utf8',timeout:90000});

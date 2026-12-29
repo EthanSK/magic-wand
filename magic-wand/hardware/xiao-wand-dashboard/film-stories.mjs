@@ -29,6 +29,7 @@ export const stories = {
     ['Draw a few loops around the word.', 'point', 'aim'],
     ['One screenshot joins the recording.', 'slow', 'aim'],
     ['The same area stays quiet.', 'hold', 'aim'],
+    ['Widen the loop to update that screenshot.', 'drag', 'aim'],
   ],
   'recording-preview': [
     ['Start recording in Agent Flow.', 'click', 'aim'],
