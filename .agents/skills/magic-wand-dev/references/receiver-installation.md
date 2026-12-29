@@ -64,6 +64,8 @@ Only `prepare`, `swap`, `complete` and guarded recovery are production operation
 directory/signature callbacks exist for disposable tests and must not replace the native
 provider/signature validation in the private installer. No CLI is provided to bypass its caller.
 
+User-requested — 2026-12-29. When a requested change needs a Receiver update, give a prominent, coloured advance notice before the idle restart. Follow the shared local installation policy for permission and timing. Preserve any limits on where the new behaviour applies.
+
 ## Agent Flow boundary
 
 The private Receiver installer checks the exact running Agent Flow process and build through Agent Flow's current authoritative idle probe before and after the restart warning, then rechecks before the Receiver swap. Busy or unknown capture blocks replacement. Leave Agent Flow running. An idle-only speech-admission probe does not establish that background transcription and delivery are finished. Check those states as well if the work could interrupt them. A recording status file alone is insufficient.

@@ -81,6 +81,7 @@ final class Harness {
  static var banner=false
  static var scriptedRoles:[String]=[]
  static var debugPage=false,resizeEdge=false
+ static var viewerCanvas=false
  static var probeDelay=0.0
  static var probes=0,misses=0
  static var pageReplies:[WandHoldTargetProbe]=[]
@@ -103,7 +104,7 @@ final class Harness {
   }
   if misses>0 {misses-=1;return WandHoldTargetProbe(options:options,bundleIdentifier:"test.custom-list",stop:"budget",milliseconds:63)}
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
-  return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:banner ? "com.apple.notificationcenterui":"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
+  return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:banner ? "com.apple.notificationcenterui":"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,viewerCanvas:viewerCanvas,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
  }
  var edges:[(Int,CGPoint)]=[],moveOrigins:[CGPoint]=[]
  func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
@@ -764,6 +765,45 @@ for roles in [scrollArea,plainText] {
   precondition(h.buttons==0 && h.downs==index+1)
  }
  precondition(h.counts==[1,1,1,1,3,3,1,1])
+}
+// The same canvas is a scroll target on press one, a normal selection on
+// press two and an immediate held left button only on a verified third press.
+do {
+ let local="http://127.0.0.1:8849/magic-wand/hardware/carbon-rod-holders/assembly"
+ for url in [local+"/?version=r144&component=keyboard",local+"/index.html","http://localhost:8849/docs/assembly/","https://ethansk.github.io/magic-wand/assembly/"] {
+  precondition(WandHoldTargetProbe.isAssemblyPage(URL(string:url)))
+ }
+ for url in [local+"/other",local+"-preview/",local.replacingOccurrences(of:"8849",with:"8872"),"https://ethansk.github.io/magic-wand/","https://ethansk.github.io.example/magic-wand/assembly/","https://other@ethansk.github.io/magic-wand/assembly/"] {
+  precondition(!WandHoldTargetProbe.isAssemblyPage(URL(string:url)))
+ }
+ for kind in ["match","unrelated","disabled","expired","released","moved"] {
+  Harness.viewerCanvas=kind != "unrelated"
+  let h=touchWand(["AXImage","AXGroup","AXWebArea"])
+  h.hasScreenshotTripleClick=false;h.hasNativeTripleClick=kind != "disabled"
+  h.motionFilter.path = .direct
+  let t=ProcessInfo.processInfo.systemUptime-0.28
+  h.receiveNativeEdge("1",at:t);wait(0.035)
+  precondition(h.heldScroll.scrollable && h.buttons==0)
+  h.receiveNativeEdge("0",at:t+0.05)
+  h.receiveNativeEdge("1",at:t+0.14)
+  precondition(h.buttons==1)
+  h.receiveNativeEdge("0",at:t+0.19)
+  if kind=="moved" {h.deliveryPoint=CGPoint(x:20,y:10)}
+  let last=t+(kind=="expired" ? 0.65:0.28)
+  h.receiveNativeEdge("1",at:last)
+  if kind=="released" {h.receiveNativeEdge("0",at:last+0.03)}
+  wait(0.06)
+  if kind=="match" {
+   precondition(h.buttons==1 && h.heldScroll.hasNativeMouseDrag && h.counts.last==3)
+   Harness.wheelPairs=[]
+   for i in 0..<40 {h.handleRaw("10000,0,2680,1",sampleTime:last+Double(i+1)*0.01)}
+   precondition(h.dragMoves>0 && Harness.wheelPairs.isEmpty,"held viewer motion should pan")
+  } else {precondition(h.buttons==0 && (kind=="released" || h.heldScroll.scrollable))}
+  if kind != "released" {h.receiveNativeEdge("0",at:last+(kind=="match" ? 0.42:0.09))}
+  precondition(h.downs==3 && h.buttons==0 && !h.heldScroll.active)
+  if kind=="match" || kind=="released" {precondition(h.counts.suffix(2)==[3,3])}
+ }
+ Harness.viewerCanvas=false
 }
 // Ethan lifts the pad to double-click. The two physical taps still post
 // exactly four edges. Touch, a stale report and the old mode preserve selection.

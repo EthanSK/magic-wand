@@ -2278,6 +2278,20 @@ struct WandNativeClicks {
         taps.cancel();liftedRun=false;press=nil;release=nil;anchor=nil;inEdge=false;posted=false
     }
 
+    // Preview the same tap sequence without consuming click three while the
+    // viewer hit is checked. A different point, release or cancellation wins.
+    func thirdPress(at point:CGPoint)->Bool {
+        guard allowsThird, !posted, let press, release==nil, let anchor,
+              hypot(point.x-anchor.x,point.y-anchor.y)<=4 else{return false}
+        var preview=taps
+        return preview.edge(down:true,now:press) == .third
+    }
+    mutating func resumeThirdPress(at point:CGPoint)->Bool {
+        guard !inEdge,thirdPress(at:point) else{return false}
+        inEdge=true
+        return true
+    }
+
     /// A contextual tap posts both events on release. A selection drag posts
     /// down on press. Use the physical clock in either case. — GPT-6.3 Astra
     mutating func beginEdge(down:Bool,now:Double,travel:Double,padLifted:Bool=false,triple:Bool=true) {
@@ -4023,6 +4037,7 @@ struct WandHoldTargetProbe {
     struct Options {
         var header=true,controls=true,notifications=true,beam=true,swipeBanners=false
         var wholeTrack=false
+        var viewerThird=false
         var checksTracks:Bool {controls && wholeTrack}
     }
     // Ethan: "the actual slider bar area, not the handle". A media player
@@ -4095,12 +4110,31 @@ struct WandHoldTargetProbe {
               url.host==dashboard.host || url.host=="localhost" else{return false}
         return ["","/","/index.html"].contains(url.path)
     }
+    // Ethan: "triple click and then hold on the third click" to pan.
+    // Only our canvas inside the Wand assembly viewer owns this hold.
+    static func isAssemblyPage(_ url:URL?)->Bool {
+        guard let url,url.user==nil,url.password==nil else{return false}
+        let path=url.path
+        func matches(_ base:String)->Bool {
+            path==base || path==base+"/" || path==base+"/index.html"
+        }
+        if url.scheme=="https",url.host=="ethansk.github.io",url.port==nil || url.port==443 {
+            return matches("/magic-wand/assembly")
+        }
+        guard url.scheme=="http",url.port==8849,["localhost","127.0.0.1"].contains(url.host ?? "") else{return false}
+        return matches("/magic-wand/hardware/carbon-rod-holders/assembly") || matches("/docs/assembly")
+    }
     var debugBeam=false
+    var viewerCanvas=false
+    var viewerDrag:Bool {
+        options.viewerThird && viewerCanvas && stop=="boundary" && roles.last=="AXWebArea"
+    }
     var nativeResizeEdge=false
     var singleHoldResize=true
     /// "No scroll at all" also requires that traversal actually stopped at
     /// that boundary; a budget, depth or attribute failure stays unknown.
     var target:WandHoldTarget {
+        if viewerDrag {return .drag}
         if options.beam && debugBeam && stop=="web-hit" {return .noScroll}
         if options.beam && debugBeam && stop=="boundary" && roles.first=="AXButton" && roles.last=="AXWebArea" {return .noScroll}
         if (options.header && nativeTitleBar) || (singleHoldResize && nativeResizeEdge) {return .drag}

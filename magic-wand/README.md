@@ -199,6 +199,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.126 (337) lets you pan in the Wand assembly viewer. Click twice, then hold the third click and move the Wand. Release to go back to your previous tool.
 - Receiver 1.3.125 (336) adds a loop of fire at sharp turns while recording. A brief figure eight keeps your place in a spell. With the HUD open, keep casting to see elephants and giraffes at sunset.
 - Receiver 1.3.124 (335) lets you move a window with one hold on a custom header in supported apps. Drag window headers also works on standard title bars.
 - Receiver 1.3.123 (334) adds Try a trail to Debug View. Keep changing direction to discover new worlds. Touch the pad for a small spark while recording. Widen a loop in Agent Flow to update its screenshot.
@@ -438,7 +439,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.125 (336) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
+Receiver 1.3.126 (337) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

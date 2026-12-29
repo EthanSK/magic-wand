@@ -2347,7 +2347,9 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             let reason = !contextual ? "otherMode":!resize ? "off":!hasNativeDragging ? "dragOff":"accessibilityOnly"
             resizeCounts["skipped."+reason,default:0]+=1
         }
-        let options=contextual ? holdOptions:WandHoldTargetProbe.Options()
+        var requested=contextual ? holdOptions:WandHoldTargetProbe.Options()
+        requested.viewerThird=contextual && hasNativeDragging && nativeClicks.thirdPress(at:point)
+        let options=requested
         let now = ProcessInfo.processInfo.systemUptime
         let headerDeadline = contextual && options.header && hasNativeDragging
             ? now + heldScroll.holdSeconds - heldScroll.elapsed(now: now) : nil
@@ -2409,6 +2411,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     (self.holdOptions.header && self.heldScroll.wheelTicks == 0 && !self.heldScroll.hasEarlyScroll)
                 let applied=current && headerSafe && self.heldScroll.setTarget(scrollable:!drags,now:ProcessInfo.processInfo.systemUptime,
                     confirmedPage:probe.target == .scroll,bundleIdentifier:probe.bundleIdentifier)
+                // Post down while the third press is still held, even if the Wand
+                // stays still. Waiting for motion could miss the viewer's click window.
+                if applied && drags && probe.viewerDrag && self.ready && !self.restoring &&
+                   !self.actionPause.paused && !self.heldScroll.hasEarlyScroll && !self.heldScroll.hasScrollGesture &&
+                   self.nativeClicks.resumeThirdPress(at:point) {
+                    defer {self.nativeClicks.endEdge()}
+                    self.heldScroll.begin(now:ProcessInfo.processInfo.systemUptime,scrollable:false,hasNativeMouseDrag:true)
+                    self.transition(to:self.buttons | 1,at:point)
+                    log("VIEWER_THIRD_DRAG_DOWN")
+                }
                 // Only a confirmed Notification Centre banner can claim this hold.
                 // A late answer must never turn a drag into a swipe.
                 if applied && drags && contextual && options.notifications && options.swipeBanners,
@@ -2517,7 +2529,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             return finished("boundary")
         }
         let notificationCenter=probe.bundleIdentifier=="com.apple.notificationcenterui"
-        var beamButton=false
+        var beamButton=false,assemblyCanvas=false
         var current:AXUIElement?=hit
         // Codex can wrap a scrollable area in over 24 generic groups.
         // 31 roles reached the web area in local checks. Spend only the
@@ -2551,6 +2563,16 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                 }
             }
             probe.roles.append(name)
+            // Use the hit at the original press. Never inherit the identity
+            // from another tab, a parent container or a previous gesture.
+            if options.viewerThird && probe.roles.count==1 {
+                let reader=HoldAttributes(deadline:deadline)
+                assemblyCanvas=reader.attribute(item,kAXDOMIdentifierAttribute as CFString) as? String == "wand-assembly-canvas"
+            } else if assemblyCanvas && name=="AXWebArea" {
+                let reader=HoldAttributes(deadline:deadline)
+                let url=reader.attribute(item,kAXURLAttribute as CFString) as? URL
+                probe.viewerCanvas=WandHoldTargetProbe.isAssemblyPage(url) && ProcessInfo.processInfo.systemUptime<=deadline
+            }
             // Ethan's beam needs the normal click-and-drag events even in Chrome.
             // Only query the WebArea URL for this exact, directly hit control.
             // Never infer ownership from window titles, cursor shape or coordinates.

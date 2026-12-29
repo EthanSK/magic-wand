@@ -20,7 +20,7 @@ RUNTIME_REV = '7fc0b0c4b328626401544a4ce7c42bf1b9709f0c'
 # Ship only the reviewed shared drag controls with R57. Pin the Git blob for
 # free-view-controls.mjs so local experiments cannot change the public toolbar.
 CONTROLS = HARDWARE / 'printed-loop-wand/preview/free-view-controls.mjs'
-CONTROLS_BLOB = '5bfa81043b4801fd658031f5afa5907958113e90'
+CONTROLS_BLOB = 'a6f9b300eee7dc45d6db713cf5bb71029b6ff341'
 IMPORT = re.compile(r'''(\b(?:from|import)\s*)(['"])(\.\.?/[^'"\n]+)\2''')
 ASSET = re.compile(r'''new URL\(\s*['"](\.\.?/[^'"\n]+\.stl)['"]\s*,\s*import\.meta\.url\)''')
 HTML_REFERENCE = re.compile(r'''((?:href|src)=")([^"\n]+\.(?:css|mjs|svg))(")''')

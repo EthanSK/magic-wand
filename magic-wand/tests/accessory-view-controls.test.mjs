@@ -197,6 +197,7 @@ function mouseSession(input, run) {
   globalThis.window = { addEventListener: (type, cb) => handlers.set('window:' + type, cb) };
   try {
     bindFreeViewControls({ canvas, input, height: () => 600, wheel: () => false, render() {} });
+    assert.equal(canvas.id, 'wand-assembly-canvas');
     const send = (type, timeStamp, extra = {}) => handlers.get(type)({
       pointerId: 1, pointerType: 'mouse', button: 0, clientX: 50, clientY: 30, timeStamp,
       preventDefault() {}, ...extra,

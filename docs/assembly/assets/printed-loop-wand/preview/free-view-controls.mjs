@@ -7,6 +7,8 @@ const CLICK_MS = 500;
 const near = (start, event) => Math.hypot(start.x - event.clientX, start.y - event.clientY) <= 8;
 
 export function bindFreeViewControls({ canvas, input, height, width = height, render, wheel, chooseMode, fit, changed = () => {} }) {
+  // Receiver checks this direct hit and the assembly URL before passing through a held third click.
+  canvas.id ||= 'wand-assembly-canvas';
   let clicks = 0, press = null;
   function resetClicks() { clicks = 0; press = null; }
 

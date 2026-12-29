@@ -1700,7 +1700,18 @@ reaches the 3D preview as wheel events. Mapping every wheel event to camera
 distance made intended model manipulation zoom instead. The viewer now uses
 one Turn/Move/Zoom controller for drag, wheel and keyboard input, with Turn as
 the default and deliberate zoom controls. Only the canvas captures scrolling.
-No receiver changes or automatic recognition of arbitrary 3D viewers is implied.
+A normal hold still scrolls. For a held third click, the viewer needs left
+button down before the user moves. Waiting for the first motion can outlast
+the viewer’s click window. Preview the existing native click sequence at the
+press and verify both the directly hit canvas and the exact assembly page in
+the existing hold probe. A neighbouring control or another page keeps its
+normal behaviour. Release, cancellation or a late answer cannot start a drag.
+
+A macOS WebKit check on R144 exposed the canvas as an image inside a group
+and web area. The same target resolved to scroll on a first hold and drag on
+a third press. A nearby button stayed a scroll target. The native hold test
+checks movement and the matching release without sending system input.
+These checks do not establish physical Wand feel.
 
 Reset framing uses the actual model bounds and viewport aspect ratio; a fixed
 distance clipped the long shafts in a tall Codex panel. Tests project all box
