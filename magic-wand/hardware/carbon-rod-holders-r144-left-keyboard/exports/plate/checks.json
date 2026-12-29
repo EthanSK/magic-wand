@@ -1,6 +1,6 @@
 {
   "layout": "b4f34336c9bde70e40bb934c92ee3257edaa2d5c51a8dedeff4eae3224ecb2ec",
-  "guide": "09be943a862c44d9ddea11ed5b6b23fe182f4bf7e9978f976e4349dfbf3bd8a8",
+  "guide": "e6fb1e56aa72e6757b0051c85268ba1f99dae093c5dba58e6ec0c7b0eedfd201",
   "physical_fit_verified": false,
   "process": "Offline A1 mini PETG prototype. Nominal bead checks cannot establish spring life or friction.",
   "assembly": {
@@ -19,8 +19,8 @@
     }
   },
   "primary": {
-    "archive": "5d28e5267fbcbf02b4b66649b2604afb4be460ae621283aa721415135395323f",
-    "gcode": "00d301bd4e347873da09d6a4b28a89d5554353958e6791d86b8bfb588ce66229",
+    "archive": "1206d289a2f637b2508a42930bcaf720c5c9c421b5df72f98e97a7a7a54e64d8",
+    "gcode": "356981a3d0d8e2bce8edda7e071d915f36cf1002a393eb627eb2b81177b37061",
     "native": {
       "error_string": "Success.",
       "return_code": 0,
@@ -28,12 +28,12 @@
       "plates": [
         {
           "warning_message": "",
-          "total_predication": 14385.4228515625,
+          "total_predication": 14385.359375,
           "total_filament": null,
           "triangle_count": 17320
         }
       ],
-      "archive_sha256": "5d28e5267fbcbf02b4b66649b2604afb4be460ae621283aa721415135395323f"
+      "archive_sha256": "1206d289a2f637b2508a42930bcaf720c5c9c421b5df72f98e97a7a7a54e64d8"
     },
     "footprint": {
       "Keyboard_Mount": {
@@ -138,7 +138,7 @@
           "unbacked_islands": []
         }
       ],
-      "archive_sha256": "5d28e5267fbcbf02b4b66649b2604afb4be460ae621283aa721415135395323f",
+      "archive_sha256": "1206d289a2f637b2508a42930bcaf720c5c9c421b5df72f98e97a7a7a54e64d8",
       "width_setting_mm": 3.0,
       "tower_and_brim_bounds_mm": [
         [
@@ -158,7 +158,7 @@
       "minimum_other_part_gap_first_two_layers_mm": 68.66
     },
     "machine": {
-      "archive_sha256": "5d28e5267fbcbf02b4b66649b2604afb4be460ae621283aa721415135395323f",
+      "archive_sha256": "1206d289a2f637b2508a42930bcaf720c5c9c421b5df72f98e97a7a7a54e64d8",
       "layout_sha256": "b4f34336c9bde70e40bb934c92ee3257edaa2d5c51a8dedeff4eae3224ecb2ec",
       "parts": [
         "Keyboard_Mount",
@@ -170,7 +170,7 @@
       },
       "machine": {
         "passed": true,
-        "project_sha256": "5d28e5267fbcbf02b4b66649b2604afb4be460ae621283aa721415135395323f",
+        "project_sha256": "1206d289a2f637b2508a42930bcaf720c5c9c421b5df72f98e97a7a7a54e64d8",
         "official_machine_templates_match": [
           "machine_start_gcode",
           "machine_end_gcode",
@@ -289,8 +289,8 @@
     }
   },
   "reopened": {
-    "archive": "995100dad04bf9777c466228c8f9f2a453faf3bbef865f308078b3e322d039ca",
-    "gcode": "f59784f332b497c5467f7c94b38e6b3cba9afa0822c739ed8443658f0049c157",
+    "archive": "265d40a5f6ae158d443261021ab75d4f136d507e4dda1d940312ff300bfd8848",
+    "gcode": "783339ff19a057c17c19712c1d0a575af1f04db5eb9466bedec665edcf956607",
     "native": {
       "error_string": "Success.",
       "return_code": 0,
@@ -298,12 +298,12 @@
       "plates": [
         {
           "warning_message": "",
-          "total_predication": 14385.3515625,
+          "total_predication": 14385.333984375,
           "total_filament": null,
           "triangle_count": 17320
         }
       ],
-      "archive_sha256": "995100dad04bf9777c466228c8f9f2a453faf3bbef865f308078b3e322d039ca"
+      "archive_sha256": "265d40a5f6ae158d443261021ab75d4f136d507e4dda1d940312ff300bfd8848"
     },
     "footprint": {
       "Keyboard_Mount": {
@@ -408,7 +408,7 @@
           "unbacked_islands": []
         }
       ],
-      "archive_sha256": "995100dad04bf9777c466228c8f9f2a453faf3bbef865f308078b3e322d039ca",
+      "archive_sha256": "265d40a5f6ae158d443261021ab75d4f136d507e4dda1d940312ff300bfd8848",
       "width_setting_mm": 3.0,
       "tower_and_brim_bounds_mm": [
         [
@@ -428,7 +428,7 @@
       "minimum_other_part_gap_first_two_layers_mm": 68.66
     },
     "machine": {
-      "archive_sha256": "995100dad04bf9777c466228c8f9f2a453faf3bbef865f308078b3e322d039ca",
+      "archive_sha256": "265d40a5f6ae158d443261021ab75d4f136d507e4dda1d940312ff300bfd8848",
       "layout_sha256": "b4f34336c9bde70e40bb934c92ee3257edaa2d5c51a8dedeff4eae3224ecb2ec",
       "parts": [
         "Keyboard_Mount",
@@ -440,7 +440,7 @@
       },
       "machine": {
         "passed": true,
-        "project_sha256": "995100dad04bf9777c466228c8f9f2a453faf3bbef865f308078b3e322d039ca",
+        "project_sha256": "265d40a5f6ae158d443261021ab75d4f136d507e4dda1d940312ff300bfd8848",
         "official_machine_templates_match": [
           "machine_start_gcode",
           "machine_end_gcode",

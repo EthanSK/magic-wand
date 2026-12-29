@@ -84,9 +84,44 @@ for (const number of [143, 144]) describe('R' + number, () => {
     assert.ok(aim.rod[5] < 0 && Math.abs(aim.rod[1]) < 1);
     assert.ok(side * (park.keys_carrier[3] - park.ball[3]) > 0);
     assert.ok(side * (park.rod[3] - park.ball[3]) > 0);
-    assert.ok(side * (park.plug_end[3] - park.ball[3]) < 0);
+    if (number === 143) {
+      assert.ok(side * (park.plug_end[3] - park.ball[3]) < 0);
+      assert.notDeepEqual(park.plug_end, aim.plug_end);
+    }
     for (const id of ['case', 'mount', 'caps_near']) assert.deepEqual(park[id], aim[id]);
-    for (const id of ['ball', 'rod', 'plug_end']) assert.notDeepEqual(park[id], aim[id]);
+    for (const id of ['ball', 'rod', 'keys_carrier', 'xiao_board']) assert.notDeepEqual(park[id], aim[id]);
+  });
+
+  if (number === 144) test('the joint separates the keys from the XIAO, leaving the rest and both ends bare', () => {
+    const {actors, steps, stills, annotations} = guide.modules.keyboard;
+    const [step, sample] = stills.park;
+    const park = steps[step].samples[sample];
+    const hook = annotations.find(a => a.title === 'Hook holds the tail').point[0];
+    assert.ok(park.keys_carrier[3] < park.ball[3] && park.ball[3] < hook);
+    assert.ok(hook < park.cable_clip[3] && park.cable_clip[3] < park.xiao_holder[3]);
+    const {holder, clip, xiao} = read(new URL('geometry144.json', guideUrl)).axial_extents_from_ball_mm;
+    assert.ok(holder[1] < 0 && clip[0] > hook && clip[1] < xiao[0]);
+    const bare = ['grip_sleeve', 'plug_end'];
+    for (const id of bare) assert.ok(!(id in actors));
+    // Project onto the moving rod. A whole-Wand rotation could pass a rigidity
+    // check even with every module on the wrong side of the ball.
+    const along = (pose, id, origin) => [0, 4, 8].reduce((sum, i) =>
+      sum + (pose[id][i + 3] - pose[origin][i + 3]) * pose.rod[i + 1], 0);
+    const fit = steps.find(s => s.title === 'Fit the Wand');
+    for (const frame of fit.samples) {
+      assert.ok(along(frame, 'cable_clip', 'ball') > 20);
+      assert.ok(along(frame, 'xiao_holder', 'cable_clip') > 30);
+    }
+    for (const {samples} of steps.slice(steps.indexOf(fit) + 1)) {
+      for (const frame of samples) {
+        for (const id of bare) assert.ok(!(id in frame));
+        for (const id of ['keys_carrier', 'keys_keycap_0', 'keys_keycap_2', 'cable_clip', 'xiao_holder', 'xiao_board']) {
+          const distance = along(frame, id, 'ball');
+          assert.ok(id.startsWith('keys_') ? distance < 0 : distance > hook, id);
+          assert.ok(Math.abs(distance - along(park, id, 'ball')) < .01, id);
+        }
+      }
+    }
   });
 
   test('both published illustrations were rendered from the current assembly', () => {

@@ -1,7 +1,7 @@
 """Add the keyboard mount to the complete R142 Wand and show how it is used.
 
 The guide carries every earlier module unchanged. The new keyboard module places
-the whole fitted Wand on the mount: full tube, controls, grip and both ends.
+the selected keyboard layout on the full tube. The handheld views stay unchanged.
 
 python design143.py             build the parts, check the motion, write the guide
 python design143.py --register  make R143 current in Wand Assembly
@@ -29,6 +29,7 @@ H = HERE.parent
 from keyboard_profile import current
 OUT = current.output
 HAND = current.hand
+SPLIT = current.split_controls
 SHAPES = OUT / 'guide'
 NEW = OUT / 'assembly-guide.json'
 ASSEMBLY = H / 'carbon-rod-holders/assembly'
@@ -83,8 +84,7 @@ def held(turn, tilt=0., up=0., beside=(0., 0.)):
     swings the tip away from you. A positive tilt raises the tip. — Claude Opus 5.6
     """
     seat = shift(*(PIVOT + [*beside, up]))
-    # Rotate the complete fitted Wand, including the sleeve. Reflecting it
-    # would swap the controls and produce a backwards key carrier.
+    # Rotate the fitted layout, including the sleeve. Never mirror the controls.
     heading = turn if HAND > 0 else 180. - turn
     return seat @ spin('z', heading) @ spin('y', -tilt) @ spin('z', -90.) @ shift(0., -model.WAND_Y, model.LIFT)
 
@@ -118,15 +118,29 @@ def inherit():
     return doc
 
 
+def on_xiao_side(name):
+    return name.startswith(('xiao_', 'cable_'))
+
+
 def wand():
-    """The complete fitted R142 Wand as actors and poses in rod coordinates. — Claude Opus 5.6"""
+    """Use the fitted modules from R142, positioned for the selected keyboard."""
     parts = json.loads(subprocess.check_output(['node', HERE / 'whole143.mjs', PRIOR], stderr=subprocess.DEVNULL))
-    for item in parts.values():
+    if SPLIT:
+        # Ethan wants the XIAO opposite the two-key holder across the joint.
+        # Only this keyboard layout omits the lower grip and rounded end plug.
+        del parts['grip_sleeve'], parts['plug_end']
+    for name, item in parts.items():
         part = item['part']
         for field in ('file', 'morphFile'):
             if field in part:
                 part[field] = os.path.relpath((PRIOR.parent / part[field]).resolve(strict=True), OUT)
         item['pose'] = np.vstack([np.reshape(item['pose'], (3, 4)), [0., 0., 0., 1.]])
+        if SPLIT and name != 'rod':
+            # Turn both modules together to keep the USB end pointing out and
+            # the leads facing in. Preserve the axes and spacing within each.
+            assert name.startswith('keys_') or on_xiao_side(name), name
+            origin = model.WAND_Y if on_xiao_side(name) else 0.
+            item['pose'] = shift(y=origin) @ spin('z', 180.) @ item['pose']
     return parts
 
 
@@ -187,7 +201,8 @@ def box(lo, hi):
 
 
 CLIP_BOX = box((-78., -62., -8.), (78., 52., 62.))
-TAIL_BOX = box((-215., -115., 40.), (30., 45., 160.))
+TAIL_BOX = (box((-310., -143., 38.), (42., 46., 156.)) if SPLIT else
+            box((-215., -115., 40.), (30., 45., 160.)))
 JOINT_BOX = box((-88., -58., -6.), (88., 58., 92.))
 WHOLE_BOX = box((-190., -125., -5.), (345., 95., 85.))
 AIM_BOX = box((-170., -140., -5.), (275., 225., 95.))
@@ -226,7 +241,7 @@ def keyboard(doc, mount):
 
     desk = {k: flat12(SCENE) for k in ('case', 'caps', 'caps_near', 'cap_names')}
 
-    def frame(mount_at=np.eye(4), shape=None, lead=0., rod=None, ball=None, plug=None):
+    def frame(mount_at=np.eye(4), shape=None, lead=0., rod=None, ball=None, plug=None, electronics=0.):
         """One pose. Anything left out is not in view yet. — Claude Opus 5.6"""
         out = dict(desk, mount=flat12(SCENE @ mount_at), morphs=dict(mount=shape or bend()))
         if lead is not None:
@@ -234,6 +249,8 @@ def keyboard(doc, mount):
         if rod is not None:
             for name, item in whole.items():
                 extra = plug if name == 'plug_end' and plug is not None else np.eye(4)
+                if electronics and on_xiao_side(name):
+                    extra = shift(y=-electronics)
                 out[name] = flat12(SCENE @ rod @ extra @ item['pose'], 7 if name == 'rod' else 5)
             seat = shift(0., model.WAND_Y, -model.LIFT)
             out['ball'] = flat12(SCENE @ rod @ (np.eye(4) if ball is None else ball) @ seat)
@@ -251,15 +268,21 @@ def keyboard(doc, mount):
         lead = None if t < .74 else 38. * (1. - part(t, .76, 1.))
         slide.append(frame(shift(0., off, lift), bend(push, -model.PRE), lead))
 
-    # 2. The rounded plug comes out so the sleeve can reach the bare tube.
+    # 2. Slide the sleeve on before the right-hand modules occupy the tube.
     high = held(ENTRY, up=CLEAR)
-    waiting = dict(rod=high, ball=shift(0., -196., -46.))
     fit = []
     for t in np.linspace(0., 1., 66):
-        out, aside = part(t, .02, .15) - part(t, .86, .98), part(t, .15, .25) - part(t, .76, .86)
-        # Along the tube the sleeve starts just past the open end.
-        ball = shift(0., -196. * (1. - part(t, .36, .76)), -46. * (1. - part(t, .22, .34)))
-        fit.append(frame(shape=bend(jaws=-model.PRE), rod=high, ball=ball, plug=shift(0., -32. * out, 42. * aside)))
+        if SPLIT:
+            # The tube ends 170 mm past the pivot. Start the sleeve beyond
+            # that end and the cable clip beyond the sleeve. Never pass through
+            # a fitted board, clip or rest.
+            ball = shift(y=-196. * (1. - part(t, .04, .56)))
+            travel = 145. * (1. - part(t, .56, .98))
+            fit.append(frame(shape=bend(jaws=-model.PRE), rod=high, ball=ball, electronics=travel))
+        else:
+            out, aside = part(t, .02, .15) - part(t, .86, .98), part(t, .15, .25) - part(t, .76, .86)
+            ball = shift(0., -196. * (1. - part(t, .36, .76)), -46. * (1. - part(t, .22, .34)))
+            fit.append(frame(shape=bend(jaws=-model.PRE), rod=high, ball=ball, plug=shift(0., -32. * out, 42. * aside)))
 
     # 3. Straight down, with the tail beside the hook. The last part goes slowly.
     press = []
@@ -286,14 +309,18 @@ def keyboard(doc, mount):
              'Line up the three points around F6 and F7. Hold the tongue down and slide the clip on until it stops. '
              'Check the charging lead fits through the opening.', 5., slide, CLIP_BOX),
         step('Up next · Fit the Wand', 'Hold the Wand above the mount.', 2., [slide[-1], fit[0]], CLIP_BOX, TAIL_BOX),
-        step('Fit the Wand', 'Pull out the rounded plug. Slide the ball onto the bare tube with the ball underneath, '
+        step('Fit the Wand', 'Slide the ball onto the bare tube from the right. Keep the two-key holder on the left. '
+             'Slide the cable clip and XIAO holder onto the right, with USB-C facing out.' if SPLIT else
+             'Pull out the rounded plug. Slide the ball onto the bare tube with the ball underneath, '
              'then refit the plug.', 6.5, fit, TAIL_BOX),
         step('Press the ball into the socket', 'Turn the tail towards you so it misses the hook. Press the ball down between the jaws.',
              4., press, TAIL_BOX, JOINT_BOX),
-        step('Rest the Wand to type', 'Swing the tail under the hook. The hook is there to hold the Wand while you type.' if HAND > 0 else
-             'Swing the handle to the left until the Wand lines up with the top edge. Slip the tail under the hook on the right.',
+        step('Rest the Wand to type', 'Swing the keys left until the tube lines up with the keyboard. '
+             'Slip the bare tube under the hook, just before the XIAO.' if SPLIT else
+             'Swing the tail under the hook. The hook is there to hold the Wand while you type.',
              3., park, JOINT_BOX, WHOLE_BOX),
-        step('Turn the Wand to point', 'Raise the grip slightly and swing the tail towards you. The ball lets you turn and tilt the Wand.',
+        step('Turn the Wand to point', 'Lift the key holder slightly and swing the XIAO towards you to clear the hook.' if SPLIT else
+             'Raise the grip slightly and swing the tail towards you. The ball lets you turn and tilt the Wand.',
              6., turn, WHOLE_BOX, AIM_BOX),
         step('Lift the Wand out', 'Hold the keyboard and pull the Wand straight up. The ball stays on the Wand.', 4., lift, AIM_BOX, FREE_BOX),
     ]
@@ -342,12 +369,13 @@ class Room:
             mesh = (trimesh.load_mesh(OUT / record['file']) if 'file' in record else
                     trimesh.Trimesh(record['geometry']['vertices'], record['geometry']['faces']))
             self.parts[name] = trimesh.transform_points(mesh.vertices, item['pose'])
-        # The longest grips reach furthest towards the ball. Use the hull of each for every pose.
-        self.grips = [trimesh.load_mesh(p) for p in sorted((H / 'carbon-rod-holders-r138-grip-lengths/exports').glob('R138_*/Lower_Grip-assembly.stl'))]
-        self.hulls = {name: mf.Manifold.hull_points(p) for name, p in self.parts.items() if name != 'plug_end'}
-        turned = np.diag([-1., 1., -1., 1.])
-        self.hulls.update({f'grip {i}': mf.Manifold.hull_points(trimesh.transform_points(g.vertices, turned)) for i, g in enumerate(self.grips)})
-        self.hulls['plug_end'] = mf.Manifold.hull_points(self.parts['plug_end'])
+        self.hulls = {name: mf.Manifold.hull_points(p) for name, p in self.parts.items()}
+        if 'grip_sleeve' in self.parts:
+            # Check the optional handheld grips only where they actually fit.
+            turned = np.diag([-1., 1., -1., 1.])
+            for i, path in enumerate(sorted((H / 'carbon-rod-holders-r138-grip-lengths/exports').glob('R138_*/Lower_Grip-assembly.stl'))):
+                g = trimesh.load_mesh(path)
+                self.hulls[f'grip {i}'] = mf.Manifold.hull_points(trimesh.transform_points(g.vertices, turned))
 
     def overlap(self, at, up=0., solids=('mount', 'board', 'lead')):
         """Shared volume of the Wand with each fixed thing at one pose, in cubic mm.
@@ -388,13 +416,25 @@ def checks(whole, turns, mount):
             hit = room.overlap(held(turn, tilt, up), up)
             if hit:
                 problems[f'{name} {turn:.1f} {tilt:.1f} {up:.1f}'] = hit
+    if SPLIT:
+        # Test the actual mesh extents along the tube, not just actor origins.
+        # Positive distance is on the hook / XIAO side in the keyboard view.
+        spans = {}
+        for group, prefix in (('holder', 'keys_'), ('clip', 'cable_'), ('xiao', 'xiao_')):
+            depths = np.concatenate([model.WAND_Y - points[:, 1] for name, points in room.parts.items()
+                                     if name.startswith(prefix)])
+            spans[group] = [round(float(depths.min()), 2), round(float(depths.max()), 2)]
+        assert spans['holder'][1] < -model.LONG / 2
+        assert spans['clip'][0] > -model.END and spans['xiao'][0] > spans['clip'][1]
+        assert spans['xiao'][1] < model.WAND_Y + 325.
     room_to_tilt = {}
     for turn in (20., 40., 60., 90.):
         (raised, a), (lowered, b) = room.limit(turn, 1.), room.limit(turn, -1.)
         room_to_tilt[f'{turn:g}'] = dict(tip_up_deg=raised, stopped_by=sorted(a), tip_down_deg=lowered, then_by=sorted(b))
     parked = room.hulls
     low = min((np.asarray(s.transform(held(0.)[:3]).bounding_box())[2] for s in parked.values()))
-    return dict(cap_clearance_mm=round(gap, 2), lead_clearance_mm=round(lead_gap, 2), wand_hits=problems,
+    return dict(**({'axial_extents_from_ball_mm': spans} if SPLIT else {}),
+                cap_clearance_mm=round(gap, 2), lead_clearance_mm=round(lead_gap, 2), wand_hits=problems,
                 tilt_room=room_to_tilt, lowest_part_while_typing_mm=round(float(low), 1),
                 caps_top_mm=round(model.REAR + model.RISE, 1), estimates=model.estimates())
 
@@ -406,7 +446,7 @@ def build():
     result = checks(whole, turns, (points, free, faces))
     assert not result["wand_hits"], result["wand_hits"]
     NEW.write_text(json.dumps(doc, separators=(',', ':'), allow_nan=False) + '\n')
-    shown = json.loads(subprocess.check_output(['node', HERE / 'verify143.mjs', PRIOR, NEW], text=True, stderr=subprocess.DEVNULL))
+    shown = json.loads(subprocess.check_output(['node', HERE / 'verify143.mjs', PRIOR, NEW, 'split' if SPLIT else 'stock'], text=True))
     write(current.geometry, dict(
         revision=REVISION, physical_fit_verified=False, designed_by=current.designer, guide=sha(NEW), parts=parts,
         assumed_keyboard_mm=dict(width=model.WIDE, depth=model.DEEP, front=model.FRONT, rear=model.REAR, key_pitch=model.PITCH,

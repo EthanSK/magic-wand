@@ -2,7 +2,7 @@
   "revision": "R144",
   "physical_fit_verified": false,
   "designed_by": "GPT-6.3 Astra",
-  "guide": "09be943a862c44d9ddea11ed5b6b23fe182f4bf7e9978f976e4349dfbf3bd8a8",
+  "guide": "e6fb1e56aa72e6757b0051c85268ba1f99dae093c5dba58e6ec0c7b0eedfd201",
   "parts": {
     "Keyboard_Mount": {
       "printed": {
@@ -112,9 +112,23 @@
   "ball_on_rod_y_mm": -155.0,
   "viewer": {
     "components": 9,
-    "wand_parts": 66,
+    "wand_parts": 64,
     "poses": 505,
-    "slack_mm": 0.0682
+    "slack_mm": 0.0627
+  },
+  "axial_extents_from_ball_mm": {
+    "holder": [
+      -173.85,
+      -107.73
+    ],
+    "clip": [
+      77.0,
+      107.0
+    ],
+    "xiao": [
+      107.72,
+      151.9
+    ]
   },
   "cap_clearance_mm": 0.5,
   "lead_clearance_mm": 1.2,
@@ -123,35 +137,27 @@
     "20": {
       "tip_up_deg": 12.5,
       "stopped_by": [
-        "tube / board"
+        "tube / board",
+        "xiao_holder / board"
       ],
-      "tip_down_deg": 38.0,
-      "then_by": [
-        "grip 1 / lead",
-        "grip 4 / lead",
-        "grip_sleeve / lead"
-      ]
+      "tip_down_deg": 40.0,
+      "then_by": []
     },
     "40": {
-      "tip_up_deg": 10.0,
+      "tip_up_deg": 12.0,
       "stopped_by": [
-        "plug_end / board"
+        "tube / board"
       ],
-      "tip_down_deg": 22.0,
+      "tip_down_deg": 24.5,
       "then_by": [
-        "grip 0 / lead",
-        "grip 1 / lead",
-        "grip 2 / lead",
-        "grip 3 / lead",
-        "grip 4 / lead",
-        "grip 5 / lead",
-        "grip_sleeve / lead"
+        "tube / lead"
       ]
     },
     "60": {
       "tip_up_deg": 14.0,
       "stopped_by": [
-        "tube / board"
+        "tube / board",
+        "xiao_holder / board"
       ],
       "tip_down_deg": 35.0,
       "then_by": [
@@ -159,9 +165,9 @@
       ]
     },
     "90": {
-      "tip_up_deg": 16.5,
+      "tip_up_deg": 16.0,
       "stopped_by": [
-        "tube / board"
+        "xiao_holder / board"
       ],
       "tip_down_deg": 33.0,
       "then_by": [
@@ -169,7 +175,7 @@
       ]
     }
   },
-  "lowest_part_while_typing_mm": 36.4,
+  "lowest_part_while_typing_mm": 40.2,
   "caps_top_mm": 12.4,
   "estimates": {
     "tongue_grip_N": 6.9,

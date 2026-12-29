@@ -1,12 +1,12 @@
 // Every earlier component must be untouched. The keyboard view must carry the whole
-// fitted Wand and move it as one rigid piece.
+// selected layout and move it as one rigid piece after the parts slide on.
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {assemblyComponents, validateGuide, selectAssemblyComponent} from '../carbon-rod-holders/assembly/assembly-data.mjs';
 import {rodFrame} from '../carbon-rod-holders/assembly/rod-transitions.mjs';
 
 const read = path => validateGuide(JSON.parse(readFileSync(path)));
-const [parent, guide] = process.argv.slice(2).map(read);
+const [parent, guide] = process.argv.slice(2, 4).map(read);
 const before = assemblyComponents(parent, true);
 const now = assemblyComponents(guide, true);
 assert.deepEqual(Object.keys(now), [...Object.keys(before), 'keyboard']);
@@ -20,20 +20,25 @@ for (const [id, component] of Object.entries(before)) {
 }
 const {actors, steps, stills} = now.keyboard.views.keyboard;
 const fitted = now.whole.views.whole.steps.at(-1).samples.at(-1);
-const wandParts = Object.keys(fitted).filter(id => id !== 'morphs');
-assert.ok(wandParts.every(id => actors[id]), 'The keyboard view needs the complete Wand');
+const split = process.argv[4] === 'split';
+const omitted = split ? ['grip_sleeve', 'plug_end'] : [];
+const wandParts = Object.keys(fitted).filter(id => id !== 'morphs' && !omitted.includes(id));
+for (const id of omitted) assert.ok(!(id in actors), id);
+const slidesOn = id => split ? /^(xiao|cable)_/.test(id) : id === 'plug_end';
+assert.ok(wandParts.every(id => actors[id]), 'The keyboard view needs every fitted module');
 
 const place = (m, p) => [0, 4, 8].map(r => m[r] * p[0] + m[r + 1] * p[1] + m[r + 2] * p[2] + m[r + 3]);
 const spread = pose => wandParts.map(id => Math.hypot(...place(pose[id], [0, 0, 0]).map((v, i) => v - place(pose.rod, [0, 0, 0])[i])));
-const want = spread(fitted);
+const [restStep, restFrame] = stills.park;
+const parked = steps[restStep].samples[restFrame];
+const want = spread(split ? parked : fitted);
 let poses = 0, slack = 0;
 for (const step of steps) {
   for (let i = 0; i <= 100; i++) {
     const {pose} = rodFrame(step, i / 100, step.frameBounds);
     if (!pose.rod || step.title.startsWith('Up next')) continue;
     spread(pose).forEach((distance, k) => {
-      // The rounded plug comes off while the sleeve goes on.
-      if (wandParts[k] !== 'plug_end' || !step.title.startsWith('Fit')) slack = Math.max(slack, Math.abs(distance - want[k]));
+      if (!slidesOn(wandParts[k]) || !step.title.startsWith('Fit')) slack = Math.max(slack, Math.abs(distance - want[k]));
     });
     poses++;
   }

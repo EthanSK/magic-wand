@@ -18,5 +18,10 @@
     "id": "keyboard-left-rest",
     "status": "active",
     "text": "Place the handle and keys on the left of the pivot. Let the Wand swing left onto a rest parallel to the top edge of the keyboard."
+  },
+  {
+    "id": "keyboard-split-controls",
+    "status": "active",
+    "text": "On the keyboard mount, place the two-key holder left of the ball joint and the XIAO assembly on the opposite side. Leave off the lower grip and the rounded end plug. Keep the tube clear where it sits under the rest."
   }
 ]

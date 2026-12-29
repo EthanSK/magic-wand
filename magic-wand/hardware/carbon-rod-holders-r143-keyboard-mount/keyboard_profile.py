@@ -10,6 +10,7 @@ class Profile:
     hand: int  # direction from the pivot to the handle in keyboard coordinates
     mark: str
     designer: str
+    split_controls: bool = False
 
     @property
     def revision(self):

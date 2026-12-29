@@ -11,7 +11,7 @@ def main():
     import keyboard_profile
 
     # Select the variant before loading any CAD, plate or Blender modules.
-    keyboard_profile.current = keyboard_profile.Profile(folder, 144, -1, 'GPT6.3', 'GPT-6.3 Astra')
+    keyboard_profile.current = keyboard_profile.Profile(folder, 144, -1, 'GPT6.3', 'GPT-6.3 Astra', split_controls=True)
     index = sys.argv.index('--') + 1 if '--' in sys.argv else 1
     stages = ('design', 'plate', 'audit', 'render')
     if len(sys.argv) <= index or sys.argv[index] not in stages:
