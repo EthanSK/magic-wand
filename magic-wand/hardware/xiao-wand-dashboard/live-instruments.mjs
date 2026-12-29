@@ -135,6 +135,8 @@ const recipes={
   'hud-right-click':timeline(hudKey,hud,appKey),
   'scroll-direction-lock':timeline(lock,ignored,vertical,sideways,button),
   'outer-levels':timeline(button,travel,speed),
+  'flow-circling':timeline(travel,speed,speech),
+  'recording-preview':timeline(speed,travel,speech),
   'bedtime-trail':timeline(speed,travel,button),
   'spell-stats':timeline(speed,travel,speech),
   'cinematic-spells':timeline(speed,travel,speech),

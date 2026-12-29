@@ -85,7 +85,10 @@ static float3 exCosmos(float3 d, float grid, float seed, float time) {
     float3 q = d * 2.1 + float3(seed * 37.0, seed * 11.0, time * 0.018);
     float3 warp = float3(exFbm(q, 3), exFbm(q + float3(5.2, 1.3, 8.1), 3), exFbm(q + float3(1.7, 9.2, 2.8), 3)) - 0.44;
     float3 w = q + 2.3 * warp;
-    float gas = exFbm(w * 1.15, 5), veil = exFbm(w * 2.1 + 7.0, 4), dust = exFbm(w * 1.7 + 19.0, 4);
+    float gas = exFbm(w * 1.15, 5);
+    // Both kinds of light below start above this. Clear sky needs no more noise.
+    if (gas <= 0.40) { return exStars(d, grid, seed) + 0.5 * exStars(d.yzx, grid * 1.8, seed + 0.37); }
+    float veil = exFbm(w * 2.1 + 7.0, 4), dust = exFbm(w * 1.7 + 19.0, 4);
     float cloud = smoothstep(0.42, 0.70, gas);
     float wisp = exp(-exSq((veil - 0.47) * 44.0)) * smoothstep(0.40, 0.58, gas);
     float hue = smoothstep(-0.16, 0.16, warp.x), warm = smoothstep(-0.12, 0.18, warp.y);
@@ -452,6 +455,7 @@ struct WildScene {
     float disc, discIn, discOut, arms;
     float wake, fringe, jet, rings, prism, nova, shell, mouth, drive;
     float4 relic;                                  // the sky of the world before
+    float3 eye;
 };
 
 static WildLaw wildLaw(float id, float seed) {
@@ -492,10 +496,11 @@ static WildScene wildCompose(float lap, float time, float seed, float turn, floa
 
     s.time = time; s.seed = seed; s.drive = drive;
     s.way = -turn;   // p points down and this scene points up
-    s.fringe = (kind == 2 ? beat : 0.0) + 0.30 * era * w.gas.y * (1.0 - shed) * rise;
-    s.jet = ((kind == 3 ? beat : 0.0) + 0.22 * era * w.sky.y * (1.0 - shed) * rise) * (1.0 + 0.4 * drive);
+    // One law at a time, or he cannot tell what he is looking at. Older stories keep only a trace.
+    s.fringe = (kind == 2 ? beat : 0.0) + 0.08 * era * w.gas.y * (1.0 - shed) * rise;
+    s.jet = ((kind == 3 ? beat : 0.0) + 0.08 * era * w.sky.y * (1.0 - shed) * rise) * (1.0 + 0.3 * drive);
     s.rings = kind == 4 ? beat : 0.0;
-    s.prism = (kind == 5 ? beat : 0.0) + 0.22 * era;
+    s.prism = (kind == 5 ? beat : 0.0) + 0.10 * era;
     s.nova = kind == 6 ? smoothstep(0.10, 0.17, z) * (1.0 - smoothstep(0.46, 0.76, z)) * (1.0 - shed) : 0.0;
     s.shell = mix(0.15, 2.0, pow(smoothstep(0.08, 0.86, z), 0.8));
     s.mouth = kind == 7 ? beat : 0.0;
@@ -530,7 +535,22 @@ static WildScene wildCompose(float lap, float time, float seed, float turn, floa
     s.discOut = min(w.hole.w * (1.0 + 0.3 * s.rings), 0.52 * s.distance);
     s.disc = smoothstep(0.15, 0.7, rise) * (1.0 - shed) * smoothstep(1.12, 1.55, s.discOut / s.discIn);
     s.arms = saturate(0.30 + 0.55 / cube);
-    s.wake = (min(0.016, 0.007 / cube) + 0.014 * plunge) * rise * (1.0 - shed);
+    s.wake = (min(0.008, 0.004 / cube) + 0.012 * plunge) * rise * (1.0 - shed);
+
+    // The camera goes to what the chapter is about, and comes away before the next world forms.
+    // It moves closer and never zooms, so the stars stay as far away as they are.
+    float3 subject = float3(0.0);
+    float close = 1.0;
+    switch (kind) {
+        case 0: subject = 0.5 * (s.hole.xyz + s.mate.xyz); close = 0.76; break;   // the thread between them
+        case 1: close = 0.74; break;                                              // both, as they fall
+        case 3: subject = 0.6 * s.hole.xyz; close = 1.16; break;                  // the full length of the jets
+        case 4: subject = s.hole.xyz; close = 0.60; break;                        // the gaps in the rings
+        case 6: subject = 0.7 * s.mate.xyz; close = 1.18; break;                  // room for the shell
+        case 7: subject = s.hole.xyz; close = 0.52; break;                        // the way through
+        default: break;
+    }
+    s.eye = float3(subject.xy * beat, 7.0 * mix(1.0, close, beat));
 
     // Overflow leaves the near point of the star. It is carried on by the orbit, so it falls past the
     // hole on the leading side and joins the disc already going the right way.
@@ -560,12 +580,14 @@ static float3 wildTint(float hue, float heat, float odd) {
 static float3 wildSky(float3 d, float4 sky, thread const WildScene &s) {
     float3 q = d * 6.5 + float3(s.seed * 37.0 + sky.z, s.seed * 13.0 - 0.6 * sky.z, 0.02 * s.time);
     float3 w = q + 1.9 * (float3(exNoise(q * 0.8 + 3.1), exNoise(q * 0.8 + 17.3), exNoise(q * 0.8 + 41.7)) - 0.5);
-    float gas = exFbm(w, 4), lane = exFbm(w * 1.9 + 23.0, 3);
-    float cloud = smoothstep(mix(0.54, 0.40, sky.y), mix(0.76, 0.64, sky.y), gas);
+    float gas = exFbm(w, 4), cloud = smoothstep(mix(0.54, 0.40, sky.y), mix(0.76, 0.64, sky.y), gas);
+    if (cloud <= 0.0) { return float3(0.0); }
+    float lane = exFbm(w * 1.9 + 23.0, 3);
     float3 cold = 0.5 + 0.5 * cos(6.2831853 * (sky.x + float3(0.0, 0.33, 0.67)));
     float3 warm = 0.5 + 0.5 * cos(6.2831853 * (sky.x + 0.36 + float3(0.0, 0.28, 0.55)));
-    float3 c = mix(cold * cold, warm * warm, smoothstep(0.34, 0.56, lane)) * cloud * cloud * 0.60;
-    c += float3(1.0, 0.80, 0.60) * exSq(cloud * cloud) * 0.55;
+    float3 c = mix(cold * cold, warm * warm, smoothstep(0.34, 0.56, lane)) * cloud * cloud * 0.40;
+    // Quieter than the bodies in front of it, which are what he should see first.
+    c += float3(1.0, 0.80, 0.60) * exSq(cloud * cloud) * 0.32;
     return c * (1.0 - 0.85 * smoothstep(0.46, 0.60, lane));
 }
 static float3 wildStars(float3 d, float seed) {
@@ -619,12 +641,12 @@ static float4 wildDisc(float3 y, float3 ray, thread const WildScene &s) {
     float3 flow = s.way * (e2 * c - e1 * q);
     float speed = 0.70 * sqrt(s.hole.w / r), shift = sqrt(max(0.10, 1.0 - 1.3 * s.hole.w / r)) / (1.0 + speed * dot(flow, ray));
     float fall = s.discIn / r, heat = s.law.gas.x * (1.0 + 0.2 * s.drive) * pow(fall, 0.75) * (0.70 + 0.60 * grain) + 0.30 * arm;
-    float3 light = wildTint(s.law.sky.x + 0.45, heat * shift, s.law.gas.w) * body * pow(shift, 1.9) * 2.7 * fall;
+    float3 light = wildTint(s.law.sky.x + 0.45, heat * shift, s.law.gas.w) * body * pow(shift, 1.9) * 2.2 * fall;
     // What the companion does, the disc shows. It is lit by the star, and by the flash as it passes.
     float3 over = s.hole.xyz + y - s.mate.xyz;
     float away = length(over);
     light += float3(1.0, 0.52, 0.20) * s.star * body * 0.05 / (away * away + 0.05);
-    light += float3(0.9, 1.1, 1.4) * s.nova * body * 1.6 * exp(-exSq((away - s.shell) / 0.10));
+    light += float3(0.9, 1.1, 1.4) * s.nova * body * 0.8 * exp(-exSq((away - s.shell) / 0.10));
     return float4(light * edge, edge * saturate(s.law.gas.z * body));
 }
 // The nova's skin. Its rim is brightest because we look along it there.
@@ -634,7 +656,7 @@ static float3 wildShell(float3 y, float3 ray, thread const WildScene &s) {
     float fibre = 1.0 - abs(2.0 * exNoise(n * 8.0 + 5.0 * fold + s.seed * 7.0) - 1.0);
     fibre *= fibre; fibre *= fibre;
     float3 c = mix(wildTint(s.law.sky.x, 0.6, 1.0), float3(1.3, 0.42, 0.16), smoothstep(0.32, 0.54, fold));
-    return c * (0.05 + 0.75 * fibre) * s.nova * 0.17 / slant;
+    return c * (0.05 + 0.75 * fibre) * s.nova * 0.12 / slant;
 }
 
 static float3 wildMate(float3 x, float3 ray, thread const WildScene &s) {
@@ -689,7 +711,7 @@ float3 wilds(float2 p, float lap, float time, float seed, float turn, float2 thr
         * sin(2.0 * (atan2(q.y, q.x + 1e-6) - s.phase - s.law.orbit.w) + s.way * 9.0 * out);
     q *= 1.0 + crest;
     float3 aim = normalize(float3(q * s.law.sky.w / 7.0, -1.0)), v = aim;
-    float3 eye = float3(0.0, 0.0, 7.0), x = eye + aim * (3.7 / -aim.z + 0.04 * exHash(float3(p * 913.0, 3.0)));
+    float3 eye = s.eye, x = eye + aim * (max(eye.z - 3.3, 0.1) / -aim.z + 0.04 * exHash(float3(p * 913.0, 3.0)));
 
     float3 light = float3(0.0), before = x;
     float clear = 1.0, closest = 9.0, level = 0.0, skin = 0.0, corona = 0.0, ra = 9.0, rb = 9.0, gapB = 9.0;
@@ -726,14 +748,14 @@ float3 wilds(float2 p, float lap, float time, float seed, float turn, float2 thr
         if (clear < 0.012) { end = 4; break; }
         if (dot(x, x) > 12.5 && dot(x, v) > 0.0) { break; }
 
-        float stride = min(min(0.36, 0.22 * ra), 0.8 * min(gapB, gapC) + 0.004);
+        float stride = min(min(0.42, 0.25 * ra), 0.8 * min(gapB, gapC) + 0.004);
         float3 glow = float3(0.0);
         if (s.stream > 0.01) {
             float u = saturate(dot(x - s.spout, s.reach) * alongStream);
             float gap = length(x - s.spout - s.reach * u - s.bow * (4.0 * u * (1.0 - u))), wide = s.thick * (1.0 - 0.45 * u) + 0.012;
             stride = min(stride, 0.40 * gap + 0.35 * wide);
             if (gap < 2.6 * wide) {
-                float knot = exNoise(float3(13.0 * u - 2.6 * s.time, 18.0 * gap, 9.0 * s.seed));
+                float knot = exNoise(float3(13.0 * u - 1.5 * s.time, 18.0 * gap, 9.0 * s.seed));
                 glow += wildTint(s.law.sky.x + 0.45, 0.55 + 0.75 * u, 0.6 * s.law.gas.w)
                     * s.stream * exp(-exSq(gap / wide)) * (0.30 + 1.9 * knot * knot) * 13.0;
             }
@@ -744,14 +766,14 @@ float3 wilds(float2 p, float lap, float time, float seed, float turn, float2 thr
             if (rise < 2.6) { stride = min(stride, 0.35 * side + 0.40 * wide); }
             if (side < 2.4 * wide) {
                 // Knots thrown out one after another, on a line that winds as it climbs.
-                float knot = 0.55 + 0.45 * sin(10.0 * rise - 5.0 * s.time + 2.0 * s.way * dot(a, s.apart) / wide);
+                float knot = 0.62 + 0.38 * sin(10.0 * rise - 2.2 * s.time + 2.0 * s.way * dot(a, s.apart) / wide);
                 glow += mix(float3(0.34, 0.62, 1.5), wildTint(s.law.sky.x, 0.9, 1.0), s.law.gas.w) * s.jet * knot
                     * exp(-exSq(side / wide) - 1.0 * rise) * smoothstep(1.2 * s.hole.w, 2.6 * s.hole.w + 0.01, rise) * 5.5;
             }
         }
         stride = max(stride, 0.012);
         light += clear * glow * stride;
-        corona += clear * stride * exp(-2.4 * max(gapB, 0.0)) * 0.030 / (gapB * gapB + 0.010);
+        if (s.star > 0.01) corona += clear * stride * exp(-2.4 * max(gapB, 0.0)) * 0.030 / (gapB * gapB + 0.010);
 
         // The path light really takes past one still mass, with both pulls added together. The hole
         // can catch it, and far out it bends by the amount Einstein gave.
@@ -771,8 +793,8 @@ float3 wilds(float2 p, float lap, float time, float seed, float turn, float2 thr
     float3 offA = cross(s.hole.xyz - eye, aim), offB = cross(s.mate.xyz - eye, aim);
     float delay = s.hole.w * log(43.0 / (dot(offA, offA) + s.hole.w * s.hole.w + 1e-4))
         + s.pull * log(43.0 / (dot(offB, offB) + s.pull * s.pull + 1e-4));
-    float3 wave = 0.5 + 0.5 * cos(100.0 * delay * float3(1.0, 1.13, 1.29) - 1.3 * s.time);
-    if (end == 0) {
+    float3 wave = 0.5 + 0.5 * cos(100.0 * delay * float3(1.0, 1.13, 1.29) - 0.5 * s.time);
+    if (end == 0 && clear > 0.02) {
         float bent = 1.0 - dot(d, aim), calm = exp(-1.6 * bent);
         float3 sky = wildSky(d, s.law.sky, s);
         if (s.prism > 0.02) {
@@ -781,14 +803,14 @@ float3 wilds(float2 p, float lap, float time, float seed, float turn, float2 thr
             sky += calm * float3(wildStars(normalize(d - lean), seed).r, wildStars(d, seed).g, wildStars(normalize(d + lean), seed).b);
         } else { sky += calm * wildStars(d, seed); }
         sky *= mix(float3(1.0), 0.35 + 1.5 * wave, saturate(s.fringe));
-        light += clear * sky * (1.0 + 8.0 * crest);
+        light += clear * sky * (1.0 + 4.0 * crest);
         // Light that went most of the way round before it got out.
         light += clear * wildTint(s.law.sky.x + 0.45, 1.2, s.law.gas.w) * 1.1 * s.disc * exp(-10.0 * max(0.0, closest / max(s.hole.w, 0.002) - 1.5));
     } else if (end == 1 && s.mouth > 0.01) {
         // The hole is a way through. On the far side is the sky of the world he has just left.
         float3 y = normalize(x - s.hole.xyz), there = normalize(d - 0.9 * y);
         float open = 0.25 + 0.75 * smoothstep(0.05, 0.75, abs(dot(y, d)));
-        light += clear * s.mouth * open * (2.2 * wildSky(there, s.relic, s) + 1.4 * wildStars(there, seed + 0.61));
+        light += clear * s.mouth * open * (3.6 * wildSky(there, s.relic, s) + 1.4 * wildStars(there, seed + 0.61));
     } else if (end == 2) {
         light += clear * wildMate(x, d, s);
     } else if (end == 3) {

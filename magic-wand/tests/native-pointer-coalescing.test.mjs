@@ -1,3 +1,4 @@
+import {circlingGate} from './fixtures/circling.mjs';
 // Fresh input stays immediate. Ethan's later request permits net output only for overdue movement already delivered together.
 import test from 'node:test';
 import {fileURLToPath} from 'node:url';
@@ -32,6 +33,10 @@ final class Event {
 }
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
 final class Harness {
+ ${circlingGate}
+ struct Capture {var isRecording=false}
+ struct Router {var mouseButtonHeld=false}
+ var recording=Capture(),pointerRouter=Router(),hudActive=false,selectedReviewMode:String?
  let heldScroll=WandHeldScroll()
  let hasContextualMouseHold=false
  var op1Aim:WandClickAim?

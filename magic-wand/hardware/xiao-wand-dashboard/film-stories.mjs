@@ -24,6 +24,18 @@ export const stories = {
     ['Watch the colours spread.','hold','aim'],
     ['Drag to stay here and play.','point','aim'],
   ],
+  'flow-circling': [
+    ['Start recording in Agent Flow.', 'click', 'aim'],
+    ['Draw a few loops around the word.', 'point', 'aim'],
+    ['One screenshot joins the recording.', 'slow', 'aim'],
+    ['The same area stays quiet.', 'hold', 'aim'],
+  ],
+  'recording-preview': [
+    ['Start recording in Agent Flow.', 'click', 'aim'],
+    ['Click the bolt for electricity.', 'point', 'aim'],
+    ['Try the leaf for nature.', 'slow', 'aim'],
+    ['Click it again for Auto.', 'hold', 'aim'],
+  ],
   'bedtime-trail': [
     ['Two hours before bed, move the Wand.', 'point', 'aim'],
     ['The glow gradually softens.', 'slow', 'aim'],
@@ -38,8 +50,8 @@ export const stories = {
   ],
   'cinematic-spells': [
     ['Start recording.','click','aim'],
-    ['Draw a wide circle.','point','aim'],
-    ['Circle again to gather the stars.','point','aim'],
+    ['Move quickly in different directions.','point','aim'],
+    ['Keep changing direction to gather stars.','point','aim'],
     ['Keep going to pull the sun in.','point','aim'],
   ],
   'nature-trail': [
@@ -267,7 +279,7 @@ export const stories = {
   'notification-drag': [
     ["Aim at a notification banner.", "point", "banner"],
     ["Press and hold on the banner.", "hold", "banner"],
-    ["Flick a short way sideways. The pointer stays put.", "drag", "banner"],
+    ["Flick sideways to drag the banner.", "drag", "banner"],
     ["Release. Your Mac decides whether it stays.", "release", "banner"],
   ],
   'beam-drag': [

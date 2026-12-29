@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,5).map(f=>f.id),['pointer-trail','bedtime-trail','free-aim','ink-reader','ink-exit']);
+ assert.deepEqual(pins.slice(0,6).map(f=>f.id),['flow-circling','recording-preview','notification-drag','pointer-trail','spell-stats','cinematic-spells']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,12).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,15).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['pointer-trail','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['flow-circling','recording-preview','notification-drag','pointer-trail','spell-stats','cinematic-spells','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1290,7 +1290,7 @@ test('Smooth HUD selection only animates the outline and leaves the chosen sensi
 });
 
 test('every flag states what changes in Pinned and More, including mixed changes',()=>{
- const visual=new Set(['bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
+ const visual=new Set(['recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
  const both=new Set(['hud-follow-up','move-hud','shot-cursor']);
  for(const f of receiverFeatures(null).flags){
    assert.deepEqual(f.impact,both.has(f.id)?['Visual','Behaviour']:visual.has(f.id)?['Visual']:['Behaviour'],f.id);
@@ -1421,15 +1421,15 @@ test('spell stats stay separate from the optional Metal, ivy and transition choi
  const settings={values:{pointerTrail:true,spellStats:true,natureTrail:true,trailTransitions:true,cinematicSpells:true},defaults:{spellStats:false}};
  settings.sessionSupported=settings.sessionSelectable=Object.keys(settings.values);
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
- for(const v of [0,1,8,9,10,11,12,0]){
+ for(const v of [0,1,8,9,10,11,12,13,0]){
    settings.values.pointerTrailVersion=v;
    const flags=receiverFeatures(actions).flags;
    const card=flags.find(f=>f.id==='spell-stats');
-   assert.equal(card.state,[0,9,10,11,12].includes(v)?'on':'inactive');
+   assert.equal(card.state,[0,9,10,11,12,13].includes(v)?'on':'inactive');
    assert.equal(card.defaultValue,false);
    assert.ok(card.diagnostic&&card.experiment&&card.large);
    for(const id of ['cinematic-spells','nature-trail','trail-transitions'])
-     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12].includes(v)?'on':'inactive');
+     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13].includes(v)?'on':'inactive');
  }
  settings.values.pointerTrail=false;
  assert.equal(receiverFeatures(actions).flags.find(f=>f.id==='spell-stats').state,'inactive');
@@ -1446,7 +1446,7 @@ test('Magic Trail keeps its on/off choice through twelve previews and back to th
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(card().processingPath,/storm.*solar system.*forest/);
- assert.match(featureAge('pointer-trail',1798491195000+60000,true).note,/flame bends.*V12.*V11/);
+ assert.match(featureAge('pointer-trail',1798502782000+60000,true).note,/V13.*circles/);
  for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');

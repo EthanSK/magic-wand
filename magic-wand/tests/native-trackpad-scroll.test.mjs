@@ -56,7 +56,7 @@ test('page scrolls use line wheel events; only sideways held output owns a nativ
  const methods=['postHeldScroll','postSustainedScroll','postNativeScroll','finishNativeScroll','postScroll','finishScroll','finishMouseButtonHold','finishHorizontalStrokeIfNeeded','consumeEarlyScrollIntent'].map(method).join('\n')
   .replaceAll('event.post(tap:.cghidEventTap)','posted.append(event)');
  const wheel=block(source.indexOf('    static func wheelEvents('));
- assert.ok(/startDrag\(now:now\) \{finishNativeScroll\(cancelled:true\);transition\(to:1,/.test(source),'drag start cancels the open scroll gesture first');
+ assert.ok(/if started\s*\{\s*finishNativeScroll\(cancelled:true\)\s*transition\(to:1,/.test(method('handleRaw')),'drag start cancels the open scroll gesture first');
  assert.ok(/finishNativeScroll\(cancelled:true\)/.test(method('stop')),'receiver stop closes an open gesture');
  const beginHold=method('beginMouseButtonHold');
  assert(beginHold.indexOf('finishNativeScroll(cancelled:true)')>=0 && beginHold.indexOf('finishNativeScroll(cancelled:true)')<beginHold.indexOf('heldScroll.begin('),'a new hold cancels a stale native gesture before beginning');
@@ -90,10 +90,16 @@ final class Harness {
  let heldScroll=WandHeldScroll();var controlVersion=WandControlVersion.sustainedV3,heldScrollDiagnostics=false,buttons=0
  var mouseOn=0,hudResumed=0
 ${wheel}
+ ${block(source.indexOf('    static func mouseMovementEvent('))}
+ ${block(source.indexOf('    static func mouseButtonEvent('))}
  func currentPointerOrigin()->CGPoint{.zero}
  var physicalDuration:Double?
  func mouseButtonPhysicalTapDuration()->Double?{physicalDuration}
- func transition(to next:Int,at:CGPoint,op1Tap:Bool=false){buttons=next}
+ var mouse:[CGEvent]=[]
+ func transition(to next:Int,at:CGPoint,op1Tap:Bool=false){
+  if buttons != next {mouse.append(Self.mouseButtonEvent(button:.left,down:next==1,at:at)!)}
+  buttons=next
+ }
  func queue(_ s:String){}
  func setCircleLight(_ on:Bool){}
  func restoreMouseAfterScroll(hadScrollGesture:Bool=true){mouseOn+=1}
@@ -157,11 +163,37 @@ for (released,phase) in [(true,NSEvent.Phase.ended),(false,.cancelled)] {
  precondition(held.posted.allSatisfy{$0.location==anchor},"sideways gesture anchored")
  held.finishMouseButtonHold(now:2,released:true);precondition(held.posted.count==3,"a second finish posts nothing")
 }
-// A recognised banner gets an anchored swipe in pointer pixels, with no
-// tenfold page gain, history acknowledgement or real input.
+// V6 sends the same events as a native drag, with no wheel navigation,
+// vertical excursion or extra motion on release. Build but never post them.
+for sign in [-1,1] {
+ for released in [true,false] {
+  let b=Harness()
+  b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
+  b.heldScroll.claimBanner()
+  precondition(b.heldScroll.fastBannerDrag && b.heldScroll.startDrag(now:0.25))
+  b.transition(to:1,at:anchor)
+  var point=anchor
+  for dx in [4,1,11,-12,-9,5] {
+   let step=b.heldScroll.dragStep(dx:sign*dx,dy:6)
+   let end=CGPoint(x:point.x+CGFloat(step.x),y:point.y+CGFloat(step.y))
+   b.mouse.append(Harness.mouseMovementEvent(buttons:b.buttons,from:point,to:end)!)
+   point=end
+  }
+  b.deliveryPoint=point
+  b.finishMouseButtonHold(now:0.4,released:released)
+  b.finishMouseButtonHold(now:0.5,released:released)
+  precondition(b.posted.isEmpty && !b.nativeScroll.active && b.buttons==0)
+  precondition(b.mouse.count==8 && b.mouse.first?.type == .leftMouseDown && b.mouse.last?.type == .leftMouseUp)
+  precondition(b.mouse.first?.location==anchor && b.mouse.last?.location==anchor)
+  let moves=b.mouse.dropFirst().dropLast()
+  precondition(moves.allSatisfy{$0.type == .leftMouseDragged && $0.getIntegerValueField(.mouseEventDeltaY)==0})
+  precondition(moves.map{Int($0.getIntegerValueField(.mouseEventDeltaX))}==[4,3,33,-36,-11,7].map{sign*$0})
+ }
+}
+// V3–5 keep anchored swipes, with no page gain or history acknowledgement.
 for (released,phase) in [(true,NSEvent.Phase.ended),(false,.cancelled)] {
  let b=Harness();b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
- b.heldScroll.bannerSwipe=true
+ b.heldScroll.notificationVersion=5;b.heldScroll.claimBanner()
  precondition(b.heldScroll.startDrag(now:0.28))
  b.nativeScroll.onCompletedHorizontal={_,_ in fatalError("banner reported as page navigation")}
  b.postHeldScroll(x:-3,y:0,at:anchor);b.postHeldScroll(x:2,y:0,at:.zero)
@@ -171,10 +203,10 @@ for (released,phase) in [(true,NSEvent.Phase.ended),(false,.cancelled)] {
  precondition(events.map{$0.scrollingDeltaX}==[-3,2,0])
  precondition(b.posted.allSatisfy{$0.location==anchor} && !b.heldScroll.bannerSwipe)
 }
-// Latest amplifies a short flick on the banner only. Split the same motion
+// V4 and V5 amplify a short flick on the banner only. Split the same motion
 // into many single-point updates, retaining exact distance and the anchor.
 for sign in [-1,1] {
- for version in [0,3,4] {
+ for version in [5,3,4] {
   for count in [1,32] {
    let b=Harness();b.heldScroll.notificationVersion=version
    b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
@@ -196,7 +228,7 @@ for sign in [-1,1] {
 // Exercise the real wheel2 delivery boundary, including one-point changes
 // around the gain threshold, crossing the origin, and an exact return.
 for sign in [-1,1] {
- let b=Harness()
+ let b=Harness();b.heldScroll.notificationVersion=5
  b.heldScroll.begin(now:0,scrollable:false);b.heldScrollAnchor=anchor
  b.heldScroll.claimBanner()
  precondition(b.heldScroll.startDrag(now:0.25))

@@ -264,6 +264,25 @@ function capture(c,effect,t,id,action){
 
 function press(c,effect,t,id,action){
   const u=phase(t,.1,.81);
+  if(id==='flow-circling'){
+    const end=action==='point'?u*3:action==='click'?0:3+u;
+    const path=s=>[235+107*Math.cos(2*Math.PI*s),230+52*Math.sin(2*Math.PI*s)];
+    c.save();
+    c.fillStyle='#e9f8ff'; c.font='600 20px system-ui'; c.textAlign='center';
+    c.fillText('Subject',235,237);
+    if(end>0)trail(c,end,path,'#69d5ff',4,Math.max(0,end-0.87));
+    if(action==='slow'){c.strokeStyle='#6bf9ad';c.lineWidth=3;c.strokeRect(122,172,226,116);}
+    pointer(c,...path(end)); c.restore();
+    return;
+  }
+  if(id==='recording-preview'){
+    const colour=action==='point'?'#42cbff':action==='slow'?'#61f991':'#ff7829';
+    const at=.45+.5*u, path=s=>[70+328*s,232+40*Math.cos(10*s)];
+    trail(c,at,path,colour+'40',30,at-.43);
+    trail(c,at,path,colour,7,at-.43);
+    pointer(c,...path(at));
+    return;
+  }
   if(id==='bedtime-trail'){
     // Compress two hours into one beat. Keep the pointer itself at full contrast.
     const light=effect==='light'?1:action==='hold'?.3:action==='slow'?1-.7*u:1;

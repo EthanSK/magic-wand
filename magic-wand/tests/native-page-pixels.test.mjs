@@ -703,28 +703,35 @@ for sign in [-1.0,1.0] {
  let base=forward31(false,false)
  expect(base==forward31(false,true) && base==forward31(true,true) && base==forward31(true,false),"31 forward stays the same")
 }
-for v in [0,1,2,3,4,99] {
+for v in [0,1,2,3,4,5,6,99] {
  let h=WandHeldScroll()
  h.resizeVersion=v
  expect(h.usesResizeCursor==(v != 1),"resize")
  h.notificationVersion=v
  h.begin(now:0,scrollable:false,sustain:false,hasContextualMouseHold:true)
  h.claimBanner()
- let swipe=(v != 1 && v != 2)
+ let swipe=(3...5).contains(v)
+ let native=v==0 || v>=6
  expect(h.bannerSwipe==swipe && h.reversesBanner==(v==2),"banner")
- h.notificationVersion=99
- expect(h.bannerSwipe==swipe && h.reversesBanner==(v==2),"banner in flight")
+ h.notificationVersion=native ? 5:0
+ expect(h.bannerSwipe==swipe && h.fastBannerDrag==native && h.reversesBanner==(v==2),"banner in flight")
  expect(h.bannerSwipePixels(dx:24)==0,"no pre-hold swipe")
+ if native {expect(h.dragStep(dx:24,dy:7).x==0,"no pre-hold drag")}
  precondition(h.startDrag(now:0.23))
  let signed=[2,-2,4,1,19,-20,-4].map{h.bannerSwipePixels(dx:$0)}
  let latest:[Int32]=[2,-2,4,3,57,-60,-4]
  let expected:[Int32] = !swipe ? Array(repeating:0,count:7):v==3 ? [-2,2,-4,-1,-19,20,4]:v==4 ? latest.map{ -$0 }:latest
  expect(signed==expected,"short swipe, tiny shake and exact reversal")
+ if !swipe {
+  let steps=[2,-2,4,1,19,-20,-4].map{h.dragStep(dx:$0,dy:7)}
+  let expectedX=native ? latest.map{Int($0)}:[2,-2,4,1,19,-20,-4].map{v==2 ? -$0:$0}
+  expect(steps.map{$0.x}==expectedX && steps.allSatisfy{$0.y==(native ? 0:7)},"direction, gain and axis")
+ }
  _=h.end(now:1)
- expect(!h.bannerSwipe && !h.reversesBanner,"banner release")
+ expect(!h.bannerSwipe && !h.reversesBanner && !h.fastBannerDrag,"banner release")
  h.begin(now:2,scrollable:false)
  h.claimBanner();h.reset()
- expect(!h.bannerSwipe && !h.reversesBanner,"banner cancel")
+ expect(!h.bannerSwipe && !h.reversesBanner && !h.fastBannerDrag,"banner cancel")
  let d=WandDwellClick(fastStops:true)
  d.autoClickVersion=v;d.follow(true)
  d.move(dx:0,dy:0,now:0,eligible:true)

@@ -21,6 +21,11 @@ final class WandRecordingFire {
     /// Two of the Receiver's five-second checks without an answer, and a little over.
     static let patience = 12.0
 
+    // Ethan wants to see a custom trail while talking about it. Preview
+    // changes the appearance only, never the microphone, HUD or device light.
+    enum Appearance: String { case electric, fire, nature }
+    private(set) var appearance: Appearance?
+    private var offersPreview = false
     private(set) var enabled = false, capturing = false
     var burning: Bool { enabled && capturing }
     /// Runs on the input lane, after a real change.
@@ -73,13 +78,20 @@ final class WandRecordingFire {
     func refresh(recording: Bool) {
         guard enabled, capturing || recording else { return }
         if capturing && now() - heard > Self.patience {
-            capturing = false
+            capturing = false; appearance = nil
             onChange?()
         }
         post(asking: true)
     }
 
     /// Called often, sends only a real change, and only while Agent Flow is interested.
+    func offerPreview(_ value: Bool) {
+        guard offersPreview != value else { return }
+        offersPreview = value
+        if !value && appearance != nil { appearance = nil; onChange?() }
+        if enabled { post(asking: false) }
+    }
+
     func report(_ next: Status) {
         status = next
         if enabled && told != next { post(asking: false) }
@@ -87,9 +99,9 @@ final class WandRecordingFire {
 
     private func post(asking: Bool) {
         told = status
-        send(Notification(name: Self.reply, object: nil, userInfo: [
-            "version": 1, "pid": Int(getpid()), "status": status.rawValue, "asks": asking
-        ]))
+        var info: [String:Any] = ["version":1, "pid":Int(getpid()), "status":status.rawValue, "asks":asking]
+        if offersPreview { info["trailPreview"] = true }
+        send(Notification(name: Self.reply, object:nil, userInfo:info))
     }
 
     /// Main thread. Launch Services answers here, never on the input lane.
@@ -98,15 +110,16 @@ final class WandRecordingFire {
               let number = Self.whole(info["pid"]), let pid = pid_t(exactly: number), pid > 0,
               let enabled = Self.flag(info["enabled"]), let capturing = Self.flag(info["capturing"]),
               let asks = Self.flag(info["asks"]), isAgentFlow(pid) else { return }
+        let look = (info["appearance"] as? String).flatMap(Appearance.init(rawValue:))
         let accept = { [weak self] in
             guard let self, self.observer != nil else { return }
-            self.accept(pid: pid, enabled: enabled, capturing: enabled && capturing)
+            self.accept(pid: pid, enabled: enabled, capturing: enabled && capturing, look:look)
             if asks { self.post(asking: false) }
         }
         if WandInputLane.shared.isCurrent { accept() } else { WandInputLane.shared.async(accept) }
     }
 
-    private func accept(pid: pid_t, enabled: Bool, capturing: Bool) {
+    private func accept(pid: pid_t, enabled: Bool, capturing: Bool, look:Appearance?) {
         heard = now()
         // A quit, a crash and an update all end the process, and macOS says so at once.
         // Watching starts before the change, so an app that is already gone lights nothing.
@@ -124,7 +137,7 @@ final class WandRecordingFire {
             // It may have ended during the call above, before `unwatch` was stored.
             guard owner == pid else { unwatch?(); unwatch = nil; return }
         }
-        change(enabled: enabled, capturing: capturing)
+        change(enabled: enabled, capturing: capturing, look:look)
     }
 
     private func forget() {
@@ -132,8 +145,10 @@ final class WandRecordingFire {
         change(enabled: false, capturing: false)
     }
 
-    private func change(enabled: Bool, capturing: Bool) {
-        guard self.enabled != enabled || self.capturing != capturing else { return }
+    private func change(enabled: Bool, capturing: Bool, look:Appearance? = nil) {
+        let next = offersPreview && capturing && status == .ready ? look : nil
+        guard self.enabled != enabled || self.capturing != capturing || appearance != next else { return }
+        appearance = next
         self.enabled = enabled; self.capturing = capturing
         onChange?()
     }

@@ -1,5 +1,18 @@
 # Verified lessons
 
+## 2026-12-29 — Measure the input and the picture separately
+
+Check posting time and the device clock before attributing delayed motion to
+a HUD or display transition. Keep counters free of pointer coordinates. Replay
+a first cast in wall time too. An accelerated replay can outrun a cold shader
+compile and show only the fallback. Measure line spells and check the space
+inside presentation circles as well as the brightest scene.
+
+A visual recording indicator is not permission to take a screenshot. Authorise
+each automatic crop at the live microphone session, recheck at delivery and
+exclude both apps' overlay windows. Mark a manual ScreenCaptureKit save before
+publishing the file so Agent Flow can distinguish a silent shot from a native one.
+
 ## 2026-12-28 — Distinguish connection from control
 
 A saved default, a live radio link and the Wand allowed to send input

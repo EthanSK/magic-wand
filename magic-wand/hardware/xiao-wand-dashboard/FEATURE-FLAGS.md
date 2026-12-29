@@ -46,6 +46,24 @@ recording with Magic Trail on Latest. Keep circling to change how light,
 gas and the two bodies interact. V1 keeps the previous journey. The original
 drawing stays visible while the next picture loads or if Metal is unavailable.
 
+**Agent Flow circling** starts on in Main. During a live microphone recording,
+draw about three loops around the same subject to add one screenshot of that
+area. A pause ends the gesture. The same area stays quiet until a new recording.
+The screenshot buttons still work separately. Allow Screen Recording for
+Wand Receiver. Automatic captures need both updated apps.
+
+**Preview trails in Agent Flow** starts on in Main. With Magic Trail and the
+recording fire enabled, choose the bolt, flame or leaf while dictating. Click
+the same choice again for Auto. Only the appearance changes.
+
+**Magic Trail** now keeps the centre of a circle clear. A figure eight builds
+light along its edges. Several seconds of quick changes in different directions
+bring out the storm, the solar system or the forest. V13 keeps the earlier
+circle trigger. **Spell stats** includes line spells and the buildup.
+
+**Drag notifications** uses a single press and a short sideways drag.
+V5 keeps the earlier swipe that left the pointer in place.
+
 **It’s your bedtime** is a Visual trial in Main and a saved switch in Settings
 under Magic Trail. It starts on. The trail gradually dims over the two hours
 before your bedtime in Agent Flow Settings. At bedtime it reaches 30% of

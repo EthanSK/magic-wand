@@ -1,3 +1,4 @@
+import {circlingFixture} from './fixtures/circling.mjs';
 import {fileURLToPath as wandSourcePath} from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ final class Rest {
 final class Controls {var speechEvents=0}
 final class Recording {var isRecording=false}
 final class Harness {
+ ${circlingFixture}
  func invalidatePointerMotion(){}
  var actionPause=WandActionPause()
  let screenshot=WandScreenshotGesture();var screenshotRaw=0;func handleScreenshotRaw(_ v:[Int],now:Double,sampleTime:Double?=nil){screenshotRaw+=1}

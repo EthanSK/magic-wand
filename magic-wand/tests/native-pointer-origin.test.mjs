@@ -1,3 +1,4 @@
+import {circlingGate} from './fixtures/circling.mjs';
 // Replay delayed cursor feedback against the receiver without posting real mouse input.
 import {fileURLToPath as wandSourcePath} from 'node:url';
 import test from 'node:test';
@@ -51,6 +52,12 @@ enum Tap {case cghidEventTap}
 final class Posted {let to:CGPoint;init(to:CGPoint){self.to=to};func post(tap:Tap){Harness.landed.append(to)}}
 final class CGEvent {static var system=CGPoint.zero;var location:CGPoint {CGEvent.system};init?(source:Int?){}}
 final class Harness {
+ ${circlingGate}
+ struct Capture {var isRecording=false}
+ struct Router {var mouseButtonHeld=false}
+ var recording=Capture(),pointerRouter=Router(),hudActive=false,selectedReviewMode:String?
+ var hasPointerPlayback=false
+ var scrollActive=false
  // Passive experiment counting has no input effect in this inert harness.
  struct Experiment {func postedPointerEvent(){}}
  let experiment=Experiment()

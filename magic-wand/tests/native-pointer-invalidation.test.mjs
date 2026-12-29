@@ -1,3 +1,4 @@
+import {circlingFixture} from './fixtures/circling.mjs';
 // Check that recentering and mode changes discard only obsolete pointer work.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,6 +18,7 @@ extension Int {static var cghidEventTap:Int {0}}
 final class Virtual {var cancelled=0;func discardPendingPointerMotion(){cancelled+=1}}
 class WandInputLane {static let shared=WandInputLane(); func async(_ action:()->Void){ action() }}
 final class Harness {
+ ${circlingFixture}
  func refreshTrailPresence(){}
  var nativeClicks=WandNativeClicks()
  static var events:[CGPoint]=[]

@@ -3528,7 +3528,7 @@ final class WandHeldScroll {
     // Capture the owner at press time; opening a HUD later must not turn a
     // native release into an endpoint click. Written by GPT-6.1 Sol.
     private(set) var hasNativeMouseDrag=false
-    // A recognised banner gets a swipe at a fixed point, never a pointer drag.
+    // Only V3–5 use an anchored wheel swipe instead of moving the pointer.
     // Include the first qualified contextual sample before startDrag posts down.
     func ownsPointerDrag(now:Double)->Bool {
         active && !bannerSwipe && (hasNativeMouseDrag || dragging ||
@@ -3549,38 +3549,53 @@ final class WandHeldScroll {
     var resizeVersion=0
     var usesResizeCursor:Bool {resizeVersion != 1}
     var notificationVersion=0
-    private(set) var reversesBanner=false
-    private enum BannerMotion { case original, shortV4, short }
-    private var bannerMotion=BannerMotion.short
+    private enum BannerMotion { case drag, reversedDrag, original, shortV4, short, fastDrag }
+    private var bannerMotion: BannerMotion?
+    var reversesBanner:Bool {bannerMotion == .reversedDrag}
+    var bannerSwipe:Bool {bannerMotion == .original || bannerMotion == .shortV4 || bannerMotion == .short}
+    var fastBannerDrag:Bool {bannerMotion == .fastDrag}
     private var bannerTravel:Int64=0
     func claimBanner() {
         guard !dragging else{return}
-        reversesBanner=notificationVersion==2
-        bannerSwipe=notificationVersion != 1 && notificationVersion != 2
-        bannerMotion=notificationVersion==3 ? .original : notificationVersion==4 ? .shortV4 : .short
+        switch notificationVersion {
+        case 1: bannerMotion = .drag
+        case 2: bannerMotion = .reversedDrag
+        case 3: bannerMotion = .original
+        case 4: bannerMotion = .shortV4
+        case 5: bannerMotion = .short
+        default: bannerMotion = .fastDrag
+        }
         bannerTravel=0
     }
     // Ethan's “normal little flick” on a confirmed notification. Keep the
     // first four points one-to-one for a small wobble, then send three swipe
     // pixels per point. Measure from the anchor so backing up unwinds exactly
     // the same distance, even with tiny samples at a high report rate.
-    func bannerSwipePixels(dx:Int)->Int32 {
-        guard bannerSwipe,dragging else{return 0}
-        let step=Int64(Int32(clamping:dx))
-        guard bannerMotion != .original else{return Int32(clamping:-step)}
+    private func shortFlickPixels(_ step:Int64)->Int64 {
         func pixels(_ x:Int64)->Int64 {
             let fine=min(4,max(-4,x))
             return fine + 3*(x-fine)
         }
         let before=bannerTravel
         bannerTravel+=step
-        // Ethan: “flipped and fast enough” in 319. Latest keeps the short
-        // flick gain but sends positive wheel2 for positive pointer dx.
-        // Set the sign ONCE here, never in shared navigation or the pointer.
-        let change=pixels(bannerTravel)-pixels(before)
+        return pixels(bannerTravel)-pixels(before)
+    }
+    // Only the historical trackpad versions use wheel2. V5 sends positive
+    // wheel2 for positive dx. Never flip shared horizontal navigation.
+    func bannerSwipePixels(dx:Int)->Int32 {
+        guard bannerSwipe,dragging else{return 0}
+        let step=Int64(Int32(clamping:dx))
+        guard bannerMotion != .original else{return Int32(clamping:-step)}
+        let change=shortFlickPixels(step)
         return Int32(clamping:bannerMotion == .shortV4 ? -change : change)
     }
-    var bannerSwipe=false
+    // Ethan's single press must drag the banner in the same direction as a
+    // tap-then-hold. Notification Centre can ignore a wheel swipe entirely.
+    func dragStep(dx:Int,dy:Int)->(x:Int,y:Int) {
+        guard fastBannerDrag else{return (reversesBanner ? -dx:dx,dy)}
+        guard dragging else{return (0,0)}
+        return (Int(shortFlickPixels(Int64(Int32(clamping:dx)))),0)
+    }
     private(set) var dragging=false
     private(set) var scrollable=true
     private(set) var circular=false
@@ -3671,7 +3686,7 @@ final class WandHeldScroll {
     }
     func reset(){
         lastPage=nil;recentPageSign=0;wheelTicks=0
-        directPage=false;clearDirectPage();earlyVertical=false;hasPageTarget=false;lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyScrollIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;bannerSwipe=false;reversesBanner=false;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
+        directPage=false;clearDirectPage();earlyVertical=false;hasPageTarget=false;lastStepWasFine=false;hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;earlyIntent=WandEarlyScrollIntent();directionalTravel=0;sustained.reset();sustaining=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;resolving=false;circular=false;horizontal=false;scrollDirection=0;directionTravel=0;directionTravelX=0;sampleTime=0;winding=0;windingToScroll=0;reverseTurn=0;reverseAt=0;reverseSegments=0;circle.reset();fraction=0;moved=false;dropClick=false;droppingClick=false}
     func begin(now:Double,scrollable:Bool=true,sustain:Bool=false,resolving:Bool=false,hasNativeMouseDrag:Bool=false,hasExplicitMouseScroll:Bool=false,hasContextualMouseHold:Bool=false){
         let previous=lastPage
         reset()
@@ -3743,7 +3758,7 @@ final class WandHeldScroll {
     @discardableResult
     func end(now:Double)->Bool {
         guard active else{return false}
-        hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;bannerSwipe=false;reversesBanner=false;sustained.reset();dropClick=moved || hasEarlyScroll || now-started>=holdSeconds
+        hasContextualMouseHold=false;hasNativeMouseDrag=false;hasExplicitMouseScroll=false;active=false;dragging=false;bannerMotion=nil;bannerTravel=0;sustained.reset();dropClick=moved || hasEarlyScroll || now-started>=holdSeconds
         fraction=0;circle.reset();circular=false;return dropClick
     }
     func sample(x:Double=0,y:Double,dt:Double,now:Double?=nil,share:Double=1)->Int32 {
@@ -4743,6 +4758,8 @@ final class WandInputTiming {
     struct Window:Codable {
         var second=0,callbacks=0,frames=0,readings=0,raw=0,posts=0
         var gapMS=0.0,queueMS=0.0,batchMS=0.0,relativeAgeMS=0.0,frameMS=0.0,postMS=0.0,scanMS=0.0
+        var deviceSpanMS=0.0,sequenceGaps=0,sequencesMissing=0
+        var totalPostMS=0.0,postsOver8MS=0,postsOver16MS=0,postsOver50MS=0
         var longestPostGapMS=0.0,touchFrames=0,buttonFrames=0
         var stillnessHeld=0,belowPixel=0,tapHeld=0,otherZero=0,joltDrops=0
         var immediate=0, waitSum=0.0, workSum=0.0, sendSum=0.0, slowestMS=0.0
@@ -4754,9 +4771,10 @@ final class WandInputTiming {
     private var delivery:(arrival:Double,started:Double)?
     private var recognised:(held:Double,at:Double)?
     private var bucket=Window(),lastCallback:Double?,lastPost:Double?
+    private var lastFrame:(sequence:UInt32,micros:UInt32)?
     private(set) var history=[Window]()
     var publish:(([Window])->Void)?
-    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;delivery=nil;recognised=nil;history=[]}
+    func reset() {bucket=Window();lastCallback=nil;lastPost=nil;lastFrame=nil;delivery=nil;recognised=nil;history=[]}
     func received(at arrival:Double,started:Double) {
         let second=Int(started)
         if bucket.callbacks>0 && second != bucket.second {
@@ -4775,7 +4793,25 @@ final class WandInputTiming {
         delivery=nil;recognised=nil
         bucket.batchMS=max(bucket.batchMS,1000*seconds)
     }
-    func frame(readings:Int,age:Double,elapsed:Double,touch:Bool,button:Bool) {
+    func interruptFrameTiming() {lastFrame=nil}
+    func frame(sequence:UInt32,micros:UInt32,readings:Int,age:Double,elapsed:Double,touch:Bool,button:Bool) {
+        // Count each gap once in the Mac second of its later accepted frame.
+        // A sequence gap means unobserved reports, not a count of gyro
+        // readings lost. One report can already contain several readings.
+        var latest=micros
+        if let lastFrame {
+            let advance=sequence &- lastFrame.sequence
+            if advance>1 && advance<0x8000_0000 {
+                bucket.sequenceGaps+=1
+                bucket.sequencesMissing+=Int(advance-1)
+            }
+            // A device tick can wrap, or a sample can slightly predate the
+            // last button-only packet. Never double count that overlap.
+            let span=micros &- lastFrame.micros
+            if span<0x8000_0000 {bucket.deviceSpanMS+=Double(span)/1000}
+            else {latest=lastFrame.micros}
+        }
+        lastFrame=(sequence,latest)
         bucket.frames+=1;bucket.readings+=readings
         bucket.relativeAgeMS=max(bucket.relativeAgeMS,age*1000)
         bucket.frameMS=max(bucket.frameMS,elapsed*1000)
@@ -4814,14 +4850,24 @@ final class WandInputTiming {
         bucket.dispatchSum+=1000*(end-tap.at)
     }
     func posted(start:Double,end:Double,immediate:Bool=false) {
-        bucket.posts+=1;bucket.postMS=max(bucket.postMS,(end-start)*1000)
+        // All pointer posts, including drags. Cumulative thresholds show
+        // sustained blocking separately from a single long event. Keep
+        // the ordinary pointer's displayed latency on its own path below.
+        let ms=(end-start)*1000
+        bucket.posts+=1;bucket.postMS=max(bucket.postMS,ms)
+        bucket.totalPostMS+=ms
+        if ms>8 {
+            bucket.postsOver8MS+=1
+            if ms>16 {bucket.postsOver16MS+=1}
+            if ms>50 {bucket.postsOver50MS+=1}
+        }
         if let lastPost {bucket.longestPostGapMS=max(bucket.longestPostGapMS,(end-lastPost)*1000)}
         lastPost=end
         guard immediate,let d=delivery,d.arrival<=d.started,d.started<=start,start<=end,end.isFinite else{return}
         bucket.immediate+=1
         bucket.waitSum+=1000*(d.started-d.arrival)
         bucket.workSum+=1000*(start-d.started)
-        bucket.sendSum+=1000*(end-start)
+        bucket.sendSum+=ms
         bucket.slowestMS=max(bucket.slowestMS,1000*(end-d.arrival))
     }
     /// Ten one-second buckets, only when status already needs publishing.

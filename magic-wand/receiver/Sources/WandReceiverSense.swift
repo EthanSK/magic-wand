@@ -426,7 +426,12 @@ extension WandReceiver {
                                              "recording":recording,"hud":hud,
                                              "pointerPath":pointerPath,"lateDropped":lateDropped]]
             }
-            guard !waitingForRelease,!learningWiring,let steps = senseSession.accept(frame, arrival: arrival) else { return }
+            guard !waitingForRelease,!learningWiring else {
+                // Deliberately ignored setup reports are not missing input.
+                WandInputTiming.shared.interruptFrameTiming()
+                return
+            }
+            guard let steps = senseSession.accept(frame, arrival: arrival) else { return }
             if senseSession.renewedMouseHold && heldScroll.restartPageAfterLostRelease(now:arrival) {
                 log("SCROLL_RESTART", "fresh press while page held")
             }
@@ -434,7 +439,7 @@ extension WandReceiver {
             let time = senseClock.align(micros: frame.micros, arrival: arrival)
             let began=ProcessInfo.processInfo.systemUptime
             defer {
-                WandInputTiming.shared.frame(readings:frame.gyro == nil ? 0:frame.count,
+                WandInputTiming.shared.frame(sequence:frame.seq,micros:frame.micros,readings:frame.gyro == nil ? 0:frame.count,
                     age:arrival-time,elapsed:ProcessInfo.processInfo.systemUptime-began,
                     touch:pointerInputPolicy.allowsPointer(at:arrival),button:steps.last?.mask != 0)
             }

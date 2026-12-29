@@ -160,9 +160,11 @@ export function chartDemand(){
 // The live sentence describes the measured result separately from the example.
 export const graphGuides={
   'outer-levels':['Beyond the white room','Hold still in the Debug sky to travel beyond the white room. Move to play where you are.'],
+  'flow-circling':['Agent Flow circling','During a recording, draw three loops around a word. Keep circling to check it only appears once.'],
+  'recording-preview':['Preview trails in Agent Flow','Click the bolt, flame or leaf to try a trail while recording. Click it again for Auto.'],
   'bedtime-trail':['It’s your bedtime','See the same movement in daylight, near bedtime and after waking up.'],
   'spell-stats':['Show spell stats','Draw circles to see frame rate, timing and CPU use in the corner. Stop to clear the figures.'],
-  'cinematic-spells':['Cinematic fire spell','Draw circles while recording to form a sun. Keep circling to pull it into a black hole.'],
+  'cinematic-spells':['Cinematic fire spell','While recording, move quickly in different directions to form a sun. Keep going to see it collapse.'],
   'nature-trail':['Realivy mode','Open the HUD and move the Wand to grow ivy along its path and around the wheel.'],
   'trail-transitions':['Trail transitions','Watch one trail turn into the next as you switch between the HUD, recording and aiming.'],
   'landing-aim':['Slowing down','Aim at a small button. Compare the pointer distance as you ease off after a fast move.'],
@@ -299,6 +301,8 @@ function observe(id,rows,r){
       hand+' · The receiver reports distance only, so check the direction on screen.'];
     case 'filtering':return [r.path==null?'Mode unknown':val('path')+' pointer',pointer];
     case 'touch':return [touch+' · '+following,pointer];
+    case 'flow-circling':return [hand,pointer];
+    case 'recording-preview':return [hand,pointer];
     case 'bedtime-trail':return [pointer,hand+' · The light changes with the time of day.'];
     case 'outer-levels': case 'nature-trail': case 'trail-transitions': case 'spell-stats': case 'cinematic-spells':return [hand,pointer];
     case 'landing-aim':return [hand,pointer+' · Watch the last few steps as your hand slows.'];

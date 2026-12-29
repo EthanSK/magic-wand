@@ -1,3 +1,4 @@
+import {circlingFixture} from './fixtures/circling.mjs';
 // Check native screenshot ownership and button cleanup without taking a real screenshot.
 import {fileURLToPath as wandSourcePath} from 'node:url';
 import test from 'node:test';
@@ -43,6 +44,11 @@ final class Controls {var phases:[String]=[];var starts=0;var available=true
  func screenshotStart()->Bool{starts+=1;return available}}
 final class SwitchAppContext {var switchAppAdjusting=false,isActive=false}
 final class Harness {
+ ${circlingFixture}
+ struct Capture {var isRecording=false}
+ enum CircleFlag {case agentFlowCircling}
+ var debugControlFlags = [CircleFlag.agentFlowCircling:false], recording=Capture()
+ var trailAllowed=true, selectedReviewMode:String?, hasPointerPlayback=false
  var refusals:[WandActionBlock]=[]
  func reportBlockedAction(_ reason:WandActionBlock, speech:Bool){precondition(!speech);refusals.append(reason)}
  enum PenAction {case lower}

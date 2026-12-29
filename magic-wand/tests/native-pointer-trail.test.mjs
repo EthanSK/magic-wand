@@ -319,13 +319,15 @@ do {
         m.prepared(0.001)
         value = m.sample(now:Double(i)/120,cast:1,progress:2,renderer:title,picture:1+UInt(i/2),gpu:2.5,skipped:i==2 ? 3 : 0)
     }
-    precondition(value.rate.contains("120 fps") && value.rate.contains("Metal 60 fps"))
+    precondition(value.rate.contains("120 fps") && value.timing.contains("Metal 60 fps"))
     precondition(value.timing.contains("1.00 ms") && value.timing.contains("GPU 2.50 ms"))
-    precondition(value.late.contains("Skips 3") && value.late.contains(">25 ms 0"))
+    precondition(value.late.contains("Skips 3") && value.rate.contains("no late frames") && !value.rough)
     let slower=m.sample(now:1.1,cast:1,progress:3,renderer:title,picture:31,gpu:nil,skipped:0)
-    precondition(slower.late.contains(">25 ms 1") && !slower.timing.contains("GPU"))
+    precondition(slower.rate.contains("1 late") && slower.rough && !slower.timing.contains("GPU"))
     let other=m.sample(now:1.2,cast:2,progress:1,renderer:"Storm",picture:31,gpu:nil,skipped:0)
-    precondition(!other.rate.contains("fps") && other.timing.isEmpty)
+    precondition(other.rate.contains("fps") && !other.history.isEmpty)
+    precondition(m.rest(at:1.25)?.ended == true)
+    precondition(m.rest(at:1.25+WandSpellMeter.hold) == nil && !m.active)
     m.clear(); precondition(!m.active)
     let parent = CALayer(), badge = WandSpellBadge(), screen = CGRect(x:-1280,y:-200,width:1280,height:720)
     for scale:CGFloat in [1,2] {
@@ -1842,6 +1844,62 @@ WandPaintedLight.testEightEdges()
 WandPaintedLight.testCircleIntent()
 WandPaintedLight.testCirclesIntoEights()
 WandPaintedLight.testPortal()
+// A presentation circle must never obscure what the speaker is explaining.
+// Exercise the actual brush, its clock and per-mode renderer, including the
+// 332 trigger retained in the tests above.
+extension WandPaintedLight {
+    static func testScatter(_ mode: WandTrailElement, _ hz: Int) {
+        let dt = 1 / CGFloat(hz)
+        let points: [(CGFloat,CGFloat)] = [
+            (-0.78,-0.72),(0.86,0.31),(-0.48,0.65),(0.38,-0.81),(0.57,0.69),(-0.93,-0.42),
+            (0.79,-0.64),(-0.12,0.87),(-0.71,-0.77),(0.85,0.41),(-0.44,-0.02),(0.07,-0.85),
+            (-0.19,0.89),(0.77,-0.78),(-0.93,-0.17),(0.34,0.53),(0.82,-0.76),(-0.84,0.31),
+            (0.57,0.89),(-0.34,-0.69),(-0.68,0.74),(0.93,-0.28),(-0.34,-0.63),(0.27,0.92)]
+        for kind in 0...5 {
+            let brush = eightTrail()
+            brush.mix.wildCasting = true
+            brush.status(recording:mode == .fire, touching:true, at:.zero, hud:mode == .nature)
+            var first: CGFloat?, duration: CGFloat = 0, farthest: CGFloat = 0
+            for i in 0...hz*8 {
+                let t = CGFloat(i)*dt, a = CGFloat.pi*t*4
+                let p: CGPoint
+                switch kind {
+                case 0,1:
+                    let r = 135 + 7*sin(a*3.1)
+                    p = CGPoint(x: 14*t+r*cos(a), y: 300 + (kind == 0 ? r : -r)*0.79*sin(a))
+                case 2: p = eight(a,166,67,tilt:0.52,lopsided:0.17,shake:1.5)
+                case 3: p = CGPoint(x:150*cos(a),y:300+sin(a*7))
+                case 4: p = CGPoint(x:3*sin(a*12),y:3*cos(a*9))
+                default:
+                    let u = t*7.6+0.13*sin(t*2.6), f = u-floor(u), j = Int(u)
+                    let b = points[j % points.count], c = points[(j+1) % points.count]
+                    let k = 0.42*f+0.58*f*f*(3-2*f)
+                    let x = (b.0+(c.0-b.0)*k)*(285+30*sin(t*1.8))+25*cos(t*3.5)
+                    let y = (b.1+(c.1-b.1)*k)*(211+24*cos(t*1.3))+16*sin(t*2.7)
+                    p = CGPoint(x:x,y:400+y)
+                }
+                brush.eightStep(p,dt,start:i==0,strength:1)
+                duration = max(duration,brush.scatter.duration)
+                precondition(brush.scatter.bends.count <= 24)
+                if let sky = brush.journey {
+                    if first == nil { first = t }
+                    precondition(kind == 5 && t >= Scatter.onset && sky.mode == mode, "false world \\(kind) at \\(t)")
+                    farthest = max(farthest,sky.progress)
+                }
+                if i % hz == 0 { _ = brush.frame() }
+            }
+            if kind == 5 {
+                precondition(first != nil && farthest > 2, "missed wild \\(hz) Hz: \\(duration), progress \\(farthest)")
+            } else { precondition(first == nil) }
+            brush.status(recording:mode == .fire,touching:false,at:.zero,emitting:false,hud:mode == .nature)
+            for _ in 0..<(3*hz) { replayTime += Double(dt); brush.advance(dt) }
+            precondition(brush.empty && brush.frame().sky == nil)
+        }
+    }
+}
+for hz in [60,120] {
+    for mode: WandTrailElement in [.electricity,.nature,.fire] { WandPaintedLight.testScatter(mode, hz) }
+}
 
 `);
    const result=spawnSync('swift',[program],{encoding:'utf8',timeout:90000});

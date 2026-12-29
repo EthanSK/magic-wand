@@ -190,6 +190,8 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798502785, 'flow-circling'],
+  [1798502784, 'recording-preview'],
   [1798416943, 'bedtime-trail'],
   [1798405800, 'nearest-hud'],
   [1798405300, 'spell-stats'],
@@ -255,7 +257,7 @@ const establishedFlags=new Set((
 // Classify the feature itself, independently of its placement or trial status.
 const visual=['Visual'],behaviour=['Behaviour'],both=['Visual','Behaviour'];
 const visualChanges=new Set([
-  'bedtime-trail',
+  'recording-preview', 'bedtime-trail',
   'spell-stats',
   'outer-levels','cinematic-spells','nature-trail','trail-transitions',
   'pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice',
@@ -286,8 +288,10 @@ const experiments={
   'ink-history':'Write a test word. Adding another stroke updates that attempt. Turning this off deletes the saved attempts.',
   'ink-reader':'Write two words with a pause and a gap. Check the preview before you submit. If a word is missing, add a stroke or undo it.',
   'outer-levels':'Hold the beam still in the sky until the colour changes. Drag a world to stay there. You can also pick a scene from the sky menu.',
+  'flow-circling':'Start a recording in Agent Flow. Circle a word three times. Keep circling it, then circle another word. Only two screenshots should appear.',
+  'recording-preview':'While recording in Agent Flow, click the bolt, flame or leaf to try a trail. Click it again to go back to Auto.',
   'spell-stats':'Try a long spell. The figures update twice a second and clear with the spell. Turn this off to keep the corner clear.',
-  'cinematic-spells':'Try tilted circles. The night sky follows the shape you draw. Slower graphics hardware can show the original spell while the next frame is ready.',
+  'cinematic-spells':'Move quickly in different directions for a few seconds. The world follows the area you cover. Circles keep the middle clear.',
   'nature-trail':'Move past an edge of the wheel to see the leaves unfold. Open the HUD while recording to see green take over from fire.',
   'trail-transitions':'Try turning while moving quickly. Blue sparks shoot past the turn, while a green trail sheds leaves.',
   'landing-aim':'Sweep towards a small button, then slow your hand to line up the last few points. Turn this off if you prefer the usual sensitivity as you slow down.',
@@ -304,7 +308,7 @@ const experiments={
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
   'native-curve':'Flick twice in the same direction. The second boost builds over 80 ms. Pause your hand, then move slowly the same way to slow down. Turn this off for the whole boost at once.',
   'op1-aim':'Tap a small target and check the distance in the pop-up. This measures movement without correcting it. Turn it off to stop measuring.',
-  'notification-drag':'Try a test notification. Hold over the banner and move sideways. The pointer stays put while your Mac handles the swipe.',
+  'notification-drag':'Send a test notification. Press once and hold over the banner, then flick sideways and release.',
   'elevation-gain':'Try the same sideways movement with the Wand level and raised. A small movement can go farther when tilted. Turn this off to compare.',
   'shot-preview':'Draw around a small area. The faint box previews the crop but can cover details. Turn this off to see only the final box.',
   'stillness':'Try aiming at two tiny buttons. Holding still should look steadier, but a tiny correction may be harder. Turn this off to compare.',
@@ -356,6 +360,10 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798502783,'notification-drag','A single press and a short sideways flick now drag the banner. V5 sends a swipe without moving the pointer.'],
+  [1798502782,'pointer-trail','Circle a word to point it out. Quick changes of direction build a spell. Choose V13 for spells that start with circles.'],
+  [1798502781,'spell-stats','See timing during line spells and early turns, even before a scene opens.'],
+  [1798502780,'cinematic-spells','A lit storm, forest or solar system builds as you keep changing direction.'],
   [1798491195,'pointer-trail','The flame bends back at the foot of the pointer to leave text clear. The blue trail crackles near the tip and settles behind it. Choose V12 for the taller flame or V11 for the upright flame.'],
   [1798491194,'cinematic-spells','Keep circling past the white room while recording. A new orbit bends the light, pulls gas from a companion and changes with each cast. Choose V1 to compare.'],
   [1798418701,'pointer-trail','While recording, the flame bends back as you move and rises again when you stop. Choose V11 for the upright flame.'],
@@ -438,7 +446,7 @@ const purposes=Object.freeze({
   "scroll": "One button needs to handle both clicking and scrolling. A quick tap clicks, and holding it on a page lets you scroll without dragging the text.",
   "sensor-step-limit": "If a reading goes missing, the next one can make the pointer jump as if you moved at that speed the whole time. This limits how far one late reading can take you.",
   "jolt": "Pressing the button can bump the pointer off a small target. Even a little movement between taps can turn a double-click into two separate clicks.",
-  "notification-drag": "A Mac notification could stay on screen when you tried to swipe it away. Reversing a drag fixed the banner but moved the pointer backwards. Now the swipe stays on the banner.",
+  "notification-drag": "Drag a notification with one press and a short sideways flick.",
   "smooth-page": "Slow scrolling could still jump between steps, especially right at the start. This trial uses smaller steps from the very first movement.",
   "smoothing": "The pointer could look jagged during a steady sweep. Averaging a few readings softens those jumps, though it can make turns feel a little late.",
   "filtering": "You wanted tiny straight movements to come through without every sideways tremor moving the pointer.",
@@ -482,6 +490,8 @@ const purposes=Object.freeze({
   "voice-notice":"Several button presses during an Agent Flow update gave no sign that recording had not started.",
   'outer-levels':'Explore the space outside the universe without leaving a scene while you play.',
   'bedtime-trail':'Keep the glow gentle while you wind down for bed.',
+  'flow-circling':'Include what you point out while you talk, without reaching for the screenshot buttons.',
+  'recording-preview':'Try a different trail while you describe it in Agent Flow.',
   'spell-stats':'See how smoothly a spell runs without looking away from it.',
   'cinematic-spells':'Light a storm, a solar system or a forest as you draw. Magic Trail V10 adds depth only while recording.',
   'nature-trail':'See the same green vines on the wheel and the trail.',
@@ -516,7 +526,9 @@ const decisionHistory=Object.freeze({
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
   'outer-levels':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. Explore the space outside the universe without leaving a scene while you play.'],
   'bedtime-trail':['28 Dec 2026 · On by default. You wanted a gentle change over the two hours before your usual bedtime.'],
-  'spell-stats':['27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
+  'flow-circling':['29 Dec 2026 · Circle something during a recording to add one screenshot. Your screenshot buttons still work at any time.'],
+  'recording-preview':['29 Dec 2026 · Starts on so you can try different trails while talking about them. Your recording and the light on your Wand stay the same.'],
+  'spell-stats':['29 Dec 2026 · A line spell or the first turns of a circle can show the figures too.','27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
   'cinematic-spells':['28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
   'nature-trail':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See the same green vines on the wheel and the trail.'],
   'trail-transitions':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See a change of mode even when the pointer is still.'],
@@ -748,7 +760,8 @@ const decisionHistory=Object.freeze({
     "23 Dec 2026 · Kept on. One hold worked well for dragging a slider inside a page."
   ],
   "notification-drag": [
-    "27 Dec 2026 · The speed felt right in V4, but the direction felt backwards. Latest reverses the swipe at the same speed.",
+    "29 Dec 2026 · You could dismiss a banner after a double press. One press now uses the same kind of drag and keeps the short flick.",
+    "27 Dec 2026 · The speed felt right in V4, but the direction felt backwards. V5 reverses the swipe at the same speed.",
     "27 Dec 2026 · The direction felt right. You wanted a short flick to move the banner further.",
     "24 Dec 2026 · Kept the swipe direction and stopped moving the pointer backwards.",
     "24 Dec 2026 · You confirmed that turning it off stopped the drag. Kept it on and flipped sideways movement because banners went the wrong way.",
@@ -817,8 +830,10 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerFiltering": "It follows the direction you’re aiming and softens movement across it. You can still turn quickly. Switch it off to use the individual controls, including Pointer smoothing.",
   'outerLevels':'The sky only advances during a steady hold. Dragging resets the hold. The extra scenes run in Debug.',
   'bedtimeTrail':'Magic Trail gradually dims over the two hours before your saved bedtime in Agent Flow Settings. It reaches 30% at bedtime and stays there until your wake-up time. Turn it off to get your usual brightness back. Without a saved schedule, nothing changes. Speech can stay on. Your pointer speed and trail settings stay the same.',
-  'spellStats':'Draw circles to see trail frames per second, average preparation time, the longest frame gap and gaps over 25 ms. Receiver CPU includes all its work and can exceed one core. Metal shows its own frame rate and the last measured GPU time. These figures don’t measure display delay.',
-  'cinematicSpells':'While recording, circle past the white room to see neighbouring stars bend the light and draw gas into a new orbit. Choose V1 for the earlier scene. Metal draws each picture separately. Your circles set its angle and size. If Metal is unavailable, the original spell stays visible.',
+  'agentFlowCircling':'While the microphone is recording in Agent Flow, draw about three loops around what you mean. The Wand adds a screenshot of that area to the recording. Circles and ovals both work. Each area is captured once per recording, even if you come back to it. Use the screenshot buttons to capture it again. Pausing stops automatic captures. Requires Screen Recording access for Wand Receiver.',
+  'recordingPreview':'Turn on Magic Trail and the recording fire in Agent Flow. During a recording, use the bolt, flame or leaf beside the recorder controls. Only the trail changes. Click the same button again to return to Auto. A new recording always starts on Auto.',
+  'spellStats':'Cast a spell to see trail frames per second, average preparation time, the longest frame gap and gaps over 25 ms. Receiver CPU includes all its work and can exceed one core. Metal shows its own frame rate and the last measured GPU time. These figures don’t measure display delay.',
+  'cinematicSpells':'With Magic Trail on Latest, move quickly in different directions for a few seconds. A storm builds, or a forest with the HUD open. During a recording, keep going to see a solar system form. Choose Magic Trail V13 to cast with circles. If Metal is unavailable, the original drawing stays visible.',
   'natureTrail':'The Receiver grows leaves on the trail. Agentic Mouse draws ivy around the HUD. The cards keep their usual positions.',
   'trailTransitions':'The new colour starts straight away. The old light breaks into sparks or leaves. This has no effect on when buttons work.',
   "landingAim":"As your hand slows after a faster move, the pointer travels less with each small turn. It uses your speed, so it works anywhere on screen. Starting slowly feels the same. It never waits or adds back earlier movement.",
@@ -871,7 +886,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "automaticCalibration": "Checks all three directions while resting. Off keeps your last calibration.",
   "headerDrag": "On checks the area around the window buttons when the app gives no clearer answer. Off skips that check. Drag speed stays the same.",
   "controlDrag": "Press anywhere on a recognised slider track, including either side of the handle. Hold and move to drag. The app decides how the slider responds. If the Wand can’t identify the control, a hold can still scroll the page. Off checks what’s behind the control. You can still tap and hold the second click to drag.",
-  "notificationDrag": "Hold the mouse button over a banner and flick sideways. The pointer stays put. After the first four points, each point moves the banner three times as far. Your Mac decides whether to dismiss it. Off uses ordinary scrolling. Use Send test notification to practise.",
+  "notificationDrag": "Press the mouse button once over a banner. Keep holding as you flick sideways, then release. The pointer follows your hand for the first four points, then moves three times as far. Your Mac decides whether to dismiss it. Off uses ordinary scrolling. Use Send test notification to practise.",
   "debugBeamDrag": "On lets you drag the beam and pinned card handles with one hold. Off lets the page scroll. The Wand in the sky follows your pointer either way.",
   "earlyScroll": "Off gives a click the usual 220 ms. On can recognise a clear page stroke or sideways swipe sooner. A short stroke in the same direction just after scrolling can still scroll on release. A still tap followed by a hold still drags. It affects when you start. Direction lock keeps the other axis quiet. Neither changes your scrolling speed.",
   "elevationGain": "On makes up for sideways motion lost when pointing up. Off keeps the same speed multiplier at all angles. Pointing upwards controls direction separately.",
@@ -988,7 +1003,7 @@ export function receiverFeatures(actions,ageMs=0){
     const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
-  const keys={'bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+  const keys={'flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
@@ -1001,9 +1016,10 @@ export function receiverFeatures(actions,ageMs=0){
     const reason=!available?'Waiting for the receiver':!live?'Applies when the Wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
       !sense&&inactive?'This feature needs a Sense Wand.':
       !direct&&directControls.includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
+      id==='recording-preview'&&inactive?'Turn on Magic Trail and choose Latest or V9 to V13.':
       id==='bedtime-trail'&&inactive?(noTrail?'Turn on Magic Trail.':'Set your bedtime and wake-up time in Agent Flow Settings.'):
-      id==='spell-stats'&&inactive?'Turn on Magic Trail and choose Latest, V9, V10, V11 or V12 to cast spells.':
-      ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose Latest, V10, V11 or V12.':
+      id==='spell-stats'&&inactive?'Turn on Magic Trail and choose Latest, V9, V10, V11, V12 or V13 to cast spells.':
+      ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose Latest, V10, V11, V12 or V13.':
       id==='landing-aim'&&inactive?(facts.pointerFiltering||control.values?.pointerFiltering?'Turn off Pointer filtering to use the direct pointer controls.':'Turn on Speed response first.'):
       id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
       id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
@@ -1068,7 +1084,7 @@ export function receiverFeatures(actions,ageMs=0){
       (aim.legacy?(Number.isFinite(aim.early)?' · From rest contact '+aim.early.toFixed(1)+' pt':' · No separate rest signal'): ' · One switch signal')+' · Less movement is better.';
   const trailPreview=facts?.settings?.values?.pointerTrailVersion||0;
   const noTrail=!sense||facts?.settings?.values?.pointerTrail!==true;
-  const noStoryOptions=noTrail||![0,10,11,12].includes(trailPreview);
+  const noStoryOptions=noTrail||![0,10,11,12,13].includes(trailPreview);
   const flags=[
     flag('pointer-trail','Magic Trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand to leave streams of light. Slow down to aim without a trail.',!sense),
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
@@ -1079,7 +1095,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keeps your aim level when you point towards the ceiling. If you wake it pointing straight up and aim feels off, briefly lower the tip.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
     flag('header-drag','Drag window headers',facts?.settings?.values?.headerDrag,'Hold once on a window title bar to move the window.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('control-drag','Drag sliders and scroll bars',facts?.settings?.values?.controlDrag,'Hold the track or handle to drag a slider or scroll bar inside a page.',!contextual||facts?.settings?.values?.nativeDragging===false),
-    flag('notification-drag','Drag notifications',facts?.settings?.values?.notificationDrag,'Hold over a Mac banner and move sideways to swipe it away. The pointer stays put. Turn this off for ordinary scrolling.',!contextual||facts?.settings?.values?.nativeDragging===false),
+    flag('notification-drag','Drag notifications',facts?.settings?.values?.notificationDrag,'Press once and hold over a banner. Flick sideways to drag it away. Turn this off for ordinary scrolling.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('beam-drag','Drag in Debug',facts?.settings?.values?.debugBeamDrag,'Hold over the sky to aim the beam or drag a handle to move a pinned card.',!contextual||facts?.settings?.values?.nativeDragging===false),
     flag('early-scroll','Start scrolling sooner',facts?.settings?.values?.earlyScroll,'A clear stroke can start scrolling before the usual hold time.',!pageScrolling||!contextual),
     flag('elevation-gain','Sideways speed when tilted',facts?.settings?.values?.elevationGain,'Boost sideways movement as the tip rises, up to twice as much.',!rotation||!sense),
@@ -1108,14 +1124,16 @@ export function receiverFeatures(actions,ageMs=0){
     flag('smooth-page','Smooth scrolling',facts?.settings?.values?.smoothPageScroll,'Scroll in smaller steps at low speed. This takes over from Speed up or slow down in the same direction.',!pageScrolling||handScroll),
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Averages the whole movement. The pointer can follow a little behind your hand. Turning on Pointer filtering replaces this setting.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Splits each movement into smaller steps. The pointer can feel a little behind.',!direct||playback),
+    flag('flow-circling','Agent Flow circling',facts?.settings?.values?.agentFlowCircling,'Circle an area about three times to add a screenshot to your Agent Flow recording.', !sense),
+    flag('recording-preview','Preview trails in Agent Flow',facts?.settings?.values?.recordingPreview,'Try electricity, fire or nature while recording. Click again for Auto.',noTrail||![0,9,10,11,12,13].includes(trailPreview)),
     flag('bedtime-trail','It’s your bedtime',facts?.settings?.values?.bedtimeTrail,
       facts?.settings?.values?.bedtimeTrail===true&&Number.isInteger(facts?.bedtimeTrailPercent)
         ? 'Magic Trail is at '+facts.bedtimeTrailPercent+'% of your usual brightness.'
         : 'Let Magic Trail dim as bedtime approaches.',
       noTrail||facts?.settings?.values?.bedtimeTrail===true&&!Number.isInteger(facts?.bedtimeTrailPercent)),
-    flag('spell-stats','Show spell stats',facts?.settings?.values?.spellStats,'Draw circles to see the frame rate and timing in a corner of the screen.',noTrail||![0,9,10,11,12].includes(trailPreview)),
+    flag('spell-stats','Show spell stats',facts?.settings?.values?.spellStats,'See the frame rate and timing in a corner during a spell, including short sweeps.',noTrail||![0,9,10,11,12,13].includes(trailPreview)),
     flag('outer-levels','Beyond the white room',facts?.settings?.values?.outerLevels,'Hold still in the Debug sky to travel beyond the white room. Move to play where you are.',!sense),
-    flag('cinematic-spells','Cinematic spells',facts?.settings?.values?.cinematicSpells,'Draw three circles or two figure eights for a storm. Record for a solar system or open the HUD with Nature trail on for a living forest.',noStoryOptions),
+    flag('cinematic-spells','Cinematic spells',facts?.settings?.values?.cinematicSpells,'Change direction quickly for a few seconds to summon a storm. Record for a solar system or open the HUD for a forest.',noStoryOptions),
     flag('nature-trail','Realivy mode',facts?.settings?.values?.natureTrail,'Open the HUD and move the Wand to grow ivy along its path and around the wheel.',noStoryOptions),
     flag('trail-transitions','Trail transitions',facts?.settings?.values?.trailTransitions,'Watch one trail turn into the next as you switch between the HUD, recording and aiming.',noStoryOptions),
     flag('landing-aim','Slow down near a target',facts?.settings?.values?.landingAim,'Take smaller steps as you slow down after a fast move. Slow starts feel the same.',!direct||facts.pointerFiltering===true||facts.settings?.values?.pointerFiltering===true||facts.settings?.values?.pointerAcceleration!==true),
@@ -1202,7 +1220,7 @@ export function receiverFeatures(actions,ageMs=0){
     // cards. Keep a manual ordering of the other pins intact.
     if(flag.large){
       const since=addedAt.get(flag.id);
-      if(['pointer-trail','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
+      if(['notification-drag','spell-stats','cinematic-spells','pointer-trail','free-aim','ink-exit','ink-reader'].includes(flag.id))return -updatedAt.get(flag.id).time;
       if(since>=addedAt.get('landing-aim'))return -since;
       if(['held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'].includes(flag.id))
         return -since;

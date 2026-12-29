@@ -260,6 +260,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     let context = WandContextListener()
     let recording = WandRecordingState(cache:support.appendingPathComponent("recording-state.json"))
     let recordingFire = WandRecordingFire()
+    let circling = WandCircling()
     var recordingPointerPaused=false
     var recordingRestoreFollow:Bool?
     var restFollow=WandRestFollowMemory()
@@ -512,6 +513,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             log("RECORDING_FIRE", self.recordingFire.enabled ? "on" : "off", self.recordingFire.capturing ? "recording" : "quiet")
         }
         recordingFire.start(status: fireStatus)
+        refreshRecordingPreview()
         log("STARTED", ProcessInfo.processInfo.processIdentifier, "ACCESSIBILITY", lastTrusted)
         if CommandLine.arguments.contains("--request-permissions") {
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
@@ -603,6 +605,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         queue("setWandRecording("+(recording.isRecording ? "true":"false")+");")
     }
     func recordingChanged(_ active:Bool) {
+        circling.cancel()
         // Ethan (2026-11-01): speech must preserve his current mouse-follow
         // choice. This is a light/status transition, not a pointer-mode change:
         // do not cancel movement, a held drag, stillness, rest memory or a
@@ -651,7 +654,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let oldActivity=debugControlFlags[.activityPulses]
         let oldCircle=debugControlFlags[.circleScreenshot]
         for setting:WandSetting in [.swapBottomKeys,.verticalInversion,.touchRecenter,.touchLight,.layeredRecording,.hudRightClick,
-            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
+            .screenshotTripleClick,.nativeScrollCurve,.scrollDirectionLock,.smoothPageScroll,.finePageScroll,.circleScreenshot,.movableHUD, .writingScreenshots, .smoothHUDSelection, .nearestHUDSelection, .heldShortcuts, .landingAim, .outerLevels, .cinematicSpells, .bedtimeTrail, .recordingPreview, .agentFlowCircling, .spellStats, .natureTrail, .trailTransitions, .writingDoubleClickExit, .writingHistory, .localInkReader, .recordingLevel, .speechUnavailable, .freeAimCorrections, .slowAimRecovery, .customHUDAim, .keepFollowUpsOpen, .activityPulses, .updateRoom, .betterDoubleTap, .relativeScrollBrake, .clickAtPress, .pointerTrail, .hudColours,.parkedHUDTouch,.pointerDuringHUD,.sustainedScroll,.fractionalPointer,.longGapProtection,.buttonJoltGuard,.dropJoltGuard,.resumeHUDSelection] {
             debugControlFlags[setting]=settings.sessionFlag(setting,otherwise:saved[setting.rawValue] as? Bool ?? setting.defaultFlag)
         }
         if oldExit != debugControlFlags[.writingDoubleClickExit] {
@@ -660,6 +663,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         }
         writingHistory.configure(isSense && debugControlFlags[.writingHistory] == true,
                                  secondReader: debugControlFlags[.localInkReader] == true)
+        if debugControlFlags[.agentFlowCircling] != true { circling.cancel() }
         if oldMeter == true && debugControlFlags[.recordingLevel] != true { senseVirtual?.clearRecordingLevel() }
         if oldActivity==true && debugControlFlags[.activityPulses] != true {
             senseVirtual?.setPulseRate(voice:true,rate:0)
@@ -983,7 +987,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         return actionPause.paused ? .paused : .ready
     }
 
+    private func refreshRecordingPreview() {
+        let latest = settings.sessionNumber(.pointerTrailVersion, otherwise:0)
+        recordingFire.offerPreview(debugControlFlags[.recordingPreview] == true &&
+            fireStatus == .ready && (latest == 0 || latest >= 9))
+    }
+
     func refreshTrail() {
+        refreshRecordingPreview()
         let enabled = isSense && debugControlFlags[.pointerTrail] == true
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // Previews 1 and 2 have no recording fire, so Agent Flow has no use for them.
@@ -995,7 +1006,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...12).contains(preview)))
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...13).contains(preview)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1021,11 +1032,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // V10 already had the optional Metal scene, transitions and ivy.
         // Keep all three intact when comparing the two scroll styles.
-        mix.elementScroll = preview == 0 || preview == 11 || preview == 12
-        mix.windFlame = preview == 0 || preview == 12
-        mix.freshTrail = preview == 0
-        mix.living = preview == 0 && settings.sessionNumber(.cinematicVersion, otherwise:0) == 0
-        if preview == 0 || (10...12).contains(preview) {
+        mix.elementScroll = preview == 0 || (11...13).contains(preview)
+        mix.windFlame = preview == 0 || (12...13).contains(preview)
+        mix.freshTrail = preview == 0 || preview == 13
+        mix.wildCasting = preview == 0
+        mix.living = mix.freshTrail && settings.sessionNumber(.cinematicVersion, otherwise:0) == 0
+        if preview == 0 || (10...13).contains(preview) {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true
@@ -1036,9 +1048,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let desktop = desktopFire, allowed = trailAllowed
         let touching = desktop ? allowed && pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime)
                                : pointerInputPolicy.touched == true
-        active.configure(allowed:allowed, recording:recordingFire.enabled ? recordingFire.capturing : recording.isRecording,
+        let look = desktop && debugControlFlags[.recordingPreview] == true ? recordingFire.appearance : nil
+        let lit = look.map { $0 == .fire } ?? (recordingFire.enabled ? recordingFire.capturing : recording.isRecording)
+        let leaves = look.map { $0 == .nature } ?? ((!desktop || allowed) && (hudSession || context.isActive))
+        active.configure(allowed:allowed, recording:lit,
                         touching:touching, mix:mix, liftedUntil:until,
-                        hud:(!desktop || allowed) && (hudSession || context.isActive), showStats:debugControlFlags[.spellStats] == true, desktop:desktop)
+                        hud:leaves, showStats:debugControlFlags[.spellStats] == true, desktop:desktop, previewing:look != nil)
     }
 
     func status() {
@@ -1648,6 +1663,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         log("HUD_RIGHT_CLICK")
     }
     func setScreenshotActive(_ active:Bool) {
+        if active { circling.cancel() }
         // Cancelling the screenshot tool must not carry its mouse-down into
         // the underlying app, even if the mouse button has not been released yet.
         if screenshotActive && !active {finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,released:false)}
@@ -1703,6 +1719,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// HIGH motion even with mouse follow off. `setMouseFollow` here only
     /// clears the wand's mouse-button gesture; `follow` is the unchanged choice.
     func takeScreenshotPointer(follow:String) {
+        circling.cancel()
         invalidatePointerMotion()
         pendingRecenter?.invalidate();pendingRecenter=nil;tripleClick.cancel();recenterGesture.cancel()
         cancelCircleScroll();finishMouseButtonHold(now:ProcessInfo.processInfo.systemUptime,released:false)
@@ -1747,6 +1764,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// The follow choice is restored. A fresh mouse-button press then drags the
     /// area like a mouse button and its release captures.
     func startScreenshotShortcut(now:Double) {
+        circling.cancel()
         pendingRecenter?.invalidate();pendingRecenter=nil
         // Undo the first two clicks' follow and recording-override effects.
         if let choice=clickFollowChoice {
@@ -2879,6 +2897,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     /// Keep the own-position history (late macOS feedback), but discard input
     /// work which has not been posted. Fresh physical movement stays immediate.
     func invalidatePointerMotion(padContactChanged:Bool=false) {
+        circling.cancel()
         if !padContactChanged {
             WandPointerEffects.sink?.reset()
             // Resolve after the owning gesture updates its state. The recording
@@ -3194,6 +3213,12 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             pointerTravel += abs(newPoint.x-point.x)+abs(newPoint.y-point.y)
             pointerEventsPosted += 1
             experiment.postedPointerEvent()
+            if debugControlFlags[.agentFlowCircling] == true, recording.isRecording, trailAllowed,
+               buttons == 0, !pointerRouter.mouseButtonHeld, !heldScroll.active, !scrollActive,
+               !hudSession, !hudButtonHeld, !hudActive, selectedReviewMode == nil, handwriting == nil,
+               !hasPointerPlayback, newPoint != point {
+                circling.post(newPoint,at:ProcessInfo.processInfo.systemUptime)
+            } else { circling.cancel() }
             if !screenshot.ownsPointer && newPoint != point {
                 // A second down alone can still be a double click. Wait for
                 // an actual posted selection drag before marking it in purple.
@@ -3504,10 +3529,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     postHeldScroll(x:x,y:y,at:heldScrollAnchor)
                 }
             } else {
-                // Ethan confirmed the corrected swipe direction but saw the pointer
-                // travel backwards. Leave it at the press and send the signed travel
-                // only to the banner as trackpad pixels. Never send a mouse down,
-                // page inertia, vertical motion or a second dismissal. — GPT-6.3 Astra
+                // V3–5 keep the press anchored and use only trackpad pixels.
                 if heldScroll.bannerSwipe {
                     if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true)}
                     if heldScroll.dragging && sample.x != 0 {
@@ -3515,11 +3537,25 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     }
                     return
                 }
+                // A stationary hold must not open a notification on release.
+                // Start the native down and first horizontal drag together, at
+                // the press, without accumulating blocked or off-pad travel.
+                let banner=heldScroll.fastBannerDrag
+                if banner {
+                    guard sample.x != 0, !actionPause.paused, !recordingPointerPaused,
+                          pointerInputPolicy.allowsPointer(at:now),
+                          pointerInputPolicy.permitsPointer(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD,allowHeldPointer:hasPointerDuringHUD) else{return}
+                }
                 // A native drag never starts inside an open scroll gesture.
-                if hasNativeDragging && heldScroll.startDrag(now:now) {finishNativeScroll(cancelled:true);transition(to:1,at:heldScrollAnchor ?? deliveryPoint ?? .zero)}
+                let started=hasNativeDragging && heldScroll.startDrag(now:now)
+                if started {
+                    finishNativeScroll(cancelled:true)
+                    transition(to:1,at:heldScrollAnchor ?? deliveryPoint ?? .zero)
+                }
                 if heldScroll.dragging {
-                    let point=deliveryPoint ?? currentPointerOrigin()
-                    let moved=postPointerMove(dx:heldScroll.reversesBanner ? -sample.x:sample.x,dy:sample.y,from:point)
+                    let point=(started && banner ? heldScrollAnchor:nil) ?? deliveryPoint ?? currentPointerOrigin()
+                    let step=heldScroll.dragStep(dx:sample.x,dy:sample.y)
+                    let moved=postPointerMove(dx:step.x,dy:step.y,from:point)
                     if deliveryPoint != nil {deliveryPoint=moved}
                 }
             }
@@ -3691,6 +3727,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     func transition(to next: Int, at point: CGPoint, op1Tap:Bool=false) {
         // Paused: a held native button may still be released, never pressed.
         let next = actionPause.paused ? next & buttons : next
+        if next != buttons { circling.cancel() }
         let pressPoint=op1Tap && heldScroll.targetsPress ? point:nil
         var point=pointerCatchupButtonPoint(next:next) ?? point
         if next != buttons && pointerInterpolation.pending {

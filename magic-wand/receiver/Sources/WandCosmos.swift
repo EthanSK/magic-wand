@@ -95,6 +95,17 @@ final class WandCosmos {
     private var busy = false, unavailable = false
     private var generation: UInt = 0
     private var last = -Double.infinity
+    // First use used to expose the flat cloud for the whole pipeline compile.
+    // Start once, at trail wake. Keep the main and input lanes out of this work.
+    private var warming = false
+    func prepare() {
+        guard !warming, let directory = Bundle.main.resourceURL?.appendingPathComponent("SpellArt") else { return }
+        warming = true
+        worker.async { [weak self] in
+            guard let self, self.renderer == nil else { return }
+            self.renderer = try? Renderer(directory:directory)
+        }
+    }
     func clear() {
         if cast != nil {generation &+= 1}
         cast = nil

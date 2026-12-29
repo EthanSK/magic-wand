@@ -23,7 +23,7 @@ test('top-left screenshot, clean cancellation, geometry and rolling timing',{ski
   assert.match(region,/excludingWindows:overlays/);
   assert.doesNotMatch(src,/transform\.rotation|captureImage\(in:|queue\.hide/);
   writeFileSync(join(dir,'main.swift'),'import AppKit\nimport ScreenCaptureKit\n'+overlay+region+harness+'\n'+src.slice(writer,writerEnd+3));
-  const build=spawnSync('swiftc',['-Onone',...['WandPointerControl','WandPointerInputPolicy','WandActionPause','WandSenseSpeechButtons','WandSenseProtocol','WandSenseUpdate','WandCalibration','WandRunLoop'].map(n=>root+n+'.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
+  const build=spawnSync('swiftc',['-Onone',...['WandPointerControl','WandPointerInputPolicy','WandActionPause','WandSenseSpeechButtons','WandSenseProtocol','WandSenseUpdate','WandCalibration','WandCircling','WandRunLoop'].map(n=>root+n+'.swift'),join(dir,'main.swift'),'-o',join(dir,'check')],{encoding:'utf8'});
   assert.equal(build.status,0,build.stderr);
   const run=spawnSync(join(dir,'check'),[],{encoding:'utf8',timeout:30000});
   assert.equal(run.status,0,run.stderr+run.stdout);

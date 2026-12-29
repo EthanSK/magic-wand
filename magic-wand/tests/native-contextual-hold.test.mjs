@@ -104,9 +104,10 @@ final class Harness {
   if probeDelay>0 {Thread.sleep(forTimeInterval:probeDelay)}
   return WandHoldTargetProbe(options:options,roles:scriptedRoles,bundleIdentifier:banner ? "com.apple.notificationcenterui":"test.custom-list",stop:"boundary",milliseconds:2,debugBeam:contextual && debugPage,nativeResizeEdge:contextual && resizeEdge,singleHoldResize:resize)
  }
+ var edges:[(Int,CGPoint)]=[],moveOrigins:[CGPoint]=[]
  func transition(to:Int,at:CGPoint,op1Tap:Bool=false){
   if to==1 && buttons==0 {downs+=1}
-  if to != buttons {counts.append(nativeClicks.count(down:to==1,at:at))}
+  if to != buttons {edges.append((to,at));counts.append(nativeClicks.count(down:to==1,at:at))}
   buttons=to
  }
  func queue(_ s:String){commands.append(s)}
@@ -127,7 +128,10 @@ final class Harness {
  func receiveNativeEdge(_ value:String,at eventTime:Double=ProcessInfo.processInfo.systemUptime){for _ in 0..<1 {${nativeEdge}}}
  func flushPointerCatchup(){}
  var emitted:[String]=[]
- func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{emitted.append("\\(dx),\\(dy)");return p}
+ func postPointerMove(dx:Int,dy:Int,from p:CGPoint)->CGPoint{
+  emitted.append("\\(dx),\\(dy)");moveOrigins.append(p)
+  return heldScroll.fastBannerDrag ? CGPoint(x:p.x+CGFloat(dx),y:p.y+CGFloat(dy)):p
+ }
  var recenterSuppressButtons=false,hudEntryPress=false,pointerInHUD=false,hudOpenedAt=0.0
  var reportCount=0,dragMoves=0
  func invalidatePointerMotion(){dwell.reset()}
@@ -306,12 +310,22 @@ func bannerMove(_ reverse: Bool, _ real: Bool=true, _ role:String="AXNotificatio
  Harness.wheelPairs=[]
  h.holdOptions.swipeBanners=reverse
  h.heldScroll.notificationVersion=version
+ let anchor=CGPoint(x:510,y:247)
+ h.deliveryPoint=anchor
  h.receiveNativeEdge("1");wait(0.27)
+ h.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)
+ h.deliveryPoint=CGPoint(x:454,y:254)
  for _ in 0..<12 {h.handleRaw("10000,2080,2680,1")}
- if reverse && real && role=="AXNotificationCenterBanner" {precondition(h.downs==0)}
+ let confirmed=reverse && real && role=="AXNotificationCenterBanner"
+ if confirmed && (3...5).contains(version) {precondition(h.downs==0)}
  let values=h.emitted
  h.receiveNativeEdge("0")
- precondition(!h.heldScroll.bannerSwipe)
+ if confirmed && (version==0 || version==6) {
+  precondition(h.moveOrigins.first==anchor && h.edges.map{$0.0}==[1,0])
+  precondition(h.edges.first?.1==anchor && h.edges.last?.1==h.deliveryPoint)
+  precondition(h.deliveryPoint?.y==anchor.y && Harness.wheelPairs.isEmpty)
+ }
+ precondition(!h.heldScroll.bannerSwipe && !h.heldScroll.fastBannerDrag)
  Harness.banner=false
  return values
 }
@@ -323,8 +337,35 @@ precondition(swiped.isEmpty && !travel.isEmpty && Harness.wheelPairs.map{$0.0}==
 precondition(bannerMove(true,version:4).isEmpty)
 let original=travel.reduce(0,+),shorter=Harness.wheelPairs.map{$0.0}
 precondition(abs(original)>4 && shorter.reduce(0,+)==3*original-(original>0 ? 8:-8))
-precondition(bannerMove(true).isEmpty)
+precondition(bannerMove(true,version:5).isEmpty)
 precondition(shorter.count==travel.count && Harness.wheelPairs.map{$0.0}==shorter.map{ -$0 } && Harness.wheelPairs.allSatisfy{$0.1==0},"flip V4 once, identical strength and count, no pointer movement")
+for version in [0,6] {
+ let moved=bannerMove(true,version:version)
+ precondition(moved==shorter.map{"\\(-$0),0"},"one native drag, V5 gain, no inversion")
+}
+// Native down cannot leak a click on a still/vertical hold, or collect
+// motion when the pad is released. Cancellation lifts an active drag once.
+for kind in ["still","vertical","off-pad","cancel","tap"] {
+ Harness.banner=true
+ let b=touchWand(["AXGroup","AXNotificationCenterBanner"])
+ b.holdOptions.swipeBanners=true
+ Harness.wheelPairs=[]
+ b.receiveNativeEdge("1")
+ wait(kind=="tap" ? 0.04:0.27)
+ if kind != "off-pad" {b.pointerInputPolicy.observe("in D4=1:1",at:ProcessInfo.processInfo.systemUptime)}
+ for _ in 0..<4 {
+  b.handleRaw(kind=="still" ? "10000,0,0,1":kind=="vertical" ? "10000,0,2680,1":"10000,2080,0,1")
+ }
+ if kind=="cancel" {
+  precondition(b.buttons==1)
+  b.reconcileMouseButtonHold(down:false,now:ProcessInfo.processInfo.systemUptime,reason:"cancel",released:false)
+ }
+ b.receiveNativeEdge("0")
+ precondition(b.buttons==0 && !b.heldScroll.active && Harness.wheelPairs.isEmpty)
+ precondition(b.edges.map{$0.0} == (kind=="cancel" || kind=="tap" ? [1,0]:[]),kind)
+ precondition(b.emitted.isEmpty == (kind != "cancel"),kind)
+ Harness.banner=false
+}
 // Single press-and-hold on a notification uses the very same native drag lane.
 let notification=press(["AXStaticText","AXNotificationCenterBanner","AXScrollArea"]);wait(0.27)
 notification.handleRaw("10000,0,2680,1")

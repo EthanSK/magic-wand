@@ -1401,7 +1401,7 @@ function createFeatureCard(flag){
   }
   if(related.length)status.append(relatedControls(related));
   if(flag.id==='touch-light')attachChoice(status,flag.id,'layeredRecording','While recording',[
-    [true,'Keep red pulsing','Red keeps pulsing through touch and clicks. A click adds steady blue. One light mixes the colours, so it may look purple. This is the default.'],
+    [true,'Keep red on','Red stays on through touch and clicks. With voice levels on, it brightens as you speak. A click adds steady blue. One light mixes the colours, so it may look purple. This is the default.'],
     [false,'Fade to blue','Touch to fade between red and blue. A click briefly takes over the light.']
   ],'You wanted to see clicks without losing the recording signal.');
   if(flag.id==='notification-drag')attachBannerTest(status);

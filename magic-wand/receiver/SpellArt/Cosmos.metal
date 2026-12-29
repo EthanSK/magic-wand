@@ -58,13 +58,15 @@ float3 starCore(float2 p, float size, float seconds, float seed, float aa, textu
 // An orbit passes behind the Sun as well as across its face. Falling
 // planets ablate into the same rotating stream that feeds the disc.
 float3 orrery(float2 p, float lap, float t, float seed, float turn, float px,
-              texture2d<float> sun,texture2d<float> world,float3 backdrop) {
+              texture2d<float> sun,texture2d<float> world,float3 backdrop,float fresh) {
     float size=(.054+.187*smoothstep(0.f,2.1f,lap))*(1-.92*smoothstep(4.25f,5.2f,lap));
     float tilt=.46+.27*seed;
     float angle=-.38+.74*seed;
     float2 pos=orbitRotate(p,-angle);
-    float3 light=starCore(p,size,t,seed,px/size,sun)*(1-smoothstep(4.45f,5.45f,lap));
+    float3 light=lap<5.45f ? starCore(p,size,t,seed,px/size,sun)*(1-smoothstep(4.45f,5.45f,lap)) : float3(0);
     float3 scene=backdrop*(1-smoothstep(0.f,px*2,size-length(p)))+light;
+    // Each cast has the same four kinds of planet in an order of its own.
+    int order=fresh>0 ? int(orbitRandom(float2(seed*397+1,3.1f)).x*4) : 0;
     for(int i=0;i<4;++i) {
         float a=float(i);
         float age=smoothstep(.38+a*.83,.98+a*.83,lap);
@@ -81,9 +83,10 @@ float3 orrery(float2 p, float lap, float t, float seed, float turn, float px,
         float3 key=normalize(-body);
         float diffuse=saturate(dot(n,key));
         float3 colour=world.sample(orbitMap,sphereUV(n,t*.039+seed+a*.37),level(max(0.f,log2(163.f*px/rad)-.4f))).rgb;
-        if(i==1) colour=colour.bgr*float3(1.6,.74,.42);
-        if(i==2) colour=mix(colour,float3(.41,.16,.08),.32);
-        float3 haze=mix(float3(.07,.4,1),float3(1,.28,.055),float(i%2));
+        int look=(i+order)&3;
+        if(look==1) colour=colour.bgr*float3(1.6,.74,.42);
+        if(look==2) colour=mix(colour,float3(.41,.16,.08),.32);
+        float3 haze=mix(float3(.07,.4,1),float3(1,.28,.055),float(look%2));
         float rim=pow(1-n.z,4.f)*saturate(.35+dot(key,n));
         float3 core=colour*(.035+float3(1.75,1.21,.92)*diffuse)+haze*rim*1.85;
         core+=float3(1,.18,.04)*fall*2;
@@ -92,15 +95,22 @@ float3 orrery(float2 p, float lap, float t, float seed, float turn, float px,
     }
     return scene;
 }
-float3 cradle(float2 p,float t,float seed,float birth) {
+float3 cradle(float2 p,float t,float seed,float birth,float fresh) {
     float2 q=orbitRotate(p,.92+seed*4);
     q.y*=1.68;
     float w=gas(q*2.6+seed*132+t*.015);
     float clouds=gas(q*4.8+w*1.65+seed*94-t*.013);
-    float lace=gas(q*14+clouds*6+w*3);
     float density=pow(saturate((clouds-.36)*2.05),2.f)*smoothstep(.16f,.54f,w);
+    if(density<=0) return float3(0);
+    float lace=gas(q*14+clouds*6+w*3);
     float dustLane=smoothstep(.26f,.81f,lace)*.87+.13;
     float3 oxygen=float3(.037,.24,.43), hydrogen=float3(.60,.032,.058);
+    if(fresh>0) {
+        // Rose and blue, amber and blue, rose and violet, or amber and violet.
+        float3 k=orbitRandom(float2(seed*613+9,4.7f));
+        oxygen=mix(oxygen,float3(.23,.075,.42),smoothstep(.50f,.62f,k.x));
+        hydrogen=mix(hydrogen,float3(.47,.22,.035),smoothstep(.44f,.56f,k.y));
+    }
     float3 ion=mix(oxygen,hydrogen,smoothstep(.25f,.7f,w+.22*q.y));
     float3 fog=density*dustLane*(ion+.72*float3(.55,.31,.13)*pow(lace,5.f));
     return fog*birth*1.8;
@@ -148,7 +158,7 @@ float3 webOfLight(float2 p,float seed,float phase) {
     float3 stars=starlight(p,39,6,seed);
     return clusters+drift+filament*(.2+.85*gas(q*1.6))*float3(.145,.29,.65)+stars*(.3+filament);
 }
-float3 birthOfSpace(float2 p,float lap,float t,float seed,float turn,float px,texture2d<float> sun,texture2d<float> planet) {
+float3 birthOfSpace(float2 p,float lap,float t,float seed,float turn,float px,texture2d<float> sun,texture2d<float> planet,float fresh) {
     float r=length(p);
     float eclipse=smoothstep(4.95f,5.95f,lap);
     float recul=smoothstep(7.f,9.27f,lap);
@@ -158,13 +168,15 @@ float3 birthOfSpace(float2 p,float lap,float t,float seed,float turn,float px,te
     source*=1-eclipse*1.3*singularity*singularity/(.0001+r*r);
     source=orbitRotate(source,turn*eclipse*.3/(r+.22));
     float birth=smoothstep(.1f,2.1f,lap);
-    float3 space=(starlight(source+seed,53,3.9,seed)+starlight(source*.96,23,5.9,seed+.32))*birth;
+    float3 space=float3(0);
+    // From lap 9.42 the web has replaced everything drawn before it.
+    if(lap<9.42f) space=(starlight(source+seed,53,3.9,seed)+starlight(source*.96,23,5.9,seed+.32))*birth;
     if(lap<8.7) {
-        float3 neb=cradle(source,t,seed,birth*(1-smoothstep(6.f,8.7f,lap)));
+        float3 neb=cradle(source,t,seed,birth*(1-smoothstep(6.f,8.7f,lap)),fresh);
         space=space*(.24+.85*smoothstep(.001f,.05f,length(neb)))+neb;
     }
     if(lap<7.7) {
-        float3 lit=orrery(p,lap,t,seed,turn,px,sun,planet,space);
+        float3 lit=orrery(p,lap,t,seed,turn,px,sun,planet,space,fresh);
         space=mix(lit,space,eclipse);
         if(lap>4.25) {
             // The last planet stays visible outside the horizon while it falls.
@@ -174,9 +186,9 @@ float3 birthOfSpace(float2 p,float lap,float t,float seed,float turn,float px,te
     }
     if(lap>4.25) {
         space*=1-eclipse*(1-smoothstep(singularity-px,singularity+px,r));
-        space+=accretion(p,singularity,t,turn,seed,px)*eclipse*(1-smoothstep(7.3f,8.7f,lap));
+        if(lap<8.7f) space+=accretion(p,singularity,t,turn,seed,px)*eclipse*(1-smoothstep(7.3f,8.7f,lap));
     }
-    if(lap>6.7) {
+    if(lap>6.7 && lap<9.3f) {
         float a=atan2(p.y,p.x)-turn*(2.05*log(.009+r)+t*.22);
         float radius=r/mix(1.8f,.35f,recul);
         float nebula=gas(float2(cos(a),sin(a))*3+radius*5+t*.06);
@@ -336,10 +348,43 @@ float3 wssLightning(float2 q,float salt,float px) {
     return channel*float3(2.6,3.6,4.7)+glow*float3(.14,.44,1.2);
 }
 
+// What the eye of the storm opens on: low sun, a moon or an aurora. It gives him one thing to look
+// at, and its light is what colours the clouds round it. — Claude Opus 5.6
+static float3 wssOutlook(float k) {
+    return k<.34f ? float3(1,0,0) : (k<.67f ? float3(0,1,0) : float3(0,0,1));
+}
+static float3 wssBeyondEye(float2 q, float2 key, float3 view, float t, float seed, float px) {
+    float3 light=starlight(q,38,7,seed)*.8f*(view.y+view.z);
+    if(view.y>.01f) {
+        float2 c=q-key*.05f;
+        float d=length(c), size=.105f;
+        float disc=1.f-smoothstep(size-px*1.6f,size+px*1.6f,d);
+        if(disc>0.f) {
+            float seas=.62f*dust(c*25.f+seed*31.f)+.38f*dust(c*58.f+seed*17.f);
+            float ball=sqrt(max(0.f,1.f-d*d/(size*size)));
+            light=mix(light,float3(1.08,1.02,.90)*(.34f+.66f*smoothstep(.22f,.62f,seas))*(.45f+.55f*ball),disc*view.y);
+        }
+        light+=view.y*float3(.26,.33,.44)*exp(-15.f*max(0.f,d-size))*(1.f-disc)*.55f;
+    }
+    if(view.z>.01f) {
+        // Two curtains. Each has a sharp lower hem and fades upwards into violet.
+        for(int k=0;k<2;++k) {
+            float f=float(k);
+            float hem=.13f-.15f*f+.060f*sin(5.6f*q.x+2.3f*f+.13f*t)+.028f*sin(12.7f*q.x-.09f*t+f);
+            float up=hem-q.y;
+            if(up<-.014f) continue;
+            float rays=.30f+.70f*dust(float2(21.f*q.x+2.6f*sin(4.f*q.x+.08f*t)+7.f*f,.11f*t+5.f*f));
+            float sheet=smoothstep(-.014f,.018f,up)*exp(-up*(6.f+2.f*f))*rays;
+            light+=view.z*sheet*mix(float3(.10,.92,.48),float3(.44,.15,.82),saturate(up*3.8f))*(.80f-.28f*f);
+        }
+    }
+    return light;
+}
+
 // Look up the tilted throat of a supercell. Thin distant clouds turn faster
 // than the heavy foreground shelf. A chapter changes the shear, the angle of
 // the sun and the width of the eye without resetting the wind. — GPT-6.3 Astra
-float3 wandStormSky(float2 p, float lap, float t, float seed, float turn, float px, float4 world, float4 past) {
+float3 wandStormSky(float2 p, float lap, float t, float seed, float turn, float px, float4 world, float4 past, float fresh) {
     float book=saturate(world.w), tier=book*saturate(past.x/7.f);
     float3 first=orbitRandom(float2(17.2f,seed*71.f+5.f));
     float3 here=orbitRandom(float2(world.x+37.f,seed*71.f+5.f));
@@ -361,23 +406,44 @@ float3 wandStormSky(float2 p, float lap, float t, float seed, float turn, float 
     float2 eddy=float2(dust(wind*2.23f+seed*43.f),dust(wind*2.64f+seed*19.f+11.f))-.5f;
     float throat=r+dot(eddy,dir)*.18f+.022f*sin(.62f*t+seed*tau);
     float aperture=.16f+.091f*weather.z-.05f*rise-.047f*beat;
-    float3 light=float3(.0008,.0028,.011)+float3(.007,.045,.145)*exp(-5.f*r);
-    float gap=length(q-key*.19f+eddy*.11f);
-    light+=float3(.24,.49,.78)*exp(-10.4f*gap)*(.62f+.38f*rise);
-
-    float clock=t*.39f+seed*12.6f;
+    float3 view=float3(0), core=float3(.24,.49,.78);
+    float3 beam=float3(.36,.48,.63), shade=float3(.021,.068,.16), fill=float3(.024,.11,.34);
+    if(fresh>0.f) {
+        // A cast starts with one view and closes over it before it finds the next.
+        // Later every chapter has its own.
+        float begin=orbitRandom(float2(5.3f,seed*97.f+2.f)).x;
+        view=mix(wssOutlook(begin),wssOutlook(fract(begin+.36f)),smoothstep(12.f,16.f,lap))*smoothstep(3.f,7.5f,lap);
+        float3 now=wssOutlook(orbitRandom(float2(world.x+211.f,seed*59.f+8.f)).x);
+        if(world.y>=0.f) now=mix(now,wssOutlook(orbitRandom(float2(world.y+211.f,seed*59.f+8.f)).x),smoothstep(.71f,1.f,world.z));
+        view=mix(view,now,book);
+        core=mix(core,float3(1.25,.60,.21),.9f*view.x)*(1.f-.82f*(view.y+view.z));
+        beam=mix(mix(mix(beam,float3(.88,.46,.24),.85f*view.x),float3(.47,.51,.56),.6f*view.y),float3(.17,.51,.44),.5f*view.z);
+        shade=mix(shade,float3(.075,.040,.105),.8f*view.x);
+        fill=mix(fill,float3(.23,.085,.15),.8f*view.x);
+        float blink=smoothstep(11.5f,13.2f,lap)*(1.f-smoothstep(14.4f,16.5f,lap))*(1.f-book);
+        aperture+=.055f*(view.x+view.y+view.z)+.145f*beat-.10f*blink;
+    }
+    // Lightning is an event. In the newest version it is rarer, and it glows more than it flashes.
+    float rate=fresh>0.f ? .21f : .39f;
+    float clock=t*rate+seed*12.6f;
     float3 strike=orbitRandom(float2(floor(clock),31.f+seed*17.f));
-    float age=(fract(clock)-(.16f+.58f*strike.z))/.39f;
+    float age=(fract(clock)-(.16f+.58f*strike.z))/rate;
     float flash=smoothstep(-.093f,.009f,age)*exp(-max(0.f,age)*12.f);
     flash+=.63f*smoothstep(.067f,.119f,age)*exp(-max(0.f,age-.119f)*16.f);
-    flash*=smoothstep(.02f,.29f,strike.x)*(.48f+.52f*rise);
+    flash*=smoothstep(.02f,.29f,strike.x)*(.48f+.52f*rise)*(fresh>0.f ? .5f : 1.f);
     float2 bolt=orbitRotate(q,tau*strike.y);
     float2 source=bolt-float2(.47f,.016f);
     float sheet=flash*exp(-dot(source,source)*8.6f);
-    light+=float3(.22,.47,1.18)*sheet;
 
-    for(int i=0;i<4;++i) {
+    // From the nearest shelf to the farthest. The same picture as laying them the other way, but the
+    // work stops where nothing behind can be seen. — Claude Opus 5.6
+    float3 light=float3(0);
+    float through=1.f;
+    for(int i=3;i>=0;--i) {
         float layer=float(i)/3.f;
+        if(i==1 && flash>.003f) light+=through*flash*wssLightning(bolt,17.f*strike.x,px);
+        float front=aperture+layer*(.61f+.08f*weather.x);
+        float base=throat-front+q.y*.115f*layer, depth=.76f+.54f*layer;
         float bend=turn*(t*(.091f-.194f*layer)+2.18f*layer);
         float2 pos=orbitRotate(wind+eddy*(.22f+.086f*layer),bend);
         float2 uv=pos*mix(6.2f,2.9f,layer)+float2(41.f*seed,12.7f*float(i));
@@ -385,30 +451,45 @@ float3 wandStormSky(float2 p, float lap, float t, float seed, float turn, float 
         sun*=rsqrt(max(.01f,dot(sun,sun)));
         float height=0.f, slope=0.f, amp=.525f, relief=.92f;
         float coarse=0.f;
+        bool open=false;
         for(int k=0;k<5;++k) {
             float3 billow=wssVapour(uv);
             height+=amp*(billow.x-.5f);
             slope-=relief*dot(billow.yz,sun);
-            if(k==1) coarse=height;
+            if(k==1) {
+                coarse=height;
+                // The three finer octaves can add .11 at most. If that is not enough to
+                // make cloud here, there is none.
+                if(base+(height+.11f)*depth<-.063f) { open=true; break; }
+            }
             uv=float2(1.62f*uv.x-1.28f*uv.y,1.28f*uv.x+1.62f*uv.y)+13.1f;
             sun=float2(.785f*sun.x-.62f*sun.y,.62f*sun.x+.785f*sun.y);
             amp*=.49f;
             relief*=.655f;
         }
-        float front=aperture+layer*(.61f+.08f*weather.x);
-        float cloud=throat-front+height*(.76f+.54f*layer)+q.y*.115f*layer;
+        if(open) continue;
+        float cloud=base+height*depth;
         float density=smoothstep(-.063f,.16f,cloud);
         float rim=exp(-8.4f*abs(cloud-.014f));
         float face=smoothstep(-.46f,.89f,slope+.18f);
         float scatter=(.28f+.72f*lit)*(.27f+.73f*face);
         float crest=smoothstep(-.17f,.27f,coarse+.41f*height);
-        float3 bank=float3(.003,.008,.025)+float3(.021,.068,.16)*(.18f+.82f*crest);
-        bank+=float3(.36,.48,.63)*scatter*(.08f+.77f*crest*crest+rim*(.5f+lit));
+        float3 bank=float3(.003,.008,.025)+shade*(.18f+.82f*crest);
+        bank+=beam*scatter*(.08f+.77f*crest*crest+rim*(.5f+lit));
         bank+=float3(.31,.64,1.43)*sheet*(.32f+rim+.68f*face);
         bank*=1.f-.54f*layer;
-        bank+=float3(.024,.11,.34)*(1.f-layer)*(.18f+.82f*lit);
-        light=mix(light,bank,density*(.82f+.16f*layer));
-        if(i==1 && flash>.003f) light+=flash*wssLightning(bolt,17.f*strike.x,px);
+        bank+=fill*(1.f-layer)*(.18f+.82f*lit);
+        float cover=density*(.82f+.16f*layer);
+        light+=through*cover*bank;
+        through*=1.f-cover;
+        if(through<.008f) break;
+    }
+    if(through>=.008f) {
+        float gap=length(q-key*.19f+eddy*.11f);
+        float3 far=float3(.0008,.0028,.011)+float3(.007,.045,.145)*exp(-5.f*r);
+        far+=core*exp(-10.4f*gap)*(.62f+.38f*rise)+float3(.22,.47,1.18)*sheet;
+        if(view.y+view.z>.01f) far+=wssBeyondEye(q,key,view,t,seed,px);
+        light+=through*far;
     }
     return light*(1.f-.54f*smoothstep(.64f,1.13f,length(p)));
 }
@@ -418,11 +499,31 @@ float3 wandStormSky(float2 p, float lap, float t, float seed, float turn, float 
 // The six paths above it still own the travelling seed and its carriers.
 static float springSq(float x) { return x*x; }
 
+// The time of year. High summer is the wood as it has always been. The others are copper autumn,
+// blossom, and moonlight on blue leaves. The trees stay and only their colours turn, so one place
+// can be four without a cut. — Claude Opus 5.6
+struct SpringSeason { float3 dark, pale, vein, wood; };
+static float4 springYear(float k) {
+    return k<.30f ? float4(1,0,0,0) : (k<.55f ? float4(0,1,0,0) : (k<.78f ? float4(0,0,1,0) : float4(0,0,0,1)));
+}
+static SpringSeason springColours(float4 y, float fresh) {
+    SpringSeason s;
+    s.dark=float3(.009f,.064f,.020f); s.pale=float3(.175f,.393f,.039f);
+    s.vein=float3(.32f,.42f,.09f); s.wood=float3(1.f);
+    if(fresh<=0.f) return s;
+    s.dark=s.dark*y.x+float3(.055f,.016f,.006f)*y.y+float3(.030f,.058f,.030f)*y.z+float3(.006f,.028f,.044f)*y.w;
+    s.pale=s.pale*y.x+float3(.58f,.200f,.028f)*y.y+float3(.70f,.35f,.44f)*y.z+float3(.060f,.25f,.29f)*y.w;
+    s.vein=s.vein*y.x+float3(.60f,.33f,.08f)*y.y+float3(.68f,.42f,.45f)*y.z+float3(.14f,.48f,.50f)*y.w;
+    s.wood=s.wood*y.x+float3(2.2f,.60f,.55f)*y.y+float3(1.35f,.86f,1.5f)*y.z+float3(.42f,.80f,2.4f)*y.w;
+    return s;
+}
+
 // A folded leaf in its own tangent frame, with subsurface light at the
 // thin edge, raised midrib, branch veins and a reflected patch of sky.
-static float3 springBlade(float3 scene, float2 uv, float2 axis, float span,
+// `scene` is the light of the leaves so far, and how much still shows between them.
+static float4 springBlade(float4 scene, float2 uv, float2 axis, float span,
                           float ivy, float key, float3 sun, float px,
-                          float3 daylight, float sway, float shade) {
+                          float3 daylight, float sway, float shade, thread const SpringSeason &season) {
     float u=uv.x, aa=px/span;
     if(u < -aa || u > 1.f+aa || abs(uv.y)>.49f) return scene;
     u=saturate(u);
@@ -451,20 +552,21 @@ static float3 springBlade(float3 scene, float2 uv, float2 axis, float span,
     float spec=pow(saturate(dot(n,normalize(sun+float3(0,0,1)))),49.f);
     float edge=exp(-max(0.f,margin)*49.f);
     float fleck=dust(uv*8.f+key);
-    float3 pigments=mix(float3(.009f,.064f,.020f),float3(.175f,.393f,.039f),
+    float3 pigments=mix(season.dark,season.pale,
                         saturate(.25f+.50f*fleck+.25f*grain+.21f*w-.25f*ivy));
     float3 tint=pigments*(.18f+1.46f*lambert);
-    tint+=float3(.32f,.42f,.09f)*(.42f*rib+.37f*branches+.37f*edge);
+    tint+=season.vein*(.42f*rib+.37f*branches+.37f*edge);
     tint+=float3(.32f,.47f,.40f)*spec*(.55f+.45f*grain);
     float3 blade=(.082f+daylight*shade)*tint;
     float cover=smoothstep(-aa,aa,margin)*smoothstep(-aa,aa,min(u,1.f-u));
-    return mix(scene,blade,cover);
+    return mix(scene,float4(blade,0.f),cover);
 }
 
 // Only adjacent branches can reach a pixel. Both ends of the angular
 // seam use the same branch number. Each shoot unfurls from a fixed root.
-static float3 springCanopy(float3 scene, float2 p, float t, float seed, float px,
-                           float growth, float3 sun, float3 daylight, float variety) {
+static float4 springCanopy(float2 p, float t, float seed, float px,
+                           float growth, float3 sun, float3 daylight, float variety, thread const SpringSeason &season) {
+    float4 scene=float4(0,0,0,1);
     if(length(p)<.38f) return scene;
     float a=atan2(p.y,p.x+1e-6f)/tau+.5f;
     float cell=floor(a*13.f);
@@ -486,7 +588,7 @@ static float3 springCanopy(float3 scene, float2 p, float t, float seed, float px
         float line=.009f*saturate(1.f-along);
         float core=1.f-smoothstep(line-soft,line+soft,abs(at.y));
         float shade=.31f+.85f*smoothstep(.15f,.87f,dust(p*3.6f+t*.094f+seed*14.f));
-        scene=mix(scene,float3(.082f,.159f,.025f)*daylight*shade,
+        scene=mix(scene,float4(float3(.082f,.159f,.025f)*season.wood*daylight*shade,0.f),
                   core*saturate((1.f-along)*13.f));
         float ivy=smoothstep(.20f,.69f,k.z+.22f*variety);
         float side=at.y<0.f ? -1.f : 1.f;
@@ -504,13 +606,13 @@ static float3 springCanopy(float3 scene, float2 p, float t, float seed, float px
             float2 uv=float2(dot(delta,x),dot(delta,float2(-x.y,x.x)))/span;
             float2 bladeAxis=axis*x.x+crossAxis*x.y;
             scene=springBlade(scene,uv,bladeAxis,span,ivy,k.x*43.f+j,sun,soft,
-                              daylight,sway*.47f,shade);
+                              daylight,sway*.47f,shade,season);
         }
         if(along>.73f) {
             float span=reach*(.38f+.22f*ivy);
             float2 uv=(at-float2(.745f*reach,0))/span;
             scene=springBlade(scene,uv,axis,span,ivy,k.y*49.f,sun,soft,
-                              daylight,sway*.61f,shade);
+                              daylight,sway*.61f,shade,season);
         }
     }
     return scene;
@@ -519,7 +621,7 @@ static float3 springCanopy(float3 scene, float2 p, float t, float seed, float px
 // A corridor of trunks in three planes. Haze obscures the farther ones.
 // Projecting the shafts through each plane gives them a common direction.
 static float3 springWoods(float2 q, float t, float seed, float2 source,
-                          float3 daylight, float shaft, float wet, float px) {
+                          float3 daylight, float shaft, float wet, float px, float3 leaves) {
     float2 v=q-source;
     float sun=exp(-3.6f*length(v));
     float3 fog=mix(float3(.013f,.062f,.059f),float3(.22f,.36f,.166f),sun);
@@ -547,7 +649,7 @@ static float3 springWoods(float2 q, float t, float seed, float2 source,
     }
     float mask=smoothstep(.36f,.57f,top-.44f*sun-.34f*(q.y+.52f));
     float3 crown=mix(float3(.004f,.020f,.013f),float3(.112f,.27f,.018f),
-                     saturate(mesh*mesh+.3f*canopy))*(.23f+1.35f*detail);
+                     saturate(mesh*mesh+.3f*canopy))*(.23f+1.35f*detail)*leaves;
     col=mix(col,crown,mask);
     float gold=exp(-11.f*length(v))*(1.f-.67f*mask);
     col+=float3(1.f,.76f,.32f)*(4.1f*gold+shaft*sun*.44f);
@@ -555,7 +657,7 @@ static float3 springWoods(float2 q, float t, float seed, float2 source,
     float h=q.y+.08f+.18f*q.x*q.x+.16f*(canopy-.38f)+.047f*mesh;
     float moss=smoothstep(-.033f,.005f,h+.023f*detail);
     float bright=exp(-abs(h)*15.f)*(.075f+.81f*top*top);
-    float3 bank=float3(.007f,.012f,.008f)+float3(.21f,.35f,.035f)*bright;
+    float3 bank=float3(.007f,.012f,.008f)+float3(.21f,.35f,.035f)*mix(float3(1.f),leaves,.6f)*bright;
     bank*=.34f+1.16f*mesh+detail*.46f;
     col=mix(col,bank*(1.f-.29f*wet),moss);
     return col*daylight;
@@ -579,9 +681,16 @@ static float3 springPollen(float2 p,float t,float seed,float grid,float px,float
 }
 
 float3 wandNatureSky(float2 p, float lap, float t, float seed, float turn, float px,
-                     float4 world, float4 past) {
+                     float4 world, float4 past, float fresh) {
     // A chapter changes the weather, current, light and plant varieties.
     // Interpolate the causes so the same trees persist through every cut.
+    // Every cast opens in a season of its own, and is in another by lap 15.
+    float begin=orbitRandom(float2(8.1f,seed*89.f+4.f)).x;
+    float4 year=mix(springYear(begin),springYear(fract(begin+.37f)),smoothstep(8.f,15.f,lap));
+    float4 later=springYear(orbitRandom(float2(world.x+307.f,seed*67.f+6.f)).x);
+    if(world.y>=0.f) later=mix(later,springYear(orbitRandom(float2(world.y+307.f,seed*67.f+6.f)).x),smoothstep(.71f,1.f,world.z));
+    year=mix(year,later,world.w)*fresh;
+    SpringSeason leaf=springColours(year,fresh);
     float3 season=orbitRandom(float2(world.x,seed*37.f));
     float3 following=orbitRandom(float2(max(0.f,world.y),seed*37.f));
     float handoff=world.y<0.f ? 0.f : smoothstep(.71f,1.f,world.z);
@@ -590,12 +699,16 @@ float3 wandNatureSky(float2 p, float lap, float t, float seed, float turn, float
     float growth=smoothstep(.2f,6.f,progress);
     float sway=sin(.21f*t+seed*tau);
     float flight=springSq(sin(M_PI_F*world.z))*world.w*saturate(past.x/7.f);
-    float glow=saturate(.44f*smoothstep(7.f,16.f,progress)+.67f*flight+.5f*(climate.x-.5f));
+    float glow=saturate(.44f*smoothstep(7.f,16.f,progress)+.67f*flight+.5f*(climate.x-.5f)+.62f*year.w-.34f*(year.y+year.z));
     float wet=.25f+.49f*climate.y+.23f*growth;
     float3 daylight=mix(float3(1.f,.965f,.73f),float3(.26f,.62f,.93f),glow);
     float2 source=float2(mix(-.46f,.04f,climate.z)+.056f*sway,-.46f-.11f*climate.x);
     float3 sun=normalize(float3(source.x-.37f,-.69f,.62f));
     float2 lens=float2(.018f*sway,.009f*cos(t*.28f));
+    // The leaves are nearest, so find out what they hide before drawing it.
+    float4 leaves=springCanopy(p+lens*2.f,t,seed,px,growth,sun,daylight,climate.x,leaf);
+    float3 color=float3(0);
+    if(leaves.w>.004f) {
     float2 q=p*(1.12f-.14f*growth)+lens;
     float line=-.041f+.024f*sin(q.x*4.f+seed*31.f);
     float fallX=.32f*(.5f-seed)+.14f*(climate.z-.5f);
@@ -615,7 +728,7 @@ float3 wandNatureSky(float2 p, float lap, float t, float seed, float turn, float
     float ray=(view.x-source.x+.38f*(view.y-source.y))/max(.5f,view.y+1.76f);
     float slit=dust(float2(ray*22.f+t*.11f,seed*91.f));
     float shaft=springSq(slit)*(.28f+.72f*dust(float2(ray*78.f,seed*47.f+t*.16f)));
-    float3 color=springWoods(view,t,seed,source,daylight,shaft,wet,px);
+    color=springWoods(view,t,seed,source,daylight,shaft,wet,px,leaf.wood);
 
     // Narrow braids separate as they fall. A second curtain glints
     // through the first and scatters into mist at the point of impact.
@@ -656,11 +769,15 @@ float3 wandNatureSky(float2 p, float lap, float t, float seed, float turn, float
     float haze=dust(view*4.f+seed*57.f+float2(.19f*t,.11f*t));
     float beam=smoothstep(-.64f,.02f,view.y)*exp(-springSq((ray-.19f)*1.36f));
     color+=daylight*(.17f*shaft*beam+.032f*haze*spray);
+    // Mist lies on the water in the cooler seasons, and parts the near bank from the far trees.
+    float mist=(.42f*year.y+.62f*year.w)*saturate(1.5f*haze-.12f)*exp(-6.5f*abs(q.y-line-.02f));
+    color=mix(color,daylight*float3(.21f,.27f,.28f),mist);
     color+=springPollen(q,t,seed,14.f,px,glow)*growth;
-    float3 leaves=springCanopy(color,p+lens*2.f,t,seed,px,growth,sun,daylight,climate.x);
-    leaves+=springPollen(p,t*.77f,seed+.293f,5.f,px,glow)*(.36f+.51f*flight);
+    }
+    float3 result=leaves.rgb+leaves.w*color;
+    result+=springPollen(p,t*.77f,seed+.293f,5.f,px,glow)*(.36f+.51f*flight);
     // Shade the perimeter like a lens hood to separate it from the pointer.
-    return leaves*(1.f-.61f*smoothstep(.71f,1.f,length(p)));
+    return result*(1.f-.61f*smoothstep(.71f,1.f,length(p)));
 }
 
 kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> planet [[texture(1)]],
@@ -678,15 +795,17 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
     // when the white sets, so the new system arrives at its far end and opens outwards. One scene
     // then runs through every chapter. The last one fades into the young sun of the first lap.
     // Only the ring where two pictures meet pays for both. — Claude Opus 5.6
-    bool wild=u[1].w>.5f && u[1].z<=.5f;
+    // The same switch gives every cast its own seasons, skies and planets, in all three elements.
+    float fresh=u[1].w>.5f ? 1.f : 0.f;
+    bool wild=fresh>0.f && u[1].z<=.5f;
     float cover=0;
     if(wild) cover=lap<11.f ? world.w : smoothstep(0.f,.34f,1.34f*smoothstep(18.3f,20.7f,lap)-r);
-    if(u[1].z>1.5f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3]);
-    else if(u[1].z>.5f) light=wandStormSky(p,lap,t,seed,turn,px,world,u[3]);
+    if(u[1].z>1.5f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3],fresh);
+    else if(u[1].z>.5f) light=wandStormSky(p,lap,t,seed,turn,px,world,u[3],fresh);
     else if(cover<.999f) {
     if(world.w<1) {
     if(lap<11) {
-        light=birthOfSpace(p,lap,t,seed,turn,px,sun,planet);
+        light=birthOfSpace(p,lap,t,seed,turn,px,sun,planet,fresh);
     } else {
         float opening=smoothstep(11.f,12.2f,lap);
         float glow=exp(-abs(r-opening)*64);

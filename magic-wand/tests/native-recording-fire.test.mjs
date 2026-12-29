@@ -145,7 +145,9 @@ test('the opt-in stays apart from the Wand, its lights and other apps', () => {
   assert.match(between('private var trailAllowed: Bool {', '}'), /isSense && ready && !restoring && !actionPause\.paused/);
   assert.doesNotMatch(between('private var trailAllowed: Bool {', '}'), /recordingFire/);
   // With the switch off, the fire reads the same recording state as before.
-  assert.match(main, /recording:recordingFire\.enabled \? recordingFire\.capturing : recording\.isRecording/);
+  assert.match(main, /let lit = look\.map \{ \$0 == \.fire \} \?\? \(recordingFire\.enabled \? recordingFire\.capturing : recording\.isRecording/);
+  assert.match(main, /recording:lit,/);
+  assert.match(main, /previewing:look != nil/);
   // The light, the dashboard and the update rules keep the older one.
   assert.match(main, /"recording":recording\.isRecording/);
   // It stops with the Receiver, and it has no timer, window, event tap or input of its own.

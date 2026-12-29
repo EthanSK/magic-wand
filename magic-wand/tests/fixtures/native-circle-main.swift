@@ -7,6 +7,7 @@ struct Held {var active=false}
 struct Pointer {var mouseButtonHeld=false}
 final class Fixture {
     let screenshot=WandScreenshotGesture()
+    let circling=WandCircling()
     var ready=true,restoring=false,actionPause=Pause(),hudSession=false,hudButtonHeld=false
     var scrollActive=false,heldScroll=Held(),pointerRouter=Pointer(),buttons=0,screenshotActive=false
     var selectedReviewMode:String?,debugControlFlags:[Key:Bool]=[.circleScreenshot:true]
@@ -81,13 +82,48 @@ let timing=WandInputTiming()
 for second in 1...201 {
     let t=Double(second)
     timing.received(at:t-0.01,started:t)
-    timing.frame(readings:3,age:0.012,elapsed:0.003,touch:true,button:false)
+    timing.frame(sequence:UInt32(second),micros:UInt32(second)*1_000_000,readings:3,
+                 age:0.012,elapsed:0.003,touch:true,button:false)
     timing.raw();timing.posted(start:t,end:t+0.001);timing.delivered(seconds:0.004)
 }
 precondition(timing.history.count==60 && timing.history.first!.second==141)
 precondition(timing.history.allSatisfy{$0.readings==3 && $0.raw==1 && $0.posts==1 && $0.queueMS>9.99 && $0.batchMS==4})
+precondition(timing.history.allSatisfy{$0.deviceSpanMS==1000 && $0.sequenceGaps==0})
 timing.received(at:500,started:500);precondition(timing.history.isEmpty)
 timing.reset();precondition(timing.history.isEmpty)
+
+// One delayed host second can contain little device time even while every
+// packet arrives. Measure actual post cost on both immediate and drag lanes.
+do {
+    let t=WandInputTiming()
+    func frame(_ seq:UInt32,_ us:UInt32) {
+        t.frame(sequence:seq,micros:us,readings:3,age:0,elapsed:0,touch:true,button:false)
+    }
+    t.received(at:0,started:0)
+    frame(.max-1,.max-1999);frame(.max,.max-999);frame(0,0)
+    frame(3,3000);frame(4,2900);frame(5,4000)
+    t.interruptFrameTiming()
+    frame(800,800_000);frame(801,801_000)
+    t.posted(start:0,end:0.007,immediate:true)
+    t.posted(start:0.1,end:0.109)
+    t.posted(start:0.2,end:0.217)
+    t.posted(start:0.3,end:0.453)
+    t.delivered(seconds:0.454)
+    t.received(at:1,started:1)
+    let first=t.history[0]
+    precondition(first.deviceSpanMS==7 && first.sequenceGaps==1 && first.sequencesMissing==2)
+    precondition(first.frames==8 && first.readings==24 && first.posts==4)
+    precondition(abs(first.totalPostMS-186)<0.001 && abs(first.postMS-153)<0.001)
+    precondition(first.postsOver8MS==3 && first.postsOver16MS==2 && first.postsOver50MS==1)
+    precondition(first.immediate==1 && t.delay(at:1)?["post"]==7)
+    let bytes=try JSONEncoder().encode(t.history)
+    let decoded=try JSONDecoder().decode([WandInputTiming.Window].self,from:bytes)
+    precondition(decoded[0].postsOver50MS==1 && decoded[0].sequencesMissing==2)
+    t.reset()
+    t.received(at:2,started:2);frame(900,950_000)
+    t.received(at:3,started:3)
+    precondition(t.history[0].deviceSpanMS==0 && t.history[0].sequencesMissing==0)
+}
 
 // A “normal screenshot” needs the marker read by the recording watcher.
 // Use an offscreen image and a private directory. No display or input access.
@@ -413,4 +449,35 @@ do {
     precondition(results == [false,true] && !q.taking)
     q.submit(.init(rect:.zero,deadline:WandShotDeadline(seconds:0)))
     precondition(results == [false,true,false] && replies.count==2)
+}
+
+// No real screenshot or socket. Replay committed points in global coordinates
+// across a display seam, with jitter, mirrored turns and imperfect ovals.
+var soundTag: UInt8 = 0
+precondition(getxattr(first.path,"com.ethansk.wand.manualScreenshot",&soundTag,1,0,XATTR_NOFOLLOW)==1 && soundTag==49)
+func regionTest(_ hz: Int, _ shape: Int) -> [WandSubjectLoops.Region] {
+    var pen = WandSubjectLoops(), results = [WandSubjectLoops.Region]()
+    for i in 0..<(hz*6) {
+        let t=Double(i)/Double(hz), a=t*2*Double.pi*(shape==2 ? -1:1)
+        var x=150*cos(a), y=48*sin(a)
+        if shape==1 { x+=t*5+4*sin(6*a); y+=3*sin(4*a) }
+        if shape==3 { y=70*sin(2*a) }
+        if shape==4 { y=8*sin(a) }
+        if shape==5 { y=38*sin(3.1*a) }
+        if shape==6 { x=20*cos(a); y=13*sin(a) }
+        if shape==7 { x=70*cos(a); y=90*sin(a) }
+        if shape==8 { x+=Double(i/hz)*1200 }
+        if shape==9 && i%(2*hz)==0 { pen = WandSubjectLoops() }
+        if let result = pen.move(CGPoint(x:x-20,y:y-500),at:t) { results.append(result) }
+    }
+    return results
+}
+for hz in [60,120,180] {
+    for kind in 0...9 {
+        let shots = regionTest(hz,kind)
+        if [0,1,2,6,7].contains(kind) {
+            precondition(shots.count==1 && (2.6...3.1).contains(shots[0].end))
+            precondition(shots[0].box.contains(CGPoint(x:-20,y:-500)))
+        } else { precondition(shots.isEmpty) }
+    }
 }
