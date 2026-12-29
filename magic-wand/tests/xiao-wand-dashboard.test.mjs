@@ -17,7 +17,7 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,7).map(f=>f.id),['header-drag','pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,7).map(f=>f.id),['pointer-trail','cinematic-spells','header-drag','flow-circling','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
    assert(pins.slice(0,16).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['header-drag','pointer-trail','cinematic-spells','flow-circling','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['pointer-trail','cinematic-spells','header-drag','flow-circling','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','nature-trail','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -933,7 +933,7 @@ test('Native curve has a single owner, old trial overrides it, bad feedback and 
  assert.equal(row('native-curve').selected,true);
  assert(!row('resume-hud').large && row('resume-hud').canToggle);
  assert.equal(row('resume-hud').defaultValue,false);
- assert.equal(row('resume-hud').experiment,null);assert.match(row('resume-hud').processingPath,/Copy and Paste/);
+ assert.equal(row('resume-hud').experiment,null);assert.match(row('resume-hud').processingPath,/After Copy or Paste.*Enter either way/);
  assert.match(row('scroll-brake').label,/back to slow/i);
  assert.match(row('native-curve').label,/speed up or slow down/i);
  assert.match(row('native-curve').processingPath,/same direction/);
@@ -1357,6 +1357,31 @@ test('three-button setup keeps raw wires visible without assigning either top ke
  assert.equal(positionsForFirmware({},28,{...map,'bottom-right':'D6'})['top-left'].fitted,true);
 });
 
+test('Previous contradiction explains the dated change without treating a broader example as a specific request',async()=>{
+ const {switchHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
+ for(const resumeHUDSelection of [false,true]){
+  const settings={values:{resumeHUDSelection,heldShortcuts:true},defaults:{resumeHUDSelection:false,heldShortcuts:true},sessionSelectable:['resumeHUDSelection','heldShortcuts']};
+  const flags=receiverFeatures({available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,touchFollow:{required:true},settings}}).flags;
+  const row=id=>flags.find(f=>f.id===id),chat=row('resume-hud'),keys=row('held-shortcuts');
+  assert.equal(chat.selected,resumeHUDSelection);
+  assert.equal(chat.large,false);
+  assert.equal(keys.large,true);
+  assert.equal(row('smooth-hud').contradiction,null);
+  for(const flag of [chat,keys]){
+   const [label,...lines]=flag.contradiction;
+   assert.equal(label,'Previous contradiction');
+   assert(lines.every(line=>switchHint(flag).includes(line)));
+   assert.equal(lines.filter(line=>/^\d+ Dec 2026 · /.test(line)).length,flag===chat?4:2);
+  }
+  assert.match(chat.contradiction[1],/24 Dec 2026.*stay on Copy and Paste/);
+  assert.match(chat.contradiction[2],/29 Dec 2026.*Enter/);
+  assert.match(chat.contradiction[3],/Possible conflict.*Copy and Paste.*didn’t mention Chat selection/);
+  assert.match(chat.contradiction.at(-1),/29 Dec 2026.*Chat selection.*Tap/);
+  assert.match(chat.processingPath,/Hold again.*tap/);
+  assert.match(keys.contradiction.at(-1),/80 ms.*either order/);
+ }
+});
+
 test('The same-direction curve and opposite-motion brake report separate live choices',async()=>{
  const {switchHint,linkedState,featureHint}=await import('../hardware/xiao-wand-dashboard/model.mjs');
  const values={nativeScrollCurve:true,scrollBrake:false,directScrolling:false,smoothPageScroll:false,heldScrolling:true,sustainedScroll:true};
@@ -1424,24 +1449,24 @@ test('spell stats stay separate from the optional Metal, ivy and transition choi
  const settings={values:{pointerTrail:true,spellStats:true,natureTrail:true,trailTransitions:true,cinematicSpells:true},defaults:{spellStats:false}};
  settings.sessionSupported=settings.sessionSelectable=Object.keys(settings.values);
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
- for(const v of [0,1,8,9,10,11,12,13,14,0]){
+ for(const v of [0,1,8,9,10,11,12,13,14,15,0]){
    settings.values.pointerTrailVersion=v;
    const flags=receiverFeatures(actions).flags;
    const card=flags.find(f=>f.id==='spell-stats');
-   assert.equal(card.state,[0,9,10,11,12,13,14].includes(v)?'on':'inactive');
+   assert.equal(card.state,[0,9,10,11,12,13,14,15].includes(v)?'on':'inactive');
    assert.equal(card.defaultValue,false);
    assert.ok(card.diagnostic&&card.experiment&&card.large);
    for(const id of ['cinematic-spells','nature-trail','trail-transitions'])
-     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14].includes(v)?'on':'inactive');
+     assert.equal(flags.find(f=>f.id===id).state,[0,10,11,12,13,14,15].includes(v)?'on':'inactive');
  }
  settings.values.pointerTrail=false;
  assert.equal(receiverFeatures(actions).flags.find(f=>f.id==='spell-stats').state,'inactive');
  assert.equal(settings.values.spellStats,true);
 });
 
-test('Magic Trail keeps its on/off choice through fourteen previews and back to the touch spark',async()=>{
+test('Magic Trail keeps its on/off choice through fifteen previews and back to solar flares',async()=>{
  const {featureAge}=await import('../hardware/xiao-wand-dashboard/model.mjs');
- const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch']};
+ const menu={key:'pointerTrailVersion',labels:['Single streak','Streams and bursts of light','Anchored trails and recording embers','Circles, lava and scroll limits','Expanding circle trails','Lift for flames','Elemental trails','Highlight selections','Circle spells','Double and triple clicks','Figure eights and longer spells','Fire bends with movement','Forked lightning and a smaller flame','Clear circles and wild spells','A spark on touch','Solar flares on turns']};
  const settings={defaults:{pointerTrail:true,pointerTrailVersion:0},values:{pointerTrail:true,pointerTrailVersion:0},
    previews:{pointerTrail:menu},sessionSupported:['pointerTrail',menu.key],sessionSelectable:['pointerTrail',menu.key]};
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
@@ -1449,13 +1474,14 @@ test('Magic Trail keeps its on/off choice through fourteen previews and back to 
  assert.equal(card().version.choice,'Latest');
  assert(card().large && card().version.allowed);
  assert.match(card().processingPath,/storm.*solar system.*forest/);
- assert.match(featureAge('pointer-trail',1798505357000+60000,true).note,/V14.*contact/);
- for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,0]){
+ assert.match(featureAge('pointer-trail',1798508212000+60000,true).note,/V15.*sparks/);
+ for(const on of [false,true])for(const v of [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0]){
    Object.assign(settings.values,{pointerTrail:on,pointerTrailVersion:v});
    assert.equal(card().state,on?'on':'off');
    assert.equal(card().version.current,menu.labels[v?v-1:menu.labels.length-1]);
    assert.equal(card().processingPath.includes('Two arcs'),v===0);
    if(!v)assert.match(card().processingPath,/bends back.*V11/);
+   if(v===15)assert.match(card().processingPath,/sparks.*aim/);
    if(v===11)assert.match(card().processingPath,/upright/);
    if(v===12)assert.match(card().processingPath,/taller flame/);
  }

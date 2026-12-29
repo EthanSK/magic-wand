@@ -18,15 +18,21 @@ let url = URL(fileURLWithPath:CommandLine.arguments[1],isDirectory:true)
 guard MTLCreateSystemDefaultDevice() != nil else { exit(77) }
 let renderer = try WandCosmos.Renderer(directory:url)!
 for element:Float in [0,1,2] {
-    func pixels(_ page:Int?, id:Int = 279, next:Int = 279, age:Float = 0, seed:Float = 0.318, time:Float = 5) -> Data {
-        let shot = WandCosmos.Exposure(lap:23.99, time:time, seed:seed, turn:-1, thread:.zero,
-                   size:192, world:SIMD4(Float(id),Float(next),age,1), element:element,
-                   living:element==0, intensity:0.6, page:page)
+    func pixels(_ page:Int?, id:Int = 279, next:Int = 279, age:Float = 0, seed:Float = 0.318, time:Float = 5, lap:Float = 23.99, safari:Bool = false) -> Data {
+        let shot = WandCosmos.Exposure(lap:lap, time:time, seed:seed, turn:-1, thread:.zero,
+                   size:192, world:SIMD4(Float(id),Float(next),age,lap < 23 ? 0 : 1), element:element,
+                   living:element==0, intensity:0.6, page:page, wildlife:safari)
         let frame = renderer.render(shot)!
         let pixels = frame.dataProvider!.data! as Data
         precondition(pixels[3] == 0 && pixels[(96*192+96)*4+3] == 255)
         return pixels
     }
+    let herd = pixels(-1,lap:12,safari:true)
+    precondition((herd != pixels(-1,lap:12)) == (element == 2))
+    precondition(herd != pixels(-1,time:5.35,lap:12,safari:true))
+    precondition(herd != pixels(-1,seed:0.8,lap:12,safari:true))
+    precondition(pixels(-1,lap:3,safari:true) == pixels(-1,lap:3))
+    precondition(pixels(3,safari:true) == pixels(3))
     let prior=pixels(nil)
     var images=Set<Data>()
     for i in 0..<6 {

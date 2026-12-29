@@ -49,7 +49,7 @@ Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DR
 | Adjustable card | Click it, or release on it, to select it (dots); hold the HUD button and move to adjust, release to stop and reset the wand; tap to deselect |
 | Hold the HUD button on an adjustable card | In wedge selection, hold and move the way its arrows point, like scrolling: values up or down; Spaces, scrolling, tabs and history left or right. Release to stop |
 | Release a hold on Switch App | Armed for the next hold: unheld movement can still pick other cards; hold the HUD button on Switch App, move left or right, release to switch; in an open HUD a fresh hold on Switch App chooses at once |
-| Go out twice on a card | Reach past Keys for Undo. In VS Code, reach past the app card for Review changes or Stage files. |
+| Go out twice on a card | Reach past Keys for Undo and a little further for Redo. In VS Code, reach past the app card for Review changes or Stage files. |
 | Go out twice on Utility | Zoom, directly beyond Utility |
 | In VS Code review | Circle clockwise for next and anticlockwise for previous; click the HUD button to exit, double-click to swap Review changes and Stage files, hold to stage the selection |
 | Double click in an open HUD | Close the entire HUD |
@@ -57,8 +57,8 @@ Building a Mac app? [Mark your existing header for one-press dragging](WINDOW_DR
 - The installed wand uses a radial HUD with Switch App in the centre. The browser demo retains its earlier grid.
 - The browser demo shows the main HUD; native app-specific controls and desk detection need the installed integrations.
 - Both HUD buttons work the same way. Bottom left opens Home. Top right opens the current app’s controls. Hold, aim at a single action and release to use it once and close. To keep the HUD open, hold and release in the centre first, then aim and click as often as you like. Double-click to dismiss. A submenu stays open so you can choose an action. Close, switching apps, locking the Mac and entering review have their own exit behaviour.
-- Select an adjustable card to see dots. Hold and move in the direction of its arrows to adjust it. Release to stop and tap to deselect. For Volume and Brightness, move up or down for volume, left or right for brightness. Release before changing direction to control the other setting. Hold on Switch App and move left or right, then release to switch.
-- Home has twelve actions. Clockwise from the top they are the current app, Utility, Play/Pause, YouTube, Volume and Brightness, Select All, Space, Enter, Copy/Paste, Codex chat, Close and Keys. Look for Undo beyond Keys and Zoom beyond Utility. In Keys, choose Arrows and hold while moving in any of the four directions.
+- Select an adjustable card to see dots. Hold and move in the direction of its arrows to adjust it. Release to stop. In Codex, Chat selection stays selected until you tap to leave it. After Copy or Paste, point straight at Enter. Tap YouTube to play or pause. Hold and move left or right to go back or forward five seconds at a time. For Volume and Brightness, move up or down for volume, left or right for brightness. Release before changing direction to control the other setting. Hold on Switch App and move left or right, then release to switch.
+- Home has twelve actions. Clockwise from the top they are Copy and Paste, Enter, Space, YouTube, Close, Keys, Utility, Current app, Volume and Brightness, Draw to Text, Play/Pause and New chat. Reach past Space for Select All, past Keys for Undo and Redo, or past Utility for Zoom. In Keys, choose Arrows and hold while moving in any of the four directions.
 - The mouse, HUD and speech buttons are independent. Mouse follow can keep running while review is selected.
 - In VS Code, go out past the app card and tap Review changes or Stage files to enter and hide the HUD. Move through a rough quarter-circle or diamond corner: clockwise for one next step, anticlockwise for one previous step, with no button held. A full loop gives four steps; straight up/down flicks are disabled. Tap the HUD button once to cancel and exit after at most 300 ms, double-click to switch between Review changes and Stage files, retaining the selection and including the current file without staging, or hold it for about half a second to stage the working selection and keep reviewing. Navigation stays frozen until release. The floating indicator says “Hold to stage selection” and names the mode a double-click will enter. Review changes uses Better Git eyes mode; Stage files uses its whole-file selection.
 - Review input only runs while VS Code is frontmost. The small review indicator stays above Agent Flow.
@@ -199,6 +199,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.125 (336) adds a loop of fire at sharp turns while recording. A brief figure eight keeps your place in a spell. With the HUD open, keep casting to see elephants and giraffes at sunset.
 - Receiver 1.3.124 (335) lets you move a window with one hold on a custom header in supported apps. Drag window headers also works on standard title bars.
 - Receiver 1.3.123 (334) adds Try a trail to Debug View. Keep changing direction to discover new worlds. Touch the pad for a small spark while recording. Widen a loop in Agent Flow to update its screenshot.
 - Receiver 1.3.122 (333) keeps circles clear. During an Agent Flow recording, circle a subject about three times to add a screenshot. Change direction quickly for a few seconds to cast a spell. Press once and flick sideways to dismiss a notification.
@@ -437,7 +438,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.124 (335) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
+Receiver 1.3.125 (336) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 28 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

@@ -41,10 +41,16 @@ you can read nearby text. It bends away from fast movement in any direction.
 Touch the Wand pad to aim. The fresh end of the blue trail crackles briefly.
 Choose V12 for the taller flame and earlier lightning, or V11 for upright fire.
 
-**Cinematic spells** adds a changing orbit beyond the white room while
-recording with Magic Trail on Latest. Keep circling to change how light,
-gas and the two bodies interact. V1 keeps the previous journey. The original
-drawing stays visible while the next picture loads or if Metal is unavailable.
+**Magic Trail V16** adds a loop of fire at sharp turns during recording.
+In Realivy mode a loose leaf sails past a sharp turn and flutters down, even after the vine fades.
+A brief figure eight during a spell keeps your place in the story.
+V15 keeps sparks alone and the earlier timing. Both keep the small flame while you aim.
+
+**Cinematic spells V4** adds an African sunset to the nature spell. Keep
+changing direction with the HUD open to bring the elephants to the river.
+V3 keeps the forest before the changing worlds. Choose Magic Trail Latest
+or V15 for these worlds. Quick circles keep the centre clear on both.
+The trail stays visible while the next picture loads or if Metal is unavailable.
 
 **Agent Flow circling** starts on in Main. During a live microphone recording,
 draw about two and a half loops around the same area. A green outline and

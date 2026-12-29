@@ -406,9 +406,9 @@ export const stories = {
   ],
   'resume-hud': [
     ["Hold the menu key.", "bottom-left", "hud"],
-    ["Point at Copy and Paste. Move up or down to use it.", "point", "hud"],
+    ["Point at Chat selection in Codex. Hold and move up or down to change chats.", "point", "hud"],
     ["Release the key. The menu stays open.", "release", "hud"],
-    ["With this on, point at the next item. Off keeps Copy and Paste selected.", "point", "hud"],
+    ["With this on, touch the pad to choose again. Off keeps you on Chat selection.", "point", "hud"],
     ["Release in the middle to leave the menu open. With touch controls on, touch the pad to aim.", "touch", "hud"],
   ],
   'parked-hud': [

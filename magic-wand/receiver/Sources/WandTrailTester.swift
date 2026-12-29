@@ -39,7 +39,7 @@ final class WandTrailSample {
             pen.previewOnly()
             var mix = WandTrailMix()
             mix.elementScroll = true; mix.freshTrail = true; mix.windFlame = true
-            mix.natureTrail = true; mix.touchFlame = true
+            mix.natureTrail = true; mix.touchFlame = true; mix.prominences = true; mix.fallingIvy = true
             pen.mix = mix
             ribbons = pen
         }

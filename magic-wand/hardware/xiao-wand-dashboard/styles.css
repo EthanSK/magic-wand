@@ -932,7 +932,7 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .related-controls .flag-link-state {white-space:nowrap}
 .feature-status {min-width:0;row-gap:7px}
 
-.feature-status :is(.trial-badge,.debug-badge) { min-height:27px; font-size:inherit }
+.feature-status :is(.trial-badge,.debug-badge,.contradiction-badge) { min-height:27px; font-size:inherit }
 .feature-status .impact-badge {
   min-height:27px; padding:3px 9px; border-radius:99px; border:1px solid #5082a7;
   background:#102d44; color:#bfe6ff; font:inherit; font-weight:600; cursor:help
@@ -940,6 +940,13 @@ dialog:is(.feature-film,.instrument-stage) button.dialog-switch[aria-pressed=tru
 .feature-status .impact-badge[data-impact="Behaviour"] { border-color:#987849; background:#342719; color:#ffe1a9 }
 .feature-status .impact-badge:is(:focus-visible,:hover,[data-pinned]) { outline:1px solid currentColor; outline-offset:1px }
 .debug-badge{border:1px solid #57dcc2;border-radius:99px;padding:.18em .68em;background:#083d3b;color:#b4fff0;font-weight:650;cursor:help}
+.feature-status button.contradiction-badge,dialog:is(.feature-film,.instrument-stage) button.contradiction-badge {
+  width:auto;max-width:100%;height:auto;min-height:27px;padding:4px 9px;white-space:normal;
+  border:1px solid #e5b968;border-radius:14px;background:#392e1a;color:#ffe3a5;
+  font:inherit;font-size:12px;font-weight:650;line-height:1.35;cursor:help
+}
+button.contradiction-badge:is(:hover,:focus-visible,[data-pinned]) {outline:2px solid currentColor;outline-offset:2px}
+:is(.live-heading,.feature-film header):has(.contradiction-badge) {flex-wrap:wrap;row-gap:6px}
 .trial-badge{border:1px solid #d9a1ff;border-radius:99px;padding:.18em .68em;background:#402158;color:#f2dfff;font-weight:650;cursor:help}
 
 .feature-status .flag-updated {color:#a8e6ed}

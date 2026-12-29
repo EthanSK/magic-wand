@@ -1006,7 +1006,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                                 movable: isSense && debugControlFlags[.movableHUD] == true,
                                 smooth: isSense && debugControlFlags[.smoothHUDSelection] == true,
                                 nearestOnReach: !isSense || debugControlFlags[.nearestHUDSelection] == true,
-                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...14).contains(preview)))
+                                natureTrail: enabled && trailMix.hud > 0 && debugControlFlags[.natureTrail] == true && (preview == 0 || (10...15).contains(preview)))
         let selected: WandPointerTrail? = shows ? (preview == 1 ? singleTrail : preview == 2 ? travellingTrail : preview == 3 ? anchoredTrail : preview == 4 ? figureTrail : preview == 5 ? lapTrail : preview == 6 ? trail : preview == 7 ? elementTrail : preview == 8 ? selectionTrail : preview == 9 ? previousStoryTrail : storyTrail) : nil
         if WandPointerEffects.sink !== selected {
             WandPointerEffects.sink?.reset()
@@ -1032,15 +1032,19 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let preview = settings.sessionNumber(.pointerTrailVersion, otherwise: 0)
         // V10 already had the optional Metal scene, transitions and ivy.
         // Keep all three intact when comparing the two scroll styles.
-        mix.elementScroll = preview == 0 || (11...14).contains(preview)
-        mix.windFlame = preview == 0 || (12...14).contains(preview)
-        mix.freshTrail = preview == 0 || (13...14).contains(preview)
-        mix.wildCasting = preview == 0 || preview == 14
-        mix.touchFlame = preview == 0
+        mix.elementScroll = preview == 0 || (11...15).contains(preview)
+        mix.windFlame = preview == 0 || (12...15).contains(preview)
+        mix.freshTrail = preview == 0 || (13...15).contains(preview)
+        mix.wildCasting = preview == 0 || (14...15).contains(preview)
+        mix.touchFlame = preview == 0 || preview == 15
+        mix.prominences = preview == 0
+        mix.fallingIvy = preview == 0
+        mix.keepChapter = preview == 0
         let film = settings.sessionNumber(.cinematicVersion, otherwise:0)
-        mix.living = mix.freshTrail && (film == 0 || film == 2)
-        mix.changingWorlds = mix.touchFlame && film == 0
-        if preview == 0 || (10...14).contains(preview) {
+        mix.living = mix.freshTrail && (film == 0 || film == 2 || film == 3)
+        mix.changingWorlds = mix.touchFlame && (film == 0 || film == 3)
+        mix.wildlife = mix.changingWorlds && film == 0
+        if preview == 0 || (10...15).contains(preview) {
             mix.cinematicSpells = debugControlFlags[.cinematicSpells] == true
             mix.natureTrail = debugControlFlags[.natureTrail] == true
             mix.trailTransitions = debugControlFlags[.trailTransitions] == true

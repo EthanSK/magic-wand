@@ -1690,7 +1690,7 @@ final class WandPointerTrail {
                         world:c.book?.uniforms ?? .zero,history:c.book?.history ?? .zero,
                         element:sky.mode == .nature ? 2 : (sky.mode == .electricity ? 1 : 0),
                         living:levels.living && sky.mode == .fire, intensity:Float(c.intensity),
-                        page:levels.changingWorlds ? c.book?.index : nil),
+                        page:levels.changingWorlds ? c.book?.index : nil, wildlife:levels.wildlife),
                         cast:c.seed, at:now)
                     // The new skies own the whole portal. While Metal loads or if
                     // unavailable, the moving trail itself still carries the charge.
@@ -3086,6 +3086,7 @@ final class WandLightStreams {
         var wildTime: (duration: CGFloat, mode: WandTrailElement)? = nil
         var charge: (turns: CGFloat, line: Bool, mode: WandTrailElement)? = nil
         var ivyPoints = [CGPoint](), ivyTurns = [CGPoint]()
+        var falling = [WandIvy.Airborne]()
         var ivyTime = 0.0
         let bands = (0..<4).map { _ in CGMutablePath() }
         let white = CGMutablePath()
@@ -3103,6 +3104,9 @@ final class WandLightStreams {
         var fireOpacity: Float = 1
         var extent: CGRect {
             var rect = selection?.boundingBox ?? .null
+            for leaf in falling {
+                rect = rect.union(CGRect(origin:leaf.point,size:.zero).insetBy(dx:-28,dy:-28))
+            }
             if let first = ivyPoints.first {
                 var foliage = CGRect(origin:first,size:.zero)
                 for point in ivyPoints { foliage = foliage.union(CGRect(origin:point,size:.zero)) }
@@ -3418,9 +3422,9 @@ final class WandLightStreams {
             if !changed && image.serial != 0 && image.serial == seen { return }
             seen = image.serial
             showSky(image.sky,scale:scale,photo:image.photo,beyond:image.beyond,litStorm:image.litStorm)
-            if image.ivyPoints.count > 1 {
+            if image.ivyPoints.count > 1 || !image.falling.isEmpty {
                 if ivy == nil {ivy=WandIvy()}
-                ivy?.show(points:image.ivyPoints,turn:image.ivyTurns,time:image.ivyTime,below:body[3],scale:scale)
+                ivy?.show(points:image.ivyPoints,turn:image.ivyTurns,time:image.ivyTime,below:body[3],scale:scale,falling:image.falling)
             } else {ivy?.clear()}
             if image.deep != deep || image.violet != violet || image.green != green {
                 deep = image.deep; violet = image.violet; green = image.green; paint()
@@ -3491,7 +3495,7 @@ fileprivate final class WandPaintedLight {
     typealias Frame = WandLightStreams.Frame
     private typealias Lanes = SIMD8<Double>
     private enum Mood: Int { case cool, surge, fire, both, vine }
-    private enum Kind { case spark, gust, ember, powder, leaf, drop, filament, current, coal, sprig }
+    private enum Kind { case spark, gust, ember, powder, leaf, airborne, drop, filament, prominence, current, coal, sprig }
 
     /// One strand of a streak.
     private struct Fibre {
@@ -3703,7 +3707,7 @@ fileprivate final class WandPaintedLight {
     private var held: CGFloat = 0, inked: CGFloat = 0, bent: CGFloat = 0
     /// Recent distance, fading over 0.12 s. Divided by that, it is the speed.
     private var tempo: CGFloat = 0
-    private var corner = CGVector.zero, turnBudget: CGFloat = 0, throwGap: CGFloat = 0
+    private var corner = CGVector.zero, turnBudget: CGFloat = 0, throwGap: CGFloat = 0, archGap: CGFloat = 0, leafGap: CGFloat = 0
     private var castTravel: CGFloat = 0
     private var nextSky = UInt32.random(in: UInt32.min ... UInt32.max)
     // `wind` is how far he has turned one way lately, and `spell` counts the loops earned.
@@ -3954,6 +3958,10 @@ fileprivate final class WandPaintedLight {
 
     func status(recording now: Bool, touching pad: Bool, at p: CGPoint, emitting active: Bool = true, hud: Bool = false, desktop: Bool = false, cue: WandFlameCue? = nil) {
         let previousMode = material
+        if mix.fallingIvy && nature && (!hud || now) {
+            motes.removeAll { $0.kind == .airborne }
+            leafGap = 0
+        }
         self.hud = elemental && hud && mix.hud > 0
         if freestyle && ((touching && !pad) || desktop != macFlame || previousMode != (self.hud ? .nature : now ? .fire : .electricity)) {
             scatter = Scatter()
@@ -3972,6 +3980,10 @@ fileprivate final class WandPaintedLight {
             if !now || pad != touching { flick = nil }
             // Letting go also ends a spell, so nothing goes on charging without a hand on it.
             if touching, !pad, (spell > 0 || elemental) { journey?.resumable = false; dispel() }
+            if mix.prominences && recording && !now {
+                motes.removeAll { $0.kind == .prominence }
+                archGap = 0
+            }
             touching = pad; recording = now
             emitting = now && active && (!pad || mix.touchFlame) && mix.recording > 0
             if let cue, now { flick = (cue, 0, false) }
@@ -4503,7 +4515,12 @@ fileprivate final class WandPaintedLight {
         scatter.advance(dt, woven: woven, line: streaking, moving: castTravel > 0)
         guard scatterActive, castTravel > 0, vigour > 0, !dragging else { return }
         let fit = scatteredFit(), now = ProcessInfo.processInfo.systemUptime
-        if let sky = journey, sky.resumable, sky.mode == material, sky.running || now - sky.last < 0.65 {
+        // A vigorous path can look like an eight for a few crossings.
+        // Use the existing cast grace while still moving. The scene can
+        // fade, but it must not restart its story at each such crossing.
+        // A stop resets scatter, so a new gesture still earns a new seed.
+        if let sky = journey, sky.resumable, sky.mode == material,
+           sky.running || now - sky.last < (mix.keepChapter ? sky.grace : 0.65) {
             journey?.running = true
             journey?.goal = min(sky.progress+1, sky.goal+dt*chapterPace)
             return
@@ -5202,6 +5219,30 @@ fileprivate final class WandPaintedLight {
                   size: (ivy ? 1.8 : 1)*(0.55+1.05*energy)*between(0.72,1.1),
                   span: 0.12+0.14*energy, band: i.isMultiple(of:2) ? band : flank)
         }
+        if mix.fallingIvy, stories, nature, mix.natureTrail, leafGap <= 0, energy > 0.24, motes.count < 64 {
+            // One catchable leaf per strong corner. The strike keeps its old
+            // outgoing sparks and random sequence even when this slot is full.
+            let phase = abs(p.x * 0.073 + p.y * 0.051 + heading).truncatingRemainder(dividingBy:Self.circle)
+            let speed = 225 + 375 * energy
+            let wind = CGVector(dx:cos(heading)*speed, dy:sin(heading)*speed - 42)
+            motes.append(Mote(p:p,v:wind,kind:.airborne,band:3,size:14+8*energy,
+                              span:1.12+0.34*abs(cos(phase)),sway:phase))
+            leafGap = 0.16
+        }
+        // Ethan wants solar flares in addition to the existing sparks, even
+        // without casting. Keep the same random sequence for those sparks.
+        if mix.prominences, recording, mix.recording > 0, archGap <= 0, motes.count < 64 {
+            let bend = min(dot, way.dx * chord.dx + way.dy * chord.dy)
+            let strength = Self.ease(tempo,61,182) * (0.6 + 0.4 * Self.ease(-bend,-0.51,0.95))
+            if strength > 0.12 {
+                let cross = way.dx * chord.dy - way.dy * chord.dx
+                let side: CGFloat = abs(cross) < 0.06 ? (way.dx < 0 ? -1 : 1) : (cross < 0 ? -1 : 1)
+                let lift = (13 + 38 * strength) * min(1.25,energy * sqrt(Self.gain(mix.recording)))
+                motes.append(Mote(p:p,v:CGVector(dx:cos(heading),dy:sin(heading)),
+                    kind:.prominence,band:5,size:lift,span:0.19+0.18*strength,sway:side*(1+abs(heading))))
+                archGap = 0.083
+            }
+        }
         throwGap = sharp ? 0.022 : 0.055
     }
     private func fling(_ kind: Kind, _ p: CGPoint, angle: CGFloat, speed: CGFloat, size: CGFloat, span: CGFloat, band: Int) {
@@ -5600,6 +5641,8 @@ fileprivate final class WandPaintedLight {
         cooldown -= dt; gap -= dt; energy *= exp(-dt / 0.13); stir *= exp(-dt / 0.2)
         if charged {
             throwGap = max(0,throwGap-dt)
+            archGap = max(0,archGap-dt)
+            leafGap = max(0,leafGap-dt)
             stale += dt
             // Strength carries through a corner, but not into slow aiming over a target.
             held *= exp(-dt / 0.16)
@@ -5657,8 +5700,15 @@ fileprivate final class WandPaintedLight {
         let grip: CGFloat, aim: CGVector
         switch m.kind {
         case .spark: grip = 5; aim = CGVector(dx: 0, dy: 26)
+        case .prominence: return
         case .filament: grip = 5.5; aim = .zero
         case .gust, .drop, .current, .coal, .sprig: grip = 2.2; aim = .zero
+        case .airborne:
+            // Quartz Y grows down. Momentum dies before gravity takes over.
+            // A leaf stalls as it turns broadside and drops faster edge-on.
+            let bank = m.sway + (m.age - dt * 0.5) * (5.4 + 0.42 * m.sway)
+            grip = 7.4
+            aim = CGVector(dx:86 * sin(bank), dy:48 + 62 * abs(sin(bank)))
         case .leaf: grip = 4; aim = CGVector(dx: 40 * sin(m.sway + m.age * 8), dy: 52)
         case .powder: grip = 6.5; aim = CGVector(dx: 0, dy: 12)
         case .ember: grip = 2.6; aim = CGVector(dx: sin(m.sway + m.age * 5) * 26, dy: -58)
@@ -5730,7 +5780,13 @@ fileprivate final class WandPaintedLight {
                 if bead.start || bead.mood != .vine { image.ivyPoints.removeAll(keepingCapacity:true) }
                 if bead.mood == .vine && bead.age < bead.life { image.ivyPoints.append(bead.p) }
             }
-            image.ivyTurns = motes.compactMap { $0.kind == .leaf && $0.age < $0.span * 0.8 ? $0.p : nil }
+            if mix.fallingIvy {
+                for m in motes where m.kind == .airborne && !near(m.p,29) {
+                    image.falling.append(.init(point:m.p,age:m.age,span:m.span,phase:m.sway,size:m.size))
+                }
+            } else {
+                image.ivyTurns = motes.compactMap { $0.kind == .leaf && $0.age < $0.span * 0.8 ? $0.p : nil }
+            }
             image.ivyTime = Double(gale)
         }
         // Allow for whichever is waiting its turn, or a second display would lose it every other frame.
@@ -6313,7 +6369,51 @@ fileprivate final class WandPaintedLight {
         }
         limb(knee, 0); limb(elbow, 1)
     }
+    /// A solar prominence grows from two feet on the outside of a turn.
+    /// A fast head climbs the arch first. The cooler strands slip behind it,
+    /// narrow and unravel at the top. The feet stay where the turn happened.
+    private func prominence(_ m: Mote, in image: Frame) {
+        guard recording, mix.prominences else { return }
+        let u = m.age / m.span
+        let raise = Self.ease(u,0,0.38)
+        let fade = 1 - Self.ease(u,0.31,1)
+        let height = m.size * (0.26 + 0.74 * raise + 0.14 * u)
+        let peel = Self.ease(u,0.43,1)
+        let side: CGFloat = m.sway < 0 ? -1 : 1
+        let dx = m.v.dx, dy = m.v.dy
+        let weight = (0.75 + 0.025 * m.size) * fade
+        var arc: [(CGPoint,CGFloat)] = []
+        arc.reserveCapacity(16)
+        for k in 0..<3 {
+            let strand = CGFloat(k)
+            let end = min(1,max(0,u * 2.9 - 0.06 * strand))
+            let start = peel * (0.66 + 0.11 * strand)
+            guard end > start + 0.02 else { continue }
+            arc.removeAll(keepingCapacity:true)
+            for i in 0...15 {
+                let s = CGFloat(i) / 15, t = start + s * (end - start)
+                let a = t * CGFloat.pi, rise = sin(a)
+                let braid = sin(3 * a - 8 * u + 2.1 * strand + abs(m.sway))
+                let out = height * rise * (1 - 0.072 * strand + 0.047 * braid)
+                let curl = side * height * (cos(a) * (0.16 + 0.21 * rise) + 0.08 * rise * braid)
+                let p = CGPoint(x:m.p.x + dx * out - dy * curl, y:m.p.y + dy * out + dx * curl - 13 * u * u)
+                let width = weight * (k == 0 ? 1 : 0.44) * (1.03 + 0.18 * braid)
+                let taper = min(1,min(s * 6,(1 - s) * 7))
+                arc.append((p,width * taper * pocket(p)))
+            }
+            let fire = image.tube(k == 0 ? 5 : (k == 1 ? 6 : 4))
+            WandPointerTrail.ribbon(arc,1,.zero,into:fire.body)
+            WandPointerTrail.ribbon(arc,2.15,.zero,into:fire.edge)
+            if k == 0 {
+                WandPointerTrail.ribbon(arc,4.5,.zero,into:fire.halo)
+                WandPointerTrail.ribbon(arc,0.36,.zero,into:fire.core)
+            }
+        }
+    }
+
     private func draw(_ m: Mote, in image: Frame) {
+        if m.kind == .airborne { return }
+        if m.kind == .prominence { prominence(m,in:image); return }
         let u = m.age / m.span, ember = m.kind == .ember
         var r = m.size * (1 - u * u)
         if ember { r *= 0.78 + 0.22 * sin(m.sway + m.age * 21) }

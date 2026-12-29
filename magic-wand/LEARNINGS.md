@@ -1,5 +1,20 @@
 # Verified lessons
 
+## 2026-12-29 — Follow one spell through short changes of shape
+
+A one-minute trace with a broad crossing kept activating the spell, but
+it restarted twice when 240 input samples per second fed a 120 Hz display.
+The recognition timeout was shorter than the existing scene grace. Check
+one persistent seed and nondecreasing progress on the whole trace, then
+verify that a real stop still clears the scene. A maximum alone hid the reset.
+
+## 2026-12-29 — Check the colour channels on sharp turns
+
+The four cool bands and three fire bands have separate paths. Use the
+frame’s tube for a numbered fire band so the hot core, outline and fringe
+reach the correct layers. Replay a fast reversal past the turn, then a
+switch to the HUD. A straight motion test never visits this branch.
+
 ## 2026-12-29 — Custom drag targets
 
 Use the direct Accessibility hit. A parent can contain a button, a scroll view

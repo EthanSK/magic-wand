@@ -226,7 +226,7 @@ export const graphGuides={
   'hud-right-click':["Was the HUD already open?","Double-click the HUD key. With the HUD closed, this sends a right-click. With it open, this closes it."],
   'screenshot':["Three clicks for a screenshot","Click three times. Look for the Mac’s selection crosshair."],
   'hud-colours':["Compare the menu colours","Open the Wand menu. See which key opened it and compare the highlight with the original palette."],
-  'resume-hud':['Choose again','Release over Copy and Paste. Off keeps it selected. On lets you point at another item.'],
+  'resume-hud':['Choose again','Change chats and let go. Off keeps you on Chat selection. On lets you point elsewhere when you touch the pad again.'],
   'parked-hud':["Aim after letting go","Release in the centre and touch the pad. With this off, move the desktop pointer. With it on, move the highlight and click to select."],
   'held-hud-pointer':["Pointer movement with the HUD open","Hold the HUD button and touch the pad. Watch the pointer and the selector separately."],
   'scroll-latch':["Scroll speed after you stop moving","Start scrolling. Hold the button and stop your hand. Check whether the scroll target stays above zero."],

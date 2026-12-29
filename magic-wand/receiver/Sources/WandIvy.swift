@@ -43,16 +43,26 @@ final class WandIvy {
     func clear() {
         guard shown else { return }
         garden.isHidden = true
-        bark.path = nil
-        tendril.path = nil
+        clearStem()
         while visible > 0 { visible -= 1; shoots[visible].isHidden = true }
-        anchor = nil
-        anchorLength = 0
-        lastTime = nil
         shown = false
     }
 
-    private func sprout(_ i: Int, at point: CGPoint, angle: CGFloat, width: CGFloat, amount: CGFloat) {
+    private func clearStem() {
+        bark.path = nil
+        tendril.path = nil
+        anchor = nil
+        anchorLength = 0
+        lastTime = nil
+    }
+
+    struct Airborne {
+        let point: CGPoint
+        let age, span, phase, size: CGFloat
+    }
+
+    private func sprout(_ i: Int, at point: CGPoint, angle: CGFloat, width: CGFloat, amount: CGFloat,
+                        fold: CGFloat = 1, opacity: Float = 1) {
         guard visible < capacity, amount > 0.025 else { return }
         if visible == shoots.count {
             let sprite = CALayer()
@@ -74,9 +84,9 @@ final class WandIvy {
         if leaf.position != point { leaf.position = point }
         let extent = width * amount
         let u = cos(angle) * extent, v = sin(angle) * extent
-        let pose = CGAffineTransform(a: -v, b: u, c: u, d: v, tx: 0, ty: 0)
+        let pose = CGAffineTransform(a: -v * fold, b: u * fold, c: u, d: v, tx: 0, ty: 0)
         if leaf.affineTransform() != pose { leaf.setAffineTransform(pose) }
-        let alpha = Float(min(1, 1.8 * amount))
+        let alpha = Float(min(1, 1.8 * amount)) * opacity
         if leaf.opacity != alpha { leaf.opacity = alpha }
         if leaf.isHidden { leaf.isHidden = false }
     }
@@ -84,9 +94,31 @@ final class WandIvy {
     /// Oldest to newest, in the same coordinates as the coloured ribbons.
     /// Corners come from the trail's existing turn detector. The caller already
     /// disables implicit animations in its transaction for each painted frame.
-    func show(points: [CGPoint], turn: [CGPoint], time: Double, below: CALayer, scale: CGFloat) {
-        guard atlas != nil, let world = below.superlayer, points.count > 1,
-              let head = points.last, time.isFinite else { clear(); return }
+    func show(points: [CGPoint], turn: [CGPoint], time: Double, below: CALayer, scale: CGFloat,
+              falling: [Airborne] = []) {
+        guard atlas != nil, let world = below.superlayer, time.isFinite,
+              points.count > 1 || !falling.isEmpty else { clear(); return }
+        if garden.superlayer !== world { world.insertSublayer(garden, below: below) }
+        if !shown { garden.isHidden = false; shown = true }
+        if bark.contentsScale != scale { bark.contentsScale = scale; tendril.contentsScale = scale }
+        let oldCount = visible
+        visible = 0
+        // Ethan likes the turn shedding ivy. Keep the same leaf and stem root
+        // as it banks, even after the vine has gone. No extra animation clock.
+        for f in falling {
+            let bank = f.phase + f.age * (5.4 + 0.42 * f.phase)
+            let pitch = 0.38 + 0.62 * abs(cos(bank))
+            let angle = f.phase + 0.68 * sin(bank) + 1.55 * f.age
+            let fade = min(1, max(0, (1 - f.age / f.span) * 3.5))
+            sprout(f.phase > .pi ? 1 : 0, at: f.point, angle: angle,
+                   width: f.size, amount: min(1, f.age * 24), fold: pitch, opacity: Float(fade * fade * (3 - 2 * fade)))
+        }
+        defer {
+            if visible < oldCount {
+                for i in visible..<oldCount { shoots[i].isHidden = true }
+            }
+        }
+        guard points.count > 1, let head = points.last else { clearStem(); return }
         let first = max(0, points.count - 160)
         let end = points.count - 1
         var length: CGFloat = 0
@@ -107,15 +139,10 @@ final class WandIvy {
             if continued && origin == nil && p == anchor { origin = anchorLength + length }
             start = i
         }
-        guard length > 6 else { clear(); return }
+        guard length > 6 else { clearStem(); return }
         anchorLength = origin ?? length
         anchor = head
         lastTime = time
-        if garden.superlayer !== world { world.insertSublayer(garden, below: below) }
-        if !shown { garden.isHidden = false; shown = true }
-        if bark.contentsScale != scale { bark.contentsScale = scale; tendril.contentsScale = scale }
-        let oldCount = visible
-        visible = 0
         let stem = CGMutablePath(), thread = CGMutablePath()
         stem.move(to: points[start])
         thread.move(to: points[start])
@@ -161,9 +188,6 @@ final class WandIvy {
             let amount = min(1, (travel-18)/24)
             sprout(0, at: pivot, angle: angle, width: 26, amount: amount)
             sprout(1, at: pivot, angle: angle+1.93, width: 18, amount: amount)
-        }
-        if visible < oldCount {
-            for i in visible..<oldCount { shoots[i].isHidden = true }
         }
         bark.path = stem
         tendril.path = thread

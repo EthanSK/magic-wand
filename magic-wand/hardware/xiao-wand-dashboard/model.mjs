@@ -314,7 +314,7 @@ const experiments={
   'stillness':'Try aiming at two tiny buttons. Holding still should look steadier, but a tiny correction may be harder. Turn this off to compare.',
   filtering:'Move slowly along a line. The filter softens sideways wobble but may soften a turn too. Turn this off to compare.',
   'hud-colours':'Open the same menu over a dark and a light window. If a label is harder to read, turn this off for the original colours.',
-  'resume-hud':'Try Copy and Paste. On lets you point elsewhere immediately. Turn this off to keep it selected for another adjustment.',
+  'resume-hud':'Try changing chats with this off. Release and bring the Wand back. Hold again to change chats or tap to choose another item.',
   'parked-hud':'Hold the HUD key and release in the centre. On gives the pad and mouse click to the menu. Turn this off to use the desktop pointer.',
   'drop-guard':'Tap or lift your thumb. The Wand ignores small bumps, which may also hide a tiny correction. Turn this off to compare.',
   jolt:'Try three taps on a word. Then tap, hold the next press and move far enough to select text.',
@@ -360,6 +360,8 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798508212,'pointer-trail','Turn sharply while recording to send a loop of fire past the sparks. Choose V15 for sparks alone.'],
+  [1798508211,'cinematic-spells','Keep casting with the HUD open to watch a herd cross the river at sunset. V3 keeps the forest throughout the opening.'],
   [1798505373,'header-drag','You can drag a custom header in apps that mark it for the Wand. The buttons beside it still work.'],
   [1798502783,'notification-drag','A single press and a short sideways flick now drag the banner. V5 sends a swipe without moving the pointer.'],
   [1798505357,'pointer-trail','Touch the pad for a spark and keep aiming with a small flame. Choose V14 to hide the flame on contact.'],
@@ -518,13 +520,16 @@ const purposes=Object.freeze({
   "relative-brake":"A fixed speed made it too hard to reverse a slow scroll. A pause could also make a gentle return reverse it unexpectedly.",
   "scroll-brake": "You wanted to ease off a fast scroll without the page suddenly going the other way. The earlier speed control only slowed down after a pause and another stroke in the same direction.",
   "direct-scroll": "A flick is handy on long pages. For a small adjustment, you may want the page to stop the moment your hand stops.",
-  "resume-hud": "You can keep Copy and Paste selected for another adjustment, or move straight to the next item.",
+  "resume-hud": "Keep a control selected if you use it several times in a row. After Copy or Paste, you can aim straight at Enter.",
   "parked-hud": "When the menu stays open, choose whether the touchpad and mouse button control the desktop or the menu.",
   "hud-colours": "You can compare the new menu colours with the original ones while keeping all the buttons and gestures the same.",
   "drop-guard": "Lifting your thumb after a drag could nudge the pointer up. Pressing down to click could knock it the other way."
 });
 // Dated choices and trials are context, never a source of defaults or
 // effective state. Only the native controller can supply those values.
+// “Previous contradiction” belongs to a pair of requests, not to a changed
+// default. Keep the dated wording here for both the switch and the badge.
+const changeOfMind=(before,after,qualification)=>({before,after,qualification});
 const decisionHistory=Object.freeze({
   'live-voice':['27 Dec 2026 · You asked for an optional link to the recording volume in Agent Flow.'],
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
@@ -533,20 +538,22 @@ const decisionHistory=Object.freeze({
   'flow-circling':['29 Dec 2026 · You wanted the larger area to replace the first screenshot when you widen a loop.', '29 Dec 2026 · Circle something during a recording to add one screenshot. Your screenshot buttons still work at any time.'],
   'recording-preview':['29 Dec 2026 · Starts on so you can try different trails while talking about them. Your recording and the light on your Wand stay the same.'],
   'spell-stats':['29 Dec 2026 · A line spell or the first turns of a circle can show the figures too.','27 Dec 2026 · Off by default. Show the frame rate, timing and Receiver CPU in a corner while casting.'],
-  'cinematic-spells':['29 Dec 2026 · You liked the story and wanted something different after the black hole. The storm also moves on sooner.', '28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
+  'cinematic-spells':['29 Dec 2026 · You wanted to see elephants and other animals on safari as you cast with the HUD open.', '29 Dec 2026 · You liked the story and wanted something different after the black hole. The storm also moves on sooner.', '28 Dec 2026 · You wanted a different world to form as you keep circling beyond the white room.', '27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · Magic Trail now lights all three worlds. Choose V10 for the original fire spell and simpler storm and forest.','27 Dec 2026 · First released switched off. Give the sun, planets and clouds of dust more depth while you cast.'],
   'nature-trail':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See the same green vines on the wheel and the trail.'],
   'trail-transitions':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. See a change of mode even when the pointer is still.'],
   'landing-aim':['27 Dec 2026 · Off by default again. You noticed the pointer slowed down too quickly.','27 Dec 2026 · Moved to Main and switched on for a trial.','27 Dec 2026 · First released switched off. You wanted smaller steps as you slow down at the end of a move.'],
   'nearest-hud':['27 Dec 2026 · You found the first choice easier and more decisive with the nearest item. Keep it on by default. Turn it off to compare the earlier rule at the same sensitivity.'],
   'smooth-hud':['27 Dec 2026 · You asked for a smoother highlight with the same selection behaviour. Off by default.'],
-  'held-shortcuts':['27 Dec 2026 · Restored slow presses in either order. The 80 ms limit made screenshots too hard when you held the mouse button first.','27 Dec 2026 · You wanted to switch from Home to Current app or start a screenshot even after a long hold.'],
+  'held-shortcuts':[changeOfMind(
+    '27 Dec 2026 · You asked for a short window when you pressed the mouse button first.',
+    '27 Dec 2026 · The 80 ms limit made screenshots too hard. You asked to restore slow presses in either order. Keep the first button down until you press the second.'),'27 Dec 2026 · You wanted to switch from Home to Current app or start a screenshot even after a long hold.'],
   'ink-exit':['27 Dec 2026 · Moving your hand could turn both taps into short pen marks. A quick pair now closes the page.','27 Dec 2026 · You asked for a double-click on the HUD button to close Draw to Text.'],
   'ink-history':['26 Dec 2026 · You wanted to keep just the last few attempts for debugging and clear older ones automatically.'],
   'ink-screenshot':['26 Dec 2026 · You wanted screenshot shortcuts to work during Draw to Text.'],
   'ink-reader':['27 Dec 2026 · A whole page could come back as just the first word. Check the preview before submitting.','26 Dec 2026 · The first reader failed on a test word. The second reader is a trial.'],
   'free-aim':['27 Dec 2026 · Tiny movements were stopping mid-turn. Once you start moving, less motion keeps the pointer going.','26 Dec 2026 · A slow curve could stop partway through. You wanted fine aim to follow your hand around the bend.', "26 Dec 2026 · On for trials. You wanted to steer around a small target without adding back movement in the old direction."],
   'move-hud':['26 Dec 2026 · Holding a card could scroll instead. You wanted both the first and second press to let you move it.', "25 Dec 2026 · On. Drag the menu out of the way and double-click to reset it."],
-  'pointer-trail':['29 Dec 2026 · You wanted a little spark when you touch the pad and the small flame to stay visible as you aim.', '28 Dec 2026 · You wanted a smaller flame that follows the wind and leaves text clear. Sharp blue peaks settle quickly behind the pointer.', '28 Dec 2026 · You wanted the flame above the pointer to lean with the wind as you move.','27 Dec 2026 · Scroll particles used to start beside the pointer and stay blue in every mode.','27 Dec 2026 · You wanted to see when a double or triple click registered, before you finish dragging.', '27 Dec 2026 · You wanted each circle to keep changing the scene, and light to shoot past a turn even without a spell.', '26 Dec 2026 · Rough circles lost their charge. You wanted them to keep building and quick sweeps to light up the line you drew.', '26 Dec 2026 · You wanted fire to look different from the blue streams. Lift your thumb for flames and touch the pad to keep the tip clear.', '26 Dec 2026 · You saw fire on your regular mouse. Recording now turns a moving Wand trail red and the fire fades when you stop.', '26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
+  'pointer-trail':['29 Dec 2026 · You wanted leaves to float down and flames to curl at sharp turns. Brief crossings keep your place in the story.', '29 Dec 2026 · You wanted a little spark when you touch the pad and the small flame to stay visible as you aim.', '28 Dec 2026 · You wanted a smaller flame that follows the wind and leaves text clear. Sharp blue peaks settle quickly behind the pointer.', '28 Dec 2026 · You wanted the flame above the pointer to lean with the wind as you move.','27 Dec 2026 · Scroll particles used to start beside the pointer and stay blue in every mode.','27 Dec 2026 · You wanted to see when a double or triple click registered, before you finish dragging.', '27 Dec 2026 · You wanted each circle to keep changing the scene, and light to shoot past a turn even without a spell.', '26 Dec 2026 · Rough circles lost their charge. You wanted them to keep building and quick sweeps to light up the line you drew.', '26 Dec 2026 · You wanted fire to look different from the blue streams. Lift your thumb for flames and touch the pad to keep the tip clear.', '26 Dec 2026 · You saw fire on your regular mouse. Recording now turns a moving Wand trail red and the fire fades when you stop.', '26 Dec 2026 · Kept the blue with a hint more purple. You wanted the trail itself to grow around your circles instead of cycling through shapes.', '25 Dec 2026 · Kept a deeper blue for pointing. Recording now has its own red trail so you can tell the two apart.', '25 Dec 2026 · Kept precise aim clear and lowered the speed needed to leave a trail.', '25 Dec 2026 · On. A single streak missed the effect in the Debug sky. Fast sweeps now leave several streams with small bursts of light.'],
   'press-point':['25 Dec 2026 · On. Remember the press position and wait for release so a scroll or shortcut cannot accidentally click the app.'],
   "smoothing": [
     "29 Oct 2026 · Approved smoothing to steady jagged pointer movement.",
@@ -731,8 +738,12 @@ const decisionHistory=Object.freeze({
     "25 Dec 2026 · At a crawl, the page moved in jumps. Keep easing back to go smoothly through a stop without a flick."],
   "scroll-brake": ["24 Dec 2026 · A gentle return could reverse the page after a pause. You wanted only a deliberate flick to reverse it while you keep holding.", "24 Dec 2026 · On by default. You asked for a gentle return to slow a fast page while a deliberate flick still reverses it."],
   "direct-scroll": ["24 Dec 2026 · Started off. You like scrolling while holding still and wanted to try controlling the distance by hand."],
-  "resume-hud": ["24 Dec 2026 · Started on so you can keep choosing after using an up or down control.",
-    "24 Dec 2026 · You confirmed Copy and Paste stayed selected with this off. It now starts off in More."],
+  "resume-hud": [
+    changeOfMind("24 Dec 2026 · You chose to stay on Copy and Paste after letting go.",
+      "29 Dec 2026 · After Copy or Paste, aim straight at Enter. You usually want to send what you pasted. Other items can stay selected for repeat actions."),
+    changeOfMind("24 Dec 2026 · You wanted to move straight to another item after adjusting up or down.",
+      "29 Dec 2026 · With this off, stay on Chat selection whether you hold the HUD open or leave it open. Tap the HUD button to leave it.",
+      "Possible conflict. Your earlier example was Copy and Paste. You didn’t mention Chat selection specifically.")],
   "parked-hud": [
     "23 Dec 2026 · Chose to keep it on. After a long hold and release, touching the pad should move only the selector.",
     "24 Dec 2026 · Left on and moved to More.",
@@ -810,10 +821,20 @@ export function resetHint(settings,flags){
     'Temporary choices live in the Receiver. They apply to every Debug window and survive a page reload. Reset or a normal Receiver restart clears them. Your pinned order stays in this browser.'];
 }
 
+function decisionLines(id){
+  return decisionHistory[id]?.flatMap(entry=>typeof entry==='string'?[entry]:[entry.after,entry.before,entry.qualification].filter(Boolean))??['No earlier decision recorded.'];
+}
+
+function contradictionHint(id){
+  const revisions=decisionHistory[id]?.filter(entry=>typeof entry!=='string');
+  if(!revisions?.length)return null;
+  return ['Previous contradiction',...revisions.flatMap(({before,after,qualification})=>[qualification,before,after].filter(Boolean))];
+}
+
 export function switchHint(flag){
   const choice=flag.selected===true?'On':flag.selected===false?'Off':'Waiting for the receiver';
   return [flag.name+' · '+choice,'The outline keeps the graph live. Only the switch changes this setting.',flag.id==='bedtime-trail'&&flag.processingPath,flag.reason,flag.sessionOnly?'This change lasts until you reset the session or restart the Receiver.':'',
-    'Decision history',...(decisionHistory[flag.id]??['No earlier decision recorded.'])].filter(Boolean);
+    'Decision history',...decisionLines(flag.id)].filter(Boolean);
 }
 
 export function featureHint(flag){
@@ -838,7 +859,7 @@ export const FEATURE_PROCESSING_PATHS = {
   'agentFlowCircling':'While the mic is recording in Agent Flow, go round the same area about two and a half times. Rough loops and squares count. A green outline and “Screenshot taken” confirm the capture. Keep going in a much bigger loop to replace it, or circle another subject to add one. Small changes won’t add copies. Pause to stop automatic captures. Wand Receiver needs Screen Recording access. The screenshot buttons still work separately.',
   'recordingPreview':'Turn on Magic Trail and the recording fire in Agent Flow. During a recording, use the bolt, flame or leaf beside the recorder controls. Only the trail changes. Click the same button again to return to Auto. A new recording always starts on Auto.',
   'spellStats':'Cast a spell to see trail frames per second, average preparation time, the longest frame gap and gaps over 25 ms. Receiver CPU includes all its work and can exceed one core. Metal shows its own frame rate and the last measured GPU time. These figures don’t measure display delay.',
-  'cinematicSpells':'With Magic Trail on Latest, change direction quickly for a few seconds to build a storm, a solar system while recording or a forest with the HUD open. Keep going for changing landscapes, crystals and waves. Without Metal, the trail still lights up. Choose Cinematic spells V2 for the earlier worlds.',
+  'cinematicSpells':'With Magic Trail on Latest, change direction quickly for a few seconds to build a storm, a solar system while recording or a forest with the HUD open. In the forest, keep casting to see elephants, giraffes and antelopes crossing the river. V3 keeps the earlier forest. Keep going for changing landscapes, crystals and waves. Without Metal, the trail still lights up. Choose Cinematic spells V2 for the earlier worlds.',
   'natureTrail':'The Receiver grows leaves on the trail. Agentic Mouse draws ivy around the HUD. The cards keep their usual positions.',
   'trailTransitions':'The new colour starts straight away. The old light breaks into sparks or leaves. This has no effect on when buttons work.',
   "landingAim":"As your hand slows after a faster move, the pointer travels less with each small turn. It uses your speed, so it works anywhere on screen. Starting slowly feels the same. It never waits or adds back earlier movement.",
@@ -877,7 +898,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "freeAimCorrections":"With Holding still detection on, start moving and trace a slow curve. A smaller movement keeps the pointer going once you start. You can turn back without returning to the original direction. If the pointer moves when you hold still, try the previous version.",
   "slowAimRecovery":"Holding still detection can mistake the first part of a slow move for shake. Turn this on to add back up to 8 points as you keep moving in that direction. Leave it off for small corrections near a target. Holding still detection can still filter sideways shake either way. Turning this on switches off Fine aim in any direction.",
   "movableHUD":"Drag a card with the Wand or mouse. The menu remembers where you put it. Double-click without moving to reset on release. Off lets clicks pass through to the app behind it.",
-  "pointerTrail":"Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. Drag for a stronger trail. After a sweep the light spreads along the path. Quick changes of direction build a storm, a solar system while recording or a forest with the HUD open. The HUD takes priority. Shake the Wand back and forth to send light past each turn. Scrolling sends out ripples. While recording, the trail turns red. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens along the trail. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
+  "pointerTrail":"Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. Drag for a stronger trail. After a sweep the light spreads along the path. Quick changes of direction build a storm, a solar system while recording or a forest with the HUD open. The HUD takes priority. A brief figure eight during a spell keeps your place in the story. Shake the Wand back and forth to send light past each turn. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. With Realivy mode on, a sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens along the trail. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
   "relativeScrollBrake": "On by default when Ease back to slow down is on. Speed up on the way back to reverse quickly. The Wand compares your movement with your first stroke, even after a pause. On Latest, a steady rise towards that speed can turn the page a little sooner. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
@@ -902,7 +923,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "screenshotTripleClick": "Off frees the third click for text selection. You can still use the HUD for screenshots.",
   "pointerDuringHUD": "On lets you move the pointer while holding a HUD key. After you release it, Touch and click in the open HUD decides what the pad controls.",
   "hudColours": "The original colours are on by default. Turn this on to try a different palette in either menu. Your controls and the light on the Wand stay the same.",
-  "resumeHUDSelection": "Off keeps an adjustment such as Copy and Paste selected when you release the HUD key. Tap the HUD key to leave it. On lets you point at another item straight away.",
+  "resumeHUDSelection": "Off keeps the chat control selected when you let go. Hold again to change chats or tap the HUD button to choose another item. On lets you choose another item when you touch the pad again. After Copy or Paste, you can point straight at Enter either way.",
   "parkedHUDTouch": "Hold either HUD key and release in the centre. Off uses the HUD key to select or double-click to close. Touch the pad to move the desktop pointer and click as usual. On keeps the pointer still and uses the pad and mouse button to control the menu.",
   "sustainedScroll": "Off scrolls only as you move. The Wand still checks direction and sets how far to scroll. It does not send raw finger movements to a trackpad.",
   "fractionalPointer": "Off drops the fraction left after each movement. Very small moves can disappear.",
@@ -1021,10 +1042,10 @@ export function receiverFeatures(actions,ageMs=0){
     const reason=!available?'Waiting for the receiver':!live?'Applies when the Wand connects.':!setting?'Fixed mounting direction for this wand.':!control?.sessionSupported?.includes(setting)?'Needs receiver session controls':
       !sense&&inactive?'This feature needs a Sense Wand.':
       !direct&&directControls.includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
-      id==='recording-preview'&&inactive?'Turn on Magic Trail and choose Latest or V9 to V14.':
+      id==='recording-preview'&&inactive?'Turn on Magic Trail and choose Latest or V9 to V15.':
       id==='bedtime-trail'&&inactive?(noTrail?'Turn on Magic Trail.':'Set your bedtime and wake-up time in Agent Flow Settings.'):
-      id==='spell-stats'&&inactive?'Turn on Magic Trail and choose Latest, V9, V10, V11, V12, V13 or V14 to cast spells.':
-      ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose Latest, V10, V11, V12, V13 or V14.':
+      id==='spell-stats'&&inactive?'Turn on Magic Trail and choose Latest, V9, V10, V11, V12, V13, V14 or V15 to cast spells.':
+      ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose Latest, V10, V11, V12, V13, V14 or V15.':
       id==='landing-aim'&&inactive?(facts.pointerFiltering||control.values?.pointerFiltering?'Turn off Pointer filtering to use the direct pointer controls.':'Turn on Speed response first.'):
       id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
       id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
@@ -1054,7 +1075,7 @@ export function receiverFeatures(actions,ageMs=0){
       playback&&['catchup','output-interpolation'].includes(id)?'Inactive while Play back late movement is on':(control.sessionSelectable?.includes(setting)?undefined:control.unavailable?.[setting])??(inactive?'Inactive in this control setup':'');
     const bad=BAD_REASONS[setting],good=GOOD_REASONS[setting];
     const delay=timingFor(setting,state==='on',control?.values);
-    return {id,impact:flagImpact(id),scrollPeers:scrollPeers[id],name:label,label:bad?'(Bad) '+label:good?'(Good) '+label:label,bad,good,delay,diagnostic:diagnosticHelp[id],experiment:experimentHelp(id,label,note),accessibility:accessibility[id],state,processingPath:[FEATURE_PROCESSING_PATHS[setting],touch&&({
+    return {id,contradiction:contradictionHint(id),impact:flagImpact(id),scrollPeers:scrollPeers[id],name:label,label:bad?'(Bad) '+label:good?'(Good) '+label:label,bad,good,delay,diagnostic:diagnosticHelp[id],experiment:experimentHelp(id,label,note),accessibility:accessibility[id],state,processingPath:[FEATURE_PROCESSING_PATHS[setting],touch&&({
       scroll:'The pointer stays put until you touch the pad again. If you hold the pad instead, the pointer follows as soon as you let go. Over a title bar or slider, the same hold drags.',
       drag:'Keep your thumb on the pad while you select text so the pointer can move.',
       'pad-free-double':'Try two clicks on the black strip just above the pad.',
@@ -1089,7 +1110,7 @@ export function receiverFeatures(actions,ageMs=0){
       (aim.legacy?(Number.isFinite(aim.early)?' · From rest contact '+aim.early.toFixed(1)+' pt':' · No separate rest signal'): ' · One switch signal')+' · Less movement is better.';
   const trailPreview=facts?.settings?.values?.pointerTrailVersion||0;
   const noTrail=!sense||facts?.settings?.values?.pointerTrail!==true;
-  const noStoryOptions=noTrail||![0,10,11,12,13,14].includes(trailPreview);
+  const noStoryOptions=noTrail||![0,10,11,12,13,14,15].includes(trailPreview);
   const flags=[
     flag('pointer-trail','Magic Trail',facts?.settings?.values?.pointerTrail,'Sweep the Wand to leave streams of light. Slow down to aim without a trail.',!sense),
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
@@ -1130,13 +1151,13 @@ export function receiverFeatures(actions,ageMs=0){
     flag('smoothing','Pointer smoothing',sense?facts.directPointerSmoothing:undefined,'Averages the whole movement. The pointer can follow a little behind your hand. Turning on Pointer filtering replaces this setting.',!direct),
     flag('output-interpolation','Output-rate smoothing',sense?facts.pointerOutputInterpolation:undefined,'Splits each movement into smaller steps. The pointer can feel a little behind.',!direct||playback),
     flag('flow-circling','Agent Flow circling',facts?.settings?.values?.agentFlowCircling,'Loop around a subject to add a screenshot while recording in Agent Flow.', !sense),
-    flag('recording-preview','Preview trails in Agent Flow',facts?.settings?.values?.recordingPreview,'Try electricity, fire or nature while recording. Click again for Auto.',noTrail||![0,9,10,11,12,13,14].includes(trailPreview)),
+    flag('recording-preview','Preview trails in Agent Flow',facts?.settings?.values?.recordingPreview,'Try electricity, fire or nature while recording. Click again for Auto.',noTrail||![0,9,10,11,12,13,14,15].includes(trailPreview)),
     flag('bedtime-trail','It’s your bedtime',facts?.settings?.values?.bedtimeTrail,
       facts?.settings?.values?.bedtimeTrail===true&&Number.isInteger(facts?.bedtimeTrailPercent)
         ? 'Magic Trail is at '+facts.bedtimeTrailPercent+'% of your usual brightness.'
         : 'Let Magic Trail dim as bedtime approaches.',
       noTrail||facts?.settings?.values?.bedtimeTrail===true&&!Number.isInteger(facts?.bedtimeTrailPercent)),
-    flag('spell-stats','Show spell stats',facts?.settings?.values?.spellStats,'See the frame rate and timing in a corner during a spell, including short sweeps.',noTrail||![0,9,10,11,12,13,14].includes(trailPreview)),
+    flag('spell-stats','Show spell stats',facts?.settings?.values?.spellStats,'See the frame rate and timing in a corner during a spell, including short sweeps.',noTrail||![0,9,10,11,12,13,14,15].includes(trailPreview)),
     flag('outer-levels','Beyond the white room',facts?.settings?.values?.outerLevels,'Hold still in the Debug sky to travel beyond the white room. Move to play where you are.',!sense),
     flag('cinematic-spells','Cinematic spells',facts?.settings?.values?.cinematicSpells,'Change direction quickly for a few seconds to summon a storm. Record for a solar system or open the HUD for a forest.',noStoryOptions),
     flag('nature-trail','Realivy mode',facts?.settings?.values?.natureTrail,'Open the HUD and move the Wand to grow ivy along its path and around the wheel.',noStoryOptions),
@@ -1155,7 +1176,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('rotation','Rotation compensation',facts?.options?.orientationCompensation,'Keeps movement upright when you roll your wrist.'),
     flag('touch','Touch to move',touch,'Rest your thumb on the pad to move the pointer. Lift it to stop. Press the black strip above it to click without moving the pointer.'),
     flag('hud-colours','HUD colours',facts?.settings?.values?.hudColours,'Compare the new menu colours with the original palette.'),
-    flag('resume-hud','Keep choosing after an adjustment',facts?.settings?.values?.resumeHUDSelection,'Off keeps Copy and Paste selected. On lets you aim at another item as soon as you let go.',!sense),
+    flag('resume-hud','Keep choosing after an adjustment',facts?.settings?.values?.resumeHUDSelection,'Off keeps you on Chat selection. On lets you aim again on touch. After Copy or Paste, aim straight at Enter either way.',!sense),
     flag('parked-hud','Touch and click in the open HUD',facts?.settings?.values?.parkedHUDTouch,'Off keeps your mouse working normally. On lets you aim and click in the menu while the pointer stays still.',!sense),
     flag('hud-touch','Touch to aim HUD',sense?(facts.touchToAimHUD??touch):undefined,'Touch the pad to move the HUD selection.'),
     flag('drag',dragLabel,native,!live?'Allows normal dragging when connected. The live wand reports which hold gesture applies.':contextual?'Click once, then hold the second press and drag to select text. On a window title or resize edge, hold once and drag.':'Hold to drag. Release to drop.'),
@@ -1200,6 +1221,8 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='pointer-trail'&&value===15)row.processingPath='V15 keeps the sparks at each turn and the small flame while you aim. '+row.processingPath;
+    if(row.id==='cinematic-spells'&&value===3)row.processingPath='V3 keeps the forest and the changing worlds without the safari. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===14)row.processingPath='V14 hides the small flame during contact. Quick changes of direction cast spells. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===13)row.processingPath='V13 casts spells with circles and figure eights. '+row.processingPath;
     if(row.id==='cinematic-spells'&&value===2)row.processingPath='V2 keeps the earlier worlds after the white room. '+row.processingPath;

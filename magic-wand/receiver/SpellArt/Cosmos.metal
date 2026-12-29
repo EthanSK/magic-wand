@@ -780,6 +780,205 @@ float3 wandNatureSky(float2 p, float lap, float t, float seed, float turn, float
     return result*(1.f-.61f*smoothstep(.71f,1.f,length(p)));
 }
 
+// Ethan's safari. The river runs through the same portal as the rain forest.
+// A slow-moving camera follows a family across the floodplain. Feet plant on
+// alternate beats. At the shoreline the same silhouettes reflect in the ripples.
+// All distances below are in local animal coordinates. +Y points towards the sky.
+static float floodLimb(float2 q,float2 a,float2 b,float base,float tip) {
+    float2 v=b-a;
+    float f=saturate(dot(q-a,v)/max(dot(v,v),1e-6f));
+    return length(q-a-f*v)-mix(base,tip,f);
+}
+static float floodOval(float2 p,float x,float y,float w,float h,float lean=0.f) {
+    float2 q=p-float2(x,y);
+    q.y+=lean*q.x;
+    return (length(q/float2(w,h))-1.f)*min(w,h);
+}
+static float floodLegs(float2 q,float step,float len,float stride,float breadth,float width,float rake) {
+    float d=10.f;
+    for(int i=0;i<4;i++) {
+        float side=(i&1) ? -1.f:1.f;
+        float angle=step+float(i&1)*3.141593f+float(i>>1)*1.73f;
+        float swing=sin(angle);
+        float lift=max(0.f,-cos(angle));
+        float x=side*breadth;
+        float2 hip=float2(x,len+side*rake);
+        float2 toe=float2(x+swing*stride,lift*lift*stride*.43f+width*.6f);
+        float2 knee=mix(hip,toe,.54f)+float2(side*(.035f+lift*.19f)*len,0);
+        d=min(d,floodLimb(q,hip,knee,width*1.54f,width*.95f));
+        d=min(d,floodLimb(q,knee,toe,width*.95f,width*.74f));
+        d=min(d,floodOval(q,toe.x+width*.2f,toe.y,width,width*.62f));
+    }
+    return d;
+}
+static float floodElephant(float2 q,float walk,float size) {
+    float phase=walk*2.65f;
+    float d=floodLegs(q,phase,.51f,.115f,.292f,.071f,0.f);
+    q.y-=.012f*cos(phase*2.f);
+    float2 root=float2(-.48f,.71f);
+    float2 tail=float2(-.55f-.053f*sin(phase),.275f);
+    d=min(d,floodLimb(q,root,tail,.018f,.006f));
+    d=min(d,floodLimb(q,tail,tail+float2(-.021f,-.079f),.018f,.01f));
+    d=min(d,floodOval(q,-.24f,.637f,.277f,.306f));
+    d=min(d,floodOval(q,.045f,.642f,.436f,.322f));
+    d=min(d,floodOval(q,.257f,.669f,.22f,.299f));
+    float2 h=q-float2(.474f,.714f+.016f*sin(phase));
+    d=min(d,floodOval(h,.023f,.006f,.18f,.216f,.18f));
+    d=min(d,floodOval(h,.14f,.015f,.084f,.123f));
+    float ear=floodOval(h,-.135f+.02f*sin(walk),.014f,.155f,.25f,-.32f);
+    d=min(d,ear);
+    // Root follows the skull. Successive sections respond later, with a
+    // curled tip. A calf has no tusks and a relatively shorter trunk.
+    float2 a=float2(.156f,.036f);
+    float sway=sin(walk*1.94f);
+    for(int i=1;i<=7;i++) {
+        float z=float(i)/7.f;
+        float bend=.17f+.24f*sway+.35f*sin(walk*1.94f-z*2.8f)*z+1.59f*z*z*z*z;
+        float2 b=a+float2(sin(bend),-cos(bend))*(size<.7f?.081f:.099f);
+        d=min(d,floodLimb(h,a,b,.067f-.045f*(z-1.f/7.f),.067f-.045f*z));
+        a=b;
+    }
+    if(size>.7f) {
+        float2 tusk=h-float2(.341f,.024f);
+        float ivory=abs(length(tusk)-.214f)-.007f+.026f*tusk.x;
+        if(tusk.y<-.112f && tusk.x<.178f) d=min(d,ivory);
+    }
+    return d;
+}
+static float floodBrowser(float2 q,float walk,bool tall) {
+    float d=floodLegs(q,walk*3.1f,.48f,.135f,.198f,.024f,.045f);
+    q.y-=.009f*cos(walk*6.2f);
+    d=min(d,floodOval(q,0,.563f,.257f,.121f,-.242f));
+    d=min(d,floodOval(q,-.166f,.524f,.101f,.119f));
+    float2 root=float2(.161f,.62f);
+    float lean=(tall?.31f:.51f)+.087f*sin(walk);
+    float2 head=root+float2(sin(lean),cos(lean))*(tall?.56f:.186f);
+    d=min(d,floodLimb(q,root,head,.084f,.031f));
+    d=min(d,floodOval(q-head,.043f,.002f,.096f,.048f,.33f));
+    d=min(d,floodLimb(q,head,head+float2(-.065f,.048f),.019f,.006f));
+    float2 horns=tall ? float2(.015f,.085f):float2(-.099f,.17f);
+    d=min(d,floodLimb(q,head,head+horns,.014f,.004f));
+    d=min(d,floodLimb(q,head+float2(.036f,0),head+horns+float2(.035f,-.005f),.012f,.004f));
+    float2 tail=float2(-.272f-.04f*sin(1.7f*walk),.297f);
+    d=min(d,floodLimb(q,float2(-.224f,.561f),tail,.012f,.003f));
+    return min(d,floodOval(q,tail.x,tail.y,.014f,.047f));
+}
+static float3 floodPlain(float2 p,float time,float seed,float turn,float px,float journey) {
+    float3 rand=orbitRandom(float2(seed*31.f,journey+18.f));
+    float t=time+.61f*seed;
+    float2 q=p;
+    q.x*=turn<0.f ? -1.f:1.f;
+    float sunX=.37f-.71f*rand.y;
+    float horizon=.277f;
+    bool lake=q.y>horizon;
+    float ripples=0.f;
+    if(lake) {
+        float depth=q.y-horizon;
+        ripples=gas(q*float2(4,69)-float2(.16f,-.79f)*t);
+        q.y=horizon-depth*.94f+(ripples-.5f)*(.02f+.24f*depth);
+        q.x+=(ripples-.5f)*.059f;
+    }
+    float2 sun=float2(sunX,-.205f-.13f*rand.x);
+    float dist=length(q-sun);
+    float day=saturate(.18f-q.y);
+    float3 haze=mix(float3(1.24f,.283f,.056f),float3(.8f,.253f,.104f),rand.x);
+    float3 zenith=mix(float3(.03f,.036f,.14f),float3(.019f,.116f,.207f),rand.z);
+    float3 c=mix(haze,zenith,smoothstep(.19f,1.04f,day));
+    float air=gas(float2(q.x*2.8f-t*.015f,q.y*8.2f)+seed*18.f);
+    float bright=exp(-dist*3.21f);
+    c+=float3(2.1f,.78f,.104f)*bright;
+    c+=float3(3.1f,1.84f,.86f)*(1.f-smoothstep(.139f,.139f+px,dist));
+    c*=.19f+.96f*smoothstep(.285f,.656f,air+.19f*bright);
+    c+=float3(.34f,.103f,.032f)*exp(-abs(air-.39f)*43.f)*bright;
+    // Three ridges seen through progressively less dust.
+    for(int i=0;i<3;i++) {
+        float z=float(i);
+        float ridge=gas(float2(q.x*(2.f+z)+t*.009f,23.f*seed+43.f*z));
+        float distant=dust(float2(192.f*q.x,z*26.f+seed));
+        float land=smoothstep(-px,px,q.y+.16f-.079f*z-(ridge-.36f)*.173f+.018f*distant);
+        c=mix(c,(.87f-.30f*z)*float3(.163f,.043f,.036f)+haze*(bright+.07f)*(.30f-.096f*z),land);
+    }
+    float flecks=gas(q*float2(6.f,44.f)+float2(t*.046f,seed));
+    c+=float3(.091f,.034f,.014f)*flecks*exp(-abs(q.y-.014f)*14.f);
+    float ridge=.069f+.018f*gas(q*float2(7,33))-.017f*dust(float2(q.x*233.f,seed));
+    c=mix(c,float3(.026f,.005f,.004f),smoothstep(ridge-px,ridge+px,q.y));
+    // Umbrella thorn over the bank. An articulated fork supports each canopy.
+    for(int j=0;j<2;j++) {
+        float scale=j==0?.63f:.27f;
+        float2 r=(q-float2(j==0?-.69f+.068f*rand.x:.766f,j==0?.148f:.103f))/scale;
+        r.y*=-1.f;
+        if(abs(r.x)>.91f || r.y<-.012f || r.y>.96f) continue;
+        float2 fork=float2(.02f,.34f);
+        float2 knot=float2(.061f,.21f);
+        float wood=min(floodLimb(r,float2(0,0),knot,.032f,.023f),floodLimb(r,knot,fork,.024f,.019f));
+        float leaf=10.f;
+        for(int i=0;i<7;i++){
+            float2 f=orbitRandom(float2(42.f*seed+float(i),float(j))).xy;
+            float2 end=float2(float(i)*.203f-.61f,.72f-abs(float(i)-3.f)*.064f+.12f*f.y);
+            float2 stem=mix(fork,knot,.88f*f.x);
+            float2 elbow=mix(stem,end,.62f)+float2(-.114f+f.x*.151f,-.103f+f.y*.21f);
+            wood=min(wood,floodLimb(r,stem,elbow,.018f,.008f));
+            wood=min(wood,floodLimb(r,elbow,end,.014f,.004f));
+            float2 limb=end+float2(f.x-.4f,f.y-.7f)*.23f;
+            wood=min(wood,floodLimb(r,elbow,limb,.008f,.002f));
+            leaf=min(leaf,floodOval(r,limb.x,limb.y,.123f,.064f));
+            leaf=min(leaf,floodOval(r,end.x,end.y,.242f,.065f+f.y*.061f));
+        }
+        leaf+=(gas(r*17.f+seed*6.f)-.46f)*.22f;
+        c=mix(c,j==0?float3(.009f,.003f,.004f):float3(.078f,.014f,.01f),1.f-smoothstep(-px,px,scale*min(wood,leaf)));
+    }
+    float road=gas(float2(4.f*q.x+seed,t*.034f));
+    float fine=dust(q*float2(287.f,14.f)+t*.11f);
+    float hill=.16f+.051f*(road-.51f)-.026f*fine;
+    float grass=smoothstep(-px,px,q.y-hill);
+    float kicked=gas(float2(q.x*7.f+t*.28f,q.y*33.f+seed));
+    c+=haze*(.23f+bright*1.51f)*kicked*exp(-abs(q.y-.129f)*16.f);
+    c=mix(c,float3(.013f,.004f,.006f)+haze*(.067f+.15f*bright)*fine*kicked,grass);
+    // The path through the river is longer than the aperture, so a new
+    // animal always enters behind the rim. Calves follow the adults.
+    float d=10.f;
+    float along=.275f*sin(.184f*t+seed*tau);
+    for(int j=0;j<7;j++) {
+        float i=float(j);
+        bool elephant=j<3, calf=j==1;
+        bool tall=j<5;
+        float size=elephant ? (calf?.185f:.342f) : (tall?.266f:.156f);
+        float x=elephant ? along+(j==0?.45f:(calf?.04f:-.31f)) : (seed+.32f)*2.62f-t*.044f-.385f*(i-3.f)-.68f;
+        x=x-3.14f*floor(x/3.14f+.5f);
+        float base=elephant?.237f:(tall?.089f:.132f);
+        float2 r=(float2(q.x-x,base-q.y))/size;
+        if(!elephant) r.x*=-1.f;
+        if(abs(r.x)>1.21f||r.y<-.085f||r.y>1.39f) continue;
+        float w=t*(.52f/size)*.36f+2.6f*i;
+        float body=elephant ? floodElephant(r,w,size/.342f) : floodBrowser(r,w,tall);
+        float edge=body*size;
+        if(elephant) d=min(d,edge);
+        else c=mix(c,float3(.019f,.0038f,.004f),1.f-smoothstep(-px,px,edge));
+    }
+    float3 shadow=float3(.0038f,.0017f,.003f);
+    c=mix(c,shadow,1.f-smoothstep(-px*.68f,px*.68f,d));
+    c+=haze*bright*.078f*exp(-abs(d-px)*1.28f/px);
+    // Wind moves the grass in little patches, leaving long sections still.
+    float blade=dust(float2((q.x+.012f*q.y*sin(q.x*6.f+t))*211.f,seed));
+    float bank=.233f+.024f*(road-.5f)+.024f*fine-.022f*blade;
+    c=mix(c,shadow+.013f*haze*bright*fine,smoothstep(-px,px,q.y-bank));
+    if(q.y<-.124f) {
+        for(int j=0;j<7;j++) {
+            float2 f=orbitRandom(float2(float(j),seed*34.f)).xy;
+            float2 a=q-float2(fract(t*.063f+f.x*.2f+seed)*2.28f-1.14f,f.y*.155f-.565f);
+            a.x=abs(a.x);
+            float beat=.012f*sin(t*5.f+f.y*tau);
+            float wing=floodLimb(a,float2(0,0),float2(.018f,beat-.005f),.0038f,.001f);
+            c=mix(c,shadow,1.f-smoothstep(-px,px,wing));
+        }
+    }
+    if(lake) {
+        c*=float3(.59f,.58f,.68f)*(.39f+.82f*ripples);
+        c+=float3(1.41f,.56f,.15f)*pow(saturate(ripples+.28f),8.f)*exp(-abs(q.x-sunX)*6.3f);
+    }
+    return c;
+}
+
 // V3. Ethan kept meeting the same black hole in different costumes. Move
 // the horizon, gravity, matter and even the number of light sources. Each
 // page inherits the previous light through a travelling refraction front.
@@ -978,6 +1177,9 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
     // Only the ring where two pictures meet pays for both. — Claude Opus 5.6
     // The same switch gives every cast its own seasons, skies and planets, in all three elements.
     float fresh=u[1].w>.5f ? 1.f : 0.f;
+    // Exposure uses the negative half of the reserved intensity lane
+    // only for the new nature journey. Earlier visual versions are exact.
+    bool wildlife=u[1].w<0.f && u[1].z>=4.f;
     float stageKey=u[1].z;
     int stage=int(stageKey)/4;
     float element=stageKey-float(4*stage);
@@ -986,7 +1188,12 @@ kernel void wandCosmos(texture2d<float> sun [[texture(0)]], texture2d<float> pla
     bool wild=fresh>0.f && element<=.5f;
     float cover=0;
     if(wild) cover=lap<11.f ? world.w : smoothstep(0.f,.34f,1.34f*smoothstep(18.3f,20.7f,lap)-r);
-    if(element>1.5f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3],fresh);
+    if(element>1.5f) {
+        float across=lap+.74f*p.x+.26f*sin(5.f*p.y);
+        float plain=wildlife ? smoothstep(6.f,8.f,across)*(1.f-smoothstep(19.f,22.f,across)) : 0.f;
+        if(plain<1.f) light=wandNatureSky(p,lap,t,seed,turn,px,world,u[3],fresh);
+        if(plain>0.f) light=mix(light,floodPlain(p,t,seed,turn,px,0.f),plain);
+    }
     else if(element>.5f) light=wandStormSky(p,lap,t,seed,turn,px,world,u[3],fresh);
     else if(cover<.999f) {
     if(world.w<1) {

@@ -1114,14 +1114,33 @@ function versionControl(container,getFlag,compact=false){
     describe(m);
   };
 }
+function contradictionBadge(flag){
+  const tag=document.createElement('button');
+  tag.type='button';tag.className='contradiction-badge';
+  tag.textContent=flag.contradiction[0];
+  tag.setAttribute('aria-label',tag.textContent+' · '+flag.name);
+  tag.setAttribute('aria-description',flag.contradiction.slice(1).join(' '));
+  bindFeatureHint(tag,()=>flag.contradiction,true);
+  return tag;
+}
 let dialogBinding;
 function dialogControl(node,header,close){
+  // Focus the heading when opening a dialog. Otherwise the first version
+  // picker can put its help over the neighbouring controls before any hover.
+  const heading=header.querySelector('h2');
+  heading.tabIndex=-1;heading.setAttribute('autofocus','');
+  cancelHover();hideFeatureHint();
   let button=header.querySelector('.dialog-switch');
   if(!button){
     button=document.createElement('button');button.type='button';button.className='dialog-switch';
     bindFeatureHint(button,()=>dialogBinding?switchHint(dialogBinding.node.flag):[]);
     header.insertBefore(button,close);
   }
+  // Both enlarged views reuse their header when another card opens.
+  const previous=header.querySelector('.contradiction-badge');
+  if(previous&&activeHint===previous)hideFeatureHint();
+  previous?.remove();
+  if(node.flag.contradiction)header.insertBefore(contradictionBadge(node.flag),button);
   dialogBinding={node,button};
   if(!header.syncVersion){
     header.syncVersion=versionControl(header,()=>dialogBinding?.node.flag,true);
@@ -1354,6 +1373,7 @@ function createFeatureCard(flag){
     bindFeatureHint(tag,()=>impactHint(node.flag,kind),true);
     status.append(tag);
   }
+  if(flag.contradiction)status.append(contradictionBadge(flag));
   if(flag.diagnostic){
     const tag=document.createElement('button');
     tag.type='button';tag.className='debug-badge';tag.textContent='Debug';
@@ -1483,7 +1503,7 @@ function filterFeatures(){
   for(const {card,flag} of featureNodes.values()){
     if(flag.large)continue;
     count++;
-    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,...flag.impact,flag.experiment&&'Experimental',flag.diagnostic&&'Debug',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
+    card.hidden=![flag.label,flag.setting,flag.note,flag.good,flag.bad,...flag.impact,...(flag.contradiction??[]),flag.experiment&&'Experimental',flag.diagnostic&&'Debug',flag.delay?.badge,flag.delay?.detail,flag.delay&&'Adds delay'].some(text=>text?.toLowerCase().includes(query));
     if(card.hidden&&activeHint&&card.contains(activeHint))hideFeatureHint();
     if(!card.hidden){shown++;if(flag.older)older++;if(flag.bad)bad++;}
   }

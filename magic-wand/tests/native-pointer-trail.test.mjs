@@ -1424,6 +1424,70 @@ for radius:CGFloat in [55,165,300] {
     }
 }
 extension WandPaintedLight {
+    func testLeafFall(_ enabled: Bool, hz: Int) {
+        mix.freshTrail = true; mix.natureTrail = true; mix.fallingIvy = enabled
+        let origin = CGPoint(x:125,y:100)
+        status(recording:false, touching:true, at:origin, hud:true)
+        func stroke(_ x:Int, _ reset:Bool = false) {
+            advance(1 / CGFloat(hz))
+            move(CGPoint(x:x,y:100),strength:0.8,broke:reset,dragging:false)
+        }
+        stroke(125,true)
+        for i in 0...45 { stroke(125+(i%2)*2) }
+        for i in 0...20 { stroke(125+i*16) }
+        precondition(!motes.contains { $0.kind == .airborne })
+        for i in 1...10 { stroke(445-i*16) }
+        let airborne = motes.filter { $0.kind == .airborne }
+        guard enabled else { precondition(airborne.isEmpty && !frame().ivyTurns.isEmpty); return }
+        precondition(airborne.count == 1 && airborne[0].p.x > 445)
+        let first = frame()
+        precondition(first.falling.count == 1)
+        for _ in 0..<(hz*3/4) { advance(1 / CGFloat(hz)) }
+        let later = frame()
+        precondition(later.falling.count == 1)
+        let leaf = later.falling[0]
+        precondition(leaf.phase == first.falling[0].phase && leaf.point.y > first.falling[0].point.y+25)
+        precondition(later.extent.contains(leaf.point) && leaf.point.x < 565)
+        for _ in 0..<(hz*2) { advance(1 / CGFloat(hz)) }
+        precondition(frame().falling.isEmpty)
+        for i in 0...600 {
+            stroke(285+16*(4-abs(i%8-4)))
+            precondition(motes.count <= 64 && motes.filter { $0.kind == .airborne }.count <= 10)
+        }
+        status(recording:false,touching:true,at:origin,hud:false)
+        precondition(frame().falling.isEmpty && !motes.contains { $0.kind == .airborne })
+    }
+    func testSolarTurn(_ enabled: Bool, recording hot: Bool, desktop mac: Bool = false) {
+        mix.freshTrail = true; mix.touchFlame = true; mix.prominences = enabled
+        let origin = CGPoint(x:125,y:100)
+        status(recording:hot, touching:true, at:origin, desktop:mac)
+        func stroke(_ p:CGPoint, _ reset:Bool = false) {
+            advance(1/120)
+            move(p,strength:0.8,broke:reset,dragging:false)
+        }
+        stroke(origin,true)
+        for i in 0...36 { stroke(CGPoint(x:125+(i%2)*2,y:100)) }
+        for i in 0...20 { stroke(CGPoint(x:125+i*16,y:100)) }
+        precondition(!motes.contains { $0.kind == .prominence })
+        for i in 1...10 { stroke(CGPoint(x:445-i*16,y:100)) }
+        precondition(motes.contains { $0.kind == .filament })
+        let eruptions = motes.filter { $0.kind == .prominence }
+        guard enabled && hot else { precondition(eruptions.isEmpty); return }
+        precondition(eruptions.count == 1)
+        let arch = eruptions[0]
+        precondition(arch.v.dx > 0.99 && arch.p.x == 445)
+        let picture = Frame()
+        prominence(arch,in:picture)
+        precondition(picture.heat.boundingBox.maxX > 469 && picture.heat.boundingBox.minX >= 440)
+        for i in 0...360 {
+            stroke(CGPoint(x:285+16*(4-abs(i%8-4)),y:100))
+            precondition(motes.count <= 64 && motes.filter { $0.kind == .prominence }.count <= 5)
+        }
+        status(recording:false,touching:true,at:origin,hud:true)
+        precondition(!motes.contains { $0.kind == .prominence })
+        for _ in 0...160 { advance(1/60) }
+        precondition(motes.isEmpty)
+    }
     func testCorners() {
         let dt: CGFloat = 1/120
         func step(_ x:CGFloat,_ y:CGFloat) {
@@ -1512,6 +1576,12 @@ extension WandPaintedLight {
     }
 }
 WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true).testCorners()
+for hz in [60,120] { for enabled in [false,true] {
+    WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true).testLeafFall(enabled,hz:hz)
+} }
+for (v,fire,mac) in [(false,true,false),(true,false,false),(true,true,false),(true,true,true)] {
+    WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true).testSolarTurn(v,recording:fire,desktop:mac)
+}
 WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true).testEnding()
 for (kind,hand,radius):(WandTrailElement,CGFloat,CGFloat) in [(.electricity,1,96),(.nature,-1,140),(.fire,-1,61),(.fire,1,195)] {
     WandPaintedLight(charged:true,expanding:true,jet:true,elemental:true,closeSpray:true,stories:true)
@@ -1905,6 +1975,44 @@ extension WandPaintedLight {
 for hz in [60,120] {
     for mode: WandTrailElement in [.electricity,.nature,.fire] { WandPaintedLight.testScatter(mode, hz) }
 }
+// A 60-second scribble repeatedly looks like an eight for a few beats.
+// The first implementation restarted the universe twice on the 240 Hz replay.
+extension WandPaintedLight {
+    func keepMoving(_ hz:Int, _ samples:Int, _ mode:WandTrailElement) {
+        mix.keepChapter = true; mix.wildCasting = true; mix.elementScroll = true; mix.changingWorlds = true
+        mix.freshTrail = true; mix.prominences = true; mix.cinematicSpells = true
+        status(recording:mode == .fire,touching:true,at:.zero,hud:mode == .nature)
+        let points: [(Double,Double)] = [
+            (-0.89,-0.67),(0.93,-0.64),(-0.70,0.85),(0.89,0.87),(0.18,-0.79),
+            (-0.43,0.74),(0.86,-0.12),(-0.91,0.12),(0.64,-0.7),(-0.12,0.69)]
+        var id:Int?, last=0.0, eight=0
+        for i in 0..<hz*60 {
+            let dt=1/Double(hz)
+            replayTime+=dt;advance(dt)
+            for n in 0..<samples {
+                let t=(Double(i)+Double(n)/Double(samples))*dt
+                let u=t*7.6+0.13*sin(t*2.6), f=u-floor(u), j=Int(u)
+                let b=points[j % points.count], c=points[(j+1) % points.count]
+                let k=0.42*f+0.58*f*f*(3-2*f)
+                let x=(b.0+(c.0-b.0)*k)*(285+30*sin(t*1.8))+25*cos(t*3.5)
+                let y=(b.1+(c.1-b.1)*k)*(211+24*cos(t*1.3))+16*sin(t*2.7)
+                move(CGPoint(x:860+x,y:570+y),strength:1,broke:i==0 && n==0,dragging:false)
+            }
+            if woven {eight+=1}
+            guard let sky=journey else { precondition(id == nil); continue }
+            if id == nil { id=sky.seed }
+            precondition(id == sky.seed && sky.progress >= last)
+            last=sky.progress
+        }
+        precondition(eight > hz && last > 90)
+        for _ in 0..<(3*hz) { replayTime += 1/Double(hz); advance(1/CGFloat(hz)) }
+        precondition(journey == nil && scatter.duration == 0)
+    }
+}
+for (hz,n,mode) in [(60,1,WandTrailElement.nature),(120,2,.fire),(120,1,.electricity)] {
+    WandPaintedLight.eightTrail().keepMoving(hz,n,mode)
+}
+
 // V15. Contact lights the tiny fire. Only an actual pointer owner can supply
 // its root. A wandering Mac mouse does not start a second Wand jet.
 extension WandPointerTrail {

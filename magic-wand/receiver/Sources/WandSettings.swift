@@ -19,6 +19,7 @@ struct WandTrailMix: Equatable {
     static let lengthRange = 50...200
     var length = 100
     // Receiver options and the selected version stay outside the six preset channels.
+    var fallingIvy = false, prominences = false, wildlife = false, keepChapter = false
     var wildCasting = false, touchFlame = false, changingWorlds = false
     var elementScroll = false, windFlame = false, freshTrail = false, living = false
     var cinematicSpells = false, natureTrail = false, trailTransitions = false
@@ -120,8 +121,8 @@ enum WandSetting: String, CaseIterable {
         .shortcutVersion: (.heldShortcuts, ["While the mouse is held", "Mouse first within 80 ms", "Until scrolling or dragging starts"]),
         .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
-        .cinematicVersion: (.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds"]),
-        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch"]),
+        .cinematicVersion: (.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset"]),
+        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns"]),
         .rainbowVersion: (.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
     ]
     static let previewMenus:[String:Any]=Dictionary(uniqueKeysWithValues:previews.map { key,preview in

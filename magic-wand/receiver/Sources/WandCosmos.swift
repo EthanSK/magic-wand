@@ -15,6 +15,7 @@ final class WandCosmos {
         var living: Bool = false
         var intensity: Float = 0
         var page: Int? = nil
+        var wildlife = false
         // Keep the four-vector layout used by the renderer and offscreen
         // probes. Low two bits are the element, 0 in the high bits means
         // legacy, 1 the opening, 2...1025 the successive chapters.
@@ -61,7 +62,7 @@ final class WandCosmos {
             guard let image = surface, let buffer = queue.makeCommandBuffer(),
                   let encoder = buffer.makeComputeCommandEncoder() else {return nil}
             var uniforms = (SIMD4<Float>(shot.lap,shot.time,shot.seed,shot.turn),
-                            SIMD4<Float>(Float(shot.thread.x),Float(shot.thread.y),shot.sceneKey,shot.living ? 1 + min(1,max(0,shot.intensity)) : 0),shot.world,shot.history)
+                            SIMD4<Float>(Float(shot.thread.x),Float(shot.thread.y),shot.sceneKey,shot.wildlife && shot.element == 2 ? -1 : (shot.living ? 1 + min(1,max(0,shot.intensity)) : 0)),shot.world,shot.history)
             encoder.setComputePipelineState(pipeline)
             encoder.setBytes(&uniforms,length:MemoryLayout.size(ofValue:uniforms),index:0)
             encoder.setTexture(sun,index:0)
