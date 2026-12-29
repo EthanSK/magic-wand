@@ -40,8 +40,10 @@ sys.path.append(str(ASSEMBLY))
 from register_assembly import register_assembly
 
 LAP = 8.                # the keyboard leans towards you on a lap, in degrees
-AIM, TIP = 40., 4.      # pointing: how far the Wand turns from the keyboard, and its tilt
-ENTRY = 25.             # it goes in part-turned, so the tail clears the hook
+# On the split Wand the XIAO is opposite the keys. Rotate the complete
+# Wand so the keys come towards the user and the XIAO points away.
+AIM, TIP = (-55. if SPLIT else 40.), 4.
+ENTRY = -28. if SPLIT else 25.  # insert the ball clear of the rest
 CLEAR = 58.             # height it is held at before it goes in
 PIVOT = model.PIVOT
 
@@ -81,7 +83,7 @@ def held(turn, tilt=0., up=0., beside=(0., 0.)):
     """Where the ball puts the Wand, from R142 rod coordinates to clip coordinates.
 
     Turn 0 parks parallel to the rear edge on the chosen side. A positive turn
-    swings the tip away from you. A positive tilt raises the tip. — Claude Opus 5.6
+    swings the keys away from you. A positive tilt raises the keys. — Claude Opus 5.6
     """
     seat = shift(*(PIVOT + [*beside, up]))
     # Rotate the fitted layout, including the sleeve. Never mirror the controls.
@@ -190,8 +192,26 @@ def swing(points):
         for t in np.linspace(0., 1., n + 1)[bool(out):]:
             s = float(ease(t))
             turn = a + (b - a) * s
-            out.append((turn, max(p + (q - p) * s, tail_dip(turn)) if turn < 17. else p + (q - p) * s))
+            out.append((turn, max(p + (q - p) * s, tail_dip(turn)) if 0. <= turn < 17. else p + (q - p) * s))
     return out
+
+
+def release_rest():
+    """From parked to the insertion angle, with the ball still between the jaws."""
+    if not SPLIT:
+        return [(t, p, 0.) for t, p in swing([(0., 0.), (ENTRY, 0.)])]
+    # The hook opens towards the user. Slip out of its mouth before turning
+    # back over the crown. Stay below the height that takes the ball past
+    # the jaw tips. Retrace the same path to park.
+    rise = 2.
+    assert rise < model.BALL * np.sin(np.radians(model.CATCH))
+    mouth = 10.
+    path = [(t, p, 0.) for t, p in swing([(0., 0.), (mouth, 0.)])]
+    for u in np.linspace(0., 1., 56)[1:]:
+        lift = part(u, 0., .25) - part(u, .73, 1.)
+        turn = mouth + (ENTRY - mouth) * part(u, .19, .96)
+        path.append((turn, tail_dip(mouth) * (1. - part(u, 0., .25)) - 11.6 * lift, rise * lift))
+    return path
 
 
 def box(lo, hi):
@@ -201,12 +221,14 @@ def box(lo, hi):
 
 
 CLIP_BOX = box((-78., -62., -8.), (78., 52., 62.))
-TAIL_BOX = (box((-310., -143., 38.), (42., 46., 156.)) if SPLIT else
+TAIL_BOX = (box((-300., -45., 38.), (42., 178., 156.)) if SPLIT else
             box((-215., -115., 40.), (30., 45., 160.)))
 JOINT_BOX = box((-88., -58., -6.), (88., 58., 92.))
 WHOLE_BOX = box((-190., -125., -5.), (345., 95., 85.))
-AIM_BOX = box((-170., -140., -5.), (275., 225., 95.))
-FREE_BOX = box((-170., -140., -5.), (300., 260., 215.))
+AIM_BOX = (box((-170., -270., -5.), (245., 173., 96.)) if SPLIT else
+           box((-170., -140., -5.), (275., 225., 95.)))
+FREE_BOX = (box((-170., -310., -5.), (245., 215., 220.)) if SPLIT else
+            box((-170., -140., -5.), (300., 260., 215.)))
 
 
 def keyboard(doc, mount):
@@ -291,15 +313,21 @@ def keyboard(doc, mount):
         up = max(up, 0.)
         press.append(frame(shape=bend(jaws=opening(up)), rod=held(ENTRY, up=up)))
 
-    park = [frame(rod=held(*at)) for at in swing([(ENTRY, 0.), (0., 0.)])]
-    turns = swing([(0., 0.), (AIM, TIP), (AIM - 7., 1.), (AIM + 7., -5.), (AIM + 3., 7.), (AIM, TIP)])
-    turn = [frame(rod=held(*at)) for at in turns]
+    def mounted(poses):
+        return [frame(rod=held(t, p, up), shape=bend(jaws=opening(up))) for t, p, up in poses]
+
+    release = release_rest()
+    park = mounted(reversed(release))
+    start = (ENTRY if SPLIT else 0., 0.)
+    aim = swing([start, (AIM, TIP), (AIM - 7., 1.), (AIM + 7., -5.), (AIM + 3., 7.), (AIM, TIP)])
+    turns = (release[:-1] if SPLIT else []) + [(t, p, 0.) for t, p in aim]
+    turn = mounted(turns)
     lift = []
     for t in np.linspace(0., 1., 46):
         up = 9.5 * t / .35 if t < .35 else 9.5 + 95. * part(t, .35, 1.)
         free_hand = part(t, .4, 1.)
         lift.append(frame(shape=bend(jaws=opening(up)),
-                          rod=held(AIM + 22. * free_hand, TIP + 7. * free_hand, up, (HAND * 24. * free_hand, 26. * free_hand))))
+                          rod=held(AIM + np.copysign(22., AIM) * free_hand, TIP + 7. * free_hand, up, (HAND * 24. * free_hand, 26. * free_hand))))
 
     def step(title, caption, seconds, samples, start, end=None):
         out = dict(title=title, caption=caption, duration=seconds, samples=samples, frameBounds=start)
@@ -313,13 +341,13 @@ def keyboard(doc, mount):
              'Slide the cable clip and XIAO holder onto the right, with USB-C facing out.' if SPLIT else
              'Pull out the rounded plug. Slide the ball onto the bare tube with the ball underneath, '
              'then refit the plug.', 6.5, fit, TAIL_BOX),
-        step('Press the ball into the socket', 'Turn the tail towards you so it misses the hook. Press the ball down between the jaws.',
+        step('Press the ball into the socket', 'Point the XIAO away from you. Press the ball down between the jaws.' if SPLIT else
+             'Turn the tail towards you so it misses the hook. Press the ball down between the jaws.',
              4., press, TAIL_BOX, JOINT_BOX),
-        step('Rest the Wand to type', 'Swing the keys left until the tube lines up with the keyboard. '
-             'Slip the bare tube under the hook, just before the XIAO.' if SPLIT else
+        step('Rest the Wand to type', 'Raise the XIAO over the hook. Slip the tube underneath so the keys rest on the left, parallel to the keyboard.' if SPLIT else
              'Swing the tail under the hook. The hook is there to hold the Wand while you type.',
              3., park, JOINT_BOX, WHOLE_BOX),
-        step('Turn the Wand to point', 'Lift the key holder slightly and swing the XIAO towards you to clear the hook.' if SPLIT else
+        step('Turn the Wand to point', 'Ease the tube out from under the hook. Lift the XIAO over it and swing the keys towards you.' if SPLIT else
              'Raise the grip slightly and swing the tail towards you. The ball lets you turn and tilt the Wand.',
              6., turn, WHOLE_BOX, AIM_BOX),
         step('Lift the Wand out', 'Hold the keyboard and pull the Wand straight up. The ball stays on the Wand.', 4., lift, AIM_BOX, FREE_BOX),
@@ -411,7 +439,7 @@ def checks(whole, turns, mount):
     lead_gap = room.mount.min_gap(room.lead, 8.)
     problems = {}
     for name, poses in (('press', [(ENTRY, 0., u) for u in np.r_[np.linspace(CLEAR, 9.5, 12), np.linspace(9.5, 0., 14)]]),
-                        ('park', [(*at, 0.) for at in swing([(ENTRY, 0.), (0., 0.)])]), ('turn', [(*at, 0.) for at in turns])):
+                        ('park', reversed(release_rest())), ('turn', turns)):
         for turn, tilt, up in poses:
             hit = room.overlap(held(turn, tilt, up), up)
             if hit:
@@ -428,7 +456,7 @@ def checks(whole, turns, mount):
         assert spans['clip'][0] > -model.END and spans['xiao'][0] > spans['clip'][1]
         assert spans['xiao'][1] < model.WAND_Y + 325.
     room_to_tilt = {}
-    for turn in (20., 40., 60., 90.):
+    for turn in ((-20., -40., AIM, -60., -90.) if SPLIT else (20., 40., 60., 90.)):
         (raised, a), (lowered, b) = room.limit(turn, 1.), room.limit(turn, -1.)
         room_to_tilt[f'{turn:g}'] = dict(tip_up_deg=raised, stopped_by=sorted(a), tip_down_deg=lowered, then_by=sorted(b))
     parked = room.hulls

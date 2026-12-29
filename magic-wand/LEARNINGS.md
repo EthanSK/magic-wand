@@ -2932,6 +2932,8 @@ The assembly blueprint composes actual CAD parameters, archived slicer estimates
 
 In the [R144 keyboard layout](hardware/carbon-rod-holders-r144-left-keyboard/), rotating the fitted handheld Wand kept both modules on one side of the joint. A rigidity check alone passed. Check the full mesh extents along the tube and project each mounted module onto the moving rod axis relative to the ball. Check the fitting order too. The sleeve must slide on before the cable clip and XIAO block that end. The reference poses do not establish balance or wiring slack.
 
+Check pointing against the keyboard as well. Project each module from the ball onto the rear-facing axis of the case. The XIAO must be beyond the pivot and both keys on the user’s side. A correct parked layout can still swing backwards. Check the release path separately because the hook opens towards the user.
+
 ### 2026-11-02 — Spring clips need free arms after the complete frame union
 
 R7 replaces the carbon-rod holders’ closed bearings with nearly closed, end-loaded C clips. A visible slit alone does not make a spring: mirrored battery roots and a nearby end rail still joined the lower arms. The rear variant now routes its roots outside the arms and moves its far clip 3 mm along the tube. Check both an open slit and the absence of extra frame material around the lower curved arms after the final union, for every variant. Removing an old sensor hoop can also detach its replacement; verify positive upper-root connections and one closed exported body.

@@ -81,7 +81,7 @@ for (const number of [143, 144]) describe('R' + number, () => {
     assert.deepEqual([park.rod[1], park.rod[5], park.rod[9]], [-side, 0, 0]);
     const hook = guide.modules.keyboard.annotations.find(a => a.title === 'Hook holds the tail');
     assert.ok(side * hook.point[0] < 0);
-    assert.ok(aim.rod[5] < 0 && Math.abs(aim.rod[1]) < 1);
+    assert.ok(side * aim.rod[5] < 0 && Math.abs(aim.rod[1]) < 1);
     assert.ok(side * (park.keys_carrier[3] - park.ball[3]) > 0);
     assert.ok(side * (park.rod[3] - park.ball[3]) > 0);
     if (number === 143) {
@@ -90,6 +90,35 @@ for (const number of [143, 144]) describe('R' + number, () => {
     }
     for (const id of ['case', 'mount', 'caps_near']) assert.deepEqual(park[id], aim[id]);
     for (const id of ['ball', 'rod', 'keys_carrier', 'xiao_board']) assert.notDeepEqual(park[id], aim[id]);
+  });
+
+  if (number === 144) test('the two keys face the user and the XIAO points away during aiming', () => {
+    const {steps, stills} = guide.modules.keyboard;
+    const [turn, end] = stills.aim;
+    // The case leans on the lap. Measure along its front-to-back axis,
+    // independent of camera position or the upward tilt of the Wand.
+    const depth = (pose, id) => [0, 4, 8].reduce((sum, i) =>
+      sum + (pose[id][i + 3] - pose.ball[i + 3]) * pose.case[i + 1], 0);
+    const away = pose => {
+      for (const id of ['keys_carrier', 'keys_keycap_0', 'keys_keycap_2']) assert.ok(depth(pose, id) < 0, id);
+      for (const id of ['xiao_holder', 'xiao_board']) assert.ok(depth(pose, id) > 0, id);
+    };
+    const poses = steps[turn].samples;
+    const parked = poses[0];
+    const aim = poses[end];
+    assert.ok(Math.abs(depth(parked, 'xiao_board')) < .01);
+    assert.ok(depth(aim, 'keys_carrier') < -100 && depth(aim, 'xiao_board') > 90);
+    // Allow the small movement needed to get out from under the hook.
+    const clear = poses.findIndex(pose => depth(pose, 'xiao_board') > 50);
+    assert.ok(clear >= 0 && clear < end);
+    for (const pose of poses.slice(clear)) away(pose);
+    for (const pose of steps[turn + 1].samples) away(pose);
+    for (const pose of poses) {
+      const shift = Math.hypot(...[3, 7, 11].map(i => pose.ball[i] - parked.ball[i]));
+      assert.ok(shift <= 2.01, 'keep the ball captured while clearing the rest');
+    }
+    assert.deepEqual(aim.morphs.mount, parked.morphs.mount);
+    for (const i of [3, 7, 11]) assert.equal(aim.ball[i], parked.ball[i]);
   });
 
   if (number === 144) test('the joint separates the keys from the XIAO, leaving the rest and both ends bare', () => {

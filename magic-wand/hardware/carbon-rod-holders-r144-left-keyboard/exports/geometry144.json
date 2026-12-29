@@ -2,7 +2,7 @@
   "revision": "R144",
   "physical_fit_verified": false,
   "designed_by": "GPT-6.3 Astra",
-  "guide": "e6fb1e56aa72e6757b0051c85268ba1f99dae093c5dba58e6ec0c7b0eedfd201",
+  "guide": "c0a22c87fb6c03c29692f483f31a6311b61a98dba63179131434f32974e1996c",
   "parts": {
     "Keyboard_Mount": {
       "printed": {
@@ -114,7 +114,7 @@
     "components": 9,
     "wand_parts": 64,
     "poses": 505,
-    "slack_mm": 0.0627
+    "slack_mm": 0.0591
   },
   "axial_extents_from_ball_mm": {
     "holder": [
@@ -134,44 +134,56 @@
   "lead_clearance_mm": 1.2,
   "wand_hits": {},
   "tilt_room": {
-    "20": {
-      "tip_up_deg": 12.5,
+    "-20": {
+      "tip_up_deg": 7.0,
       "stopped_by": [
-        "tube / board",
-        "xiao_holder / board"
+        "tube / mount"
       ],
-      "tip_down_deg": 40.0,
-      "then_by": []
-    },
-    "40": {
-      "tip_up_deg": 12.0,
-      "stopped_by": [
+      "tip_down_deg": 12.0,
+      "then_by": [
+        "keys_carrier / board",
         "tube / board"
-      ],
-      "tip_down_deg": 24.5,
-      "then_by": [
-        "tube / lead"
       ]
     },
-    "60": {
-      "tip_up_deg": 14.0,
+    "-40": {
+      "tip_up_deg": 39.5,
       "stopped_by": [
-        "tube / board",
-        "xiao_holder / board"
-      ],
-      "tip_down_deg": 35.0,
-      "then_by": [
         "ball / mount"
+      ],
+      "tip_down_deg": 11.0,
+      "then_by": [
+        "tube / board"
       ]
     },
-    "90": {
-      "tip_up_deg": 16.0,
+    "-55": {
+      "tip_up_deg": 36.0,
       "stopped_by": [
-        "xiao_holder / board"
-      ],
-      "tip_down_deg": 33.0,
-      "then_by": [
         "ball / mount"
+      ],
+      "tip_down_deg": 13.5,
+      "then_by": [
+        "tube / board"
+      ]
+    },
+    "-60": {
+      "tip_up_deg": 35.0,
+      "stopped_by": [
+        "ball / mount"
+      ],
+      "tip_down_deg": 14.0,
+      "then_by": [
+        "keys_carrier / board",
+        "tube / board"
+      ]
+    },
+    "-90": {
+      "tip_up_deg": 33.0,
+      "stopped_by": [
+        "ball / mount"
+      ],
+      "tip_down_deg": 15.5,
+      "then_by": [
+        "keys_carrier / board"
       ]
     }
   },
