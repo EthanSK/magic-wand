@@ -815,6 +815,30 @@ for hz in [104.0,167,208,416] {
     case "match","faster","turn","continue":
       let multiplier = kind=="turn" ? 1.65:kind=="faster" ? 1.1:1
       feed(kind=="continue" ? 0.55:0.14){_ in -multiplier*start}
+    case "hard","long","spikeDip","shortDip","longTail","throughZero","repeatedNoise":
+      let top = start==12 ? 36.0:100.0
+      if kind=="throughZero" {feed(0.50){_ in -16}}
+      else if kind=="long" {feed(1.0){_ in -240}}
+      else if kind=="repeatedNoise" {feed(0.55){-top*(1+0.18*sin(70*$0))}}
+      else {
+        feed(0.14){_ in -top}
+        if kind=="longTail" {feed(0.35){-top*(1-$0)}}
+        if kind=="spikeDip" || kind=="shortDip" {
+          feed(kind=="spikeDip" ? 1/hz:0.025){_ in 0}
+          feed(0.20){_ in -top}
+        }
+      }
+    case "precision","small","afterStop","afterEase","forward","brakeAgain":
+      feed(0.16){_ in -12}
+      if kind=="precision" || kind=="small" {feed(0.65){-3+sin(48*$0)}}
+      else {feed(0.07){_ in kind=="afterEase" ? -3:kind=="forward" ? 3.5:0}}
+      expect(first==0 && c.sustained.velocityY*sign>=0,"no reverse step before a new flick")
+      feed(0.14){_ in kind=="small" ? -6:-36}
+      if kind=="brakeAgain" {
+        expect(first>0,"first direction change")
+        feed(0.07){_ in 0};feed(0.25){_ in 180}
+        expect(c.sustained.velocityY*sign<=0,"first return brakes again after a turn")
+      }
     case "settled": feed(0.12){_ in -start*1.05};feed(1.0){_ in -start*0.55}
     case "fade": feed(0.10){_ in -start*1.1};feed(0.2){-start*1.1*(1-$0)}
     case "pump": feed(0.16){_ in -start*0.58};feed(0.06){_ in 0};feed(0.14){_ in -start*0.58}
@@ -838,22 +862,32 @@ for hz in [104.0,167,208,416] {
     for i in 1...12 {expect(c.continuation(now:end+Double(i)/60)==(0,0),"release cannot replay a turn")}
     return(first>0,rate,first)
    }
-   for kind in ["match","faster","ramp","singleRise","recoil","spike","fade","pump","expired"] {
+   // Ethan can brake hard after a slow start. Neither speed nor continuous
+   // travel grants a turn. Check real delivered steps, including the tail.
+   for kind in ["match","faster","ramp","singleRise","recoil","spike","fade","hard","long","spikeDip","shortDip","longTail","throughZero","repeatedNoise","small","turn","continue","settled","dip","plateau"] {
     let result=counterstroke(kind)
     expect(!result.reversed && result.rate>=0,"one brake reversed: "+kind+" "+String(start)+" at "+String(hz))
    }
-   for kind in ["turn","ease","stop","continue","settled"] {
+   for kind in ["ease","stop","precision","afterStop","afterEase","forward","expired"] {
     let result=counterstroke(kind)
     expect(result.reversed && result.rate<0,"missed turn: "+kind+" "+String(start)+" at "+String(hz))
    }
    expect(counterstroke("shock").rate==counterstroke("stop").rate,"a knock cannot set the next stroke speed")
+   _=counterstroke("brakeAgain")
+   expect(counterstroke("hard",5)==counterstroke("hard"),"latest explicit V5")
+   if start==12 || start==60 {expect(counterstroke("hard",4).reversed,"V4 one hard flick")}
+   if start==12 {expect(counterstroke("throughZero",4).reversed,"V4 steady crossing")}
+   for kind in ["turn","ease","stop","continue","settled"] {
+    expect(counterstroke(kind,4).reversed,"V4 retains "+kind)
+   }
+   for kind in ["pump","expired"] {expect(!counterstroke(kind,4).reversed,"V4 retains "+kind)}
    for kind in ["dip","plateau"] {
     let r=counterstroke(kind)
     expect(r.rate > -0.5*WandSustainedScroll().linesPerSecond(peak:start),"one low sample or steady effort cannot arm a flick")
    }
    if start==60 {
     expect(counterstroke("match",3).reversed && !counterstroke("stop",3).reversed,"V3 preserves the original two gestures")
-    expect(counterstroke("turn").when<=0.075,"no extra hold for a clear flick")
+    expect(counterstroke("turn",4).when<=0.075,"V4 turns on a single clear flick")
    }
   }
  }
@@ -865,7 +899,7 @@ for hz in [100.0,167,208,416] {
    for start in [8.0,17.2,95.0] {
     for pause in [0.0,0.35] {
      let s=WandSustainedScroll()
-     s.hasConfirmedPage=true;s.hasScrollBrake=true;s.hasRelativeBrake=true
+     s.hasConfirmedPage=true;s.hasScrollBrake=true;s.hasRelativeBrake=true;s.relativeBrakeVersion=4
      s.hasNativeScrollCurve=boost;s.hasScrollDirectionLock=true;s.hasSmoothing=false
      var clock=0.0
      func go(_ n:Double,_ seconds:Double,_ forward:Bool=false) {
@@ -987,9 +1021,9 @@ for hz in [100.0,167,208,416] {
    }
    return 8
   }
-  let previous=cross(1,false),latest=cross(0,false)
-  expect(latest+0.55<previous && latest==cross(99,false),"quicker through zero at 2 degrees per second")
-  expect(cross(0,true)<7 && cross(1,true)==8,"tiny dips should not repeatedly recharge recoil")
+  let previous=cross(1,false),latest=cross(4,false)
+  expect(latest+0.55<previous && cross(0,false)==8 && cross(99,false)==8,"quicker through zero at 2 degrees per second")
+  expect(cross(4,true)<7 && cross(0,true)==8 && cross(1,true)==8,"tiny dips should not repeatedly recharge recoil")
  }
 }
 // Whole wheel lines used to stutter near zero. Test the actual transport
@@ -1000,6 +1034,7 @@ for sign in [-1.0,1.0] {
  c.hasNativeScrollCurve=false;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
  c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
  expect(c.setTarget(scrollable:true,now:0.03,confirmedPage:true),"confirmed page")
+ c.sustained.relativeBrakeVersion=4
  var before=0,after=0,turned=false
  for i in 1...1500 {
     let time=Double(i)*0.005

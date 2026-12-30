@@ -2778,10 +2778,10 @@ final class WandSustainedScroll {
     private var gentleCandidate=false
     // Ethan tried braking on a ~26 line/s page. A quiet turn or a short,
     // steady return could reverse it. During ONE hold, remember the page
-    // direction even at rest. A matching flick can turn immediately. In the
-    // relative trial a sustained, lighter return can also go through zero.
+    // direction even at rest. Earlier versions could turn in a single
+    // stroke. Latest reserves the entire first return for speed control.
     // The brake uses raw vertical hand travel, independent of the speed
-    // curve, so it still works when averaging lags behind the hand.
+    // curve, so it still works when averaging lags behind the hand. — GPT-6.3 Astra
     private(set) var canBrake=false
     private(set) var isBraking=false
     private static let gentleLimit=30.0
@@ -2824,9 +2824,11 @@ final class WandSustainedScroll {
     // reads past readings alone: no timer, and it never holds a reading back.
     // V1 and V2 keep waiting for the full matching flick. — Claude Opus 5.6
     // Ethan: the first counterstroke may be as fast as the original hand
-    // movement even when he only wants to brake. To turn, flick much faster
-    // or ease the hand and push again. Never compare against the page speed.
+    // movement even when he only wants to brake. V4 allows a much faster
+    // return to turn immediately. V5 always needs a second flick, even
+    // after a slow start. Releasing starts a new gesture. — GPT-6.3 Astra
     private var brakeFirst:Bool {hasRelativeBrake && !shortBrake && brakeVersion != 3 && !(1...3).contains(relativeBrakeVersion)}
+    private var needsSecondFlick:Bool {brakeFirst && relativeBrakeVersion != 4}
     private var counterstroke=Counterstroke()
     private struct Counterstroke {
         private var last=0.0,pace=0.0,steady=0.0,softer=0.0
@@ -2839,8 +2841,45 @@ final class WandSustainedScroll {
             pulsePeak>0 && pulseSeconds+1e-9>=tuning.minimumSeconds && travel>=tuning.changeTravel &&
                 travel-largest>=0.5*tuning.changeTravel
         }
-        // A single noisy high reading must not set the pace of either
-        // movement. A single low reading is not a second flick either.
+        // For V5 a fast brake can use up the entire scroll. Nothing left
+        // over from it should count towards the next flick. Judge the new
+        // rise against recent hand motion even after slow fine adjustments,
+        // independent of the starting speed or remaining page speed. — GPT-6.3 Astra
+        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool)->Bool {
+            defer {last=rate}
+            if braking {paid=true}
+            let supported=min(rate,last)
+            if !renewed {
+                pace=max(pace,supported)
+                // Ignore the short recoil that can follow the opening flick.
+                if pace>0 && rate>pace*0.5 {steady+=dt}
+                if paid && steady>=0.045 && pace>0 && rate<=pace*0.5 {
+                    low+=dt
+                    // A single deep dip cannot lower the whole valley.
+                    let floor=max(last,rate)
+                    valley=low<=dt ? floor:min(valley,floor)
+                    if low>=0.045 {
+                        renewed=true
+                        renewedThreshold=max(8,min(14,1.2*pace))
+                    }
+                } else {low=0}
+            }
+            if renewed {valley=min(valley,max(rate,last))}
+            let threshold=max(renewedThreshold,2*valley,valley+6)
+            let starting=renewed && rate>=threshold && pulseSeconds==0
+            countPulse(renewed && rate>=threshold,rate:rate,dt:dt)
+            return starting
+        }
+        private mutating func countPulse(_ active:Bool,rate:Double,dt:Double) {
+            if active {
+                if pulseSeconds>0 {pulsePeak=max(pulsePeak,min(last,rate))}
+                let step=rate*dt
+                pulseSeconds+=dt;travel+=step;largest=max(largest,step)
+            } else {
+                pulseSeconds=0;travel=0;largest=0;pulsePeak=0
+            }
+        }
+        // V4 keeps its original fast turn, easing and expiry rules. — GPT-6.3 Astra
         mutating func observe(_ rate:Double,dt:Double,reference:Double,braking:Bool) {
             if braking {paid=true}
             defer {last=rate}
@@ -2865,13 +2904,7 @@ final class WandSustainedScroll {
                 if renewedLife<=0 {renewed=false}
                 else {target=min(target,renewedThreshold)}
             }
-            if rate>=target {
-                if pulseSeconds>0 {pulsePeak=max(pulsePeak,min(last,rate))}
-                let step=rate*dt
-                pulseSeconds+=dt;travel+=step;largest=max(largest,step)
-            } else {
-                pulseSeconds=0;travel=0;largest=0;pulsePeak=0
-            }
+            countPulse(rate>=target,rate:rate,dt:dt)
             // Keep paying the brake as usual. A brief fast dab can spend
             // all of it. Crossing zero gently requires continued effort,
             // never a fading tail, a pause or banked distance from the dab.
@@ -2976,10 +3009,17 @@ final class WandSustainedScroll {
         let quicker=hasRelativeBrake && relativeBrakeVersion != 1
         if brakeFirst {
             let back=buildingReverse ? y*velocityY>0:y*velocityY<0
-            if (back && abs(x)<=(directionLocked ? rate:tuning.axisSnap*rate)) || hypot(x,y)<tuning.restSpeed {
-                let newPush=counterstroke.renewed
-                counterstroke.observe(back ? rate:0,dt:dt,reference:buildingReverse ? turnReference:referenceSpeed,braking:isBraking)
-                if counterstroke.renewed && !newPush {moving=false}
+            // Small corrections on either side of rest can separate
+            // strokes. A committed boost starts a fresh brake in apply().
+            let easing=needsSecondFlick && !back && abs(x)<tuning.restSpeed && rate<tuning.strokeSpeed
+            if (back && abs(x)<=(directionLocked ? rate:tuning.axisSnap*rate)) || hypot(x,y)<tuning.restSpeed || easing {
+                if needsSecondFlick {
+                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking) {moving=false}
+                } else {
+                    let newPush=counterstroke.renewed
+                    counterstroke.observe(back ? rate:0,dt:dt,reference:buildingReverse ? turnReference:referenceSpeed,braking:isBraking)
+                    if counterstroke.renewed && !newPush {moving=false}
+                }
             } else {counterstroke=Counterstroke()}
         }
         if quicker && (buildingReverse || returnTravel>0) {
@@ -3067,7 +3107,9 @@ final class WandSustainedScroll {
                 let slope=knee*log(2.0)/Self.halfSpeedDegrees
                 next=min(knee,current)-slope*(distance-beforeKnee)
                 if next<0 {next*=Self.creepSlope/slope}
-                if next<=0 && brakeFirst && !counterstroke.canCross {
+                // Only older versions can coast through zero. On Latest,
+                // a new flick turns in track(), never from brake travel.
+                if next<=0 && brakeFirst && (needsSecondFlick || !counterstroke.canCross) {
                     fractionY=0;initialY=0
                     next=0
                 }

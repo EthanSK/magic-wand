@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-30 — Test a hard brake after a slow start
+
+A single move back can be several times faster than the first stroke.
+On Latest, stop at zero and discard any remaining travel. Check the
+direction of the wheel steps after the hand slows and pushes again.
+A brief dip, a noisy tail or a long steady brake must not turn the page.
+Compare both directions with V4, which allowed a hard return to reverse.
+
 ## 2026-12-30 — Test a rough circle after a sharp turn
 
 A hook on the way into a circle can count as the first turn of a spell.
