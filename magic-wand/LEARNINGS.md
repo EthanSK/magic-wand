@@ -688,8 +688,11 @@ off. Inspect the exported infill paths as well. Studio read one requested
 pattern as cubic. Removing the crossing alone reduced the smallest layer
 join through the shoulder, even when the neck itself stayed strong. The
 [wide-base check](hardware/carbon-rod-holders-r146-wire-clips/audit146.py)
-checks both the shoulder and the neck. A successful slice still needs a
-physical trial.
+checks both the shoulder and the neck. The second physical trial still
+failed. The sleeve rocked with its entire 682 mm² rim before falling over.
+The recording does not establish the first force. Separate a repeatedly
+unstable part from the rest of a recovery plate. A wider single layer
+alone does not show that a top-heavy part will stay upright.
 
 Wire comparison — 2026-12-18. Keep the standard stranded 30 AWG silicone
 leads for this build. Two wires of the same gauge can have different

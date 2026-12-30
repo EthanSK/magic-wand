@@ -2,8 +2,8 @@
 
 [Fit the wires in Wand Assembly](../carbon-rod-holders/assembly/?version=r146&component=keys&view=wire_clips) ·
 [Try the keyboard positions](../carbon-rod-holders/assembly/?version=r146&component=keyboard) ·
-[Editable layout](exports/wide-base/layout.3mf) ·
-[A1 mini PETG print file with the wider ball base](exports/wide-base/R146-Key-Wires-and-Keyboard-Wide-Base-A1-mini-PETG-print-only.3mf)
+[Failed trial layout](exports/wide-base/layout.3mf) ·
+[Failed wide-base trial archive](exports/wide-base/R146-Key-Wires-and-Keyboard-Wide-Base-A1-mini-PETG-print-only.3mf)
 
 The [two-key holder](exports/key-carrier.stl) has two open hooks on each
 side, underneath at the hinge end. Each pair carries a key's signal and
@@ -35,7 +35,7 @@ Try a loose length of the actual wire first. The jacket should slip in by
 hand and come out without a nick. Keep the two leads loose enough to move
 without pulling on a pad.
 
-## One plate for the holder and keyboard mount
+## Combined plate history
 
 The [part list](exports/wide-base/kit.json) combines the complete key kit
 with exactly one [R145 mount and ball sleeve](../carbon-rod-holders-r145-easy-swing/).
@@ -61,10 +61,16 @@ pieces keep their own R145 and R143 development marks.
 
 ## Ball sleeve and bed contact
 
-Use the wide-base files linked above. The first plate in `exports/plate`
-is retained for comparison. The ball tipped under the head and moved onto
-the carrier pad. The point of initial contact was hidden. The fixed mount
-and the ball sleeve each need their own bed contact check.
+Both combined plates failed at the ball sleeve. Keep these files for
+comparison only. The recording of the second run shows the ball rocking
+with its enlarged rim, settling briefly, then tipping over as one piece.
+The key holder and fixed keyboard mount stayed attached. The print head
+obscures the first contact. Retest the sleeve on its own with a different
+support or orientation before combining it with a key kit.
+
+In the first trial (`exports/plate`), the ball tipped under the head and
+moved onto the carrier pad. Check the bed contact of the mount and
+the ball sleeve separately.
 
 The revised plate shifts only the ball by 4.5 mm. The single-layer rim
 grows its bed contact from about 97 to 682 mm² with over 7 mm free to the

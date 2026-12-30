@@ -136,6 +136,6 @@
   {
     "id": "r146-ball-release",
     "status": "evidence",
-    "text": "The ball sleeve on the combined R146 plate detached before its stem was complete. The original slice had 97.33 mm² of bed contact and no brim on the ball. The ball had moved onto the carrier pad by timelapse frame 63. The print stopped on layer 67 of 445. The first cause remains uncertain. Check the sleeve’s own brim connection, removal access and full first-layer footprint separately from the keyboard mount’s feet."
+    "text": "The ball sleeve on the combined R146 plate detached before its stem was complete. The original slice had 97.33 mm² of bed contact and no brim on the ball. The ball had moved onto the carrier pad by timelapse frame 63. The print stopped on layer 67 of 445. The first cause remains uncertain. Check the sleeve’s own brim connection, removal access and full first-layer footprint separately from the keyboard mount’s feet. The second sleeve came off together with its wider 682 mm² rim by layer 150. The holder and keyboard mount remained attached. A larger single-layer brim and slower alternating core fill did not prevent release. Requalify the ball separately before including it on another kit."
   }
 ]
