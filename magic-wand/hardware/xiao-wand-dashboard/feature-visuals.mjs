@@ -172,6 +172,7 @@ export const graphGuides={
   'slow-aim':['A slow start','Try a small, steady movement toward the edge of a button.'],
   'live-voice':['Recording light','Listen for changes in your voice and watch the light. The meter stays private.'],
   'voice-notice':['Speech button','Check for the recording light or a brief notice.'],
+  'debug-shortcut':['Hold both buttons','Watch both lower buttons together. The mouse button stays up.'],
   'held-shortcuts':['Open Current app','Hold the left button until Home opens. Keep holding it and click the mouse button.'],
   'ink-exit':['Close the page','Double-click the HUD button while moving the pen. Check that Draw to Text closes without sending anything.'],
   'ink-screenshot':['Keep your draft','Write part of a word and use the screenshot shortcut. Check that you can finish your word.'],
@@ -368,6 +369,7 @@ function observe(id,rows,r){
     case 'swap':return [r.swap==null?'Layout unknown':r.swap?'HUD right · Agent Flow left':'HUD left · Agent Flow right',
       'Bottom left '+val('bl')+' · Bottom right '+val('br')];
     case 'live-voice':case 'voice-notice':return ['Speech key '+val('speechKey'),'Look for red when recording starts.'];
+    case 'debug-shortcut':return ['Left '+val('bl')+' · Right '+val('br'),'Mouse button '+val('press')+' · Hold both for half a second.'];
     case 'held-shortcuts':return [taps('hudKey','HUD press','HUD presses'),'Click while you’re still holding the left button.'];
     case 'ink-exit':return [taps('hudKey','HUD press','HUD presses'),'Check that Draw to Text closes after the second release.'];
     case 'ink-screenshot':return [button,'Screenshot key '+val('screenshotKey')+' · Check that the draft stays open.'];

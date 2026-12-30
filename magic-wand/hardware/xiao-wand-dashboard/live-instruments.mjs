@@ -148,6 +148,7 @@ const recipes={
   'slow-aim':timeline(touch,travel,button),
   'live-voice':timeline(speech,touch),
   'voice-notice':timeline(speech,button),
+  'debug-shortcut':timeline(bottomLeft,bottomRight,button),
   'held-shortcuts':timeline(hudKey,button,speech),
   'ink-exit':timeline(hudKey,button,touch),
   'ink-screenshot':timeline(shot,button,chord),

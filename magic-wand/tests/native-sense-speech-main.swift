@@ -573,3 +573,104 @@ do {
         precondition(touch.observe("in "+layout.touch+"=0:2"+stamp,at:1.1) && !touch.allowsPointer(at:1.1))
     }
 }
+
+// Start the Debug hold on the second real lower edge, not the first. A
+// shared press owns both releases even if it was too short or lost input.
+do {
+    let rest="in D3=1:0 D5=1:0 D2=0:0 D6=1:0 D8=1:0"
+    let pair="in D3=0:1 D5=0:1 D2=0:0 D6=1:0 D8=1:0"
+    func new(_ swapped:Bool=false,_ code:String="2735--")->WandSenseRoleRouter {
+        var r=WandSenseRoleRouter(firmware:31,swapped:swapped,layout:WandSenseKeyLayout(firmware:31,code:code)!)
+        precondition(r.keySteps(rest,at:0,allowReverse:true,debugShortcut:true).isEmpty)
+        return r
+    }
+    for code in ["2735--","273568"] {
+        for swapped in [true,false] {
+            for left in [true,false] {
+                for liftLeft in [true,false] {
+                    var r=new(swapped,code)
+                    let one=rest.replacingOccurrences(of:left ? "D3=1:0":"D5=1:0",with:left ? "D3=0:1":"D5=0:1")
+                    let first=r.keySteps(one,at:0.01,allowReverse:true,debugShortcut:true)
+                    let speech=r.pendingSpeech
+                    precondition(first.count==1 && first[0].mask==(swapped==left ? 0:2))
+                    let a=r.keySteps(pair,at:0.065,allowReverse:true,debugShortcut:true)
+                    precondition(r.holdingDebug && a.count==1 && a[0].mask==0 && !a[0].cancelMouse)
+                    precondition(!r.speechDown && !r.mouseClaimed && !r.circleDown && r.pendingSpeech==nil)
+                    if let speech {precondition(r.commitSpeech(speech)==nil)}
+                    for t in [0.12,0.31,0.51,0.564] {
+                        precondition(r.frame(0,at:t,allowShortcut:true)==0)
+                        precondition(!r.debugDue(at:t,interval:0.5,enabled:true))
+                    }
+                    precondition(r.debugDue(at:0.566,interval:0.5,enabled:true))
+                    precondition(r.keySteps(pair,at:0.61,allowReverse:true,debugShortcut:true).isEmpty)
+                    precondition(!r.debugDue(at:0.67,interval:0.5,enabled:true))
+                    let up=pair.replacingOccurrences(of:liftLeft ? "D3=0:1":"D5=0:1",with:liftLeft ? "D3=1:2":"D5=1:2")
+                    precondition(r.keySteps(up,at:0.68,allowReverse:true,debugShortcut:true).map(\.mask)==[0])
+                    precondition(r.holdingDebug)
+                    let released="in D3=1:2 D5=1:2 D2=0:0 D6=1:0 D8=1:0"
+                    precondition(r.keySteps(released,at:0.69,allowReverse:true,debugShortcut:true).map(\.mask)==[0])
+                    precondition(!r.holdingDebug && !r.hasHeldControls)
+                    _=r.keySteps(pair.replacingOccurrences(of:"=0:1",with:"=0:3"),at:0.75,allowReverse:true,debugShortcut:true)
+                    precondition(r.holdingDebug)
+                }
+            }
+        }
+    }
+    for reason in ["short","setup","gap","cancel","disconnect","mouse","top","bad","backwards","counter"] {
+        var r=new(false,"273568")
+        precondition(r.keySteps(pair,at:0.01,allowReverse:true,debugShortcut:true).map(\.mask)==[0])
+        precondition(r.holdingDebug)
+        switch reason {
+        case "short": _=r.keySteps("in D3=1:2 D5=0:1 D2=0:0 D6=1:0 D8=1:0",at:0.1,allowReverse:true,debugShortcut:true)
+        case "cancel":r.cancelPendingShortcut()
+        case "mouse":precondition(r.frame(1,at:0.12,allowShortcut:true)==0);_=r.frame(0,at:0.13)
+        case "disconnect": r=new()
+        case "top": _=r.keySteps("in D3=0:1 D5=0:1 D2=0:0 D6=0:1 D8=1:0",at:0.1,allowReverse:true,debugShortcut:true)
+        case "bad":_=r.keySteps("in D3=0:1 D3=0:1 D5=0:1 D2=0:0",at:0.1,allowReverse:true,debugShortcut:true)
+        case "counter":_=r.keySteps(pair.replacingOccurrences(of:"D5=0:1",with:"D5=0:3"),at:0.1,allowReverse:true,debugShortcut:true)
+        case "backwards":precondition(!r.debugDue(at:0,interval:0.5,enabled:true))
+        default:break
+        }
+        for t in (reason=="gap" ? [0.4,0.52]:[0.2,0.4,0.52]) {
+            precondition(!r.debugDue(at:t,interval:0.5,enabled:reason != "setup" || t>0.3),reason)
+        }
+    }
+    var startup=WandSenseRoleRouter(firmware:31,layout:WandSenseKeyLayout(firmware:31,code:"2735--")!)
+    precondition(startup.keySteps(pair,at:0,allowReverse:true,debugShortcut:true).isEmpty && !startup.holdingDebug)
+    for attempt in ["off","pressed","third","committed","recording","recovered"] {
+        var r=new()
+        let text=attempt=="pressed" ? pair.replacingOccurrences(of:"D2=0:0",with:"D2=1:1"):pair
+        if attempt=="third" {_=r.frame(1,at:0.01,allowShortcut:true)}
+        if attempt=="recording" {
+            _=r.keySteps("in D3=1:0 D5=0:1 D2=0:0",at:0.01,allowReverse:true,debugShortcut:true)
+            precondition(r.commitSpeech(r.pendingSpeech!)==4)
+        }
+        if attempt=="recovered" {
+            _=r.keySteps("in D3=1:2 D5=1:2 D2=0:0",at:0.02,allowReverse:true,debugShortcut:true)
+        }
+        _=r.keySteps(text,at:0.04,allowReverse:true,committed:attempt=="committed",debugShortcut:attempt != "off")
+        precondition(!r.holdingDebug,attempt)
+    }
+}
+
+// Earlier boards with both calibrated bottom pins still use those pins.
+// Ignore overlap after an ordinary button has already taken ownership.
+do {
+    for swapped in [false,true] {
+        let layout=WandSenseKeyLayout(firmware:28,positions:[
+            "bottom-left":"D7","bottom-right":"D9","top-left":"D8","top-right":"D6"])!
+        let up="in D7=1:0 D9=1:0 D8=1:0 D6=1:0 D2=0:0"
+        let pair="in D7=0:1 D9=0:1 D8=1:0 D6=1:0 D2=0:0"
+        var r=WandSenseRoleRouter(firmware:28,swapped:swapped,layout:layout)
+        _=r.keySteps(up,at:0,allowReverse:true,debugShortcut:true)
+        var late=r
+        _=late.keySteps(swapped ? "in D9=0:1 D2=0:0":"in D7=0:1 D2=0:0",at:0.01,allowReverse:true,debugShortcut:true)
+        _=late.keySteps(pair,at:0.51,allowReverse:true,debugShortcut:true)
+        precondition(!late.holdingDebug && late.speechDown)
+        precondition(r.keySteps(pair,at:0.02,allowReverse:true,debugShortcut:true).map(\.mask)==[0])
+        precondition(r.holdingDebug)
+        for i in 1...50 {
+            precondition(r.debugDue(at:0.02+Double(i)*0.01,interval:0.5,enabled:true)==(i==50))
+        }
+    }
+}

@@ -389,6 +389,14 @@ extension WandReceiver {
                 if waitingForRelease || learningWiring {log("SENSE_EVENT",text);return}
             }
         }
+        // Only a fresh pair can take over a new HUD press. A parked menu
+        // or an established recording still accepts the other button.
+        var debugAllowed:Bool {
+            debugControlFlags[.debugShortcut]==true && ready && !restoring &&
+            !recording.isRecording && !actionPause.paused && !buttonCheck.active &&
+            !waitingForRelease && !learningWiring && handwriting==nil && !writingButtons.draining &&
+            !screenshot.ownsPointer && !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld
+        }
         switch line {
         case .frame(let frame):
             refreshSenseTouchFollowing()
@@ -502,6 +510,13 @@ extension WandReceiver {
                     handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
                 let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts,
                     reviewing:selectedReviewMode != nil)
+                if senseRoleRouter.holdingDebug {
+                    let eligible=debugAllowed && !rawStep.synthetic && !hudSession &&
+                        arrival-time<=WandSenseSession.liveGap && began-arrival<=WandSenseSession.liveGap
+                    if senseRoleRouter.debugDue(at:arrival,interval:WandReviewExitGesture.holdSeconds,enabled:eligible) {
+                        openDebugFromButtons(at:arrival)
+                    }
+                }
                 if !claimed && senseRoleRouter.mouseClaimed {
                     // Do this before virtual.deliver can turn the old speech
                     // bit falling into an Agent Flow release.
@@ -562,6 +577,8 @@ extension WandReceiver {
             let allowShortcut = writingPair ||
                 (!actionPause.paused && !screenshot.ownsPointer && handwriting == nil && !writingButtons.draining)
             let pending=senseRoleRouter.pendingSpeech
+            let wasDebug=senseRoleRouter.holdingDebug
+            let mayOpenDebug=debugAllowed && (!hudSession || (hudButtonHeld && navigationOpenedHUD && !hudButtonQualified))
             let fromParkedMouse=senseRoleRouter.mouseSteersHUD
             for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut,
                     allowReverse:!writingPair,writingPair:writingPair,
@@ -569,7 +586,16 @@ extension WandReceiver {
                     heldMouse:heldShortcuts && !buttonCheck.active,
                     shortcutVersion:shortcutVersion,
                     committed:buttons != 0 || heldScroll.dragging || nativeScroll.active ||
-                        heldScroll.wheelTicks > 0 || scrollActive, reviewing:selectedReviewMode != nil) {
+                        heldScroll.wheelTicks > 0 || scrollActive, reviewing:selectedReviewMode != nil,
+                    debugShortcut:mayOpenDebug) {
+                if !wasDebug && senseRoleRouter.holdingDebug {
+                    // Neutralise the first key before its virtual release.
+                    // In review it may have armed, but never committed, a hold.
+                    if hudButtonReviewExit {
+                        reviewExitTimer?.invalidate();reviewExitTimer=nil
+                        reviewExitGesture.reset();hudButtonReviewExit=false
+                    } else if hudButtonHeld {closeHUD(reason:"Debug shortcut")}
+                }
                 if key.cancelMouse {
                     // End the mouse hold before either upper-key action sees
                     // the pointer. The receiver treats this edge as a cancel.

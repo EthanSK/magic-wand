@@ -169,11 +169,11 @@ function controls(ctx, bank, face, key, touch, press) {
   // Seen with the tip pointing right, top keys are towards the tip.
   for (const column of [-1, 1]) {
     for (const row of [-1, 1]) {
-      const selected = key === (column > 0 ? 'top' : 'bottom') + (row > 0 ? '-right' : '-left');
+      const selected = (key==='bottom-pair' && column<0) || key === (column > 0 ? 'top' : 'bottom') + (row > 0 ? '-right' : '-left');
       const kx = column * 33, ky = row * 14;
       box(ctx, kx - 12, ky - 12, 24, 24, 6, '#080c16', selected ? cyan : '#a76827', selected ? 4 : 1);
       box(ctx, kx - 10, ky - 10, 20, 17, 5, selected ? cyan : shade(ctx, ky - 10, ky + 7, ['#465364', ink]));
-      if (selected) { x = kx; y = ky; }
+      if (selected) { x = kx; y = key==='bottom-pair' ? 0 : ky; }
     }
   }
   box(ctx, -17, -26 + 6 * press, 34, 49, 7, '#1b3341', touch ? cyan : ink, 2);

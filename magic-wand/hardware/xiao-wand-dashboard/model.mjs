@@ -195,6 +195,7 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798655671, 'debug-shortcut'],
   [1798653560, 'on-pad-double'],
   [1798597370, 'calibration-notice'],
   [1798585880, 'wand-animations'],
@@ -296,6 +297,7 @@ const experiments={
   'voice-notice':'If Agent Flow is closed, press the speech button. A notice tells you how to try again.',
   'nearest-hud':'Start towards the top item. Lean slightly towards the next one just as you reach the ring. Compare the first choice with this off and on.',
   'smooth-hud':'Aim at one item, then lean slightly towards its neighbour. Compare how the outline stretches with this on and off. The same movement selects the same item.',
+  'debug-shortcut':'Close the HUD. Press the left and right buttons together without clicking the middle. Hold for half a second. Let go of both before trying again.',
   'held-shortcuts':'Hold the left button until Home opens. Keep holding it and click the mouse button. Current app opens and the highlighted Home command stays untouched.',
   'ink-exit':'Double-click the HUD button while your hand is moving. The page closes without sending the draft. Two very quick pen strokes can also close it.',
   'ink-screenshot':'Write half a word, take a screenshot, then finish the word.',
@@ -560,6 +562,7 @@ const purposes=Object.freeze({
   "landing-aim":"You wanted a little more control when slowing down to line up a small target.",
   "nearest-hud":"You wanted to compare the earlier selection with the newer one at the same HUD sensitivity.",
   "smooth-hud":"You liked how the HUD selected items and wanted the outline to move more smoothly as you aim.",
+  "debug-shortcut":"You can open Debug without reaching for the menu bar. An active recording keeps its buttons.",
   "held-shortcuts":"You wanted both shortcuts to work for as long as you hold the first button.",
   "ink-exit":"You wanted to leave Draw to Text without reaching for the close button.",
   "ink-history":"A failed word was hard to investigate because the strokes disappeared when you closed Draw to Text.",
@@ -587,6 +590,7 @@ const purposes=Object.freeze({
 const changeOfMind=(before,after,qualification)=>({before,after,qualification});
 const decisionHistory=Object.freeze({
   'live-voice':['27 Dec 2026 · You asked for an optional link to the recording volume in Agent Flow.'],
+  'debug-shortcut':['30 Dec 2026 · Hold both lower buttons together to bring up Debug, even from Settings. Use the same half-second hold as in code review.'],
   'on-pad-double':[changeOfMind(
     '29 Dec 2026 · You wanted the second press on the pad to start a precise drag straight away.',
     '30 Dec 2026 · You chose to double-click on the pad too. Only a still second press can wait up to 220 ms. Turn this off for the earlier immediate press.')],
@@ -969,6 +973,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "keepFollowUpsOpen": "On by default. A menu you already left open stays open either way.",
   "recordingLevel":"Agent Flow shares a volume reading while recording. The Wand receives no audio or words and saves no levels. In silence or without a fresh reading, the light stays dim and steady. Requires Match the light to your speed and independent recording lights.",
   "speechUnavailable":"If the Wand cannot reach Agent Flow, a brief notice tells you to open it. Your button press is never saved for later. Agent Flow handles its own startup notices.",
+  "debugShortcut":"Press both lower buttons within 80 ms of each other. The half second starts on the second press. Releasing either button early cancels the shortcut. The usual timing for single buttons stays the same.",
   "heldShortcuts":"Hold the left button and click the mouse button to open Current app. Use the right button instead for a screenshot. Keep holding the first button until you click. If Agent Flow has started recording, it keeps recording. You can hold the mouse button first instead. Press the other button before you start scrolling or dragging. With this off, press the two buttons within 80 ms.",
   "writingDoubleClickExit":"Double-click the HUD button to close Draw to Text without sending the draft. A quick pair works while your hand moves. Turn this off if two short strokes close the page by mistake.",
   "writingScreenshots":"During Draw to Text, press the mouse and speech buttons together. You can press the mouse first. The shortcut removes the mark from that press. Your pen lifts and your draft stays open. Finish or cancel the screenshot to write again.",
@@ -1111,7 +1116,7 @@ export function receiverFeatures(actions,ageMs=0){
     const needs=gyro&&!facts?.settings?.values?.gyroRotation?[...rotationNeeds,'Gyro rotation']:rotationNeeds;
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
-  const keys={'wand-animations':'wandAnimations','calm-hud':'calmHUDScenes','flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
+  const keys={'wand-animations':'wandAnimations','calm-hud':'calmHUDScenes','flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","debug-shortcut":"debugShortcut","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
     'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','calibration-notice':'calibrationNotice','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','on-pad-double':'onPadDoubleClick','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
@@ -1227,6 +1232,8 @@ export function receiverFeatures(actions,ageMs=0){
     flag('update-room','Update room',facts?.settings?.values?.updateRoom,'Show the white room when Debug View has a new version.'),
     flag("live-voice","Light up as you speak",facts?.settings?.values?.recordingLevel,"Let the red light and fire follow your voice volume during recording.",!sense||!facts?.settings?.values?.activityPulses||!facts?.settings?.values?.layeredRecording),
     flag("voice-notice","Agent Flow unavailable",facts?.settings?.values?.speechUnavailable,"Show a notice if the speech button can’t reach Agent Flow.",!sense),
+    flag("debug-shortcut","Hold both buttons for Debug",facts?.settings?.values?.debugShortcut,
+      "Press the left and right buttons together for half a second. Leave the middle button up. Debug opens once, even from Settings. Finish recording or drawing first.",!sense),
     flag("held-shortcuts","Hold a button, then click",facts?.settings?.values?.heldShortcuts,"Hold the left button for Current app or the right for a screenshot. Click the mouse button whenever you’re ready.",!sense),
     flag("ink-exit","Double-click to close Draw to Text",facts?.settings?.values?.writingDoubleClickExit,"Double-click the HUD button to close the page without sending your draft.",!sense),
     flag("ink-screenshot","Screenshots while writing",facts?.settings?.values?.writingScreenshots,"Keep your Draw to Text draft open while you take a screenshot.",!sense),

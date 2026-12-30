@@ -23,6 +23,34 @@ export function drawEffect(ctx,effect,t,id,action) {
   if(id==='single-resize')effect='resize';
   if(id==='held-hud-pointer')effect='hud';
   switch(effect){
+    case 'debug':{
+      const down=action==='bottom-left';
+      ctx.textAlign='center';
+      ctx.font='600 23px system-ui';
+      if(down||action==='rest'){
+        for(const x of [122,358]){
+          panel(ctx,x-32,166,64,65,14,slate,down?cyan:edge);
+          dot(ctx,x,199,10,down?cyan:edge);
+        }
+        panel(ctx,204,153,72,91,26,navy,edge);
+        ctx.fillStyle=white;
+        ctx.fillText(down?'Hold both':'Left + right',240,295);
+        ctx.font='20px system-ui';
+        ctx.fillText(down?'½ second':'Leave the middle button up',240,331);
+        if(down)line(ctx,119,359,119+242*Math.min(1,t*2),359,cyan,5);
+      }else{
+        ctx.fillStyle=white;
+        ctx.fillText('Debug',240,169);
+        for(let i=0;i<3;i++){
+          const y=203+i*56;
+          panel(ctx,101,y,278,44,10,slate,edge);
+          line(ctx,122,y+22,212+23*i,y+22,white,5);
+          panel(ctx,307,y+11,48,22,11,i===1?edge:cyan);
+          dot(ctx,i===1?319:343,y+22,8,navy);
+        }
+      }
+      break;
+    }
     case 'scroll': case 'swipe': case 'flick':
       page(ctx,effect,t,id,action); break;
     case 'slider':case 'banner':case 'beam':case 'gain':case 'boost': {

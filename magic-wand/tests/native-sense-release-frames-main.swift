@@ -79,6 +79,12 @@ final class Receiver {
     // The legacy, non-touch fixture never owns the handwriting HUD.
     var handwriting:Bool?
     struct PenButtons { let draining = false, drawing=false }
+    enum TestSetting {case debugShortcut}
+    var debugControlFlags=[TestSetting:Bool]()
+    var ready=true,restoring=false,navigationOpenedHUD=false,hudButtonReviewExit=false,hudButtonQualified=false
+    var reviewExitTimer:Timer?, reviewExitGesture=WandReviewExitGesture()
+    var debugOpens=0
+    func openDebugFromButtons(at:Double){debugOpens+=1}
     var heldShortcuts=false, writingMayShoot=false
     final class Commands { var cancelled=0; func cancelSpeechPress(){cancelled+=1} }
     let controls=Commands()
@@ -98,7 +104,7 @@ final class Receiver {
     var invalidations=0
     func invalidatePointerMotion(){invalidations+=1}
     func openWandHUD(now:Double,currentApp:Bool){precondition(currentApp)}
-    func closeHUD(reason:String){hudButtonHeld=false}
+    func closeHUD(reason:String){hudButtonHeld=false;hudSession=false;navigationOpenedHUD=false}
     var circles = [Bool]()
     func circleKey(wasDown:Bool,down:Bool,other:Int,at:Double) {
         if wasDown != down {
@@ -135,7 +141,7 @@ final class Rig {
         p.onText = { [unowned self] chunk in
             for line in chunk.split(separator: "\n").map(String.init) {
                 self.lines.append(line)
-                if line == "@MIDDLE 1" { self.r.hudButtonHeld = true; self.r.hudSession = true; self.puck.send("setHUDOpen(true);") }
+                if line == "@MIDDLE 1" { self.r.navigationOpenedHUD = !self.r.hudSession; self.r.hudButtonHeld = true; self.r.hudSession = true; self.puck.send("setHUDOpen(true);") }
                 if line == "@MIDDLE 0" { self.r.hudButtonHeld = false }
                 if line == "@BOTTOM 1" { self.r.heldScroll.active = true }
                 if line == "@BOTTOM 0" && self.r.heldScroll.active {
@@ -485,4 +491,66 @@ for (pin,app) in [("D9",true),("D7",false)] {
         precondition(g.r.circles == (app ? []:[true,false]) && !g.r.senseRoleRouter.hasHeldControls)
         g.puck.teardown()
     }
+}
+
+// Full virtual button path. No real activation, input or recording.
+for left in [false,true] {
+    let g=Rig(touch:true)
+    g.r.debugControlFlags[.debugShortcut]=true
+    g.r.heldShortcuts=true
+    g.r.senseRoleRouter=WandSenseRoleRouter(firmware:31,layout:WandSenseKeyLayout(firmware:31,code:"2735--")!)
+    g.r.senseLine(.event("in D3=1:0 D5=1:0 D2=0:0"),clock)
+    var t=g.paced(wire:0,gz:0,seconds:0.035,from:clock)
+    g.r.senseLine(.event(left ? "in D3=0:1 D5=1:0 D2=0:0":"in D3=1:0 D5=0:1 D2=0:0"),clock)
+    t=g.paced(wire:0,gz:0,seconds:0.035,from:t)
+    g.r.senseLine(.event("in D3=0:1 D5=0:1 D2=0:0"),clock)
+    t=g.paced(wire:0,gz:0,seconds:0.44,from:t)
+    precondition(g.r.debugOpens==0 && g.r.senseRoleRouter.holdingDebug)
+    t=g.paced(wire:0,gz:0,seconds:0.26,from:t)
+    g.r.senseLine(.event("in D3=1:2 D5=1:2 D2=0:0"),clock)
+    g.paced(wire:0,gz:0,seconds:0.03,from:t)
+    precondition(g.r.debugOpens==1 && !g.r.senseRoleRouter.holdingDebug)
+    precondition(!g.r.hudButtonHeld && !g.r.hudSession && g.r.appSwitches==0 && g.r.circles.isEmpty)
+    precondition(!g.lines.contains{$0.hasPrefix("@STT ") || $0.hasPrefix("@BOTTOM ")})
+    g.puck.teardown()
+}
+
+// Existing activity keeps the ordinary two-button meaning. In an idle
+// review a fresh lower pair cancels the pending stage before the key-up.
+for test in ["paused","writing","recording","parked","setup","screenshot","off","review","change"] {
+    let g=Rig(touch:true)
+    g.r.debugControlFlags[.debugShortcut]=(test != "off")
+    g.r.heldShortcuts=true
+    g.r.senseRoleRouter=WandSenseRoleRouter(firmware:31,layout:WandSenseKeyLayout(firmware:31,code:"2735--")!)
+    g.r.senseLine(.event("in D3=1:0 D5=1:0 D2=0:0"),clock)
+    g.paced(wire:0,gz:0,seconds:0.025,from:clock)
+    switch test {
+    case "recording":g.r.recording.isRecording=true
+    case "paused":g.r.actionPause.paused=true
+    case "writing":g.r.handwriting=true
+    case "screenshot":g.r.screenshot.ownsPointer=true
+    case "parked":g.r.hudSession=true
+    case "setup":g.r.learningWiring=true
+    case "review":
+        g.r.selectedReviewMode="files"
+        g.r.senseLine(.event("in D3=0:1 D5=1:0 D2=0:0"),clock)
+        g.r.hudButtonReviewExit=true
+        g.r.reviewExitGesture.down(now:clock)
+        g.r.hudButtonHeld=false;g.r.hudSession=false
+    default:break
+    }
+    g.r.senseLine(.event("in D3=0:1 D5=0:1 D2=0:0"),clock)
+    precondition(g.r.senseRoleRouter.holdingDebug==(test=="review" || test=="change"),test)
+    if test=="review" {
+        precondition(!g.r.hudButtonReviewExit && !g.r.reviewExitGesture.commitIfHeld(now:clock+1))
+        precondition(g.r.selectedReviewMode=="files")
+    }
+    if test=="change" {
+        g.r.recording.isRecording=true
+        g.paced(wire:0,gz:0,seconds:0.06,from:clock)
+        g.r.recording.isRecording=false
+        g.paced(wire:0,gz:0,seconds:0.5,from:clock)
+    }
+    precondition(g.r.debugOpens==0 && g.r.circles.isEmpty)
+    g.puck.teardown()
 }

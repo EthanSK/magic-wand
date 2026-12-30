@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,15).map(f=>f.id),['relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,16).map(f=>f.id),['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,23).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,24).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1074,6 +1074,10 @@ test('every flag has a dated example and real inputs, including inactive control
  assert.equal(handPose('pointer-trail',0,.25).touch,1);
  assert.equal(handPose('pointer-trail',0,.25).press,0);
  assert.match(stories['flow-circling'][5][0],/back and forth/);
+ for(const [index,key] of [undefined,'bottom-pair','bottom-pair',undefined].entries()){
+   const pose=handPose('debug-shortcut',index,.46);
+   assert.equal(pose.key,key);assert.equal(pose.press,0);assert.equal(pose.touch,0);
+ }
  assert.equal(handPose('flow-circling',0,.42).key,'bottom-right');
  for(let step=1;step<stories['flow-circling'].length;step++){
    const poses=Array.from({length:21},(_,i)=>handPose('flow-circling',step,i/20));
@@ -1313,13 +1317,13 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  const actions={available:true,ready:true,connected:true,features};
  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
  const card=()=>cards().find(f=>f.id==='calm-hud');
- assert.equal(cards()[6].id,'calm-hud');
+ assert.equal(cards()[7].id,'calm-hud');
  assert.equal(card().state,'on');
  assert.ok(card().experiment && card().canToggle && card().defaultValue);
  assert.match(featureHint(card()).join(' '),/Realivy mode.*full scene/);
  assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
- const pins=cards().map(c=>c.id),saved=pins.slice(7).reverse();
- assert.deepEqual(pinnedOrder(pins,saved),['relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud',...saved]);
+ const pins=cards().map(c=>c.id),saved=pins.slice(8).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud',...saved]);
  const manual=movePin(pins,pins.indexOf('pulse-speed'),pins.length-1);
  assert.deepEqual(pinnedOrder(pins,restorePins(manual)),pins);
  assert.deepEqual(pinnedOrder(pins,restorePins({order:manual})),pins);
@@ -1327,7 +1331,7 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  assert.deepEqual(pinnedOrder(pins,restorePins({order:custom})),pins);
  const oldSave=savePins(custom);
  delete oldSave.brake;
- assert.deepEqual(pinnedOrder(pins,restorePins(oldSave)),['relative-brake',...custom.filter(id=>id!=='relative-brake')]);
+ assert.deepEqual(pinnedOrder(pins,restorePins(oldSave)),['debug-shortcut','relative-brake',...custom.filter(id=>id!=='relative-brake'&&id!=='debug-shortcut')]);
  assert.deepEqual(pinnedOrder(pins,restorePins(JSON.parse(JSON.stringify(savePins(custom))))),custom);
  const light=cards().find(f=>f.id==='pulse-speed');
  assert.equal(light.id,'pulse-speed');
@@ -1583,8 +1587,8 @@ test('circling once and casting with changes of direction are independent, inclu
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail'];
- const oldOrder=pins.filter(id=>id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
+ const revised=['debug-shortcut','relative-brake','on-pad-double','pulse-speed','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail'];
+ const oldOrder=pins.filter(id=>id!=='debug-shortcut'&&id!=='on-pad-double'&&id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);
  assert.deepEqual(pinnedOrder(pins,changed),changed);
@@ -1823,4 +1827,25 @@ test('on-pad double-click is an independent Main trial with a conditional second
  actions.connected=true;assert.equal(card().state,'on');
  delete settings.values.onPadDoubleClick;
  assert.equal(card().state,'unknown');
+});
+
+test('the lower pair is a separate Debug shortcut at the top of Main',()=>{
+  const defaults={debugShortcut:true,heldShortcuts:true};
+  const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults),sessionSelectable:Object.keys(defaults)};
+  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
+  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
+  const card=()=>cards().find(f=>f.id==='debug-shortcut');
+  assert.equal(cards()[0].id,'debug-shortcut');
+  assert.ok(card().experiment && !card().diagnostic && card().canToggle && card().defaultValue);
+  assert.deepEqual(card().impact,['Behaviour']);
+  assert.equal(card().state,'on');
+  assert.match(card().processingPath,/80 ms.*half second/);
+  assert.match(card().note,/middle.*Settings/);
+  const pins=cards().map(f=>f.id);
+  assert.deepEqual(pinnedOrder(pins,pins.slice(1).reverse()),['debug-shortcut',...pins.slice(1).reverse()]);
+  settings.values.debugShortcut=false;
+  assert.equal(card().state,'off');
+  assert.equal(cards().find(f=>f.id==='held-shortcuts').state,'on');
+  delete settings.values.debugShortcut;
+  assert.equal(card().state,'unknown');
 });

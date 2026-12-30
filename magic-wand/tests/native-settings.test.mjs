@@ -48,3 +48,15 @@ test("Settings and Diagnostics share a text size and reserve Command-0 for reset
   assert.match(app, /\("Actual Size","0",0\)/);
   assert.match(app, /show\.keyEquivalentModifierMask = \[\.command, \.control\]/);
 });
+
+test("a fresh Debug hold brings the existing Receiver window to Diagnostics",()=>{
+  const source=name=>readFileSync(new URL("../receiver/Sources/"+name+".swift",import.meta.url),"utf8");
+  const main=source("main"),app=source("WandReceiverApplication");
+  const route=main.slice(main.indexOf("func openDebugFromButtons"),main.indexOf("@objc func showReceiverWindow"));
+  assert.match(route,/DispatchQueue\.main\.async/);
+  assert.match(route,/systemUptime-now<=WandSenseSession\.liveGap/);
+  assert.match(route,/receiverApplication\.showDiagnosticsPane\(\)/);
+  assert.match(app,/func showDiagnosticsPane\(\) \{ show\(pane: \.diagnostics\) \}/);
+  assert.match(app,/let window = window \?\? makeWindow\(\)\s*self\.window = window\s*currentPane = pane/);
+  assert.match(app,/windowForPane\(pane\)\s*if window\.isMiniaturized \{ window\.deminiaturize\(nil\) \}\s*window\.makeKeyAndOrderFront/);
+});

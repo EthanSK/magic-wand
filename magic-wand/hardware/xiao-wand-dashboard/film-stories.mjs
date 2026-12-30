@@ -99,6 +99,12 @@ export const stories = {
     ['Open Agent Flow and let it start.', 'point', 'aim'],
     ['Press again to start recording.', 'bottom-right', 'aim'],
   ],
+  'debug-shortcut': [
+    ['Leave the middle button up.', 'rest', 'debug'],
+    ['Press the left and right buttons together.', 'bottom-left', 'debug'],
+    ['Hold for half a second. Debug opens.', 'bottom-right', 'debug'],
+    ['Let go of both buttons.', 'release', 'debug'],
+  ],
   'held-shortcuts': [
     ['Hold the left button.', 'bottom-left', 'hud'],
     ['Keep holding it after Home opens.', 'bottom-left', 'hud'],

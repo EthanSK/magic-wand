@@ -199,6 +199,54 @@ struct WandSenseRoleRouter {
     var speechDown:Bool {mask & WandSenseButtons.speechButton != 0}
     private(set) var pendingSpeech:UUID?
     private var suppressSpeech=false
+    // Ethan's "hold the left and the right button" means the physical lower
+    // pair, even after swapping solo actions. A quick overlap takes ownership
+    // before Agent Flow receives a press. Never borrow an active recording.
+    private static let debugKeys:Set<String>=["hud","speech"]
+    private struct DebugHold {
+        let start:Double
+        var latest:Double
+        let counters:[String:UInt32]
+        var pending=true
+    }
+    private var debugHold:DebugHold?
+    private var debugFirst:Double?
+    var holdingDebug:Bool {debugHold != nil}
+    private mutating func drainDebug() {
+        debugHold?.pending=false
+        if held.isEmpty && sourceMask==0 {debugHold=nil}
+    }
+    // Use the accepted live input stream as the clock. No extra timer, no
+    // queued opening after a disconnect, and no delay on any solo key.
+    mutating func debugDue(at now:Double, interval:Double, enabled:Bool) -> Bool {
+        guard var hold=debugHold,hold.pending else{return false}
+        guard enabled,now>=hold.latest,now-hold.latest<=WandSenseSession.liveGap,
+              held==Self.debugKeys,sourceMask==0 else {drainDebug();return false}
+        hold.latest=now
+        let due=now>=hold.start+interval
+        hold.pending = !due
+        debugHold=hold
+        return due
+    }
+    // A counted probe report is authoritative for all three physical
+    // switches here. D2 can be down before its first motion frame arrives.
+    private func debugPair(_ text:String,layout:WandSenseKeyLayout) -> [String:UInt32]? {
+        let fields=text.split(separator:" ")
+        var counters=[String:UInt32]()
+        func read(_ pin:String,_ level:Int)->Bool {
+            let prefix=pin+"="+String(level)+":"
+            let matches=fields.filter{$0.hasPrefix(pin+"=")}
+            guard matches.count==1,let field=matches.first,field.hasPrefix(prefix),
+                  let count=UInt32(field.dropFirst(prefix.count)) else{return false}
+            counters[pin]=count
+            return true
+        }
+        guard read(layout.mouse,0) else{return nil}
+        for (position,pin) in layout.positions {
+            guard read(pin,WandSenseKeyLayout.lower.contains(position) ? 0:1) else{return nil}
+        }
+        return counters
+    }
     private(set) var mouseClaimed = false
     // In a menu left open after a hold, "the mouse switch is the HUD
     // button". Route the *whole* press through the existing HUD path. A
@@ -211,13 +259,14 @@ struct WandSenseRoleRouter {
     var hudPin: String? {needsWiring ? nil : layout?.pin(hasSwappedControls ? "speech":"hud") ?? WandSenseControlRoles.pin("hud",firmware:firmware,swapped:hasSwappedControls)}
     var speechPin: String? {needsWiring ? nil : layout?.pin(hasSwappedControls ? "hud":"speech") ?? WandSenseControlRoles.pin("speech",firmware:firmware,swapped:hasSwappedControls)}
     var circleDown:Bool {
+        if holdingDebug {return false}
         if mouseClaimed {return shortcutKey == "speech"}
         if layout != nil {return held.contains("circleScreenshot")}
         guard hasReplacementKeys else{return false}
         let pin=WandSenseControlRoles.pin("circleScreenshot",firmware:firmware)
         return sourceMask & WandSenseButtons.sourceBit(pin:pin,firmware:firmware) != 0
     }
-    var hasHeldControls: Bool {mouseSteersHUD || mouseClaimed || appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
+    var hasHeldControls: Bool {holdingDebug || mouseSteersHUD || mouseClaimed || appDown || !held.isEmpty || sourceMask & WandSenseButtons.hudButton != 0 || reportedDown}
     init(firmware: Int = 0, swapped: Bool = false, layout:WandSenseKeyLayout? = nil) {
         self.layout = layout?.firmware == firmware ? layout : WandSenseKeyLayout.factoryLayout(firmware: firmware)
         self.firmware=firmware
@@ -227,6 +276,7 @@ struct WandSenseRoleRouter {
             bottomRightPin:WandSenseSpeechButtons.bottomRightPin(firmwareNumber:firmware))
     }
     private var mask: Int {
+        if holdingDebug {return 0}
         if mouseClaimed {return shortcutKey == "hud" ? WandSenseButtons.hudButton : 0}
         if mouseSteersHUD {return WandSenseButtons.hudButton}
         guard hasReplacementKeys else{return sourceMask}
@@ -247,6 +297,7 @@ struct WandSenseRoleRouter {
         return mask
     }
     mutating func cancelPendingShortcut() {
+        debugFirst=nil;drainDebug()
         reverseStart=nil;mouseStart=nil
         if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
     }
@@ -256,6 +307,12 @@ struct WandSenseRoleRouter {
         guard !needsWiring else{return 0}
         let old=mask
         let rising = sourceMask & WandSenseButtons.mouseButton == 0 && legacyMask & WandSenseButtons.mouseButton != 0
+        if rising {debugFirst=nil}
+        if holdingDebug {
+            sourceMask=legacyMask & WandSenseButtons.mouseButton
+            if sourceMask != 0 || held.isEmpty {drainDebug()}
+            return 0
+        }
         if rising {mouseStart=allowShortcut ? now:nil}
         if legacyMask & WandSenseButtons.mouseButton == 0 {mouseStart=nil}
         if rising, let start=reverseStart {
@@ -291,7 +348,7 @@ struct WandSenseRoleRouter {
     // Use the existing debounced, counted input reports. Combine simultaneous
     // changes before testing a chord. Recover at most one complete short tap
     // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
-    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false, heldMouse:Bool=false, shortcutVersion:Int=0, committed:Bool=false, reviewing:Bool=false) -> [KeyStep] {
+    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false, heldMouse:Bool=false, shortcutVersion:Int=0, committed:Bool=false, reviewing:Bool=false, debugShortcut:Bool=false) -> [KeyStep] {
         guard let layout,text.hasPrefix("in ") else{return []}
         var changes = [String:[Bool]]()
         for (role,position) in WandSenseControlRoles.rolePositions {
@@ -299,8 +356,30 @@ struct WandSenseRoleRouter {
             let values=edges[role,default:WandSenseSpeechButtons()].observePin(pin,text,at:now)
             if !values.isEmpty {changes[role]=values}
         }
+        let lower=Self.debugKeys
+        let count=changes.values.map { $0.count }.max() ?? 0
+        // A missed release and re-press can leave the same level with a
+        // changed counter. It is not a continuous hold.
+        if let current=debugHold,current.pending,
+           debugPair(text,layout:layout) != current.counters {drainDebug()}
+        if count>0 && !holdingDebug {
+            let first=debugFirst
+            debugFirst=nil
+            if debugShortcut,allowShortcut,allowReverse,!writingPair,!writingSpeechFirst,
+               !mouseClaimed,!mouseSteersHUD,!appDown,sourceMask==0,!committed,
+               count==1,changes.values.allSatisfy({$0==[true]}),
+               lower.isSuperset(of:changes.keys) {
+                let pair=held.union(changes.keys)
+                if pair==lower,!speechDown,
+                   held.isEmpty || first.map({now >= $0 && now-$0 <= Self.shortcutOverlap})==true,
+                   let counts=debugPair(text,layout:layout) {
+                    debugHold=DebugHold(start:now,latest:now,counters:counts)
+                    pendingSpeech=nil;reverseStart=nil;mouseStart=nil
+                } else if held.isEmpty && pair.count==1 {debugFirst=now}
+            }
+        }
         var result=[KeyStep]()
-        for i in 0..<(changes.values.map { $0.count }.max() ?? 0) {
+        for i in 0..<count {
             if let token=pendingSpeech, let down=commitSpeech(token) {
                 // A quick tap acts on release, without waiting out the window.
                 result.append(KeyStep(mask:down,circle:false,app:false,light:lightOrder.last.flatMap{WandSenseControlRoles.rolePositions[$0]} ?? "",cancelMouse:false))
@@ -312,6 +391,14 @@ struct WandSenseRoleRouter {
                 if values[i] {held.insert(role)} else {held.remove(role)}
             }
             eventTime=now
+            if holdingDebug {
+                // Even an interrupted or already-used hold drains both keys.
+                // Neither release can become a tap, app switch or dictation.
+                if held != lower || count != 1 {drainDebug()}
+                lightOrder.removeAll()
+                result.append(KeyStep(mask:0,circle:false,app:false,light:"",cancelMouse:false))
+                continue
+            }
             let speechKey=hasSwappedControls ? "hud":"speech"
             if !held.contains(speechKey) {suppressSpeech=false}
             // A fresh isolated lower key can become a shortcut. Physical

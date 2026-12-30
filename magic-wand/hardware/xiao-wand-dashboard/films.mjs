@@ -41,6 +41,7 @@ export function handPose(id,i,t){
     case 'nod':p.pitch+=16*Math.sin(u*6.28);break;
     default:if(corners.includes(action))p.key=action;
   }
+  if(id==='debug-shortcut')return {...p,touch:0,press:0,key:['rest','release'].includes(action)?undefined:'bottom-pair'};
   // The example follows a free pointer. A mouse press would cancel circling.
   if(id==='pointer-trail'&&action==='touch')return {...p,touch:segment(t,.1,.17)};
   if(id==='flow-circling'){
