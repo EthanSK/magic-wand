@@ -60,6 +60,7 @@ final class Harness {
  func liftPen(at:Double){preconditionFailure()}
  func stopWriting() { handwriting=nil }
  var nativeClicks=WandNativeClicks()
+ func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("screenshot must not claim a repeat")}
  var hasTouchGatedHUDAim=true
  var hasNativeDragging=true,hasHeldScrolling=true
  var hasPointerDuringHUD=true,hasSustainedScrolling=true,hasHUDRightClick=true,hasNativeTripleClick=true,hasPadFreeDoubleClick=true,hasScreenshotTripleClick=true

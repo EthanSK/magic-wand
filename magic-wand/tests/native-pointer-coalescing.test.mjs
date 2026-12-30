@@ -74,6 +74,8 @@ final class Harness {
  ${['catchUpPointerMove','flushPointerCatchup','cancelPointerCatchup','pointerCatchupButtonPoint','cancelPointerPlayback','playPointerMove','postPlayback','tickPointerPlayback'].map(catchupMethod).join('\n')}
  ${method('postPointerMove')}
  ${method('emitPointerMovement')}
+ ${method('commitPadPress')}
+ ${method('postMouseEdge')}
  ${method('transition')}
  /// One receive turn exactly as receiveText wraps it (pinned above).
  func turn(_ body:()->Void){

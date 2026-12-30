@@ -10,13 +10,16 @@ extension WandReceiver {
         // its current operation or the two-key handwriting shortcut.
         let eligible=ready && !restoring && !actionPause.paused && !hudButtonHeld &&
             !scrollActive && !heldScroll.active && !pointerRouter.mouseButtonHeld && buttons==0 &&
-            !screenshotActive && selectedReviewMode==nil && other==0 && debugControlFlags[.circleScreenshot]==true
+            !screenshotActive && other==0 && debugControlFlags[.circleScreenshot]==true
         if let trace=screenshot.trace {
             let valid=eligible && screenshot.expired(now:now)==nil
             if valid && down {return}
             trace.finish(capture:valid && wasDown && !down)
             endScreenshot(reason:valid ? "circle released":"circle cancelled",contextActive:false)
         } else if down && !wasDown && eligible && screenshot.phase == .idle && !pointerDisplays.isEmpty {
+            // Only the deliberate mouse + right chord may borrow the review
+            // pointer. Check once on entry. Either key may come up first.
+            guard selectedReviewMode == nil || (senseRoleRouter.mouseClaimed && senseRoleRouter.circleDown) else{return}
             guard let trace=circleOverlay.start(at:currentPointerOrigin(),displays:pointerDisplays,rainbow:debugControlFlags[.rainbowScreenshot] ?? false,showsCursor:debugControlFlags[.screenshotCursor] == true,
                 preview:debugControlFlags[.screenshotPreview] != false,rgb:screenshotLineColor,light:{[weak self] in self?.senseVirtual?.drawingLight($0)}) else{return}
             circling.cancel()

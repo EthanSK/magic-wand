@@ -18,14 +18,14 @@ struct Posted {let kind:String,from:CGPoint,to:CGPoint}
 final class Event {
  var location:CGPoint {value.to}
  let value:Posted;var flags=CGEventFlags();init(_ value:Posted){self.value=value};func post(tap:Tap){Harness.events.append(value)};func getIntegerValueField(_ field:CGEventField)->Int64{1}}
-enum WandRunLoop {static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {Timer(timeInterval:interval,repeats:repeats,block:block)}}
+enum WandRunLoop {static var last:Timer?; static func commonTimer(interval:TimeInterval,repeats:Bool=true,_ block:@escaping(Timer)->Void)->Timer {let timer=Timer(timeInterval:interval,repeats:repeats,block:block);last=timer;return timer}}
 final class Harness {
  ${circlingGate}
  struct Capture {var isRecording=false}
  struct Router {var mouseButtonHeld=false}
  var recording=Capture(),pointerRouter=Router(),hudActive=false,selectedReviewMode:String?
  var hasPointerPlayback=false
- let hasContextualMouseHold=false
+ var hasContextualMouseHold=false
  let heldScroll=WandHeldScroll()
  var op1Aim:WandClickAim?
  // The passive click test is off. Any attempt to show its feedback is a failure.
@@ -55,7 +55,7 @@ final class Harness {
   if testsCounts {counts.append(clickCount)} else {precondition(clickCount==1,"interpolated movement cannot create a multi-click")}
   return Event(.init(kind:down ? "down":"up",from:at,to:at))
  }
- ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','transition'].map(method).join('\n')}
+ ${['cancelPointerInterpolation','queueInterpolatedPointerMove','tickPointerInterpolation','emitPointerMovement','postPointerMove','commitPadPress','postMouseEdge','transition'].map(method).join('\n')}
  init(){motionFilter.path = .direct}
 }
 func p(_ x:Double,_ y:Double=100)->CGPoint {CGPoint(x:x,y:y)}
@@ -268,6 +268,106 @@ beginRun()
 Harness.failNextButton=true
 press(true,0.185,1,lifted:false);press(false,0.27,0,lifted:false)
 precondition(witness.counts==[1])
+
+// Replay the receiver's real button transition, movement and timer against
+// inert posts. Count only what an app receives, including each up edge.
+sequence.pointerInputPolicy.hasNativeMouseDrag=true
+sequence.hasContextualMouseHold=true
+sequence.hasPointerOutputInterpolation=false
+sequence.pointerOrigin=WandPointerOrigin()
+func second(_ gap:Double=0.1,on:Bool=true,contact:Bool=true,lifted:Bool=false) -> Double {
+ sequence.heldScroll.reset()
+ sequence.nativeClicks.onPadDoubleClick=on
+ sequence.nativeClicks.cancel()
+ Harness.events=[];Harness.counts=[];witness.counts=[]
+ sequence.nativeClicks.beginEdge(down:true,now:1,travel:0,padLifted:lifted,padTouched:contact)
+ sequence.nativeClicks.endEdge()
+ sequence.nativeClicks.beginEdge(down:false,now:1.085,travel:0,padLifted:lifted,padTouched:contact)
+ sequence.transition(to:1,at:p(100),op1Tap:true)
+ sequence.transition(to:0,at:p(100),op1Tap:true)
+ sequence.nativeClicks.endEdge()
+ precondition(Harness.counts==[1,1])
+ let at=1.085+gap
+ sequence.heldScroll.begin(now:at,hasNativeMouseDrag:true)
+ sequence.nativeClicks.beginEdge(down:true,now:at,travel:0,padLifted:lifted,padTouched:contact)
+ sequence.transition(to:1,at:p(100))
+ sequence.nativeClicks.endEdge()
+ return at
+}
+func up(_ end:Double,at x:Double=100,travel:Double=0) {
+ sequence.nativeClicks.beginEdge(down:false,now:end,travel:travel,padTouched:true)
+ sequence.transition(to:0,at:p(x))
+ sequence.nativeClicks.endEdge()
+ precondition(sequence.buttons==0 && sequence.nativeClicks.pending == nil)
+}
+for gap in [0.031,0.100,0.299] {
+ let t=second(gap)
+ precondition(sequence.buttons==1 && Harness.counts==[1,1] && witness.counts==[1])
+ up(t+0.219)
+ precondition(Harness.counts==[1,1,2,2] && witness.counts==[1,2])
+ press(true,t+0.31,nil,lifted:false);press(false,t+0.395,1,true,lifted:false)
+ precondition(Harness.counts==[1,1,2,2,3,3])
+}
+for gap in [0.01,0.301] {
+ let t=second(gap)
+ precondition(Harness.counts==[1,1,1])
+ up(t+0.03)
+ precondition(Harness.counts==[1,1,1,1])
+}
+for direction in [-1,1] {
+ let t=second()
+ let first=sequence.postPointerMove(dx:direction,dy:0,from:p(100))
+ let end=sequence.postPointerMove(dx:-direction,dy:0,from:first)
+ up(t+0.060,travel:2)
+ precondition(end==p(100) && first==p(100+Double(direction)))
+ precondition(Harness.events.map{$0.kind}==["down","up","down","drag","drag","up"])
+ precondition(Harness.events[2].from==p(100) && Harness.events[3].to==first)
+ precondition(Harness.counts==[1,1,1,1] && witness.counts==[1,-1])
+}
+for (on,pad,lifted) in [(false,true,false),(true,false,false),(true,false,true)] {
+ let t=second(on:on,contact:pad,lifted:lifted)
+ let c:Int64=lifted ? 2:1
+ precondition(Harness.counts==[1,1,c])
+ up(t+0.08)
+ precondition(Harness.counts==[1,1,c,c])
+}
+let heldTime=second()
+precondition(Harness.counts==[1,1])
+WandRunLoop.last!.fire()
+precondition(Harness.counts==[1,1,1])
+up(heldTime+0.34)
+precondition(Harness.counts==[1,1,1,1])
+for duration in [0.22,0.35] {
+ let t=second()
+ up(t+duration)
+ precondition(Harness.counts==[1,1,1,1])
+}
+let tBeforeCancel=second()
+let oldTimer=WandRunLoop.last!
+sequence.nativeClicks.cancel()
+up(tBeforeCancel+0.05)
+precondition(Harness.counts==[1,1])
+let tAfterCancel=second(0.19)
+oldTimer.fire()
+precondition(Harness.counts==[1,1])
+up(tAfterCancel+0.05)
+precondition(Harness.counts==[1,1,2,2])
+_=second()
+sequence.transition(to:0,at:p(100))
+precondition(Harness.counts==[1,1] && sequence.nativeClicks.pending == nil)
+for timer in [false,true] {
+ let t=second()
+ Harness.failNextButton=true
+ if timer {WandRunLoop.last!.fire()}
+ precondition(sequence.postPointerMove(dx:1,dy:0,from:p(100))==p(100))
+ up(t+0.3)
+ precondition(Harness.counts==[1,1] && Harness.events.map{$0.kind}==["down","up"])
+}
+let failed=second()
+Harness.failNextButton=true
+up(failed+0.070)
+precondition(Harness.counts==[1,1])
+
 WandPointerEffects.sink=nil
 print("PASS: default off, exact deltas, retargeting bound, stale discard, native click/drag, guards and cancellation")
 `;

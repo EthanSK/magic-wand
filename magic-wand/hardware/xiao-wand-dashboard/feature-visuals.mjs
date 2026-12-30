@@ -211,6 +211,7 @@ export const graphGuides={
   'stillness':["What gets through","Move slowly left, then let your hand wobble up and down. Compare the pointer with the hand trace. A clear turn should take you in a new direction."],
   'filtering':["Which pointer controls are active","Direct uses the individual pointer controls. Filtered replaces them with its own settings."],
   'scroll-smoothing':["Turn speed and scroll speed","Hold and change speed quickly. Compare your hand speed with the scroll target."],
+  'on-pad-double':['Two clicks on the pad','Watch for two button presses while your thumb stays on the pad. Try moving on the second press.'],
   'pad-free-double':["Two clicks off the pad","Click twice on the black strip just above the pad, within 300 ms. Look for two presses without touching the pad."],
   'scroll':["Holding the button to scroll","Press the black strip above the pad and move up or down. Keep your thumb off the pad."],
   'sensor-step-limit':["How often a step was shortened","Compare the biggest gap with the time used. The gold line marks your limit."],
@@ -355,6 +356,7 @@ function observe(id,rows,r){
     case 'touch-light':return [thumbState(r.touch,r.press,r.light),'Expected from the two contacts. A recording can bring the red light back.'];
     case 'better-taps':
     case 'touch-centre':return [taps('touch','touch','touches'),button+' · '+touch+' · Check the pointer for centring.'];
+    case 'on-pad-double':
     case 'pad-free-double':return [taps(),touch+' · '+button+' · The app decides what opens.'];
     case 'native-triple':return [taps(),pointer+' · Check the selection in the app.'];
     case 'screenshot':return [taps(),button+' · Check for the Mac’s selection crosshair.'];

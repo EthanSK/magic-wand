@@ -75,6 +75,8 @@ ${source.includes('var restFollow=WandRestFollowMemory()')?' var restFollow=Wand
  var buttonCheck=WandButtonCheck(),restoredButtonChecks=0
  func restoreAfterButtonCheck(){restoredButtonChecks+=1}
  var ready=true,restoring=false,scrollActive=false,acceptHUDContext=true
+ var nativeClicks=WandNativeClicks()
+ func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("ordinary HUD movement cannot commit a deferred press")}
  var buttons=0,movementCount=0,pointerDisplays=[CGRect(x:0,y:0,width:1000,height:1000)]
  var pointerEventsPosted=0
  var selectedReviewMode:String?,hiddenReviewOperating=false,hiddenReviewPending=false,screenshotActive=false,screenshotHUD=false
@@ -334,6 +336,24 @@ ghost.setScreenshotActive(true);ghost.enterPointerMode();ghost.context.set(false
 ghost.setScreenshotActive(false)
 precondition(!ghost.hudSession && !ghost.screenshotHUD,"a hidden HUD never returns as a session")
 precondition(!ghost.commands.contains("setHUDOpen(true);"),"the wand is never told a HUD is open")
+// A long manual screenshot must feed the live review watchdog without
+// navigating, staging, exiting or accumulating one last phantom step.
+for mode in ["changes","files"] {
+ let r=Harness();r.selectedReviewMode=mode;r.wandShortcutMode=mode
+ r.wandShortcutTime=ProcessInfo.processInfo.systemUptime-2
+ let t=ProcessInfo.processInfo.systemUptime
+ r.screenshot.beginTrace(WandCircleTrace(origin:.zero,displays:[CGRect(x:0,y:0,width:100,height:100)]){_,_ in},now:t)
+ for i in 1...90 {r.handleNavigation("\\(i*1000),\\(i*450)")}
+ precondition(r.wandShortcutTime>=t && r.review.inputs==0 && r.navX==0 && r.navY==0)
+ _=r.screenshot.end(contextActive:false)
+ r.handleNavigation("94000,46000")
+ precondition(r.navX==0 && r.navY==0 && r.review.inputs==1)
+ precondition(r.wandShortcutMode==mode && r.selectedReviewMode==mode && !r.review.committed && r.review.endings.isEmpty)
+ // Swapped lower keys can present the right key as a review press first.
+ r.handleHUDButton("1")
+ r.handleHUDButton("0",currentApp:false,appShortcut:true)
+ precondition(!r.reviewExitGesture.pending && !r.reviewExitGesture.awaitingSecond && !r.review.committed)
+}
 let pinned=Harness();pinned.selectedReviewMode="changes";pinned.wandShortcutMode="changes";pinned.handleHUDButton("1")
 precondition(pinned.reviewExitGesture.pending && !pinned.review.committed,"HUD button down freezes the existing working set")
 for i in 1...80 {pinned.handleNavigation("\\(i*1000),\\(i*2000)")}

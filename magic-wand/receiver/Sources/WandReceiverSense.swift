@@ -494,13 +494,14 @@ extension WandReceiver {
                 let spoke=senseRoleRouter.speechDown
                 let allowReverse = !rawStep.synthetic && !actionPause.paused && !screenshot.ownsPointer &&
                     (handwriting == nil || (heldShortcuts && writingMayShoot && !writingButtons.drawing)) &&
-                    !writingButtons.draining && selectedReviewMode == nil && !buttonCheck.active
+                    !writingButtons.draining && !buttonCheck.active
                 // The router checks this only on a fresh press. A change mid-click
                 // must send the release to the same owner. — GPT-6.3 Astra
                 let parked = hudSession && pointerInputPolicy.usesStayOpenControls && !hudButtonHeld &&
                     !actionPause.paused && !buttonCheck.active && !screenshot.ownsPointer &&
                     handwriting == nil && !writingButtons.draining && selectedReviewMode == nil
-                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts)
+                let mapped = senseRoleRouter.frame(rawStep.mask,at:arrival,allowShortcut:allowReverse,parkedHUD:parked,heldShortcuts:heldShortcuts,
+                    reviewing:selectedReviewMode != nil)
                 if !claimed && senseRoleRouter.mouseClaimed {
                     // Do this before virtual.deliver can turn the old speech
                     // bit falling into an Agent Flow release.
@@ -523,7 +524,7 @@ extension WandReceiver {
                 let wasPressed=senseMouseButtonTimer.downAt != nil && senseMouseButtonTimer.upAt == nil
                 let pressed=step.mask & WandSenseButtons.mouseButton != 0
                 if pointerInputPolicy.jolts.enabled {
-                    if step.synthetic || consumed != nil || !allowReverse ||
+                    if step.synthetic || consumed != nil || !allowReverse || selectedReviewMode != nil ||
                         (hudSession && !pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD)) || buttonCheck.active ||
                         step.mask & ~WandSenseButtons.mouseButton != 0 {
                         if pointerInputPolicy.jolts.armed {pointerInputPolicy.jolts.reset()}
@@ -563,12 +564,12 @@ extension WandReceiver {
             let pending=senseRoleRouter.pendingSpeech
             let fromParkedMouse=senseRoleRouter.mouseSteersHUD
             for key in senseRoleRouter.keySteps(text,at:arrival,allowShortcut:allowShortcut,
-                    allowReverse:selectedReviewMode == nil && !writingPair,writingPair:writingPair,
+                    allowReverse:!writingPair,writingPair:writingPair,
                     writingSpeechFirst:heldShortcuts && writingMayShoot && !writingButtons.drawing && !writingPair,
-                    heldMouse:heldShortcuts && selectedReviewMode == nil && !buttonCheck.active,
+                    heldMouse:heldShortcuts && !buttonCheck.active,
                     shortcutVersion:shortcutVersion,
                     committed:buttons != 0 || heldScroll.dragging || nativeScroll.active ||
-                        heldScroll.wheelTicks > 0 || scrollActive) {
+                        heldScroll.wheelTicks > 0 || scrollActive, reviewing:selectedReviewMode != nil) {
                 if key.cancelMouse {
                     // End the mouse hold before either upper-key action sees
                     // the pointer. The receiver treats this edge as a cancel.

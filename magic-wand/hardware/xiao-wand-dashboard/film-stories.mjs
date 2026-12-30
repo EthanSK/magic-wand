@@ -352,6 +352,14 @@ export const stories = {
     ['A clear turn changes the path straight away.', 'reverse', 'lag'],
     ['Turn this off to use the direct pointer controls again.', 'point', 'pointer'],
   ],
+  'on-pad-double': [
+    ['Rest your thumb on the pad.', 'touch', 'still'],
+    ['Click twice without moving. Let go quickly.', 'double', 'text'],
+    ['This time, click once and hold the second press.', 'hold', 'click'],
+    ['Move to drag from the spot you pressed.', 'drag', 'text'],
+    ['If you hold still, the app gets a normal press at 220 ms.', 'hold', 'click'],
+    ['Let go to finish.', 'release', 'still'],
+  ],
   'pad-free-double': [
     ['Move your thumb up to the black strip above the pad.', 'lift', 'still'],
     ['Press the strip once for a normal click.', 'click', 'click'],

@@ -737,6 +737,8 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         if !usesDeskCalibration { cancelDeskCalibration() }
         hasNativeTripleClick=settings.sessionFlag(.nativeTripleClick,otherwise:WandSetting.nativeTripleClick.defaultFlag)
         debugControlFlags[.nativeTripleClick]=hasNativeTripleClick
+        nativeClicks.onPadDoubleClick=settings.sessionFlag(.onPadDoubleClick,otherwise:WandSetting.onPadDoubleClick.defaultFlag)
+        debugControlFlags[.onPadDoubleClick]=nativeClicks.onPadDoubleClick
         hasPadFreeDoubleClick=settings.sessionFlag(.padFreeDoubleClick,otherwise:WandSetting.padFreeDoubleClick.defaultFlag)
         debugControlFlags[.padFreeDoubleClick]=hasPadFreeDoubleClick
         debugControlFlags[.singleHoldResize]=settings.sessionFlag(.singleHoldResize,otherwise:WandSetting.singleHoldResize.defaultFlag)
@@ -1506,9 +1508,10 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
                     let finishingNativePress = value=="0" && (heldScroll.hasNativeMouseDrag ||
                         heldScroll.hasExplicitMouseScroll || heldScroll.hasContextualMouseHold)
                     if pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD) || finishingNativePress {
-                        if (hasNativeTripleClick || hasPadFreeDoubleClick) && !hasScreenshotTripleClick {
+                        if (hasNativeTripleClick || hasPadFreeDoubleClick || nativeClicks.onPadDoubleClick) && !hasScreenshotTripleClick {
                             let lifted=hasPadFreeDoubleClick && pointerInputPolicy.confirmedLift(at:ProcessInfo.processInfo.systemUptime)
-                            nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel,padLifted:lifted,triple:hasNativeTripleClick)
+                            nativeClicks.beginEdge(down:value=="1",now:eventTime,travel:pointerTravel,padLifted:lifted,triple:hasNativeTripleClick,
+                                padTouched:hasContextualMouseHold && pointerInputPolicy.isTouching(at:ProcessInfo.processInfo.systemUptime))
                         } else {nativeClicks.cancel()}
                         defer {nativeClicks.endEdge()}
                         if value=="1" {
@@ -2005,6 +2008,14 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             if hudButtonReviewExit {
                 hudButtonReviewExit=false
                 reviewExitTimer?.invalidate();reviewExitTimer=nil
+                // With swapped solo keys, right-first looked like a review
+                // press until the mouse joined it. Its synthetic release must
+                // never exit review, toggle the set or stage anything.
+                if appShortcut && !currentApp {
+                    reviewExitGesture.reset()
+                    wandShortcutCircle.reset()
+                    return
+                }
                 let now=ProcessInfo.processInfo.systemUptime
                 // One short click exits unstaged once its double-click window
                 // ends; a second short click toggles; a 0.5 s hold still stages.
@@ -2106,7 +2117,17 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // moves during the stroke nor catches up to it on release.
         let point=navStream.update(x:x/1000,y:y/1000,using:motionFilter,allowsMotion:touched && !screenshot.isTracing)
         navX=point.x;navY=point.y
-        if screenshot.isTracing {return}
+        if screenshot.isTracing {
+            // The screenshot borrows movement, not the Better Git transaction.
+            // Only a real NAV report keeps it alive. Losing focus, context or
+            // device reports must still cancel review normally.
+            if wandShortcutMode != nil {
+                wandShortcutX=navX;wandShortcutY=navY
+                wandShortcutTime=ProcessInfo.processInfo.systemUptime
+                wandShortcutCircle.reset()
+            }
+            return
+        }
         if wandShortcutMode != nil {
             let now=ProcessInfo.processInfo.systemUptime
             let dx=navX-wandShortcutX,dy=navY-wandShortcutY
@@ -2995,7 +3016,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         // of the mechanical switch. A thumb can land halfway through tap one.
         // Keep clicks steady still checks travel and the actual click location.
         // Recentring, shortcuts and disconnects always break the sequence.
-        if !padContactChanged || !motionFilter.hasButtonJoltGuard {nativeClicks.cancel()}
+        if !padContactChanged || (!motionFilter.hasButtonJoltGuard && nativeClicks.pending == nil) {nativeClicks.cancel()}
         cancelPointerCatchup()
         cancelPointerInterpolation()
         // A fresh follow/cancel/recenter boundary must not inherit a prior click hold.
@@ -3240,6 +3261,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         let now=ProcessInfo.processInfo.systemUptime
         // A late callback from before the Wand stroke must not erase it.
         let time = event.timestamp > 0 && event.timestamp <= now ? event.timestamp : now
+        if let pending=nativeClicks.pending,time>=pending.time {nativeClicks.cancel()}
         (WandPointerEffects.sink as? WandPointerTrail)?.externalPointer(at:time)
         // A stationary click or wheel takes the light away but does not
         // change the position used for the next real cursor movement.
@@ -3273,6 +3295,11 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
             !pointerInputPolicy.jolts.allows(x:dx,y:dy,at:ProcessInfo.processInfo.systemUptime) {
             WandInputTiming.shared.droppedJolt()
             return point
+        }
+        // Commit before any optional coalescing. Even one accepted pixel or a
+        // prompt reversal is a real drag, with the down at the original point.
+        if nativeClicks.pending != nil {
+            guard dx != 0 || dy != 0, commitPadPress(releasing:false,at:point) else{return point}
         }
         let delivery=catchUpPointerMove(dx:dx,dy:dy,from:point)
         if delivery.handled {return delivery.point}
@@ -3836,33 +3863,63 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         for (mask, button) in [(1, CGMouseButton.left), (2, CGMouseButton.right)] where buttons & mask != next & mask {
             let down = next & mask != 0
             if button != .left {nativeClicks.cancel()}
-            let count=button == .left ? nativeClicks.count(down:down,at:point) : 1
-            let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
-            if event==nil {nativeClicks.cancel()}
-            event?.post(tap:.cghidEventTap)
-            // Ethan wants to see a double click while the second press
-            // is still down. The number already sent to macOS is the only
-            // authority. Never infer a count from motion or pending taps.
-            // Ethan wants the actual start of a drag to show while still.
-            // A press on the pad can post count one. Preserve every native
-            // count and let the trail distinguish this from a tap. — GPT-6.3 Astra
-            if button == .left, down, event != nil,
-               op1Tap || count > 1 || heldScroll.hasNativeMouseDrag || (heldScroll.dragging && !heldScroll.bannerSwipe) {
-                WandPointerEffects.sink?.click(at:point,count:count,tap:op1Tap)
+            if button == .left && !down && nativeClicks.pending != nil {
+                guard commitPadPress(releasing:true,at:point) else{continue}
             }
-            if button == .left && !down { WandPointerEffects.sink?.endSelection() }
-            // Compare only the point sent for an accepted physical tap. Exclude
-            // native drags, shortcuts, automatic clicks and failed event creation.
-            if op1Tap,button == .left,down,let event {
-                let sent=ProcessInfo.processInfo.systemUptime
-                WandInputTiming.shared.postedTap(at:sent)
-                if let result=op1Aim?.posted(event.location,at:sent) {
-                    aimFeedback.showClickAim(result)
+            let count=button == .left ? nativeClicks.count(down:down,at:point,
+                canWait:buttons==0 && next==1 && !op1Tap && heldScroll.hasNativeMouseDrag && hasContextualMouseHold) : 1
+            if button == .left,down,let pending=nativeClicks.pending {
+                // Only a stationary second press reaches this deadline. A quick
+                // release or the first accepted move resolves it synchronously.
+                let delay=max(0,pending.deadline-ProcessInfo.processInfo.systemUptime)
+                _=WandRunLoop.commonTimer(interval:delay,repeats:false){[weak self] _ in
+                    guard let self,self.nativeClicks.pending?.time==pending.time else{return}
+                    _=self.commitPadPress(releasing:false,at:self.currentPointerOrigin())
                 }
+                continue
             }
-            log("BUTTON",button == .left ? "LEFT":"RIGHT",down ? "DOWN":"UP","flags",event?.flags.rawValue ?? 0,"clickCount",event?.getIntegerValueField(.mouseEventClickState) ?? 0)
+            postMouseEdge(button,down:down,at:point,count:count,op1Tap:op1Tap)
         }
         buttons = next
+    }
+
+    func commitPadPress(releasing:Bool,at point:CGPoint)->Bool {
+        let allowed=buttons==1 && ready && !restoring && !actionPause.paused &&
+            heldScroll.hasNativeMouseDrag && !screenshot.ownsPointer && !recordingPointerPaused &&
+            pointerInputPolicy.nativeMouseOwnsButton(hudOpen:hudSession,operating:hudButtonHeld || hudEntryPress || pointerInHUD)
+        guard let count=nativeClicks.commitPadPress(releasing:releasing,at:point,allowed:allowed) else{return false}
+        guard postMouseEdge(.left,down:true,at:point,count:count,op1Tap:false) else{return false}
+        nativeClicks.padDownPosted()
+        return true
+    }
+
+    @discardableResult
+    func postMouseEdge(_ button:CGMouseButton,down:Bool,at point:CGPoint,count:Int64,op1Tap:Bool)->Bool {
+        let event=Self.mouseButtonEvent(button:button,down:down,at:point,clickCount:count)
+        if event==nil {nativeClicks.cancel()}
+        event?.post(tap:.cghidEventTap)
+        // Ethan wants to see a double click while the second press
+        // is still down. The number already sent to macOS is the only
+        // authority. Never infer a count from motion or pending taps.
+        // Ethan wants the actual start of a drag to show while still.
+        // A press on the pad can post count one. Preserve every native
+        // count and let the trail distinguish this from a tap. — GPT-6.3 Astra
+        if button == .left, down, event != nil,
+           op1Tap || count > 1 || heldScroll.hasNativeMouseDrag || (heldScroll.dragging && !heldScroll.bannerSwipe) {
+            WandPointerEffects.sink?.click(at:point,count:count,tap:op1Tap)
+        }
+        if button == .left && !down { WandPointerEffects.sink?.endSelection() }
+        // Compare only the point sent for an accepted physical tap. Exclude
+        // native drags, shortcuts, automatic clicks and failed event creation.
+        if op1Tap,button == .left,down,let event {
+            let sent=ProcessInfo.processInfo.systemUptime
+            WandInputTiming.shared.postedTap(at:sent)
+            if let result=op1Aim?.posted(event.location,at:sent) {
+                aimFeedback.showClickAim(result)
+            }
+        }
+        log("BUTTON",button == .left ? "LEFT":"RIGHT",down ? "DOWN":"UP","flags",event?.flags.rawValue ?? 0,"clickCount",event?.getIntegerValueField(.mouseEventClickState) ?? 0)
+        return event != nil
     }
     func releaseButtons() { transition(to: 0, at: currentPointerOrigin()) }
     func stop() {

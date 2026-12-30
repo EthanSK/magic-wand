@@ -94,7 +94,7 @@ final class Receiver {
     let writingButtons = PenButtons()
     func stopWriting() { handwriting=nil }
     func writingMask(_ mapped:Int,synthetic:Bool,at:Double,top:Bool?=nil)->Int? { nil }
-    let selectedReviewMode:String?=nil
+    var selectedReviewMode:String?=nil
     var invalidations=0
     func invalidatePointerMotion(){invalidations+=1}
     func openWandHUD(now:Double,currentApp:Bool){precondition(currentApp)}
@@ -386,6 +386,32 @@ do {
  g.puck.teardown()
 }
 
+// The review shortcut consumes the same real frame and calibrated key reports
+// as a normal manual screenshot. Both orders and both releases must be safe.
+for mode in ["changes","files"] {
+    for rightFirst in [false,true] {
+        for releaseRight in [false,true] {
+            let g=Rig(touch:true)
+            g.r.selectedReviewMode=mode;g.r.heldShortcuts=true
+            g.r.senseRoleRouter=WandSenseRoleRouter(firmware:31,layout:WandSenseKeyLayout(firmware:31,code:"2735--")!)
+            g.r.senseLine(.event("in D3=1:0 D5=1:0 D2=0:0"),clock)
+            var t=g.paced(wire:0,gz:0,seconds:0.08,from:clock)
+            if rightFirst {g.r.senseLine(.event("in D5=0:1 D2=0:0"),clock)}
+            t=g.paced(wire:1,gz:0,seconds:rightFirst ? 0.05:0.15,from:t)
+            if !rightFirst {g.r.senseLine(.event("in D5=0:1 D2=1:1"),clock)}
+            t=g.paced(wire:1,gz:0,seconds:0.04,from:t)
+            if releaseRight {g.r.senseLine(.event("in D5=1:2 D2=1:1"),clock)}
+            t=g.paced(wire:0,gz:0,seconds:0.04,from:t)
+            if !releaseRight {g.r.senseLine(.event("in D5=1:2 D2=0:2"),clock)}
+            g.paced(wire:0,gz:0,seconds:0.04,from:t)
+            let edges=g.lines.filter{$0.hasPrefix("@BOTTOM ") || $0.hasPrefix("@MIDDLE ") || $0.hasPrefix("@STT ")}
+            precondition(edges == (rightFirst ? []:["@BOTTOM 1","@BOTTOM 0"]),"review leaked another action \(edges)")
+            precondition(g.r.circles==[true,false] && g.r.selectedReviewMode==mode)
+            precondition(!g.r.senseRoleRouter.mouseClaimed && !g.r.heldScroll.active && g.r.appSwitches==0)
+            g.puck.teardown()
+        }
+    }
+}
 // Real frame -> key report -> canonical script. Borrow the upper action
 // only after ending the OP1 hold, without passing a stray speech press.
 for (pin,app) in [("D9",true),("D7",false)] {

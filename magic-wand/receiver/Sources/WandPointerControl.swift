@@ -2266,7 +2266,7 @@ struct WandTripleClick {
 }
 
 /// Ethan's normal triple-click belongs to the receiving app. Keep the first
-/// tap and immediate second-press selection drag exactly as before. Only the
+/// tap and the original precision drag anchor. Only the
 /// third real left click gets count 3. Found and fixed by GPT-6.3 Astra.
 struct WandNativeClicks {
     private var taps=WandTripleClick()
@@ -2276,6 +2276,36 @@ struct WandNativeClicks {
     private var pairCount:Int64=1
     private var liftedRun=false,liftedEdge=false,allowsThird=true
 
+    // Ethan's “second click on release” applies only to a real on-pad repeat.
+    // Count physical presses once, even when the app gets the down later.
+    // A logical hold protects the cursor and modifiers exactly as before.
+    struct PadPress {
+        let point:CGPoint
+        let time:Double
+        var deadline:Double {time + WandTripleClick.tapSeconds}
+    }
+    var onPadDoubleClick=false {
+        didSet {if oldValue != onPadDoubleClick {cancel()}}
+    }
+    private var touchedEdge=false
+    private(set) var pending:PadPress?
+
+    // A cancelled press keeps its unposted marker until the matching logical
+    // up. A disconnect or shortcut must never invent either half of a click.
+    mutating func commitPadPress(releasing:Bool,at point:CGPoint,allowed:Bool)->Int64? {
+        guard let held=pending else{return nil}
+        defer {if releasing {pending=nil}}
+        guard allowed,held.time==press,held.point==point,posted,
+              !releasing || (inEdge && release != nil) else {cancel();return nil}
+        if releasing, let release,release>=held.time,release<held.deadline {
+            pairCount=2
+        }
+        return pairCount
+    }
+
+    // A failed down must also suppress any later drag and matching up.
+    // On stationary release the pair has already been consumed above.
+    mutating func padDownPosted() {pending=nil}
 
     mutating func cancel() {
         // A native down already delivered must still get a matching up.
@@ -2298,7 +2328,8 @@ struct WandNativeClicks {
 
     /// A contextual tap posts both events on release. A selection drag posts
     /// down on press. Use the physical clock in either case. — GPT-6.3 Astra
-    mutating func beginEdge(down:Bool,now:Double,travel:Double,padLifted:Bool=false,triple:Bool=true) {
+    mutating func beginEdge(down:Bool,now:Double,travel:Double,padLifted:Bool=false,triple:Bool=true,padTouched:Bool=false) {
+        touchedEdge=padTouched
         liftedEdge=padLifted
         allowsThird=triple
         if down {
@@ -2317,7 +2348,7 @@ struct WandNativeClicks {
         if !posted {cancel()} // A scroll or suppressed click breaks the run.
         press=nil;release=nil
     }
-    mutating func count(down:Bool,at point:CGPoint)->Int64 {
+    mutating func count(down:Bool,at point:CGPoint,canWait:Bool=false)->Int64 {
         if down {pairCount=1}
         guard inEdge,let press else{cancel();return pairCount}
         // Reuse the receiver's four-point tolerance across the whole run.
@@ -2327,9 +2358,10 @@ struct WandNativeClicks {
             case .first: anchor=point;liftedRun=liftedEdge
             case .third: pairCount=allowsThird ? 3 : 1;anchor=nil;liftedRun=false
             case .none:
-                // Ethan lifts his finger to open an item. On the pad keep count
-                // one for precise selection. Never post an extra down or up.
                 if liftedRun && liftedEdge {pairCount=2}
+                else if onPadDoubleClick && canWait && touchedEdge && release==nil {
+                    pending=PadPress(point:point,time:press)
+                }
             }
             posted=true
         } else if let release,posted {
@@ -2832,9 +2864,12 @@ final class WandSustainedScroll {
     // Ethan: "if I've already slowed it down and it's going much slower and
     // then I flick it in the other direction, it doesn't change direction at
     // all." V5 needed the hand to drop to half its strongest pace for 45 ms
-    // first. Latest (V6) also accepts a clear surge after sustained control
+    // first. V6 also accepts a clear surge after sustained control
     // that really slowed the page, with no dip needed. — Claude Opus 5.6
     private var turnsAfterControl:Bool {needsSecondFlick && relativeBrakeVersion != 5}
+    // V7: Ethan wants an easier second flick, but only AFTER the page
+    // actually slowed. Keep the old rule available without a timing change.
+    private var easierSecondFlick:Bool {turnsAfterControl && relativeBrakeVersion != 6}
     // Page speed the last accepted stroke set, before any braking.
     private var brakeStart=0.0
     private var counterstroke=Counterstroke()
@@ -2846,6 +2881,33 @@ final class WandSustainedScroll {
         private(set) var renewed=false
         private(set) var canCross=false
         private var level=0.0,control=0.0,controlled=false
+        private var recent=0.0,settled=0.0,controlPace=0.0,easingFor=0.0
+        // Separate a renewed flick from a continuous acceleration, a one-frame
+        // dent, or the tail of the first brake. Anchor to the old pace before
+        // spending this reading. A flick never supplies its own qualification.
+        private mutating func afterBraking(_ rate:Double,dt:Double,share:Double)->Double {
+            // Keep the previous steady pace through a dent in one push. If
+            // the gentler pace lasts, use that for a new flick. This protects
+            // a single hard return even when it has already stopped the page.
+            let reference=max(recent,controlPace)
+            let threshold=controlled ? max(8,1.4*reference,reference+5):Double.infinity
+            if rate>=threshold {return threshold}
+            let prior=recent
+            let supported=max(min(last,rate),min(prior,max(last,rate)))
+            recent+=(supported-recent)*(1-exp(-dt/0.05))
+            if paid && rate>=1 && abs(rate-prior)<=max(0.8,0.16*prior) {
+                settled+=dt
+                if settled>=0.10 && share<=1.0/3 {
+                    controlled=true
+                    controlPace=recent
+                }
+            } else {settled=0}
+            if controlled {
+                easingFor = rate<controlPace*0.8 ? easingFor+dt:0
+                if easingFor>=0.08 {controlPace=recent;easingFor=0}
+            }
+            return threshold
+        }
         /// The hand has finished one brake, so a new push is not its recoil.
         var separated:Bool {renewed || controlled}
         func qualifies(_ tuning:Tuning)->Bool {
@@ -2857,7 +2919,7 @@ final class WandSustainedScroll {
         // rise against recent hand motion even after slow fine adjustments,
         // independent of the starting speed or remaining page speed. — GPT-6.3 Astra
         // `pageShare` is what is left of the page's speed. V5 passes nil.
-        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool,pageShare:Double?)->Bool {
+        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool,pageShare:Double?,easier:Bool)->Bool {
             defer {last=rate}
             if braking {paid=true}
             let supported=min(rate,last)
@@ -2865,12 +2927,15 @@ final class WandSustainedScroll {
                 pace=max(pace,supported)
                 // Ignore the short recoil that can follow the opening flick.
                 if pace>0 && rate>pace*0.5 {steady+=dt}
-                if paid && steady>=0.045 && pace>0 && rate<=pace*0.5 {
+                // Latest requires a real lull, or the settled speed control
+                // above. A brief halfway dip is still part of one brake.
+                let lull=easier ? min(8,pace*0.28):pace*0.5
+                if paid && steady>=0.045 && pace>0 && rate<=lull {
                     low+=dt
                     // A single deep dip cannot lower the whole valley.
                     let floor=max(last,rate)
                     valley=low<=dt ? floor:min(valley,floor)
-                    if low>=0.045 {
+                    if low>=0.045 && (!easier || (pageShare ?? 1)<0.99) {
                         renewed=true
                         renewedThreshold=max(8,min(14,1.2*pace))
                     }
@@ -2878,7 +2943,12 @@ final class WandSustainedScroll {
             }
             if renewed {valley=min(valley,max(rate,last))}
             var threshold=renewed ? max(renewedThreshold,2*valley,valley+6):Double.infinity
-            if let pageShare {threshold=min(threshold,surgeThreshold(rate,dt:dt,pageShare:pageShare))}
+            if let pageShare {
+                if easier {
+                    threshold=renewed ? max(8,1.5*valley,valley+5):Double.infinity
+                    threshold=min(threshold,afterBraking(rate,dt:dt,share:pageShare))
+                } else {threshold=min(threshold,surgeThreshold(rate,dt:dt,pageShare:pageShare))}
+            }
             let starting=rate>=threshold && pulseSeconds==0
             countPulse(rate>=threshold,rate:rate,dt:dt)
             return starting
@@ -3059,7 +3129,7 @@ final class WandSustainedScroll {
             if (back && abs(x)<=(directionLocked ? rate:tuning.axisSnap*rate)) || hypot(x,y)<tuning.restSpeed || easing {
                 if needsSecondFlick {
                     let share:Double?=turnsAfterControl ? (brakeStart>0 ? abs(velocityY)/brakeStart:1):nil
-                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking,pageShare:share) {moving=false}
+                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking,pageShare:share,easier:easierSecondFlick) {moving=false}
                 } else {
                     let newPush=counterstroke.renewed
                     counterstroke.observe(back ? rate:0,dt:dt,reference:buildingReverse ? turnReference:referenceSpeed,braking:isBraking)
@@ -4617,6 +4687,7 @@ struct WandReviewCircle {
     private var pendingSharp=false,armX=0.0,armY=0.0,armSideways=0.0,recentTurn=0.0
 
     // Bounded spatial evidence, cleared on an accepted step or mode reset.
+    private var smallLoop:[(x:Double,y:Double)]=[]
     private var smallerCurve:[(x:Double,y:Double)]=[]
     var isCircling: Bool { direction != 0 }
     /// Keeps the learned noise floors; everything about the gesture starts afresh.
@@ -4771,6 +4842,40 @@ struct WandReviewCircle {
         return true
     }
 
+    // After a large stroke, a tiny review loop cannot earn even its first
+    // step. The ordinary 96-sample window can also run out before a slow
+    // loop closes. Keep a distance-spaced, bounded view of just these loops.
+    // This only relearns size. Direction and step decisions stay in advance.
+    private mutating func relearnCompactLoop()->Bool {
+        let minimum=max(Self.minimumPath*2,10*noise)
+        let limit=previousExtent*Self.confirmFraction*0.5
+        guard limit>2*minimum else{return false}
+        let spacing=max(floor(Self.minimumSegment,Self.noiseSegment,noise),limit/30)
+        if let p=smallLoop.last,hypot(x-p.x,y-p.y)<spacing {return false}
+        smallLoop.append((x,y))
+        if smallLoop.count>96 {smallLoop.removeFirst()}
+        guard smallLoop.count>=16 else{return false}
+        var lo=(x:x,y:y),hi=lo
+        for p in smallLoop {
+            lo.x=min(lo.x,p.x);lo.y=min(lo.y,p.y)
+            hi.x=max(hi.x,p.x);hi.y=max(hi.y,p.y)
+        }
+        let rx=(hi.x-lo.x)/2,ry=(hi.y-lo.y)/2,r=max(rx,ry)
+        guard 2*r<limit,min(rx,ry)>=max(minimum,r/2) else{return false}
+        var last:Double?,turn=0.0,total=0.0
+        for p in smallLoop {
+            let u=(p.x-lo.x)/rx-1,v=(p.y-lo.y)/ry-1
+            guard abs(hypot(u,v)-1)<=0.15 else{return false}
+            let a=atan2(v,u)
+            if let last {let d=Self.wrap(a-last);turn+=d;total+=abs(d)}
+            last=a
+        }
+        guard abs(turn)>=Self.radians(338),abs(turn)>=0.98*total else{return false}
+        previousExtent=2*r
+        smallerCurve.removeAll(keepingCapacity:true)
+        return true
+    }
+
     // MARK: Segments and turning
 
     private mutating func advance()->Int32 {
@@ -4782,7 +4887,7 @@ struct WandReviewCircle {
         }
         var length=segmentLength
         spread=max(spread,hypot(x-windowX,y-windowY))
-        if relearnSmallerCurve() {length=segmentLength}
+        if relearnSmallerCurve() || relearnCompactLoop() {length=segmentLength;smallLoop.removeAll(keepingCapacity:true)}
         let ddx=x-anchorX,ddy=y-anchorY,distance=hypot(ddx,ddy),h=atan2(ddy,ddx)
         if let current=heading {
             let reach=ddx*cos(current)+ddy*sin(current)
@@ -4886,6 +4991,7 @@ struct WandReviewCircle {
         peak=value ?? effective(turn);peakX=x;peakY=y;peakHeading=now
         refX=x;refY=y;refHeading=now
         smallerCurve.removeAll(keepingCapacity:true)
+        smallLoop.removeAll(keepingCapacity:true)
         runSteps+=1;stepPath=0;previousExtent=extent;windowX=x;windowY=y;spread=0
         pendingSign=0;note(onSettle ? .settled:.step)
         return Int32(sign)

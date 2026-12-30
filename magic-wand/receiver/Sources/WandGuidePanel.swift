@@ -17,7 +17,7 @@ struct WandGuideContent: Equatable {
 
     /// `sense`: label the buttons by their position on the Sense grip
     /// (Button 1 left, 2 centre, 3 right) as well as the button names.
-    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true, circle: Bool = false, writing: Bool = false, touch:Bool=false, contextual:Bool=false, centre:Bool=false, touchLight:Bool=false) -> WandGuideContent? {
+    static func parse(_ data: Data, sense: Bool, swapped: Bool = false, hasReplacementKeys: Bool = true, circle: Bool = false, writing: Bool = false, touch:Bool=false, contextual:Bool=false, centre:Bool=false, touchLight:Bool=false, onPadDouble:Bool=false, offPadDouble:Bool=false) -> WandGuideContent? {
         guard let value = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
               value["schemaVersion"] as? Int == 1, let title = value["title"] as? String,
               let buttons = value["sections"] as? [[String: Any]], let power = value["power"] as? [[String]],
@@ -33,7 +33,8 @@ struct WandGuideContent: Equatable {
             // field name for the button name, kept for compatibility.
             let label = !hasReplacementKeys ? button["legacySenseLabel"] as? String ?? senseLabel:swapped ? button["senseSwappedLabel"] as? String ?? senseLabel:senseLabel
             if sense && touch && button["button"] as? String == "bottom" {
-                let ids=["touch","press"]+(contextual ? ["hold","strip","drag"]:[])+(centre ? ["centre"]:[])
+                let clicks=(onPadDouble && contextual ? ["double"]:[])+(offPadDouble ? ["doubleLifted"]:[])
+                let ids=["touch","press"]+clicks+(contextual ? ["hold","strip","drag"]:[])+(centre ? ["centre"]:[])
                 let gestures=ids.compactMap{pad[$0]}
                 guard gestures.count==ids.count, gestures.allSatisfy({$0.count==2}) else{return nil}
                 sections.append(.init(heading:"Touch pad and mouse button",

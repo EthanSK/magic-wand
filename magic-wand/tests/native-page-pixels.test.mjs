@@ -828,6 +828,25 @@ for hz in [104.0,167,208,416] {
           feed(0.20){_ in -top}
         }
       }
+    case "dent","briefDent","fasterTail","bumpyStop":
+      let top=start==12 ? 36.0:100.0
+      feed(0.15){_ in -top}
+      feed(kind=="briefDent" ? 0.048:0.064){-top*(0.41+0.045*sin(8*$0))}
+      feed(0.12){_ in -top*(kind=="fasterTail" ? 1.15:1)}
+      if kind=="bumpyStop" {feed(0.3){-top*(1-$0)*(0.85+0.14*sin(18*$0))}}
+    case "mildPause","mildControl","fineBump","gentleRamp","unused","steadyNoise","lateSurge":
+      if kind=="unused" {feed(0.18){_ in -1.5}}
+      else {feed(0.30){_ in -20}}
+      if kind=="steadyNoise" {feed(0.8){-20+2*sin(80*$0)}}
+      else if kind=="gentleRamp" {feed(0.70){-20-24*$0}}
+      else {
+       feed(0.12){_ in kind=="mildControl" || kind=="fineBump" ? -11:0}
+       expect(first==0,"brake must come first")
+       if kind=="fineBump" {feed(1/hz){_ in -28};feed(0.25){_ in -11}}
+       else if kind=="lateSurge" {feed(0.5){_ in 0};feed(0.20){_ in -11}}
+       else {feed(0.2){_ in kind=="mildControl" ? -21:-11}}
+      }
+      feed(0.16){_ in 0}
     case "adjust", "brief", "steady", "fineNoise", "risingAgain", "tailOnly", "bump":
       feed(0.30){_ in -20}
       if kind=="brief" {feed(0.03){_ in 0}}
@@ -886,7 +905,16 @@ for hz in [104.0,167,208,416] {
    }
    expect(counterstroke("shock").rate==counterstroke("stop").rate,"a knock cannot set the next stroke speed")
    _=counterstroke("brakeAgain")
-   expect(counterstroke("hard",6)==counterstroke("hard"),"latest explicit V6")
+   expect(counterstroke("hard",7)==counterstroke("hard"),"latest explicit V7")
+   for kind in ["dent","briefDent","fasterTail","bumpyStop","fineBump","gentleRamp","steadyNoise","unused"] {
+     expect(!counterstroke(kind).reversed,"no second flick: "+kind+" at "+String(hz))
+   }
+   for kind in ["mildControl","mildPause","lateSurge"] {
+     let latest=counterstroke(kind)
+     expect(latest.reversed && latest.rate<0,"easier after braking: "+kind+" at "+String(hz))
+     expect(latest==counterstroke(kind,7),"Latest is V7")
+     expect(!counterstroke(kind,6).reversed,"V6 retains its stronger flick: "+kind)
+   }
    if start==60 {
     for kind in ["adjust","brief","steady","fineNoise","risingAgain"] {
      expect(counterstroke(kind).reversed,"second flick after fine control: "+kind+" at "+String(hz))

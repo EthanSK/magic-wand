@@ -129,6 +129,7 @@ const recipes={
   'pointer-trail':timeline(travel,button,dragging,vertical),
   'press-point':timeline(button,travel,touch),
   'op1-aim':[[aimDistance,'shift','mean','clicks']],
+  'on-pad-double':timeline(button,touch,travel),
   'pad-free-double':timeline(button,touch,travel),
   'native-triple':timeline(button,travel,touch),
   screenshot:timeline(button,touch,travel),

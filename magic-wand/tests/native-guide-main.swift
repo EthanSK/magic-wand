@@ -4,6 +4,15 @@ setbuf(stdout, nil)
 // Sense labels, placement, agent requests and the saved close choice.
 let generated = URL(fileURLWithPath: CommandLine.arguments[1])
 let data = try! Data(contentsOf: generated)
+for onPad in [false,true] {
+    for offPad in [false,true] {
+        let guide = WandGuideContent.parse(data, sense:true, touch:true, contextual:true,
+                                          onPadDouble:onPad, offPadDouble:offPad)!
+        let names = guide.sections[1].rows.compactMap { $0.first }
+        precondition(names.contains("Double-click on the pad") == onPad)
+        precondition(names.contains("Double-click off the pad") == offPad)
+    }
+}
 let sense = WandGuideContent.parse(data, sense: true)!, puck = WandGuideContent.parse(data, sense: false)!
 let headings = sense.sections.map(\.heading)
 precondition(headings[0] == "Bottom left · HUD button · Agentic Mouse HUD" && headings[1] == "Button 2 · centre · Mouse button · Mouse"

@@ -144,6 +144,14 @@
       "Press and let go",
       "Click. The pad and the black strip above it both work."
     ],
+    "double": [
+      "Double-click on the pad",
+      "Click twice in the same place. Let go of the second press in under 220 ms to double-click. Move while holding it to drag instead."
+    ],
+    "doubleLifted": [
+      "Double-click off the pad",
+      "Lift your thumb off the pad and click twice on the black strip above it."
+    ],
     "hold": [
       "Hold over a page",
       "Move the Wand to scroll. Over a window title or slider, the same hold drags."

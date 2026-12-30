@@ -46,5 +46,22 @@ for sign in [1.0,-1.0] {for radius in [0.5,1.0,2.0,8.0] {
   if loop>=1 {check(emitted==Array(repeating:Int32(-sign),count:4),"smaller circle must recover after size evidence")}
  }
 }}
+// A previous long stroke must not lock small slow circles out indefinitely.
+for sign in [1.0,-1.0] {
+ for seed in [0.0,30.0] {
+  for (x,y,n) in [(2.0,2.0,240),(2.2,1.375,40),(1.0,1.0,120)] {
+   var f=Feed(start:(0,0));f.packet((0,0))
+   if seed>0 {f.line((0,0),(0,-seed),packets:120,seconds:3.6)}
+   f.hold(0.51)
+   var counts:[Int]=[]
+   for _ in 0..<4 {let start=f.steps.count
+    for j in 1...n {let a = -Double.pi*0.5+sign*2*Double.pi*Double(j)/Double(n);f.packet((x*cos(a),y*(1+sin(a))-seed))}
+    counts.append(Int(f.steps.dropFirst(start).reduce(0,+)))
+   }
+   check(counts.dropFirst().allSatisfy{$0==Int(sign)*4} && f.steps.allSatisfy{$0==Int32(sign)},
+         "compact review oval after a large straight stroke should relearn without a wrong-way step")
+  }
+ }
+}
 if failures>0 {exit(1)}
 print("PASS: smaller circles relearn size and retain their real direction")

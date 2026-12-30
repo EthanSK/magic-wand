@@ -250,7 +250,7 @@ struct WandSenseRoleRouter {
         reverseStart=nil;mouseStart=nil
         if pendingSpeech != nil {suppressSpeech=true;pendingSpeech=nil}
     }
-    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false) -> Int {
+    mutating func frame(_ legacyMask: Int, at now:Double?=nil, allowShortcut:Bool=false, parkedHUD:Bool=false, heldShortcuts:Bool=false, reviewing:Bool=false) -> Int {
         // Calibrated corners have one edge source. Never deliver the old two
         // framed corner aliases as well. The click keeps its frame timing. — GPT-6.3 Astra
         guard !needsWiring else{return 0}
@@ -261,7 +261,7 @@ struct WandSenseRoleRouter {
         if rising, let start=reverseStart {
             reverseStart=nil
             if let now, allowShortcut, now>=start, (heldShortcuts || now-start<=Self.shortcutOverlap),
-               held.count==1, let key=held.first, !mouseClaimed {
+               held.count==1, let key=held.first, !mouseClaimed, !reviewing || key=="speech" {
                 mouseClaimed=true;shortcutKey=key;pendingSpeech=nil
                 appDown=key=="hud";lastHUDWasApp=appDown
                 switchedToAppWhileHeld=appDown && heldShortcuts
@@ -291,7 +291,7 @@ struct WandSenseRoleRouter {
     // Use the existing debounced, counted input reports. Combine simultaneous
     // changes before testing a chord. Recover at most one complete short tap
     // within the existing live window. No timer or queued playback. — GPT-6.3 Astra
-    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false, heldMouse:Bool=false, shortcutVersion:Int=0, committed:Bool=false) -> [KeyStep] {
+    mutating func keySteps(_ text:String,at now:Double,allowShortcut:Bool=true,allowReverse:Bool=false, writingPair:Bool=false, writingSpeechFirst:Bool=false, heldMouse:Bool=false, shortcutVersion:Int=0, committed:Bool=false, reviewing:Bool=false) -> [KeyStep] {
         guard let layout,text.hasPrefix("in ") else{return []}
         var changes = [String:[Bool]]()
         for (role,position) in WandSenseControlRoles.rolePositions {
@@ -325,7 +325,11 @@ struct WandSenseRoleRouter {
                     return field.hasPrefix(prefix) && UInt32(field.dropFirst(prefix.count)) != nil
                 }
             let mouseDown = sameReport || sourceMask & WandSenseButtons.mouseButton != 0
-            if allowShortcut && allowReverse && wasEmpty && !mouseDown && !mouseClaimed &&
+            // Ethan wants just mouse + physical right during Better Git review.
+            // The left key still controls the current review set. A dedicated
+            // top key, a second corner or a swapped solo role is not this chord.
+            let mayPair = allowShortcut && (!reviewing || held == ["speech"])
+            if mayPair && allowReverse && wasEmpty && !mouseDown && !mouseClaimed &&
                 held.count==1 && (held.contains("hud") || held.contains("speech")) {
                 reverseStart=now
                 if held.contains(speechKey) {pendingSpeech=UUID()}
@@ -350,7 +354,7 @@ struct WandSenseRoleRouter {
             } ?? false
             if shortcutVersion == 0 && heldMouse {mouseStart=nil}
             if wasEmpty && mouseDown && (paired || writingPair) &&
-                (held.contains("hud") || held.contains("speech")) && allowShortcut {
+                (held.contains("hud") || held.contains("speech")) && mayPair {
                 mouseClaimed=true
                 switchedToAppWhileHeld=false
                 shortcutKey=held.count == 1 ? held.first : nil

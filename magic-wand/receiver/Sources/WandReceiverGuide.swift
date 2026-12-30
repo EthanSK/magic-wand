@@ -15,7 +15,9 @@ extension WandReceiver {
                 return WandGuideContent.parse(data, sense: self.isSense,swapped:self.senseRoleRouter.hasSwappedControls,hasReplacementKeys:self.senseRoleRouter.hasReplacementKeys,circle:self.debugControlFlags[.circleScreenshot]==true,writing:self.writingSupported,
                     touch:self.pointerInputPolicy.requiresTouch && self.pointerInputPolicy.touchGateEnabled,
                     contextual:self.hasContextualMouseHold,centre:self.debugControlFlags[.touchRecenter]==true,
-                    touchLight:self.pointerInputPolicy.requiresTouch && self.debugControlFlags[.touchLight]==true)
+                    touchLight:self.pointerInputPolicy.requiresTouch && self.debugControlFlags[.touchLight]==true,
+                    onPadDouble:self.nativeClicks.onPadDoubleClick && self.hasNativeDragging && !self.hasScreenshotTripleClick,
+                    offPadDouble:self.hasPadFreeDoubleClick && !self.hasScreenshotTripleClick)
             })
         controller.deliverUserClose = WandInputLane.shared.async
         controller.onChange = { [weak self] in self?.guideChanged() }

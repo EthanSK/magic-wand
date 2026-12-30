@@ -77,6 +77,8 @@ final class Harness {
  var pointerEventsPosted=0
  static func mouseMovementEvent(buttons:Int,from:CGPoint,to:CGPoint)->Posted? {Posted(to:to)}
  ${method('currentPointerOrigin')}
+ var nativeClicks=WandNativeClicks()
+ func commitPadPress(releasing:Bool,at:CGPoint)->Bool {fatalError("unexpected repeat")}
  ${method('postPointerMove')}
  ${method('emitPointerMovement')}
  /// One receiveText batch, as the receiver runs it: the origin is chosen

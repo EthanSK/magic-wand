@@ -10,6 +10,7 @@ final class Fixture {
     let circling=WandCircling()
     var ready=true,restoring=false,actionPause=Pause(),hudSession=false,hudButtonHeld=false
     var scrollActive=false,heldScroll=Held(),pointerRouter=Pointer(),buttons=0,screenshotActive=false
+    var senseRoleRouter=WandSenseRoleRouter(firmware:26)
     var selectedReviewMode:String?,debugControlFlags:[Key:Bool]=[.circleScreenshot:true]
     let pointerDisplays=[CGRect(x:-500,y:-400,width:600,height:600)]
     var captured=[CGRect](),ends=0
@@ -38,8 +39,25 @@ for swapped in [true,false] {
     var old=WandSenseRoleRouter(firmware:16,swapped:swapped)
     precondition(old.frame(4)==4 && !old.circleDown)
 }
-for trial in ["right","left","open","line","cancel","timeout","competing","pause","disabled","parked","held"] {
+// Only the mouse + right chord gets the review exception, never the
+// standalone key. Releasing mouse before right must still finish once.
+for mode in ["changes","files"] {
+    let h=Fixture();h.selectedReviewMode=mode
+    precondition(h.senseRoleRouter.frame(4)==0)
+    h.circleKey(wasDown:false,down:true,other:0,at:1)
+    precondition(!h.screenshot.ownsPointer && h.selectedReviewMode==mode)
+}
+for trial in ["changes","files","right","left","open","line","cancel","timeout","competing","pause","disabled","parked","held"] {
     let h=Fixture()
+    if trial=="changes" || trial=="files" {
+        h.selectedReviewMode=trial
+        let layout=WandSenseKeyLayout(firmware:31,code:"2735--")!
+        h.senseRoleRouter=WandSenseRoleRouter(firmware:31,layout:layout)
+        _=h.senseRoleRouter.keySteps("in D3=1:0 D5=1:0",at:0,reviewing:true)
+        _=h.senseRoleRouter.frame(1,at:0.2,allowShortcut:true,reviewing:true)
+        let pair=h.senseRoleRouter.keySteps("in D5=0:1",at:0.8,heldMouse:true,reviewing:true)
+        precondition(pair.last?.circle==true && pair.last?.mask==0)
+    }
     if trial=="left" {h.debugControlFlags[.screenshotPreview]=false}
     if trial=="open" {h.debugControlFlags[.screenshotCursor]=true}
     h.hudSession=trial=="parked" || trial=="held"
@@ -55,6 +73,11 @@ for trial in ["right","left","open","line","cancel","timeout","competing","pause
         let dx=Int((50*cos(radians)-50).rounded()),dy=trial=="line" ? dx:Int((40*sin(radians)).rounded())*(trial=="left" ? -1:1)
         path.move(x:dx-x,y:dy-y,now:1+Double(i)/200);x=dx;y=dy
     }
+    if let mode=h.selectedReviewMode {
+        _=h.senseRoleRouter.frame(0,at:1.33,reviewing:true)
+        _=h.senseRoleRouter.keySteps("in D5=1:2",at:1.4,reviewing:true)
+        precondition(!h.senseRoleRouter.mouseClaimed && mode==trial)
+    }
     if trial=="pause" {h.actionPause.paused=true}
     if trial=="cancel" {h.screenshot.end(contextActive:false)}
     if trial=="competing" {h.circleKey(wasDown:true,down:true,other:1,at:1.35)}
@@ -62,7 +85,7 @@ for trial in ["right","left","open","line","cancel","timeout","competing","pause
     path.finish(capture:true)
     precondition(h.ends==1 && !h.screenshot.ownsPointer)
     if trial=="parked" {precondition(h.hudSession)}
-    if ["right","left","parked"].contains(trial) {
+    if ["right","left","parked","files","changes"].contains(trial) {
         precondition(h.captured==[CGRect(x:-250,y:-140,width:100,height:80)])
     } else if ["open","line"].contains(trial) {
         precondition(h.captured.count==1 && h.captured.first==path.bounds)
