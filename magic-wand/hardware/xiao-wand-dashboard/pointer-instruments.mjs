@@ -8,6 +8,7 @@ export function pointerRecipes({box,text,line,disc,ring,xAt,num,bool,ink,muted,c
     'gyro-rotation':[[steady,'speed','gravity','gyroSteady']],
     'upward-aim':[[pitch,'elevation']],
     'elevation-gain':[[gain,'elevation','boost']],
+    'calibration-notice':[[calibration,'phase','saved','zero']],
     'desk-calibration':[[calibration,'phase','saved','zero']],
     inversion:[[inversion,'inverted','elevation']],
     'review-axis':[[review,'nod','shake']],

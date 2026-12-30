@@ -2829,6 +2829,14 @@ final class WandSustainedScroll {
     // after a slow start. Releasing starts a new gesture. — GPT-6.3 Astra
     private var brakeFirst:Bool {hasRelativeBrake && !shortBrake && brakeVersion != 3 && !(1...3).contains(relativeBrakeVersion)}
     private var needsSecondFlick:Bool {brakeFirst && relativeBrakeVersion != 4}
+    // Ethan: "if I've already slowed it down and it's going much slower and
+    // then I flick it in the other direction, it doesn't change direction at
+    // all." V5 needed the hand to drop to half its strongest pace for 45 ms
+    // first. Latest (V6) also accepts a clear surge after sustained control
+    // that really slowed the page, with no dip needed. — Claude Opus 5.6
+    private var turnsAfterControl:Bool {needsSecondFlick && relativeBrakeVersion != 5}
+    // Page speed the last accepted stroke set, before any braking.
+    private var brakeStart=0.0
     private var counterstroke=Counterstroke()
     private struct Counterstroke {
         private var last=0.0,pace=0.0,steady=0.0,softer=0.0
@@ -2837,6 +2845,9 @@ final class WandSustainedScroll {
         private(set) var pulsePeak=0.0
         private(set) var renewed=false
         private(set) var canCross=false
+        private var level=0.0,control=0.0,controlled=false
+        /// The hand has finished one brake, so a new push is not its recoil.
+        var separated:Bool {renewed || controlled}
         func qualifies(_ tuning:Tuning)->Bool {
             pulsePeak>0 && pulseSeconds+1e-9>=tuning.minimumSeconds && travel>=tuning.changeTravel &&
                 travel-largest>=0.5*tuning.changeTravel
@@ -2845,7 +2856,8 @@ final class WandSustainedScroll {
         // over from it should count towards the next flick. Judge the new
         // rise against recent hand motion even after slow fine adjustments,
         // independent of the starting speed or remaining page speed. — GPT-6.3 Astra
-        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool)->Bool {
+        // `pageShare` is what is left of the page's speed. V5 passes nil.
+        mutating func secondFlick(_ rate:Double,dt:Double,braking:Bool,pageShare:Double?)->Bool {
             defer {last=rate}
             if braking {paid=true}
             let supported=min(rate,last)
@@ -2865,10 +2877,39 @@ final class WandSustainedScroll {
                 } else {low=0}
             }
             if renewed {valley=min(valley,max(rate,last))}
-            let threshold=max(renewedThreshold,2*valley,valley+6)
-            let starting=renewed && rate>=threshold && pulseSeconds==0
-            countPulse(renewed && rate>=threshold,rate:rate,dt:dt)
+            var threshold=renewed ? max(renewedThreshold,2*valley,valley+6):Double.infinity
+            if let pageShare {threshold=min(threshold,surgeThreshold(rate,dt:dt,pageShare:pageShare))}
+            let starting=rate>=threshold && pulseSeconds==0
+            countPulse(rate>=threshold,rate:rate,dt:dt)
             return starting
+        }
+        /// The pace that counts as a new push after sustained control. Infinite
+        /// until the hand has held a settled pace and the page is down to a
+        /// third of its speed. A quick first brake or ramp outruns its own
+        /// recent pace, so it earns no control time. A steady hard brake can
+        /// earn it, but its own pace is then what a new push has to beat.
+        private mutating func surgeThreshold(_ rate:Double,dt:Double,pageShare:Double)->Double {
+            // Never below V5's strictest pace after a pause.
+            let threshold=controlled ? max(14,1.75*level,level+10):Double.infinity
+            // The push being judged must not raise the pace it is judged against.
+            if rate>=threshold {return threshold}
+            // Two readings must agree before the recent pace moves, so a lone
+            // spike or dip is ignored. It falls more slowly than it rises: a
+            // short dent or fading tail cannot make the same pace look new.
+            let supported=min(last,rate),ceiling=max(last,rate)
+            if supported>level {
+                // A renewed push can build over several frames. After fine
+                // control, let its leading edge outrun the reference pace.
+                level+=(supported-level)*(1-exp(-dt/(controlled ? 0.24:0.08)))
+            }
+            else if ceiling<level {level+=(ceiling-level)*(1-exp(-dt/0.15))}
+            if rate>=1 && rate<=1.35*level {
+                control+=dt
+                // Judge the page here, before a push. The push's own braking
+                // must not supply the slowdown that lets it turn.
+                if control>=0.12 && pageShare<=1.0/3 {controlled=true}
+            }
+            return threshold
         }
         private mutating func countPulse(_ active:Bool,rate:Double,dt:Double) {
             if active {
@@ -2985,7 +3026,7 @@ final class WandSustainedScroll {
     }
     private func endBrake() {
         brakeQuiet=0;preciseReturn=false;buildingReverse=false;turnReference=0
-        canBrake=false;referenceSpeed=0;establishingReference=false;clearReturn()
+        canBrake=false;referenceSpeed=0;brakeStart=0;establishingReference=false;clearReturn()
     }
     private func observeReturn(x:Double,y:Double,dt:Double) {
         guard canBrake else{return}
@@ -3011,10 +3052,14 @@ final class WandSustainedScroll {
             let back=buildingReverse ? y*velocityY>0:y*velocityY<0
             // Small corrections on either side of rest can separate
             // strokes. A committed boost starts a fresh brake in apply().
-            let easing=needsSecondFlick && !back && abs(x)<tuning.restSpeed && rate<tuning.strokeSpeed
+            // On Latest, slow sideways drift during fine control is the same:
+            // it must not erase the control that came before it.
+            let easing=needsSecondFlick && rate<tuning.strokeSpeed &&
+                (turnsAfterControl ? abs(x)<tuning.strokeSpeed : !back && abs(x)<tuning.restSpeed)
             if (back && abs(x)<=(directionLocked ? rate:tuning.axisSnap*rate)) || hypot(x,y)<tuning.restSpeed || easing {
                 if needsSecondFlick {
-                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking) {moving=false}
+                    let share:Double?=turnsAfterControl ? (brakeStart>0 ? abs(velocityY)/brakeStart:1):nil
+                    if counterstroke.secondFlick(back ? rate:0,dt:dt,braking:isBraking,pageShare:share) {moving=false}
                 } else {
                     let newPush=counterstroke.renewed
                     counterstroke.observe(back ? rate:0,dt:dt,reference:buildingReverse ? turnReference:referenceSpeed,braking:isBraking)
@@ -3317,6 +3362,7 @@ final class WandSustainedScroll {
         }
         if canBrake && establishingReference {referenceSpeed=peak}
         if !canBrake {referenceSpeed=0}
+        brakeStart=canBrake ? abs(velocityY):0
         clearReturn()
         summary.peakRate=max(summary.peakRate,magnitude)
     }
@@ -3408,7 +3454,7 @@ final class WandSustainedScroll {
         }
         let change=velocity>0 && !same
         let directTurn=change && brakeFirst && canBrake && output.x==0 && output.y*velocityY<0
-        if change && !(directTurn && counterstroke.renewed) && moveStart-endedAt<=tuning.recoilSeconds {
+        if change && !(directTurn && counterstroke.separated) && moveStart-endedAt<=tuning.recoilSeconds {
             required=max(required,min(tuning.recoilMaxTravel,tuning.recoilShare*endedTravel))
         }
         // A pause is not a flick. The gentle path crosses zero in

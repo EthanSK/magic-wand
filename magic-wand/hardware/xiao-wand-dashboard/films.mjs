@@ -68,7 +68,7 @@ export function handPose(id,i,t){
   if(offPad[id]?.includes(i)){p.touch=0;p.padFree=true}
   if(id==='elevation-gain'&&i>0)p.pitch=i===1?10+50*u:60;
   if(id==='rotation'&&i===2)p.roll=32;
-  if(id==='desk-calibration')p.onDesk=i?1:segment(t,.08,.39);
+  if(id==='desk-calibration'||id==='calibration-notice')p.onDesk=i?1:segment(t,.08,.39);
   if((id==='touch-centre'||id==='better-taps')&&i>0)p.touch=i===2?0:tap(t,1);
   if(id==='upward-aim'&&i>2){p.pitch=i===5?84-74*u:84;if(i===4)p.roll=32}
   if(id==='native-curve'&&action==='slow'){p.pitch+=10*u;p.yaw=0}

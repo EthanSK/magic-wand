@@ -166,6 +166,7 @@ const directControls=['landing-aim','smoothing','stillness','output-interpolatio
 // Play back's "input delay" is a late report, not a flag, so it has no badge link.
 const relate=(relation,ids,extra)=>({relation,ids,...extra});
 const DELAY_LINKS=Object.freeze({
+  calibrationNotice:[relate('Needs',['desk-calibration'])],
   pointerSmoothing:[relate('Can add to',['output-interpolation'])],
   pointerOutputInterpolation:[relate('Can add to',['smoothing']),relate('Replaced by',['playback'],{help:true})],
   holdingStillDetection:[relate('Can add to',['smoothing'])],
@@ -190,6 +191,7 @@ export function linkedState(flag){
 // First appearance in Debug on main, from the commit that introduced each
 // card. Keep this date when renaming a control. New flags need one entry.
 const addedAt=new Map([
+  [1798597370, 'calibration-notice'],
   [1798585880, 'wand-animations'],
   [1798585340, 'calm-hud'],
   [1798502785, 'flow-circling'],
@@ -259,6 +261,7 @@ const establishedFlags=new Set((
 // Classify the feature itself, independently of its placement or trial status.
 const visual=['Visual'],behaviour=['Behaviour'],both=['Visual','Behaviour'];
 const visualChanges=new Set([
+  'calibration-notice',
   'recording-preview', 'bedtime-trail',
   'spell-stats',
   'wand-animations','calm-hud','outer-levels','cinematic-spells','nature-trail','trail-transitions',
@@ -283,6 +286,7 @@ const experiments={
   'calm-hud':'Open the Home HUD and compare the cards. Close-ups show less of each scene. Turn this off to see the full landscapes again.',
   'bedtime-trail':'Try switching this off in the two hours before bed. If you find the dimmer trail harder to follow, leave it off.',
   'live-voice':'While recording, speak quietly and then louder. Compare the red light and the flames.',
+  'calibration-notice':'Turn this on, set the Wand down and leave the buttons free. Look for “Wand calibrated” when a new reading is saved.',
   'voice-notice':'If Agent Flow is closed, press the speech button. A notice tells you how to try again.',
   'nearest-hud':'Start towards the top item. Lean slightly towards the next one just as you reach the ring. Compare the first choice with this off and on.',
   'smooth-hud':'Aim at one item, then lean slightly towards its neighbour. Compare how the outline stretches with this on and off. The same movement selects the same item.',
@@ -327,6 +331,7 @@ const experiments={
 // control behaviour. An experiment can also be a diagnostic. Keep both cues.
 // Frame timing is separate from click and pointer latency.
 const diagnosticHelp={
+  'calibration-notice':'Watch for a new desk reading. A restore or an unchanged reading stays quiet. Check Automatic calibration for the current status.',
   'spell-stats':'Measures animation work while you cast. Skips count discarded trail movements. The Receiver still sends your pointer movements as usual.',
   'update-room':'Only the Debug View changes. The room never delays your input or a Receiver update.',
   'op1-aim':'This test shows how far the pointer moved during each click. It won’t steady your aim. Turn it off to stop measuring and clear the results.'
@@ -349,18 +354,19 @@ const accessibility={
 // Show a revised control once, then respect any new order Ethan picks.
 // Use each card’s own update date so one never displaces the other. — GPT-6.3 Astra
 export function savePins(order){
-  return {order,trail:updatedAt.get('pointer-trail').time,brake:updatedAt.get('relative-brake').time};
+  return {order,light:updatedAt.get('pulse-speed').time,trail:updatedAt.get('pointer-trail').time,brake:updatedAt.get('relative-brake').time};
 }
 export function restorePins(saved){
   const order=Array.isArray(saved)?saved:saved?.order;
   if(!Array.isArray(order))return [];
   return order.filter(id=>{
+    if(id==='pulse-speed')return saved.light===updatedAt.get(id).time;
     if(id==='relative-brake')return saved.brake===updatedAt.get(id).time;
     if(id==='pointer-trail')return saved.trail===updatedAt.get(id).time;
     return true;
   });
 }
-const revisedPins=new Set(['relative-brake','header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
+const revisedPins=new Set(['pulse-speed','relative-brake','header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
 // Keep only visible IDs, once each. New pins keep their default slots.
 // This stores presentation order in this viewer, never a receiver setting.
 export function pinnedOrder(ids,saved){
@@ -383,6 +389,8 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798598400,'pulse-speed','Blue brightens more gradually. Even a quick sweep starts gently. Choose V3 for the earlier response.'],
+  [1798597800,'relative-brake','Once the page slows, a fresh flick can reverse it while you are still adjusting the speed. V5 needs a longer pause or a deeper dip in speed.'],
   [1798593960,'relative-brake','The first move back only slows or stops the page, even after a slow start. Ease off and flick again to reverse. V4 allows one much faster flick to reverse.'],
   [1798589280,'pointer-trail','Echo Bells and Snapline Sling join the six earlier scenes. A sharp turn into a rough circle is less likely to start a spell. Choose V20 for the previous response.'],
   [1798587500,'relative-brake','A return at about the same speed slows the page. Ease off and flick again to turn. V3 turns sooner on a single return.'],
@@ -531,6 +539,7 @@ const purposes=Object.freeze({
   "rainbow-shot": "You can paint a trail that changes colour as you draw. The Wand light follows the colour at the tip.",
   "update-room":"You wanted a clear sign that the view is updating when the page changes underneath you.",
   "live-voice":"A quiet part of a recording could leave the red light appearing almost still. You wanted the light and fire to respond as you speak.",
+  "calibration-notice":"A banner after every desk check was distracting. You can still see the result in Debug.",
   "voice-notice":"Several button presses during an Agent Flow update gave no sign that recording had not started.",
   'outer-levels':'Explore the space outside the universe without leaving a scene while you play.',
   'bedtime-trail':'Keep the glow gentle while you wind down for bed.',
@@ -553,7 +562,7 @@ const purposes=Object.freeze({
   "move-hud":"The menu could cover the very thing you needed to see.",
   "hud-aim":"You needed too much travel to reach the menu. At 125%, the same item takes a fifth less movement.",
   "hud-follow-up":"After selecting everything you often want one more action, such as Space.",
-  "pulse-speed":"You wanted the light to follow the pointer, the menu and your voice. A steady red light keeps a quiet recording visible.",
+  "pulse-speed":"You wanted more room to speed up before blue gets bright. A steady red light keeps a quiet recording visible.",
   "better-taps":"One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps.",
   "relative-brake":"You wanted to control the speed first. Even a hard brake after a slow start should keep the page from going backwards.",
   "scroll-brake": "You wanted to ease off a fast scroll without the page suddenly going the other way. The earlier speed control only slowed down after a pause and another stroke in the same direction.",
@@ -570,6 +579,7 @@ const purposes=Object.freeze({
 const changeOfMind=(before,after,qualification)=>({before,after,qualification});
 const decisionHistory=Object.freeze({
   'live-voice':['27 Dec 2026 · You asked for an optional link to the recording volume in Agent Flow.'],
+  'calibration-notice':['30 Dec 2026 · You trust automatic calibration and only want these confirmations when troubleshooting.'],
   'voice-notice':['27 Dec 2026 · You wanted to know when an update stops the speech button working.'],
   'outer-levels':['27 Dec 2026 · Now on by default and pinned so you can try it straight away.','27 Dec 2026 · First released switched off. Explore the space outside the universe without leaving a scene while you play.'],
   'bedtime-trail':['28 Dec 2026 · On by default. You wanted a gentle change over the two hours before your usual bedtime.'],
@@ -780,13 +790,14 @@ const decisionHistory=Object.freeze({
   "slow-aim":["26 Dec 2026 · Off by default. You often change direction as you line up a small target. Adding distance along the first direction can get in the way.", "25 Dec 2026 · On for trials. Recover a little of a slow start once the direction is clear."],
   "hud-aim":["27 Dec 2026 · You liked the sensitivity at 125% and moved it to More.", "25 Dec 2026 · You needed too much travel to reach the menu. At 125%, the same item takes a fifth less movement. On by default at 125%."],
   "hud-follow-up":["25 Dec 2026 · After selecting everything you often want one more action, such as Space. On by default."],
-  "pulse-speed":["27 Dec 2026 · A fainter red light between words makes it easier to see when you speak.", "27 Dec 2026 · You wanted dim blue at rest, brighter blue in motion and a red light that follows speech without pulsing.", "25 Dec 2026 · You wanted the light to tell you how fast you’re scrolling and follow the recording outline. On by default."],
+  "pulse-speed":["30 Dec 2026 · Blue got bright too quickly during everyday movements. V3 keeps the earlier response.", "27 Dec 2026 · A fainter red light between words makes it easier to see when you speak.", "27 Dec 2026 · You wanted dim blue at rest, brighter blue in motion and a red light that follows speech without pulsing.", "25 Dec 2026 · You wanted the light to tell you how fast you’re scrolling and follow the recording outline. On by default."],
   "better-taps":["25 Dec 2026 · One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps. On by default."],
   "relative-brake":[changeOfMind(
     "25 Dec 2026 · You wanted to turn as you approached the speed of your first stroke. Choose V3 to try that again.",
     "29 Dec 2026 · A quick brake could send the page backwards. You wanted to ease off and flick again, with a shortcut for a much faster turn."),
     changeOfMind("29 Dec 2026 · V4 could reverse in one much faster flick or with a steady return through a stop.",
     "30 Dec 2026 · You liked the brake at first. After a slow start, a hard brake still reversed too easily. On Latest, the first return only slows or stops the page. Ease off and flick again to reverse."),
+    "30 Dec 2026 · After fine adjustments, a second flick sometimes failed. You wanted to reverse without stopping your hand first.",
     "25 Dec 2026 · A fixed speed made it too hard to reverse a slow scroll. A pause could also make a gentle return reverse it unexpectedly. On by default when Ease back to slow down is on.",
     "25 Dec 2026 · At a crawl, the page moved in jumps. Keep easing back to go smoothly through a stop without a flick."],
   "scroll-brake": ["24 Dec 2026 · A gentle return could reverse the page after a pause. You wanted only a deliberate flick to reverse it while you keep holding.", "24 Dec 2026 · On by default. You asked for a gentle return to slow a fast page while a deliberate flick still reverses it."],
@@ -951,14 +962,14 @@ export const FEATURE_PROCESSING_PATHS = {
   "writingScreenshots":"During Draw to Text, press the mouse and speech buttons together. You can press the mouse first. The shortcut removes the mark from that press. Your pen lifts and your draft stays open. Finish or cancel the screenshot to write again.",
   "writingHistory":"Keep up to five attempts on this Mac for up to a day. Each includes your pen strokes and the text the reader found. Turning this off deletes the saved attempts.",
   "localInkReader":"If a word is missing, the second reader checks groups of strokes on this Mac. Leave a short pause and a clear gap between words. An ellipsis marks a gap in the preview. Add a stroke or undo before submitting.",
-  "activityPulses":"Blue brightens as the pointer speeds up and pulses as you scroll. Green brightens when you start aiming in the HUD or choose an item. With Light up as you speak on, red follows your voice. Choose V1 for the previous recording pulse.",
+  "activityPulses":"Blue brightens gradually as you move faster. A quick sweep builds up over about a quarter of a second. Scrolling still pulses blue. Green brightens when you start aiming in the HUD or choose an item. With Light up as you speak on, red follows your voice. Choose V1 for the previous recording pulse.",
   "freeAimCorrections":"With Holding still detection on, start moving and trace a slow curve. A smaller movement keeps the pointer going once you start. You can turn back without returning to the original direction. If the pointer moves when you hold still, try the previous version.",
   "slowAimRecovery":"Holding still detection can mistake the first part of a slow move for shake. Turn this on to add back up to 8 points as you keep moving in that direction. Leave it off for small corrections near a target. Holding still detection can still filter sideways shake either way. Turning this on switches off Fine aim in any direction.",
   "movableHUD":"Press a card and drag straight away with the Wand or mouse. Each screen remembers its own position. Double-click without moving to reset just that screen on release. Off lets clicks pass through to the app behind it.",
   "pointerTrail":"Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves come in a little later so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. Keep changing direction to cast a spell, even slowly. Circling alone leaves the page clear. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Keep moving to see eight scenes in a changing order. Watch rings of light meet in Echo Bells and swing past the pointer in Snapline Sling. Choose V20 for six scenes and the earlier response to rough circles. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. With Realivy mode on, fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. With Realivy mode on, a sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
-  "relativeScrollBrake": "On by default with Ease back to slow down. On Latest, the first move back slows or stops the page, however fast you move. Hold still to keep a slower speed. To reverse without letting go, ease your hand and flick again in the same direction as the brake. You can also let go and start again. Choose V4 to reverse with one much faster flick or a steady return. Off uses a firm flick instead.",
+  "relativeScrollBrake": "On by default with Ease back to slow down. On Latest, the first move back slows or stops the page, however fast you move. Hold still to keep a slower speed. To reverse without letting go, ease your hand and flick again in the same direction as the brake. When the page is much slower, you can flick straight from a small adjustment. V5 needs a clearer dip in speed. You can also let go and start again. Choose V4 to reverse with one much faster flick or a steady return. Off uses a firm flick instead.",
   "scrollBrake": "Scrolling down? Ease back up to slow the page, even after a pause. Hold still to keep the slower speed. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse. With it off, one firm flick can reverse. Both directions work the same way. Look for Braking as you ease back. Turn this off to change direction without braking.",
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
   "nativeScrollCurve": "This only changes speed in the same direction. Moving back uses a separate switch. A second flick adds speed over 80 ms. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
@@ -966,6 +977,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "finePageScroll": "Off by default because the first step in V1 could jump a whole line. With Latest on, slow scrolling starts at one pixel. Faster scrolling and sideways swipes stay the same.",
   "rainbowScreenshot": "Off uses your line colour from Settings. Previous strokes keep their original colour.",
   "circleScreenshot": "You can draw an open shape. The screenshot includes everything between the four outermost points.",
+  "calibrationNotice": "A fresh saved desk reading can show a banner. Restoring the last reading stays quiet.",
   "automaticCalibration": "Checks all three directions while resting. Off keeps your last calibration.",
   "headerDrag": "On checks the title bar and any drag area the app marks for the Wand. Off skips both checks. Other drag controls still work.",
   "controlDrag": "Press anywhere on a recognised slider track, including either side of the handle. Hold and move to drag. The app decides how the slider responds. If the Wand can’t identify the control, a hold can still scroll the page. Off checks what’s behind the control. You can still tap and hold the second click to drag.",
@@ -1087,7 +1099,7 @@ export function receiverFeatures(actions,ageMs=0){
     return [needs.length?'Turn on '+needs.join(' and ')+'.':'',!facts?.deskCalibration?.known?'Set the Wand on the desk until calibration finishes.':''].filter(Boolean).join(' ');
   };
   const keys={'wand-animations':'wandAnimations','calm-hud':'calmHUDScenes','flow-circling':'agentFlowCircling','recording-preview':'recordingPreview','bedtime-trail':'bedtimeTrail','nearest-hud':'nearestHUDSelection','spell-stats':'spellStats','outer-levels':'outerLevels','cinematic-spells':'cinematicSpells','nature-trail':'natureTrail','trail-transitions':'trailTransitions',"landing-aim":"landingAim","live-voice":"recordingLevel","voice-notice":"speechUnavailable","held-shortcuts":"heldShortcuts","ink-exit":"writingDoubleClickExit","ink-screenshot":"writingScreenshots","ink-reader":"localInkReader","ink-history":"writingHistory","pointer-trail":"pointerTrail","press-point":"clickAtPress","update-room":"updateRoom","move-hud":"movableHUD","free-aim":"freeAimCorrections","slow-aim":"slowAimRecovery","smooth-hud":"smoothHUDSelection","hud-aim":"customHUDAim","hud-follow-up":"keepFollowUpsOpen","pulse-speed":"activityPulses","better-taps":"betterDoubleTap","relative-brake":"relativeScrollBrake",'scroll-brake':'scrollBrake','direct-scroll':'directScrolling','resume-hud':'resumeHUDSelection','hud-colours':'hudColours','parked-hud':'parkedHUDTouch','scroll-direction-lock':'scrollDirectionLock','header-drag':'headerDrag','control-drag':'controlDrag','notification-drag':'notificationDrag','beam-drag':'debugBeamDrag','early-scroll':'earlyScroll','elevation-gain':'elevationGain',
-    'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
+    'native-curve':'nativeScrollCurve','op1-aim':'op1Aim','calibration-notice':'calibrationNotice','desk-calibration':'automaticCalibration','smooth-page':'smoothPageScroll','single-resize':'singleHoldResize','pad-free-double':'padFreeDoubleClick','native-triple':'nativeTripleClick','gyro-rotation':'gyroRotation','upward-aim':'upwardAim','shot-preview':'screenshotPreview','shot-cursor':'screenshotCursor',smoothing:'pointerSmoothing','output-interpolation':'pointerOutputInterpolation',stillness:'holdingStillDetection',filtering:'pointerFiltering',catchup:'pointerCatchup',playback:'pointerPlayback',rotation:'orientationCompensation','hud-touch':'touchToAimHUD',flick:'flickScroll','review-axis':'reviewAxisGestures',guide:'wandGuide',touch:'touchToMove',drag:'nativeDragging',scroll:'heldScrolling',acceleration:'pointerAcceleration','scroll-smoothing':'heldScrollSmoothing','quiet-hold':'quietMouseHold','auto-click':'tapToClick',inversion:'verticalInversion','touch-light':'touchLight','touch-centre':'touchRecenter','hud-right-click':'hudRightClick',screenshot:'screenshotTripleClick','fine-page':'finePageScroll','circle-shot':'circleScreenshot','rainbow-shot':'rainbowScreenshot','held-hud-pointer':'pointerDuringHUD','scroll-latch':'sustainedScroll','fractional-steps':'fractionalPointer','sensor-step-limit':'longGapProtection',jolt:'buttonJoltGuard','drop-guard':'dropJoltGuard',swap:'swapBottomKeys'};
   const flag=(id,label,value,note='',inactive=false)=>{
     const setting=keys[id],control=facts?.settings,inverted=id==='auto-click';
     const pausedArt=control?.values?.wandAnimations===false &&
@@ -1109,6 +1121,7 @@ export function receiverFeatures(actions,ageMs=0){
       id==='spell-stats'&&inactive?'Turn on Magic Trail and choose V9 or later to cast spells.':
       ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose V10 or later.':
       id==='landing-aim'&&inactive?(facts.pointerFiltering||control.values?.pointerFiltering?'Turn off Pointer filtering to use the direct pointer controls.':'Turn on Speed response first.'):
+      id==='calibration-notice'&&auto===false?'Turn on Automatic calibration to see new desk readings.':
       id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
       id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
       id==='auto-click'&&inactive?'Stop to click needs Control V2 or later.':
@@ -1184,6 +1197,7 @@ export function receiverFeatures(actions,ageMs=0){
     flag('press-point','Click where I pressed',facts?.settings?.values?.clickAtPress,'A short tap clicks the spot where you pressed. It still waits for release so you can scroll or use a shortcut.',!contextual),
     flag('fine-page','Fine scroll steps',facts?.settings?.values?.finePageScroll,'Use smaller steps from the start of a slow scroll.',!pageScrolling||smooth||handScroll),
     flag('op1-aim','Mouse click accuracy',facts?.settings?.values?.op1Aim,aimNote,!contextual||actions?.paused===true),
+    flag('calibration-notice','Show “Wand calibrated”',facts?.settings?.values?.calibrationNotice,'Show a brief confirmation after the Wand saves a changed desk reading. Off by default. The Wand still calibrates and warns you if it needs attention.',!sense||auto===false),
     flag('desk-calibration','Automatic calibration',auto,calibrationNote,!sense||!facts?.settings?.sessionSelectable?.includes('automaticCalibration')),
     flag('gyro-rotation','Gyro rotation',facts?.settings?.values?.gyroRotation,'Tracks wrist turns as you move. After 40 ms of steady readings, gravity helps correct the angle.',!sense||!rotation||zero?.known!==true),
     flag('upward-aim','Pointing upwards',facts?.settings?.values?.upwardAim,'Keeps your aim level when you point towards the ceiling. If you wake it pointing straight up and aim feels off, briefly lower the tip.',!sense||!rotation||facts?.settings?.values?.gyroRotation!==true||zero?.known!==true),
@@ -1208,9 +1222,9 @@ export function receiverFeatures(actions,ageMs=0){
     flag("smooth-hud","Smooth HUD selection",facts?.settings?.values?.smoothHUDSelection,"Smooth the way the highlight stretches as you aim. The selected item stays the same.",!sense),
     flag("hud-aim","Custom HUD sensitivity",facts?.settings?.values?.customHUDAim,"Reach a menu item with a smaller wrist movement. Set the percentage in Wand Settings."+(Number.isFinite(facts?.settings?.values?.hudAimSensitivity)?' Saved at '+facts.settings.values.hudAimSensitivity+'%.':''),!sense),
     flag("hud-follow-up","Keep the HUD open after Select All",facts?.settings?.values?.keepFollowUpsOpen,"Hold the HUD key, aim at Select All and release. Move in to Space and press again.",!sense),
-    flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue follows pointer and scroll speed. Green responds to the menu. Red follows your voice.",!sense),
+    flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue brightens gradually as you move faster and pulses as you scroll. Green responds to the menu. Red follows your voice.",!sense),
     flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. Each touch can last up to 300 ms.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
-    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? Your first move back up slows or stops the page. Ease off and flick up again to reverse without letting go.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
+    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? Your first move back up slows or stops the page. Once it slows, flick up again to reverse. You can keep moving slowly between flicks.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
     flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. Stop your hand to keep that slower speed. With Reverse gradually or quickly on Latest, ease off and flick up again to reverse.',!pageScrolling||!touch||smooth||handScroll),
     flag('direct-scroll','Direct scrolling',facts?.settings?.values?.directScrolling,'Move the Wand to scroll. Stop your hand to stop the page. Off keeps scrolling after a flick.',!pageScrolling||!touch),
     flag('native-curve','Speed up or slow down in the same direction',facts?.settings?.values?.nativeScrollCurve,'Scrolling down? Flick down again to speed up. To slow down, keep holding, pause your hand, then move slowly down.',!pageScrolling||smooth||handScroll),
@@ -1291,8 +1305,13 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='pulse-speed'){
+      row.experiment=value===1?'Scroll to see blue pulse. Pointer movement alone keeps a steady light.':
+        'Compare a slow movement with a quick sweep. Blue gets bright sooner than on Latest.';
+    }
     if(row.id==='relative-brake'){
-      const rule=value===4?'A much faster return than your first stroke can reverse straight away. A steady return can move through a stop.':
+      const rule=value===5?'Your first return only brakes. Ease to half the return speed or less for at least 45 ms before you flick again.':
+        value===4?'A much faster return than your first stroke can reverse straight away. A steady return can move through a stop.':
         value===3?'A rising return can turn the page just before you match the speed of your first stroke.':
         value===2?'Match the first stroke to reverse quickly. A gentle return moves through a stop sooner than in V1.':
         'Match the first stroke to reverse quickly. A gentle return takes longer to move through a stop.';

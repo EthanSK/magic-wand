@@ -174,6 +174,8 @@ export const stories = {
     ["Press the menu button again to replace the selection with a space.", "bottom-left", "hud"],
   ],
   'pulse-speed': [
+    ["Move slowly with your thumb on the pad. Blue stays faint.", "slow", "light"],
+    ["Sweep faster. Blue builds up gradually.", "flick", "light"],
     ["Hold the mouse button and start scrolling.", "hold", "light"],
     ["A slow blue pulse means the page is moving slowly.", "scroll", "light"],
     ["Flick again. As the page speeds up, the blue pulse gets faster.", "flick", "light"],
@@ -237,6 +239,13 @@ export const stories = {
     ['Release. Compare that spot with where the click landed.', 'release', 'aim'],
     ['Try a few taps. Check Last and Average in points.', 'click', 'click'],
     ['This measures the shift without changing where you click.', 'point', 'aim'],
+  ],
+  'calibration-notice': [
+    ['Rest the Wand on a desk with your thumb off the pad.', 'rest', 'level'],
+    ['Wait for a steady reading.', 'rest', 'still'],
+    ['A changed reading is saved for this Wand.', 'rest', 'calibration'],
+    ['With confirmations on, look for “Wand calibrated”.', 'rest', 'calibration'],
+    ['Turn confirmations off to keep the same checks without the banner.', 'point', 'pointer'],
   ],
   'desk-calibration': [
     ['Lay the Wand on your desk with the buttons free.', 'rest', 'level'],

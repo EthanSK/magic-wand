@@ -12,6 +12,8 @@ const source=name=>fileURLToPath(new URL('../receiver/Sources/'+name+'.swift',im
 test('A new board can finish its first measurement during pause or an idle HUD, without overriding either',()=>{
  const dir=mkdtempSync(join(tmpdir(),'wand-first-'));
  try {
+  const notice=readFileSync(source('main'),'utf8').match(/^        if isSense, deskCalibration\.acknowledge[^]*?^        }/m);
+  assert(notice,'use the actual post-save decision');
   const sense=readFileSync(source('WandReceiverSense'),'utf8');
   const learning=readFileSync(source('WandReceiverActions'),'utf8').match(/^    var learningWiring:Bool .*$/m);
   assert(learning,'use the receiver’s real wiring check');
@@ -75,6 +77,26 @@ do {
  precondition(r.deskCalibration.sampling && r.senseVirtual!.holds==[true] && r.senseVirtual!.commands.isEmpty)
  for i in 1...300 {r.read(i)}
  precondition(!r.deskCalibration.sampling && r.senseVirtual!.commands.count==1)
+ enum Flag {case calibrationNotice}
+ struct Feedback {
+    var count=0
+    mutating func showCalibration(){count+=1}
+ }
+ for enabled in [false,true] {
+    var deskCalibration=WandDeskCalibration(), calibrationFeedback=Feedback()
+    let isSense=true,debugControlFlags:[Flag:Bool]=[.calibrationNotice:enabled]
+    func report(_ deskCalibrationSaved:Bool) {
+        let previous=type(of:raw).zero
+${notice[0]}
+    }
+    report(true)
+    precondition(calibrationFeedback.count==0,"restore stays quiet")
+    deskCalibration.expect(raw);report(false)
+    precondition(calibrationFeedback.count==0,"failed save stays quiet")
+    deskCalibration.expect(raw);report(true);report(true)
+    precondition(calibrationFeedback.count==(enabled ? 1:0))
+    precondition(!deskCalibration.acknowledge(raw,previous:.zero,saved:true),"always consumes result")
+ }
  var a=WandDeskCalibration()
  precondition(!a.acknowledge(raw,previous:nil,saved:true),"boot restore")
  a.expect(raw);precondition(!a.acknowledge(raw,previous:raw,saved:true) && a.result=="Calibration unchanged")

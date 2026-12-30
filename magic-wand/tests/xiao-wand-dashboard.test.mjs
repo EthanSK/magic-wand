@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,12).map(f=>f.id),['relative-brake','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,14).map(f=>f.id),['pulse-speed','relative-brake','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,20).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,22).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['relative-brake','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['pulse-speed','relative-brake','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -803,7 +803,7 @@ test('Mouse click accuracy is an optional diagnostic in More, starts off and dis
  const settings={values:{op1Aim:false},defaults:{op1Aim:false},sessionSupported:['op1Aim'],sessionSelectable:['op1Aim']};
  const actions={available:true,ready:true,connected:true,paused:false,features:{device:'sense',hasContextualMouseHold:true,settings}};
  const flag=()=>receiverFeatures(actions).flags.find(f=>f.id==='op1-aim');
- assert.deepEqual(receiverFeatures(actions).flags.filter(f=>f.diagnostic).map(f=>f.id).sort(),['op1-aim','spell-stats','update-room']);
+ assert.deepEqual(receiverFeatures(actions).flags.filter(f=>f.diagnostic).map(f=>f.id).sort(),['calibration-notice','op1-aim','spell-stats','update-room']);
  assert(flag().canToggle && !flag().large && flag().processingPath);
  assert.match(flag().diagnostic,/won’t steady your aim/);assert.equal(flag().experiment,null);
  assert.equal(flag().defaultValue,false);assert.equal(flag().state,'off');
@@ -1313,23 +1313,29 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  const actions={available:true,ready:true,connected:true,features};
  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
  const card=()=>cards().find(f=>f.id==='calm-hud');
- assert.equal(cards()[3].id,'calm-hud');
+ assert.equal(cards()[5].id,'calm-hud');
  assert.equal(card().state,'on');
  assert.ok(card().experiment && card().canToggle && card().defaultValue);
  assert.match(featureHint(card()).join(' '),/Realivy mode.*full scene/);
  assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
- const pins=cards().map(c=>c.id),saved=pins.slice(4).reverse();
- assert.deepEqual(pinnedOrder(pins,saved),['relative-brake','pointer-trail','wand-animations','calm-hud',...saved]);
+ const pins=cards().map(c=>c.id),saved=pins.slice(6).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['pulse-speed','relative-brake','calibration-notice','pointer-trail','wand-animations','calm-hud',...saved]);
  const manual=movePin(pins,0,pins.length-1);
  assert.deepEqual(pinnedOrder(pins,restorePins(manual)),pins);
  assert.deepEqual(pinnedOrder(pins,restorePins({order:manual})),pins);
- const custom=movePin(manual,0,3);
+ const custom=movePin(manual,manual.indexOf('pointer-trail'),3);
  assert.deepEqual(pinnedOrder(pins,restorePins({order:custom})),pins);
  const oldSave=savePins(custom);
  delete oldSave.brake;
- assert.deepEqual(pinnedOrder(pins,restorePins(oldSave)),['relative-brake',...custom.filter(id=>id!=='relative-brake')]);
+ assert.deepEqual(pinnedOrder(pins,restorePins(oldSave)),[custom[1],'relative-brake',...custom.slice(2)]);
  assert.deepEqual(pinnedOrder(pins,restorePins(JSON.parse(JSON.stringify(savePins(custom))))),custom);
- const brake=cards()[0];
+ const light=cards()[0];
+ assert.equal(light.id,'pulse-speed');
+ assert.match(featureHint(light).join(' '),/gradually/);
+ const beforeLight=savePins(custom);
+ delete beforeLight.light;
+ assert.deepEqual(pinnedOrder(pins,restorePins(beforeLight)),['pulse-speed',...custom.filter(id=>id!=='pulse-speed')]);
+ const brake=cards().find(f=>f.id==='relative-brake');
  assert.ok(brake.experiment);
  assert.match(brake.contradiction.join(' '),/25 Dec 2026.*V3.*29 Dec 2026.*brake.*flick again.*V4.*30 Dec 2026.*first return only/);
  values.calmHUDScenes=false;
@@ -1382,7 +1388,7 @@ test('Power Mode pauses the effects, independently of input, capture and the sav
  assert.equal(card('pointer-trail').state,'off');
 });
 test('every flag states what changes in Pinned and More, including mixed changes',()=>{
- const visual=new Set(['wand-animations','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
+ const visual=new Set(['calibration-notice','wand-animations','calm-hud','recording-preview','bedtime-trail','spell-stats','outer-levels','cinematic-spells','nature-trail','trail-transitions','pointer-trail','smooth-hud','update-room','pulse-speed','live-voice','voice-notice','hud-colours','op1-aim','shot-preview','guide','touch-light','rainbow-shot']);
  const both=new Set(['hud-follow-up','move-hud','shot-cursor']);
  for(const f of receiverFeatures(null).flags){
    assert.deepEqual(f.impact,both.has(f.id)?['Visual','Behaviour']:visual.has(f.id)?['Visual']:['Behaviour'],f.id);
@@ -1511,16 +1517,16 @@ test('preview menus are session metadata, never another switch or a browser fall
   settings.values.brakeVersion=0;
   assert.equal(view().find(row=>row.id==='relative-brake').state,'on');
   assert.equal(view().find(row=>row.id==='scroll-brake').version.choice,'Latest');
-  settings.previews.relativeScrollBrake={key:'relativeBrakeVersion',labels:['Original','Quicker','Rising','Brake first','Always brake on the first return']};
+  settings.previews.relativeScrollBrake={key:'relativeBrakeVersion',labels:['Original','Quicker','Rising','Brake first','Always brake on the first return','Turn after fine control']};
   settings.sessionSelectable.push('relativeBrakeVersion');
-  for(const n of [0,1,2,3,4,0]){
+  for(const n of [0,1,2,3,4,5,0]){
     settings.values.relativeBrakeVersion=n;
     const row=view().find(f=>f.id==='relative-brake');
     assert.equal(row.version.choice,n?'V'+n:'Latest');
     assert.ok(row.version.allowed && row.selected && row.experiment && row.large);
     assert.match(row.experiment, n ? /first stroke/ : /slow the page.*flick up again/);
     assert.doesNotMatch(view().find(f=>f.id==='scroll-brake').experiment ?? '',/match your starting speed/i);
-    assert.match(row.processingPath,[/ease your hand and flick again/,/longer to move/,/sooner than in V1/,/rising return/,/much faster return/][n]);
+    assert.match(row.processingPath,[/ease your hand and flick again/,/longer to move/,/sooner than in V1/,/rising return/,/much faster return/,/45 ms/][n]);
   }
   delete settings.previews.relativeScrollBrake;
   settings.values.brakeVersion=999;
@@ -1577,8 +1583,8 @@ test('circling once and casting with changes of direction are independent, inclu
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['relative-brake','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail'];
- const oldOrder=pins.filter(id=>id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
+ const revised=['pulse-speed','relative-brake','calibration-notice','pointer-trail','wand-animations','calm-hud','flow-circling','header-drag','move-hud','nature-trail'];
+ const oldOrder=pins.filter(id=>id!=='calibration-notice'&&id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);
  assert.deepEqual(pinnedOrder(pins,changed),changed);
@@ -1767,4 +1773,20 @@ test('both version controls inspect offline and never replay a choice on reconne
  env.performance.now=()=>3000;
  views[1].choose(0);
  assert.equal(calls.length,2,'an expired receipt never authorises a write');
+});
+
+test('Desk confirmations have their own quiet default and depend only on automatic calibration',()=>{
+ const defaults={automaticCalibration:true,calibrationNotice:false,wandAnimations:false};
+ const settings={defaults,values:{...defaults},sessionSupported:Object.keys(defaults),sessionSelectable:Object.keys(defaults)};
+ const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
+ const card=()=>receiverFeatures(actions).flags.find(f=>f.id==='calibration-notice');
+ assert.equal(card().state,'off');
+ assert.equal(card().defaultValue,false);
+ assert.ok(card().large && card().canToggle && card().experiment && card().diagnostic);
+ settings.values.calibrationNotice=true;
+ assert.equal(card().state,'on');
+ settings.values.automaticCalibration=false;
+ assert.equal(card().state,'inactive');
+ assert.match(card().reason,/Automatic calibration/);
+ assert.equal(settings.values.calibrationNotice,true);
 });

@@ -194,6 +194,7 @@ export const graphGuides={
   'pointer-trail':['Fast sweep, quiet aim','Try a sweep, then a single, double and triple click. The readout follows your input. Look at the desktop pointer to see the light.'],
   'press-point':['Click where you aimed','Press once on a small button. If your hand shifts, the tap still uses the spot you pressed. Compare with Mouse click accuracy.'],
   'op1-aim':["How far your click shifted","Tap once. A smaller shift means the click landed closer to your starting point."],
+  'calibration-notice':['Desk check result','A new saved reading can show a confirmation. Restored or unchanged readings stay quiet.'],
   'desk-calibration':["Desk check and gyro readings","Rest the Wand on the desk. Leave the pad and buttons alone while the receiver checks the offsets."],
   'gyro-rotation':["When gravity can help","Hold steady for 40 ms. Gravity can help if you turn slower than 12° per second and the force stays between 0.96 and 1.04 g."],
   'upward-aim':["How high you’re pointing","Above 60° the Wand can remember which way is right. Lower it below 40° to reset that direction."],
@@ -289,6 +290,7 @@ function observe(id,rows,r){
     case 'press-point':return [button, pointer+' · '+taps()];
     case 'op1-aim':return r.shift==null?[button,'Waiting for a measured tap.']:
       ['Last shift '+val('shift'),'Average '+val('mean')+' over '+count(r.clicks,'tap','taps')];
+    case 'calibration-notice':
     case 'desk-calibration':return [phases[r.phase]??'No desk reading',r.zero?r.saved?'Using saved offsets':'Using unsaved offsets':'Waiting for offsets'];
     case 'gyro-rotation':return [r.quiet==null?'No steady reading':r.quiet?'Inside steady range':'Outside steady range',
       hand+' · Force '+val('gravity')+' · One sample can’t confirm an angle correction.'];

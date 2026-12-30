@@ -213,10 +213,16 @@ With **Reverse gradually or quickly** on Latest, the first move back always
 slows or stops the page, even if you started slowly and flick back hard.
 Keep holding. Ease off and flick up again to scroll up. You can make small
 speed adjustments first. You don’t need to stop your hand completely.
+Once the page is much slower, a fresh flick can reverse it straight from
+fine control. V5 needs a clearer dip or a longer pause before the next flick.
 Choose V4 to reverse in one much faster flick or with a steady return
 through a stop. V3 reverses as you approach the speed of your first stroke.
 With that option off, a firm flick up reverses this scroll. Let go to start a new one.
 Direct scrolling follows your hand instead and bypasses both speed controls.
+
+**Show “Wand calibrated”** is off by default in Debug. Turn it on to see
+when Automatic calibration saves a new reading. Restoring the last reading
+stays quiet. Hiding the confirmation leaves calibration and warnings on.
 
 Turning **Smooth scrolling** off restores the following **Fine scroll steps**
 behaviour. **Fine scroll steps** starts off in Main. **Draw to screenshot** starts on.

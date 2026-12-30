@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-30 — Verify a second flick during fine speed adjustments
+
+A fixed half-speed dip missed a clear second push after slowing down.
+Test a 60°/s start, braking at 20°/s for 300 ms, easing to 11°/s for
+100 ms, then a 45°/s push. Repeat with a 30 ms pause and a rising push.
+Check delivered steps in both directions. Use the page speed before the
+push to tell when control has settled. A lone bump must not count.
+
 ## 2026-12-30 — Test a hard brake after a slow start
 
 A single move back can be several times faster than the first stroke.

@@ -182,8 +182,10 @@
     // the old outline-driven recording pulse for session comparisons.
     var meter, reactive = false, steadyVoice = false, quietRed = false;
     var pace = 0, paceUntil = 0, menuUntil = 0, menuCue = "", menuNext = 0;
-    function activityLight(enabled, steady, dimSilence) {
-      if (dead || (reactive === !!enabled && steadyVoice === !!steady && quietRed === !!dimSilence)) return;
+    var gradualBlue = false;
+    function activityLight(enabled, steady, dimSilence, gradual) {
+      if (dead || (reactive === !!enabled && steadyVoice === !!steady && quietRed === !!dimSilence && gradualBlue === !!gradual)) return;
+      gradualBlue = !!gradual;
       reactive = !!enabled; steadyVoice = !!steady; quietRed = !!dimSilence;
       pace = paceUntil = menuUntil = menuNext = 0;
       if (voiceStarted !== undefined) sampleVoice();
@@ -192,10 +194,16 @@
     function pointerPace(speed) {
       if (!reactive || !feedbackAllowed() || !touchLightEnabled || priorTouch ||
           !(padTouched || (previousMask & 1)) || typeof speed !== "number" || !isFinite(speed) || speed <= 0) return;
-      // Smooth saturation gives a small aim a little light and leaves
-      // headroom for a sweep. Four-point steps suppress near-identical writes.
-      pace = Math.round(48 * speed / (speed + 720)) / 48;
-      paceUntil = native.now() + 0.09;
+      // Ethan wants a gradual rise even when the first move is very fast.
+      // Keep the 48 steps, immediate first response and existing light clock.
+      // Only movement blue gets a speed curve and a limit on how fast it rises.
+      var now = native.now();
+      if (gradualBlue) {
+        var live = now < paceUntil, elapsed = live ? Math.max(0, now - (paceUntil - 0.09)) : 0.04;
+        var target = speed / Math.max(speed + 720, Math.hypot(speed, 3500));
+        pace = Math.round(48 * Math.min(target, (live ? pace : 0) + elapsed / 0.24)) / 48;
+      } else pace = Math.round(48 * speed / (speed + 720)) / 48;
+      paceUntil = now + 0.09;
       sync();
     }
     function hudLight(kind) {

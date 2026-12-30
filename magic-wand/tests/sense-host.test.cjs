@@ -901,6 +901,57 @@ test("Activity light follows pointer pace, settles at rest and leaves a steady q
   assert(rgb(s)[0]<before/2,"V1 keeps the old pulse");
 });
 
+test("Activity V4 keeps everyday movement dimmer and builds blue over a sustained sweep", () => {
+  function light(gradual) {
+    const s=padSense(true);
+    s.api.activityLight(true,true,true,gradual);
+    s.advance(.25);
+    return s;
+  }
+  function sweep(s,speed,period=.04) {
+    return Array.from({length:10},()=>{
+      s.api.pointerPace(speed);
+      s.advance(period);
+      assert(clocks(s)<=1);
+      return rgb(s)[2];
+    });
+  }
+  const speeds=[100,350,700,1400,2600,5000,9000];
+  const compare=speeds.map(speed=>[speed,...[false,true].map(v=>sweep(light(v),speed).at(-1))]);
+  console.log("Pointer speed, V3 and V4 blue (0–255)",JSON.stringify(compare));
+  for(const [i,[speed,old,now]] of compare.entries()){
+    assert(now>33 && now<=old, String(speed));
+    if(i)assert(now>compare[i-1][2]);
+  }
+  assert(compare[2][2]<80 && compare.at(-1)[2]>190);
+  for(const period of [.04,.05,.07]) {
+    const s=light(true), rest=rgb(s)[2], fast=sweep(s,12000,period);
+    assert(fast[0]>rest && fast[0]<75);
+    assert(fast[2]>fast[0] && fast[2]<fast.at(-1));
+    assert.deepEqual(fast,[...fast].sort((a,b)=>a-b));
+    assert(fast.at(-1)<=lights.touchLight.press[2]);
+    s.advance(.3);
+    assert.equal(rgb(s)[2],rest);
+    assert.equal(clocks(s),0);
+    assert.equal(sweep(s,12000,period)[0],fast[0]);
+    s.api.touchLight(true,false);s.advance(.25);
+    assert.deepEqual(rgb(s),[0,0,0]);
+    s.api.touchLight(true,true);s.advance(.25);
+    assert.equal(sweep(s,12000,period)[0],fast[0]);
+    s.api.activityLight(true,true,true,false);s.advance(.25);
+    assert.equal(sweep(s,700,period).at(-1),compare[2][1]);
+  }
+  const states=[false,true].map(v=>{
+    const s=light(v);
+    s.api.repl("setHUDOpen(true);setWandRecording(true);");
+    s.api.hudLight("choose");
+    s.api.recordingLevel(.6);
+    s.advance(.35);
+    return s.lights;
+  });
+  assert.deepEqual(...states);
+});
+
 test("Activity V3 lowers quiet red alone, follows the same meter and does not resend a held level", () => {
   for (const peak of [voicePulse.minimumPercent,65,100]) {
     const sent=[];

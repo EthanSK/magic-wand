@@ -316,7 +316,7 @@ struct WandSettingsView: View {
                               range: WandRecordingLight.range, step: 5)
             if facts.touchOnly == true {
                 toggle(.activityPulses, "Match the light to your speed",
-                       "Blue brightens as you move and pulses as you scroll. Green responds to the HUD.")
+                       "Blue brightens gradually as you move faster and pulses as you scroll. Green responds to the HUD.")
                 toggle(.touchLight, WandTouchLightCopy.label, WandTouchLightCopy.note)
             }
         }

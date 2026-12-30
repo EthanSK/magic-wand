@@ -828,6 +828,18 @@ for hz in [104.0,167,208,416] {
           feed(0.20){_ in -top}
         }
       }
+    case "adjust", "brief", "steady", "fineNoise", "risingAgain", "tailOnly", "bump":
+      feed(0.30){_ in -20}
+      if kind=="brief" {feed(0.03){_ in 0}}
+      else if kind=="steady" {feed(0.1){_ in -20}}
+      else if kind=="fineNoise" {feed(0.1){-11+sin(28*$0)*1.7}}
+      else {feed(0.1){_ in -11}}
+      expect(first==0,"control before a second flick")
+      if kind=="bump" {feed(1/hz){_ in -240}}
+      else if kind=="tailOnly" {feed(0.25){-11*(1-$0)}}
+      else if kind=="risingAgain" {feed(0.12){ -11 - $0*34 };feed(0.08){_ in -45}}
+      else {feed(0.14){_ in -45}}
+      feed(0.16){_ in 0}
     case "precision","small","afterStop","afterEase","forward","brakeAgain":
       feed(0.16){_ in -12}
       if kind=="precision" || kind=="small" {feed(0.65){-3+sin(48*$0)}}
@@ -874,7 +886,14 @@ for hz in [104.0,167,208,416] {
    }
    expect(counterstroke("shock").rate==counterstroke("stop").rate,"a knock cannot set the next stroke speed")
    _=counterstroke("brakeAgain")
-   expect(counterstroke("hard",5)==counterstroke("hard"),"latest explicit V5")
+   expect(counterstroke("hard",6)==counterstroke("hard"),"latest explicit V6")
+   if start==60 {
+    for kind in ["adjust","brief","steady","fineNoise","risingAgain"] {
+     expect(counterstroke(kind).reversed,"second flick after fine control: "+kind+" at "+String(hz))
+    }
+    for kind in ["adjust","brief"] {expect(!counterstroke(kind,5).reversed,"V5 retains its dip requirement")}
+    for kind in ["bump","tailOnly"] {expect(!counterstroke(kind).reversed,"a bump or tail is not a new flick")}
+   }
    if start==12 || start==60 {expect(counterstroke("hard",4).reversed,"V4 one hard flick")}
    if start==12 {expect(counterstroke("throughZero",4).reversed,"V4 steady crossing")}
    for kind in ["turn","ease","stop","continue","settled"] {
