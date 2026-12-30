@@ -18,6 +18,10 @@ queue separately, including any pending [rounded rod end](../../carbon-rod-holde
 Rebuild and verify the combined plate if adding anything. These layouts
 record no queue reservations or completed prints.
 
+For a key holder and keyboard mount requested together, use
+`--scope keys+keyboard`. The [combined plate](../../carbon-rod-holders-r146-wire-clips/)
+has both complete kits, including the ball sleeve and both mouse switch posts.
+
 ## Removing the pad
 
 Keep the entire T, including its wide head. The four plugs lie flat. Each has

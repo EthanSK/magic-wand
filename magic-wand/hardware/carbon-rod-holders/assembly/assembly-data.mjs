@@ -194,6 +194,7 @@ const componentFamilies = {
   pin_hinge: 'keys',
   op1_clips: 'keys',
   finger_rest: 'keys',
+  wire_clips: 'keys',
   socket_backers: 'keys',
   xiao_latch: 'xiao',
   battery_latch: 'battery',

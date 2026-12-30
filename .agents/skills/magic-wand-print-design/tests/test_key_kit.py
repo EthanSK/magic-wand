@@ -214,6 +214,35 @@ class KeyKitTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 kit.plan(guide,extras=[expected[0]])
 
+    def test_both_complete_kits_and_rejected_subsets(self):
+        guide, keyboard = release(145)
+        _, keys = release(140)
+        combined = dict(scope='keys+keyboard')
+        pair = kit.plan(guide,scope='keys') + kit.plan(guide,scope='keyboard')
+        self.assertEqual(kit.plan(guide,**combined),pair)
+        self.assertEqual(kit.check(guide,[keys,keyboard],**combined)['requested'],pair)
+        for files in ([keyboard],[keys],[keys,keyboard,keyboard]):
+            with self.assertRaisesRegex(ValueError,'sliced kit'):
+                kit.check(guide,files,**combined)
+        for opts in (dict(only=['Keyboard_Mount']),dict(extras=['Wand_Ball'])):
+            with self.assertRaises(ValueError):
+                kit.plan(guide,**combined,**opts)
+        self.assertEqual(kit.plan(guide,**combined,extras=['R142_Rod_End']),pair+['R142_Rod_End'])
+        self.assertEqual(kit.plan(guide,**combined,extras=iter(['R142_Rod_End'])),pair+['R142_Rod_End'])
+
+    def test_wire_clips_and_keyboard_on_one_actual_plate(self):
+        guide, plate = release(146)
+        checked = kit.check(guide,[plate],scope='keys+keyboard')
+        self.assertEqual(checked,json.loads((plate.parent/'kit.json').read_text()))
+        self.assertEqual(len(checked['plates']),1)
+        parts = checked['requested']
+        self.assertEqual(len(parts),12)
+        for piece in [*kit.LOCATORS.values(), 'Keyboard_Mount','Wand_Ball']:
+            self.assertEqual(parts.count(piece),1)
+        self.assertNotIn('R142_Rod_End',parts)
+        self.assertEqual(kit.plan(guide,scope='keyboard'),['Keyboard_Mount','Wand_Ball'])
+        self.assertFalse(set(parts[-2:]).intersection(kit.plan(guide,scope='wand')))
+
     def test_keyboard_mount_is_its_own_kit(self):
         # The mount fits a Wand that already exists. It never joins or replaces
         # that Wand's own parts. — Claude Opus 5.6

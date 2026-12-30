@@ -162,5 +162,10 @@
     "id": "keys-web-reinforcement",
     "status": "active",
     "text": "Reinforce the path through the two right key positions and the OP1 holes locally with little extra weight. Keep all apertures and moving clearances functional."
+  },
+  {
+    "id": "key-underside-wire-clips",
+    "status": "active",
+    "text": "Put small push-in wire clips near the top edge of the underside of the key holder. Guide each key's data and ground wires. Choose the count to suit the wiring, aiming for two or three positions on each side, with room for other leads where useful. Let the wired sockets be fitted and serviced. Keep the insulation, solder joints, shared ground splice, fingers and moving parts clear of strain and interference."
   }
 ]

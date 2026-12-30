@@ -70,6 +70,17 @@ def plan(guide, *, scope='wand', only=None, extras=()):
 def _plan(doc, scope, only, extras):
     """Use one assembly snapshot for the count, plug rules and receipt."""
     components = doc['print_components']
+    if scope=='keys+keyboard':
+        # "Everything together" joins two complete kits for one job. The
+        # optional rod end belongs to the keys, never the mounted Wand.
+        if only is not None:
+            raise ValueError('Use the individual kit for a partial request')
+        extras = list(extras)
+        holder = _plan(doc,'keys',None,extras)
+        mount = _plan(doc,'keyboard',None,())
+        if set(holder).intersection(mount):
+            raise ValueError('Overlapping key and keyboard kit labels')
+        return holder[:len(holder)-len(extras)] + mount + extras
     if scope not in ('keys','wand','xiao','keyboard',ARCHIVED_WAND):
         raise ValueError('Unknown kit scope')
     if scope==ARCHIVED_WAND and doc.get('revision') not in ('R139','R141','R142'):
@@ -245,7 +256,7 @@ if __name__=='__main__':
     parser.add_argument('files',nargs='*',type=Path)
     parser.add_argument('--guide',type=Path)
     parser.add_argument('--receipt',type=Path,help='Compare the selected print files with an existing checked kit')
-    parser.add_argument('--scope',choices=['keys','wand','xiao','keyboard'],default='wand')
+    parser.add_argument('--scope',choices=['keys','wand','xiao','keyboard','keys+keyboard'],default='wand')
     parser.add_argument('--only',action='append',help='Explicitly requested part, repeat for each')
     parser.add_argument('--extra',action='append',default=[],help='Selected trial sleeve or rod plug')
     args = parser.parse_args()

@@ -1,6 +1,12 @@
 {
-  "current": "r145",
+  "current": "r146",
   "versions": [
+    {
+      "id": "r146",
+      "label": "R146 \u00b7 Key wire clips + keyboard mount",
+      "guide": "../../carbon-rod-holders-r146-wire-clips/exports/assembly-guide.json",
+      "groupKeys": true
+    },
     {
       "id": "r145",
       "label": "R145 \u00b7 Keyboard mount \u00b7 Left rest",

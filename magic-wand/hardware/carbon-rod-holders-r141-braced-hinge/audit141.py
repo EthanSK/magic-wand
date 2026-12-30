@@ -31,9 +31,10 @@ def face_backing(rows, x, y, side):
     assert face.sum() * grid.GRID**2 > 12.0 and not (face & ~backed).any()
 
 
-def details(v, roles, ids, parts):
+def details(v, roles, ids, parts, *, include_accessories=True):
     assert parts[PADDLE]["source_sha256"] == sha(PART)
-    result = accessories(v, roles, ids, parts)
+    # A keys-only plate still needs the braced paddle measurements.
+    result = accessories(v, roles, ids, parts) if include_accessories else {}
     x, y, z, r, h = coordinates(v, roles, ids, parts, PADDLE)
     # Sample the actual arm at the thin straight neck. Include bead radii
     # but exclude the pads and every support line.

@@ -9,6 +9,72 @@ const read = name => JSON.parse(readFileSync(new URL(name, base)));
 const { versions } = read('catalog.json');
 const load = version => read(versions.find(row => row.id === version).guide);
 
+test('R146 shows four actual leads on the same carrier in Keys, Wand and keyboard mode', () => {
+  const guide = load('r146');
+  validateGuide(guide);
+  const components = assemblyComponents(guide, true);
+  const detail = components.keys.views.wire_clips;
+  const target = { component: 'keys', view: 'wire_clips' };
+  assert.deepEqual(selectAssemblyComponent(components, 'keys', 'wire_clips', true), target);
+  assert.deepEqual(selectAssemblyComponent(components, 'wire_clips', undefined, true), target);
+  const leads = Object.keys(detail.actors).filter(name => name.startsWith('lead_'));
+  assert.equal(leads.length, 4);
+  for (const kind of ['keys', 'whole', 'keyboard']) {
+    const { defaultView, views } = components[kind];
+    const { actors, steps } = views[defaultView];
+    const prefix = kind === 'keys' ? '' : 'keys_';
+    const pose = steps.at(-1).samples.at(-1);
+    const carrier = prefix + 'carrier';
+    assert.equal(actors[carrier].file, detail.actors.carrier.file);
+    for (const wire of leads) {
+      assert.deepEqual(pose[prefix + wire], pose[carrier]);
+      assert.equal(actors[prefix + wire].file, guide.modules.press.actors[wire].file);
+    }
+  }
+  const steps = components.keys.views.dfr.steps;
+  const battery = steps.findIndex(step => step.title === 'Slide in the battery');
+  assert.ok(battery > 0);
+  assert.ok(leads.every(id => steps[battery - 1].samples.at(-1)[id]));
+  assert.equal(assemblyComponents(load('r145'), true).keys.views.wire_clips, undefined);
+});
+
+test('R146 wire detail plays, seeks, re-seats both pairs and ends with a free click', () => {
+  const detail = assemblyComponents(load('r146'), true).keys.views.wire_clips;
+  const leads = Object.keys(detail.actors).filter(name => name.startsWith('lead_'));
+  let pose;
+  const timeline = new AssemblyTimeline(detail.steps, ({ index, fraction }) => {
+    pose = sampledPose(detail, index, fraction);
+  });
+  const [start, takeOut, offer, seat] = detail.steps.map(step => step.duration);
+  timeline.seek(start);
+  const fitted = pose;
+  timeline.play();
+  timeline.tick(0);
+  timeline.tick(500);
+  for (const id of leads) {
+    assert.notDeepEqual(fitted.morphs[id], pose.morphs[id]);
+    assert.deepEqual(fitted[id], pose[id]);
+  }
+  timeline.pause();
+  const paused = pose;
+  timeline.tick(800);
+  assert.deepEqual(pose, paused);
+  timeline.seek(start + takeOut);
+  const loose = pose;
+  assert.equal(loose.battery, undefined);
+  timeline.seek(start + takeOut + offer + seat - .0001);
+  for (const id of leads) {
+    assert.equal(loose.morphs[id][0], 1);
+    assert.ok(pose.morphs[id].every(v => v < .001));
+  }
+  timeline.seek(start + takeOut);
+  assert.deepEqual(pose, loose);
+  timeline.seek(100);
+  assert.ok(pose.battery);
+  timeline.play();
+  assert.equal(timeline.time, 0);
+});
+
 for (const id of ['r76', 'r116', 'r117']) {
   test(id + ' underside starts fitted, scrubs the real battery travel and replays', () => {
     const guide = load(id);

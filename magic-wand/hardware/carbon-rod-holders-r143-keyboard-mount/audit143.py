@@ -29,9 +29,9 @@ def section(solid: mf.Manifold, z: float, origin: np.ndarray, shape: tuple) -> n
     return np.asarray(mask)
 
 
-def inspect_layers(points: np.ndarray, spec: dict, quality: Path) -> dict:
+def inspect_layers(points: np.ndarray, spec: dict, quality: Path, *, plate=PLATE, schedule=None) -> dict:
     """Scan the deposited widths and the amount of unsupported material at every layer. — GPT-6.3 Astra"""
-    path = PLATE / spec["source"]
+    path = plate / spec["source"]
     assert digest(path) == spec["source_sha256"]
     mesh = trimesh.load_mesh(path)
     mesh.apply_transform(spec["print_to_machine"])
@@ -43,20 +43,25 @@ def inspect_layers(points: np.ndarray, spec: dict, quality: Path) -> dict:
     assert np.max(np.abs(np.array([points[:, :2].min(0), points[:, :2].max(0)]) - mesh.bounds[:, :2])) < .8
     levels, starts = np.unique(np.round(points[:, 7], 3), return_index=True)
     assert abs(levels[-1]-mesh.bounds[1, 2]) < .21 and levels[0] == .2
-    assert np.allclose(np.diff(levels), .2)
+    expected_levels = np.arange(1, len(levels)+1) * .2 if schedule is None else schedule
+    assert len(expected_levels) == len(levels) and np.allclose(levels, expected_levels)
+    heights = np.diff(np.r_[0., levels])
+    # A bridge can use a nozzle-diameter strand on a thinner scheduled layer. Its
+    # bead height is not the layer step. Check bead classes at the calling site.
     fractions, plots, scans = [], [], []
     previous = None
     for i, rows in enumerate(np.split(points, starts[1:])):
         z = levels[i]
         actual = checks.footprint(rows, origin, shape)
         assert actual.any()
-        expected = section(solid, z-.1, origin, shape)
+        centre = z - heights[i]/2
+        expected = section(solid, centre, origin, shape)
         # When a layer centre coincides with a flat window end, Studio can take
         # either adjacent contour. Evaluate both sides within one micron.
         outside = actual & ~checks.dilation(expected, 3)
         if outside.any():
             for side in (-.001, .001):
-                outside &= ~checks.dilation(section(solid, float(z)-.1+side, origin, shape), 3)
+                outside &= ~checks.dilation(section(solid, float(centre)+side, origin, shape), 3)
         overhang = actual & ~checks.dilation(previous, 1) if i else np.zeros_like(actual)
         joint = int(np.count_nonzero(actual & previous)) if i else int(actual.sum())
         fractions.append((float(z), int(outside.sum()), int(overhang.sum()), joint))
@@ -80,7 +85,7 @@ def inspect_layers(points: np.ndarray, spec: dict, quality: Path) -> dict:
                                   ("least_previous_layer_overlap", 3, np.argmin)]:
         row = values[method(values[:, column])]
         report[label] = dict(z_mm=float(row[0]), area_mm2=round(float(row[column] * GRID**2), 3))
-    np.savez_compressed(quality.with_suffix(".npz"), origin=origin, occupancy=np.asarray(scans))
+    np.savez_compressed(quality.with_suffix(".npz"), origin=origin, occupancy=np.asarray(scans), levels=levels)
     return report
 
 

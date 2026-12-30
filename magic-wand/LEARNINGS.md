@@ -648,6 +648,14 @@ keeps the T intact and puts one first-layer tie at its wide end. Check
 that the pad and head are separate on layer two and clear tapered faces on every copy.
 The slice alone cannot establish how cleanly the tie peels off.
 
+Self-improved — 2026-12-30. The [R146 combined plate](hardware/carbon-rod-holders-r146-wire-clips/)
+puts a tall mount on two bed contacts. A 0.1 mm raster showed one connected
+foot even when the nominal first-layer beads had daylight between them.
+Check the actual paths against both contacts and leave the slot between
+them clear. Also read the extrusion speeds in the final program. Studio's
+partial overhang settings allowed 50 mm/s on some walls despite a slower
+wall setting. The R146 check covers both the initial and reopened slices.
+
 Wire comparison — 2026-12-18. Keep the standard stranded 30 AWG silicone
 leads for this build. Two wires of the same gauge can have different
 insulation diameters and behave differently under the strap. The proposed

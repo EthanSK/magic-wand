@@ -1,0 +1,3643 @@
+{
+  "frame": {
+    "names": [
+      "Long_Hinge_Holder",
+      "Touch_Paddle",
+      "DFR_Post_Bar",
+      "OP1_Rounded_End_Post",
+      "OP1_Connector_End_Post",
+      "Hinge_Pin",
+      "Pin_Clip",
+      "Pin_Clip_Spare",
+      "DFR_Clip_Left",
+      "DFR_Clip_Right",
+      "Keyboard_Mount",
+      "Wand_Ball"
+    ],
+    "parts": {
+      "Long_Hinge_Holder": {
+        "source": "../key-carrier.stl",
+        "source_sha256": "1b5ecae084a2eabf99c144705bd4ad10080ac9202b57bc27dfb534fbe76a710e",
+        "assembly_to_machine": [
+          [
+            0.0,
+            0.0,
+            -1.0,
+            116.5
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            40.3
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            42.05017852783203
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "Touch_Paddle": {
+        "source": "../../../carbon-rod-holders-r141-braced-hinge/exports/Touch_Paddle-assembly.stl",
+        "source_sha256": "d1ab6d084be3ec189b2fc986937754cc58b4ae2c7b1c54fdc7306f84ac2256b7",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            104.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            103.0
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            20.100000381469727
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "DFR_Post_Bar": {
+        "adhesion_panel": {
+          "size": [
+            32,
+            18
+          ],
+          "ties": [
+            [
+              0,
+              -1
+            ]
+          ],
+          "tie_width": 2.0
+        },
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            156.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            102.61000000000001
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            17.90999984741211
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r125-board-clips/exports/DFR_Post_Bar-assembly.stl",
+        "source_sha256": "ae52c3db13b4fd2bdddaa69e6f58e6b5b078d062e3ef7a43d0efead7fadca3f3",
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "OP1_Rounded_End_Post": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Rounded_End_Post.stl",
+        "source_sha256": "67ec376ff882de18d33314c49a1c03dbbcb4fdac4c0a5b80aeb74500d8447795",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            162.1499999012177
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            91.25499995425352
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            12.199999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "OP1_Connector_End_Post": {
+        "source": "../../../carbon-rod-holders-r111-compact-click/exports/models/OP1_Connector_End_Post.stl",
+        "source_sha256": "3fe8c9a45df886110779ba4f370dbb5df49e881846ccd05ea431a651d98ea38b",
+        "assembly_to_machine": [
+          [
+            -1.0,
+            0.0,
+            0.0,
+            168.1500000671566
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            94.1049997410563
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            11.699999809265137
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "Hinge_Pin": {
+        "pad_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            152.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            100.7
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            152.0
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            100.7
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -15.069999694824219
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r136-open-frame/exports/Hinge_Pin-assembly.stl",
+        "source_sha256": "f94be050c26a34506f452ef999c4404d5978a8c59c5408c55ec4692420a8d7b4",
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "Pin_Clip": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+        "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+        "assembly_to_machine": [
+          [
+            0.0,
+            1.0,
+            0.0,
+            74.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            144.49000024795532
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013",
+        "donor_object_id": "803"
+      },
+      "Pin_Clip_Spare": {
+        "source": "../../../carbon-rod-holders-r109-paddle-lift/exports/Pin_Clip-assembly.stl",
+        "source_sha256": "899173cb4e99a2f78736d9f78431f53c740991f17a0115ad8819c5c422229aa9",
+        "assembly_to_machine": [
+          [
+            0.0,
+            1.0,
+            0.0,
+            93.75
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            144.49000024795532
+          ],
+          [
+            1.0,
+            0.0,
+            0.0,
+            0.6000000238418579
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013",
+        "donor_object_id": "805"
+      },
+      "DFR_Clip_Left": {
+        "adhesion_panel": {
+          "size": [
+            13.0,
+            13.0
+          ],
+          "ties": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tie_width": 1.4,
+          "clip_mouth": [
+            0,
+            -1
+          ]
+        },
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            159.75
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            176.32999999999998
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            22.299999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r132-open-clips/exports/DFR_Clip_Left-assembly.stl",
+        "source_sha256": "71ea8663cdee4b834ec716f6df54015ac2400a6606f3c7bcceaf036e18c98a87",
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "DFR_Clip_Right": {
+        "adhesion_panel": {
+          "size": [
+            13.0,
+            13.0
+          ],
+          "ties": [
+            [
+              0,
+              1
+            ]
+          ],
+          "tie_width": 1.4,
+          "clip_mouth": [
+            0,
+            -1
+          ]
+        },
+        "assembly_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            161.25
+          ],
+          [
+            0.0,
+            -1.0,
+            0.0,
+            176.32999999999998
+          ],
+          [
+            0.0,
+            0.0,
+            -1.0,
+            22.299999237060547
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "source": "../../../carbon-rod-holders-r132-open-clips/exports/DFR_Clip_Right-assembly.stl",
+        "source_sha256": "9b4ff6e75047d0cf5395a34e9276402a4f52860d0c7aedb5e092815c35b380db",
+        "donor_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013"
+      },
+      "Keyboard_Mount": {
+        "source": "../../../carbon-rod-holders-r145-easy-swing/exports/Keyboard_Mount-print.stl",
+        "source_sha256": "9e956cdc90018adcf4ee128e989649689dd5102d8ce9f59cf02eed55aaed31b1",
+        "print_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            29.910292625427246
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            149.2780021429062
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "volume_mm3": 16045.504,
+        "donor_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4"
+      },
+      "Wand_Ball": {
+        "source": "../../../carbon-rod-holders-r145-easy-swing/exports/Wand_Ball-print.stl",
+        "source_sha256": "6e4f8b29390f8da966acc1d8e05fdac4b5d743d3fa893bb132076b1af63e9b17",
+        "print_to_machine": [
+          [
+            1.0,
+            0.0,
+            0.0,
+            153.00888919830322
+          ],
+          [
+            0.0,
+            1.0,
+            0.0,
+            42.0
+          ],
+          [
+            0.0,
+            0.0,
+            1.0,
+            -9.681293988705875e-08
+          ],
+          [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        ],
+        "volume_mm3": 4820.614,
+        "donor_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4"
+      }
+    },
+    "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+    "parent_layout_sha256": "3c7b02ba1e733f0f39333092959a26b1cb79d225843e7cc2258a9e14c8732013",
+    "keyboard_layout_sha256": "59a8ad0efa6fee3c98ca1f6948f107307889f5ea28864dfe37697bbd9d3a5cb4",
+    "development": {
+      "credit": "GPT 6.3 R141",
+      "on": "Remove after printing - touch board seat pad",
+      "carrier": "GPT 6.3 R146"
+    },
+    "layout_sha256": "1d60942c82da42b7659a3ad479d57bda63e8fd5a04752bdccc1d271188fae085"
+  },
+  "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+  "physical_fit_verified": false,
+  "locked": {
+    "click_end_to_button": 15.0268,
+    "button_to_top": 45.8697,
+    "button_to_axis": 41.7195,
+    "upper_edge_to_axis": 10.3495,
+    "electrode_end_to_axis": 31.6495
+  },
+  "primary": {
+    "kit": {
+      "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+      "scope": "keys+keyboard",
+      "requested": [
+        "Long_Hinge_Holder",
+        "Touch_Paddle",
+        "DFR_Post_Bar",
+        "OP1_Rounded_End_Post",
+        "OP1_Connector_End_Post",
+        "Hinge_Pin",
+        "Pin_Clip",
+        "Pin_Clip_Spare",
+        "DFR_Clip_Left",
+        "DFR_Clip_Right",
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "plates": [
+        {
+          "file": "Complete.gcode.3mf",
+          "sha256": "5977dfbad6889f9a44565f54a5990827d27c1a14f0a4b7006e40d988f518b777",
+          "gcode": "4fcf395bf27f69efc1987936b0e888d2d7e4ef92da1c44200a8145d66ce05fe0",
+          "objects": {
+            "2": "Long_Hinge_Holder",
+            "1203": "Touch_Paddle",
+            "1205": "DFR_Post_Bar",
+            "1207": "OP1_Rounded_End_Post",
+            "1209": "OP1_Connector_End_Post",
+            "1213": "Hinge_Pin",
+            "1215": "Pin_Clip",
+            "1217": "Pin_Clip_Spare",
+            "1219": "DFR_Clip_Left",
+            "1221": "DFR_Clip_Right",
+            "1451": "Keyboard_Mount",
+            "1453": "Wand_Ball"
+          },
+          "wall_layers": {
+            "2": 304,
+            "1203": 53,
+            "1205": 12,
+            "1207": 38,
+            "1209": 35,
+            "1213": 13,
+            "1215": 6,
+            "1217": 6,
+            "1219": 7,
+            "1221": 7,
+            "1451": 445,
+            "1453": 160
+          }
+        }
+      ]
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 541.78,
+          "continuous_to_bed_mm2": 541.78,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 456.82,
+          "continuous_to_bed_mm2": 455.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 371.01,
+          "continuous_to_bed_mm2": 368.61,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 288.19,
+          "continuous_to_bed_mm2": 285.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 205.79,
+          "continuous_to_bed_mm2": 201.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 125.83,
+          "continuous_to_bed_mm2": 121.1,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 125.53,
+          "continuous_to_bed_mm2": 119.96,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.74,
+          "contact_mm2": 126.05,
+          "continuous_to_bed_mm2": 119.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 124.95,
+          "continuous_to_bed_mm2": 117.43,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 125.22,
+          "continuous_to_bed_mm2": 116.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 125.23,
+          "continuous_to_bed_mm2": 115.76,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 125.15,
+          "continuous_to_bed_mm2": 114.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 125.02,
+          "continuous_to_bed_mm2": 113.71,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 124.67,
+          "continuous_to_bed_mm2": 112.59,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "5977dfbad6889f9a44565f54a5990827d27c1a14f0a4b7006e40d988f518b777",
+      "width_setting_mm": 3.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          19.19806,
+          19.19189
+        ],
+        [
+          64.18657,
+          64.1804
+        ]
+      ],
+      "connected_bed_area_mm2": 719.82,
+      "total_deposited_bed_area_mm2": 719.82,
+      "second_layer_area_mm2": 543.37,
+      "second_layer_overlap_with_connected_base_mm2": 541.78,
+      "minimum_bed_edge_mm": 18.94,
+      "minimum_other_part_gap_first_two_layers_mm": 13.76
+    },
+    "tower_layers": 445,
+    "gcode_sha256": "4fcf395bf27f69efc1987936b0e888d2d7e4ef92da1c44200a8145d66ce05fe0",
+    "materials": {
+      "id": "1",
+      "tray_info_idx": "GFG99",
+      "type": "PETG",
+      "color": "#AF7933",
+      "used_m": "15.87",
+      "used_g": "48.49",
+      "group_id": "0",
+      "nozzle_diameter": "0.40",
+      "volume_type": "Standard",
+      "used_for_object": "true",
+      "used_for_support": "true",
+      "directly_used": "true",
+      "total_load_time": "28.00",
+      "total_unload_time": "0.00"
+    },
+    "archive": "5977dfbad6889f9a44565f54a5990827d27c1a14f0a4b7006e40d988f518b777",
+    "machine": {
+      "archive_sha256": "5977dfbad6889f9a44565f54a5990827d27c1a14f0a4b7006e40d988f518b777",
+      "layout_sha256": "1d60942c82da42b7659a3ad479d57bda63e8fd5a04752bdccc1d271188fae085",
+      "parts": [
+        "Long_Hinge_Holder",
+        "Touch_Paddle",
+        "DFR_Post_Bar",
+        "OP1_Rounded_End_Post",
+        "OP1_Connector_End_Post",
+        "Hinge_Pin",
+        "Pin_Clip",
+        "Pin_Clip_Spare",
+        "DFR_Clip_Left",
+        "DFR_Clip_Right",
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "minimum_separation_mm": 3.294,
+      "projected_part_separation_lower_bounds_mm": {
+        "Long_Hinge_Holder / Touch_Paddle": 14.868,
+        "Long_Hinge_Holder / DFR_Post_Bar": 40.926,
+        "Long_Hinge_Holder / OP1_Rounded_End_Post": 28.02,
+        "Long_Hinge_Holder / OP1_Connector_End_Post": 36.958,
+        "Long_Hinge_Holder / Hinge_Pin": 62.192,
+        "Long_Hinge_Holder / Pin_Clip": 81.039,
+        "Long_Hinge_Holder / Pin_Clip_Spare": 81.039,
+        "Long_Hinge_Holder / DFR_Clip_Left": 83.476,
+        "Long_Hinge_Holder / DFR_Clip_Right": 87.531,
+        "Long_Hinge_Holder / Keyboard_Mount": 23.114,
+        "Long_Hinge_Holder / Wand_Ball": 11.415,
+        "Touch_Paddle / DFR_Post_Bar": 20.3,
+        "Touch_Paddle / OP1_Rounded_End_Post": 41.618,
+        "Touch_Paddle / OP1_Connector_End_Post": 41.106,
+        "Touch_Paddle / Hinge_Pin": 13.35,
+        "Touch_Paddle / Pin_Clip": 9.45,
+        "Touch_Paddle / Pin_Clip_Spare": 11.941,
+        "Touch_Paddle / DFR_Clip_Left": 28.055,
+        "Touch_Paddle / DFR_Clip_Right": 44.194,
+        "Touch_Paddle / Keyboard_Mount": 9.791,
+        "Touch_Paddle / Wand_Ball": 43.581,
+        "DFR_Post_Bar / OP1_Rounded_End_Post": 29.206,
+        "DFR_Post_Bar / OP1_Connector_End_Post": 9.02,
+        "DFR_Post_Bar / Hinge_Pin": 3.57,
+        "DFR_Post_Bar / Pin_Clip": 28.013,
+        "DFR_Post_Bar / Pin_Clip_Spare": 22.417,
+        "DFR_Post_Bar / DFR_Clip_Left": 24.002,
+        "DFR_Post_Bar / DFR_Clip_Right": 24.002,
+        "DFR_Post_Bar / Keyboard_Mount": 61.292,
+        "DFR_Post_Bar / Wand_Ball": 61.03,
+        "OP1_Rounded_End_Post / OP1_Connector_End_Post": 13.798,
+        "OP1_Rounded_End_Post / Hinge_Pin": 50.976,
+        "OP1_Rounded_End_Post / Pin_Clip": 79.473,
+        "OP1_Rounded_End_Post / Pin_Clip_Spare": 72.351,
+        "OP1_Rounded_End_Post / DFR_Clip_Left": 71.451,
+        "OP1_Rounded_End_Post / DFR_Clip_Right": 71.408,
+        "OP1_Rounded_End_Post / Keyboard_Mount": 83.304,
+        "OP1_Rounded_End_Post / Wand_Ball": 25.676,
+        "OP1_Connector_End_Post / Hinge_Pin": 30.79,
+        "OP1_Connector_End_Post / Pin_Clip": 62.274,
+        "OP1_Connector_End_Post / Pin_Clip_Spare": 53.009,
+        "OP1_Connector_End_Post / DFR_Clip_Left": 51.266,
+        "OP1_Connector_End_Post / DFR_Clip_Right": 51.222,
+        "OP1_Connector_End_Post / Keyboard_Mount": 82.098,
+        "OP1_Connector_End_Post / Wand_Ball": 45.622,
+        "Hinge_Pin / Pin_Clip": 11.883,
+        "Hinge_Pin / Pin_Clip_Spare": 6.647,
+        "Hinge_Pin / DFR_Clip_Left": 8.232,
+        "Hinge_Pin / DFR_Clip_Right": 8.232,
+        "Hinge_Pin / Keyboard_Mount": 54.342,
+        "Hinge_Pin / Wand_Ball": 82.8,
+        "Pin_Clip / Pin_Clip_Spare": 3.8,
+        "Pin_Clip / DFR_Clip_Left": 22.294,
+        "Pin_Clip / DFR_Clip_Right": 39.294,
+        "Pin_Clip / Keyboard_Mount": 29.334,
+        "Pin_Clip / Wand_Ball": 103.961,
+        "Pin_Clip_Spare / DFR_Clip_Left": 3.294,
+        "Pin_Clip_Spare / DFR_Clip_Right": 20.294,
+        "Pin_Clip_Spare / Keyboard_Mount": 48.317,
+        "Pin_Clip_Spare / Wand_Ball": 101.685,
+        "DFR_Clip_Left / DFR_Clip_Right": 3.794,
+        "DFR_Clip_Left / Keyboard_Mount": 66.86,
+        "DFR_Clip_Left / Wand_Ball": 103.232,
+        "DFR_Clip_Right / Keyboard_Mount": 83.845,
+        "DFR_Clip_Right / Wand_Ball": 103.24,
+        "Keyboard_Mount / Wand_Ball": 79.424
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "5977dfbad6889f9a44565f54a5990827d27c1a14f0a4b7006e40d988f518b777",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "parts": {
+      "Long_Hinge_Holder": {
+        "layers": 304,
+        "contact_mm2": 2244.78,
+        "with_brim_mm2": 2920.03,
+        "second_layer_join_mm2": 2226.91,
+        "floating": []
+      },
+      "Touch_Paddle": {
+        "layers": 53,
+        "contact_mm2": 741.9,
+        "with_brim_mm2": 1465.95,
+        "second_layer_join_mm2": 740.05,
+        "floating": []
+      },
+      "DFR_Post_Bar": {
+        "layers": 12,
+        "contact_mm2": 428.35,
+        "with_brim_mm2": 428.35,
+        "second_layer_join_mm2": 426.17,
+        "floating": []
+      },
+      "OP1_Rounded_End_Post": {
+        "layers": 38,
+        "contact_mm2": 24.74,
+        "with_brim_mm2": 219.56,
+        "second_layer_join_mm2": 24.56,
+        "floating": []
+      },
+      "OP1_Connector_End_Post": {
+        "layers": 36,
+        "contact_mm2": 28.16,
+        "with_brim_mm2": 228.18,
+        "second_layer_join_mm2": 28.16,
+        "floating": []
+      },
+      "Hinge_Pin": {
+        "layers": 13,
+        "contact_mm2": 361.91,
+        "with_brim_mm2": 361.91,
+        "second_layer_join_mm2": 361.73,
+        "floating": []
+      },
+      "Pin_Clip": {
+        "layers": 6,
+        "contact_mm2": 186.68,
+        "with_brim_mm2": 186.68,
+        "second_layer_join_mm2": 183.48,
+        "floating": []
+      },
+      "Pin_Clip_Spare": {
+        "layers": 6,
+        "contact_mm2": 186.68,
+        "with_brim_mm2": 186.68,
+        "second_layer_join_mm2": 183.48,
+        "floating": []
+      },
+      "DFR_Clip_Left": {
+        "layers": 7,
+        "contact_mm2": 122.68,
+        "with_brim_mm2": 122.68,
+        "second_layer_join_mm2": 120.88,
+        "floating": []
+      },
+      "DFR_Clip_Right": {
+        "layers": 7,
+        "contact_mm2": 122.68,
+        "with_brim_mm2": 122.68,
+        "second_layer_join_mm2": 120.88,
+        "floating": []
+      },
+      "Keyboard_Mount": {
+        "layers": 445,
+        "contact_mm2": 229.64,
+        "with_brim_mm2": 734.91,
+        "second_layer_join_mm2": 229.1,
+        "floating": []
+      },
+      "Wand_Ball": {
+        "layers": 160,
+        "contact_mm2": 97.33,
+        "with_brim_mm2": 97.33,
+        "second_layer_join_mm2": 97.32,
+        "floating": []
+      }
+    },
+    "carrier_foot": {
+      "largest_connected_mm2": 2818.11,
+      "islands": 1,
+      "x_span_mm": 59.0,
+      "y_span_mm": 67.6,
+      "holder_with_pads_mm2": 2244.78
+    },
+    "carrier_pads": {
+      "1": {
+        "tie_widths_mm": [
+          2.8,
+          2.8,
+          2.8,
+          2.8,
+          2.8,
+          2.8
+        ],
+        "solid_islands": 1
+      },
+      "2": {
+        "tie_widths_mm": [
+          2.5,
+          2.5,
+          2.1,
+          2.3,
+          2.9,
+          2.7
+        ],
+        "solid_islands": 1
+      },
+      "support_span_layer_163_mm": [
+        14.1,
+        14.1
+      ],
+      "support_span_layer_164_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "guided": {
+      "openings_mm": {
+        "axle-1": {
+          "clean": 1.5823,
+          "including_support": 1.5823
+        },
+        "post-1": {
+          "clean": 1.3998,
+          "including_support": 0.8801
+        },
+        "switch_wall-1": 0.2005,
+        "axle1": {
+          "clean": 1.5823,
+          "including_support": 1.5823
+        },
+        "post1": {
+          "clean": 1.3998,
+          "including_support": 0.8801
+        },
+        "switch_wall1": 0.1999
+      },
+      "guides": {
+        "left side": [
+          [
+            0.2,
+            2.142,
+            1.0,
+            0.1399
+          ],
+          [
+            0.4,
+            2.142,
+            1.0,
+            0.1399
+          ],
+          [
+            0.6,
+            2.143,
+            1.0,
+            0.1399
+          ],
+          [
+            0.8,
+            2.141,
+            0.998,
+            0.1399
+          ],
+          [
+            1.0,
+            2.833,
+            0.995,
+            -0.2359
+          ]
+        ],
+        "left corner": [
+          [
+            0.2,
+            0.83,
+            1.0,
+            0.1395
+          ],
+          [
+            0.4,
+            0.847,
+            0.992,
+            0.1209
+          ],
+          [
+            0.6,
+            0.844,
+            0.987,
+            0.1232
+          ],
+          [
+            0.8,
+            0.846,
+            0.995,
+            0.1231
+          ],
+          [
+            1.0,
+            2.307,
+            1.0,
+            -0.8446
+          ]
+        ],
+        "right side": [
+          [
+            0.2,
+            2.152,
+            1.0,
+            0.1409
+          ],
+          [
+            0.4,
+            2.144,
+            0.993,
+            0.1399
+          ],
+          [
+            0.6,
+            2.152,
+            0.999,
+            0.1399
+          ],
+          [
+            0.8,
+            2.147,
+            0.996,
+            0.1409
+          ],
+          [
+            1.0,
+            2.83,
+            0.99,
+            -0.2311
+          ]
+        ],
+        "right corner": [
+          [
+            0.2,
+            0.873,
+            1.0,
+            0.1066
+          ],
+          [
+            0.4,
+            0.859,
+            0.979,
+            0.1075
+          ],
+          [
+            0.6,
+            0.873,
+            0.999,
+            0.1064
+          ],
+          [
+            0.8,
+            0.856,
+            0.979,
+            0.111
+          ],
+          [
+            1.0,
+            2.308,
+            0.999,
+            -0.8481
+          ]
+        ]
+      },
+      "oval": [
+        {
+          "z_mm": 0.4,
+          "area_mm2": 48.148,
+          "centre_filled": true,
+          "bond_ratio": 1.0,
+          "width_mm": 5.39,
+          "length_mm": 8.99,
+          "other_area_mm2": 0.0
+        },
+        {
+          "z_mm": 0.6,
+          "area_mm2": 35.089,
+          "centre_filled": true,
+          "bond_ratio": 0.99999,
+          "width_mm": 4.71,
+          "length_mm": 8.04,
+          "other_area_mm2": 0.0008
+        },
+        {
+          "z_mm": 0.8,
+          "area_mm2": 30.254,
+          "centre_filled": true,
+          "bond_ratio": 0.99987,
+          "width_mm": 4.35,
+          "length_mm": 7.65,
+          "other_area_mm2": 0.0
+        },
+        {
+          "z_mm": 0.94,
+          "area_mm2": 23.959,
+          "centre_filled": true,
+          "bond_ratio": 0.9945,
+          "width_mm": 3.85,
+          "length_mm": 6.8,
+          "other_area_mm2": 0.0
+        }
+      ],
+      "reach": {
+        "stations": 42,
+        "rest_gap_mm": 0.01,
+        "lowest_face_above_switch_base_mm": 6.5385,
+        "margin_past_6_70_and_6_60_mm": [
+          0.1615,
+          0.0615
+        ],
+        "tip_plane_clearance_mm": 0.0177,
+        "available_press_mm": 0.8115,
+        "return_gap_mm": 0.01,
+        "physical_switch_point_measured": false
+      },
+      "rails": {
+        "-1": {
+          "min_section_mm2": 9.805,
+          "station_mm": 9.6,
+          "through_layers": 20,
+          "layer_backing": [
+            0.9892,
+            0.9998,
+            0.9919,
+            0.9982,
+            0.9899,
+            0.9957,
+            0.9944,
+            0.9893,
+            0.9994,
+            0.9984,
+            0.9983,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.9979,
+            0.9953,
+            0.9999,
+            0.9985
+          ]
+        },
+        "1": {
+          "min_section_mm2": 9.84,
+          "station_mm": 9.6,
+          "through_layers": 20,
+          "layer_backing": [
+            0.9886,
+            0.9994,
+            0.9934,
+            0.9891,
+            0.9923,
+            0.9958,
+            0.9998,
+            0.9986,
+            0.9981,
+            0.9992,
+            0.9996,
+            0.9981,
+            1.0,
+            0.9992,
+            0.9998,
+            0.997,
+            1.0,
+            0.9994,
+            0.9998
+          ]
+        }
+      }
+    },
+    "holder": {
+      "part": {
+        "rod_radius": 3.9219,
+        "socket_0_collar_0_radial_gap": 0.0606,
+        "socket_0_collar_1_radial_gap": 0.0727,
+        "socket_2_collar_0_radial_gap": 0.0606,
+        "socket_2_collar_1_radial_gap": 0.0727,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 1.6236,
+        "cell_path": 0
+      },
+      "brim": {
+        "rod_radius": 12.9378,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 6.7376,
+        "cell_path": 0
+      },
+      "support": {
+        "rod_radius": 6.128,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 7.49,
+        "cell_path": 0
+      },
+      "rod_section_and_diameter_mm": {
+        "layers": 127,
+        "first_body_join_mm2": 40.67,
+        "least_join_mm2": 18.83,
+        "bore_min_radius_mm": 3.9219,
+        "smallest_middle_radius_mm": 4.2546,
+        "first_layer_reach_mm": 5.969,
+        "maximum_radius_mm": 5.929,
+        "open_pct": 32.14,
+        "visible_regions": 13,
+        "windows": 13,
+        "longest_opening_mm": 9.0,
+        "full_rings": 16,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "full_join_layers": 126,
+        "lands": [
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": -90.0,
+            "layers": 7,
+            "radius_mm": 3.9287
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": -18.0,
+            "layers": 7,
+            "radius_mm": 3.9256
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": 54.0,
+            "layers": 7,
+            "radius_mm": 3.9254
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": 126.0,
+            "layers": 7,
+            "radius_mm": 3.9335
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": 198.0,
+            "layers": 7,
+            "radius_mm": 3.9219
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": -90.0,
+            "layers": 7,
+            "radius_mm": 3.9254
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": -18.0,
+            "layers": 7,
+            "radius_mm": 3.9263
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": 54.0,
+            "layers": 7,
+            "radius_mm": 3.9227
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": 126.0,
+            "layers": 7,
+            "radius_mm": 3.9317
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": 198.0,
+            "layers": 7,
+            "radius_mm": 3.9268
+          }
+        ],
+        "longest_free_run_mm": 0.544,
+        "longest_free_end_mm": 0.152
+      },
+      "OP1_Rounded_End_Post_bore_mm": 3.498,
+      "OP1_Connector_End_Post_bore_mm": 3.498,
+      "studs": {
+        "-1": {
+          "neck_widths_mm": [
+            1.5795,
+            1.5795,
+            1.5787,
+            1.5787,
+            1.5787
+          ],
+          "head_height_mm": 1.7203
+        },
+        "1": {
+          "neck_widths_mm": [
+            1.5795,
+            1.5795,
+            1.5787,
+            1.5787,
+            1.5787
+          ],
+          "head_height_mm": 1.7203
+        }
+      },
+      "DFR_Clip_Left": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.0,
+            1.1713,
+            1.7293,
+            0.9698,
+            1.2116
+          ],
+          [
+            1.2,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3581,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5421
+        ]
+      },
+      "DFR_Clip_Right": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.0,
+            1.1713,
+            1.7293,
+            0.9698,
+            1.2116
+          ],
+          [
+            1.2,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3581,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5421
+        ]
+      },
+      "Pin_Clip": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.923,
+          "min_leg": 0.879,
+          "slot": 0.6639999999999999,
+          "middle": 0.605,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.565,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "Pin_Clip_Spare": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.923,
+          "min_leg": 0.879,
+          "slot": 0.6639999999999999,
+          "middle": 0.605,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.565,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "pin_span_mm": 27.7017,
+      "plug_route_mm": {
+        "0_plug": {
+          "part": 0.5466,
+          "support": null
+        },
+        "3_plug": {
+          "part": 0.1473,
+          "support": null
+        },
+        "3_housing": {
+          "part": 0.3973,
+          "support": null
+        }
+      },
+      "heel_gap": {
+        "-1": {
+          "fixed": 47.76018078625202,
+          "moving": 47.3991294503212,
+          "normal_mm": 0.2553
+        },
+        "1": {
+          "fixed": 47.76017887890339,
+          "moving": 47.406499445438385,
+          "normal_mm": 0.2501
+        }
+      },
+      "fittings": {
+        "mouse_switch": {
+          "OP1_Rounded_End_Post": {
+            "bore_mm": 3.498,
+            "max_post_mm": 3.3193,
+            "diameter_difference_mm": 0.1787
+          },
+          "OP1_Connector_End_Post": {
+            "bore_mm": 3.498,
+            "max_post_mm": 3.3185,
+            "diameter_difference_mm": 0.1795
+          }
+        },
+        "catches": {
+          "OP1_Rounded_End_Post": {
+            "layers": 7,
+            "inner_bound_mm": 1.2125,
+            "line_by_height": {
+              "53.000": 1.2126,
+              "53.200": 1.2129,
+              "53.400": 1.2125,
+              "53.600": 1.2128,
+              "53.800": 1.3779,
+              "54.000": 1.6716,
+              "54.200": 1.9924
+            }
+          },
+          "OP1_Connector_End_Post": {
+            "layers": 6,
+            "inner_bound_mm": 1.3124,
+            "line_by_height": {
+              "36.200": 1.3125,
+              "36.400": 1.3128,
+              "36.600": 1.3124,
+              "36.800": 1.3802,
+              "37.000": 1.6755,
+              "37.200": 1.9951
+            }
+          }
+        }
+      },
+      "print_support": {
+        "deck": {
+          "area_mm2": 70.295,
+          "backed_fraction": 0.4993,
+          "centred_fraction": 0.5015,
+          "max_free_path_mm": 3.751,
+          "max_free_end_mm": 3.751,
+          "landing_layers": [
+            77,
+            87,
+            93
+          ],
+          "support_exit_mm": 0.309,
+          "top_gap_mm": 0.2,
+          "interface_layers": [
+            113,
+            114
+          ]
+        }
+      },
+      "sections": {
+        "archive": "5977dfbad6889f9a44565f54a5990827d27c1a14f0a4b7006e40d988f518b777",
+        "fit": "bc23bff0a8db3cccc0667829f67fbd54c1ec926d66b8758da7574abddca59b12",
+        "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+        "bearing_radius_-1_mm": 1.5824,
+        "wall_-1": {
+          "front post": {
+            "layers": 8,
+            "least_filled_mm": 1.8986,
+            "least_at_y_mm": 27.35,
+            "largest_gap_mm": 0.0002
+          },
+          "floor": {
+            "layers": 59,
+            "least_filled_mm": 1.5972,
+            "least_at_y_mm": 40.38,
+            "largest_gap_mm": 0.4617
+          },
+          "roof": {
+            "layers": 59,
+            "least_filled_mm": 1.5982,
+            "least_at_y_mm": 31.15,
+            "largest_gap_mm": 0.0
+          },
+          "diagonal": {
+            "layers": 27,
+            "least_filled_mm": 2.2944,
+            "least_at_y_mm": 31.95,
+            "largest_gap_mm": 0.2811
+          },
+          "key_window_0_radius_mm": 0.8909,
+          "key_window_1_radius_mm": 0.8909
+        },
+        "Bridge-1": 0.096,
+        "Overhang wall-1": 0.906,
+        "bearing_radius_1_mm": 1.5824,
+        "wall_1": {
+          "front post": {
+            "layers": 8,
+            "least_filled_mm": 1.898,
+            "least_at_y_mm": 27.55,
+            "largest_gap_mm": 0.0045
+          },
+          "floor": {
+            "layers": 59,
+            "least_filled_mm": 1.5989,
+            "least_at_y_mm": 36.55,
+            "largest_gap_mm": 0.4609
+          },
+          "roof": {
+            "layers": 59,
+            "least_filled_mm": 1.597,
+            "least_at_y_mm": 31.55,
+            "largest_gap_mm": 0.0
+          },
+          "diagonal": {
+            "layers": 27,
+            "least_filled_mm": 2.2984,
+            "least_at_y_mm": 34.55,
+            "largest_gap_mm": 0.3151
+          },
+          "key_window_0_radius_mm": 0.8909,
+          "key_window_1_radius_mm": 0.8909
+        },
+        "Bridge1": 0.1192,
+        "Overhang wall1": 0.9498
+      },
+      "paddle": {
+        "arms": {
+          "-1/30.6": {
+            "layers": 23,
+            "width_min_mm": 2.4455,
+            "gap_max_mm": 0.0008
+          },
+          "-1/32.1": {
+            "layers": 23,
+            "width_min_mm": 2.7348,
+            "gap_max_mm": 0.0
+          },
+          "-1/33.5": {
+            "layers": 23,
+            "width_min_mm": 3.0853,
+            "gap_max_mm": 0.0
+          },
+          "1/30.6": {
+            "layers": 23,
+            "width_min_mm": 2.4357,
+            "gap_max_mm": 0.0072
+          },
+          "1/32.1": {
+            "layers": 23,
+            "width_min_mm": 2.7115,
+            "gap_max_mm": 0.0
+          },
+          "1/33.5": {
+            "layers": 23,
+            "width_min_mm": 3.0841,
+            "gap_max_mm": 0.0
+          }
+        },
+        "motion": "ac22319c3b598b7a9a9aed687662df10875a55e22b388049d4510e95204aee48"
+      },
+      "marks": {
+        "Long_Hinge_Holder": {
+          "label": "GPT 6.3 R146",
+          "samples": 205,
+          "matches": [
+            205,
+            205,
+            205,
+            204
+          ]
+        },
+        "Touch_Paddle": {
+          "label": "GPT 6.3 R141",
+          "samples": 205,
+          "matches": [
+            205,
+            204,
+            205,
+            205
+          ]
+        }
+      },
+      "wire_clips": {
+        "loading_poses": 121,
+        "wire_diameter_mm": 0.8,
+        "allowance_mm": 0.055,
+        "sampled_axis_clearance_mm": 0.6205,
+        "nominal_wire_gap_mm": 0.1655,
+        "larger_0_90_wire_gap_mm": 0.1155,
+        "clips": {
+          "-1 at 41.24": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.36,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.28
+            },
+            "nearby_support_layers": 1,
+            "pull_gap_to_hook_mm": 6.7473
+          },
+          "-1 at 31.9": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.32,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.32
+            },
+            "nearby_support_layers": 0,
+            "pull_gap_to_hook_mm": null
+          },
+          "+1 at 41.24": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.32,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.28
+            },
+            "nearby_support_layers": 30,
+            "pull_gap_to_hook_mm": 0.408
+          },
+          "+1 at 31.9": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.36,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.32
+            },
+            "nearby_support_layers": 30,
+            "pull_gap_to_hook_mm": 0.4269
+          }
+        }
+      },
+      "keyboard": {
+        "sections": {
+          "Keyboard_Mount": {
+            "outside_0.3_mm": {
+              "z_mm": 0.2,
+              "area_mm2": 0.0
+            },
+            "new_overhang": {
+              "z_mm": 34.0,
+              "area_mm2": 17.53
+            },
+            "least_previous_layer_overlap": {
+              "z_mm": 89.0,
+              "area_mm2": 20.1
+            },
+            "base": {
+              "islands_without_brim": 2,
+              "islands_with_brim": 1,
+              "outside_faces": [
+                0.972,
+                0.974,
+                0.956
+              ],
+              "wall_sample_contact_fraction": [
+                0.606,
+                0.963
+              ],
+              "max_join_depth_mm": 0.041,
+              "bare": {
+                "area_mm2": 229.64,
+                "smallest_margin_mm": 1.33,
+                "worst_layer": 445,
+                "rigid_tip_y_m_s2": 0.4
+              },
+              "on_plate": {
+                "area_mm2": 734.91,
+                "smallest_margin_mm": 4.143,
+                "worst_layer": 445,
+                "rigid_tip_y_m_s2": 1.245
+              }
+            }
+          },
+          "Wand_Ball": {
+            "outside_0.3_mm": {
+              "z_mm": 0.2,
+              "area_mm2": 0.0
+            },
+            "new_overhang": {
+              "z_mm": 20.4,
+              "area_mm2": 68.05
+            },
+            "least_previous_layer_overlap": {
+              "z_mm": 15.6,
+              "area_mm2": 31.59
+            },
+            "base": {
+              "islands_without_brim": 1,
+              "islands_with_brim": 1,
+              "bare": {
+                "area_mm2": 97.33,
+                "smallest_margin_mm": 5.457,
+                "worst_layer": 160,
+                "rigid_tip_y_m_s2": 2.959
+              },
+              "on_plate": {
+                "area_mm2": 97.33,
+                "smallest_margin_mm": 5.457,
+                "worst_layer": 160,
+                "rigid_tip_y_m_s2": 2.959
+              }
+            }
+          }
+        },
+        "interfaces": {
+          "Wand_Ball": {
+            "inscribed_bore_radius_mm": 3.881,
+            "slit_mm": 1.5,
+            "neck_min_join_mm2": 31.59,
+            "marking": [
+              "OPUS5.6",
+              "R143"
+            ]
+          },
+          "Keyboard_Mount": {
+            "leg_section_min_mm": 1.6,
+            "free_jaw_opening_mm": 13.8,
+            "free_equator_mm": 15.7,
+            "plug_window_mm": 9.6,
+            "hook_min_join_mm2": 7.32,
+            "marking": "OPUS5.6 R145"
+          }
+        }
+      }
+    },
+    "full_width_gaps": {
+      "Long_Hinge_Holder / Touch_Paddle": 10.792,
+      "Long_Hinge_Holder / DFR_Post_Bar": 39.368,
+      "Long_Hinge_Holder / OP1_Rounded_End_Post": 20.603,
+      "Long_Hinge_Holder / OP1_Connector_End_Post": 27.187,
+      "Long_Hinge_Holder / Hinge_Pin": 60.85,
+      "Long_Hinge_Holder / Pin_Clip": 79.697,
+      "Long_Hinge_Holder / Pin_Clip_Spare": 79.697,
+      "Long_Hinge_Holder / DFR_Clip_Left": 81.925,
+      "Long_Hinge_Holder / DFR_Clip_Right": 85.726,
+      "Long_Hinge_Holder / Keyboard_Mount": 21.771,
+      "Long_Hinge_Holder / Wand_Ball": 9.765,
+      "Touch_Paddle / DFR_Post_Bar": 17.742,
+      "Touch_Paddle / OP1_Rounded_End_Post": 33.595,
+      "Touch_Paddle / OP1_Connector_End_Post": 33.139,
+      "Touch_Paddle / Hinge_Pin": 10.792,
+      "Touch_Paddle / Pin_Clip": 8.937,
+      "Touch_Paddle / Pin_Clip_Spare": 10.117,
+      "Touch_Paddle / DFR_Clip_Left": 25.507,
+      "Touch_Paddle / DFR_Clip_Right": 41.589,
+      "Touch_Paddle / Keyboard_Mount": 4.464,
+      "Touch_Paddle / Wand_Ball": 40.032,
+      "DFR_Post_Bar / OP1_Rounded_End_Post": 24.108,
+      "DFR_Post_Bar / OP1_Connector_End_Post": 3.801,
+      "DFR_Post_Bar / Hinge_Pin": 3.77,
+      "DFR_Post_Bar / Pin_Clip": 28.293,
+      "DFR_Post_Bar / Pin_Clip_Spare": 22.617,
+      "DFR_Post_Bar / DFR_Clip_Left": 24.202,
+      "DFR_Post_Bar / DFR_Clip_Right": 24.202,
+      "DFR_Post_Bar / Keyboard_Mount": 58.728,
+      "DFR_Post_Bar / Wand_Ball": 61.223,
+      "OP1_Rounded_End_Post / OP1_Connector_End_Post": 3.283,
+      "OP1_Rounded_End_Post / Hinge_Pin": 45.878,
+      "OP1_Rounded_End_Post / Pin_Clip": 72.585,
+      "OP1_Rounded_End_Post / Pin_Clip_Spare": 66.19,
+      "OP1_Rounded_End_Post / DFR_Clip_Left": 66.31,
+      "OP1_Rounded_End_Post / DFR_Clip_Right": 66.31,
+      "OP1_Rounded_End_Post / Keyboard_Mount": 74.89,
+      "OP1_Rounded_End_Post / Wand_Ball": 20.565,
+      "OP1_Connector_End_Post / Hinge_Pin": 25.571,
+      "OP1_Connector_End_Post / Pin_Clip": 54.977,
+      "OP1_Connector_End_Post / Pin_Clip_Spare": 46.394,
+      "OP1_Connector_End_Post / DFR_Clip_Left": 46.003,
+      "OP1_Connector_End_Post / DFR_Clip_Right": 46.003,
+      "OP1_Connector_End_Post / Keyboard_Mount": 74.125,
+      "OP1_Connector_End_Post / Wand_Ball": 40.398,
+      "Hinge_Pin / Pin_Clip": 12.161,
+      "Hinge_Pin / Pin_Clip_Spare": 6.847,
+      "Hinge_Pin / DFR_Clip_Left": 8.432,
+      "Hinge_Pin / DFR_Clip_Right": 8.432,
+      "Hinge_Pin / Keyboard_Mount": 51.778,
+      "Hinge_Pin / Wand_Ball": 82.993,
+      "Pin_Clip / Pin_Clip_Spare": 4.0,
+      "Pin_Clip / DFR_Clip_Left": 22.494,
+      "Pin_Clip / DFR_Clip_Right": 39.494,
+      "Pin_Clip / Keyboard_Mount": 26.728,
+      "Pin_Clip / Wand_Ball": 104.192,
+      "Pin_Clip_Spare / DFR_Clip_Left": 3.494,
+      "Pin_Clip_Spare / DFR_Clip_Right": 20.494,
+      "Pin_Clip_Spare / Keyboard_Mount": 45.728,
+      "Pin_Clip_Spare / Wand_Ball": 101.884,
+      "DFR_Clip_Left / DFR_Clip_Right": 3.994,
+      "DFR_Clip_Left / Keyboard_Mount": 64.225,
+      "DFR_Clip_Left / Wand_Ball": 103.425,
+      "DFR_Clip_Right / Keyboard_Mount": 81.224,
+      "DFR_Clip_Right / Wand_Ball": 103.436,
+      "Keyboard_Mount / Wand_Ball": 77.406
+    },
+    "views": {
+      "DFR_Clip_Left.png": "f12a77b89c85996f91c4b4d2d3179589789e1cc45b6b20a52776797607fb1f93",
+      "DFR_Clip_Right.png": "f12a77b89c85996f91c4b4d2d3179589789e1cc45b6b20a52776797607fb1f93",
+      "Keyboard_Mount.png": "4e04826cebe28a299067c91e346cc34258d433957234a9dd749fbb2d77510f18",
+      "Long_Hinge_Holder-tag.png": "e528cf25b47133de464d18d4dbc63f43d43d14bb369017855a740748596362d1",
+      "OPUS5.6.png": "9c62ae18fa5ed9e020de6b6b6fea4f7948ff515bea1317ce67b36af2947dba9e",
+      "R143.png": "250075f8fe38d79877e234aa19ad8e42664e79e51382db45e97f459bc3b770f4",
+      "Touch_Paddle-tag.png": "d8a671d44ab1cc00aaf22bc36bb17f2ad6a4ccb7e0c7d682241de6db17882d2f",
+      "Wand_Ball.png": "6d358147c232b175fb1683b1e59d45e205fc29283f1a1d599bf6dbe1469ea802",
+      "deck.png": "d6bb6ca5355bf2df41200bca84d3db4e4f7261d6f367413865b6c4e53ecf3b00",
+      "keyboard-foot.png": "2e9a087129a8bc31386d70fe307d3e04be22ce800773f3f6e110d80410695dea",
+      "left corner.png": "0945246e9b14ee67ca0aa38bc3513896f217d6b0bbb279501150f29ef797e90e",
+      "left side.png": "2d0ef2d950dff83abde705037d4fce031ad7aee488222ba12e7878f8d6fb75fc",
+      "mark-0.4.png": "44439e8612b9ef27bbc39fe444698cbe8f055b6d73204fef3ff631175ca63a29",
+      "mark-0.6.png": "48188f064af08f22252a9b26eab5c77fb3d17db6ab915719b98c3b26a28a336b",
+      "mark-0.8.png": "10d383fefc8b40a6156e2432109b3a0e1f30d2efd5ad4338481c2e2941bbce53",
+      "net.png": "81214e964169e0e5fa6c93268ba7cbf11bfa9d961f9ffc295abe0d68346c84c0",
+      "oval.png": "7dabdcf549c09d4bbd3fe329c0b23044e6ac2e8b486b1c2c7b3cbab5de6e1387",
+      "plate_1.png": "03f0a07feec899484daf34e20a9b5db73810e6c5442cdcf1410f6bedd066ea91",
+      "rail-sections.png": "9d3e2da8f12fcc083c50edaa53add553ac602b07d30388559b2c075cf21c139b",
+      "right corner.png": "c05896e2bdf234830561944464b51f2f62c7b3c96dda44ac688fef7e73325156",
+      "right side.png": "3572f5fe49b7d3137d1288af63309876ab83c33a81c36fdf968c3f1bb4aa305b",
+      "sections.png": "88530165c5b97259ed163874e80ec8229e715dc97645533303818691a29c9178",
+      "side.png": "d9b962d41f634ae81df09a3b8d11637ecc65009329cfb078e0ad5154fcd19574",
+      "tongue.png": "ecac76429bb459ad0da6eacda8ae8ce93c20786e482674cdeda50898f5204858",
+      "top_1.png": "a06d1779bff3f362a8491fcc007d0b43daf207688420a39a94d41c43499bdcac"
+    },
+    "wall_bridge_speeds_mm_s": {
+      "bed": {
+        "Inner wall": 15.0,
+        "Outer wall": 15.0
+      },
+      "base": {
+        "Inner wall": 35.0,
+        "Outer wall": 35.0,
+        "Bridge": 15.0,
+        "Overhang wall": 15.0
+      },
+      "body": {
+        "Inner wall": 33.0,
+        "Outer wall": 23.0,
+        "Overhang wall": 15.0,
+        "Bridge": 15.0
+      }
+    },
+    "filament": {
+      "model_g": 35.16577,
+      "total_g": 48.49,
+      "features_g": {
+        "Bottom surface": 0.37798,
+        "Bridge": 0.17267,
+        "Brim": 0.52536,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.32211,
+        "Gap infill": 0.00526,
+        "Inner wall": 19.23368,
+        "Internal solid infill": 1.36956,
+        "Outer wall": 10.44155,
+        "Overhang wall": 0.15245,
+        "Prime tower": 10.72799,
+        "Sparse infill": 1.99062,
+        "Support": 1.74857,
+        "Support interface": 0.22971,
+        "Support transition": 0.0208,
+        "Top surface": 1.09989
+      }
+    }
+  },
+  "reopened": {
+    "kit": {
+      "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+      "scope": "keys+keyboard",
+      "requested": [
+        "Long_Hinge_Holder",
+        "Touch_Paddle",
+        "DFR_Post_Bar",
+        "OP1_Rounded_End_Post",
+        "OP1_Connector_End_Post",
+        "Hinge_Pin",
+        "Pin_Clip",
+        "Pin_Clip_Spare",
+        "DFR_Clip_Left",
+        "DFR_Clip_Right",
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "plates": [
+        {
+          "file": "Complete.gcode.3mf",
+          "sha256": "764d24788e42f77aed30522d3db0c6e7b88efab3a739de59e4c43dfd9211c86d",
+          "gcode": "5373e64c63ec532bf77137525981424c91ef2e25a667bc3abf871a32fc8b1a68",
+          "objects": {
+            "2": "Long_Hinge_Holder",
+            "1203": "Touch_Paddle",
+            "1205": "DFR_Post_Bar",
+            "1207": "OP1_Rounded_End_Post",
+            "1209": "OP1_Connector_End_Post",
+            "1213": "Hinge_Pin",
+            "1215": "Pin_Clip",
+            "1217": "Pin_Clip_Spare",
+            "1219": "DFR_Clip_Left",
+            "1221": "DFR_Clip_Right",
+            "1451": "Keyboard_Mount",
+            "1453": "Wand_Ball"
+          },
+          "wall_layers": {
+            "2": 304,
+            "1203": 53,
+            "1205": 12,
+            "1207": 38,
+            "1209": 35,
+            "1213": 13,
+            "1215": 6,
+            "1217": 6,
+            "1219": 7,
+            "1221": 7,
+            "1451": 445,
+            "1453": 160
+          }
+        }
+      ]
+    },
+    "tower": {
+      "root_joints": [
+        {
+          "upper_layer_top_mm": 0.4,
+          "contact_mm2": 541.78,
+          "continuous_to_bed_mm2": 541.78,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.6,
+          "contact_mm2": 456.82,
+          "continuous_to_bed_mm2": 455.45,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 0.8,
+          "contact_mm2": 371.01,
+          "continuous_to_bed_mm2": 368.61,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.0,
+          "contact_mm2": 288.19,
+          "continuous_to_bed_mm2": 285.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.2,
+          "contact_mm2": 205.79,
+          "continuous_to_bed_mm2": 201.73,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.4,
+          "contact_mm2": 125.83,
+          "continuous_to_bed_mm2": 121.1,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.6,
+          "contact_mm2": 125.53,
+          "continuous_to_bed_mm2": 119.96,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 1.74,
+          "contact_mm2": 126.05,
+          "continuous_to_bed_mm2": 119.05,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.0,
+          "contact_mm2": 124.95,
+          "continuous_to_bed_mm2": 117.43,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.2,
+          "contact_mm2": 125.22,
+          "continuous_to_bed_mm2": 116.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.4,
+          "contact_mm2": 125.23,
+          "continuous_to_bed_mm2": 115.76,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.6,
+          "contact_mm2": 125.15,
+          "continuous_to_bed_mm2": 114.64,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 2.8,
+          "contact_mm2": 125.02,
+          "continuous_to_bed_mm2": 113.71,
+          "unbacked_islands": []
+        },
+        {
+          "upper_layer_top_mm": 3.0,
+          "contact_mm2": 124.67,
+          "continuous_to_bed_mm2": 112.59,
+          "unbacked_islands": []
+        }
+      ],
+      "archive_sha256": "764d24788e42f77aed30522d3db0c6e7b88efab3a739de59e4c43dfd9211c86d",
+      "width_setting_mm": 3.0,
+      "tower_and_brim_bounds_mm": [
+        [
+          19.19806,
+          19.19189
+        ],
+        [
+          64.18657,
+          64.1804
+        ]
+      ],
+      "connected_bed_area_mm2": 719.82,
+      "total_deposited_bed_area_mm2": 719.82,
+      "second_layer_area_mm2": 543.37,
+      "second_layer_overlap_with_connected_base_mm2": 541.78,
+      "minimum_bed_edge_mm": 18.94,
+      "minimum_other_part_gap_first_two_layers_mm": 13.76
+    },
+    "tower_layers": 445,
+    "gcode_sha256": "5373e64c63ec532bf77137525981424c91ef2e25a667bc3abf871a32fc8b1a68",
+    "materials": {
+      "id": "1",
+      "tray_info_idx": "GFG99",
+      "type": "PETG",
+      "color": "#AF7933",
+      "used_m": "15.87",
+      "used_g": "48.49",
+      "group_id": "0",
+      "nozzle_diameter": "0.40",
+      "volume_type": "Standard",
+      "used_for_object": "true",
+      "used_for_support": "true",
+      "directly_used": "true",
+      "total_load_time": "28.00",
+      "total_unload_time": "0.00"
+    },
+    "archive": "764d24788e42f77aed30522d3db0c6e7b88efab3a739de59e4c43dfd9211c86d",
+    "machine": {
+      "archive_sha256": "764d24788e42f77aed30522d3db0c6e7b88efab3a739de59e4c43dfd9211c86d",
+      "layout_sha256": "1d60942c82da42b7659a3ad479d57bda63e8fd5a04752bdccc1d271188fae085",
+      "parts": [
+        "Long_Hinge_Holder",
+        "Touch_Paddle",
+        "DFR_Post_Bar",
+        "OP1_Rounded_End_Post",
+        "OP1_Connector_End_Post",
+        "Hinge_Pin",
+        "Pin_Clip",
+        "Pin_Clip_Spare",
+        "DFR_Clip_Left",
+        "DFR_Clip_Right",
+        "Keyboard_Mount",
+        "Wand_Ball"
+      ],
+      "minimum_separation_mm": 3.294,
+      "projected_part_separation_lower_bounds_mm": {
+        "Long_Hinge_Holder / Touch_Paddle": 14.868,
+        "Long_Hinge_Holder / DFR_Post_Bar": 40.926,
+        "Long_Hinge_Holder / OP1_Rounded_End_Post": 28.02,
+        "Long_Hinge_Holder / OP1_Connector_End_Post": 36.958,
+        "Long_Hinge_Holder / Hinge_Pin": 62.192,
+        "Long_Hinge_Holder / Pin_Clip": 81.039,
+        "Long_Hinge_Holder / Pin_Clip_Spare": 81.039,
+        "Long_Hinge_Holder / DFR_Clip_Left": 83.476,
+        "Long_Hinge_Holder / DFR_Clip_Right": 87.531,
+        "Long_Hinge_Holder / Keyboard_Mount": 23.114,
+        "Long_Hinge_Holder / Wand_Ball": 11.415,
+        "Touch_Paddle / DFR_Post_Bar": 20.3,
+        "Touch_Paddle / OP1_Rounded_End_Post": 41.618,
+        "Touch_Paddle / OP1_Connector_End_Post": 41.106,
+        "Touch_Paddle / Hinge_Pin": 13.35,
+        "Touch_Paddle / Pin_Clip": 9.45,
+        "Touch_Paddle / Pin_Clip_Spare": 11.941,
+        "Touch_Paddle / DFR_Clip_Left": 28.055,
+        "Touch_Paddle / DFR_Clip_Right": 44.194,
+        "Touch_Paddle / Keyboard_Mount": 9.791,
+        "Touch_Paddle / Wand_Ball": 43.581,
+        "DFR_Post_Bar / OP1_Rounded_End_Post": 29.206,
+        "DFR_Post_Bar / OP1_Connector_End_Post": 9.02,
+        "DFR_Post_Bar / Hinge_Pin": 3.57,
+        "DFR_Post_Bar / Pin_Clip": 28.013,
+        "DFR_Post_Bar / Pin_Clip_Spare": 22.417,
+        "DFR_Post_Bar / DFR_Clip_Left": 24.002,
+        "DFR_Post_Bar / DFR_Clip_Right": 24.002,
+        "DFR_Post_Bar / Keyboard_Mount": 61.292,
+        "DFR_Post_Bar / Wand_Ball": 61.03,
+        "OP1_Rounded_End_Post / OP1_Connector_End_Post": 13.798,
+        "OP1_Rounded_End_Post / Hinge_Pin": 50.976,
+        "OP1_Rounded_End_Post / Pin_Clip": 79.473,
+        "OP1_Rounded_End_Post / Pin_Clip_Spare": 72.351,
+        "OP1_Rounded_End_Post / DFR_Clip_Left": 71.451,
+        "OP1_Rounded_End_Post / DFR_Clip_Right": 71.408,
+        "OP1_Rounded_End_Post / Keyboard_Mount": 83.304,
+        "OP1_Rounded_End_Post / Wand_Ball": 25.676,
+        "OP1_Connector_End_Post / Hinge_Pin": 30.79,
+        "OP1_Connector_End_Post / Pin_Clip": 62.274,
+        "OP1_Connector_End_Post / Pin_Clip_Spare": 53.009,
+        "OP1_Connector_End_Post / DFR_Clip_Left": 51.266,
+        "OP1_Connector_End_Post / DFR_Clip_Right": 51.222,
+        "OP1_Connector_End_Post / Keyboard_Mount": 82.098,
+        "OP1_Connector_End_Post / Wand_Ball": 45.622,
+        "Hinge_Pin / Pin_Clip": 11.883,
+        "Hinge_Pin / Pin_Clip_Spare": 6.647,
+        "Hinge_Pin / DFR_Clip_Left": 8.232,
+        "Hinge_Pin / DFR_Clip_Right": 8.232,
+        "Hinge_Pin / Keyboard_Mount": 54.342,
+        "Hinge_Pin / Wand_Ball": 82.8,
+        "Pin_Clip / Pin_Clip_Spare": 3.8,
+        "Pin_Clip / DFR_Clip_Left": 22.294,
+        "Pin_Clip / DFR_Clip_Right": 39.294,
+        "Pin_Clip / Keyboard_Mount": 29.334,
+        "Pin_Clip / Wand_Ball": 103.961,
+        "Pin_Clip_Spare / DFR_Clip_Left": 3.294,
+        "Pin_Clip_Spare / DFR_Clip_Right": 20.294,
+        "Pin_Clip_Spare / Keyboard_Mount": 48.317,
+        "Pin_Clip_Spare / Wand_Ball": 101.685,
+        "DFR_Clip_Left / DFR_Clip_Right": 3.794,
+        "DFR_Clip_Left / Keyboard_Mount": 66.86,
+        "DFR_Clip_Left / Wand_Ball": 103.232,
+        "DFR_Clip_Right / Keyboard_Mount": 83.845,
+        "DFR_Clip_Right / Wand_Ball": 103.24,
+        "Keyboard_Mount / Wand_Ball": 79.424
+      },
+      "machine": {
+        "passed": true,
+        "project_sha256": "764d24788e42f77aed30522d3db0c6e7b88efab3a739de59e4c43dfd9211c86d",
+        "official_machine_templates_match": [
+          "machine_start_gcode",
+          "machine_end_gcode",
+          "time_lapse_gcode",
+          "change_filament_gcode"
+        ],
+        "first_object_nozzle_target_c": 245.0,
+        "first_object_bed_target_c": 60.0,
+        "printing_temperature_wait_present": true,
+        "ending_heater_targets_c": [
+          0,
+          0
+        ],
+        "approved_layer_change_extension": "R37 early_acceleration_commands",
+        "machine_limits_unchanged": true,
+        "early_acceleration_events": [
+          {
+            "layer": 0,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0,
+              "Z": 1500.0,
+              "E": 5000.0
+            }
+          },
+          {
+            "layer": 1,
+            "axes": {
+              "X": 1000.0,
+              "Y": 1000.0
+            }
+          },
+          {
+            "layer": 4,
+            "axes": {
+              "X": 20000.0,
+              "Y": 20000.0
+            }
+          }
+        ]
+      },
+      "filament_retraction_mm": [
+        "1.2"
+      ],
+      "filament_retraction_speed_mm_s": [
+        "35"
+      ],
+      "timelapse_type": "1"
+    },
+    "parts": {
+      "Long_Hinge_Holder": {
+        "layers": 304,
+        "contact_mm2": 2244.77,
+        "with_brim_mm2": 2920.02,
+        "second_layer_join_mm2": 2226.87,
+        "floating": []
+      },
+      "Touch_Paddle": {
+        "layers": 53,
+        "contact_mm2": 741.9,
+        "with_brim_mm2": 1465.95,
+        "second_layer_join_mm2": 740.05,
+        "floating": []
+      },
+      "DFR_Post_Bar": {
+        "layers": 12,
+        "contact_mm2": 428.35,
+        "with_brim_mm2": 428.35,
+        "second_layer_join_mm2": 426.17,
+        "floating": []
+      },
+      "OP1_Rounded_End_Post": {
+        "layers": 38,
+        "contact_mm2": 24.74,
+        "with_brim_mm2": 219.58,
+        "second_layer_join_mm2": 24.56,
+        "floating": []
+      },
+      "OP1_Connector_End_Post": {
+        "layers": 36,
+        "contact_mm2": 28.16,
+        "with_brim_mm2": 228.19,
+        "second_layer_join_mm2": 28.16,
+        "floating": []
+      },
+      "Hinge_Pin": {
+        "layers": 13,
+        "contact_mm2": 361.91,
+        "with_brim_mm2": 361.91,
+        "second_layer_join_mm2": 361.73,
+        "floating": []
+      },
+      "Pin_Clip": {
+        "layers": 6,
+        "contact_mm2": 186.68,
+        "with_brim_mm2": 186.68,
+        "second_layer_join_mm2": 183.48,
+        "floating": []
+      },
+      "Pin_Clip_Spare": {
+        "layers": 6,
+        "contact_mm2": 186.68,
+        "with_brim_mm2": 186.68,
+        "second_layer_join_mm2": 183.48,
+        "floating": []
+      },
+      "DFR_Clip_Left": {
+        "layers": 7,
+        "contact_mm2": 122.68,
+        "with_brim_mm2": 122.68,
+        "second_layer_join_mm2": 120.88,
+        "floating": []
+      },
+      "DFR_Clip_Right": {
+        "layers": 7,
+        "contact_mm2": 122.68,
+        "with_brim_mm2": 122.68,
+        "second_layer_join_mm2": 120.88,
+        "floating": []
+      },
+      "Keyboard_Mount": {
+        "layers": 445,
+        "contact_mm2": 229.64,
+        "with_brim_mm2": 734.91,
+        "second_layer_join_mm2": 229.1,
+        "floating": []
+      },
+      "Wand_Ball": {
+        "layers": 160,
+        "contact_mm2": 97.33,
+        "with_brim_mm2": 97.33,
+        "second_layer_join_mm2": 97.32,
+        "floating": []
+      }
+    },
+    "carrier_foot": {
+      "largest_connected_mm2": 2818.1,
+      "islands": 1,
+      "x_span_mm": 59.0,
+      "y_span_mm": 67.6,
+      "holder_with_pads_mm2": 2244.77
+    },
+    "carrier_pads": {
+      "1": {
+        "tie_widths_mm": [
+          2.8,
+          2.8,
+          2.8,
+          2.8,
+          2.8,
+          2.8
+        ],
+        "solid_islands": 1
+      },
+      "2": {
+        "tie_widths_mm": [
+          2.5,
+          2.5,
+          2.1,
+          2.3,
+          2.9,
+          2.7
+        ],
+        "solid_islands": 1
+      },
+      "support_span_layer_163_mm": [
+        14.1,
+        14.1
+      ],
+      "support_span_layer_164_mm": [
+        0.0,
+        0.0
+      ]
+    },
+    "guided": {
+      "openings_mm": {
+        "axle-1": {
+          "clean": 1.5823,
+          "including_support": 1.5823
+        },
+        "post-1": {
+          "clean": 1.3998,
+          "including_support": 0.8801
+        },
+        "switch_wall-1": 0.2005,
+        "axle1": {
+          "clean": 1.5823,
+          "including_support": 1.5823
+        },
+        "post1": {
+          "clean": 1.3998,
+          "including_support": 0.8801
+        },
+        "switch_wall1": 0.1999
+      },
+      "guides": {
+        "left side": [
+          [
+            0.2,
+            2.142,
+            1.0,
+            0.1399
+          ],
+          [
+            0.4,
+            2.142,
+            1.0,
+            0.1399
+          ],
+          [
+            0.6,
+            2.143,
+            1.0,
+            0.1399
+          ],
+          [
+            0.8,
+            2.141,
+            0.998,
+            0.1399
+          ],
+          [
+            1.0,
+            2.833,
+            0.995,
+            -0.2359
+          ]
+        ],
+        "left corner": [
+          [
+            0.2,
+            0.83,
+            1.0,
+            0.1395
+          ],
+          [
+            0.4,
+            0.847,
+            0.992,
+            0.1214
+          ],
+          [
+            0.6,
+            0.844,
+            0.987,
+            0.1232
+          ],
+          [
+            0.8,
+            0.846,
+            0.995,
+            0.1231
+          ],
+          [
+            1.0,
+            2.307,
+            1.0,
+            -0.8446
+          ]
+        ],
+        "right side": [
+          [
+            0.2,
+            2.152,
+            1.0,
+            0.1409
+          ],
+          [
+            0.4,
+            2.144,
+            0.993,
+            0.1399
+          ],
+          [
+            0.6,
+            2.152,
+            0.999,
+            0.1399
+          ],
+          [
+            0.8,
+            2.147,
+            0.996,
+            0.1409
+          ],
+          [
+            1.0,
+            2.83,
+            0.99,
+            -0.2311
+          ]
+        ],
+        "right corner": [
+          [
+            0.2,
+            0.873,
+            1.0,
+            0.1066
+          ],
+          [
+            0.4,
+            0.87,
+            0.992,
+            0.107
+          ],
+          [
+            0.6,
+            0.873,
+            0.999,
+            0.1064
+          ],
+          [
+            0.8,
+            0.856,
+            0.979,
+            0.111
+          ],
+          [
+            1.0,
+            2.308,
+            0.999,
+            -0.8481
+          ]
+        ]
+      },
+      "oval": [
+        {
+          "z_mm": 0.4,
+          "area_mm2": 48.148,
+          "centre_filled": true,
+          "bond_ratio": 1.0,
+          "width_mm": 5.39,
+          "length_mm": 8.99,
+          "other_area_mm2": 0.0
+        },
+        {
+          "z_mm": 0.6,
+          "area_mm2": 35.089,
+          "centre_filled": true,
+          "bond_ratio": 0.99999,
+          "width_mm": 4.71,
+          "length_mm": 8.04,
+          "other_area_mm2": 0.0008
+        },
+        {
+          "z_mm": 0.8,
+          "area_mm2": 30.252,
+          "centre_filled": true,
+          "bond_ratio": 0.99987,
+          "width_mm": 4.35,
+          "length_mm": 7.65,
+          "other_area_mm2": 0.0
+        },
+        {
+          "z_mm": 0.94,
+          "area_mm2": 23.957,
+          "centre_filled": true,
+          "bond_ratio": 0.9945,
+          "width_mm": 3.85,
+          "length_mm": 6.8,
+          "other_area_mm2": 0.0
+        }
+      ],
+      "reach": {
+        "stations": 42,
+        "rest_gap_mm": 0.01,
+        "lowest_face_above_switch_base_mm": 6.5385,
+        "margin_past_6_70_and_6_60_mm": [
+          0.1615,
+          0.0615
+        ],
+        "tip_plane_clearance_mm": 0.0177,
+        "available_press_mm": 0.8115,
+        "return_gap_mm": 0.01,
+        "physical_switch_point_measured": false
+      },
+      "rails": {
+        "-1": {
+          "min_section_mm2": 9.805,
+          "station_mm": 9.6,
+          "through_layers": 20,
+          "layer_backing": [
+            0.9896,
+            0.9998,
+            0.9919,
+            0.9982,
+            0.9902,
+            0.9958,
+            0.9944,
+            0.9893,
+            0.9994,
+            0.9984,
+            0.9983,
+            1.0,
+            1.0,
+            1.0,
+            1.0,
+            0.9979,
+            0.9953,
+            0.9999,
+            0.9999
+          ]
+        },
+        "1": {
+          "min_section_mm2": 9.835,
+          "station_mm": 9.6,
+          "through_layers": 20,
+          "layer_backing": [
+            0.9886,
+            0.9994,
+            0.9934,
+            0.9891,
+            0.9923,
+            0.9958,
+            0.9998,
+            0.9986,
+            0.9981,
+            0.9994,
+            0.9996,
+            0.9982,
+            1.0,
+            0.9992,
+            0.9987,
+            0.9989,
+            1.0,
+            0.9994,
+            0.9998
+          ]
+        }
+      }
+    },
+    "holder": {
+      "part": {
+        "rod_radius": 3.9219,
+        "socket_0_collar_0_radial_gap": 0.0606,
+        "socket_0_collar_1_radial_gap": 0.0727,
+        "socket_2_collar_0_radial_gap": 0.0606,
+        "socket_2_collar_1_radial_gap": 0.0727,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 1.6236,
+        "cell_path": 0
+      },
+      "brim": {
+        "rod_radius": 12.9378,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 6.7376,
+        "cell_path": 0
+      },
+      "support": {
+        "rod_radius": 6.128,
+        "socket_0": 0,
+        "socket_2": 0,
+        "battery": 0,
+        "op1_plug_core": 0,
+        "bearing_radius_mm": 7.49,
+        "cell_path": 0
+      },
+      "rod_section_and_diameter_mm": {
+        "layers": 127,
+        "first_body_join_mm2": 40.69,
+        "least_join_mm2": 18.83,
+        "bore_min_radius_mm": 3.9219,
+        "smallest_middle_radius_mm": 4.2546,
+        "first_layer_reach_mm": 5.969,
+        "maximum_radius_mm": 5.929,
+        "open_pct": 32.14,
+        "visible_regions": 13,
+        "windows": 13,
+        "longest_opening_mm": 9.0,
+        "full_rings": 16,
+        "contacts": 10,
+        "narrow_islands": 0,
+        "full_join_layers": 126,
+        "lands": [
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": -90.0,
+            "layers": 7,
+            "radius_mm": 3.9292
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": -18.0,
+            "layers": 7,
+            "radius_mm": 3.9256
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": 54.0,
+            "layers": 7,
+            "radius_mm": 3.9254
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": 126.0,
+            "layers": 7,
+            "radius_mm": 3.9335
+          },
+          {
+            "y_from_end_mm": 6.1,
+            "azimuth_deg": 198.0,
+            "layers": 7,
+            "radius_mm": 3.9219
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": -90.0,
+            "layers": 7,
+            "radius_mm": 3.9254
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": -18.0,
+            "layers": 7,
+            "radius_mm": 3.9263
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": 54.0,
+            "layers": 7,
+            "radius_mm": 3.9227
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": 126.0,
+            "layers": 7,
+            "radius_mm": 3.9317
+          },
+          {
+            "y_from_end_mm": 19.299999999999997,
+            "azimuth_deg": 198.0,
+            "layers": 7,
+            "radius_mm": 3.9268
+          }
+        ],
+        "longest_free_run_mm": 0.544,
+        "longest_free_end_mm": 0.152
+      },
+      "OP1_Rounded_End_Post_bore_mm": 3.498,
+      "OP1_Connector_End_Post_bore_mm": 3.498,
+      "studs": {
+        "-1": {
+          "neck_widths_mm": [
+            1.5795,
+            1.5795,
+            1.5787,
+            1.5787,
+            1.5787
+          ],
+          "head_height_mm": 1.7203
+        },
+        "1": {
+          "neck_widths_mm": [
+            1.5795,
+            1.5795,
+            1.5787,
+            1.5787,
+            1.5787
+          ],
+          "head_height_mm": 1.7203
+        }
+      },
+      "DFR_Clip_Left": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.0,
+            1.1713,
+            1.7293,
+            0.9698,
+            1.2116
+          ],
+          [
+            1.2,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3581,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5421
+        ]
+      },
+      "DFR_Clip_Right": {
+        "layer_lip_neck_arm_stop_mm": [
+          [
+            0.2,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.4,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.6,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            0.8,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.0,
+            1.1713,
+            1.7293,
+            0.9698,
+            1.2116
+          ],
+          [
+            1.2,
+            1.1713,
+            1.7293,
+            0.9699,
+            1.2116
+          ],
+          [
+            1.4,
+            1.1948,
+            1.7293,
+            0.9699,
+            1.2116
+          ]
+        ],
+        "tail_material_mm": [
+          4.3581,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5952,
+          4.5421
+        ]
+      },
+      "Pin_Clip": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.923,
+          "min_leg": 0.879,
+          "slot": 0.6639999999999999,
+          "middle": 0.605,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.565,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8650000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "Pin_Clip_Spare": [
+        {
+          "layer": 1,
+          "mouth": 1.565,
+          "seat": 1.923,
+          "min_leg": 0.879,
+          "slot": 0.6639999999999999,
+          "middle": 0.605,
+          "bridge_fraction": 0.9979,
+          "continuous_rows": 18
+        },
+        {
+          "layer": 2,
+          "mouth": 1.565,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 3,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 4,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 5,
+          "mouth": 1.564,
+          "seat": 1.935,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        },
+        {
+          "layer": 6,
+          "mouth": 1.564,
+          "seat": 1.936,
+          "min_leg": 0.8660000000000001,
+          "slot": 0.669,
+          "middle": 0.6,
+          "bridge_fraction": 1.0,
+          "continuous_rows": 19
+        }
+      ],
+      "pin_span_mm": 27.7017,
+      "plug_route_mm": {
+        "0_plug": {
+          "part": 0.5466,
+          "support": null
+        },
+        "3_plug": {
+          "part": 0.1473,
+          "support": null
+        },
+        "3_housing": {
+          "part": 0.3973,
+          "support": null
+        }
+      },
+      "heel_gap": {
+        "-1": {
+          "fixed": 47.76018078625202,
+          "moving": 47.3991294503212,
+          "normal_mm": 0.2553
+        },
+        "1": {
+          "fixed": 47.76017887890339,
+          "moving": 47.406499445438385,
+          "normal_mm": 0.2501
+        }
+      },
+      "fittings": {
+        "mouse_switch": {
+          "OP1_Rounded_End_Post": {
+            "bore_mm": 3.498,
+            "max_post_mm": 3.3193,
+            "diameter_difference_mm": 0.1787
+          },
+          "OP1_Connector_End_Post": {
+            "bore_mm": 3.498,
+            "max_post_mm": 3.3185,
+            "diameter_difference_mm": 0.1795
+          }
+        },
+        "catches": {
+          "OP1_Rounded_End_Post": {
+            "layers": 7,
+            "inner_bound_mm": 1.2125,
+            "line_by_height": {
+              "53.000": 1.2126,
+              "53.200": 1.2129,
+              "53.400": 1.2125,
+              "53.600": 1.2128,
+              "53.800": 1.3779,
+              "54.000": 1.6716,
+              "54.200": 1.9924
+            }
+          },
+          "OP1_Connector_End_Post": {
+            "layers": 6,
+            "inner_bound_mm": 1.3124,
+            "line_by_height": {
+              "36.200": 1.3125,
+              "36.400": 1.3128,
+              "36.600": 1.3124,
+              "36.800": 1.3802,
+              "37.000": 1.6755,
+              "37.200": 1.9951
+            }
+          }
+        }
+      },
+      "print_support": {
+        "deck": {
+          "area_mm2": 70.295,
+          "backed_fraction": 0.4993,
+          "centred_fraction": 0.5011,
+          "max_free_path_mm": 3.751,
+          "max_free_end_mm": 3.751,
+          "landing_layers": [
+            77,
+            87,
+            93
+          ],
+          "support_exit_mm": 0.309,
+          "top_gap_mm": 0.2,
+          "interface_layers": [
+            113,
+            114
+          ]
+        }
+      },
+      "sections": {
+        "archive": "764d24788e42f77aed30522d3db0c6e7b88efab3a739de59e4c43dfd9211c86d",
+        "fit": "bc23bff0a8db3cccc0667829f67fbd54c1ec926d66b8758da7574abddca59b12",
+        "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+        "bearing_radius_-1_mm": 1.5824,
+        "wall_-1": {
+          "front post": {
+            "layers": 8,
+            "least_filled_mm": 1.8986,
+            "least_at_y_mm": 27.35,
+            "largest_gap_mm": 0.0002
+          },
+          "floor": {
+            "layers": 59,
+            "least_filled_mm": 1.5985,
+            "least_at_y_mm": 38.75,
+            "largest_gap_mm": 0.4617
+          },
+          "roof": {
+            "layers": 59,
+            "least_filled_mm": 1.5982,
+            "least_at_y_mm": 31.15,
+            "largest_gap_mm": 0.0
+          },
+          "diagonal": {
+            "layers": 27,
+            "least_filled_mm": 2.2944,
+            "least_at_y_mm": 31.95,
+            "largest_gap_mm": 0.2811
+          },
+          "key_window_0_radius_mm": 0.8909,
+          "key_window_1_radius_mm": 0.8909
+        },
+        "Bridge-1": 0.096,
+        "Overhang wall-1": 0.906,
+        "bearing_radius_1_mm": 1.5824,
+        "wall_1": {
+          "front post": {
+            "layers": 8,
+            "least_filled_mm": 1.898,
+            "least_at_y_mm": 27.55,
+            "largest_gap_mm": 0.005
+          },
+          "floor": {
+            "layers": 59,
+            "least_filled_mm": 1.5989,
+            "least_at_y_mm": 36.55,
+            "largest_gap_mm": 0.4609
+          },
+          "roof": {
+            "layers": 59,
+            "least_filled_mm": 1.597,
+            "least_at_y_mm": 31.55,
+            "largest_gap_mm": 0.0
+          },
+          "diagonal": {
+            "layers": 27,
+            "least_filled_mm": 2.2984,
+            "least_at_y_mm": 32.95,
+            "largest_gap_mm": 0.3151
+          },
+          "key_window_0_radius_mm": 0.8909,
+          "key_window_1_radius_mm": 0.8909
+        },
+        "Bridge1": 0.1192,
+        "Overhang wall1": 0.9498
+      },
+      "paddle": {
+        "arms": {
+          "-1/30.6": {
+            "layers": 23,
+            "width_min_mm": 2.4455,
+            "gap_max_mm": 0.0008
+          },
+          "-1/32.1": {
+            "layers": 23,
+            "width_min_mm": 2.7348,
+            "gap_max_mm": 0.0
+          },
+          "-1/33.5": {
+            "layers": 23,
+            "width_min_mm": 3.0853,
+            "gap_max_mm": 0.0
+          },
+          "1/30.6": {
+            "layers": 23,
+            "width_min_mm": 2.4357,
+            "gap_max_mm": 0.0072
+          },
+          "1/32.1": {
+            "layers": 23,
+            "width_min_mm": 2.7115,
+            "gap_max_mm": 0.0
+          },
+          "1/33.5": {
+            "layers": 23,
+            "width_min_mm": 3.0841,
+            "gap_max_mm": 0.0
+          }
+        },
+        "motion": "ac22319c3b598b7a9a9aed687662df10875a55e22b388049d4510e95204aee48"
+      },
+      "marks": {
+        "Long_Hinge_Holder": {
+          "label": "GPT 6.3 R146",
+          "samples": 205,
+          "matches": [
+            205,
+            205,
+            205,
+            204
+          ]
+        },
+        "Touch_Paddle": {
+          "label": "GPT 6.3 R141",
+          "samples": 205,
+          "matches": [
+            205,
+            204,
+            205,
+            205
+          ]
+        }
+      },
+      "wire_clips": {
+        "loading_poses": 121,
+        "wire_diameter_mm": 0.8,
+        "allowance_mm": 0.055,
+        "sampled_axis_clearance_mm": 0.6205,
+        "nominal_wire_gap_mm": 0.1655,
+        "larger_0_90_wire_gap_mm": 0.1155,
+        "clips": {
+          "-1 at 41.24": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.36,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.28
+            },
+            "nearby_support_layers": 1,
+            "pull_gap_to_hook_mm": 6.7473
+          },
+          "-1 at 31.9": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.32,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.32
+            },
+            "nearby_support_layers": 0,
+            "pull_gap_to_hook_mm": null
+          },
+          "+1 at 41.24": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.32,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.28
+            },
+            "nearby_support_layers": 30,
+            "pull_gap_to_hook_mm": 0.408
+          },
+          "+1 at 31.9": {
+            "sections": 4,
+            "min_mm": {
+              "stem": 1.36,
+              "shelf": 1.2,
+              "lip": 1.04,
+              "gate": 1.32
+            },
+            "nearby_support_layers": 30,
+            "pull_gap_to_hook_mm": 0.4269
+          }
+        }
+      },
+      "keyboard": {
+        "sections": {
+          "Keyboard_Mount": {
+            "outside_0.3_mm": {
+              "z_mm": 0.2,
+              "area_mm2": 0.0
+            },
+            "new_overhang": {
+              "z_mm": 34.0,
+              "area_mm2": 17.53
+            },
+            "least_previous_layer_overlap": {
+              "z_mm": 89.0,
+              "area_mm2": 20.1
+            },
+            "base": {
+              "islands_without_brim": 2,
+              "islands_with_brim": 1,
+              "outside_faces": [
+                0.972,
+                0.974,
+                0.956
+              ],
+              "wall_sample_contact_fraction": [
+                0.606,
+                0.963
+              ],
+              "max_join_depth_mm": 0.041,
+              "bare": {
+                "area_mm2": 229.64,
+                "smallest_margin_mm": 1.33,
+                "worst_layer": 445,
+                "rigid_tip_y_m_s2": 0.4
+              },
+              "on_plate": {
+                "area_mm2": 734.91,
+                "smallest_margin_mm": 4.143,
+                "worst_layer": 445,
+                "rigid_tip_y_m_s2": 1.245
+              }
+            }
+          },
+          "Wand_Ball": {
+            "outside_0.3_mm": {
+              "z_mm": 0.2,
+              "area_mm2": 0.0
+            },
+            "new_overhang": {
+              "z_mm": 20.4,
+              "area_mm2": 68.05
+            },
+            "least_previous_layer_overlap": {
+              "z_mm": 15.6,
+              "area_mm2": 31.59
+            },
+            "base": {
+              "islands_without_brim": 1,
+              "islands_with_brim": 1,
+              "bare": {
+                "area_mm2": 97.33,
+                "smallest_margin_mm": 5.457,
+                "worst_layer": 160,
+                "rigid_tip_y_m_s2": 2.959
+              },
+              "on_plate": {
+                "area_mm2": 97.33,
+                "smallest_margin_mm": 5.457,
+                "worst_layer": 160,
+                "rigid_tip_y_m_s2": 2.959
+              }
+            }
+          }
+        },
+        "interfaces": {
+          "Wand_Ball": {
+            "inscribed_bore_radius_mm": 3.881,
+            "slit_mm": 1.5,
+            "neck_min_join_mm2": 31.59,
+            "marking": [
+              "OPUS5.6",
+              "R143"
+            ]
+          },
+          "Keyboard_Mount": {
+            "leg_section_min_mm": 1.6,
+            "free_jaw_opening_mm": 13.8,
+            "free_equator_mm": 15.7,
+            "plug_window_mm": 9.6,
+            "hook_min_join_mm2": 7.32,
+            "marking": "OPUS5.6 R145"
+          }
+        }
+      }
+    },
+    "full_width_gaps": {
+      "Long_Hinge_Holder / Touch_Paddle": 10.792,
+      "Long_Hinge_Holder / DFR_Post_Bar": 39.368,
+      "Long_Hinge_Holder / OP1_Rounded_End_Post": 20.603,
+      "Long_Hinge_Holder / OP1_Connector_End_Post": 27.187,
+      "Long_Hinge_Holder / Hinge_Pin": 60.85,
+      "Long_Hinge_Holder / Pin_Clip": 79.697,
+      "Long_Hinge_Holder / Pin_Clip_Spare": 79.697,
+      "Long_Hinge_Holder / DFR_Clip_Left": 81.925,
+      "Long_Hinge_Holder / DFR_Clip_Right": 85.726,
+      "Long_Hinge_Holder / Keyboard_Mount": 21.771,
+      "Long_Hinge_Holder / Wand_Ball": 9.765,
+      "Touch_Paddle / DFR_Post_Bar": 17.742,
+      "Touch_Paddle / OP1_Rounded_End_Post": 33.595,
+      "Touch_Paddle / OP1_Connector_End_Post": 33.139,
+      "Touch_Paddle / Hinge_Pin": 10.792,
+      "Touch_Paddle / Pin_Clip": 8.937,
+      "Touch_Paddle / Pin_Clip_Spare": 10.117,
+      "Touch_Paddle / DFR_Clip_Left": 25.507,
+      "Touch_Paddle / DFR_Clip_Right": 41.589,
+      "Touch_Paddle / Keyboard_Mount": 4.464,
+      "Touch_Paddle / Wand_Ball": 40.032,
+      "DFR_Post_Bar / OP1_Rounded_End_Post": 24.108,
+      "DFR_Post_Bar / OP1_Connector_End_Post": 3.801,
+      "DFR_Post_Bar / Hinge_Pin": 3.77,
+      "DFR_Post_Bar / Pin_Clip": 28.293,
+      "DFR_Post_Bar / Pin_Clip_Spare": 22.617,
+      "DFR_Post_Bar / DFR_Clip_Left": 24.202,
+      "DFR_Post_Bar / DFR_Clip_Right": 24.202,
+      "DFR_Post_Bar / Keyboard_Mount": 58.728,
+      "DFR_Post_Bar / Wand_Ball": 61.223,
+      "OP1_Rounded_End_Post / OP1_Connector_End_Post": 3.283,
+      "OP1_Rounded_End_Post / Hinge_Pin": 45.878,
+      "OP1_Rounded_End_Post / Pin_Clip": 72.585,
+      "OP1_Rounded_End_Post / Pin_Clip_Spare": 66.19,
+      "OP1_Rounded_End_Post / DFR_Clip_Left": 66.31,
+      "OP1_Rounded_End_Post / DFR_Clip_Right": 66.31,
+      "OP1_Rounded_End_Post / Keyboard_Mount": 74.89,
+      "OP1_Rounded_End_Post / Wand_Ball": 20.565,
+      "OP1_Connector_End_Post / Hinge_Pin": 25.571,
+      "OP1_Connector_End_Post / Pin_Clip": 54.977,
+      "OP1_Connector_End_Post / Pin_Clip_Spare": 46.394,
+      "OP1_Connector_End_Post / DFR_Clip_Left": 46.003,
+      "OP1_Connector_End_Post / DFR_Clip_Right": 46.003,
+      "OP1_Connector_End_Post / Keyboard_Mount": 74.125,
+      "OP1_Connector_End_Post / Wand_Ball": 40.398,
+      "Hinge_Pin / Pin_Clip": 12.161,
+      "Hinge_Pin / Pin_Clip_Spare": 6.847,
+      "Hinge_Pin / DFR_Clip_Left": 8.432,
+      "Hinge_Pin / DFR_Clip_Right": 8.432,
+      "Hinge_Pin / Keyboard_Mount": 51.778,
+      "Hinge_Pin / Wand_Ball": 82.993,
+      "Pin_Clip / Pin_Clip_Spare": 4.0,
+      "Pin_Clip / DFR_Clip_Left": 22.494,
+      "Pin_Clip / DFR_Clip_Right": 39.494,
+      "Pin_Clip / Keyboard_Mount": 26.728,
+      "Pin_Clip / Wand_Ball": 104.192,
+      "Pin_Clip_Spare / DFR_Clip_Left": 3.494,
+      "Pin_Clip_Spare / DFR_Clip_Right": 20.494,
+      "Pin_Clip_Spare / Keyboard_Mount": 45.728,
+      "Pin_Clip_Spare / Wand_Ball": 101.884,
+      "DFR_Clip_Left / DFR_Clip_Right": 3.994,
+      "DFR_Clip_Left / Keyboard_Mount": 64.225,
+      "DFR_Clip_Left / Wand_Ball": 103.425,
+      "DFR_Clip_Right / Keyboard_Mount": 81.224,
+      "DFR_Clip_Right / Wand_Ball": 103.436,
+      "Keyboard_Mount / Wand_Ball": 77.406
+    },
+    "views": {
+      "DFR_Clip_Left.png": "f12a77b89c85996f91c4b4d2d3179589789e1cc45b6b20a52776797607fb1f93",
+      "DFR_Clip_Right.png": "f12a77b89c85996f91c4b4d2d3179589789e1cc45b6b20a52776797607fb1f93",
+      "Keyboard_Mount.png": "4e04826cebe28a299067c91e346cc34258d433957234a9dd749fbb2d77510f18",
+      "Long_Hinge_Holder-tag.png": "1d255fc1c6be2419b8a8b7c77e8507c8fe87dfff9dfe05bca00d19b3d58e9933",
+      "OPUS5.6.png": "9c62ae18fa5ed9e020de6b6b6fea4f7948ff515bea1317ce67b36af2947dba9e",
+      "R143.png": "250075f8fe38d79877e234aa19ad8e42664e79e51382db45e97f459bc3b770f4",
+      "Touch_Paddle-tag.png": "65dab9e00a0172c54710cfd59f7517283cdafe4ab3e389f5a3727f19d61804a1",
+      "Wand_Ball.png": "6d358147c232b175fb1683b1e59d45e205fc29283f1a1d599bf6dbe1469ea802",
+      "deck.png": "9031c709ded90e35e565c25ca6600aa2c75cacf7925a7b858993c5a1dd952f28",
+      "keyboard-foot.png": "2e9a087129a8bc31386d70fe307d3e04be22ce800773f3f6e110d80410695dea",
+      "left corner.png": "8f022d50f21efbfd2c3b1263191d636b523e6d00279d51fa580ba28da5599fd5",
+      "left side.png": "2d0ef2d950dff83abde705037d4fce031ad7aee488222ba12e7878f8d6fb75fc",
+      "mark-0.4.png": "44439e8612b9ef27bbc39fe444698cbe8f055b6d73204fef3ff631175ca63a29",
+      "mark-0.6.png": "ceb915d719380737743bf67cb366883ed600bb1b359f92dc65bfc991a5bbdf36",
+      "mark-0.8.png": "10d383fefc8b40a6156e2432109b3a0e1f30d2efd5ad4338481c2e2941bbce53",
+      "net.png": "81214e964169e0e5fa6c93268ba7cbf11bfa9d961f9ffc295abe0d68346c84c0",
+      "oval.png": "975425c30e30324a07e4dc3e931aabfe75524e1978f66a90b871bd67d6f23d69",
+      "plate_1.png": "03f0a07feec899484daf34e20a9b5db73810e6c5442cdcf1410f6bedd066ea91",
+      "rail-sections.png": "9d3e2da8f12fcc083c50edaa53add553ac602b07d30388559b2c075cf21c139b",
+      "right corner.png": "863ba9a7a5cd3c006ba926df0633e44e0b84d40dc0109a8b0662b98f6f139d2e",
+      "right side.png": "3572f5fe49b7d3137d1288af63309876ab83c33a81c36fdf968c3f1bb4aa305b",
+      "sections.png": "b9210dd1e27375ec2d29cc36739c6ea6fa3da0dbef9b7be3a9baf79b1fd87cc5",
+      "side.png": "d9b962d41f634ae81df09a3b8d11637ecc65009329cfb078e0ad5154fcd19574",
+      "tongue.png": "ecac76429bb459ad0da6eacda8ae8ce93c20786e482674cdeda50898f5204858",
+      "top_1.png": "a06d1779bff3f362a8491fcc007d0b43daf207688420a39a94d41c43499bdcac"
+    },
+    "wall_bridge_speeds_mm_s": {
+      "bed": {
+        "Inner wall": 15.0,
+        "Outer wall": 15.0
+      },
+      "base": {
+        "Inner wall": 35.0,
+        "Outer wall": 35.0,
+        "Bridge": 15.0,
+        "Overhang wall": 15.0
+      },
+      "body": {
+        "Inner wall": 33.0,
+        "Outer wall": 23.0,
+        "Overhang wall": 15.0,
+        "Bridge": 15.0
+      }
+    },
+    "filament": {
+      "model_g": 35.16581,
+      "total_g": 48.49,
+      "features_g": {
+        "Bottom surface": 0.37798,
+        "Bridge": 0.17267,
+        "Brim": 0.52536,
+        "Custom": 0.07252,
+        "Floating vertical shell": 0.32211,
+        "Gap infill": 0.00526,
+        "Inner wall": 19.2337,
+        "Internal solid infill": 1.36956,
+        "Outer wall": 10.44156,
+        "Overhang wall": 0.15245,
+        "Prime tower": 10.72799,
+        "Sparse infill": 1.99062,
+        "Support": 1.74853,
+        "Support interface": 0.22971,
+        "Support transition": 0.0208,
+        "Top surface": 1.09989
+      }
+    }
+  }
+}

@@ -19,12 +19,15 @@ def scan(folder: Path, key: str, pose: np.ndarray, frame: dict) -> tuple:
     machine = np.array(frame["parts"][key]["print_to_machine"])
     with np.load(folder / (key+".npz")) as archive:
         origin, filled = archive["origin"], archive["occupancy"]
+        # The combined plate has two release layers of different heights.
+        levels = archive["levels"] if "levels" in archive else np.arange(1, len(filled)+1)*STEP
+        centres = (levels + np.r_[0.,levels[:-1]]) / 2
     assert np.allclose(machine[:3, :3], np.eye(3))
     assert label(filled)[1] == 1, key
     k, j, i = np.nonzero(filled)
-    points = np.c_[i*GRID + origin[0], j*GRID + origin[1], k*STEP + STEP/2]
+    points = np.c_[i*GRID + origin[0], j*GRID + origin[1], centres[k]]
     coords = (points - machine[:3, 3] - pose[:, 3]) @ pose[:, :3]
-    return coords.T, filled, origin
+    return coords.T, filled, origin, levels
 
 
 def span(x: np.ndarray) -> float:
@@ -40,14 +43,14 @@ def proof(path: Path, x: np.ndarray, y: np.ndarray, cut: np.ndarray) -> None:
     Image.fromarray(image).resize((image.shape[1]*2, image.shape[0]*2), Image.Resampling.NEAREST).save(path)
 
 
-def clearances(folder: Path) -> dict:
-    frame = json.loads(LAYOUT.with_suffix(".frame.json").read_text())
-    (x, y, z), layers, _ = scan(folder, "Wand_Ball", m.PRINT_BALL, frame)
+def clearances(folder: Path, *, layout=LAYOUT) -> dict:
+    frame = json.loads(layout.with_suffix(".frame.json").read_text())
+    (x, y, z), layers, _, levels = scan(folder, "Wand_Ball", m.PRINT_BALL, frame)
     # Project along the full insertion route, including both lead-ins.
     bore = z > m.LIFT - m.FREE - 1
     radius = np.hypot(x[bore], z[bore]-m.LIFT).min()
     slit = span(x[z > m.LIFT + m.FREE + 1])
-    neck = (np.arange(len(layers))+.5)*STEP-m.PRINT_BALL[2, 3]
+    neck = (levels+np.r_[0.,levels[:-1]])/2-m.PRINT_BALL[2, 3]
     joined = (layers[1:] & layers[:-1]).sum(axis=(1, 2))*GRID**2
     root = float(joined[(neck[1:] > m.BALL-.5) & (neck[1:] < m.LIFT-m.FREE)].min())
     for sign, mark in [(-1, original.mark), (1, original.revision)]:
@@ -55,7 +58,7 @@ def clearances(folder: Path) -> dict:
     assert m.FREE-.2 < radius < m.TUBE and slit >= m.SLIT-.3 and root > 0
     ball = dict(inscribed_bore_radius_mm=radius, slit_mm=slit, neck_min_join_mm2=root,
                 marking=[original.mark, original.revision])
-    (x, y, z), layers, origin = scan(folder, "Keyboard_Mount", m.PRINT_MOUNT, frame)
+    (x, y, z), layers, origin, levels = scan(folder, "Keyboard_Mount", m.PRINT_MOUNT, frame)
     surface = -m.LEAF - .4 + m.BITE * m.tongue_lift(y)
     proof(folder / "tongue.png", x, -y, (z < surface+.2) & (y < -34.) & (y > -42.))
     dx, dy, dz = x-m.PIVOT[0], y-m.PIVOT[1], z-m.PIVOT[2]
@@ -69,7 +72,7 @@ def clearances(folder: Path) -> dict:
     # Trace the upright hook across every interlayer bond between shelf and curl.
     above = np.arange(layers.shape[1])*GRID + origin[1]
     height = frame["parts"]["Keyboard_Mount"]["print_to_machine"][1][3] - above
-    xpos = m.HALF - (np.arange(len(layers)-1)+1)*STEP
+    xpos = m.HALF - levels[:-1]
     overlap = (layers[1:, height > m.TOP+.25, :] & layers[:-1, height > m.TOP+.25, :]).sum((1, 2))
     joint = float(overlap[(xpos < -m.JAW-3.) & (xpos > m.END+2.)].min()*GRID**2)
     # Project the complete swept thickness of each spring leg at its middle,
