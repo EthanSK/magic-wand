@@ -103,8 +103,11 @@ struct WandOrbitEffects {
         }
     }
 
-    private enum Scene: Int {
-        case braid, prism, garden, lens, thunder, tide
+    private enum Scene: Int, CaseIterable {
+        case braid, prism, garden, bells, thunder, lens, tide, sling
+
+        // This order is part of V19 and V20. The newer shuffle uses allCases.
+        static let original: [Self] = [.braid, .prism, .garden, .lens, .thunder, .tide]
 
         var badge: Badge {
             switch self {
@@ -114,6 +117,8 @@ struct WandOrbitEffects {
             case .tide: return Badge(name:"Glass tide",author:"GPT Astra")
             case .prism: return Badge(name:"Braided Warp Loom",author:"Gemini Neon")
             case .lens: return Badge(name:"Tidal Prism Wake",author:"Gemini Neon")
+            case .bells: return Badge(name:"Echo Bells",author:"Claude Opus")
+            case .sling: return Badge(name:"Snapline Sling",author:"Claude Fable")
             }
         }
     }
@@ -123,7 +128,7 @@ struct WandOrbitEffects {
     // resets. Successive passes through a motif also change its source, twist,
     // speed and orientation. There's no fixed-duration movie or reset frame.
     @discardableResult
-    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect) -> Badge {
+    mutating func draw(_ ink: WandSpellCanvas, mode: WandTrailElement, desktop: CGRect, expanded: Bool) -> Badge {
         let c = CGPoint(x:ink.fit.tx,y:ink.fit.ty)
         guard ink.time.isFinite, ink.time >= 0, c.x.isFinite, c.y.isFinite,
               ink.pointer.x.isFinite, ink.pointer.y.isFinite, ink.minor.isFinite,
@@ -150,13 +155,32 @@ struct WandOrbitEffects {
         let page = Int(clock/8)
         let local = clock-8*CGFloat(page)
         let next = Self.smooth((local-6.8)/1.2)
-        let offset = Int(Self.unitNoise(37,ink.seed)*6)
+        let count = expanded ? Scene.allCases.count : Scene.original.count
+        let offset = Int(Self.unitNoise(37,ink.seed)*CGFloat(count))
+        let shuffle = expanded ? Int(Self.unitNoise(38,ink.seed)*720) : 0
         func scene(_ index: Int) -> Scene {
-            // Opposite parity at the group boundary prevents a repeated scene.
-            // A new orientation and a paired shift vary each six-scene pass.
-            let cycle = index/6
-            let stride = Self.unitNoise(cycle &+ 38,ink.seed)<0.5 ? 1:5
-            return Scene(rawValue:(offset+2*cycle+index*stride) % 6) ?? .braid
+            if !expanded {
+                let cycle = index/count
+                let step = Self.unitNoise(cycle &+ 38,ink.seed)<0.5 ? 1 : count-1
+                return Scene.original[(offset+2*cycle+index*step) % count]
+            }
+            // Keep the ends one step apart and move both by two on each pass.
+            // Even at the seam the same scene can never follow itself.
+            let cycle = index/count
+            var slot = index % count
+            if slot != 0 && slot != count-1 {
+                // Shuffle just the six middle slots without storing a playlist.
+                // Each return to the same start advances seven ranks through
+                // the 6! permutations, giving 2,880 orders before a repeat.
+                var rank = shuffle + cycle + 3*(cycle/4)
+                for n in stride(from:count-2,through:2,by:-1) {
+                    let pick = 1 + rank % n
+                    rank /= n
+                    if slot == n { slot = pick }
+                    else if slot == pick { slot = n }
+                }
+            }
+            return Scene(rawValue:(offset+2*cycle+slot) % count) ?? .braid
         }
         func brush(_ index: Int, _ at: CGFloat, _ weight: CGFloat) -> Brush {
             Brush(ink:ink,mode:mode,center:c,time:at,phase:Self.unit(at/9.2),size:size,
@@ -184,6 +208,8 @@ struct WandOrbitEffects {
         case .lens: neonB(b)
         case .thunder: thunder(b)
         case .tide: tide(b)
+        case .bells: opusCore(b)
+        case .sling: fableCore(b)
         }
     }
 }
@@ -1010,5 +1036,527 @@ private extension WandOrbitEffects {
         b.dot(heart, markSize(2.05 + 0.80 * pwr), 1)
         b.dot(heart, markSize(1.05 + 0.35 * pwr), 4)
         b.dot(heart, markSize(0.58 + 0.28 * act), 5)
+    }
+}
+
+/// Echo Bells. The spell should work "in with the screen", with the trail as its centre,
+/// and be emitted "outwards like in an oval but like into the screen".
+///
+/// Two poles ring in turn, and each sends a round wavefront at the other. Where two fronts touch,
+/// a spark opens into a ring. Two growing spheres always meet in a circle, and that circle rides
+/// one of four hyperboloids outwards. So the rings build two flared bells, one opening towards
+/// him and one into the screen, round an empty middle. The poles slowly fall out of step, which
+/// slides every ring from one bell to the other. Nothing here is a scripted path. It all follows
+/// from the two pulses, so a front really does arrive as its spark lights.
+///
+/// Lengths are in units of half the distance between the poles, which is also one wavelength.
+/// Calls per frame: at most 148 to `blade` and `dot`, or 72 when simple. — Claude Opus 5.6
+private extension WandOrbitEffects {
+    struct OpusBells {
+        let b: Brush
+        let half, eye: CGFloat
+        /// The line through the poles, and two directions across it. The third has no depth.
+        let nx, ny, nz: CGFloat
+        let ux, uy, uz: CGFloat
+        let vx, vy: CGFloat
+
+        init(_ b: Brush) {
+            self.b = b
+            let t = b.time
+            // The poles part as the scene arrives, so it grows out of the trail.
+            let part = 0.3 + 0.7*WandOrbitEffects.smooth(t/1.1)
+            let breath = 1 + 0.06*sin(0.9*t+6*b.random(1))
+            half = b.size*(0.36+0.07*b.power)*part*breath
+            eye = 4.4*b.size
+            // Lean between nearly end on and well over, but never edge on. The rings stay open.
+            let lean = 0.62 + 0.36*b.random(2) + 0.2*sin(0.47*t+6*b.random(3))
+            let around = 6.2832*b.random(4) + 0.24*b.spin*t
+            let sl = sin(lean), cl = cos(lean), sa = sin(around), ca = cos(around)
+            nx = sl*ca; ny = sl*sa; nz = cl
+            ux = cl*ca; uy = cl*sa; uz = -sl
+            vx = -sa; vy = ca
+        }
+
+        /// Nearer things are larger, and sit further from the centre.
+        func place(_ along: CGFloat, _ across: CGFloat, _ over: CGFloat) -> (p: CGPoint, near: CGFloat) {
+            let a = along*half, c = across*half, o = over*half
+            let x = nx*a + ux*c + vx*o
+            let y = ny*a + uy*c + vy*o
+            let near = eye/(eye - nz*a - uz*c)
+            return (b.point(x*near,y*near),near)
+        }
+
+        /// Where the two fronts cross. `sheet` is which bell, from -1 at one pole to 1 at the
+        /// other. `reach` is 1 as they touch and grows as they pass through each other.
+        func ring(_ sheet: CGFloat, _ reach: CGFloat, _ angle: CGFloat) -> (p: CGPoint, near: CGFloat) {
+            let wide = sqrt(max(0,(reach*reach-1)*(1-sheet*sheet)))
+            return place(sheet*reach,wide*cos(angle),wide*sin(angle))
+        }
+
+        /// One tapered stroke from `a` to `c` that passes through `m`.
+        func sweep(_ a: CGPoint, _ m: CGPoint, _ c: CGPoint, _ width: CGFloat, _ band: Int) {
+            let dx = c.x-a.x, dy = c.y-a.y
+            let long = sqrt(dx*dx+dy*dy)
+            guard long > 0.3 else { return }
+            let ox = m.x-0.5*(a.x+c.x), oy = m.y-0.5*(a.y+c.y)
+            let bend = (oy*dx-ox*dy)/long
+            b.blade(a,c,min(4,max(0.35,width)),band,bend)
+        }
+
+        func bead(_ p: CGPoint, _ radius: CGFloat, _ band: Int) {
+            guard radius >= 0.35 else { return }
+            b.dot(p,min(4,radius),band)
+        }
+    }
+
+    static func opusWrap(_ x: CGFloat) -> CGFloat { x-floor(x) }
+
+    /// A quick swell and a longer ring, zero at both ends so a repeat never jumps.
+    static func opusStrike(_ age: CGFloat) -> CGFloat {
+        smooth(age/0.09)*exp(-4.2*age)*(1-smooth((age-0.7)/0.3))
+    }
+
+    static func opusCore(_ b: Brush) {
+        let bells = OpusBells(b)
+        let t = b.time
+        let beat = 0.6 + t*(0.78+0.22*b.random(5))
+        let drift = 4*b.random(6) + 0.3*b.spin*t
+
+        // The same waves in four materials. Slanted shards, petals, a rolling lip, licking tongues.
+        var parts = 6
+        var pitch: CGFloat = 0.15, bulge: CGFloat = 0, roll: CGFloat = 0
+        switch b.mode {
+        case .nature: parts = 5; pitch = 0.05; bulge = 0.3
+        case .water: parts = 5; pitch = 0.03; bulge = 0.04; roll = 0.17
+        case .fire: parts = 6; pitch = 0.32; bulge = -0.07
+        default: break
+        }
+        if b.simple { parts = 5 }
+        let rings = b.simple ? 2 : 3, threads = b.simple ? 2 : 3
+        let step = 6.2832/CGFloat(parts)
+
+        // Cause. Each pole flashes as it rings, and its bowl-shaped front sets off for the other.
+        for pole in 0..<2 {
+            let side: CGFloat = pole == 0 ? -1 : 1
+            let age = opusWrap(beat-0.5*side*drift)
+            let home = bells.place(side,0,0)
+            bells.bead(home.p,(1.7+1.1*b.power)*home.near,2)
+            bells.bead(home.p,(0.7+2.2*opusStrike(age))*home.near,5)
+            for wave in 0..<2 {
+                let r = age + CGFloat(wave)
+                let show = smooth(r/0.4)*(1-smooth((r-0.75)/0.85))
+                guard show > 0.03 else { continue }
+                // It opens and closes by its length, so it never blinks.
+                let open = 0.62*show
+                let rise = side*(1-r*cos(open)), out = r*sin(open)
+                let crown = bells.place(side*(1-r),0,0)
+                let width = 0.4+0.18*b.power
+                bells.sweep(bells.place(rise,-out,0).p,crown.p,bells.place(rise,out,0).p,width,2)
+                bells.sweep(bells.place(rise,0,-out).p,crown.p,bells.place(rise,0,out).p,width,2)
+            }
+        }
+
+        // The first ring draws the threads of the bells out behind it.
+        let drawn = smooth((beat-0.6)/2.2)
+        for k in 0..<4 {
+            let lane = CGFloat(k)
+            let sheet = 2*opusWrap(0.25*(lane+drift))-1
+            let rim = smooth((1-abs(sheet))/0.32)
+            guard rim > 0.02 else { continue }
+
+            func thread(_ q: Int, _ reach: CGFloat) -> CGFloat {
+                let start = 6.2832*CGFloat(q)/CGFloat(threads) + 0.7*lane
+                return start + b.spin*(0.12*t+0.34*(reach-1.5))
+            }
+            let far = 1.5 + 2.1*drawn*rim, middle = 0.5*(1.5+far)
+            for q in 0..<threads {
+                let a = bells.ring(sheet,1.5,thread(q,1.5))
+                let m = bells.ring(sheet,middle,thread(q,middle))
+                let c = bells.ring(sheet,far,thread(q,far))
+                bells.sweep(a.p,m.p,c.p,(0.38+0.26*b.power)*m.near,2)
+            }
+
+            // Effect. Neighbouring bells are struck half a beat apart.
+            let count = beat + 0.5*lane
+            let fresh = opusWrap(count), newest = Int(floor(count))
+            let touch = bells.place(sheet,0,0)
+            bells.bead(touch.p,(2.2+2.4*b.power)*opusStrike(fresh)*rim*touch.near,5)
+
+            for j in 0..<rings {
+                // A ring keeps its number, turn and thread from its spark until it is gone.
+                let n = newest-j
+                guard n >= 0 else { continue }
+                let grown = CGFloat(j)+fresh, u = grown/CGFloat(rings), reach = 1+grown
+                let life = smooth(u/0.2)*(1-smooth((u-0.5)/0.5))
+                let heavy = (0.9+2*b.power)*life*rim
+                guard heavy > 0.03 else { continue }
+                let hand: CGFloat = n % 2 == 0 ? b.spin : -b.spin
+                let turn = 0.45*hand*t + 0.8*CGFloat(n)
+                for i in 0..<parts {
+                    let angle = turn + step*CGFloat(i)
+                    // Positive on the side of the ring that faces him.
+                    let facing = bells.uz*cos(angle)
+                    let fringe = 0.64 + 0.36*sin(2*angle-1.9*t+1.3*CGFloat(n))
+                    let lip = bulge + roll*sin(3*angle+2.2*t)
+                    let m = bells.ring(sheet,reach+lip*u,angle)
+                    let width = heavy*fringe*m.near*(0.82+0.3*facing)
+                    guard width > 0.03 else { continue }
+                    // Below a hairline it gets shorter, not fainter.
+                    let full = min(1,width/0.35)
+                    let span = 0.45*step*full, slant = pitch*hand*u*full
+                    let a = bells.ring(sheet,reach-slant,angle-span)
+                    let c = bells.ring(sheet,reach+slant,angle+span)
+                    bells.sweep(a.p,m.p,c.p,width,2)
+                    guard !b.simple, facing > 0 else { continue }
+                    // At most three parts of a ring can face him, so this stays bounded.
+                    let shine = 0.46*width*smooth(1.9*facing)
+                    if shine >= 0.35 { bells.sweep(a.p,m.p,c.p,shine,3) }
+                }
+                // One glint surfs each ring, out along a thread and into the shared stream.
+                let rider = bells.ring(sheet,reach,thread(n % threads,reach))
+                bells.bead(rider.p,(0.8+1.5*b.power)*life*rim*rider.near,5)
+            }
+        }
+    }
+}
+
+// Snapline Sling by Claude Fable.
+// Law. The trail's centre of gravity is a null point with an open eye.
+// Space around it splits into 2n sectors that alternate between falling in
+// and being flung out. Elastic lines of light follow the level sets of that
+// saddle, and each one carries a luminous body at its apex.
+//
+//   1. Inflow. A line sinks toward the eye from behind the plane. Tension
+//      pulls its body into two halves joined by a thinning bridge.
+//   2. Snap. The bridge breaks. Each half whips round the rim of the eye
+//      and drags its end of the line across the neighbouring spoke.
+//   3. Collision. Halves from two different parents meet on the outflow
+//      axis, flash and fuse. The heavier parent shoves the fused body
+//      sideways, so each pass leaves in a different direction.
+//   4. Sling. The rejoined line twangs, rises toward the viewer and throws
+//      the fused body and its sparks past the rim into the shared stream.
+//
+// Positions are continuous through all four steps and every mark is born
+// and retired at zero size, so the loop has no reset frame. Small marks get
+// an outline at the host's own ratios, so the dark edge does not pop when a
+// mark grows across the host's automatic outline threshold.
+//
+// Budget: at most 108 direct blade or dot calls, usually 75 to 95, and about
+// 150 filled subpaths once the host adds outlines. Simple mode stays under 50.
+private extension WandOrbitEffects {
+
+    static func fableCore(_ b: Brush) {
+        let pick = b.random(1)
+        var fold: CGFloat = 2
+        var period: CGFloat = 3.2
+        var twist: CGFloat = 0.3
+        var eye: CGFloat = 0.3
+        var lift: CGFloat = 0.2
+        var twang: CGFloat = 1
+        var streak: CGFloat = 1
+        switch b.mode {
+        case .electricity:
+            // A taut cross that snaps hard and rings.
+            fold = pick < 0.7 ? 2 : 3
+            period = 2.9
+            twist = 0.14
+            lift = 0.17
+            twang = 1.5
+            streak = 1.5
+        case .nature:
+            // A three-armed whorl that buds slowly.
+            fold = pick < 0.28 ? 2 : 3
+            period = 3.7
+            twist = 0.62
+            eye = 0.31
+            twang = 0.6
+            streak = 0.6
+        case .water:
+            // Round, soft arcs that shed droplets instead of darts.
+            fold = pick < 0.5 ? 2 : 3
+            period = 3.4
+            twist = 0.44
+            lift = 0.16
+            twang = 0.9
+            streak = 0.4
+        default:
+            // Fire lifts its outflow highest off the plane.
+            fold = pick < 0.4 ? 2 : 3
+            period = 3.0
+            lift = 0.26
+            twang = 1.1
+        }
+
+        let size = b.size
+        let grand = FableSling.ease((b.power - 0.2) / 0.55)
+        let scale = 0.8 + 0.2 * FableSling.bound((size - 63) / 121)
+        // The saddle is seen at a slowly rocking tilt, so the eye is an oval.
+        let rock = sin(0.6 * b.time + 6.2832 * b.random(3))
+        let tilt = 0.52 + 0.24 * b.random(2) + 0.07 * rock
+        let lean = 6.2832 * b.random(4)
+        let half = CGFloat.pi / (2 * fold)
+        let sling = FableSling(
+            b: b,
+            fold: fold,
+            half: half,
+            hole: size * eye,
+            span: size * (0.43 + 0.1 * grand),
+            lift: size * lift,
+            twist: twist * b.spin,
+            cosTilt: cos(tilt),
+            sinTilt: sin(tilt),
+            cosLean: cos(lean),
+            sinLean: sin(lean),
+            line: (1.05 + 0.45 * grand) * scale,
+            body: (2.2 + 0.8 * grand) * scale,
+            twang: 0.05 * size * twang,
+            streak: streak,
+            spark: (1 + 0.5 * grand) * (0.8 + 0.4 * b.intensity) * scale,
+            rich: !b.simple)
+
+        let sectors = fold < 2.5 ? 2 : 3
+        let slots = sectors == 2 ? (b.simple ? 3 : 4) : (b.simple ? 2 : 3)
+        let drift = 0.17 + 0.08 * b.random(6)
+        let heading = 6.2832 * b.random(5) + b.spin * drift * b.time
+        let start = b.random(7)
+        let enter: CGFloat = 0.5
+        let leave: CGFloat = 0.6
+        for slot in 0..<slots {
+            // The last generation only reaches full strength at high power.
+            let gate: CGFloat = slot == slots - 1 ? 0.5 + 0.5 * grand : 1
+            let turn = b.time / period + CGFloat(slot) / CGFloat(slots) + start
+            let cycle = floor(turn)
+            let s = turn - cycle
+            // A new identity each pass gives new masses, veer and sparks.
+            let id = Int(cycle) &* 8 &+ slot
+            let breath = 0.014 * size * sin(1.9 * b.time + 2.1 * CGFloat(slot))
+            for j in 0..<sectors {
+                let axis = heading + 4 * half * CGFloat(j)
+                let next = (j + 1) % sectors
+                let massA = 0.72 + 0.56 * b.random(id &* 5 &+ j &+ 40)
+                let massB = 0.72 + 0.56 * b.random(id &* 5 &+ next &+ 40)
+                if s < enter {
+                    sling.inflow(axis, massA, s / enter, gate, breath)
+                } else if s < leave {
+                    sling.transit(axis, massA, (s - enter) / (leave - enter), gate)
+                } else {
+                    let y = (s - leave) / (1 - leave)
+                    sling.outflow(axis + 2 * half, massA, massB, y, gate, id &* 5 &+ j)
+                }
+            }
+        }
+    }
+
+    /// One frame of the saddle: its projection, proportions and drawing rules.
+    struct FableSling {
+        let b: Brush
+        let fold: CGFloat
+        let half: CGFloat
+        let hole: CGFloat
+        let span: CGFloat
+        let lift: CGFloat
+        let twist: CGFloat
+        let cosTilt: CGFloat
+        let sinTilt: CGFloat
+        let cosLean: CGFloat
+        let sinLean: CGFloat
+        let line: CGFloat
+        let body: CGFloat
+        let twang: CGFloat
+        let streak: CGFloat
+        let spark: CGFloat
+        let rich: Bool
+
+        static func bound(_ x: CGFloat) -> CGFloat { min(1, max(0, x)) }
+
+        static func ease(_ x: CGFloat) -> CGFloat {
+            let t = bound(x)
+            return t * t * (3 - 2 * t)
+        }
+
+        // Polar position on the saddle at a height above or below its plane.
+        // Returns the desktop point and a perspective scale near 1.
+        func place(_ radius: CGFloat, _ angle: CGFloat, _ height: CGFloat) -> (p: CGPoint, s: CGFloat) {
+            let turn = angle + twist * (radius - hole) / span
+            let u = radius * cos(turn)
+            let v = radius * sin(turn)
+            let z = height * lift
+            let y = v * cosTilt - z * sinTilt
+            let depth = v * sinTilt + z * cosTilt
+            let s = min(1.3, max(0.7, 1 + 0.24 * depth / b.size))
+            let px = (u * cosLean - y * sinLean) * s
+            let py = (u * sinLean + y * cosLean) * s
+            return (b.point(px, py), s)
+        }
+
+        // A curved stroke from a to c that passes through m. Short strokes
+        // slim down so a newborn line never appears as a blob.
+        func strand(_ a: CGPoint, _ m: CGPoint, _ c: CGPoint, _ width: CGFloat,
+                    _ sway: CGFloat, _ core: Int, _ glow: CGFloat) {
+            let dx = c.x - a.x
+            let dy = c.y - a.y
+            let len = hypot(dx, dy)
+            guard len > 1.2 else { return }
+            let ox = m.x - 0.5 * (a.x + c.x)
+            let oy = m.y - 0.5 * (a.y + c.y)
+            let raw = (dx * oy - dy * ox) / len + sway * min(1, len / 40)
+            let limit = 0.42 * len
+            let bend = min(limit, max(-limit, raw))
+            let w = min(4, width * min(1, len / 16))
+            guard w > 0.2 else { return }
+            if w <= 0.6 { b.blade(a, c, 2.8 * w, 0, bend) }
+            b.blade(a, c, w, 2, bend)
+            let thin = 0.36 * w * glow
+            if rich && thin > 0.3 { b.blade(a, c, thin, core, bend) }
+        }
+
+        // A luminous body with a fixed highlight, so it reads as a sphere.
+        func bead(_ p: CGPoint, _ radius: CGFloat, _ glint: Int) {
+            let r = min(4, radius)
+            guard r > 0.25 else { return }
+            if r <= 1.05 { b.dot(p, 2.65 * r, 0) }
+            b.dot(p, r, 2)
+            let shine = min(0.4 * r, 0.9 * (r - 1.25))
+            guard rich, shine > 0.3 else { return }
+            let lit = 0.3 * r * b.weight
+            b.dot(CGPoint(x: p.x - lit, y: p.y - lit), shine, glint)
+        }
+
+        // Half of a line: from the body riding it out to the rim, along the
+        // level set whose apex sits at k of the span. Returns the body's place.
+        func arm(_ radius: CGFloat, _ angle: CGFloat, axis: CGFloat, side: CGFloat,
+                 k: CGFloat, z: CGFloat, width: CGFloat, core: Int,
+                 glow: CGFloat, sway: CGFloat) -> (p: CGPoint, s: CGFloat) {
+            let reach = span * k
+            let wide = acos(min(1, pow(k, fold))) / fold
+            let inner = max(radius - hole, reach)
+            let midR = 0.5 * (inner + span)
+            let midA = acos(min(1, pow(reach / midR, fold))) / fold
+            let e = place(radius, angle, z)
+            let m = place(hole + midR, axis + side * midA, z)
+            let f = place(hole + span, axis + side * wide, z)
+            strand(e.p, m.p, f.p, width * m.s * m.s, side * sway, core, glow)
+            return e
+        }
+
+        // The bow across the apex. It hides the tapered roots of both arms
+        // and thins to nothing as the line is stretched toward the eye.
+        func crown(_ axis: CGFloat, _ centre: CGFloat, _ wide: CGFloat, _ reach: CGFloat,
+                   _ z: CGFloat, _ width: CGFloat, _ core: Int, _ glow: CGFloat) {
+            guard rich, width > 0.2 else { return }
+            let lo = (centre - 0.3) * wide
+            let at = centre * wide
+            let hi = (centre + 0.3) * wide
+            let root = 1 / fold
+            let a = place(hole + reach / pow(cos(fold * lo), root), axis + lo, z)
+            let m = place(hole + reach / pow(cos(fold * at), root), axis + at, z)
+            let c = place(hole + reach / pow(cos(fold * hi), root), axis + hi, z)
+            strand(a.p, m.p, c.p, width * m.s * m.s, 0, core, glow)
+        }
+
+        // Step 1. The line arrives from behind the plane and slows as it
+        // tightens. Below 38% of the span its body starts to pull apart.
+        func inflow(_ axis: CGFloat, _ mass: CGFloat, _ x: CGFloat, _ gate: CGFloat, _ breath: CGFloat) {
+            let k = pow(1 - x, 1.45)
+            let z = -pow(k, 1.5)
+            let wide = acos(min(1, pow(k, fold))) / fold
+            let part = 0.25 * FableSling.ease(1 - k / 0.38)
+            let off = part * wide
+            let reach = span * k
+            let edge = hole + reach / pow(cos(fold * off), 1 / fold)
+            let width = 0.85 * line * gate
+            let sway = breath * k
+            let left = arm(edge, axis - off, axis: axis, side: -1, k: k, z: z,
+                           width: width, core: 1, glow: 1, sway: sway)
+            let right = arm(edge, axis + off, axis: axis, side: 1, k: k, z: z,
+                            width: width, core: 1, glow: 1, sway: sway)
+            crown(axis, 0, wide, reach, z, width * FableSling.ease(k / 0.2), 1, 1)
+            let grown = body * mass * gate * FableSling.ease(x / 0.22)
+            if part < 0.012 {
+                bead(left.p, grown * left.s, 1)
+                return
+            }
+            let split = grown * (1 - 0.88 * part)
+            bead(left.p, split * left.s, 1)
+            bead(right.p, split * right.s, 1)
+        }
+
+        // Step 2. The broken ends leave from rest and accelerate round the
+        // rim, crossing their own spoke on the way to the next sector.
+        func transit(_ axis: CGFloat, _ mass: CGFloat, _ u: CGFloat, _ gate: CGFloat) {
+            let off = half * (0.25 + 1.5 * pow(u, 1.6))
+            let rim = hole + 0.05 * span * sin(CGFloat.pi * u)
+            let width = 0.85 * line * gate
+            let left = arm(rim, axis - off, axis: axis, side: -1, k: 0, z: 0,
+                           width: width, core: 1, glow: 1 - u, sway: 0)
+            let right = arm(rim, axis + off, axis: axis, side: 1, k: 0, z: 0,
+                            width: width, core: 1, glow: 1 - u, sway: 0)
+            let size = 0.78 * body * mass * gate
+            bead(left.p, size * left.s, 1)
+            bead(right.p, size * right.s, 1)
+        }
+
+        // Steps 3 and 4. Halves from two parents collide on this axis, fuse
+        // and ride the rejoined line outward and toward the viewer.
+        func outflow(_ axis: CGFloat, _ massA: CGFloat, _ massB: CGFloat, _ y: CGFloat,
+                     _ gate: CGFloat, _ key: Int) {
+            let coast = 1 - y
+            let k = 0.5 * y + 0.5 * (1 - coast * coast * coast)
+            let z = pow(k, 1.5)
+            let wide = acos(min(1, pow(k, fold))) / fold
+            let part = 0.25 * (1 - FableSling.ease(k / 0.16))
+            // The heavier parent pushes the fused body toward the lighter one.
+            let veer = 0.4 * (massA - massB) * FableSling.ease(k / 0.5)
+            let offA = (veer - part) * wide
+            let offB = (veer + part) * wide
+            let reach = span * k
+            let edgeA = hole + reach / pow(cos(fold * offA), 1 / fold)
+            let edgeB = hole + reach / pow(cos(fold * offB), 1 / fold)
+            let width = line * gate * (0.85 + 0.5 * FableSling.ease(y / 0.15))
+            let glow = FableSling.ease(y / 0.12)
+            let ring = twang * exp(-5.5 * y) * sin(36 * y) * FableSling.ease(y / 0.05)
+            let a = arm(edgeA, axis + offA, axis: axis, side: -1, k: k, z: z,
+                        width: width, core: 3, glow: glow, sway: ring)
+            let c = arm(edgeB, axis + offB, axis: axis, side: 1, k: k, z: z,
+                        width: width, core: 3, glow: glow, sway: ring)
+            crown(axis, veer, wide, reach, z, width * FableSling.ease(k / 0.2), 3, glow)
+            if part > 0.012 {
+                bead(a.p, 0.78 * body * massA * gate * a.s, 1)
+                bead(c.p, 0.78 * body * massB * gate * c.s, 1)
+            } else {
+                let heavy = 0.78 * max(massA, massB)
+                let swell = FableSling.ease((k - 0.16) / 0.25)
+                let fused = heavy + (0.6 * (massA + massB) - heavy) * swell
+                let fade = 1 - FableSling.ease((y - 0.74) / 0.26)
+                bead(a.p, body * fused * gate * fade * a.s, 5)
+            }
+            guard rich else { return }
+
+            // The flash marks the moment of contact.
+            let burst = FableSling.ease(y / 0.07) * (1 - FableSling.ease((y - 0.07) / 0.2))
+            if burst > 0.08 {
+                let hit = place(hole + reach, axis + veer * wide, z)
+                b.dot(hit.p, min(4, 1.35 * body * gate * burst), 5)
+            }
+
+            // Sparks outrun the fused body and cross the rim to feed the stream.
+            let v = (y - 0.07) / 0.78
+            guard v > 0, v < 1 else { return }
+            let alive = FableSling.ease(v / 0.16) * (1 - FableSling.ease((v - 0.5) / 0.5))
+            guard alive > 0.12 else { return }
+            let fly = 1 - (1 - v) * (1 - v)
+            for i in 0..<2 {
+                let pick = b.random(key &* 3 &+ i &+ 300)
+                let lane: CGFloat = i == 0 ? -0.22 : 0.22
+                let fan = ((pick - 0.5) * 1.3 + lane) * half
+                let angle = axis + fan * (0.3 + 0.7 * v)
+                let head = 0.1 + (0.86 + 0.12 * pick) * fly
+                let tail = max(0, head - (0.06 + 0.12 * (1 - v)) * streak)
+                let front = place(hole + span * head, angle, min(1.1, pow(head, 1.5)))
+                let back = place(hole + span * tail, angle, min(1.1, pow(tail, 1.5)))
+                bead(front.p, spark * gate * alive * front.s, 5)
+                b.blade(back.p, front.p, min(4, 0.6 * spark * alive * front.s), 3)
+            }
+        }
     }
 }

@@ -181,11 +181,11 @@ export const stories = {
     ["Scroll while you record and both colours share the same light.", "hold", "light"],
   ],
   'relative-brake': [
-    ["First, turn on Ease back to slow down. Then hold the mouse button over a page.", "hold", "still"],
+    ["Use Latest with Ease back to slow down on. Hold the mouse button over a page.", "hold", "still"],
     ["Move down. The Wand remembers the speed of that stroke.", "flick", "flick"],
-    ["Ease back up more slowly. The page keeps moving down, but it slows.", "scroll", "scroll"],
-    ["Pause if you want. Even now, the speed to match is the one you started with.", "hold", "scroll"],
-    ["Speed up towards your first stroke’s pace. The page turns sooner and scrolls up.", "reverse", "scroll"],
+    ["Move back up at about the same speed. The page slows down.", "scroll", "scroll"],
+    ["Ease off. You don’t need to stop your hand completely.", "hold", "scroll"],
+    ["Flick up again. The page turns even if this flick is slower than the first one.", "reverse", "scroll"],
     ["Let go. Your next scroll can start either way.", "release", "still"],
   ],
   'better-taps': [
@@ -213,7 +213,7 @@ export const stories = {
     ['Flick down to scroll quickly.', 'flick', 'flick'],
     ['Ease back up to slow the page, even after a pause.', 'scroll', 'scroll'],
     ['Hold still to keep the lower speed.', 'hold', 'scroll'],
-    ['Match your starting speed to reverse, or flick firmly if matching is off.', 'reverse', 'scroll'],
+    ['Flick up again to scroll back up the page.', 'reverse', 'scroll'],
     ['Release to stop.', 'release', 'still'],
   ],
   'direct-scroll': [

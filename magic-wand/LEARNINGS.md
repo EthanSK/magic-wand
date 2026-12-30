@@ -1,5 +1,13 @@
 # Verified lessons
 
+## 2026-12-30 — Test a rough circle after a sharp turn
+
+A hook on the way into a circle can count as the first turn of a spell.
+Replay the approach and the circle together, then make sure deliberate
+changes of direction can still start a spell. When adding scenes, compare
+the old sequence with fixed seeds. Adding a case to the scene list can
+change which scene an earlier version picks for the same movement.
+
 ## 2026-12-29 — Test the return stroke at the scroll wheel
 
 A return at about the same speed can mean stop. Check both signs at

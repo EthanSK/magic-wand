@@ -308,7 +308,7 @@ const experiments={
   "pulse-speed":"Rest your thumb on the pad, then move the pointer faster. Blue gets brighter. Open the HUD to see green. Record a few words to see red change with your voice.",
   "better-taps":"Lift between taps. The pointer centres as soon as you lift the second time. Two short aiming touches can do this by accident.",
   "relative-brake":"Flick down. Move back up just as fast to slow the page. Ease off and flick up again to reverse.",
-  'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. With Reverse gradually or quickly on, keep easing back to turn slowly or match your starting speed to turn quickly. Otherwise flick back firmly. A sideways swipe still goes to the app.',
+  'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. With Reverse gradually or quickly on Latest, keep easing back to turn slowly. For a quick turn, ease off and flick up again. Otherwise flick back firmly. A sideways swipe still goes to the app.',
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
   'native-curve':'Flick twice in the same direction. The second boost builds over 80 ms. Pause your hand, then move slowly the same way to slow down. Turn this off for the whole boost at once.',
   'op1-aim':'Tap a small target and check the distance in the pop-up. This measures movement without correcting it. Turn it off to stop measuring.',
@@ -346,11 +346,15 @@ const accessibility={
   'scroll':'When you hold the mouse button, the Wand checks what is under the pointer to choose a drag or scroll.',
   'drag':'Checks controls and scroll areas when you press. Once a drag starts, it follows ordinary pointer movement.'
 };
-// An old saved order already contains this card. Bring the new brake
-// to the top once, then respect the next order chosen in Debug.
+// Bring back an updated Magic Trail once. Preserve the order of the
+// other cards, including a brake already moved after its last revision.
+export function savePins(order){
+  return {order,trail:updatedAt.get('pointer-trail').time};
+}
 export function restorePins(saved){
-  if(Array.isArray(saved))return saved.filter(id=>id!=='relative-brake');
-  return Array.isArray(saved?.order)?saved.order:[];
+  const order=Array.isArray(saved)?saved.filter(id=>id!=='relative-brake'):saved?.order;
+  if(!Array.isArray(order))return [];
+  return saved?.trail===updatedAt.get('pointer-trail').time?order:order.filter(id=>id!=='pointer-trail');
 }
 const revisedPins=new Set(['relative-brake','header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
 // Keep only visible IDs, once each. New pins keep their default slots.
@@ -375,6 +379,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798589280,'pointer-trail','Echo Bells and Snapline Sling join the six earlier scenes. A sharp turn into a rough circle is less likely to start a spell. Choose V20 for the previous response.'],
   [1798587500,'relative-brake','A return at about the same speed slows the page. Ease off and flick again to turn. V3 turns sooner on a single return.'],
   [1798584726,'pointer-trail','A pair of small brackets closes around the pointer when a drag starts. Extra blue waves appear a little later. Choose V19 for the previous response.'],
   [1798584364,'pointer-trail','Change direction several times to cast. Circles keep a spell going once it starts. Choose V18 to cast on the third circle.'],
@@ -584,6 +589,7 @@ const decisionHistory=Object.freeze({
   'free-aim':['27 Dec 2026 · Tiny movements were stopping mid-turn. Once you start moving, less motion keeps the pointer going.','26 Dec 2026 · A slow curve could stop partway through. You wanted fine aim to follow your hand around the bend.', "26 Dec 2026 · On for trials. You wanted to steer around a small target without adding back movement in the old direction."],
   'move-hud':['29 Dec 2026 · Drag a card straight away. Reset the HUD on one screen without moving it on the others.', '26 Dec 2026 · Holding a card could scroll instead. You wanted both the first and second press to let you move it.', "25 Dec 2026 · On. Drag the menu out of the way and double-click to reset it."],
   'pointer-trail':[
+    '30 Dec 2026 · You wanted more variety as you cast and a clear view when you circle something to point it out. V21 adds two scenes and recognises a rough circle even after a sharp turn.',
     '29 Dec 2026 · You wanted to see when a drag starts, even before you move. The brackets keep that separate from a double click. You also wanted less blue over text when underlining.',
     changeOfMind('29 Dec 2026 · Three circles around one spot used to start a spell.',
       '29 Dec 2026 · You wanted to circle something as long as you like while explaining it. Now a wandering stroke starts a spell. After that, shrinking or widening circles keep it going.'),
@@ -942,7 +948,7 @@ export const FEATURE_PROCESSING_PATHS = {
   "freeAimCorrections":"With Holding still detection on, start moving and trace a slow curve. A smaller movement keeps the pointer going once you start. You can turn back without returning to the original direction. If the pointer moves when you hold still, try the previous version.",
   "slowAimRecovery":"Holding still detection can mistake the first part of a slow move for shake. Turn this on to add back up to 8 points as you keep moving in that direction. Leave it off for small corrections near a target. Holding still detection can still filter sideways shake either way. Turning this on switches off Fine aim in any direction.",
   "movableHUD":"Press a card and drag straight away with the Wand or mouse. Each screen remembers its own position. Double-click without moving to reset just that screen on release. Off lets clicks pass through to the app behind it.",
-  "pointerTrail":"Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves come in a little later so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. Keep changing direction to cast a spell, even slowly. Circling alone leaves the page clear. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. With Realivy mode on, fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. With Realivy mode on, a sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
+  "pointerTrail":"Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves come in a little later so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. Keep changing direction to cast a spell, even slowly. Circling alone leaves the page clear. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Keep moving to see eight scenes in a changing order. Watch rings of light meet in Echo Bells and swing past the pointer in Snapline Sling. Choose V20 for six scenes and the earlier response to rough circles. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. With Realivy mode on, fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. With Realivy mode on, a sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
   "relativeScrollBrake": "On by default when Ease back to slow down is on. On Latest, move back at the same speed or a little faster to brake. To reverse, flick back much faster than your first stroke. Or brake, ease your hand and flick again. That second flick can be slower than your first stroke. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
@@ -1091,10 +1097,10 @@ export function receiverFeatures(actions,ageMs=0){
       !direct&&directControls.includes(id)?'Turn off Pointer filtering to use the direct pointer controls.':
       pausedArt?'Turn on Power Mode at the top of Settings to see this effect. Your choice here stays the same.':
       id==='calm-hud'&&inactive?sceneReason:
-      id==='recording-preview'&&inactive?'Turn on Magic Trail and choose Latest or V9 to V19.':
+      id==='recording-preview'&&inactive?'Turn on Magic Trail and choose V9 or later.':
       id==='bedtime-trail'&&inactive?(noTrail?'Turn on Magic Trail.':'Set your bedtime and wake-up time in Agent Flow Settings.'):
-      id==='spell-stats'&&inactive?'Turn on Magic Trail and choose Latest or V9 to V19 to cast spells.':
-      ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose Latest or V10 to V19.':
+      id==='spell-stats'&&inactive?'Turn on Magic Trail and choose V9 or later to cast spells.':
+      ['cinematic-spells','nature-trail','trail-transitions'].includes(id)&&inactive?'Turn on Magic Trail and choose V10 or later.':
       id==='landing-aim'&&inactive?(facts.pointerFiltering||control.values?.pointerFiltering?'Turn off Pointer filtering to use the direct pointer controls.':'Turn on Speed response first.'):
       id==='desk-calibration'&&inactive?control.unavailable?.[setting]||'Waiting for calibration controls from the Wand.':
       id==='flick'&&inactive?'Flick scrolling needs Control V1. This Wand uses V'+facts.controlVersion+'.':
@@ -1160,7 +1166,7 @@ export function receiverFeatures(actions,ageMs=0){
   const trailPreview=facts?.settings?.values?.pointerTrailVersion||0;
   const noTrail=!sense||facts?.settings?.values?.pointerTrail!==true;
   const noStoryOptions=noTrail||(trailPreview!==0&&trailPreview<10);
-  const sceneReason=noStoryOptions?'Turn on Magic Trail and choose Latest or V10 to V19.':
+  const sceneReason=noStoryOptions?'Turn on Magic Trail and choose V10 or later.':
     facts?.settings?.values?.natureTrail!==true?'Turn on Realivy mode to see the Home pictures.':
     facts?.hudPicturesEnabled===false?'In Settings, raise the HUD trail intensity above Off.':
     facts?.supportsCalmHUDScenes!==true?'Open Agentic Mouse build 548 or later to see the close-ups.':null;
@@ -1283,6 +1289,7 @@ export function receiverFeatures(actions,ageMs=0){
         value===2?'Match the first stroke to reverse quickly. A gentle return moves through a stop sooner than in V1.':
         'Match the first stroke to reverse quickly. A gentle return takes longer to move through a stop.';
       row.processingPath=choice+' · '+rule+' '+row.processingPath;
+      row.experiment='Try one return at the speed of your first stroke. '+rule;
     }
     if(row.id==='flow-circling'&&value===3){
       row.processingPath='V3 takes the first clear loop, even around a tiny target. You can also sweep along a line with the HUD open during an Agent Flow recording. '+row.processingPath;
@@ -1296,7 +1303,8 @@ export function receiverFeatures(actions,ageMs=0){
       row.processingPath='V1 needs about two and a half matching loops while the mic is recording in Agent Flow. '+row.processingPath;
       row.experiment='While recording, circle a word three times with the Wand. Choose Latest to try a shorter gesture.';
     }
-    if(row.id==='pointer-trail'&&value===19)row.processingPath='V19 keeps the earlier blue waves. A second press with your thumb on the pad can start a drag without the brackets. '+row.processingPath;
+    if(row.id==='pointer-trail'&&value===20)row.processingPath='V20 keeps the six earlier scenes, drag brackets and quieter blue waves. A sharp turn into a rough circle can start a spell more easily. Choose Latest for Echo Bells and Snapline Sling. '+row.processingPath;
+    if(row.id==='pointer-trail'&&value===19)row.processingPath='V19 keeps the six earlier scenes and the earlier blue waves. A second press with your thumb on the pad can start a drag without the brackets. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===18)row.processingPath='V18 keeps the glint on touch and casts on the third circle. Choose Latest to cast with a wandering stroke. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===17)row.processingPath='V17 keeps the touch response while recording. The blue glint and leaf twitch need V18 or Latest. '+row.processingPath;
     if(row.id==='pointer-trail'&&value===16)row.processingPath='V16 keeps circles clear. Quick changes of direction cast spells. Sharp turns send out loops of fire or falling leaves. '+row.processingPath;

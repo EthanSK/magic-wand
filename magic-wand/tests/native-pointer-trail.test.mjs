@@ -14,6 +14,8 @@ test('fast sweeps, clicks, drag and scroll light up offscreen and leave precisio
  assert.doesNotMatch(file+controller,/AXUIElementCreateSystemWide\(/);
  assert.match(controller,/WandProbeWindow.inspect\(at:point,on:holdTargetQueue/);
  const settings=readFileSync(new URL('../receiver/Sources/WandSettings.swift',import.meta.url),'utf8');
+ assert.match(controller,/mix\.configureRoamingTrail\(version: preview\)/);
+ assert.match(file,/orbitEffects\.draw\([^\n]*expanded:mix\.expandedOrbit\)/);
  const spellArt=['WandOrbitEffects','WandCosmos','WandIvy','WandTrailLab','WandTrailTester'].map(name=>readFileSync(new URL('../receiver/Sources/'+name+'.swift',import.meta.url),'utf8')).join('\n');
  const worlds=readFileSync(new URL('../receiver/Sources/WandElementalSpells.swift',import.meta.url),'utf8');
  const capture=readFileSync(new URL('../receiver/Sources/WandCircling.swift',import.meta.url),'utf8');
@@ -2133,11 +2135,54 @@ extension WandPaintedLight {
 }
 for hz in [60,120] { WandPaintedLight.testSubjectSwitches(hz) }
 
+extension WandPaintedLight {
+    static func testHookBeforeCircle(_ hz: Int, hook: Bool, hand: CGFloat) {
+        let dt = 1 / CGFloat(hz)
+        let brush = currentTrail(.electricity)
+        brush.mix.roaming = true
+        brush.mix.expandedOrbit = true
+        let period: CGFloat = 1.5, rough: CGFloat = 9, radius: CGFloat = 60
+        func erratic(_ t:CGFloat) -> CGPoint {
+            let x=115*cos(6*t)+24*sin(15*t), y=83*sin(9.7*t)+13*cos(17*t)
+            return CGPoint(x:x,y:350+y)
+        }
+        let steps = Int(0.7*CGFloat(hz))
+        var base = CGPoint.zero
+        for i in 0...steps {
+            let t = CGFloat(i)*dt
+            base = hook ? CGPoint(x:-500+500*min(1,t/0.55),y:350+60*max(0,(t-0.55)/0.15)) : erratic(t)
+            brush.eightStep(base,dt,start:i==0)
+        }
+        let periodCount = Int((5*period)*CGFloat(hz))
+        for i in 1...periodCount {
+            let a = CGFloat(i)*dt*CGFloat.pi*2/period*hand
+            let r = radius+rough*sin(7*a)+0.6*rough*sin(4*a)
+            let p = CGPoint(x:base.x+r*cos(a)-radius, y:base.y+r*sin(a))
+            brush.eightStep(p,dt)
+            precondition(brush.journey == nil, "a hook before a loose outline must leave its subject visible")
+        }
+        let p0 = erratic(0)
+        for i in 1...hz*8 {
+            let p = erratic(CGFloat(i)*dt)
+            brush.eightStep(CGPoint(x:p.x+base.x-p0.x, y:p.y+base.y-p0.y),dt)
+            if brush.journey != nil { return }
+        }
+        preconditionFailure("a later erratic flourish should light a spell")
+    }
+}
+for hz in [30, 60, 120, 240] {
+    for hook in [true, false] {
+        for hand: CGFloat in [1, -1] {
+            WandPaintedLight.testHookBeforeCircle(hz, hook: hook, hand: hand)
+        }
+    }
+}
+
 // V19. Repeated circles can highlight a subject, then carry a world
 // that was already lit by an irregular stroke, even when its size changes.
 extension WandPaintedLight {
     func testRoaming(_ hz:Int, mode:WandTrailElement, scale:CGFloat) {
-        mix.roaming = true; mix.cinematicSpells = true; mix.openSky = true
+        mix.configureRoamingTrail(version:0); mix.cinematicSpells = true; mix.openSky = true
         let dt = 1/CGFloat(hz)
         for i in 0...hz*6 {
             let t=CGFloat(i)*dt, a=t*CGFloat.pi*4
@@ -2177,6 +2222,56 @@ for hz in [60,120] {
     for mode in [WandTrailElement.electricity,.nature,.fire] {
         for factor:CGFloat in [2.35,0.43] {
             WandPaintedLight.currentTrail(mode).testRoaming(hz,mode:mode,scale:factor)
+        }
+    }
+}
+
+// A sustained cast visits the entire catalogue before beginning a new order.
+// Check the actual badge at full weight and both sides of every pass boundary.
+do {
+    let credits = [
+        "Helix jet":"GPT Astra", "Star garden":"GPT Astra",
+        "Ion crown":"GPT Astra", "Glass tide":"GPT Astra",
+        "Braided Warp Loom":"Gemini Neon", "Tidal Prism Wake":"Gemini Neon",
+        "Echo Bells":"Claude Opus", "Snapline Sling":"Claude Fable"
+    ]
+    // Seed zero through three full passes, including the legacy direction flip.
+    let original = ["Helix jet","Braided Warp Loom","Star garden","Tidal Prism Wake","Ion crown","Glass tide"]
+    let order = [1,0,5,4,3,2,3,2,1,0,5,4,5,0,1,2,3,4]
+    var mix = WandTrailMix()
+    for version in [0,19,20,18,0] {
+        mix.configureRoamingTrail(version:version)
+        precondition(mix.roaming == (version != 18))
+        precondition(mix.dragCue == (version == 0 || version == 20))
+        precondition(mix.expandedOrbit == (version == 0))
+        guard version == 19 || version == 20 else { continue }
+        var orbit = WandOrbitEffects()
+        for (page, slot) in order.enumerated() {
+            let t = CGFloat(page*8 + 3)
+            let ink = WandSpellCanvas(fit:.identity,minor:96,progress:t,time:t,direction:1,
+                seed:0,thread:[],pointer:CGPoint(x:70,y:40),
+                display:CGRect(x:-500,y:-400,width:1000,height:800),ending:0,intensity:0.8,simple:false)
+            let badge = orbit.draw(ink,mode:.fire,desktop:ink.display,expanded:mix.expandedOrbit)
+            precondition(badge.name == original[slot] && badge.author == credits[badge.name])
+        }
+    }
+    for seed in [0,329,65535] {
+        var orbit = WandOrbitEffects()
+        var previous = [String]()
+        for pass in 0..<4 {
+            var names = [String]()
+            for slot in 0..<credits.count {
+                let t = CGFloat((pass*credits.count + slot)*8 + 3)
+                let ink = WandSpellCanvas(fit:.identity,minor:96,progress:t,time:t,direction:1,
+                    seed:seed,thread:[],pointer:CGPoint(x:70,y:40),
+                    display:CGRect(x:-500,y:-400,width:1000,height:800),ending:0,intensity:0.8,simple:false)
+                let badge = orbit.draw(ink,mode:.fire,desktop:ink.display,expanded:mix.expandedOrbit)
+                precondition(credits[badge.name] == badge.author)
+                names.append(badge.name)
+            }
+            precondition(Set(names) == Set(credits.keys))
+            precondition(names != previous && names.first != previous.last)
+            previous = names
         }
     }
 }

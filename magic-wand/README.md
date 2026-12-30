@@ -199,6 +199,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.133 (344) · Two new scenes join Magic Trail. Echo Bells builds bells from rings of light. Snapline Sling stretches lines until they snap and throw sparks. A sharp turn into a rough circle is less likely to start a spell. Choose V20 for the earlier six scenes.
 - Receiver 1.3.132 (343) · Move back at about the same speed to slow the page. Ease off and flick again to reverse, or reverse in one much faster flick. Circle separate items in opposite directions without casting a spell.
 - Receiver 1.3.131 (342) · Turn off Power Mode in Settings or Debug to pause Wand animations. Change direction several times to cast a spell, then keep it moving across screens. Brackets show when a drag starts. HUD close-ups show one detail behind each Home label with Realivy mode and Agentic Mouse build 548 or later.
 - Receiver 1.3.130 (341) · Circle a subject and go a little past the start for an Agent Flow screenshot. Make two turns around a small word or icon. A wider loop can now include both edges.
@@ -445,7 +446,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.132 (343) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 29 December 2026.
+Receiver 1.3.133 (344) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 29 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

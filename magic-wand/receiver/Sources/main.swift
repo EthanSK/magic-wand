@@ -1054,8 +1054,7 @@ final class WandReceiver: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
         mix.keepChapter = preview == 0 || preview >= 16
         mix.loopCasting = preview == 0 || preview >= 17
         mix.touchGlint = preview == 0 || preview >= 18
-        mix.roaming = preview == 0 || preview >= 19
-        mix.dragCue = preview == 0
+        mix.configureRoamingTrail(version: preview)
         let film = settings.sessionNumber(.cinematicVersion, otherwise:0)
         mix.living = mix.freshTrail && (film == 0 || film == 2 || film == 3)
         mix.changingWorlds = mix.touchFlame && (film == 0 || film == 3)

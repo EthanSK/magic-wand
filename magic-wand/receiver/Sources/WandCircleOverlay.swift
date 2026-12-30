@@ -4124,7 +4124,7 @@ fileprivate final class WandPaintedLight {
             if stories {
                 castTravel += step
                 if freestyle && !now && zeal > 0 {
-                    if mix.roaming { scatter.steer(p, step:step) }
+                    if mix.roaming { scatter.steer(p, step:step, allowRough:mix.expandedOrbit) }
                     else { scatter.add(p, step:step) }
                     if mix.loopCasting && !previewOnly {
                         if !mix.roaming { circuit(p, step: step) }
@@ -4573,8 +4573,12 @@ fileprivate final class WandPaintedLight {
         // counterclockwise between them. Don't add these turns together. A
         // local circuit closes after going around its own centre, whatever
         // the bounding box of the whole presentation looks like.
-        func justPointedOut(_ tip: CGPoint) -> Bool {
-            guard arc.count >= 10 else { return false }
+        enum Outline { case none, approaching, complete }
+        var outline = Outline.none
+
+        func subjectOutline(_ tip: CGPoint, allowRough: Bool) -> Outline {
+            guard arc.count >= 10 else { return .none }
+            var result = Outline.none
             var lowX=tip.x, highX=tip.x, lowY=tip.y, highY=tip.y
             var length: CGFloat = 0, next = tip, longest: CGFloat = 0
             circuit: for start in stride(from:arc.count-2, through:0, by:-1) {
@@ -4585,7 +4589,9 @@ fileprivate final class WandPaintedLight {
                 lowY = min(lowY,p.y); highY = max(highY,p.y)
                 let span = max(highX-lowX,highY-lowY)
                 guard arc.count-start >= 10, span > 49, longest < 0.36*span,
-                      length > 2*span, length < 4.4*span, hypot(p.x-tip.x,p.y-tip.y) < 0.32*span else { continue }
+                      length > 2*span, length < (allowRough ? 4.55 : 4.4)*span else { continue }
+                var close = hypot(p.x-tip.x,p.y-tip.y) < 0.32*span
+                guard close || allowRough else { continue }
                 let x = (lowX+highX)/2, y = (lowY+highY)/2
                 var advance: CGFloat = 0, travel: CGFloat = 0
                 var ax = p.x-x, ay = p.y-y
@@ -4594,18 +4600,25 @@ fileprivate final class WandPaintedLight {
                 for point in arc[(start+1)...] {
                     let bx = point.x-x, by = point.y-y
                     let radial = hypot(bx/rx,by/ry)
-                    guard radial>=0.78, radial<=1.21 else { continue circuit }
+                    guard radial >= 0.56, radial <= 1.31 else { continue circuit }
+                    close = close && radial >= 0.78 && radial <= 1.21
+                    guard close || allowRough else { continue circuit }
                     let step = atan2(ax*by-ay*bx,ax*bx+ay*by)
                     advance += step; travel += abs(step)
                     ax=bx; ay=by
                 }
-                if abs(advance)>5 && abs(advance)>0.90*travel { return true }
+                guard abs(advance) > 0.90*travel, abs(advance) > 5 else { continue }
+                // After a quick hook, a rough loop can finish charging before
+                // its ends meet. Keep that subject readable. A loose arc alone
+                // mustn't erase the charge of an irregular, unfinished cast.
+                if close || abs(advance) > 7.05 { return .complete }
+                result = .approaching
             }
-            return false
+            return result
         }
         var lastCorner = -CGFloat.infinity
 
-        mutating func steer(_ p: CGPoint, step: CGFloat) {
+        mutating func steer(_ p: CGPoint, step: CGFloat, allowRough: Bool) {
             guard step <= 380 else { self = Self(); return }
             last = time
             distance += step
@@ -4620,7 +4633,9 @@ fileprivate final class WandPaintedLight {
             if !lit {
                 arc.append(p)
                 if arc.count>72 { arc.removeFirst() }
-                if justPointedOut(p) {
+                outline = subjectOutline(p, allowRough: allowRough)
+                if outline == .complete {
+                    outline = .none
                     bends.removeAll(keepingCapacity:true)
                     duration=0; steering=0; lastCorner = -.infinity
                     arc.removeAll(keepingCapacity:true)
@@ -4685,7 +4700,10 @@ fileprivate final class WandPaintedLight {
             }
             // Frame intervals with no actual movement never pay for a chapter.
             duration += min(0.09,dt+idle)
-            if duration >= 1.35 && distance > 280 { lit = true }
+            if duration >= 1.35 && distance > 280 {
+                if outline == .approaching { duration = 1.35 }
+                else { lit = true }
+            }
         }
         var idle: CGFloat = 0
 
@@ -7625,7 +7643,7 @@ private extension WandPaintedLight {
             // one path simulation in desktop points; each clips its own part.
             guard mix.cinematicSpells else { return }
             let desktop = screens.reduce(CGRect.null) { $0.union($1.rect) }
-            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop)
+            let effect = orbitEffects.draw(ink,mode:sky.mode,desktop:desktop,expanded:mix.expandedOrbit)
             image.sky = WandLightStreams.Sky(opacity:Float(sky.fade),mode:sky.mode,canvas:ink,effect:effect)
             return
         }

@@ -14,6 +14,14 @@ print(json.dumps(sorted(bridge.feature_video_routes({name:pathlib.Path(name).rea
   assert.deepEqual(routes,Object.keys(stories).flatMap(id=>['mp4','vtt'].map(ext=>'/api/feature-videos/'+id+'.'+ext)).sort());
 });
 
+test('the two braking demonstrations teach easing off before a second flick on Latest',()=>{
+  for(const id of ['relative-brake','scroll-brake']){
+    const frames=stories[id];
+    assert.match(frames.find(([,action])=>action==='reverse')[0],/flick up again/i);
+    assert.doesNotMatch(frames.map(([words])=>words).join(' '),/match your starting speed|speed to match/i);
+  }
+});
+
 test('opening a film replaces the animation and closing it releases sound, tracks and media',t=>{
   const videos=[],frames=new Set(),elements=new Map(),channels=[];
   const listeners={};

@@ -20,6 +20,16 @@ struct WandTrailMix: Equatable {
     var length = 100
     // Receiver options and the selected version stay outside the six preset channels.
     var touchGlint = false, roaming = false, openSky = false, dragCue = false
+    var expandedOrbit = false
+
+    // Keep the six scenes when comparing earlier trails. V20 also keeps
+    // the drag brackets and quieter waves Ethan uses while underlining.
+    mutating func configureRoamingTrail(version: Int) {
+        roaming = version == 0 || version >= 19
+        dragCue = version == 0 || version >= 20
+        expandedOrbit = version == 0 || version >= 21
+    }
+
     var fallingIvy = false, prominences = false, wildlife = false, keepChapter = false
     var loopCasting = false, wildCasting = false, touchFlame = false, changingWorlds = false
     var elementScroll = false, windFlame = false, freshTrail = false, living = false
@@ -123,7 +133,7 @@ enum WandSetting: String, CaseIterable {
         .activityVersion: (.activityPulses, ["Scroll and voice pulses", "Movement, HUD and voice level", "Dim red in quiet moments"]),
         .touchLightVersion: (.touchLight, ["Blue touch", "Green touch", "Cyan touch", "Dim and bright blue"]),
         .cinematicVersion: (.cinematicSpells, ["The first universe", "Beyond the white room", "Changing worlds", "Safari at sunset"]),
-        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves"]),
+        .pointerTrailVersion: (.pointerTrail, ["Single streak", "Streams and bursts of light", "Anchored trails and recording embers", "Circles, lava and scroll limits", "Expanding circle trails", "Lift for flames", "Elemental trails", "Highlight selections", "Circle spells", "Double and triple clicks", "Figure eights and longer spells", "Fire bends with movement", "Forked lightning and a smaller flame", "Clear circles and wild spells", "A spark on touch", "Solar flares on turns", "Loop spells and forked lightning", "A glint on touch", "Spells across screens", "Drag start and calmer blue waves", "Echo Bells and Snapline Sling"]),
         .circlingVersion: (.agentFlowCircling, ["Two and a half loops", "First clear loop", "Circles and repeated sweeps", "Whole subject"]),
         .rainbowVersion: (.rainbowScreenshot, ["Colour by point count", "Colour by distance"]),
     ]

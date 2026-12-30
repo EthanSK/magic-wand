@@ -36,6 +36,17 @@ signed rates in board axes. The arrow points along the offset subtracted from
 the raw gyro readings. Its length is normalised. Zero view resets only the
 illustration. The chart and the calibration stay unchanged.
 
+**Magic Trail V21** adds Echo Bells and Snapline Sling. Leave Magic Trail
+and Cinematic spells on Latest and keep changing direction to cast.
+A sharp turn followed by a rough circle is less likely to start a spell
+while you point something out. Once the spell starts, keep moving to see
+all eight scenes. The order changes on each pass. The extra scenes work
+with the blue pointer, recording fire and the green HUD trail.
+
+V20 keeps six scenes, the earlier response to rough circles, drag brackets
+and quieter blue waves. V19 keeps those six scenes with the earlier blue
+waves and no brackets. These choices leave screenshot gestures unchanged.
+
 **Magic Trail** keeps the recording flame at the foot of the pointer so
 you can read nearby text. It bends away from fast movement in any direction.
 Touch the Wand pad to aim. The fresh end of the blue trail crackles briefly.
