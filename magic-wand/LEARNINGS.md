@@ -680,6 +680,17 @@ them clear. Also read the extrusion speeds in the final program. Studio's
 partial overhang settings allowed 50 mm/s on some walls despite a slower
 wall setting. The R146 check covers both the initial and reopened slices.
 
+Self-improved — 2026-12-30. A combined plate can include a broad stable
+mount and a separate ball sleeve with no brim. The first R146 sleeve
+released from its 11 mm flat while the mount stayed upright. Check the
+ball separately, including rim contact, width, clearance and how it peels
+off. Inspect the exported infill paths as well. Studio read one requested
+pattern as cubic. Removing the crossing alone reduced the smallest layer
+join through the shoulder, even when the neck itself stayed strong. The
+[wide-base check](hardware/carbon-rod-holders-r146-wire-clips/audit146.py)
+checks both the shoulder and the neck. A successful slice still needs a
+physical trial.
+
 Wire comparison — 2026-12-18. Keep the standard stranded 30 AWG silicone
 leads for this build. Two wires of the same gauge can have different
 insulation diameters and behave differently under the strap. The proposed

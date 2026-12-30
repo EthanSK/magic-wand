@@ -1,0 +1,27 @@
+{
+  "source": "Complete.gcode.3mf",
+  "source_sha256": "aac2a32ca9f16eb8bb4f51686eb8c30ae24fa68e66a1e73cedd3cbcff729173d",
+  "file": "R146-Key-Wires-and-Keyboard-Wide-Base-A1-mini-PETG-print-only.3mf",
+  "sha256": "b90e860cb45a5501fb7ca0456667e5cf3b95f0e2ce85f0e16cf35ec7f3d476d5",
+  "gcode_sha256": "db32980feffdcb23ae22d3f4455375cf35f9ac603b6485eca8242456dfc8027c",
+  "gcode_bytes_unchanged": true,
+  "parts": [
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "DFR_Post_Bar",
+    "Hinge_Pin",
+    "Keyboard_Mount",
+    "Long_Hinge_Holder",
+    "OP1_Connector_End_Post",
+    "OP1_Rounded_End_Post",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "Touch_Paddle",
+    "Wand_Ball"
+  ],
+  "reviewed_reports_sha256": {
+    "checks.json": "f62747ad1753889fdeef5a41ff7291e45474835857265f1534b0c8346a43c062",
+    "layout.frame.json": "e77eb226a137d1cde93cae8fed0bd0c046d9b146cf98598999a81b582b069f4a",
+    "fit.json": "bc23bff0a8db3cccc0667829f67fbd54c1ec926d66b8758da7574abddca59b12"
+  }
+}

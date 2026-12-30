@@ -1,0 +1,53 @@
+{
+  "guide": "95ef67ed36b2f8152611a8d13594f33aae0168e36a7186d86e18baabcc363d84",
+  "scope": "keys+keyboard",
+  "requested": [
+    "Long_Hinge_Holder",
+    "Touch_Paddle",
+    "DFR_Post_Bar",
+    "OP1_Rounded_End_Post",
+    "OP1_Connector_End_Post",
+    "Hinge_Pin",
+    "Pin_Clip",
+    "Pin_Clip_Spare",
+    "DFR_Clip_Left",
+    "DFR_Clip_Right",
+    "Keyboard_Mount",
+    "Wand_Ball"
+  ],
+  "plates": [
+    {
+      "file": "R146-Key-Wires-and-Keyboard-Wide-Base-A1-mini-PETG-print-only.3mf",
+      "sha256": "b90e860cb45a5501fb7ca0456667e5cf3b95f0e2ce85f0e16cf35ec7f3d476d5",
+      "gcode": "db32980feffdcb23ae22d3f4455375cf35f9ac603b6485eca8242456dfc8027c",
+      "objects": {
+        "2": "Long_Hinge_Holder",
+        "1203": "Touch_Paddle",
+        "1205": "DFR_Post_Bar",
+        "1207": "OP1_Rounded_End_Post",
+        "1209": "OP1_Connector_End_Post",
+        "1213": "Hinge_Pin",
+        "1215": "Pin_Clip",
+        "1217": "Pin_Clip_Spare",
+        "1219": "DFR_Clip_Left",
+        "1221": "DFR_Clip_Right",
+        "1451": "Keyboard_Mount",
+        "1453": "Wand_Ball"
+      },
+      "wall_layers": {
+        "2": 304,
+        "1203": 53,
+        "1205": 12,
+        "1207": 38,
+        "1209": 35,
+        "1213": 13,
+        "1215": 6,
+        "1217": 6,
+        "1219": 7,
+        "1221": 7,
+        "1451": 445,
+        "1453": 160
+      }
+    }
+  ]
+}

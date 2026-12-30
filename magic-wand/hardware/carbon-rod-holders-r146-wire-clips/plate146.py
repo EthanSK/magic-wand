@@ -2,6 +2,7 @@
 import os
 from copy import deepcopy
 from pathlib import Path
+from xml.etree import ElementTree as ET
 import sys
 import numpy as np
 
@@ -15,15 +16,18 @@ from plate140 import TIES, MARK, PITCH
 
 KEYBOARD = PRIOR.parent/'plate/layout.3mf'
 SCOPE = 'keys+keyboard'
-PLATE = OUT/'plate'
+# Keep the first run's files at their original paths for the printer receipt.
+# Generate only the corrected combined plate for future prints.
+PLATE = OUT/'wide-base'
 LAYOUT = PLATE/'layout.3mf'
-KIT = 'R146-Key-Wires-and-Keyboard-A1-mini-PETG-print-only.3mf'
-LABEL = 'R146 Key wires and keyboard'
+KIT = 'R146-Key-Wires-and-Keyboard-Wide-Base-A1-mini-PETG-print-only.3mf'
+LABEL = 'R146 Wide base key wires and keyboard'
+BALL_BRIM_MM = 9.5
 NAMES = key_kit.plan(NEW,scope=SCOPE)
 FIXTURES = plate140.FIXTURES
 # Only translation on the bed. No scaling, tilting, reorientation or
 # displacement of the timelapse tower. Preserve R141's adhesive pads.
-SHIFTS = {PADDLE:(13.,0.), 'Keyboard_Mount':(-35.,0.), 'Wand_Ball':(22.5,-82.)}
+SHIFTS = {PADDLE:(13.,0.), 'Keyboard_Mount':(-35.,0.), 'Wand_Ball':(27.,-82.)}
 
 
 def populate(source, wanted, target, frame):
@@ -83,12 +87,25 @@ def populate(source, wanted, target, frame):
                 export(resources,obj,shape,key)
             pair.put(obj,'overhang_4_4_speed','9')
             pair.put(obj,'overhang_totally_speed','9')
-        if name == 'Keyboard_Mount':
-            # The second bed contact on the 89 mm clip only joins at layer 2.
-            # Join both from layer 1. Keep the keyboard and ball meshes intact.
+        if name in ('Keyboard_Mount', 'Wand_Ball'):
+            # Join the mount's two feet on layer one. The ball released from
+            # its 11 mm flat, so centre its own wider brim between the edge
+            # and the carrier. Leave the fitted sphere and the socket intact.
+            width = BALL_BRIM_MM if name == 'Wand_Ball' else 3.6
             pair.put(obj, 'brim_type', 'outer_only')
-            pair.put(obj, 'brim_width', '3.6')
+            pair.put(obj, 'brim_width', str(width))
             pair.put(obj, 'brim_object_gap', '0')
+        if name == 'Wand_Ball':
+            # The original grid put both diagonals through the same spot
+            # on each narrowing layer. Alternate them over successive layers.
+            pair.put(obj, 'sparse_infill_pattern', 'zig-zag')
+            # Use a denser, slower core only through the narrowing shoulder
+            # and neck. Extra walls improved the middle but reduced overlap
+            # below it. Retain the three existing walls and the sleeve flex.
+            core=ET.SubElement(band,'range',min_z='8.4',max_z='18.6')
+            for field,value in [('layer_height','0.2'),('wall_loops','3'),
+                                ('sparse_infill_density','35%'),('sparse_infill_speed','25')]:
+                ET.SubElement(core,'option',opt_key=field).text=value
         night(obj)
         # Studio's partial-overhang bands can override even a slower
         # exterior wall. Keep the small tangs and upper hook below the

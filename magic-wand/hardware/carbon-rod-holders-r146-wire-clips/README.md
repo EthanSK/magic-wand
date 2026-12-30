@@ -2,8 +2,8 @@
 
 [Fit the wires in Wand Assembly](../carbon-rod-holders/assembly/?version=r146&component=keys&view=wire_clips) ·
 [Try the keyboard positions](../carbon-rod-holders/assembly/?version=r146&component=keyboard) ·
-[Editable layout](exports/plate/layout.3mf) ·
-[A1 mini PETG print file](exports/plate/R146-Key-Wires-and-Keyboard-A1-mini-PETG-print-only.3mf)
+[Editable layout](exports/wide-base/layout.3mf) ·
+[A1 mini PETG print file with the wider ball base](exports/wide-base/R146-Key-Wires-and-Keyboard-Wide-Base-A1-mini-PETG-print-only.3mf)
 
 The [two-key holder](exports/key-carrier.stl) has two open hooks on each
 side, underneath at the hinge end. Each pair carries a key's signal and
@@ -37,7 +37,7 @@ without pulling on a pad.
 
 ## One plate for the holder and keyboard mount
 
-The [part list](exports/plate/kit.json) combines the complete key kit
+The [part list](exports/wide-base/kit.json) combines the complete key kit
 with exactly one [R145 mount and ball sleeve](../carbon-rod-holders-r145-easy-swing/).
 It reuses the existing electronics and XIAO holder. Both OP1 posts, both
 touch-board clips, the post bar, long pin and a spare pin clip are included.
@@ -45,6 +45,9 @@ The X-shaped tower, support, pads and single-layer outer brim come off.
 The carrier and paddle tags are on the removable pads. The keyboard
 pieces keep their own R145 and R143 development marks.
 
+- After cooling, hold the ball itself and peel the thin outer rim away
+  from its flat. Avoid twisting the sleeve or cutting into the round
+  bearing surface. Check for any raised edge before testing the socket.
 - Peel the thin brim off both feet of the tall mount after cooling. Hold
   the foot itself steady. Keep the spring arms and the hook clear while
   removing the brim. Check all edges before trying the clip.
@@ -56,6 +59,27 @@ pieces keep their own R145 and R143 development marks.
   reach than the handheld arrangement plus slack for the swing. Keep them
   clear of the jaws and tube rest. Check full travel before connecting power.
 
+## Ball sleeve and bed contact
+
+Use the wide-base files linked above. The first plate in `exports/plate`
+is retained for comparison. The ball tipped under the head and moved onto
+the carrier pad. The point of initial contact was hidden. The fixed mount
+and the ball sleeve each need their own bed contact check.
+
+The revised plate shifts only the ball by 4.5 mm. The single-layer rim
+grows its bed contact from about 97 to 682 mm² with over 7 mm free to the
+sheet edge and the carrier. The checks compare deposited line widths
+all around the flat and verify the next two layers join it.
+
+Through the narrowing section the slicer fills the inside one direction
+per layer, alternating diagonals. This removes a centre crossing in the
+original grid. The outside stays unchanged. The core uses 35% fill at
+up to 25 mm/s from 8.4 to 18.6 mm above the bed. Check actual path
+directions and speeds after reopening. The overlap of successive layers
+through the shoulder and neck must remain at least as large as the old
+minimum. These are print checks. The cause of the initial release and
+the strength of the physical joint remain unconfirmed.
+
 ## Evidence and limits
 
 The [fit report](exports/fit.json) checks the actual viewer paths. It covers
@@ -64,7 +88,7 @@ key, paddle, battery, press and keyboard sequences. A straight displacement
 test shows geometric obstruction. It cannot predict the force to release a
 flexible wire or prove that the insulation will survive repeated use.
 
-Both [Studio passes](exports/plate/checks.json) check all 12 objects, the
+Both [Studio passes](exports/wide-base/checks.json) check all 12 objects, the
 removable material, deposited lip and stem widths, clearances around the
 wire path and hinge, and the mount's openings. The mount prints on its
 side to retain the tested spring orientation. The brim joins the two bed
@@ -88,10 +112,10 @@ python3 fit146.py
 python3 plate146.py "$WORK"
 python3 audit146.py "$WORK"
 python3 audit146.py "$WORK" --package
-python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check exports/plate/*-print-only.3mf --scope keys+keyboard --guide exports/assembly-guide.json --receipt exports/plate/kit.json
+python3 ../../../.agents/skills/magic-wand-print-design/scripts/key_kit.py check exports/wide-base/*-print-only.3mf --scope keys+keyboard --guide exports/assembly-guide.json --receipt exports/wide-base/kit.json
 python3 guide146.py --register
 ```
 
-The [print receipt](exports/plate/print-only.json) links the checked files
+The [print receipt](exports/wide-base/print-only.json) links the checked files
 to the exact exported print program. Re-run the plate checks for different
 settings, placements or optional parts.

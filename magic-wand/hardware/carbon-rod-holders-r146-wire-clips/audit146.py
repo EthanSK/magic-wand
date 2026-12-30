@@ -64,6 +64,50 @@ def printed_speeds(file):
     return phases
 
 
+def neck_fill(file):
+    """Read the actual long strokes at the narrowing section on both passes.
+
+    A pattern name can silently fall back to another pattern in Studio.
+    Require parallel passes in the core and alternate diagonals each layer.
+    """
+    program,ids=shared.program(file)
+    ball='; start printing object, unique label id: '+str(ids['Wand_Ball'])+'\n'
+    slopes=[]
+    rates=[]
+    for block in program.split('; CHANGE_LAYER',71)[61:71]:
+        body=block.split(ball)[1].split('; stop printing object')[0]
+        heading=[]
+        xy=None
+        feed=None
+        fill=False
+        for line in body.splitlines():
+            if line.startswith('; FEATURE: '):
+                fill=line.strip()=='; FEATURE: Sparse infill'
+            if not line.startswith(('G1 ','G2 ','G3 ')):
+                continue
+            cols=line.split(';')[0].split()
+            move={s[0]:float(s[1:]) for s in cols[1:] if s[0] in 'XYEF'}
+            if 'F' in move:
+                feed=move['F']/60
+            if not {'X','Y'} & move.keys():
+                continue
+            if xy is None:
+                xy=(move['X'],move['Y'])
+            x,y=move.get('X',xy[0]),move.get('Y',xy[1])
+            dx,dy=x-xy[0],y-xy[1]
+            xy=x,y
+            if fill and move.get('E',0)>0:
+                rates.append(feed)
+                if cols[0]=='G1' and dx*dx+dy*dy > 2.75**2:
+                    assert abs(abs(dx)-abs(dy))<.03
+                    heading.append(1 if dx*dy>0 else -1)
+        assert len(heading)>=2 and len(set(heading))==1, heading
+        slopes.append(heading[0])
+    assert len(slopes)==10 and all(a!=b for a,b in zip(slopes,slopes[1:]))
+    assert 0 < min(rates) <= max(rates) <= 25.01
+    return dict(layers=[61,70],alternating_diagonals=True,max_core_speed_mm_s=max(rates))
+
+
 def contact(name, actual, brim, roles, directory):
     """Screen the growing part for tipping as the bed changes direction.
 
@@ -118,12 +162,40 @@ def contact(name, actual, brim, roles, directory):
         report['outside_faces']=[round(float(np.mean(eligible[face])),3) for face in faces]
         report.update(wall_sample_contact_fraction=reach,
                       max_join_depth_mm=round(float(contact_depth.max()),4))
-        picture=np.zeros((*shape,3),np.uint8)
-        picture[total]=[13,141,178]
-        picture[start]=[254,174,72]
-        Image.fromarray(picture[::-1]).save(directory/'keyboard-foot.png')
+        picture_name='keyboard-foot.png'
     else:
-        assert name=='Wand_Ball' and not len(brim)
+        assert name=='Wand_Ball'
+        # The ball escaped the original unbrimmed flat. A raster union
+        # alone also accepts a detached loop closer than one pixel.
+        assert len(brim) and np.allclose(brim[:,7],.2) and np.allclose(brim[:,4],.2)
+        assert report['islands_without_brim']==1
+        assert int(total.sum()) >= 6*int(start.sum())
+        assert label(checks.footprint(brim,origin,shape))[1]==1
+        wall=first[first[:,5]==roles.index('Outer wall')]
+        distance,idx=cKDTree(brim[:,:2]).query(wall[:,:2])
+        depth=(wall[:,3]+brim[idx,3])/2-distance
+        # Require contact on the entire sampled rim, without cutting into
+        # the working ball. Keep the outside edge accessible for removal.
+        assert 0 < depth.min() <= depth.max() < .10
+        lo=(brim[:,:2]-brim[:,3:4]/2).min(0)
+        hi=(brim[:,:2]+brim[:,3:4]/2).max(0)
+        assert min(lo.min(),(180-hi).min())>6
+        assert np.all(hi-lo > 28)
+        second=checks.footprint(actual[np.isclose(actual[:,7],.4)],origin,shape)
+        third=checks.footprint(actual[np.isclose(actual[:,7],.6)],origin,shape)
+        assert label(second)[1]==label(third)[1]==1
+        assert (second & start).sum() > .98*start.sum()
+        assert (third & second).sum() > .98*second.sum()
+        report.update(rim_samples=len(wall), wall_sample_contact_fraction=float(np.mean(depth>0)),
+                      join_depth_range_mm=[round(float(v),4) for v in (depth.min(),depth.max())],
+                      extent_mm=(hi-lo).astype(float).round(3).tolist(),
+                      bed_edge_mm=round(float(min(lo.min(),(180-hi).min())),3),
+                      second_to_third_mm2=round(float((second&third).sum()*checks.GRID**2),2))
+        picture_name='ball-foot.png'
+    picture=np.zeros((*shape,3),np.uint8)
+    picture[total]=[13,141,178]
+    picture[start]=[254,174,72]
+    Image.fromarray(picture[::-1]).save(directory/picture_name)
     with np.load(directory/(name+'.npz')) as file:
         v=file['occupancy']
         levels=file['levels']
@@ -179,6 +251,11 @@ def keyboard(rows, roles, ids, parts, folder, layout):
         assert parts[name]['source_sha256']==geometry['parts'][name]['printed']['sha256']
         sections[name]=layers(rows,roles,ids[name],folder,parts,name,layout.parent)
     gaps=clearances(folder,layout=layout)
+    # A denser centre must not move the weakest joint into the shoulder.
+    # The original 20% grid slice measured 31.59 mm² at its thinnest join.
+    assert sections['Wand_Ball']['least_previous_layer_overlap']['area_mm2']>=31.59
+    assert gaps['Wand_Ball']['neck_min_join_mm2']>=31.59
+    sections['Wand_Ball']['narrow_section']=neck_fill(folder/'Complete.gcode.3mf')
     print('Keyboard',sections,gaps,flush=True)
     return dict(sections=sections,interfaces=gaps)
 
@@ -228,6 +305,9 @@ def inspect(work, *, offer=None):
         file=work/phase/'Complete.gcode.3mf'
         assert verify118.motion_settings(file,motion['profile'])==motion
         stats=shared.section(file,cfg,frame,recipe=recipe,guide=NEW,review=examine,extras=extra)
+        # Keep room to lift the brim even if the fixture layout changes.
+        ball_gaps=[v for pair,v in stats['full_width_gaps'].items() if 'Wand_Ball' in pair.split(' / ')]
+        assert len(ball_gaps)==len(recipe.NAMES)-1 and min(ball_gaps)>6
         stats['wall_bridge_speeds_mm_s']=printed_speeds(file)
         stats['filament']=count(file)
         save(work/phase/'assessment.json',stats)
