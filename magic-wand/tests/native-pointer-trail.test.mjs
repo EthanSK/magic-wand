@@ -2376,6 +2376,24 @@ extension WandPaintedLight {
         precondition(material == .nature && !recording)
         kindleIvy=false
         precondition(frame().tube(5).body.isEmpty)
+
+        // A break finishes the sap on both sides. A dried slice can be
+        // surrounded by longer-lived slices, so it must not become a bridge.
+        func slice(_ x: Int, _ start: Bool = false, mood: Mood = .vine, age: CGFloat = 0) -> Bead {
+            Bead(p:CGPoint(x:x,y:100),normal:CGVector(dx:0,dy:1),side:.zero,girth:.zero,
+                 mood:mood,start:start,travel:0,life:1,spare:false,lift:.zero,zest:1,age:age)
+        }
+        gale=0
+        let left=[slice(10,true),slice(25)], right=[slice(75),slice(90)]
+        for gap in [[slice(50,age:1)], [slice(50,mood:.cool)], [slice(50)], []] {
+            hearth=CGPoint(x:50,y:gap.first?.mood == .vine && gap.first?.age == 0 ? 100 : 200)
+            beads=left+gap+(gap.isEmpty ? [slice(75,true),slice(90)] : right)
+            let output=Frame()
+            drawKindling(output)
+            let path=output.tube(5).body
+            for x in [17,82] { precondition(path.contains(CGPoint(x:CGFloat(x),y:103.2))) }
+            precondition(!path.contains(CGPoint(x:50,y:103.2)))
+        }
     }
 }
 for hz in [64,120,240] {

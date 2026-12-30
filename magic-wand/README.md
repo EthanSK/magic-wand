@@ -199,6 +199,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 ## Status
 
 <!-- wand:status -->
+- Receiver 1.3.136 (347) · When you record with the HUD open, the glow stays on the ivy as you turn. It no longer jumps across gaps in the trail.
 - Receiver 1.3.135 (346) · After braking, flick again from a small adjustment to reverse without lifting. Choose V5 for the earlier rule. The blue light builds more gradually as you move faster. Automatic calibration now saves quietly. Turn on Show “Wand calibrated” in Debug for confirmations.
 - Receiver 1.3.134 (345) · The first move back slows or stops the page, even after a slow start. Ease off and flick again to reverse without letting go. Choose V4 for the earlier response.
 - Receiver 1.3.133 (344) · Two new scenes join Magic Trail. Echo Bells builds bells from rings of light. Snapline Sling stretches lines until they snap and throw sparks. A sharp turn into a rough circle is less likely to start a spell. Choose V20 for the earlier six scenes.
@@ -448,7 +449,7 @@ Tiny starting nudges and reversals need to cross the angular tolerance; Ethan co
 - HIGH dwell, held rough circles and VS Code review pass automated checks; physical acceptance is pending.
 - End-to-end latency, accuracy and battery life haven’t been measured.
 
-Receiver 1.3.135 (346) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 30 December 2026.
+Receiver 1.3.136 (347) · device code `wand-7e734a872bfe` · bridge `f35a27bd` · updated 30 December 2026.
 <!-- /wand:status -->
 
 Check [GitHub Releases](https://github.com/EthanSK/magic-wand/releases) for signed Apple silicon builds. See [Receiver updates](RECEIVER_UPDATES.md) for the first install and update settings. [BUILDING.md](BUILDING.md) explains building the receiver and loading the device code.

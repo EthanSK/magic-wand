@@ -6774,14 +6774,17 @@ fileprivate final class WandPaintedLight {
     /// silhouette of each leaf clear. Reuse the ordinary fire passes.
     private func drawKindling(_ image: Frame) {
         var seam = [(CGPoint,CGFloat)]()
+        // A new stroke, another material, a dried slice or the pointer ends
+        // a run. Draw what it had, so old sap cools where it was laid. A
+        // faint slice can dry before the stronger ones on either side, and
+        // sap must not leap that gap. — Claude Opus 5.6
+        func finish() {
+            if seam.count > 1 { image.filament(seam,band:5,core:0.24) }
+            seam.removeAll(keepingCapacity:true)
+        }
         for b in beads.suffix(70) {
-            if b.start || b.mood != .vine { seam.removeAll(keepingCapacity:true) }
-            guard b.mood == .vine, b.age < b.life else { continue }
-            if near(b.p,17) {
-                if seam.count > 1 { image.filament(seam,band:5,core:0.24) }
-                seam.removeAll(keepingCapacity:true)
-                continue
-            }
+            if b.start { finish() }
+            guard b.mood == .vine, b.age < b.life, !near(b.p,17) else { finish(); continue }
             let phase = 0.103*b.travel - 7*gale
             let wave = sin(phase)
             let width = 0.75 * (1-b.age/b.life) * sqrt(Self.gain(mix.recording))
@@ -6794,7 +6797,7 @@ fileprivate final class WandPaintedLight {
                 image.filament([(p,width),(bend,1.4*width),(tip,0.03)],band:5,core:0.2)
             }
         }
-        if seam.count > 1 { image.filament(seam,band:5,core:0.24) }
+        finish()
     }
 
     /// One discharge, fixed to the turning point, forks as the leading
