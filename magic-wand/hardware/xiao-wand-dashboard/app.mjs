@@ -1,6 +1,6 @@
 // Render raw wand telemetry and controls; display precision never filters pointer input.
 // The native receiver owns feature state and session changes; this page explains it. — GPT-6.1 Sol
-import {delayBreakdown,movePin,pinnedOrder,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
+import {delayBreakdown,movePin,pinnedOrder,restorePins,thumbState,posterTurn,featureHint,impactHint,switchHint,linkedState,liveContacts,debugRefresh, sensorRateView, gyroOffsetArrow, receiverFeatures, firmwareUpdateView} from './model.mjs';
 import {resetHint,featureAge,debugVersion,mouseContactSummary,inputColour,directWiring,physicalWiring,flexibleWiring,positionsForFirmware,sensePinRole,technicalVersionLabels,versionLabels, activityPresentation, reportedPins, connectionLabels, BUTTONS, WandState, LineFramer, motionPlotLimit, MOTION_WINDOW_MS, hasSensorAxis, firmwareNumber, buttonPin, labelFirmware, inputsForFirmware, contactsForFirmware, observedRestContact, rawGPIO, activityEvents, validateKeyPositions, PinReports, PIN_REPORT_STALE_MS, TIMELINE_MS, clickState, traceSegments, batteryLive, batteryHeader, batteryCard, packLine} from './model.mjs';
 import {batteryPanel} from './battery-history.mjs';
 import {libraryKeys} from './library.mjs';
@@ -1273,7 +1273,7 @@ function refreshBannerTest(){
 // Move only at drop so telemetry, keyboard focus and pointer capture survive.
 const pinList=$('feature-flags'),pinKey='magic-wand.pinned-order.v1';
 let savedPins=[],movingPin=null;
-try{savedPins=JSON.parse(localStorage.getItem(pinKey))}catch{}
+try{savedPins=restorePins(JSON.parse(localStorage.getItem(pinKey)))}catch{}
 function orderCards(parent,ordered){
   ordered.forEach((card,i)=>{if(parent.children[i]!==card)parent.insertBefore(card,parent.children[i]??null)});
 }
@@ -1286,7 +1286,7 @@ function placePin(grip,card,to){
   if(from<0||to<0||to>=cards.length||from===to)return;
   savedPins=movePin(cards.map(item=>item.dataset.feature),from,to);
   let message='Moved to position '+(to+1)+' of '+cards.length+'.';
-  try{localStorage.setItem(pinKey,JSON.stringify(savedPins))}catch{message+=' Order lasts until reload.'}
+  try{localStorage.setItem(pinKey,JSON.stringify({order:savedPins}))}catch{message+=' Order lasts until reload.'}
   applyPins(cards);grip.focus({preventScroll:true});card.scrollIntoView({block:'nearest'});
   $('feature-result').textContent=message;
 }

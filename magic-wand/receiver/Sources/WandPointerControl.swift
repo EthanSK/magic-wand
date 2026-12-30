@@ -2791,7 +2791,7 @@ final class WandSustainedScroll {
     // the old quick turn back without letting a long brake reverse a page.
     // Keep steady returns through 32°/s on the braking side. Once braking, require
     // a fresh burst compared to the hand, never to the shrinking page speed.
-    // Ethan wants a return as fast as the original Wand stroke to reverse.
+    // V1–V3 turned as the hand matched or approached the original speed.
     // Page speed is not that reference: a long brake can nearly stop a page.
     // Only the first accepted stroke in a direction (including its rising
     // peak) sets the reference. Quiet, braking and boosts do not replace it.
@@ -2823,7 +2823,74 @@ final class WandSustainedScroll {
     // already a turn. A steady return, however long, still only brakes. This
     // reads past readings alone: no timer, and it never holds a reading back.
     // V1 and V2 keep waiting for the full matching flick. — Claude Opus 5.6
-    private var turnsSooner:Bool {hasRelativeBrake && !(1...2).contains(relativeBrakeVersion) && brakeVersion != 3}
+    // Ethan: the first counterstroke may be as fast as the original hand
+    // movement even when he only wants to brake. To turn, flick much faster
+    // or ease the hand and push again. Never compare against the page speed.
+    private var brakeFirst:Bool {hasRelativeBrake && !shortBrake && brakeVersion != 3 && !(1...3).contains(relativeBrakeVersion)}
+    private var counterstroke=Counterstroke()
+    private struct Counterstroke {
+        private var last=0.0,pace=0.0,steady=0.0,softer=0.0
+        private var low=0.0,valley=0.0,paid=false
+        private var pulseSeconds=0.0,travel=0.0,largest=0.0
+        private(set) var pulsePeak=0.0
+        private(set) var renewed=false
+        private(set) var canCross=false
+        func qualifies(_ tuning:Tuning)->Bool {
+            pulsePeak>0 && pulseSeconds+1e-9>=tuning.minimumSeconds && travel>=tuning.changeTravel &&
+                travel-largest>=0.5*tuning.changeTravel
+        }
+        // A single noisy high reading must not set the pace of either
+        // movement. A single low reading is not a second flick either.
+        mutating func observe(_ rate:Double,dt:Double,reference:Double,braking:Bool) {
+            if braking {paid=true}
+            defer {last=rate}
+            var target=reference+min(60,max(6,0.5*reference))
+            if pace>0 && rate<=0.5*pace {
+                valley=low==0 ? rate:min(valley,rate)
+                low+=dt
+                if low>0.45 {self=Counterstroke();return}
+            } else {
+                if low>=0.045 {pace=0;steady=0;paid=false;softer=0}
+                low=0
+            }
+            if !renewed && paid && steady>=0.08 && low>=0.045 {
+                renewed=true
+                // Compare with the return as well. Repeated gentle taps of
+                // the same strength should not look like a deliberate turn.
+                renewedThreshold=max(6,min(0.55*reference,30),1.7*valley,valley+5,min(0.7*reference,1.45*pace))
+                renewedLife=0.4
+            }
+            if renewed {
+                renewedLife-=dt
+                if renewedLife<=0 {renewed=false}
+                else {target=min(target,renewedThreshold)}
+            }
+            if rate>=target {
+                if pulseSeconds>0 {pulsePeak=max(pulsePeak,min(last,rate))}
+                let step=rate*dt
+                pulseSeconds+=dt;travel+=step;largest=max(largest,step)
+            } else {
+                pulseSeconds=0;travel=0;largest=0;pulsePeak=0
+            }
+            // Keep paying the brake as usual. A brief fast dab can spend
+            // all of it. Crossing zero gently requires continued effort,
+            // never a fading tail, a pause or banked distance from the dab.
+            if rate>=1 && low==0 {
+                let supported=min(last,rate)
+                // A gentler, steady push can still cross. A decaying flick
+                // cannot carry its earlier peak or its surplus past zero.
+                softer = rate<0.70*pace ? softer+dt:0
+                if softer>=0.06 || (pace>0 && supported>2*pace) {
+                    steady=0;pace=0;softer=0
+                }
+                pace=max(pace,supported)
+                steady+=dt
+            }
+            canCross=steady>=0.20 && rate>=0.70*pace
+        }
+        private var renewedThreshold=0.0,renewedLife=0.0
+    }
+    private var turnsSooner:Bool {!brakeFirst && hasRelativeBrake && !(1...2).contains(relativeBrakeVersion) && brakeVersion != 3}
     private struct Climb {
         private var rate=0.0,pace=0.0,low=0.0,jump=0.0,seconds=0.0,reference=0.0
         private var near=0.0,largest=0.0,nearSeconds=0.0
@@ -2857,6 +2924,7 @@ final class WandSustainedScroll {
     }
     private var climb=Climb(),turnReference=0.0
     private var reverseFlick:Bool {
+        if brakeFirst {return counterstroke.qualifies(tuning)}
         // Don't let a single bad sample on a long, gentle return count as
         // a flick. The normal stroke still has to clear its recoil check.
         if flickTravel>=tuning.changeTravel && flickTravel-flickPeakStep>=0.5*tuning.changeTravel {return true}
@@ -2877,7 +2945,8 @@ final class WandSustainedScroll {
         summary.speedChanges+=1
         apply()
     }
-    private func clearReturn() {
+    private func clearReturn(keepGesture:Bool=false) {
+        if !keepGesture {counterstroke=Counterstroke()}
         returnDuration=0;dipSeconds=0;reverseDebt=0;isBraking=false;returnTravel=0;returnPeakStep=0;flickTravel=0;flickPeakStep=0
         returnPace=0;fastReturn=false;climb=Climb()
     }
@@ -2905,6 +2974,14 @@ final class WandSustainedScroll {
             return
         }
         let quicker=hasRelativeBrake && relativeBrakeVersion != 1
+        if brakeFirst {
+            let back=buildingReverse ? y*velocityY>0:y*velocityY<0
+            if (back && abs(x)<=(directionLocked ? rate:tuning.axisSnap*rate)) || hypot(x,y)<tuning.restSpeed {
+                let newPush=counterstroke.renewed
+                counterstroke.observe(back ? rate:0,dt:dt,reference:buildingReverse ? turnReference:referenceSpeed,braking:isBraking)
+                if counterstroke.renewed && !newPush {moving=false}
+            } else {counterstroke=Counterstroke()}
+        }
         if quicker && (buildingReverse || returnTravel>0) {
             // One soft reading used to re-charge the full recoil distance.
             // Retain only evidence across a brief dip. Contrary travel costs
@@ -2945,7 +3022,7 @@ final class WandSustainedScroll {
             buildingReverse=false;climb=Climb();flickTravel=0;flickPeakStep=0
         }
         guard y*velocityY<0,rate>=1,abs(x)<=(directionLocked ? rate : tuning.axisSnap*rate)
-            else {clearReturn();return}
+            else {clearReturn(keepGesture:brakeFirst);return}
         let step=rate*dt-paid
         // The brake below still sees every reading until the turn is clear.
         if turnsSooner {climb.observe(rate:rate,step:step,dt:dt,reference:referenceSpeed)}
@@ -2955,7 +3032,7 @@ final class WandSustainedScroll {
         returnPace += (rate-returnPace)*(1-exp(-dt/0.06))
         let burst = fastReturn ? rate>=0.8*Self.reversalThreshold : rate>Self.reversalThreshold && attack
         let matching = rate+1e-8 >= referenceSpeed && referenceSpeed>0
-        if brakeVersion==3 ? rate>=45 : (hasRelativeBrake ? matching : burst) {
+        if !brakeFirst && (brakeVersion==3 ? rate>=45 : (hasRelativeBrake ? matching : burst)) {
             fastReturn=true
             flickTravel+=step;flickPeakStep=max(flickPeakStep,step)
             return
@@ -2990,6 +3067,10 @@ final class WandSustainedScroll {
                 let slope=knee*log(2.0)/Self.halfSpeedDegrees
                 next=min(knee,current)-slope*(distance-beforeKnee)
                 if next<0 {next*=Self.creepSlope/slope}
+                if next<=0 && brakeFirst && !counterstroke.canCross {
+                    fractionY=0;initialY=0
+                    next=0
+                }
                 if next < 0 {
                     // No first-line kick on this continuous change. Start
                     // close to zero and never send leftover forward pixels.
@@ -3284,7 +3365,8 @@ final class WandSustainedScroll {
             else if clock>=tuning.slowStartHold && movePeak>=tuning.slowStartSpeed {required=min(required,tuning.slowStartTravel)}
         }
         let change=velocity>0 && !same
-        if change && moveStart-endedAt<=tuning.recoilSeconds {
+        let directTurn=change && brakeFirst && canBrake && output.x==0 && output.y*velocityY<0
+        if change && !(directTurn && counterstroke.renewed) && moveStart-endedAt<=tuning.recoilSeconds {
             required=max(required,min(tuning.recoilMaxTravel,tuning.recoilShare*endedTravel))
         }
         // A pause is not a flick. The gentle path crosses zero in
@@ -3309,6 +3391,7 @@ final class WandSustainedScroll {
             }
             return
         }
+        if directTurn {movePeak=min(movePeak,counterstroke.pulsePeak)}
         establishingReference = velocity==0 || output.y*velocityY<=0
         moving=false;stroking=true;directionX=unitX;directionY=unitY;strokeX=moveX;strokeY=moveY;peak=movePeak
         leaning=output.leaning

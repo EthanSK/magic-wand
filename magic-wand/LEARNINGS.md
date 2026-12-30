@@ -1,5 +1,21 @@
 # Verified lessons
 
+## 2026-12-29 — Test the return stroke at the scroll wheel
+
+A return at about the same speed can mean stop. Check both signs at
+the wheel boundary, including a short overshoot and jitter around
+zero. Compare a second deliberate flick after braking with a single
+fast return. Keep the earlier response available in the previous
+versions and repeat the same traces with relative braking disabled.
+
+## 2026-12-29 — Circle two separate subjects before testing a roaming spell
+
+A clockwise circle around one subject and an anticlockwise circle
+around another can look like one irregular gesture. Check each
+circuit around its own centre. Replay both directions at several
+speeds with smooth and uneven circles, then confirm deliberate
+irregular sweeps still work at slow speeds and across screens.
+
 ## 2026-12-29 — Keep temporary controls when a saved preference changes
 
 Debug and Settings use the same saved Power Mode preference. Check both

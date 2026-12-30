@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {featureAge,firmwareUpdateView,versionLabels,activityPresentation,connectionLabels,WandState,validatePacket,LineFramer,BUTTONS,motionPlotLimit,MOTION_WINDOW_MS,hasSensorAxis,firmwareNumber,buttonPin,labelFirmware,R58_INPUTS,R58_TRACE_ORDER,PinReports,PIN_REPORT_STALE_MS,TIMELINE_MS,clickState,traceSegments,validatePinReport,batteryLive,batteryHeader,batteryCard,packLine,REPLACEMENT_INPUTS,inputsForFirmware,contactsForFirmware,rawGPIO,activityEvents,validateKeyPositions} from '../hardware/xiao-wand-dashboard/model.mjs';
 import {openSerial,openBluetooth,UART_SERVICE,UART_TX} from '../hardware/xiao-wand-dashboard/transports.mjs';
-import {gyroOffsetArrow,receiverFeatures,pinnedOrder,movePin,movedToMore,experimentHelp,impactHint} from '../hardware/xiao-wand-dashboard/model.mjs';
+import {gyroOffsetArrow,receiverFeatures,pinnedOrder,restorePins,movePin,movedToMore,experimentHelp,impactHint} from '../hardware/xiao-wand-dashboard/model.mjs';
 const packet=(seq=1,ms=20)=>({schema:1,sensor:'wand',seq,ms,buttons:{thumb:false,index:false,middle:false},imu:{ax:0,ay:0,az:1,gx:2,gy:3,gz:4}});
 const setup=()=>{const s=new WandState();s.connect('USB');return s;};
 test('feature flags separate output smoothing, filtering, effective options and unknown state',()=>{
@@ -17,9 +17,9 @@ test('feature flags separate output smoothing, filtering, effective options and 
  const tuned=receiverFeatures({...actions,pointerPath:'tuned'});assert.equal(tuned.flags.find(f=>f.id==='smoothing').state,'inactive');assert.equal(tuned.flags.find(f=>f.id==='filtering').state,'on');
  const zero=receiverFeatures({...actions,features:{...actions.features,rates:{sensorHz:416,reportsPerSecond:0,pointerEventsPerSecond:0}}});assert.match(zero.rates,/Motion reports: 0 \/s/,'resting is not labelled 416 motion reports per second');
  const pins=view.flags.filter(f=>f.large);
- assert.deepEqual(pins.slice(0,11).map(f=>f.id),['wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
+ assert.deepEqual(pins.slice(0,12).map(f=>f.id),['relative-brake','wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats']);
  for(const id of ['outer-levels','cinematic-spells','nature-trail','trail-transitions','landing-aim'])
-   assert(pins.slice(0,19).some(f=>f.id===id&&f.experiment),id);
+   assert(pins.slice(0,20).some(f=>f.id===id&&f.experiment),id);
  for(const id of ['drop-guard','direct-scroll','stillness'])assert(view.flags.find(f=>f.id===id)?.large,id);
  assert(view.flags.every(f=>!f.delay||f.large||movedToMore.includes(f.id)));
  for(const id of ['smoothing','output-interpolation']){
@@ -703,7 +703,7 @@ test('New pins keep their slots above the earlier default-on order, independent 
  const actions={available:true,ready:true,connected:true,features:{device:'sense',controlVersion:3,settings}};
  const rows=()=>receiverFeatures(actions).flags;
  const flags=rows();
- const recent=['wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
+ const recent=['relative-brake','wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail','cinematic-spells','recording-preview','notification-drag','spell-stats','bedtime-trail','free-aim','ink-reader','ink-exit','nearest-hud','outer-levels','trail-transitions','landing-aim','held-shortcuts','live-voice','voice-notice','ink-screenshot','ink-history'];
  const pins=flags.filter(f=>f.large).map(f=>f.id);
  assert.deepEqual(pins.slice(0,recent.length),recent);
  const saved=pins.slice(recent.length).reverse();
@@ -1313,13 +1313,19 @@ test('Home close-ups are a separate visual trial and never change the saved ivy 
  const actions={available:true,ready:true,connected:true,features};
  const cards=()=>receiverFeatures(actions).flags.filter(f=>f.large);
  const card=()=>cards().find(f=>f.id==='calm-hud');
- assert.equal(cards()[1].id,'calm-hud');
+ assert.equal(cards()[2].id,'calm-hud');
  assert.equal(card().state,'on');
  assert.ok(card().experiment && card().canToggle && card().defaultValue);
  assert.match(featureHint(card()).join(' '),/Realivy mode.*full scene/);
  assert.match(switchHint(card()).join(' '),/29 Dec.*full pictures/);
- const pins=cards().map(c=>c.id),saved=pins.slice(2).reverse();
- assert.deepEqual(pinnedOrder(pins,saved),['wand-animations','calm-hud',...saved]);
+ const pins=cards().map(c=>c.id),saved=pins.slice(3).reverse();
+ assert.deepEqual(pinnedOrder(pins,saved),['relative-brake','wand-animations','calm-hud',...saved]);
+ const manual=movePin(pins,0,pins.length-1);
+ assert.deepEqual(pinnedOrder(pins,restorePins(manual)),pins);
+ assert.deepEqual(pinnedOrder(pins,restorePins({order:manual})),manual);
+ const brake=cards()[0];
+ assert.ok(brake.experiment);
+ assert.match(brake.contradiction.join(' '),/25 Dec 2026.*V3.*29 Dec 2026.*brake.*flick again/);
  values.calmHUDScenes=false;
  assert.equal(card().state,'off');
  assert.equal(values.natureTrail,true);
@@ -1469,7 +1475,7 @@ test('The same-direction curve and opposite-motion brake report separate live ch
  assert.equal(linkedState(same),'On');assert.equal(linkedState(back),'Off');
  assert(back.sessionOnly && back.defaultValue && !back.selected);
  assert.match(same.note,/pause your hand, then move slowly down/);
- assert.match(back.note,/ease the Wand up.*slower speed.*keep easing up to turn gradually.*match your first stroke to turn quickly/);
+ assert.match(back.note,/ease the Wand up.*slower speed.*keep easing up to turn gradually.*ease off and flick up again/);
  assert.match(featureHint(back).join(' '),/through a stop/);
  assert.match(featureHint(back).join(' '),/off, moving up can reverse/);
  assert.match(switchHint(back).join(' '),/outline keeps the graph live/);
@@ -1499,6 +1505,16 @@ test('preview menus are session metadata, never another switch or a browser fall
   settings.values.brakeVersion=0;
   assert.equal(view().find(row=>row.id==='relative-brake').state,'on');
   assert.equal(view().find(row=>row.id==='scroll-brake').version.choice,'Latest');
+  settings.previews.relativeScrollBrake={key:'relativeBrakeVersion',labels:['Original','Quicker','Rising','Brake first']};
+  settings.sessionSelectable.push('relativeBrakeVersion');
+  for(const n of [0,1,2,3,0]){
+    settings.values.relativeBrakeVersion=n;
+    const row=view().find(f=>f.id==='relative-brake');
+    assert.equal(row.version.choice,n?'V'+n:'Latest');
+    assert.ok(row.version.allowed && row.selected && row.experiment && row.large);
+    assert.match(row.processingPath,[/ease your hand and flick again/,/longer to move/,/sooner than in V1/,/rising return/][n]);
+  }
+  delete settings.previews.relativeScrollBrake;
   settings.values.brakeVersion=999;
   assert.equal(view().filter(row=>row.version).length,0);
   delete settings.previews;
@@ -1553,7 +1569,7 @@ test('circling once and casting with changes of direction are independent, inclu
  const rows=()=>receiverFeatures(actions).flags;
  const flag=id=>rows().find(f=>f.id===id);
  const pins=rows().filter(f=>f.large).map(f=>f.id);
- const revised=['wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail'];
+ const revised=['relative-brake','wand-animations','calm-hud','pointer-trail','flow-circling','header-drag','move-hud','nature-trail'];
  const oldOrder=pins.filter(id=>id!=='move-hud'&&id!=='calm-hud'&&id!=='wand-animations').reverse();
  assert.deepEqual(pinnedOrder(pins,oldOrder),[...revised,...oldOrder.filter(id=>!revised.includes(id))]);
  const changed=movePin(pins,0,7);

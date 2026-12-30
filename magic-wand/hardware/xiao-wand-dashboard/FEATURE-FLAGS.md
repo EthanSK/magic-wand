@@ -199,7 +199,11 @@ If a temporary choice differs from the default, the card highlights
 Ease back up a little, right away or after a pause. The page keeps going
 down. Move farther back to keep slowing down. Hold still to keep that speed.
 With **Reverse gradually or quickly** on, keep easing up to pass through
-a stop and gradually reverse. Match your first stroke to reverse quickly.
+a stop and gradually reverse. On Latest, a quick return at about the speed of
+your first stroke slows the page. To turn straight away, flick back much
+faster. Or ease your hand after braking and flick again in that same
+direction. This second flick can be slower than the first. V3 reverses
+as you approach the speed of your first stroke.
 With that option off, a firm flick up reverses this scroll. Let go to start a new one.
 Direct scrolling follows your hand instead and bypasses both speed controls.
 

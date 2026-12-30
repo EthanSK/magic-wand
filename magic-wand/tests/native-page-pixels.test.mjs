@@ -778,6 +778,86 @@ for sign in [-1.0,1.0] {
     expect(oldBrake(3,95,38,0.4).1>0 && oldBrake(0,95,38,0.4).1<0,"earlier 45 degree threshold")
     expect(oldBrake(0,95,38,0.4)==oldBrake(99,95,38,0.4),"unknown does not select an earlier brake")
 }
+// Ethan: the first return can be a brake even when it is faster. Only a
+// distinct push after easing should turn the page at a lower hand speed.
+// Exercise the real held path, including 60 Hz wheel output and release.
+for hz in [104.0,167,208,416] {
+ for sign in [-1.0,1.0] {
+  for start in [12.0,30,60,120] {
+   func counterstroke(_ kind:String,_ version:Int=0)->(reversed:Bool,rate:Double,when:Double) {
+    let c=WandHeldScroll()
+    c.hasFinePageScroll=false;c.hasScrollBrake=true;c.hasRelativeBrake=true
+    c.hasNativeScrollCurve=false;c.hasScrollDirectionLock=true;c.sustained.hasSmoothing=false
+    c.sustained.relativeBrakeVersion=version
+    c.begin(now:0,sustain:true,resolving:true,hasContextualMouseHold:true)
+    expect(c.setTarget(scrollable:true,now:0.03,confirmedPage:true),"page target")
+    var n=0,tick=0,begin=0.0,first=0.0
+    func feed(_ seconds:Double,_ hand:(Double)->Double) {
+     let count=Int((seconds*hz).rounded())
+     for i in 1...count {
+      n+=1
+      let t=Double(n)/hz
+      c.confirmHeld(now:t);c.settleTarget(now:t)
+      _=c.sample(x:0,y:sign*hand(Double(i)/Double(count)),dt:1/hz,now:t)
+      if Int(t*60)>tick {
+       tick+=1
+       let out=c.continuation(now:t)
+       expect(out.x==0,"braking must not navigate")
+       if sign*Double(out.y)<0 && first==0 {first=t-begin}
+      }
+     }
+    }
+    feed(0.35){start*$0};feed(0.15){_ in start};feed(0.06){_ in 0}
+    begin=Double(n)/hz
+    let original=c.sustained.velocityY*sign
+    expect(original>0 && abs(c.sustained.referenceSpeed-start)<0.01,"hand pace")
+    switch kind {
+    case "match","faster","turn","continue":
+      let multiplier = kind=="turn" ? 1.65:kind=="faster" ? 1.1:1
+      feed(kind=="continue" ? 0.55:0.14){_ in -multiplier*start}
+    case "settled": feed(0.12){_ in -start*1.05};feed(1.0){_ in -start*0.55}
+    case "fade": feed(0.10){_ in -start*1.1};feed(0.2){-start*1.1*(1-$0)}
+    case "pump": feed(0.16){_ in -start*0.58};feed(0.06){_ in 0};feed(0.14){_ in -start*0.58}
+    case "expired": feed(0.16){_ in -start*0.25};feed(0.52){_ in 0};feed(0.14){_ in -start*0.75}
+    case "ramp": feed(0.12){-start*55/60*$0}
+    case "singleRise": feed(0.17){-start*(0.15+0.95*$0)}
+    case "recoil": feed(0.08){-start*0.5*(1-$0)};feed(0.06){_ in 0};feed(0.14){_ in -start}
+    default:
+      feed(0.16){_ in -start*0.25}
+      if kind=="stop" || kind=="spike" || kind=="shock" {feed(0.06){_ in 0}}
+      if kind=="ease" {feed(0.06){_ in -start*0.06}}
+      if kind=="dip" {feed(1/hz){_ in 0}}
+      if kind=="spike" || kind=="shock" {feed(1/hz){_ in -350}}
+      if kind != "spike" {feed(0.14){_ in -start*0.75}}
+    }
+    let rate=c.sustained.velocityY*sign
+    if version==0 {expect(rate<original,"a real counterstroke slows the page")}
+    feed(0.08){_ in 0}
+    let end=Double(n)/hz
+    _=c.end(now:end)
+    for i in 1...12 {expect(c.continuation(now:end+Double(i)/60)==(0,0),"release cannot replay a turn")}
+    return(first>0,rate,first)
+   }
+   for kind in ["match","faster","ramp","singleRise","recoil","spike","fade","pump","expired"] {
+    let result=counterstroke(kind)
+    expect(!result.reversed && result.rate>=0,"one brake reversed: "+kind+" "+String(start)+" at "+String(hz))
+   }
+   for kind in ["turn","ease","stop","continue","settled"] {
+    let result=counterstroke(kind)
+    expect(result.reversed && result.rate<0,"missed turn: "+kind+" "+String(start)+" at "+String(hz))
+   }
+   expect(counterstroke("shock").rate==counterstroke("stop").rate,"a knock cannot set the next stroke speed")
+   for kind in ["dip","plateau"] {
+    let r=counterstroke(kind)
+    expect(r.rate > -0.5*WandSustainedScroll().linesPerSecond(peak:start),"one low sample or steady effort cannot arm a flick")
+   }
+   if start==60 {
+    expect(counterstroke("match",3).reversed && !counterstroke("stop",3).reversed,"V3 preserves the original two gestures")
+    expect(counterstroke("turn").when<=0.075,"no extra hold for a clear flick")
+   }
+  }
+ }
+}
 // A 31-degree/s return can be a flick or a brake, depending on the start.
 for hz in [100.0,167,208,416] {
  for sign in [-1.0,1.0] {
@@ -821,7 +901,7 @@ for hz in [100.0,167,208,416] {
      expect(abs(s.velocityY-backwards)<0.001,"holding still must not grow reverse speed")
      s.reset(now:clock);go(start,0.25);go(-4,0.4);go(0,0.4)
      go(-start,0.48)
-     expect(s.velocityY*sign<0,"matching the first stroke should reverse")
+     expect(s.velocityY*sign<0,"sustained travel after braking should reverse")
      s.reset(now:clock);go(start,0.25);go(-31,0.28)
      expect((s.velocityY*sign>0)==(start>31),"same return different reference")
      s.reset(now:clock);go(-8,0.32);expect(s.velocityY*sign<0,"new hold starts freely")
@@ -875,14 +955,14 @@ for hz in [100.0,167,208,416] {
    func replay(_ version:Int,_ kind:Int,_ enabled:Bool=true)->(Double,Double,Double) {
     reverseRamp(hz,sign,start,version,kind:kind,enabled)
    }
-   let now=replay(0,0),prior=replay(2,0)
+   let now=replay(3,0),prior=replay(2,0)
    expect(now.0>0 && now.0<=prior.0 && now.1>0 && now.1<=0.26,"speed up to reverse without a crawl")
    if start<60 {expect(prior.0-now.0>=0.04,"an accelerating return should turn sooner")}
-   expect(now==replay(99,0) && replay(0,0,false)==replay(2,0,false),"unknown is latest, off stays off")
-   for steady in [1,3,6] {expect(replay(0,steady)==replay(2,steady),"a steady return keeps the original braking curve")}
-   expect(replay(0,5).0<0,"a single spike is insufficient")
-   expect(replay(0,2)==replay(2,2),"an abrupt flick must not gain an earlier turn from acceleration")
-   let crossed=replay(0,4)
+   expect(replay(0,0)==replay(99,0) && replay(0,0,false)==replay(2,0,false),"unknown is latest, off stays off")
+   for steady in [1,3,6] {expect(replay(3,steady)==replay(2,steady),"a steady return keeps the original braking curve")}
+   expect(replay(3,5).0<0,"a single spike is insufficient")
+   expect(replay(3,2)==replay(2,2),"an abrupt flick must not gain an earlier turn from acceleration")
+   let crossed=replay(3,4)
    expect(crossed.1>0 && crossed.1<=0.26 && replay(2,4).1<0,"normal speed after a slow turn")
   }
  }

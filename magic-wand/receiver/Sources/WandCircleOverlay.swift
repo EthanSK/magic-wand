@@ -4528,6 +4528,7 @@ fileprivate final class WandPaintedLight {
     private struct Scatter {
         struct Bend {
             let time: CGFloat, point: CGPoint, direction: CGVector, turn: CGFloat, reversed: Bool
+            var path: CGFloat = 0
         }
         var bends: [Bend] = []
         var time: CGFloat = 0, last: CGFloat = -1, duration: CGFloat = 0, sinceTurn: CGFloat = 0
@@ -4567,6 +4568,41 @@ fileprivate final class WandPaintedLight {
             }
             return abs(advance)>2.8 && abs(advance)>0.77*travel
         }
+
+        // Ethan can circle several subjects, switching from clockwise to
+        // counterclockwise between them. Don't add these turns together. A
+        // local circuit closes after going around its own centre, whatever
+        // the bounding box of the whole presentation looks like.
+        func justPointedOut(_ tip: CGPoint) -> Bool {
+            guard arc.count >= 10 else { return false }
+            var lowX=tip.x, highX=tip.x, lowY=tip.y, highY=tip.y
+            var length: CGFloat = 0, next = tip, longest: CGFloat = 0
+            circuit: for start in stride(from:arc.count-2, through:0, by:-1) {
+                let p = arc[start]
+                let chord = hypot(p.x-next.x,p.y-next.y)
+                length += chord; longest = max(longest,chord); next = p
+                lowX = min(lowX,p.x); highX = max(highX,p.x)
+                lowY = min(lowY,p.y); highY = max(highY,p.y)
+                let span = max(highX-lowX,highY-lowY)
+                guard arc.count-start >= 10, span > 49, longest < 0.36*span,
+                      length > 2*span, length < 4.4*span, hypot(p.x-tip.x,p.y-tip.y) < 0.32*span else { continue }
+                let x = (lowX+highX)/2, y = (lowY+highY)/2
+                var advance: CGFloat = 0, travel: CGFloat = 0
+                var ax = p.x-x, ay = p.y-y
+                let rx = (highX-lowX)/2, ry = (highY-lowY)/2
+                guard rx>15, ry>15 else { continue }
+                for point in arc[(start+1)...] {
+                    let bx = point.x-x, by = point.y-y
+                    let radial = hypot(bx/rx,by/ry)
+                    guard radial>=0.78, radial<=1.21 else { continue circuit }
+                    let step = atan2(ax*by-ay*bx,ax*bx+ay*by)
+                    advance += step; travel += abs(step)
+                    ax=bx; ay=by
+                }
+                if abs(advance)>5 && abs(advance)>0.90*travel { return true }
+            }
+            return false
+        }
         var lastCorner = -CGFloat.infinity
 
         mutating func steer(_ p: CGPoint, step: CGFloat) {
@@ -4577,13 +4613,21 @@ fileprivate final class WandPaintedLight {
             let u = 1-exp(-step/178)
             focus = CGPoint(x:q.x + (p.x-q.x)*u, y:q.y + (p.y-q.y)*u)
             dragRadius += (min(325,max(44,hypot(p.x-q.x,p.y-q.y)))-dragRadius)*u*0.42
-            guard let a = anchor else { anchor = p; return }
+            guard let a = anchor else { anchor = p; arc.append(p); return }
             let x = p.x-a.x, y = p.y-a.y, r = hypot(x,y)
             guard r >= 16 else { return }
             anchor = p
             if !lit {
                 arc.append(p)
                 if arc.count>72 { arc.removeFirst() }
+                if justPointedOut(p) {
+                    bends.removeAll(keepingCapacity:true)
+                    duration=0; steering=0; lastCorner = -.infinity
+                    arc.removeAll(keepingCapacity:true)
+                    arc.append(p)
+                    previous = .zero
+                    return
+                }
             }
             let next = CGVector(dx:x/r,dy:y/r)
             defer { previous = next }
@@ -4593,7 +4637,7 @@ fileprivate final class WandPaintedLight {
             steering += atan2(cross,dot)
             if abs(steering) > 0.66, time-sinceTurn > 0.049 {
                 sinceTurn = time
-                bends.append(Bend(time:time,point:a,direction:next,turn:steering,reversed:dot < -0.55))
+                bends.append(Bend(time:time,point:a,direction:next,turn:steering,reversed:dot < -0.55,path:distance))
                 if bends.count > 30 { bends.removeFirst() }
                 steering = 0
             }
@@ -4605,7 +4649,12 @@ fileprivate final class WandPaintedLight {
             if woven && moving { eightTime += dt } else if !woven { eightTime = 0 }
             guard let c = focus else { return }
             area = CGRect(x:c.x-dragRadius,y:c.y-dragRadius,width:2*dragRadius,height:2*dragRadius)
-            while let oldest = bends.first, time-oldest.time > 4.55 { bends.removeFirst() }
+            // Slow writing covers the same path over more seconds. Keep
+            // at most 30 turns, never across a pause, lift or ownership change.
+            while let oldest = bends.first, time-oldest.time > 4.55,
+                  distance-oldest.path > 800 || time-oldest.time > 21 {
+                bends.removeFirst()
+            }
             guard moving else { idle = min(0.08,idle+dt); return }
             defer { idle = 0 }
             if lit { duration = min(3600,duration+dt); return }
@@ -4622,9 +4671,12 @@ fileprivate final class WandPaintedLight {
                 if b.reversed { back += 1 }
             }
             let manyAxes = hypot(xx,xy) < 0.88*CGFloat(bends.count)
-            let mixed = (flips >= 2 && abs(turn) < 0.73*total) || back >= 4
-            if !woven && !line && mixed && manyAxes && total > 5.5 && bends.count >= 5 &&
-                min(rect.width,rect.height) > 37 && time-sinceTurn <= 0.85 && !pointingOut() {
+            let mixed = (flips >= 2 && abs(turn) < 0.73*total) || back >= 4 ||
+                (back >= 2 && flips >= 1 && total > 8)
+            let recent = time-sinceTurn <= 0.85 ||
+                (time-sinceTurn < 3.4 && distance-(bends.last?.path ?? 0) < 140)
+            if !woven && !line && mixed && manyAxes && recent && total > 5.5 && bends.count >= 5 &&
+                min(rect.width,rect.height) > 37 && (back >= 3 || !pointingOut()) {
                 lastCorner = time
             }
             guard !line && !woven && time-lastCorner < 0.35 else {

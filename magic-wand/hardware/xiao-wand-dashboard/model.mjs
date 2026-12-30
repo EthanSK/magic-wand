@@ -307,7 +307,7 @@ const experiments={
   "hud-follow-up":"Look for the short arc on Select All. Other single actions still close the menu when you release.",
   "pulse-speed":"Rest your thumb on the pad, then move the pointer faster. Blue gets brighter. Open the HUD to see green. Record a few words to see red change with your voice.",
   "better-taps":"Lift between taps. The pointer centres as soon as you lift the second time. Two short aiming touches can do this by accident.",
-  "relative-brake":"Try the same return after a slow start and a fast one. It can reverse the first and slow the second.",
+  "relative-brake":"Flick down. Move back up just as fast to slow the page. Ease off and flick up again to reverse.",
   'scroll-brake':'After a fast flick down, ease back up gently. The page should keep moving down more slowly. Try it again after a pause. With Reverse gradually or quickly on, keep easing back to turn slowly or match your starting speed to turn quickly. Otherwise flick back firmly. A sideways swipe still goes to the app.',
   'direct-scroll':'This is a trial. Scroll a little, then hold your hand still. The page should stop. Turn this off to keep scrolling while you hold the button (Enhanced).',
   'native-curve':'Flick twice in the same direction. The second boost builds over 80 ms. Pause your hand, then move slowly the same way to slow down. Turn this off for the whole boost at once.',
@@ -346,7 +346,13 @@ const accessibility={
   'scroll':'When you hold the mouse button, the Wand checks what is under the pointer to choose a drag or scroll.',
   'drag':'Checks controls and scroll areas when you press. Once a drag starts, it follows ordinary pointer movement.'
 };
-const revisedPins=new Set(['header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
+// An old saved order already contains this card. Bring the new brake
+// to the top once, then respect the next order chosen in Debug.
+export function restorePins(saved){
+  if(Array.isArray(saved))return saved.filter(id=>id!=='relative-brake');
+  return Array.isArray(saved?.order)?saved.order:[];
+}
+const revisedPins=new Set(['relative-brake','header-drag','pointer-trail','flow-circling','move-hud','nature-trail']);
 // Keep only visible IDs, once each. New pins keep their default slots.
 // This stores presentation order in this viewer, never a receiver setting.
 export function pinnedOrder(ids,saved){
@@ -369,6 +375,7 @@ const ageUnits=[[365.25*86400,'year'],[365.25*7200,'month'],[604800,'week'],[864
 // Record the most recent change a person can feel or use. A build,
 // reordered pin or copy edit alone is not a new version of a feature.
 const updatedAt=new Map([
+  [1798587500,'relative-brake','A return at about the same speed slows the page. Ease off and flick again to turn. V3 turns sooner on a single return.'],
   [1798584726,'pointer-trail','A pair of small brackets closes around the pointer when a drag starts. Extra blue waves appear a little later. Choose V19 for the previous response.'],
   [1798584364,'pointer-trail','Change direction several times to cast. Circles keep a spell going once it starts. Choose V18 to cast on the third circle.'],
   [1798583198,'header-drag','Hold and move sideways to scroll through Codex tabs. Tap, then hold and drag to move a tab. A title bar or custom header still takes one press.'],
@@ -538,7 +545,7 @@ const purposes=Object.freeze({
   "hud-follow-up":"After selecting everything you often want one more action, such as Space.",
   "pulse-speed":"You wanted the light to follow the pointer, the menu and your voice. A steady red light keeps a quiet recording visible.",
   "better-taps":"One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps.",
-  "relative-brake":"A fixed speed made it too hard to reverse a slow scroll. A pause could also make a gentle return reverse it unexpectedly.",
+  "relative-brake":"You wanted to slow a fast scroll without accidentally going back. A second flick should make it easy to turn.",
   "scroll-brake": "You wanted to ease off a fast scroll without the page suddenly going the other way. The earlier speed control only slowed down after a pause and another stroke in the same direction.",
   "direct-scroll": "A flick is handy on long pages. For a small adjustment, you may want the page to stop the moment your hand stops.",
   "resume-hud": "Keep a control selected if you use it several times in a row. After Copy or Paste, you can aim straight at Enter.",
@@ -764,7 +771,9 @@ const decisionHistory=Object.freeze({
   "hud-follow-up":["25 Dec 2026 · After selecting everything you often want one more action, such as Space. On by default."],
   "pulse-speed":["27 Dec 2026 · A fainter red light between words makes it easier to see when you speak.", "27 Dec 2026 · You wanted dim blue at rest, brighter blue in motion and a red light that follows speech without pulsing.", "25 Dec 2026 · You wanted the light to tell you how fast you’re scrolling and follow the recording outline. On by default."],
   "better-taps":["25 Dec 2026 · One of your taps lasted 268 ms. The old limit missed it even though you lifted your thumb between taps. On by default."],
-  "relative-brake":["25 Dec 2026 · Slowing down felt right. Speeding up on the way back took too long to change direction.",
+  "relative-brake":[changeOfMind(
+    "25 Dec 2026 · You wanted to turn as you approached the speed of your first stroke. Choose V3 to try that again.",
+    "29 Dec 2026 · You found that a quick brake could send the page backwards. Now you can ease off and flick again, or turn in one much faster stroke."),
     "25 Dec 2026 · A fixed speed made it too hard to reverse a slow scroll. A pause could also make a gentle return reverse it unexpectedly. On by default when Ease back to slow down is on.",
     "25 Dec 2026 · At a crawl, the page moved in jumps. Keep easing back to go smoothly through a stop without a flick."],
   "scroll-brake": ["24 Dec 2026 · A gentle return could reverse the page after a pause. You wanted only a deliberate flick to reverse it while you keep holding.", "24 Dec 2026 · On by default. You asked for a gentle return to slow a fast page while a deliberate flick still reverses it."],
@@ -936,8 +945,8 @@ export const FEATURE_PROCESSING_PATHS = {
   "pointerTrail":"Touch the pad for a blue glint by the pointer, a flick of leaves with the HUD open or a spark while recording. V17 keeps the earlier recording response. Click once to draw lightning to the pointer. During recording, a short burst of fire marks the click. Two arcs on each side confirm a double click. Three confirm a triple click. With your thumb on the pad, a second press can start a drag instead. Two small brackets close around the pointer before you move. The purple trail follows when you drag. Extra blue waves come in a little later so you can underline text. V19 keeps the previous click and wave effects. Drag for a stronger trail. After a sweep the light spreads along the path. Keep changing direction to cast a spell, even slowly. Circling alone leaves the page clear. Once a spell starts, keep moving to carry it along. Bigger and smaller circles work too. Stop or lift your thumb to finish. With Cinematic spells on Latest, light can travel onto another screen. Choose V18 for the storm, solar system or forest on the third circle. The HUD takes priority. With Realivy mode on, fire runs along the ivy while recording. Turn sharply to send forks of lightning past the corner. Stop suddenly to let the light spill ahead. V16 uses quick changes of direction for spells. Scrolling sends out ripples. While recording, the trail turns red. A sharp turn sends a loop of fire out past the sparks. With Realivy mode on, a sharp turn in the HUD sends a leaf floating down. Choose V15 for sparks alone. A small flame stays near the pointer while you aim. Touch the pad for a spark and a slightly brighter flame. Lift to let it settle. Choose V14 to hide it while touching. If you use recording fire with a mouse or trackpad, the flame follows your pointer too. It bends back as you move. Move quickly to blow it sideways or down. It rises again at rest. The blue light crackles briefly, then softens into longer waves. Choose V12 for the taller flame or V11 for the upright flame. Tap, press again and drag. Two purple lines follow the drag even over flames or leaves. The app decides what gets selected. Choose V7 for the earlier trail. Light leaves the edge facing the scroll direction. Lightning turns to sparks while recording and leaves with the HUD open. V10 keeps blue drops on both sides. The speed lines fade when an app reports the end of a scroll area. Without a scroll bar, the Wand looks for content that moved and then stopped. If the app shares neither, the lines can keep going. Adjust the effects in Settings. Reduce Motion hides them.",
   "clickAtPress": "Press to mark the spot. Release to click there. A scroll, drag or shortcut still takes over without an extra click. Keep clicks steady helps between taps. This adds no wait.",
   "betterDoubleTap": "On by default. Off restores the old rule of under 220 ms per touch. The gap stays at 300 ms. Mouse clicks are unchanged.",
-  "relativeScrollBrake": "On by default when Ease back to slow down is on. Speed up on the way back to reverse quickly. The Wand compares your movement with your first stroke, even after a pause. On Latest, a steady rise towards that speed can turn the page a little sooner. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
-  "scrollBrake": "This controls movement in the opposite direction. With it off, moving up can reverse a downward scroll. With it on, ease back straight away or after a pause. Hold still to keep the slower speed. With matching on, keep easing up through a stop to scroll up gradually, or match your first stroke to turn quickly. With matching off, flick up firmly to reverse. You can also release and start again. It works both ways. Look for Braking as you ease back.",
+  "relativeScrollBrake": "On by default when Ease back to slow down is on. On Latest, move back at the same speed or a little faster to brake. To reverse, flick back much faster than your first stroke. Or brake, ease your hand and flick again. That second flick can be slower than your first stroke. A gentle return slows the page first. Keep going to pass through a stop and build speed the other way. Small pixel steps smooth that turn even with Fine scrolling off. Off uses a firm flick instead.",
+  "scrollBrake": "This controls movement in the opposite direction. With it off, moving up can reverse a downward scroll. With it on, ease back straight away or after a pause. Hold still to keep the slower speed. With Reverse gradually or quickly on, keep easing up through a stop to scroll up gradually. On Latest, flick up much faster to turn at once, or ease off and flick up again. With that option off, flick up firmly to reverse. You can also release and start again. It works both ways. Look for Braking as you ease back.",
   "directScrolling": "Direct sends small pixel movements as you move the Wand. Twice the distance sends twice the movement. Off uses Enhanced scrolling. Flick to set the speed and hold to keep scrolling, even with your hand still. Both use the same click protection. Your app handles sideways swipes.",
   "nativeScrollCurve": "This only changes speed in the same direction. Moving back uses a separate switch. A second flick adds speed over 80 ms. The first flick is unchanged. For an immediate boost, turn off both this and Smooth scrolling. Both use Wand speed and acceleration. The Wand sends a stream of wheel steps for vertical scrolling and swipe events for sideways motion. The app decides whether a swipe scrolls or goes back. Turning this on switches off Smooth scrolling.",
   "smoothPageScroll": "Turning this on switches off Speed up or slow down in the same direction. With both off, the Wand applies the full boost immediately. For smaller steps at low speed, try Fine scroll steps.",
@@ -1188,8 +1197,8 @@ export function receiverFeatures(actions,ageMs=0){
     flag("hud-follow-up","Keep the HUD open after Select All",facts?.settings?.values?.keepFollowUpsOpen,"Hold the HUD key, aim at Select All and release. Move in to Space and press again.",!sense),
     flag("pulse-speed","Match the light to your speed",facts?.settings?.values?.activityPulses,"Blue follows pointer and scroll speed. Green responds to the menu. Red follows your voice.",!sense),
     flag("better-taps","Better double tap detection",facts?.settings?.values?.betterDoubleTap,"Touch the pad twice without pressing the switch. Each touch can last up to 300 ms.",!sense||!touch||facts?.settings?.values?.touchRecenter!==true),
-    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? Ease the Wand up to slow down. Keep moving up to reverse gently, or speed up towards your first stroke’s pace to turn sooner.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
-    flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. Stop your hand to keep that slower speed. With matching on, keep easing up to turn gradually, or match your first stroke to turn quickly.',!pageScrolling||!touch||smooth||handScroll),
+    flag("relative-brake","Reverse gradually or quickly",facts?.settings?.values?.relativeScrollBrake,"Scrolling down? A quick move back up can slow the page. Ease off and flick up again to reverse. One much faster flick also works.",!pageScrolling||!touch||smooth||handScroll||facts?.settings?.values?.scrollBrake!==true),
+    flag('scroll-brake','Ease back to slow down',facts?.settings?.values?.scrollBrake,'Scrolling down? Keep holding and ease the Wand up. Stop your hand to keep that slower speed. With Reverse gradually or quickly on, keep easing up to turn gradually. On Latest, you can also ease off and flick up again.',!pageScrolling||!touch||smooth||handScroll),
     flag('direct-scroll','Direct scrolling',facts?.settings?.values?.directScrolling,'Move the Wand to scroll. Stop your hand to stop the page. Off keeps scrolling after a flick.',!pageScrolling||!touch),
     flag('native-curve','Speed up or slow down in the same direction',facts?.settings?.values?.nativeScrollCurve,'Scrolling down? Flick down again to speed up. To slow down, keep holding, pause your hand, then move slowly down.',!pageScrolling||smooth||handScroll),
     flag('scroll-direction-lock','Scroll direction lock',facts?.settings?.values?.scrollDirectionLock,'Once you’re scrolling up or down, a sideways wobble won’t take you back a page. Release and start sideways to swipe.',!pageScrolling),
@@ -1269,6 +1278,12 @@ export function receiverFeatures(actions,ageMs=0){
     // Do not pass off Latest's prediction or delay as a legacy result.
     row.note=choice+' preview · '+current+'. '+(row.state==='on'?'':'Applies when active.');
     row.processingPath='This comparison lasts until you choose Latest, reset overrides or restart the Receiver. The On/Off switch is independent.';
+    if(row.id==='relative-brake'){
+      const rule=value===3?'A rising return can turn the page just before you match the speed of your first stroke.':
+        value===2?'Match the first stroke to reverse quickly. A gentle return moves through a stop sooner than in V1.':
+        'Match the first stroke to reverse quickly. A gentle return takes longer to move through a stop.';
+      row.processingPath=choice+' · '+rule+' '+row.processingPath;
+    }
     if(row.id==='flow-circling'&&value===3){
       row.processingPath='V3 takes the first clear loop, even around a tiny target. You can also sweep along a line with the HUD open during an Agent Flow recording. '+row.processingPath;
       row.experiment='Record in Agent Flow. Circle a small icon once. Compare the timing with Latest.';

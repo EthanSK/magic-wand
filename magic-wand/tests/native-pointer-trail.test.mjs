@@ -2092,6 +2092,47 @@ for (hz,n,mode) in [(60,1,WandTrailElement.nature),(120,2,.fire),(120,1,.electri
     WandPaintedLight.eightTrail().keepMoving(hz,n,mode)
 }
 
+// Changing subjects and reversing the way you circle is still pointing.
+// Conversely, drawing an irregular shape slowly is still a spell.
+extension WandPaintedLight {
+    static func testSubjectSwitches(_ hz: Int) {
+        let dt = 1 / CGFloat(hz)
+        for rough: CGFloat in [0, 6] {
+            let brush = currentTrail(.electricity)
+            brush.mix.roaming = true
+            let lap: CGFloat = 2.1, gap: CGFloat = 0.10
+            for i in 0...Int((3*lap + 2*gap)*CGFloat(hz)) {
+                let t = CGFloat(i)*dt
+                let leg = min(2, Int(t/(lap+gap)))
+                let u = t-CGFloat(leg)*(lap+gap)
+                let a = 2*CGFloat.pi*min(1,u/lap)*(leg==1 ? -1 : 1)
+                let center = 190*(CGFloat(leg)+max(0,(u-lap)/gap))
+                let radius = 52+rough*sin(7*a)
+                brush.eightStep(CGPoint(x:center+radius*cos(a), y:radius*sin(a)),dt,start:i==0)
+                precondition(brush.journey == nil, "switching subjects should leave them visible")
+            }
+        }
+        let vertices = [CGPoint(x:0,y:0), CGPoint(x:50,y:90), CGPoint(x:70,y:-25),
+                        CGPoint(x:-5,y:70), CGPoint(x:102,y:20), CGPoint(x:-15,y:50)]
+        for speed: CGFloat in [40,80] {
+            let brush = currentTrail(.fire)
+            brush.mix.roaming = true
+            var stage = 0, u: CGFloat = 0
+            for i in 0..<(hz*23) {
+                let p = vertices[stage%vertices.count], q = vertices[(stage+1)%vertices.count]
+                let length = hypot(q.x-p.x,q.y-p.y)
+                let point = CGPoint(x:p.x+(q.x-p.x)*(u/length),y:p.y+(q.y-p.y)*(u/length))
+                u += dt*speed
+                if u >= length { u -= length; stage += 1 }
+                brush.eightStep(point,dt,start:i==0)
+                if brush.journey != nil { break }
+            }
+            precondition(brush.journey != nil, "missed a slow, continuous, irregular cast")
+        }
+    }
+}
+for hz in [60,120] { WandPaintedLight.testSubjectSwitches(hz) }
+
 // V19. Repeated circles can highlight a subject, then carry a world
 // that was already lit by an irregular stroke, even when its size changes.
 extension WandPaintedLight {

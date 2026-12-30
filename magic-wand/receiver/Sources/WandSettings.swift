@@ -112,7 +112,7 @@ enum WandSetting: String, CaseIterable {
         .nativeCurveVersion: (.nativeScrollCurve, ["Ease boosts only", "Ease boosts and slow down"]),
         .clickVersion: (.buttonJoltGuard, ["200 ms, drag immediately", "300 ms, larger drag", "300 ms, fine drag", "200 ms, fine drag"]),
         .brakeVersion: (.scrollBrake, ["Fast scrolls only", "Allow shorter returns", "Reverse above 45°/s", "Follow return speed"]),
-        .relativeBrakeVersion: (.relativeScrollBrake, ["Original turn through zero", "Turn sooner through zero", "Reverse sooner as you speed up"]),
+        .relativeBrakeVersion: (.relativeScrollBrake, ["Original turn through zero", "Turn sooner through zero", "Reverse sooner as you speed up", "Brake first or flick again"]),
         .autoClickVersion: (.tapToClick, ["Fixed pause", "Recognise a brisk stop", "Check settled aim"]),
         .smoothPageVersion: (.smoothPageScroll, ["Page pixels", "Earlier wheel handoff", "Keep swipe navigation"]),
         .resizeVersion: (.singleHoldResize, ["Accessibility API only", "Resize arrow and Accessibility API"]),
